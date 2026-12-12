@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
 import { mergeHistoryFlag } from './helpers/journal-fixtures.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 let idSeq = 0;
 const notifications = [];
@@ -19,6 +20,7 @@ const game = {
   user: { id: 'gm', isGM: true },
   time: { worldTime: 1000 },
   actors: [],
+  i18n: createKeyedI18n(),
   settings: {
     get: (_namespace, key) => settings.get(key),
     set: async (_namespace, key, value) => {
@@ -142,11 +144,12 @@ beforeEach(() => {
   game.fabricate = { getCraftingRunManager: () => runManager };
 });
 
+const KEY_BASE = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
 const MESSAGES = {
-  'into:1': 'Blocked until the crafting run in progress is finished or cancelled.',
-  'into:2': 'Blocked until the 2 crafting runs in progress are finished or cancelled.',
-  'out:1': 'Blocked until the workpiece in progress is finished or cancelled.',
-  'out:2': 'Blocked until the 2 workpieces in progress are finished or cancelled.',
+  'into:1': localized(`${KEY_BASE}IntoOne`),
+  'into:2': localized(`${KEY_BASE}IntoMany`, { count: 2 }),
+  'out:1': localized(`${KEY_BASE}OutOne`),
+  'out:2': localized(`${KEY_BASE}OutMany`, { count: 2 }),
 };
 const DIRECTIONS = { into: ['routedByCheck', 'iterative'], out: ['iterative', 'routedByCheck'] };
 
@@ -192,11 +195,15 @@ describe('a change across iterative with active runs', () => {
     }
   }
 
-  it('the message function owns the four sentences', () => {
+  it('the message function picks the key by direction and number, with `{count}` on the many forms', () => {
     for (const [key, message] of Object.entries(MESSAGES)) {
       const [direction, count] = key.split(':');
       assert.equal(modeChangeRunsMessage({ direction, count: Number(count) }), message);
     }
+    assert.equal(
+      modeChangeRunsMessage({ direction: 'into', count: 7 }),
+      localized(`${KEY_BASE}IntoMany`, { count: 7 })
+    );
   });
 });
 

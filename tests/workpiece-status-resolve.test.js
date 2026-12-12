@@ -253,9 +253,9 @@ describe('phase 9 counts statuses down', () => {
     assert.deepEqual(next.statuses, [held('molten', 1)]);
   });
 
-  it('routes on the statuses the end was judged on, before the countdown', () => {
+  it('ends the statuses the end was judged on, after routing, before the countdown', () => {
     const resultGroups = [
-      { id: 'g-brittle', producedWhen: [{ end: 'success', rules: [statusIn('brittle')] }] },
+      { id: 'g-brittle', producedWhen: [{ end: 'success', rules: [atLeast('heat', 2)] }] },
       { id: 'g-plain', producedWhen: [{ end: 'success', rules: [] }] },
     ];
     const { next, terminal, entry } = resolved({

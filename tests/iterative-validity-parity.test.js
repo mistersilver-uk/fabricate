@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { state } from './helpers/iterativeAttemptFixtures.js';
+import { KINDLED, KINDLED_TIE, kindledOwned } from './helpers/kindledAdjustments.js';
 
 installFoundryEnv();
 
@@ -26,7 +27,13 @@ const BAD = Object.freeze({
   actionIds: { source: 'previousAction', actionIds: 'x' },
   rule: null,
 });
-const ADJUSTMENT = { id: 'adj', name: 'Adj', op: 'add', target: 'cost', amount: '1' };
+/** An adjustment Kindled owns; `owned` lists it with Kindled in the library. */
+const ADJUSTMENT = kindledOwned({ id: 'adj', name: 'Adj', op: 'add', target: 'cost', amount: '1' });
+const BAD_WHILE = Object.freeze({ combine: 'all', rules: [KINDLED_TIE, BAD.op] });
+const owned = (w, ...adjustments) => {
+  w.statuses = [KINDLED];
+  w.adjustments = adjustments;
+};
 
 /** A world that raises no readiness issue and that preflight accepts; `edit` mutates a copy. */
 const baseWorld = () => ({
@@ -308,21 +315,14 @@ const PARITY = [
   ],
   [
     'adjustment op',
-    (w) => (w.adjustments = [{ ...ADJUSTMENT, op: 'halve' }]),
+    (w) => owned(w, { ...ADJUSTMENT, op: 'halve' }),
     'iterativeInvalidAdjustment',
     onLibrary('actionAdjustment', 'adj'),
     ADJUSTMENT_DETAIL,
   ],
   [
     'adjustment While rule',
-    (w) => (w.adjustments = [{ ...ADJUSTMENT, when: { combine: 'all', rules: [BAD.op] } }]),
-    'iterativeInvalidAdjustment',
-    onLibrary('actionAdjustment', 'adj'),
-    ADJUSTMENT_DETAIL,
-  ],
-  [
-    'adjustment When rules not a list',
-    (w) => (w.adjustments = [{ ...ADJUSTMENT, when: { combine: 'all', rules: 'x' } }]),
+    (w) => owned(w, { ...ADJUSTMENT, when: BAD_WHILE }),
     'iterativeInvalidAdjustment',
     onLibrary('actionAdjustment', 'adj'),
     ADJUSTMENT_DETAIL,
@@ -338,9 +338,14 @@ describe('readiness and preflight agree on malformed input', () => {
   }
 
   it('a malformed While rule yields only iterativeInvalidAdjustment', () => {
-    const edit = (w) =>
-      (w.adjustments = [{ ...ADJUSTMENT, when: { combine: 'all', rules: [BAD.op] } }]);
+    const edit = (w) => owned(w, { ...ADJUSTMENT, when: BAD_WHILE });
     assert.deepEqual(codesOf(edit), ['iterativeInvalidAdjustment']);
+  });
+
+  it('an adjustment whose While rules are not a list is owned by no status, so both ignore it', () => {
+    const edit = (w) => owned(w, { ...ADJUSTMENT, when: { combine: 'all', rules: 'x' } });
+    assert.deepEqual(codesOf(edit), []);
+    assert.equal(refusalOf(edit).ok, true);
   });
 
   it('a non-array when.rules is refused on both sides', () => {
@@ -385,11 +390,11 @@ describe('readiness collapse and detail shapes', () => {
     assert.deepEqual(detail, HEAT_INSTANCE);
   });
 
-  it('a null adjustment entry reports entryId null', () => {
+  it('a null adjustment entry is owned by no status, so preflight ignores it', () => {
     const { world, stepTerms } = build();
     const library = { ...stepTerms, actionAdjustments: [null] };
     const result = preflightAttempt({ state: state(), action: world.action, stepTerms: library });
-    assert.deepEqual(result.detail, { entryId: null, kind: 'actionAdjustment' });
+    assert.equal(result.ok, true);
   });
 
   it('nullNumberFault, limitFault and stepOf accept an absent or empty library', () => {
@@ -490,16 +495,13 @@ describe('terms snapshot', () => {
   const unmatched = { kind: 'action', actionId: 'nothing' };
 
   it('does not carry an unmatched adjustment with a malformed While rule, and preflight refuses it', () => {
-    const edit = (w) =>
-      (w.adjustments = [
-        { ...ADJUSTMENT, from: unmatched, when: { combine: 'all', rules: [BAD.op] } },
-      ]);
+    const edit = (w) => owned(w, { ...ADJUSTMENT, from: unmatched, when: BAD_WHILE });
     assert.equal(termsOf(edit).actionAdjustments, undefined);
     assert.deepEqual(detailOf(edit), ADJUSTMENT_DETAIL);
   });
 
   it('carries an unmatched adjustment with a bad op', () => {
-    const edit = (w) => (w.adjustments = [{ ...ADJUSTMENT, from: unmatched, op: 'halve' }]);
+    const edit = (w) => owned(w, { ...ADJUSTMENT, from: unmatched, op: 'halve' });
     assert.deepEqual(
       termsOf(edit).actionAdjustments.map((entry) => entry.id),
       ['adj']

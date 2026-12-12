@@ -1,7 +1,14 @@
+// ratchet-exempt(file-size): getToolsForSet and _buildToolStates are the one seam that lists a scope's Tools and answers their states, so the any-one-of groups must join there; their logic and naming live in models/toolAlternatives.js, leaving only the calls here.
 import { isSafeFlagKeySegment } from '../config/flags.js';
 import { SETTING_KEYS } from '../config/settings.js';
 import { matchGatheringTools, classifyGatheringToolStates } from '../gatheringToolRuntime.js';
 import { DEFAULT_RECIPE_IMAGE, Recipe } from '../models/Recipe.js';
+import {
+  alternativesOf,
+  linkedToolLook,
+  toolAlternativeStandIns,
+  toolStatesWithAlternatives,
+} from '../models/toolAlternatives.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 import {
   accumulateItemEssences,
@@ -1045,14 +1052,19 @@ export class RecipeManager {
     });
   }
 
-  _buildToolStates(
+  _buildToolStates(recipe, tools, availableItems, presentTools = null, context = {}) {
+    return toolStatesWithAlternatives(tools, (concrete) =>
+      this._buildConcreteToolStates(recipe, concrete, availableItems, presentTools, context)
+    );
+  }
+
+  _buildConcreteToolStates(
     recipe,
     tools,
     availableItems,
     presentTools = null,
     { sourceActors = [], primaryActor = null } = {}
   ) {
-    if (!Array.isArray(tools) || tools.length === 0) return [];
     // `matchGatheringTools` scopes the virtual-present set to the system passed here, so a present
     // tool from a different system never satisfies this recipe's tool prerequisites.
     const matchArgs = {
@@ -1324,13 +1336,29 @@ export class RecipeManager {
     ];
     const seen = new Set();
     const tools = [];
+    const library = resolvedToolsFor(system);
     for (const rawId of ids) {
       const id = String(rawId ?? '').trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
-      const tool = resolvedToolsFor(system).find((entry) => entry?.id === id) || null;
+      const tool = library.find((entry) => entry?.id === id) || null;
       if (tool) tools.push(tool);
     }
+    tools.push(
+      ...toolAlternativeStandIns(
+        [
+          ...alternativesOf(recipe),
+          ...(ingredientSetToolsAreActive(system, ingredientSet)
+            ? alternativesOf(ingredientSet)
+            : []),
+        ],
+        library,
+        linkedToolLook(
+          (componentId) => this.resolveComponentName(recipe, componentId),
+          (componentId) => this.resolveComponentImg(recipe, componentId)
+        )
+      )
+    );
     return tools;
   }
 

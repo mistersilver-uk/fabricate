@@ -38,7 +38,7 @@ For non-trivial UI work, include a `Reference surfaces / reuse inventory` that n
 ### Tasks
 
 Plain-markdown checklist (do **not** use GitHub sub-issues — keep tasks inside this
-block as text so `gh issue view` round-trips cleanly).
+block as text so `gh api repos/{owner}/{repo}/issues/<n> --jq .body` round-trips cleanly).
 Every entry ends with a literal `Lane surface:` field, which the driver reads as a lookup when it selects a model tier for that lane's spawn (rule 2 of the ladder in `AGENTS.md`):
 
 - [ ] Phase 1 — … `Lane surface: new-module | new-export | public-api | persisted-shape | none`

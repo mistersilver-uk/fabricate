@@ -19,6 +19,7 @@
   import SelectionCheckbox from '../../components/SelectionCheckbox.svelte';
   import Select from '../../components/Select.svelte';
   import SetPicker from '../../components/SetPicker.svelte';
+  import Well from '../../components/Well.svelte';
 
   let {
     open = false,
@@ -252,7 +253,7 @@
 
     <div class="manager-import-mapping-list">
       {#each activeRows as row (row.index)}
-        <div
+        <Well
           class={`manager-import-mapping-row ${row.state.skipped ? 'is-skipped' : ''}`}
           data-import-mapping-row={row.group.folderId ?? `unfiled-${row.index}`}
         >
@@ -366,7 +367,7 @@
               </div>
             {/if}
           {/if}
-        </div>
+        </Well>
       {/each}
     </div>
   {/snippet}
@@ -398,20 +399,21 @@
 
   /* The row's inline actions are secondary to the dialog's Cancel and Import, which keep the
      default 34px so the commit action stays the heaviest thing in the footer. `:global()` is
-     load-bearing: the row carries this component's hash and the buttons inside it do not. At
-     (0,3,0) this rule TIED the primitive's own compound and kept its 28px only on injection order,
-     so naming the root again takes it to (0,4,0). */
-  .manager-import-mapping-row :global(.fabricate-button.fabricate-button) {
+     load-bearing: the list carries this component's hash and the well and buttons inside it do
+     not. Naming the button root twice keeps the rule above the primitive's own compound. */
+  .manager-import-mapping-list
+    :global(.manager-import-mapping-row .fabricate-button.fabricate-button) {
     min-height: 28px;
     border-radius: 7px;
     padding: 0 var(--fab-space-2);
     font-size: 0.72rem;
   }
 
-  /* `InlineVocabularyAdd`'s Add is `role="primary"`, whose companion rule ties the one above at
-     (0,4,0) and is settled by injection order, so the row's compact padding is restated one class
-     higher. Only `padding`: the other two are uncontested. */
-  .manager-import-mapping-row :global(.fabricate-button.fabricate-button.is-primary) {
+  /* `InlineVocabularyAdd`'s Add is `role="primary"`, whose companion rule may tie the one above,
+     so the row's compact padding is restated one class higher. Only `padding`: the other two are
+     uncontested. */
+  .manager-import-mapping-list
+    :global(.manager-import-mapping-row .fabricate-button.fabricate-button.is-primary) {
     padding: 0 var(--fab-space-2);
   }
 
@@ -424,17 +426,14 @@
     flex: 1;
   }
 
-  .manager-import-mapping-row {
+  /* Each folder is a well; `:global()` because `Well` writes the row. */
+  .manager-import-mapping-list > :global(.manager-import-mapping-row) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
   }
 
-  .manager-import-mapping-row.is-skipped {
+  .manager-import-mapping-list > :global(.manager-import-mapping-row.is-skipped) {
     opacity: 0.55;
   }
 
@@ -452,16 +451,6 @@
     flex: 1;
     color: var(--fab-text);
     font-size: 0.72rem;
-  }
-
-  /* The field labels read as the bulk rail's micro-labels rather than as body text: the two
-     surfaces caption the same vocabulary and sat at two different scales. */
-  .manager-import-mapping-controls :global(.fabricate-field > span) {
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--fab-text-muted);
   }
 
   .manager-import-mapping-folder strong {

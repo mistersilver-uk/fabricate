@@ -1,9 +1,10 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of EffectLine, CounterRuleList, Kicker and Field for one every-session effect rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of EffectLine, CounterRuleList and Kicker for one every-session effect rather than offered as a vocabulary member -->
 <!--
   The always-open body of one every-session effect on the Sessions screen: the counter change it
-  makes, the Only when rules that gate it and the description players see. Edits apply as they are
-  made, so every control writes through `onUpdate(patch)` and there is no Save.
+  makes and the Only when rules that gate it. The description players see is the row's header line
+  (`EverySessionRowLine`). Edits apply as they are made, so every control writes through
+  `onUpdate(patch)` and there is no Save.
 
   Props:
   | prop | values | default | contract |
@@ -12,7 +13,7 @@
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters it may change and read, and what its rules may name |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance a rule may name, and whether they are on; the amount offers them as tokens only while on |
   | `text` | the shell's localizer | — | `(key, fallback)` |
-  | `onUpdate(patch)` | function | no-op | writes `op`, `target`, `amount`, `when` or `description` |
+  | `onUpdate(patch)` | function | no-op | writes `op`, `target`, `amount` or `when` |
 
   Invariants:
   - An empty Only when applies the effect after every session.
@@ -20,7 +21,6 @@
     rewinds the field; a write that is refused or fails gives the field back to the library.
 -->
 <script>
-  import Field from '../../../components/Field.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
@@ -88,6 +88,7 @@
       targetDescribedBy={targetMissing ? faultId : ''}
       amount={typed ?? String(entry.amount ?? '')}
       profile="everySession"
+      tokens={false}
       {counters}
       circumstances={circumstancesOn ? (circumstances ?? []) : []}
       {text}
@@ -115,6 +116,8 @@
     </div>
     <CounterRuleList
       rules={arrayOrEmpty(when.rules)}
+      boxed
+      columns
       combine={when.combine ?? 'all'}
       counterSources={counters}
       {actions}
@@ -127,25 +130,6 @@
       onChange={writeWhen}
     />
   </div>
-
-  <Field as="label">
-    <span
-      >{text(
-        'FABRICATE.Admin.Manager.Iterative.EverySession.Description',
-        'Description · shown to players'
-      )}</span
-    >
-    <input
-      type="text"
-      data-iterative-every-session-description={entry.id}
-      placeholder={text(
-        'FABRICATE.Admin.Manager.Iterative.EverySession.DescriptionPlaceholder',
-        'What players see, such as “The piece cools between sessions.”'
-      )}
-      value={entry.description ?? ''}
-      onchange={(event) => onUpdate({ description: event.currentTarget.value })}
-    />
-  </Field>
 </div>
 
 <style>

@@ -27,7 +27,9 @@
         "Clear": "Clear all",
         "Apply": "Apply",
         "More": "+{count} more",
-        "MoreName": "and {count} more"
+        "MoreName": "and {count} more",
+        "Remove": "Remove {name}",
+        "Removed": "Removed {name}"
       },
       "SetCard": {
         "ReservedRole": "reserved role",
@@ -102,6 +104,7 @@
         "Label": "Outcome bands",
         "LabelWithRecord": "{label} — {record}",
         "Boundary": "{from} / {to}",
+        "DescribedLine": "{label}: {value}",
         "ValueText": "{value} — {record}",
         "RelativeValueText": "{value} — DC {offset}",
         "RelativeValueTextAgainst": "{value} — DC {offset} against {record}"
@@ -1073,6 +1076,7 @@
           "Missing": "Missing",
           "Available": "Available",
           "Unavailable": "Unavailable",
+          "AnyOneOf": "Any one of",
           "AlternativesTitle": "Alternatives",
           "ChooseStackTitle": "Which {name} to use",
           "ChooseOption": "Choose {name}",
@@ -1267,6 +1271,7 @@
           },
           "Begin": {
             "Busy": "Starting step {index}…",
+            "Inputs": "What starting this step takes",
             "Label": "Start step {index}"
           },
           "Cancel": {
@@ -1358,14 +1363,14 @@
             "Or": "{first} or {last}"
           },
           "Material": {
-            "Chip": "{option} · {count} held",
+            "Chip": "{component} {held}/{needed}",
             "Currency": "{amount} {unit}",
-            "Held": "{count} held",
             "Holding": "{count} {component}",
             "HoldingCurrency": "not enough {unit}",
             "NotEnough": "Not enough",
             "NotEnoughHeld": "Not enough held",
             "Option": "{component} ×{quantity}",
+            "Ratio": "{held}/{needed}",
             "Which": "Which to use for {action}",
             "WhichOf": "Which to use for {action} ({index} of {count})"
           },
@@ -1515,21 +1520,20 @@
             "SingleOne": "{sessions} session completed"
           },
           "Supply": {
+            "CountBanked": "{n}/{bankLimit} Crafting Sessions",
+            "CountMany": "{n} Crafting Sessions",
+            "CountOne": "1 Crafting Session",
             "DayMany": "{n} days",
             "DayOne": "1 day",
-            "GrantsBoth": "Your GM can also grant more.",
-            "GrantsGm": "Your GM grants more.",
             "HourMany": "{n} hours",
             "HourOne": "1 hour",
+            "MinuteMany": "{n} minutes",
+            "MinuteOne": "1 minute",
             "Named": "{system} · {title}",
-            "SubFull": "Banked to the limit of {bankLimit}. Complete one to keep building.",
-            "SubNext": "Next in {span} of game time · banks up to {bankLimit}.",
-            "SubNextUnbanked": "Next in {span} of game time.",
-            "SubUnreadable": "Ask your GM to review this system’s Sessions settings.",
-            "TitleMany": "{n} sessions to spend",
-            "TitleNone": "No sessions to spend",
-            "TitleOne": "1 session to spend",
-            "TitleUnreadable": "Sessions can’t be counted"
+            "NextIn": "Next in {span}",
+            "SecondMany": "{n} seconds",
+            "SecondOne": "1 second",
+            "Unreadable": "Sessions can’t be counted"
           },
           "Threshold": {
             "Above": "more than {value}",
@@ -1591,6 +1595,9 @@
         "StepDetails": {
           "RequiresTime": "Requires time",
           "RequiredTools": "Required tools",
+          "ToolAvailable": "Available",
+          "ToolUnavailable": "Unavailable",
+          "ToolRepair": "Needs repair",
           "Check": "Check",
           "Failure": "Failure",
           "CheckWithDc": "{formula} vs DC {dc}",
@@ -2037,6 +2044,7 @@
           "IterativeCostUnaffordable": "This action costs more than the workpiece has. Nothing was spent and the session wasn’t counted.",
           "IterativeCheckMismatch": "The check didn’t match the action you chose, so it wasn’t used. Choose the action again. The workpiece is unchanged and the session wasn’t counted.",
           "IterativeExpressionInvalid": "One of this action’s amounts doesn’t work out. Ask your GM to review it. Nothing was spent and the session wasn’t counted.",
+          "IterativeStartExpressionInvalid": "An amount this step adds when it starts doesn’t work out. Ask your GM to review it. Nothing was spent and the step wasn’t started.",
           "IterativeActionNotFound": "That action is no longer part of this workpiece. Refresh the Journal and choose again. Nothing was spent and the session wasn’t counted.",
           "IterativeStepNotStarted": "Begin this step before taking an action on it. Nothing was spent and the session wasn’t counted.",
           "IterativeStepTimePending": "This step is still waiting for its time to pass, so no action can be taken yet. Nothing was spent and the session wasn’t counted.",
@@ -2073,6 +2081,13 @@
           "DaysAgo": "{days} days ago"
         },
         "Duration": {
+          "WeekOne": "1 week",
+          "WeekMany": "{count} weeks",
+          "DayOne": "1 day",
+          "DayMany": "{count} days",
+          "CompactHour": "{count}h",
+          "CompactMinute": "{count}m",
+          "CompactSecond": "{count}s",
           "HourOne": "1 hour",
           "HourMany": "{count} hours",
           "MinuteOne": "1 minute",
@@ -2380,6 +2395,43 @@
         "MissingRow": "{name} ×{need}"
       }
     },
+    "Publications": {
+      "Prompt": {
+        "Title": "Install published crafting systems",
+        "Intro": "Enabled modules ship these crafting systems. Install or update the ones marked below? Updating replaces the components, essences and tools the module installed, including any changes you made to them. Declining keeps this world as it is until a module's next version.",
+        "RepairIntro": "Reinstall these crafting systems from the modules that ship them. Their compendium packs have already been restored. Reinstalling replaces the components, essences and tools the module installed, including any changes you made to them.",
+        "OverwriteWarning": "Updating, or ticking a system that already exists in this world, overwrites that system's record with the published version. Components, essences and tools the module did not install keep their values here.",
+        "Install": "Install",
+        "Decline": "Not now"
+      },
+      "Status": {
+        "Install": "new",
+        "Update": "update",
+        "Current": "up to date",
+        "Missing": "deleted here, reinstall",
+        "AlreadyPresent": "already in this world",
+        "NameCollision": "another system has this name, not installed"
+      },
+      "Outcome": {
+        "Unreadable": "its publication file could not be read",
+        "UnsupportedFormat": "it needs a newer version of Fabricate",
+        "InvalidManifest": "its publication file is damaged",
+        "WrongGameSystem": "it was published for a different game system",
+        "InvalidModuleVersion": "its version is not a MAJOR.MINOR.PATCH number",
+        "Failed": "it could not be prepared; see the console",
+        "Aborted": "Fabricate stopped because this client is no longer the active GM"
+      },
+      "Summary": {
+        "Module": "{module}: {installed} installed, {failed} failed, {collisions} blocked by a name collision.",
+        "Refused": "{module} was skipped: {reason}.",
+        "AuthoringWorld": "{module} was published from this world, so there is nothing to repair here.",
+        "WriteFailed": "Fabricate could not record the installation; check that you may modify world settings."
+      },
+      "Repair": {
+        "NotActiveGM": "Only the active GM can repair publications.",
+        "Nothing": "No enabled module ships a Fabricate publication."
+      }
+    },
     "Settings": {
       "Theme": {
         "Name": "Fabricate Theme",
@@ -2425,6 +2477,11 @@
         "Repointed": "{repointed} owned copies were re-pointed to the book or scroll their name matches. See the console log for the reversible details.",
         "Failed": "Item data repair failed. See the console for details.",
         "Unavailable": "Fabricate is not ready — try again once the world has finished loading."
+      },
+      "RepairPublications": {
+        "Name": "Repair Publications",
+        "Label": "Repair / reinstall publications",
+        "Hint": "Restore the compendium packs of every enabled module published from Fabricate to the documents it ships, then choose which of its crafting systems to reinstall. Does nothing for modules published from this world."
       },
       "InteractionPromptPosition": {
         "Name": "Interaction Prompt Position",
@@ -2838,6 +2895,7 @@
         "EmptyState": "Nothing needs your attention.",
         "EmptyStateTitle": "Everything resolved",
         "HandledLine": "{count} reference(s) resolved automatically.",
+        "TableHeading": "References that need attention",
         "Close": "Close",
         "Kind": {
           "sourceItem": "Component source items",
@@ -2857,6 +2915,25 @@
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
           "unknown": "Other references"
+        },
+        "Issue": {
+          "sourceItem": "Component source item",
+          "scene": "Scene gate",
+          "sceneRegion": "Scene region",
+          "macro": "Macro",
+          "dropRowItem": "Drop-row item",
+          "componentLink": "Component link",
+          "recipeLink": "Taught recipe link",
+          "currencyUnit": "Currency reward unit",
+          "taskLink": "Task link",
+          "eventLink": "Event link",
+          "recipeItem": "Recipe item link",
+          "worldEntityCollision": "World entity identity collision",
+          "worldEntityMissing": "Missing world entity",
+          "worldDefaultDeclined": "Declined world default",
+          "worldToolBreakageDropped": "Dropped world tool breakage authority",
+          "worldEssenceMergeRefused": "Refused equivalent essence merge",
+          "unknown": "Other reference"
         },
         "OwnerType": {
           "component": "Component",
@@ -3051,6 +3128,7 @@
         "CreateSystem": "Create system",
         "Import": "Import",
         "Export": "Export",
+        "ExportJson": "Export JSON",
         "Delete": "Delete",
         "ExportSystem": "Export system",
         "DeleteSystem": "Delete system",
@@ -3246,7 +3324,7 @@
           "IssueIterativeUnknownCounter": "A counter reference names a counter that does not exist.",
           "IssueIterativeUnknownAction": "An action reference names a crafting action that does not exist.",
           "IssueIterativeNoAllowedActions": "A step allows no actions, so it can't be worked.",
-          "IssueIterativeInvalidNumber": "A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.",
+          "IssueIterativeInvalidNumber": "A counter start, start formula, bound or target cannot be read.",
           "IssueIterativeBoundsInverted": "A counter minimum is above its maximum.",
           "IssueIterativeInvalidRule": "A counter rule cannot be read.",
           "IssueIterativeInvalidEntry": "An iterative setting cannot be read.",
@@ -3271,9 +3349,6 @@
           "IssueIterativeUnknownPrerequisite": "An action or recipe needs a character prerequisite that no longer exists.",
           "IssueIterativeInvalidAdjustment": "An adjustment can’t be read, so no new workpiece can start.",
           "IssueIterativeAdjustmentMatchesNothing": "An adjustment names a counter, action or category that no action has.",
-          "IssueIterativeInvalidRecipeValue": "A recipe value’s name or default can’t be read.",
-          "IssueIterativeUnknownRecipeValue": "An amount reads a recipe value that doesn’t exist.",
-          "IssueIterativeStepValueUnused": "A step sets a recipe value that doesn’t exist.",
           "IssueIterativeInvalidStartRule": "A starting-counter rule can’t be read.",
           "IssueIterativeUnknownStatus": "A status reference names a status that does not exist.",
           "IssueIterativeStatusNameInvalid": "A status has no name, or shares its name with another.",
@@ -3301,7 +3376,7 @@
           "IssueIterativeCheckUnavailableNamed": "{action} rolls a check, but the routed crafting check has no roll formula.",
           "IssueIterativeActionCheckUnavailableNamed": "{action} rolls a check, but the routed crafting check has no roll formula.",
           "GroupSessions": "Sessions",
-          "GroupStatusesAdjustmentsAndValues": "Statuses, adjustments and values"
+          "GroupStatusesAndAdjustments": "Statuses and adjustments"
         },
         "Nav": {
           "ComponentRules": "Component Rules",
@@ -3392,6 +3467,10 @@
               "ActionsMany": "{count} actions",
               "ActionsOne": "1 action",
               "ApplyLabel": "Switch to {mode}",
+              "BlockedIntoMany": "Blocked until the {count} crafting runs in progress are finished or cancelled.",
+              "BlockedIntoOne": "Blocked until the crafting run in progress is finished or cancelled.",
+              "BlockedOutMany": "Blocked until the {count} workpieces in progress are finished or cancelled.",
+              "BlockedOutOne": "Blocked until the workpiece in progress is finished or cancelled.",
               "CountersMany": "{count} counters",
               "CountersOne": "1 counter",
               "IncompleteHeadMany": "{count} recipes marked Incomplete",
@@ -3823,6 +3902,7 @@
           "AnyOneOf": "Any one of",
           "AnyOneOfHint": "crafter picks a component, a tagged item, a currency cost, or an essence",
           "ComponentTypeLabel": "Component",
+          "ToolTypeLabel": "Tool",
           "TagTypeLabel": "Tag",
           "EssenceTypeLabel": "Essence",
           "CurrencyTypeLabel": "Currency",
@@ -3858,7 +3938,6 @@
             "StartMode": "How {counter} starts",
             "StartName": "{counter} start",
             "StartFormulaName": "{counter} start formula",
-            "StartHint": "A number, dice, or character data such as @abilities.con.mod. Dice roll once, when the step starts.",
             "StartUnresolved": "Rolls when the step starts",
             "MinName": "{counter} min",
             "MaxName": "{counter} max",
@@ -3963,7 +4042,7 @@
             "FailureSet": "Failure set",
             "ProducedWhen": "Produced when",
             "ProducedWhenEnd": "Success or failure",
-            "ProducedWhenRules": "Conditions",
+            "ProducedWhenCounter": "Counter for this result",
             "AnyValue": "Any value",
             "RemoveProducedWhen": "Remove Produced when line {n}",
             "AddProducedWhen": "When",
@@ -4025,8 +4104,8 @@
               "NowSuccess": "Now (success)",
               "NowFailure": "Now (failure)",
               "ProducesEmpty": "Nothing is set to be produced.",
-              "UsedUp": "Used up",
-              "UsedNone": "Nothing yet. Materials an action uses are counted here; nothing leaves anyone’s inventory.",
+              "ContributionsSkipped": "Component counter contributions are not applied",
+              "ContributionsSkippedDetail": "The simulation treats the recipe as craftable with its ingredients met, so no component adds to or takes from a starting counter. Real crafts apply them.",
               "Bounds": "{min} to {max}",
               "NoMin": "no min",
               "NoMax": "no max",
@@ -4120,16 +4199,12 @@
               "ResetNotice": "The recipe changed, so the simulation started over.",
               "Requirements": "Requirements",
               "RequirementsNone": "None, so anyone can attempt it.",
-              "TreatAsMet": "Treat as met",
-              "TreatedAsMet": "Treated as met",
-              "TreatAsMetName": "Treat {name} as met",
-              "RequirementsGateHint": "Checked only when step 1 starts.",
+              "RequirementsWarning": "Requirements not met",
+              "RequirementsWarningDetail": "{name} doesn’t meet: {requirements}. They would need these to craft this recipe for real; the simulation goes ahead anyway.",
+              "RequirementsWarningNoActor": "With no character, nothing meets: {requirements}. A real crafter would need these; the simulation goes ahead anyway.",
               "RequirementMet": "Met",
               "RequirementUnmet": "Not met",
               "RequirementUnknown": "Unknown requirement ({id})",
-              "StartBlockedRequirementsHint": "Turn on Treat as met in Setup to simulate it anyway.",
-              "StartBlockedRequirements": "{name} doesn’t meet this recipe’s requirements.",
-              "StartBlockedRequirementsNoActor": "With no actor, this recipe’s requirements aren’t met.",
               "Steps": "Steps",
               "Counters": "Counters",
               "Counter": "Counter",
@@ -4173,16 +4248,7 @@
             "AttemptHint": "Player characters in this world.",
             "AttemptEmpty": "No player characters in this world.",
             "AttemptMeets": "Can attempt it",
-            "AttemptUnmet": "Doesn’t meet {names}",
-            "ValuesHeading": "Recipe values",
-            "ValuesHint": "What this step sets each value to. Leave one blank to use its default.",
-            "ValueDefault": "Default {n}",
-            "ValueLabel": "{name} in this step",
-            "ValueLabelDefault": "{name} in this step, default {n}",
-            "ValueOrphan": "No recipe value has this id any more.",
-            "ValueOrphanRemoveLabel": "Remove @recipe.{id}",
-            "ValueDecrement": "Lower {name}",
-            "ValueIncrement": "Raise {name}"
+            "AttemptUnmet": "Doesn’t meet {names}"
           },
           "AmountFixed": "Fixed",
           "AmountRolled": "Rolled",
@@ -4202,6 +4268,8 @@
           "MissingRecipeHint": "The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.",
           "MissingComponent": "Missing component",
           "MissingComponentHint": "The component this row names is no longer in this system. Remove this row and choose another.",
+          "MissingTool": "Missing tool",
+          "MissingToolHint": "The tool this row names is no longer in this system. Remove this row and choose another.",
           "UnknownCurrency": "Unknown currency",
           "UnknownCurrencyHint": "This currency isn’t one of this system’s units. Remove this row and choose another.",
           "IngredientsHeadingFlat": "Ingredients",
@@ -4361,10 +4429,11 @@
           "AddGlobalTool": "Add global tool",
           "PlusPerStep": "Plus, per step",
           "AddTool": "Add tool",
-          "RemoveTool": "Remove tool",
+          "ToolsOrHint": "Use “or…” when any one of several tools will do.",
+          "AnyOneOfToolsHint": "crafter needs any one of these tools",
+          "OrToolHint": "Accept another tool in place of this one.",
           "ToolSearchPlaceholder": "Search tools...",
           "NoToolsDefined": "No tools defined",
-          "AllToolsAdded": "All tools added",
           "UnnamedTool": "Unnamed tool",
           "NoStepsHint": "Use Add step in Overview to configure this section.",
           "Tabs": {
@@ -4465,6 +4534,7 @@
           "CheckTierDefaultTarget": "Default target",
           "CheckTierDefaultAdjustment": "Default · base adjustment",
           "CheckTierTarget": "Target {dc}",
+          "CheckTierDc": "DC {dc}",
           "CheckTierUnnamed": "Unnamed tier",
           "Count": {
             "CheckTier": "{name} · {count} successes",
@@ -5224,7 +5294,7 @@
             "UsesOwn": "Use these rules",
             "UsesOverride": "Set their own",
             "UsesNone": "No recipe in this system uses it yet.",
-            "Footer": "An amount is a number, dice, or character data such as @abilities.str.mod. Dice roll once, when the step starts.",
+            "Footer": "An amount is a number, dice, or character data such as @abilities.str.mod. A negative amount flips Add and Subtract unless the rule holds it at 0. Dice roll once, when the step starts.",
             "OpAdd": "Add",
             "OpSubtract": "Subtract",
             "Once": "Once",
@@ -5237,6 +5307,11 @@
             "AmountNamed": "{counter} amount",
             "PerNamed": "How often {counter} changes",
             "LimitNamed": "{counter} limit",
+            "Floor": "Floor at 0",
+            "FloorNamed": "{counter}: floor at 0",
+            "Ceiling": "Ceiling at 0",
+            "CeilingNamed": "{counter}: ceiling at 0",
+            "FloorHint": "A negative amount counts as 0, so a subtract of -2 subtracts nothing rather than adding 2.",
             "CapNamed": "{counter} cap in total",
             "CapDecrement": "Lower the cap",
             "CapIncrement": "Raise the cap",
@@ -5244,6 +5319,8 @@
             "ClauseOnce": "{counter} {amount}",
             "ClauseEach": "{counter} {amount} each",
             "ClauseEachCapped": "{counter} {amount} each, up to {cap}",
+            "ClauseFloored": "{clause}, floor at 0",
+            "ClauseCeilinged": "{clause}, ceiling at 0",
             "NoChange": "No change",
             "CounterNamed": "Counter: {counter}",
             "Unreadable": "These counter rules can’t be read.",
@@ -6597,6 +6674,17 @@
           "Condition": "Condition",
           "Path": "Property path",
           "Operator": "Operator",
+          "Operators": {
+            "Equals": "equals",
+            "NotEquals": "not equals",
+            "GreaterThan": "greater than",
+            "AtLeast": "at least",
+            "LessThan": "less than",
+            "AtMost": "at most",
+            "IsTrue": "is true",
+            "IsFalse": "is false",
+            "Exists": "exists"
+          },
           "Value": "Value",
           "Note": "Resolves against the character's roll data. Boolean comparisons (is true / is false / exists) hide the value field. Unknown paths fall back to 0 / false."
         },
@@ -6845,22 +6933,22 @@
             "Tabs": {
               "Tracking": {
                 "Label": "Tracking",
-                "AccessibleName": "Open the Tracking preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Tracking · Fabricate Premium"
               },
               "Activities": {
                 "Label": "Activities",
-                "AccessibleName": "Open the Activities preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Activities · Fabricate Premium"
               },
               "Factions": {
                 "Label": "Factions",
-                "AccessibleName": "Open the Factions preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Factions & Reputation · Fabricate Premium"
               },
               "Settings": {
                 "Label": "Settings",
-                "AccessibleName": "Open the Settings preview",
+                "AccessibleName": "Open the {label} preview",
                 "Tooltip": "Preview Downtime Settings · Fabricate Premium"
               }
             },
@@ -7482,15 +7570,18 @@
             "PreviewBonus": "Applied the way each check applies bonuses",
             "PreviewBonusValue": "Adds {expression} to any check",
             "PreviewOnBreakValue": "On break: {action}",
+            "PreviewOnBreakActionDestroy": "destroy the item",
+            "PreviewOnBreakActionFlag": "mark as broken",
+            "PreviewOnBreakActionReplace": "replace with component",
             "PreviewNoBonus": "Adds nothing to any check",
             "PreviewBonusDisabled": "No check bonus",
             "ToggleEnabled": "Toggle Tool enabled",
             "LiveUpdate": "This preview updates live as you change the controls on the left.",
-            "CheckSource": "A game-world Item is linked",
-            "CheckBreakage": "Breakage roll has an expression",
-            "CheckOnBreak": "Replacement item is set",
-            "CheckRequirements": "At least one prerequisite is selected",
-            "CheckRepair": "Bonus expression is set",
+            "CheckBreakage": "Breakage settings are complete",
+            "CheckOnBreak": "On-break action is complete",
+            "CheckPrerequisites": "Character prerequisites are complete",
+            "CheckBonus": "Check bonus is complete",
+            "CheckRepair": "Repair requirements are complete",
             "DomainErrors": "Save blockers",
             "OnBreakNotApplicable": "Not applicable while this Tool cannot break",
             "PrerequisiteOne": "1 prerequisite",
@@ -8373,12 +8464,13 @@
             "OfferBonusOff": "The prompt shows no bonus field.",
             "SourceTitle": "What the roll is measured against",
             "SourceFixed": "Fixed difficulty",
-            "SourceFixedDesc": "The same number for every character, set here and per {owner} tier.",
+            "SourceFixedDesc": "The same number for every character, set here and per tier; each {owner} picks a tier.",
+            "SourceFixedDescOverride": "The same number for every character, set here and overridable per {record}.",
             "SourceAttribute": "Character value",
             "SourceAttributeDesc": "Read from the crafting character. Difficulty adjusts it rather than replacing it.",
             "AdjustmentSourceTitle": "How the adjustment is set",
             "NumberSourceTitle": "How the number is set",
-            "AdjustmentStaticDesc": "A base adjustment here, with one per {owner} tier.",
+            "AdjustmentStaticDesc": "A base adjustment here, with one per tier; each {owner} picks a tier.",
             "AdjustmentDynamicOverDesc": "A macro receives the computed target and returns the one to reach.",
             "AdjustmentDynamicUnderDesc": "A macro receives the computed target and returns the one to roll under.",
             "LeadFixedUnder": "The number the roll must stay {cmp}, and where that number comes from.",
@@ -8549,7 +8641,7 @@
               "Lead": "How many successes the roll must reach, and where that number comes from.",
               "Required": "Successes needed",
               "SourceTitle": "How the successes needed are set",
-              "StaticDesc": "Successes needed, set here and per {owner} tier. The intended route for counting checks.",
+              "StaticDesc": "Successes needed, set here and per tier; each {owner} picks a tier. The intended route for counting checks.",
               "DynamicDesc": "A macro returns the successes needed. Use it only when no recipe tier can express the rule.",
               "ZeroPool": "This pool is reduced to zero, so the check fails automatically unless modifiers add dice.",
               "MacroHint": "The macro runs with the ingredient set, the recipe and the actor, and must return the number of successes needed."
@@ -9400,7 +9492,7 @@
           "StatusNameEmpty": "Give this status a name.",
           "StatusNameDuplicate": "Another status in {system} is already called {label}. Names must be unique so GMs can tell them apart in pickers.",
           "StatusStacks": "Max stacks",
-          "StatusDescription": "Shown to players",
+          "StatusDescription": "Description",
           "StatusDescriptionPlaceholder": "What players see while it is active",
           "StatusUsageNone": "Not applied by any action yet",
           "StatusUsageOne": "Applied by 1 action",
@@ -9564,6 +9656,9 @@
           "SectionCostsNote": "Paid every session",
           "CostsLead": "Paid before the check, whatever it rolls.",
           "CostsFrom": "From counters",
+          "FormulaCalloutTitle": "Counters in formulas",
+          "FormulaCalloutText": "An amount can read a counter’s value and limits, such as @counter.heat, @min.heat, @max.heat and @target.heat, as well as @sessionCount.",
+          "FormulaDocs": "Formula reference",
           "CostsFromLead": "Taken from the workpiece. With {toggle} on, the action can’t be taken if that counter is too low; otherwise it pays what’s left.",
           "CostsEmpty": "No counter costs.",
           "CostAmountLabel": "Cost amount",
@@ -9583,7 +9678,6 @@
           "EffectsEmpty": "No effects. Taking this action only spends its costs.",
           "AddEffect": "Effect",
           "AmountTokens": "Insert a value",
-          "AmountUnresolved": "Resolves each attempt",
           "IconField": "Icon",
           "IconPickerLabel": "Action icon",
           "IconPickerList": "Action icon picker",
@@ -9721,7 +9815,11 @@
             "Lede": "A status lasts a number of sessions. Actions apply or remove it.",
             "Empty": "No statuses yet. Add one for anything that should last a few sessions, such as a buff.",
             "Add": "Add status",
-            "NameField": "Status"
+            "NameField": "Name",
+            "Adjustments": "Adjustments",
+            "AdjustmentsEmpty": "None yet. While this status is active, every cost and effect is exactly what its action says.",
+            "AdjustmentRemove": "Remove adjustment",
+            "AdjustmentGroup": "{status}, adjustment {n}"
           },
           "EverySession": {
             "Title": "Every session",
@@ -9729,7 +9827,7 @@
             "Empty": "Nothing happens between sessions. Counters change only through actions.",
             "Add": "Add every-session effect",
             "Deleted": "{name} deleted.",
-            "Description": "Description · shown to players",
+            "Description": "Description",
             "DescriptionPlaceholder": "What players see, such as “The piece cools between sessions.”"
           },
           "Sessions": {
@@ -9877,20 +9975,16 @@
             "AllActions": "All actions",
             "AllCounters": "all counters",
             "Always": "No rule yet, so it always applies.",
+            "AlwaysInStatus": "No extra rule, so it applies whenever the status is active.",
             "AmountLabel": "Adjustment amount",
             "By": "by",
             "CounterLabel": "Counter",
-            "Deleted": "{name} deleted.",
             "Effect": "Effect",
-            "Empty": "No adjustments yet. Every cost and effect is exactly what its action says.",
             "From": "from",
             "FromLabel": "Actions it applies to",
             "FromSearch": "Search actions and categories",
             "GroupActions": "Actions",
             "GroupCategories": "Categories",
-            "Name": "Name",
-            "NamePlaceholder": "Adjustment name",
-            "Note": "An adjustment changes what actions cost, or how much they move a counter, while its rules hold.",
             "Of": "of",
             "OpAdd": "Increase",
             "OpLabel": "Change",
@@ -9901,8 +9995,6 @@
             "TargetLabel": "What it changes",
             "TargetReduction": "reduction",
             "The": "the",
-            "Title": "Adjustments",
-            "Unnamed": "Unnamed adjustment",
             "While": "While",
             "Sentence": {
               "Frame": "{effect}.",
@@ -9925,28 +10017,6 @@
             "FromAllActions": "all actions",
             "FromNamed": "Actions it applies to: {value}"
           },
-          "RecipeValues": {
-            "Add": "Add recipe value",
-            "Default": "Default",
-            "DeleteConfirm": "Delete recipe value",
-            "DeleteConsequence": "Amounts that read it will block new workpieces until they’re changed. Workpieces in progress keep the values they started with.",
-            "DeleteTitle": "Delete {name}?",
-            "DeleteUnused": "No amount reads {name} and no step sets it yet.",
-            "DeleteUsed": "{name} is used in {count} places:",
-            "DeleteUsedOne": "{name} is used in 1 place:",
-            "Deleted": "{name} deleted.",
-            "Empty": "No recipe values yet. Add one for a number each recipe sets for itself, such as a target quality.",
-            "Name": "Name",
-            "NameDuplicate": "Another recipe value already has this name.",
-            "NameEmpty": "Give this value a name.",
-            "Note": "Numbers each recipe step sets. Amounts read each value by the token on its row, which never changes.",
-            "Title": "Recipe values",
-            "NewLabel": "New value",
-            "NameLabel": "Name of {label}",
-            "DefaultLabel": "{name} default",
-            "DefaultUnset": "Set a number for the default."
-          },
-          "UseStartFormula": "{recipe} · start formula",
           "PrerequisitesHeading": "Character",
           "PrerequisitesSearch": "Search character prerequisites",
           "PrerequisitesAdd": "Prerequisite",
@@ -10213,6 +10283,213 @@
             "mauve": "Mauve",
             "verdant": "Verdant",
             "azure": "Azure"
+          }
+        },
+        "Reference": {
+          "Column": {
+            "Issue": "Issue",
+            "Item": "Item",
+            "Reference": "Reference"
+          },
+          "Pagination": "References pagination",
+          "PageNavigation": "References pages",
+          "PerPage": "References per page",
+          "Copy": "Copy reference {reference}",
+          "Copied": "Reference copied to the clipboard.",
+          "CopyFailed": "The reference could not be copied."
+        },
+        "PublishModule": {
+          "Action": "Publish as module",
+          "ActionUnavailable": "Create a crafting system first: there is nothing to export or publish.",
+          "Title": "Publish as module",
+          "Subtitle": "Build one installable Foundry module from crafting systems in this world.",
+          "Close": "Close",
+          "SharedPack": "Shared items",
+          "GameSystem": {
+            "Label": "Game system",
+            "Note": "The module installs only in worlds of this game system."
+          },
+          "Systems": {
+            "Heading": "Crafting systems",
+            "Hint": "Each selected system ships in its own compendium.",
+            "Column": {
+              "System": "System",
+              "ExportVersion": "Export version",
+              "Recipes": "Recipes",
+              "Components": "Components",
+              "PackItems": "Pack items"
+            },
+            "SelectedCount": "{selected} of {total} selected",
+            "Select": "Publish {system}",
+            "VersionLabel": "Export version, {system}",
+            "Restore": "Use the suggested version {version}",
+            "Reason": {
+              "new": "New system",
+              "changed": "Changed",
+              "unchanged": "Unchanged"
+            },
+            "Last": "last {version}",
+            "From": "from {version}",
+            "As": "as {version}",
+            "NotPlanned": "—",
+            "Pagination": "Systems pagination",
+            "PageNavigation": "Systems pages",
+            "PerPage": "Systems per page",
+            "ProblemsOne": "{count} problem",
+            "ProblemsOther": "{count} problems",
+            "EmptyTitle": "No crafting systems",
+            "EmptyHint": "Create a crafting system before publishing a module."
+          },
+          "Details": {
+            "Heading": "Module details",
+            "Id": "Module id",
+            "Title": "Title",
+            "Version": "Module version",
+            "Authors": "Authors",
+            "Description": "Description",
+            "IdPlaceholder": "my-crafting-pack",
+            "TitlePlaceholder": "My Crafting Pack",
+            "VersionPlaceholder": "1.0.0",
+            "AuthorsPlaceholder": "Comma-separated names",
+            "DescriptionPlaceholder": "What the module adds, in a sentence or two",
+            "UrlToggle": "Add a project URL",
+            "UrlOptional": "Optional",
+            "UrlHint": "A repository or page where people can find or download this module, such as a GitHub or GitLab project. Leave it off if there isn't one.",
+            "Url": "Project URL",
+            "UrlPlaceholder": "https://gitlab.com/you/your-module"
+          },
+          "FieldError": {
+            "invalidId": "Use letters, numbers, hyphens and underscores only.",
+            "reservedId": "This id belongs to Fabricate, the game system or an installed package.",
+            "blank": "Enter a title.",
+            "invalidVersion": "Use MAJOR.MINOR.PATCH, such as 1.0.0.",
+            "blankAuthor": "Separate author names with commas, leaving no name empty.",
+            "urlRequired": "Enter the project address, or untick Add a project URL.",
+            "invalidUrl": "Enter an http or https address, such as https://gitlab.com/you/your-module."
+          },
+          "Summary": {
+            "Heading": "Summary",
+            "Checking": "Checking references…",
+            "NoneSelected": "Select the systems to publish.",
+            "PlanFailed": "References could not be checked.",
+            "PlanFailedAgain": "References still could not be checked (attempt {count}).",
+            "BlockedOne": "{count} problem blocks the download.",
+            "BlockedOther": "{count} problems block the download.",
+            "ReadyOne": "{count} system is ready to publish.",
+            "ReadyOther": "{count} systems are ready to publish.",
+            "ReadyWarningsOne": "{count} warning to review.",
+            "ReadyWarningsOther": "{count} warnings to review.",
+            "Class": {
+              "packagedOne": "{count} packaged item",
+              "packagedOther": "{count} packaged items",
+              "externalOne": "{count} external reference",
+              "externalOther": "{count} external references",
+              "sourceWorldOnlyOne": "{count} world-only reference",
+              "sourceWorldOnlyOther": "{count} world-only references",
+              "unresolvedOne": "{count} unresolved reference",
+              "unresolvedOther": "{count} unresolved references"
+            },
+            "Requires": "Requires",
+            "Packs": "Packs",
+            "PackFact": "{pack} ({count})",
+            "WholePublication": "Whole publication"
+          },
+          "References": {
+            "Heading": "References to review",
+            "Count": "{problems} · {warnings}",
+            "ProblemsOne": "{count} problem",
+            "ProblemsOther": "{count} problems",
+            "WarningsOne": "{count} warning",
+            "WarningsOther": "{count} warnings",
+            "Hint": "Problems block the download. Warnings do not, but may need fixing after install."
+          },
+          "Owner": {
+            "Payload": "System data: {path}",
+            "NotRaised": "Worlds that installed {version} will not update"
+          },
+          "Code": {
+            "noSystems": "No system selected",
+            "duplicateSystem": "System listed twice",
+            "invalidId": "Invalid pack name",
+            "duplicateId": "Duplicate document id",
+            "emptySlug": "Pack name is empty",
+            "sharedSlug": "Pack name is reserved",
+            "packNameCollision": "Pack names collide",
+            "exportVersionMissing": "Export version missing",
+            "exportVersionInvalid": "Export version invalid",
+            "exportVersionNotRaised": "Version not raised",
+            "unresolvedItem": "Missing item",
+            "packageUninstalled": "Package not installed",
+            "packageInactive": "Module not enabled",
+            "malformedUuid": "Malformed reference",
+            "packagedTargetMissing": "Item not packaged",
+            "worldDocument": "World document",
+            "embeddedActorItem": "Item on an actor",
+            "compendiumNonItem": "World compendium document",
+            "aliasNotPackaged": "Earlier link dropped",
+            "provenanceNotPackaged": "Source link dropped",
+            "relativeSiblingLink": "Relative link",
+            "legacyNameLink": "Link by name",
+            "embeddedIdReplaced": "Embedded id replaced",
+            "nedbDeferredDocument": "Written on first load",
+            "assetPath": "Image not shared with the module"
+          },
+          "Rights": {
+            "Title": "Share only what you may share",
+            "Text": "Item art, descriptions and game-system text may belong to others. Publish only content you have the right to distribute."
+          },
+          "Install": {
+            "Title": "Installing the module",
+            "Text": "Anyone who receives the ZIP extracts it, places the module's folder in their Foundry user data Modules folder, then enables it in a world of the same game system.",
+            "Docs": "How to install a module manually",
+            "NewTab": "(opens in a new tab)"
+          },
+          "Blocked": {
+            "TitleOne": "Download is blocked: {count} problem",
+            "TitleOther": "Download is blocked: {count} problems",
+            "Show": "Show problems"
+          },
+          "BuildFailed": {
+            "Title": "The module could not be built.",
+            "Detail": "Your edits are kept. Try again, or check the browser console.",
+            "Dismiss": "Dismiss"
+          },
+          "PlanFailed": {
+            "Detail": "Your edits are kept. Check again, or see the browser console.",
+            "Retry": "Check again",
+            "Retrying": "Checking again…"
+          },
+          "AfterDownload": {
+            "record": {
+              "Title": "Downloaded, but the publication was not recorded.",
+              "Detail": "The module file is saved. Publish again so the next version keeps this one's history; the browser console has the error."
+            },
+            "versions": {
+              "Title": "Downloaded, but some export versions were not saved.",
+              "Detail": "The module file is saved. Set those versions again before the next publish; the browser console names them."
+            }
+          },
+          "DownloadReason": {
+            "Checking": "Checking references…",
+            "PlanFailed": "References could not be checked.",
+            "SelectSystem": "Select at least one system.",
+            "ProblemsOne": "{count} problem blocks the download.",
+            "ProblemsOther": "{count} problems block the download.",
+            "FixFields": "Fix the highlighted fields."
+          },
+          "Download": "Download",
+          "Building": "Building…",
+          "Footer": {
+            "Saves": "Saves {filename}",
+            "Building": "Building {filename}"
+          },
+          "Cancel": "Cancel",
+          "Published": "Downloaded {filename}.",
+          "Discard": {
+            "Title": "Discard publish settings?",
+            "Content": "Close without downloading? Your module details and version edits are not kept.",
+            "Confirm": "Discard",
+            "Keep": "Keep editing"
           }
         }
       },

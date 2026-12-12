@@ -8,6 +8,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const FIELD_PATH = 'src/ui/svelte/apps/manager/InlineRenameField.svelte';
@@ -20,21 +21,28 @@ const harness = createMountedComponentHarness({
   componentPath: FIELD_PATH,
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 afterEach(() => harness.remount());
 
 const BRANCHES = [
   {
     labelled: false,
-    ownName: 'Party name',
+    ownName: rendered('FABRICATE.Admin.Manager.World.Parties.NameLabel'),
     hook: '[data-manager-party-name-field]',
     input: (root) =>
       root.querySelector(':scope input.manager-party-name-input[data-manager-party-name-field]'),
   },
   {
     labelled: true,
-    ownName: 'Realm name',
+    ownName: rendered('FABRICATE.Admin.Manager.Travel.Realms.RenameLabel'),
     hook: '[data-manager-realm-name-field]',
     input: (root) =>
       root.querySelector(':scope .manager-realm-name-field[data-manager-realm-name-field] input'),

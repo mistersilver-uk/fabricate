@@ -7,57 +7,64 @@ parent: Essences
 
 # Effect Transfer
 
-When the Effect transfer feature is enabled, Fabricate can copy active effects from essence source items to the newly created result item after a successful craft.
-This lets the magical properties bound to an essence carry over into the finished product.
-For example, crafting with fire-essence ingredients can automatically give the result fire-resistance or burning damage effects.
+{: .gm }
+> Effect transfer is set up by the GM.
 
-**Effect transfer is an opt-in feature.**
-All three of the following must be turned on before any effects are transferred:
+Effect transfer lets a crafted item inherit active effects from its ingredients.
+Each essence points at a source component, and the effects on that component's item are copied onto the crafted item.
+Crafting with Fire-essence ingredients can then give the result a fire-resistance or burning effect.
+For the set-up steps, see [Effect Transfer]({% link help/how-to/effect-transfer.md %}).
 
-1. The **Essences** feature must be enabled.
-   Effect transfer builds on top of essences.
-2. The GM enables the **Effect transfer** feature on the crafting system.
-3. The recipe author opts each recipe in.
+## What must be on
 
-If any one of these is off, no effect transfer occurs.
-This design lets you enable the feature for the whole system while still controlling it recipe by recipe.
+Effects transfer only when all three of these are on.
 
-**How it works.**
-When all three are turned on, after a successful craft Fabricate:
+- **Essences** for the crafting system.
+- **Effect transfer** for the crafting system.
+- Effect transfer for the recipe.
 
-1. Works out which essences were contributed by the ingredients that were used.
-2. For each contributing essence, looks up its definition on the system.
-3. If the essence is linked to a source item, finds that item.
-4. Collects all of the source item's active effects.
-5. Applies those effects to the newly created result item.
+Turn on the two system features under **Optional features** on **System Overview**.
+The recipe's setting is off for every recipe by default, so a system with both features on still transfers nothing until you turn it on per recipe.
+The recipe editor has no switch for it, so set it through the [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
+Macros can also set the system's features through the [CraftingSystemManager API]({% link api/system-manager.md %}).
 
-A disabled essence, an essence with no linked source item, or an essence whose linked item no longer exists, is skipped without comment.
+## What transfers
 
-**Enabling via the UI.**
-Open the Crafting Admin panel, select your system, and look for the **Essences** toggle and the **Effect transfer** toggle in the Features card.
-Both must be enabled.
-Then open the [Essence Studio]({% link essences/index.md %}#open-the-essence-studio) and set an **Active effect source** on each essence's **On craft** tab.
+When a craft creates its result, Fabricate looks at the essences carried by the ingredients that were used.
+For each one it takes every active effect on the essence's **Active effect source** and copies them all onto the crafted item.
+The effects are not scaled by how much of the essence the ingredients carried.
 
-**Enabling via the API.**
-You can also enable both required features programmatically.
-See the [CraftingSystemManager API]({% link api/system-manager.md %}).
+When effect transfer is on for the system and the recipe, the crafted item never merges into an existing stack of the same item.
+It arrives as its own item even when no effect ends up copied.
 
-**Controlling transfer per recipe.**
-Turn on effect transfer for each recipe that should inherit effects from its ingredient essences.
-Recipes with it off, which is the default, never transfer effects, even when both system features are on.
+## What stops effects from transferring
 
-**Example: a Potion of Fire Resistance recipe.**
-In an Alchemy system with essences enabled, a Fire essence definition links to a "Flame Shard" item that carries a Fire Resistance active effect.
-Any recipe that consumes a Fire-essence ingredient and has effect transfer turned on will copy Fire Resistance onto the brewed potion when all three conditions are met.
-See the [Crafting Engine API]({% link api/crafting-engine.md %}).
+Nothing warns the player when an essence is skipped.
+An essence passes nothing on when any of these is true:
 
----
+- None of the ingredients used carries it.
+- It is **Disabled** in the system.
+  A disabled essence still counts as an ingredient, but its effects are never copied.
+- It has no **Active effect source**.
+- Its **Active effect source** no longer resolves, for example because the component was deleted.
 
-## See Also
+The essence's **Validation** tab names a source that no longer resolves.
+See [Set what an essence does on craft]({% link essences/index.md %}#set-what-an-essence-does-on-craft).
 
-- [Essences]({% link essences/index.md %}).
-Define essences and link each one to a source item whose active effects will be transferred.
+## Example
+
+An Alchemy system has essences on.
+Its Fire essence has the Flame Shard component as its **Active effect source**, and the Flame Shard's item carries a Fire Resistance effect.
+A Potion of Fire Resistance recipe has effect transfer turned on and consumes a Dragon Scale that carries Fire.
+The brewed potion arrives with Fire Resistance on it.
+
+## See also
+
+- [Effect Transfer how-to]({% link help/how-to/effect-transfer.md %}).
+  Set it up step by step.
+- [Essences]({% link essences/index.md %}#transfer-effects-to-crafted-items).
+  Create essences and choose each one's **Active effect source**.
 - [Crafting Systems]({% link crafting-systems/index.md %}).
-Enable the Essences and Effect transfer feature toggles on your system.
-- [Recipes]({% link crafting/recipes/index.md %}).
-Turn on effect transfer for individual recipes in the recipe editor.
+  Turn on the **Essences** and **Effect transfer** features.
+- [Crafting Engine API]({% link api/crafting-engine.md %}#effect-transfer-gating).
+  Turn on effect transfer for individual recipes.

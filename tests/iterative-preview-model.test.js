@@ -10,7 +10,6 @@ import {
   dryRunTerms,
   nextDryRunStep,
   startDryRunStep,
-  treatDryRunRequirement,
   withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
@@ -42,6 +41,7 @@ const MODEL_KEYS = sorted([
   'cards',
   'checks',
   'circumstance',
+  'contributionsSkipped',
   'counters',
   'description',
   'end',
@@ -61,7 +61,6 @@ const MODEL_KEYS = sorted([
   'steps',
   'statuses',
   'title',
-  'used',
 ]);
 
 describe('Used up, and what a card uses', () => {
@@ -160,16 +159,16 @@ describe('the requirements and Start', () => {
 
   it('keeps the rows on step 2, where they block nothing', () => {
     const { dryRun, model, gate } = preview(twoSteps(requiring), { prerequisites, sys: multi });
-    const treated = treatDryRunRequirement(withDryRunGate(dryRun, gate), 'steady', true);
-    const ended = pressUntil(startDryRunStep(treated), 'stoke');
+    const ended = pressUntil(startDryRunStep(withDryRunGate(dryRun, gate)), 'stoke');
     assert.equal(ended.ended?.kind, 'success', 'the premise: step 1 succeeded');
-    const second = model({ ...nextDryRunStep(ended), treatedAsMet: [] });
+    const second = model(nextDryRunStep(ended));
     assert.equal(second.stepIndex, 1);
     assert.deepEqual(
-      second.prerequisites.rows.map(({ id, met, treated: on }) => [id, met, on]),
-      [['steady', false, false]]
+      second.prerequisites.rows.map(({ id, met }) => [id, met]),
+      [['steady', false]]
     );
     assert.deepEqual([second.start.disabled, second.start.noteState], [false, 'ready']);
+    assert.equal(second.prerequisites.warning, null, 'only step 1 warns');
   });
 });
 

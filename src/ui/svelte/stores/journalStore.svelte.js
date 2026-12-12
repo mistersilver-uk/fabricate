@@ -315,7 +315,7 @@ export function createJournalStore({ services } = {}) {
       let message = safeCommandMessage(result?.message);
       if (outcome) message = resolvedFailureMessage(services?.localize);
       if (refused) {
-        message = commandRefusal(run, result, services);
+        message = commandRefusal(run, result, services, action);
         setCommandError(request, message);
       }
       notifyEach(services, [message, spentDiceNotice(result, services?.localize)]);
@@ -543,8 +543,18 @@ export function createJournalStore({ services } = {}) {
   };
 }
 
+const START_EXPRESSION_INVALID = 'FABRICATE.App.Journal.Reason.IterativeStartExpressionInvalid';
+
 /** A refused command's wording; a redacted run's reason is read by its code, never `message`. */
-function commandRefusal(run, result, services) {
+function commandRefusal(run, result, services, action) {
+  // A step that cannot start because an authored starting amount fails is no action's amount: the
+  // attempt's wording would blame an action the player never took.
+  if (action === 'beginStep' && result?.reason === 'expression-invalid' && run.redacted !== true) {
+    const wording = services?.localize?.(START_EXPRESSION_INVALID);
+    if (typeof wording === 'string' && wording.trim() && wording !== START_EXPRESSION_INVALID) {
+      return wording;
+    }
+  }
   const fallback = run.redacted === true ? journalRedactedRefusal : undefined;
   const generic = services?.craftErrorMessage?.();
   return journalCommandRefusal(result, services?.localize, generic, fallback);

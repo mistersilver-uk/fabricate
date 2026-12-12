@@ -14,6 +14,7 @@ import { Recipe } from '../../src/models/Recipe.js';
 import { iterativeStartRefusal } from '../../src/systems/iterative/iterativeCraftGate.js';
 import { createManagerServices } from '../../src/ui/managerServices.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
@@ -33,7 +34,8 @@ const SYSTEM = Object.freeze({
   resolutionMode: 'iterative',
   iterative: { version: 4, counters: [], actions: [] },
 });
-const text = (_key, fallback) => fallback;
+const text = (key) => game.i18n.localize(key);
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
 
 const ADA = { id: 'u-ada', name: 'Ada', isGM: false };
 const BRAM = { id: 'u-bram', name: 'Bram', isGM: false };
@@ -126,9 +128,11 @@ async function press(element, what) {
   await settle();
 }
 
+let restoreI18n;
 before(async () => {
   Tab = await managerComponent(TAB);
   ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 
 beforeEach(() => {
@@ -170,7 +174,10 @@ afterEach(() => {
   Object.assign(globalThis.game, heldGame);
 });
 
-after(() => disposeManagerSuite());
+after(() => {
+  restoreI18n();
+  disposeManagerSuite();
+});
 
 describe('the Requirements tab', () => {
   it('judges a pf2e actor.-rooted requirement on each player character’s live roll data', async () => {
@@ -182,18 +189,18 @@ describe('the Requirements tab', () => {
     );
     assert.equal(
       $('[data-iterative-attempt-hint]').textContent.trim(),
-      'Player characters in this world.'
+      rendered(`${RECIPE}.Iterative.AttemptHint`)
     );
     assert.equal(row('pc-pell').dataset.meets, 'true', 'rank 1 meets Trained through actor.system');
     assert.equal(
       row('pc-pell').querySelector('[data-iterative-attempt-verdict]').textContent.trim(),
-      'Can attempt it'
+      rendered(`${RECIPE}.Iterative.AttemptMeets`)
     );
     assert.ok(Boolean(row('pc-pell').querySelector('.fa-circle-check')));
     assert.equal(row('pc-lark').dataset.meets, 'false');
     assert.equal(
       row('pc-lark').querySelector('[data-iterative-attempt-verdict]').textContent.trim(),
-      'Doesn’t meet Trained crafter'
+      rendered(`${RECIPE}.Iterative.AttemptUnmet`, { names: TRAINED.name })
     );
     assert.ok(Boolean(row('pc-lark').querySelector('.fa-circle-xmark')));
   });
@@ -206,7 +213,7 @@ describe('the Requirements tab', () => {
     const list = frames[0].querySelector('ul[data-iterative-attempt-roster]');
     assert.ok(Boolean(list), 'one ul in the frame');
     assert.equal(list.getAttribute('role'), 'list');
-    assert.equal(list.getAttribute('aria-label'), 'Who can attempt it');
+    assert.equal(list.getAttribute('aria-label'), rendered(`${RECIPE}.Iterative.AttemptHeading`));
     const items = [...list.children];
     assert.deepEqual(
       items.map((item) => item.tagName),
@@ -227,11 +234,11 @@ describe('the Requirements tab', () => {
     assert.ok(!moss.querySelector('[aria-describedby]'), 'nothing points at an empty node');
     assert.equal(
       row('pc-lark').querySelector('.fabricate-list-row-meta').textContent.trim(),
-      'Shared with all players'
+      rendered(`${RECIPE}.AccessTab.SharedWithAllPlayers`)
     );
     assert.equal(
       row('pc-pell').querySelector('.fabricate-list-row-meta').textContent.trim(),
-      'Played by Ada, Bram'
+      `${rendered(`${RECIPE}.AccessTab.PlayedBy`)} ${ADA.name}, ${BRAM.name}`
     );
   });
 
@@ -246,11 +253,25 @@ describe('the Requirements tab', () => {
     }
   });
 
+  it('lists every unmet requirement of a character in the order the recipe names them', async () => {
+    await mountTab(recipeOf(['ranked', 'trained']));
+    const verdict = row('pc-lark').querySelector('[data-iterative-attempt-verdict]');
+    assert.equal(
+      verdict.textContent.trim(),
+      rendered(`${RECIPE}.Iterative.AttemptUnmet`, { names: `${RANKED.name}, ${TRAINED.name}` })
+    );
+  });
+
   it('names who plays each character through the shared controller sub-line', async () => {
     await mountTab(recipeOf(['trained']));
     const meta = (id) => row(id).querySelector('.fabricate-list-row-meta').textContent.trim();
-    assert.equal(meta('pc-pell'), 'Played by Ada, Bram', 'a set of controllers, never one name');
-    assert.equal(meta('pc-lark'), 'Shared with all players');
+    const playedBy = rendered(`${RECIPE}.AccessTab.PlayedBy`);
+    assert.equal(
+      meta('pc-pell'),
+      `${playedBy} ${ADA.name}, ${BRAM.name}`,
+      'a set of controllers, never one name'
+    );
+    assert.equal(meta('pc-lark'), rendered(`${RECIPE}.AccessTab.SharedWithAllPlayers`));
     assert.ok(!row('pc-pell').querySelector('.fabricate-list-row-detail'), 'under the name');
     assert.ok(!row('pc-lark').classList.contains('is-danger'), 'the glyph and verdict carry it');
   });
@@ -259,7 +280,7 @@ describe('the Requirements tab', () => {
     await mountTab(recipeOf(['trained']));
     assert.equal(
       $('[data-iterative-requirements-summary]').textContent.trim(),
-      'A character must meet this prerequisite.'
+      rendered(`${RECIPE}.Iterative.RequirementsOne`)
     );
   });
 
@@ -322,10 +343,13 @@ describe('the Requirements tab', () => {
     assert.ok(!$('[data-iterative-requirement="gone"]'), 'never a library row');
     const notice = $('[data-iterative-requirement-missing="gone"] .fab-notice.is-danger');
     assert.ok(Boolean(notice));
-    assert.match(notice.textContent, /No longer a character prerequisite\./);
-    assert.match(
-      row('pc-pell').querySelector('[data-iterative-attempt-verdict]').textContent,
-      /Doesn’t meet gone/,
+    assert.ok(
+      notice.textContent.includes(rendered('FABRICATE.Admin.Manager.Iterative.PrerequisiteGone'))
+    );
+    assert.ok(
+      row('pc-pell')
+        .querySelector('[data-iterative-attempt-verdict]')
+        .textContent.includes(rendered(`${RECIPE}.Iterative.AttemptUnmet`, { names: 'gone' })),
       'a gone id fails closed, as the start refusal judges it'
     );
     await press(notice.querySelector('.fab-notice-button'), 'Remove');
@@ -347,7 +371,7 @@ describe('the Requirements tab', () => {
     await mountTab(recipeOf(['trained']));
     assert.equal(
       $('[data-iterative-attempt-empty]').textContent.trim(),
-      'No player characters in this world.'
+      rendered(`${RECIPE}.Iterative.AttemptEmpty`)
     );
     assert.ok(!$('[data-iterative-attempt-row]'));
     assert.ok(!$('[data-iterative-attempt-hint]'), 'the empty state says it alone');
@@ -358,14 +382,15 @@ describe('the Requirements tab', () => {
     await mountTab(recipeOf(undefined));
     assert.equal(
       $('[data-iterative-requirements-hint]').textContent.trim(),
-      'What a character must meet to attempt this recipe.'
+      rendered(`${RECIPE}.Iterative.RequirementsHint`)
     );
     unmount(mounted);
     target.remove();
     await mountTab(recipeOf(undefined, { steps: [{ id: 's1' }, { id: 's2' }] }));
     assert.equal(
       $('[data-iterative-requirements-hint]').textContent.trim(),
-      'What a character must meet to attempt this recipe. Checked when they start step 1.'
+      rendered(`${RECIPE}.Iterative.RequirementsHint`) +
+        rendered(`${RECIPE}.Iterative.RequirementsHintMulti`)
     );
   });
 });

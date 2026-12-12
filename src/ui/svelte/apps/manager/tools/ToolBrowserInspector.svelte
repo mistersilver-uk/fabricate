@@ -4,6 +4,7 @@
   import IconFactRow from '../IconFactRow.svelte';
   import Rail from '../../../components/Rail.svelte';
   import Button from '../../../components/Button.svelte';
+  import Well from '../../../components/Well.svelte';
   import InspectorPanel from '../InspectorPanel.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { projectToolBehaviorFacts, projectToolRow } from './toolStudio.js';
@@ -208,14 +209,14 @@
       >
         <div class="manager-tool-inspector-inheritance" data-tool-inspector-inheritance>
           {#each inheritRows as section (section.id)}
-            <div
+            <Well
               class="manager-tool-inspector-inherit-row"
               data-tool-inspector-inherit={section.id}
               data-tool-inspector-inherit-state={section.inherited ? 'inherited' : 'overridden'}
             >
               <span>{section.label}</span>
               <Chip tone={section.inherited ? 'info' : 'warning'}>{section.state}</Chip>
-            </div>
+            </Well>
           {/each}
         </div>
       </Rail>
@@ -315,24 +316,19 @@
     min-width: 0;
   }
 
-  /* The state pill is `flex: 0 0 auto` IMMEDIATELY AFTER the label rather than thrown to the far
-     edge: `space-between` put a short label and a short pill against opposite edges of a 340px
-     column, so four rows read as a table with a missing middle column. THE FILL IS A RUNG DOWN,
-     NOT UP — the background ramp is shifted one rung between the two token sets — so the inset
-     recesses rather than matching its own container. */
-  .manager-tool-inspector-inherit-row {
+  /* Each row is a well. The state pill is `flex: 0 0 auto` immediately after the label rather
+     than thrown to the far edge: `space-between` put a short label and a short pill against
+     opposite edges of a 340px column, so four rows read as a table with a missing middle column.
+     `:global()` because `Well` writes the row. */
+  .manager-tool-inspector-inheritance > :global(.manager-tool-inspector-inherit-row) {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-0);
   }
 
   /* The prototype sets `font: 600 11.5px var(--sans)` here. */
-  .manager-tool-inspector-inherit-row > span {
+  .manager-tool-inspector-inheritance > :global(.manager-tool-inspector-inherit-row > span) {
     min-width: 0;
     color: var(--fab-text);
     font-size: 11.5px;

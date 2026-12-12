@@ -34,6 +34,9 @@ const rowHarness = createMountedComponentHarness({
     component('Button'),
     component('IconButton'),
     component('RuleSentence'),
+    // A boxed row draws its line as a Well.
+    component('Kicker'),
+    component('Well'),
     component('RuleRow'),
   ],
   componentPath: component('RuleRow'),
@@ -125,7 +128,7 @@ describe('RuleSentence (mounted)', () => {
     for (const [why, sentence] of missing) {
       const root = await sentenceHarness.mount({ sentence });
       const node = root.querySelector('.fabricate-rule-sentence');
-      assert.equal(node.textContent, 'This rule is not finished.', why);
+      assert.equal(node.textContent, KEYS['FABRICATE.Common.RuleSentence.Missing'], why);
       assert.ok(node.classList.contains('is-missing'), `${why} is marked missing`);
       sentenceHarness.remount();
     }
@@ -136,7 +139,7 @@ describe('RuleSentence (mounted)', () => {
       sentence: { ...SENTENCE, clauseKeys: [] },
       missingClauseKey: 'T.Unfinished',
     });
-    assert.equal(root.textContent, 'This trigger is not finished.');
+    assert.equal(root.textContent, KEYS['T.Unfinished']);
   });
 });
 
@@ -174,7 +177,7 @@ describe('RuleRow (mounted)', () => {
       row.querySelector(':scope .fabricate-rule-row-glyph.is-info i.fa-arrow-up'),
       'toned glyph'
     );
-    assert.equal(row.querySelector('[data-rule-row-title]').textContent, 'Roll total is at most 5');
+    assert.equal(row.querySelector('[data-rule-row-title]').textContent, SCHEMA.head(RULE).title);
     assert.ok(
       row.querySelector('[data-rule-row-chip]').classList.contains('is-info'),
       'toned chip'
@@ -200,14 +203,17 @@ describe('RuleRow (mounted)', () => {
       const phrase = () => disclosure.querySelector('.visually-hidden').textContent;
       assert.equal(disclosure.getAttribute('aria-expanded'), 'false');
       assert.ok(!disclosure.hasAttribute('aria-controls'), 'no IDREF names an unmounted body');
-      assert.equal(phrase(), 'Show rule', 'a closed head offers to show');
+      assert.equal(phrase(), SCHEMA.labels.expand, 'a closed head offers to show');
       disclosure.click();
       flushSync();
       const body = root.querySelector('[data-rule-row-body]');
       assert.ok(Boolean(body), 'the body opens');
       assert.equal(disclosure.getAttribute('aria-controls'), body.id, 'the head controls the body');
-      assert.equal(phrase(), 'Hide rule', 'an open head offers to hide');
-      assert.equal(body.querySelector('.fabricate-rule-row-legend').textContent, 'Condition');
+      assert.equal(phrase(), SCHEMA.labels.collapse, 'an open head offers to hide');
+      assert.equal(
+        body.querySelector('.fabricate-rule-row-legend').textContent,
+        SCHEMA.steps[0].legend
+      );
       assert.equal(body.querySelector('[data-test-amount]').value, '5', 'the step draws the rule');
       assert.equal(body.querySelector('[data-rule-row-quote]').textContent.trim(), STATED);
       assert.equal(scrolled.length, 1, 'opening asked for exactly one scroll');
@@ -238,7 +244,7 @@ describe('RuleRow (mounted)', () => {
     assert.deepEqual(emitted, [{ id: 'r1', amount: 9 }], 'the whole rule, not a patch');
     assert.equal(
       root.querySelector('[data-rule-row-title]').textContent,
-      'Roll total is at most 9',
+      SCHEMA.head({ ...RULE, amount: 9 }).title,
       'the bound value is the rule the head restates'
     );
   });
@@ -258,7 +264,7 @@ describe('RuleRow (mounted)', () => {
     await rowHarness.setProps({});
     assert.equal(
       root.querySelector('[data-rule-row-title]').textContent,
-      'Roll total is at most 20',
+      SCHEMA.head({ ...RULE, amount: 20 }).title,
       'the clamped echo, not the typed 99'
     );
   });
@@ -273,12 +279,18 @@ describe('RuleRow (mounted)', () => {
     const disclosure = root.querySelector('[data-rule-row-disclosure]');
     assert.equal(
       root.querySelector('[data-rule-row-remove]').getAttribute('aria-label'),
-      'Remove this rule'
+      KEYS['FABRICATE.Common.RuleRow.Remove']
     );
-    assert.equal(disclosure.querySelector('.visually-hidden').textContent, 'Show this rule');
+    assert.equal(
+      disclosure.querySelector('.visually-hidden').textContent,
+      KEYS['FABRICATE.Common.RuleRow.Expand']
+    );
     disclosure.click();
     flushSync();
-    assert.equal(disclosure.querySelector('.visually-hidden').textContent, 'Hide this rule');
+    assert.equal(
+      disclosure.querySelector('.visually-hidden').textContent,
+      KEYS['FABRICATE.Common.RuleRow.Collapse']
+    );
   });
 
   it('asks its caller to remove it with null', async () => {
@@ -292,7 +304,11 @@ describe('RuleRow (mounted)', () => {
       },
     });
     const remove = root.querySelector('[data-rule-row-remove]');
-    assert.equal(remove.getAttribute('aria-label'), 'Remove rule', 'the remove names itself');
+    assert.equal(
+      remove.getAttribute('aria-label'),
+      SCHEMA.labels.remove,
+      'the remove names itself'
+    );
     remove.click();
     assert.deepEqual(emitted, [null]);
   });
@@ -343,7 +359,7 @@ describe('RuleRow (mounted)', () => {
     assert.ok(Boolean(row), 'the caller class lands on the unauthored row');
     assert.ok(!row.querySelector('[data-rule-row-title]'), 'an unauthored rule draws no head');
     const high = row.querySelector('[data-rule-row-preset="high"]');
-    assert.equal(high.textContent.trim(), 'Natural 20');
+    assert.equal(high.textContent.trim(), presets[0].label);
     high.click();
     high.click();
     row.querySelector('[data-rule-row-preset="low"]').click();

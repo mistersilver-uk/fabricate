@@ -20,6 +20,9 @@ const OPTIONS = Object.freeze([
   { value: 'yew', label: 'Yew', ariaLabel: 'Yew, not chosen' },
 ]);
 
+/** Each option's own name, `null` where it gives none. */
+const namesOf = (options) => options.map(({ ariaLabel }) => ariaLabel ?? null);
+
 /** A control over `OPTIONS` mounted under a Fabricate window, and readers for its parts. */
 function mountControl(props = {}) {
   const { target, handle } = mountEntry('SegmentedControl', {
@@ -82,13 +85,13 @@ describe('the published SegmentedControl option names', () => {
   it('names a radio by a non-blank ariaLabel on the radio itself, and leaves the others to their label', async () => {
     const { handle, radios } = mountControl();
     await settle();
-    assert.deepEqual(radios().map(nameOf), ['Oak, chosen by Mira', null, 'Yew, not chosen']);
+    assert.deepEqual(radios().map(nameOf), namesOf(OPTIONS));
     for (const radio of radios()) {
       assert.equal(radio.closest('label').querySelector('.manager-segment-label').tagName, 'SPAN');
     }
     assert.deepEqual(
       radios().map((radio) => radio.closest('label').textContent.trim()),
-      ['Oak', 'Ash', 'Yew'],
+      OPTIONS.map(({ label }) => label),
       'the visible label is unchanged'
     );
     handle.destroy();
@@ -106,7 +109,7 @@ describe('the published SegmentedControl option names', () => {
     assert.equal(update(handle, { options: moved, value: 'ash' }), true);
     await settle();
     assert.deepEqual(radios(), before, 'the same radios');
-    assert.deepEqual(radios().map(nameOf), ['Oak, not chosen', 'Ash, chosen by Mira', null]);
+    assert.deepEqual(radios().map(nameOf), namesOf(moved));
     handle.destroy();
   });
 
@@ -148,14 +151,15 @@ describe('the published SegmentedControl option names', () => {
       message: `${PREFIX}"options[0].ariaLabel" must contain the text of "options[0].label" ("Oak tree" is not in "Oak, chosen by Mira")`,
     });
     await settle();
-    assert.deepEqual(radios().map(nameOf), ['Oak, chosen by Mira', null, 'Yew, not chosen']);
+    assert.deepEqual(radios().map(nameOf), namesOf(OPTIONS));
     handle.destroy();
   });
 
   it('M22: holds a numeric label as its digits, and takes a name that holds them', async () => {
-    const taken = mountControl({ options: [{ value: 10, label: 10, ariaLabel: '10 per page' }] });
+    const option = { value: 10, label: 10, ariaLabel: '10 per page' };
+    const taken = mountControl({ options: [option] });
     await settle();
-    assert.equal(nameOf(taken.radios()[0]), '10 per page');
+    assert.equal(nameOf(taken.radios()[0]), option.ariaLabel);
     taken.handle.destroy();
     const { mount } = ui();
     assert.throws(

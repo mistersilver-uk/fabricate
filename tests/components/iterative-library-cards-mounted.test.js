@@ -1,5 +1,5 @@
 /**
- * The five Sessions library cards, mounted through `SessionsView` over the real route
+ * The three Sessions library cards, mounted through `SessionsView` over the real route
  * model: the focus and open row on add, the delete announcement and the focus after a delete, the
  * live region that outlives the list, and the seven hook attributes each card carries.
  */
@@ -15,12 +15,16 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
-const text = (_key, fallback) => fallback;
+const text = (key) => game.i18n.localize(key);
+const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';
+/** The announcement a card speaks once `name` is deleted. */
+const deleted = (card, name) => rendered(card.deleted, { name });
 const DISCLOSURE = '[data-sortable-disclosure]';
 const REMOVE = '[data-sortable-remove]';
 const OPEN_BODY = '.fabricate-sortable-list-body:not([hidden])';
@@ -68,11 +72,6 @@ const LIBRARY = Object.freeze({
     adjustment('bonus', 'Bonus'),
     adjustment('tax', 'Tax'),
   ],
-  recipeValues: [
-    { id: 'quality', label: 'Quality', defaultValue: 2 },
-    { id: 'purity', label: 'Purity', defaultValue: 1 },
-    { id: 'weight', label: 'Weight', defaultValue: 3 },
-  ],
   circumstances: {
     enabled: true,
     startId: 'normal',
@@ -89,6 +88,7 @@ const LIBRARY = Object.freeze({
 const CARDS = [
   {
     title: 'Statuses',
+    deleted: `${ITERATIVE}.StatusDeleted`,
     root: '[data-iterative-statuses-card]',
     hooks: {
       list: 'data-iterative-status-list',
@@ -106,6 +106,7 @@ const CARDS = [
   },
   {
     title: 'Every session',
+    deleted: `${ITERATIVE}.EverySession.Deleted`,
     root: '[data-iterative-every-session-card]',
     hooks: {
       list: 'data-iterative-every-session-list',
@@ -122,41 +123,8 @@ const CARDS = [
     names: ['Cool', 'Vent', 'Settle'],
   },
   {
-    title: 'Adjustments',
-    root: '[data-iterative-adjustments-card]',
-    hooks: {
-      list: 'data-iterative-adjustment-list',
-      row: 'data-iterative-adjustment',
-      remove: 'data-iterative-adjustment-remove',
-      adder: 'data-iterative-add-adjustment',
-      empty: 'data-iterative-adjustments-empty',
-      status: 'data-iterative-adjustments-status',
-      name: 'data-iterative-adjustment-name',
-    },
-    handle: REMOVE,
-    opens: false,
-    ids: ['halve', 'bonus', 'tax'],
-    names: ['Halve', 'Bonus', 'Tax'],
-  },
-  {
-    title: 'Recipe values',
-    root: '[data-iterative-recipe-values-card]',
-    hooks: {
-      list: 'data-iterative-recipe-value-list',
-      row: 'data-iterative-recipe-value',
-      remove: 'data-iterative-recipe-value-remove',
-      adder: 'data-iterative-add-recipe-value',
-      empty: 'data-iterative-recipe-values-empty',
-      status: 'data-iterative-recipe-values-status',
-      name: 'data-iterative-recipe-value-name',
-    },
-    handle: REMOVE,
-    opens: false,
-    ids: ['quality', 'purity', 'weight'],
-    names: ['Quality', 'Purity', 'Weight'],
-  },
-  {
     title: 'Circumstances',
+    deleted: `${ITERATIVE}.Circumstances.Deleted`,
     root: '[data-iterative-circumstances]',
     hooks: {
       list: 'data-iterative-circumstance-list',
@@ -283,9 +251,11 @@ function over(card) {
 }
 
 describe('the Sessions library cards', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   beforeEach(() => {
@@ -310,7 +280,10 @@ describe('the Sessions library cards', () => {
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
   for (const card of CARDS) {
     const { hooks } = card;
@@ -420,13 +393,13 @@ describe('the Sessions library cards', () => {
         const [first, second, third] = card.ids;
         const [firstName, secondName, thirdName] = card.names;
         await read.remove(second);
-        assert.equal(read.region().textContent.trim(), `${secondName} deleted.`);
+        assert.equal(read.region().textContent.trim(), deleted(card, secondName));
         assert.ok(document.activeElement === read.handleOf(third), 'the next row’s handle');
         await read.remove(third);
-        assert.equal(read.region().textContent.trim(), `${thirdName} deleted.`);
+        assert.equal(read.region().textContent.trim(), deleted(card, thirdName));
         assert.ok(document.activeElement === read.handleOf(first), 'the previous row’s handle');
         await read.remove(first);
-        assert.equal(read.region().textContent.trim(), `${firstName} deleted.`);
+        assert.equal(read.region().textContent.trim(), deleted(card, firstName));
         assert.ok(document.activeElement === read.adder(), 'the adder once none is left');
       });
 
@@ -449,7 +422,7 @@ describe('the Sessions library cards', () => {
         await read.deleteAll();
         assert.ok(read.region() === region, 'the same node outlives the list');
         assert.equal(region.getAttribute('aria-live'), 'polite');
-        assert.equal(region.textContent.trim(), `${card.names.at(-1)} deleted.`);
+        assert.equal(region.textContent.trim(), deleted(card, card.names.at(-1)));
       });
 
       it('clears the announcement before it speaks the next', async () => {
@@ -466,7 +439,7 @@ describe('the Sessions library cards', () => {
         watch.disconnect();
         assert.deepEqual(
           history.filter((entry, index) => entry !== history[index - 1]),
-          [`${card.names[0]} deleted.`, '', `${card.names[1]} deleted.`],
+          [deleted(card, card.names[0]), '', deleted(card, card.names[1])],
           'each announcement follows a cleared region'
         );
       });
@@ -494,28 +467,30 @@ describe('the Sessions library cards', () => {
   });
 
   describe('Circumstances', () => {
+    const CIRCUMSTANCES = CARDS.find((entry) => entry.title === 'Circumstances');
+
     it('keeps its live region and text through the off state', async () => {
       await open();
-      const read = over(CARDS[4]);
+      const read = over(CIRCUMSTANCES);
       const region = read.region();
       await read.remove('poor');
-      assert.equal(region.textContent.trim(), 'Poor deleted.');
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
       await press('[data-iterative-circumstances-switch]');
       assert.ok(!$('[data-iterative-circumstance-list]'), 'the list is gone while off');
       assert.ok(Boolean($('[data-iterative-circumstances-off]')), 'the off state stands in');
       assert.ok(read.region() === region, 'the same live region node');
       assert.equal(region.getAttribute('aria-live'), 'polite');
-      assert.equal(region.textContent.trim(), 'Poor deleted.');
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
     });
 
     it('keeps its live region after the last row, then with circumstances off', async () => {
       await open();
-      const read = over(CARDS[4]);
+      const read = over(CIRCUMSTANCES);
       const region = read.region();
       await read.deleteAll();
       await press('[data-iterative-circumstances-switch]');
       assert.ok(read.region() === region, 'the same live region node');
-      assert.equal(region.textContent.trim(), 'Poor deleted.');
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
     });
   });
 });

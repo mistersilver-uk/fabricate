@@ -8,17 +8,18 @@ import {
   getCharacterModifierPresetsForFoundrySystem,
   seedCharacterModifierPresets,
 } from '../../../config/gatheringCharacterModifierPresets.js';
+import { createPublishController } from '../../../publishing/publishController.js';
 import {
   normalizeCharacterPrerequisite,
   normalizeCharacterPrerequisiteList,
 } from '../../../systems/characterPrerequisites.js';
 import { componentEssenceOverrideOn } from '../../../systems/componentEssenceOverride.js';
 import {
-  buildExportPayload,
   validateImportData,
   prepareForImport,
   makeExportFilename,
 } from '../../../systems/CraftingSystemExporter.js';
+import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
@@ -122,10 +123,7 @@ import {
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
 import { validateGatheringResultGroups } from './adminGatheringResultValidation.js';
-import {
-  createCurrencySection,
-  emptyWorldCurrencyState,
-} from './adminCurrencySection.js';
+import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';

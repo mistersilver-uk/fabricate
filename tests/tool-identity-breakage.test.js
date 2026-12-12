@@ -375,3 +375,88 @@ test('gathering fail-safe: a present item is SPARED when no identity matcher is 
   await runtime.apply({ actor, system, task, tools: [HAMMER_TOOL] });
   assert.equal(item.deleted, false, 'a spared pair must never reach delete()');
 });
+
+// --- a Tool linked to a Component, carrying no source reference of its own -------------------
+// The shape a hand-written or migrated Tool has: it IS its library Component, so an owned item
+// that durably IS that Component is the Tool, and may wear and break as one.
+
+function linkedSystem() {
+  const system = hammerSystem();
+  system.tools = [
+    { id: 'tool-hammer', componentId: 'c-hammer', name: 'Hammer', aliasItemUuids: [] },
+  ];
+  return system;
+}
+
+async function linkedBreakage(items, tool = HAMMER_TOOL) {
+  installSystem(linkedSystem());
+  const linked = { ...tool, registeredItemUuid: null, originItemUuid: null };
+  const engine = new CraftingEngine(new RecipeManager());
+  const validation = await engine._validateTools([{ items }], RECIPE, [linked]);
+  assert.equal(validation.valid, true, 'presence gate should still succeed');
+  const used = await engine._applyToolBreakage(RECIPE, validation.tools, {});
+  return { validation, used };
+}
+
+// Stamped as the linked Component, under another name: no source link, no name in common.
+const componentStampedHammer = () =>
+  ownedTool({
+    uuid: 'Item.stamped-hammer',
+    roles: { 'sys-1': { componentId: 'c-hammer' } },
+    name: 'Krusk’s old mallet',
+  });
+
+test('linked tool: an item stamped as its Component is present and IS broken', async () => {
+  const tool = componentStampedHammer();
+  const { validation, used } = await linkedBreakage([tool]);
+  assert.equal(validation.tools[0].breakable, true, 'a durable identity is breakable');
+  assert.equal(tool.deleted, true, 'the stamped hammer must break');
+  assert.equal(used[0].broken, true);
+});
+
+test('linked tool: a limitedUses hammer found by its Component stamp wears', async () => {
+  const tool = componentStampedHammer();
+  const { used } = await linkedBreakage([tool], HAMMER_LIMITED_TOOL);
+  assert.equal(tool.timesUsed, 1, 'its usage is counted');
+  assert.equal(tool.deleted, false, 'an unbounded cap never breaks it');
+  assert.ok(used.length > 0, 'the attempt is recorded');
+});
+
+test('linked tool: an own-compendiumSource copy of its Component IS broken', async () => {
+  const tool = compendiumHammer();
+  tool.name = 'Renamed';
+  const { used } = await linkedBreakage([tool]);
+  assert.equal(tool.deleted, true);
+  assert.equal(used[0].broken, true);
+});
+
+test('linked tool: a same-name decoy and a duplicateSource decoy are present but NOT broken', async () => {
+  for (const decoy of [nameDecoy(), duplicateSourceDecoy()]) {
+    const { validation, used } = await linkedBreakage([decoy]);
+    assert.equal(validation.tools[0].breakable, false, decoy.name);
+    assert.equal(decoy.deleted, false, `${decoy.name} must be spared`);
+    assert.ok(used.every((entry) => entry.broken !== true));
+  }
+});
+
+test('linked tool: an item stamped as a DIFFERENT Component is not the tool, even under its name', async () => {
+  installSystem(linkedSystem());
+  const other = ownedTool({
+    uuid: 'Item.other-stamped',
+    roles: { 'sys-1': { componentId: 'c-tongs' } },
+    name: 'Hammer',
+  });
+  const linked = { ...HAMMER_TOOL, registeredItemUuid: null, originItemUuid: null };
+  const engine = new CraftingEngine(new RecipeManager());
+  const validation = await engine._validateTools([{ items: [other] }], RECIPE, [linked]);
+  assert.equal(validation.valid, false, 'the name alone no longer holds the tool');
+  assert.equal(other.deleted, false);
+});
+
+test('linked tool: the stamped hammer is the one broken, ahead of an earlier name decoy', async () => {
+  const decoy = nameDecoy();
+  const stamped = componentStampedHammer();
+  await linkedBreakage([decoy, stamped]);
+  assert.equal(decoy.deleted, false);
+  assert.equal(stamped.deleted, true);
+});

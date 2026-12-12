@@ -93,8 +93,10 @@ function mountRow(props = {}, fabUi = ui()) {
   };
 }
 
+const LINE = 'Stage 2 of 3, due at dusk';
+
 /** Appends the companion's one element, holding a line of text, to the row's slot element. */
-function drawLine(handle, text = 'Stage 2 of 3, due at dusk') {
+function drawLine(handle, text = LINE) {
   const line = handle.slot('aside').ownerDocument.createElement('p');
   line.textContent = text;
   handle.slot('aside').append(line);
@@ -129,7 +131,7 @@ describe('the published ListRow aside', () => {
     const described = button().getAttribute('aria-describedby');
     assert.ok(described, 'the button names a description');
     assert.equal(host().id, described, 'the aside’s host');
-    assert.equal(host().textContent.trim(), 'Stage 2 of 3, due at dusk');
+    assert.equal(host().textContent.trim(), LINE);
     assert.equal(target.querySelectorAll('button, a, input, [tabindex]').length, 1);
     assert.ok(!host().contains(button()), 'the aside is outside the button');
     handle.destroy();

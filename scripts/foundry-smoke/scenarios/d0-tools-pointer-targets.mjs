@@ -1261,7 +1261,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     .waitFor({ state: 'visible', timeout: 5000 });
   await openManagerRecipeEditor(page, recipeName);
   await page.locator('[data-recipe-tab-button="tools"]').first().click();
-  const recipeToolRow = page.locator(`[data-recipe-tool-id="${fixture.toolId}"]`).first();
+  const recipeToolRow = page.locator(`[data-recipe-group-id="single:${fixture.toolId}"]`).first();
   await recipeToolRow.waitFor({ state: 'visible', timeout: 5000 });
   if ((await recipeToolRow.locator('select, [data-recipe-tool-bonus-mode]').count()) > 0) {
     throw new Error(
@@ -1270,8 +1270,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   }
   await assertPointerTarget(
     page,
-    recipeToolRow.locator('[data-recipe-remove="tool"]'),
-    '[data-recipe-remove="tool"]',
+    recipeToolRow.locator('[data-recipe-remove="alternative"]'),
+    '[data-recipe-remove="alternative"]',
     'recipe Tool remove control'
   );
 

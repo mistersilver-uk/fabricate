@@ -26,6 +26,8 @@ const LETTERS = Object.freeze([
 ]);
 
 const closes = [];
+const FIELD_NAME = 'Score';
+const SAVE_LABEL = 'Save';
 
 /** Each entry's props, given its `update` for an entry the companion opens and closes. */
 const ENTRIES = Object.freeze({
@@ -98,6 +100,16 @@ function windowRoot(child) {
   return root;
 }
 
+/** The names `entry`'s panel puts in the tree, read from the props and slot content given it. */
+function names(entry) {
+  const props = ENTRIES[entry](() => {}, true);
+  if (props.options) return props.options.map(({ label }) => label);
+  if (props.items) return props.items.map(({ label }) => label);
+  if (entry === 'Popover') return [FIELD_NAME];
+  if (entry === 'Modal') return [props.closeLabel, SAVE_LABEL];
+  return null;
+}
+
 function open({ entry, modal = true, outsideHost = false, ...placed }) {
   const { dialog, target } = dialogFor(entry, placed);
   if (modal) dialog.showModal();
@@ -114,13 +126,13 @@ function open({ entry, modal = true, outsideHost = false, ...placed }) {
   const anchor = dialog.querySelector('#fixture-anchor');
   anchor?.addEventListener('click', () => update(true));
   if (entry === 'Popover') {
-    const field = Object.assign(document.createElement('input'), { ariaLabel: 'Score' });
+    const field = Object.assign(document.createElement('input'), { ariaLabel: FIELD_NAME });
     handle.slot('body').append(field);
   }
   if (entry === 'Modal') {
     const save = Object.assign(document.createElement('button'), {
       type: 'button',
-      textContent: 'Save',
+      textContent: SAVE_LABEL,
     });
     handle.slot('body').append(save);
   }
@@ -128,4 +140,4 @@ function open({ entry, modal = true, outsideHost = false, ...placed }) {
 }
 
 // ratchet-exempt(lint): the Playwright suite reads the fixture's API and readiness off the page.
-Object.assign(globalThis, { __topLayer: { open, closes }, __topLayerReady: true });
+Object.assign(globalThis, { __topLayer: { open, closes, names }, __topLayerReady: true });

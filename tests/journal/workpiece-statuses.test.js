@@ -4,7 +4,7 @@
  * table, and the status sentences a result notice ends with, over the lab's `statuses` runs.
  */
 import assert from 'node:assert/strict';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 
 import {
   attemptRows,
@@ -18,11 +18,19 @@ import {
 } from '../../src/ui/presenters/iterative/workpieceStatuses.js';
 import {
   installWorkpieceEnv,
-  workpieceLocalize as localize,
+  workpieceKeyedLocalize as localize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
-before(installWorkpieceEnv);
+const ITERATIVE = 'FABRICATE.App.Journal.Iterative';
+const L = (key, data = null) => localized(`${ITERATIVE}.${key}`, data);
+let restore;
+before(() => {
+  installWorkpieceEnv();
+  restore = installKeyedI18n();
+});
+after(() => restore());
 
 const STATUSES = [
   { id: 'roaring', label: 'Roaring', description: 'The forge roars.', maxStacks: 1 },
@@ -35,11 +43,16 @@ const EVERY_SESSION = [
   { id: 'draw', description: 'The fire draws heat' },
   { id: 'strain' },
 ];
+const [ROARING, VENERATION, SEALED] = STATUSES;
+const [COOL, DRAW] = EVERY_SESSION;
 const COUNTERS = [
   { id: 'heat', label: 'Heat' },
   { id: 'integrity', label: 'Integrity' },
   { id: 'secret', label: 'Secret' },
 ];
+const [HEAT, INTEGRITY] = COUNTERS.map((counter) => counter.label);
+const add = (counter, amount) => L('Chip.Add', { counter, amount });
+const subtract = (counter, amount) => L('Chip.Subtract', { counter, amount });
 const labels = labelReader(
   { counters: COUNTERS, actions: [], statuses: STATUSES, everySession: EVERY_SESSION },
   new Set(['secret'])
@@ -90,19 +103,27 @@ describe('the statuses row', () => {
       ],
     };
     const chips = workpieceStatusChips(state, STATUSES, localize);
+    const roaring = L('Statuses.Left', { status: ROARING.label, n: 2 });
+    const veneration = L('Statuses.LeftOne', {
+      status: L('Statuses.Stacked', { status: VENERATION.label, stacks: 2 }),
+    });
     assert.deepEqual(
       chips.map((chip) => [chip.statusId, chip.text]),
       [
-        ['roaring', 'Roaring · 2 sessions left'],
-        ['veneration', 'Veneration ×2 · 1 session left'],
-        ['sealed', 'Sealed'],
+        [ROARING.id, roaring],
+        [VENERATION.id, veneration],
+        [SEALED.id, SEALED.label],
       ]
     );
-    assert.equal(chips[0].title, 'The forge roars.');
-    assert.equal(chips[0].ariaLabel, 'Roaring · 2 sessions left. The forge roars.', 'no ".."');
+    assert.equal(chips[0].title, ROARING.description);
+    assert.equal(
+      chips[0].ariaLabel,
+      L('Statuses.Named', { text: roaring, description: ROARING.description }),
+      'no ".."'
+    );
     assert.equal(
       chips[1].ariaLabel,
-      'Veneration ×2 · 1 session left. The smith works with care.',
+      L('Statuses.Named', { text: veneration, description: `${VENERATION.description}.` }),
       'a description without its stop gains one'
     );
     assert.equal(chips[2].ariaLabel, '', 'no description, so the visible text names it');
@@ -125,11 +146,14 @@ describe('THEN, summed per counter', () => {
       [
         [
           'heat',
-          'Heat −3',
-          'The piece cools. The fire draws heat.',
-          'Heat −3. The piece cools. The fire draws heat.',
+          subtract(HEAT, 3),
+          `${COOL.description} ${DRAW.description}.`,
+          L('Statuses.Named', {
+            text: subtract(HEAT, 3),
+            description: `${COOL.description} ${DRAW.description}.`,
+          }),
         ],
-        ['integrity', 'Integrity −2', '', ''],
+        ['integrity', subtract(INTEGRITY, 2), '', ''],
       ]
     );
   });
@@ -154,14 +178,20 @@ describe('a session row', () => {
       changed: [{ counterId: 'heat', delta: 25 }],
       everySession: [row('cool', 'heat', -1)],
     });
-    assert.equal(changed.changedText, 'Heat +25 · then Heat −1');
+    assert.equal(
+      changed.changedText,
+      L('Attempts.Then', { changed: add(HEAT, 25), list: subtract(HEAT, 1) })
+    );
     const nothing = rowOf({ everySession: [row('cool', 'heat', -1)] });
-    assert.equal(nothing.changedText, 'Nothing · then Heat −1');
+    assert.equal(
+      nothing.changedText,
+      L('Attempts.Then', { changed: L('Attempts.Nothing'), list: subtract(HEAT, 1) })
+    );
   });
 
   test('says no " · then" when every every-session row is hidden or 0', () => {
     const hidden = rowOf({ everySession: [row('cool', 'secret', -1), row('cool', 'heat', 0)] });
-    assert.equal(hidden.changedText, 'Nothing');
+    assert.equal(hidden.changedText, L('Attempts.Nothing'));
     assert.deepEqual(hidden.everySessionChips, []);
   });
 
@@ -172,7 +202,7 @@ describe('a session row', () => {
         { statusId: 'roaring', change: 'ended', remaining: 1, stacks: 1 },
       ],
     });
-    assert.deepEqual(after.statusSentences, ['Roaring has worn off.']);
+    assert.deepEqual(after.statusSentences, [L('Statuses.Ended', { status: ROARING.label, n: 1 })]);
   });
 
   test('says both what one entry applied and what it removed, in the order of its changes', () => {
@@ -183,8 +213,8 @@ describe('a session row', () => {
       ],
     });
     assert.deepEqual(both.statusSentences, [
-      'Sealed was removed.',
-      'Roaring is active for the next session.',
+      L('Statuses.Removed', { status: SEALED.label, n: null }),
+      L('Statuses.AppliedOne', { status: ROARING.label, n: 1 }),
     ]);
   });
 
@@ -198,11 +228,11 @@ describe('a session row', () => {
       { statusId: 'ghost', change: 'ended', remaining: 1, stacks: 1 },
     ];
     assert.deepEqual(statusChangeSentences(changes, labels, localize), [
-      'Roaring is active for the next 2 sessions.',
-      'Veneration is active for the next session.',
-      'Sealed is active until it’s removed.',
-      'Roaring was removed.',
-      'Veneration has worn off.',
+      L('Statuses.AppliedFor', { status: ROARING.label, n: 2 }),
+      L('Statuses.AppliedOne', { status: VENERATION.label, n: 1 }),
+      L('Statuses.AppliedUntil', { status: SEALED.label, n: null }),
+      L('Statuses.Removed', { status: ROARING.label, n: 2 }),
+      L('Statuses.Ended', { status: VENERATION.label, n: 1 }),
     ]);
   });
 });
@@ -215,26 +245,37 @@ describe('the result notice', () => {
       statusChanges: [{ statusId: 'roaring', change: 'applied', remaining: 2, stacks: 1 }],
     });
     const shown = resultNotice({ reason: 'no-check', row: ledger, fallback, localize });
-    assert.match(shown.detail, / Roaring is active for the next 2 sessions\.$/);
-    assert.doesNotMatch(shown.detail, /Veneration|Sealed/, 'names no status it did not change');
+    assert.equal(
+      shown.detail,
+      `${L('Notice.ResultSaved')} ${L('Statuses.AppliedFor', { status: ROARING.label, n: 2 })}`,
+      'names no status it did not change'
+    );
     assert.deepEqual(shown.hooks, { 'data-iterative-status-sentences': '' });
   });
 
   test('carries no hook when the entry changed no status', () => {
     const shown = resultNotice({ reason: 'no-check', row: rowOf({}), fallback, localize });
     assert.equal(shown.hooks, undefined);
-    assert.equal(shown.detail, localize('FABRICATE.App.Journal.Iterative.Notice.ResultSaved'));
+    assert.equal(shown.detail, L('Notice.ResultSaved'));
   });
 });
 
 describe('the lab’s status runs', () => {
-  const live = (state, iterative = 'statuses') => workpieceModel(state, { iterative }).iterative;
+  const live = (state, iterative = 'statuses') =>
+    workpieceModel(state, { iterative, localize }).iterative;
 
   test('draw the authored labels and descriptions as authored', () => {
     const chips = live('iterative-statuses').statuses;
     assert.deepEqual(
       chips.map((chip) => chip.text),
-      ['Roaring · 2 sessions left', 'Veneration ×2 · 3 sessions left', 'Sealed']
+      [
+        L('Statuses.Left', { status: ROARING.label, n: 2 }),
+        L('Statuses.Left', {
+          status: L('Statuses.Stacked', { status: VENERATION.label, stacks: 2 }),
+          n: 3,
+        }),
+        SEALED.label,
+      ]
     );
     assert.equal(chips[0].title, 'The forge roars, and the iron takes heat fast.');
   });
@@ -246,7 +287,15 @@ describe('the lab’s status runs', () => {
 
   test('read a resolved stoke’s every-session totals and its status sentence', () => {
     const [stoked] = live('iterative-statuses-then').attempts;
-    assert.equal(stoked.changedText, 'Heat +25, Integrity −1 · then Heat −3, Integrity −2');
-    assert.deepEqual(stoked.statusSentences, ['Roaring is active for the next 2 sessions.']);
+    assert.equal(
+      stoked.changedText,
+      L('Attempts.Then', {
+        changed: L('List.Comma', { first: add(HEAT, 25), next: subtract(INTEGRITY, 1) }),
+        list: L('List.Comma', { first: subtract(HEAT, 3), next: subtract(INTEGRITY, 2) }),
+      })
+    );
+    assert.deepEqual(stoked.statusSentences, [
+      L('Statuses.AppliedFor', { status: ROARING.label, n: 2 }),
+    ]);
   });
 });

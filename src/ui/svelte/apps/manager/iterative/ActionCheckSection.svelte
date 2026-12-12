@@ -27,7 +27,6 @@
 <script>
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Notice from '../../../components/Notice.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
@@ -86,7 +85,6 @@
 </script>
 
 <InspectorCard data-iterative-section="check" data-iterative-difficulty-anchor={anchor}>
-  {#snippet leading()}<Chip tone="neutral" mono>2</Chip>{/snippet}
   {#snippet title()}{text('FABRICATE.Admin.Manager.Iterative.SectionCheck', 'Check')}{/snippet}
   {#snippet note()}{text(
       'FABRICATE.Admin.Manager.Iterative.SectionCheckNote',

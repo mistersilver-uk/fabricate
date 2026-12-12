@@ -17,8 +17,11 @@ Fabricate exposes its API through two Foundry globals:
   Constructor references for all public classes, plus public constants (`HOOKS` — the published hook names — and `companion`, the versioned [companion contract](#companion-contract)).
 - **`game.fabricate.api.ui`**.
   The [published UI components](#published-ui-components) a companion renders into an element it owns.
+- **`game.fabricate.api.publications`**.
+  The [registration surface](#registering-a-publication) a generated publication module registers itself through.
 
-All APIs except the two extension-registration seams are available after the `fabricate.ready` hook fires.
+All APIs except the two extension-registration seams and `api.publications` are available after the `fabricate.ready` hook fires.
+`api.publications` is read from the `fabricate.registerPublications` hook, which fires just before `fabricate.ready`.
 `api.ui` exists once Fabricate's own `init` listener has run (read it in `setup` or later, never in your own `init`), and its `mount` throws until the `fabricate.ready` hook has fired:
 
 ```javascript
@@ -75,7 +78,7 @@ game.fabricate.setGatheringWeather(weatherTag) // GM-only gathering weather upda
 game.fabricate.setGatheringTimeOfDay(timeOfDayTag) // GM-only gathering time update
 game.fabricate.setGatheringConditions({ weather, timeOfDay }) // GM-only global conditions update
 game.fabricate.getGatheringPartyStore()      // Fabricate-managed gathering parties (world-level)
-game.fabricate.getGatheringRealmStore()      // Per-system gathering realm CRUD and settings (was getGatheringRegionStore — deprecated alias kept)
+game.fabricate.getGatheringRealmStore()      // World-level gathering realm CRUD and settings (was getGatheringRegionStore — deprecated alias kept)
 game.fabricate.getGatheringLocationService() // Party current-realm resolution
 game.fabricate.getGatheringLocationForActor({ actor, systemId }) // Redaction-safe current-realm summary
 game.fabricate.setGatheringPartyRealmOverride({ partyId, systemId, realmIds }) // GM-only realm override (was setGatheringPartyRegionOverride)
@@ -92,6 +95,7 @@ game.fabricate.getCurrencyConfigStore()     // World currency configuration stor
 game.fabricate.getActorPropertyCoinSpender() // Coin spender for the actorProperty strategy (null before ready)
 game.fabricate.getActorInventoryCoinSpender() // Coin spender for the actorInventory strategy (null before ready)
 game.fabricate.getResolutionModeService()   // Mode validation and resolution
+game.fabricate.cleanupInteractables()       // GM-only: remove Fabricate's canvas interactables and markers before uninstalling (asks first)
 ```
 
 ### Global Macro Helpers
@@ -301,15 +305,15 @@ Hooks.once('fabricate.ready', async () => {
   `actorId` and `componentSourceActorIds` default to the persisted crafting selections when omitted.
 - `submitAlchemyAttempt({ actorId, craftingSystemId, submittedComponentIds, componentSourceActorIds, interactive, presentTools })` brews the submitted components as an attempt for the resolved actor.
   It is owner-scoped like `listAlchemyForActor` and delegates to the authoritative engine, which matches the submission against all enabled recipes in the system, known and undiscovered alike.
-  On a match the recipe is discovered when Learn on Craft is on, and every submitted unit is spent when the brew starts, drawn only from the submitted items.
+  On a match the recipe is discovered when **Learn a recipe when its ingredients are matched** is on, and every submitted unit is spent when the brew starts, drawn only from the submitted items.
   A matched brew that can resolve now resolves in this call through `executePublicBrew`, as `craftRecipe` does through `executePublicCraft`; a time-gated brew starts and returns the run for later completion in the Journal.
   If the execute is cancelled or refused after the start, the reply still carries the started run's `runId`; its units are already spent, and the run can be finished or cancelled from the Journal.
   A match the submitted units cannot fund is refused with nothing consumed.
   The system's alchemy check mode decides the result: `none` always produces the success set, a `simple` check produces the success set on a pass and the reserved failure set on a fail, and a `tiered` check routes to the result set for the rolled outcome tier.
-  A failed `simple` check still counts as a match, so it discovers the recipe, and its spent units are kept, or returned when Consume on Fail is off.
+  A failed `simple` check still counts as a match, so it discovers the recipe, and its spent units are kept, or returned when **Consume ingredients on a failed brew** is off.
   It produces the failure set when one is authored with results and the failure-result policy permits; otherwise nothing is produced.
   The reply carries `disposition: 'failed'`, with `createdResultUuids` listing any awarded items.
-  Otherwise the attempt fizzles with no check and no roll, consuming the components only when the system's Consume on Fail setting is on.
+  Otherwise the attempt fizzles with no check and no roll, consuming the components only when the system's **Consume ingredients on a failed brew** setting is on.
   `interactive` prompts a roll on a matched brew in `simple` or `tiered` check mode, and defaults to `false` for macros and automation, so it never triggers a roll on the fizzle path.
   `presentTools` is the optional station payload described for `hydrateCraftingRecipe`, so a matched recipe's Tool supplied by the station counts as present for the brew's start and its same-call execute, as for `craftRecipe`; a time-gated brew needs the station again when it is resolved from the Journal, because a crafting Journal command carries the station.
 - `getSelectedAlchemySystemId()` reads the persisted last-selected alchemy system from the `fabricate.lastAlchemySystem` client setting, returning `''` when unset.
@@ -538,8 +542,8 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 The flags map onto the rich-state service accessors `staminaEnabled(systemId)` and `nodesEnabled(systemId)` (the single read used by enforcement, world-time regen/respawn drivers, and every UI surface).
-The derived `economyMode(systemId)` accessor is retained for back-compat and now returns `'both' | 'stamina' | 'nodes' | 'none'` (the `'both'` value is new in `0.8.0`).
-Worlds upgraded from before `0.8.0` have their legacy `economy.mode` enum migrated into these flags automatically (see [Gathering Limitations]({% link gathering/settings.md %}#gathering-limitations)).
+The derived `economyMode(systemId)` accessor returns `'both' | 'stamina' | 'nodes' | 'none'` for external consumers, and the two flags are canonical.
+A legacy `economy.mode` enum on an older world is migrated into these flags automatically.
 
 ### Realms, Parties, And Location
 
@@ -547,7 +551,7 @@ Location-aware gathering adds stores for world-level realms and parties, a curre
 A **Gathering Realm** is the Fabricate geography concept (renamed from *Gathering Region* to avoid the collision with Foundry's own Scene `RegionDocument`).
 A realm maps many-to-one onto Foundry Scene Regions through its scene mappings.
 Realms, their reveal mode and their modifier visibility are **world** data shared by every crafting system, and realm discovery is world-wide: a character who has found a place has found it, whichever system they were serving at the time.
-What is per crafting system is participation — the `gatheringRealmSettings.enabled` flag (default off, the **Enable Travel & Realms** toggle in that system's Settings tab).
+What is per crafting system is participation, which is the `gatheringRealmSettings.enabled` flag (default off, the **Travel & Realms** switch under **Optional features** in that system's Settings tab).
 Every method below still takes a `systemId`, which acts purely as that gate: while the flag is off, `getGatheringLocationForActor`, the override setters, and the discovery reveal/hide methods are inert (return `null` / `false` / no-op).
 Each method also has a shorter alias on the `game.fabricate.gathering` facade (`getPartyStore`, `getRealmStore`, `getLocationService`, `getLocationForActor`, `setPartyRealmOverride`, `clearPartyRealmOverride`, `revealRealmForActor`, `hideRealmForActor`).
 The pre-rename `*Region*` method and alias names are retained as deprecated delegates that warn once and forward, so existing macros keep working:
@@ -572,7 +576,7 @@ Hooks.once('fabricate.ready', async () => {
 });
 ```
 
-See [Gathering Realms & Travel]({% link world/travel/index.md %}) for the full feature guide, including the GM Travel route, environment location rules, and the disclosure policy.
+See [Realms & travel]({% link world/travel/index.md %}) for the full feature guide, including the GM Travel route, environment location rules, and the disclosure policy.
 
 ### Icon Vocabulary
 
@@ -1188,6 +1192,89 @@ Hooks.once('fabricate.ready', () => {
   });
 });
 ```
+
+## Registering A Publication
+
+A publication is a Foundry module that ships crafting systems built in Fabricate.
+Fabricate installs and updates its systems in a world that enables it, once the module has registered itself.
+A generated module registers through `game.fabricate.api.publications`, which is a sibling of `api.companion` and not a member of it, so the companion contract's `schemaVersion` does not change.
+
+### The Registration Hook
+
+`fabricate.registerPublications` fires once per page load with `game.fabricate.api` as its only argument.
+It fires after Fabricate's `ready` startup sequence and before `fabricate.ready`, so a registration made in it is read by the installer of the same load.
+The name is also exposed as `game.fabricate.api.HOOKS.publication.REGISTER_PUBLICATIONS`.
+
+A generated module's `scripts/register.js` is exactly this call, with its own module id:
+
+```javascript
+Hooks.once('fabricate.registerPublications', (api) =>
+  api.publications.register({ moduleId: 'my-crafting-module', publication: 'publication.json' })
+);
+```
+
+Fabricate starts the installer after the hook returns, without awaiting it, so `fabricate.ready` never waits on a manifest fetch or an install prompt.
+A client that is not the active GM fires the hook too, and its installer run does nothing.
+
+### register
+
+`api.publications.register({ moduleId, publication })` records that `moduleId` ships a Publication Manifest at `modules/<moduleId>/<publication>`.
+It never throws.
+It answers `{ ok: true }`, or `{ ok: false, outcome }` with one of these outcomes:
+
+| Outcome | When |
+|:--------|:-----|
+| `invalidRequest` | `moduleId` is not a package id, or `publication` is not a relative path, which means it is empty, rooted, holds a `..` segment or a `%`, or starts with a scheme. |
+| `moduleInactive` | The module `moduleId` is not enabled. |
+| `duplicate` | The same `moduleId` was already registered with a different `publication`. |
+
+A repeat call with the same `moduleId` and `publication` answers `{ ok: true }`.
+A registration made after the installer has read the registry takes effect on the next load.
+The registry lives for the page session, so it survives the rebind of `game.fabricate.api` during Foundry's `ready`.
+
+### settled
+
+`api.publications.settled` is a promise that never rejects.
+It resolves once the installer run of this load ends, to the run summary:
+
+```javascript
+{ modules: { [moduleId]: { outcome, systems } }, packWrites, recordWrites }
+```
+
+It resolves to a summary with no modules on a client that is not the active GM, in a world where nothing registered, and on a client whose startup sequence failed before the installer started.
+`packWrites` counts the pack documents the run deleted and created.
+`recordWrites` counts the Installation Record writes.
+
+Each module's `outcome` is one of:
+
+| Outcome | Meaning |
+|:--------|:--------|
+| `authoringWorld` | This world published the module, so nothing was done for it. |
+| `unreadable` | `publication.json` could not be fetched or parsed. |
+| `unsupportedFormat` | Its `formatVersion` is not `1`. |
+| `invalidManifest` | Its `moduleId` is not the registered one, or a system or pack entry is malformed. |
+| `wrongGameSystem` | A pack it declares is absent from this world. |
+| `invalidModuleVersion` | The module's version is not `MAJOR.MINOR.PATCH`. |
+| `nothingToOffer` | The module was reconciled and classified, and no system needed a prompt. |
+| `suppressed` | A system needed offering, and the GM had declined at this module version. |
+| `declined` | The GM declined or closed the prompt. |
+| `completed` | The GM confirmed, and the module's systems were imported. |
+| `aborted` | This client stopped being the active GM before the module finished. |
+| `failed` | Preparing the module threw. |
+
+Each `systems[systemId]` entry holds `status` and `result`.
+`status` is the system's Installation Status in this run: `install`, `update`, `current`, `missing`, `alreadyPresent` or `nameCollision`.
+`result` is `installed` or `failed` for a system that was imported, and `null` for one that was not.
+
+Use `settled` to wait for an install in a test or an integration:
+
+```javascript
+const summary = await game.fabricate.api.publications.settled;
+console.log(summary.modules['my-crafting-module']?.outcome);
+```
+
+{: .note }
+> The installer prompts the GM, so `settled` stays pending while the prompt is open.
 
 ## Manager Navigation Extension
 
@@ -4193,7 +4280,7 @@ With `'dim'`, the scrim covers the box the dialog is centred in: the region alon
 Pass a region that does not itself scroll, such as the root that holds your scroller; in a region that scrolls, the scrim and the dialog scroll with its content.
 The way to dim your own window is that contained host, a non-scrolling root of yours such as your studio's root that makes itself the containing block of fixed content, with `trapFocus` `true`; dimming the viewport, with no such region, is the fallback.
 The dialog's width is capped by the width of the box it is centred in, which is the region's where the region is its containing block and the browser window's otherwise.
-Its height is capped by the browser window's height, never by the region's, so a region shorter than the dialog clips it only where the region is its containing block and clips overflow.
+Its height is capped at 640px, and at 64px short of the height of the same box its width is capped by, so a region that is its containing block holds the whole dialog.
 Its height and placement are otherwise private.
 `Modal` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of Modal`.
 Its close control and its ring, and the theme its inks resolve from, come from Fabricate's module sheet, and its frame, header band and close control are drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), your own window or dialog, its dialog on the standalone layer there.
@@ -5507,6 +5594,8 @@ Fabricate stores data in Foundry's settings and flags:
 | World setting | `fabricate.recipes` | All recipes |
 | World setting | `fabricate.gatheringEnvironments` | Gathering environment and task configurations |
 | World setting | `fabricate.gatheringConfig` | Gathering library, rules, condition vocabularies, and per-system gathering configuration |
+| World setting | `fabricate.publications` | The Publication Record: the modules this world published, keyed by module id, with each module's packs and each system's Export Version and content hash (not shown in the settings window) |
+| World setting | `fabricate.installedPublications` | The Installation Record: per publication module, the version last installed, a declined version, the world entities it inserted and each system's installation state (not shown in the settings window) |
 | World setting | `fabricate.migrationVersion` | Last completed Fabricate data migration version |
 | World setting | `fabricate.theme` | Active product UI theme (`Fabricate` by default, with other presets `Mythwright`, `Ironblood Forge`, `Hearth & Herb`, `Starglass Arcana`, and the fixed Foundry-inspired `Foundry Native` palette) |
 | World setting | `fabricate.experimentalFeatures` | Reveals the unimplemented recipe Graph placeholder in the crafting manager. Disabled by default. |
@@ -5536,6 +5625,7 @@ Fabricate stores data in Foundry's settings and flags:
 | Hook | When | Payload |
 |:-----|:-----|:--------|
 | `fabricate.ready` | After module initialisation and guarded startup world-time processing complete | None |
+| `fabricate.registerPublications` | Once per page load, after the `ready` startup sequence and before `fabricate.ready` | `api` (`game.fabricate.api`), see [Registering A Publication](#registering-a-publication) |
 | `fabricate.gathering.attemptCompleted` | Once per terminal gathering attempt (success/failure, immediate/timed), after side effects commit | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.gathering.eventTriggered` | Once per encounter an attempt triggers | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.manager.navProviderRegistered` | A companion provider takes a GM Manager navigation surface | See [Manager Hooks](#manager-hooks) |

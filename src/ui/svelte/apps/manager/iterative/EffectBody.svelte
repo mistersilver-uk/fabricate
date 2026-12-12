@@ -141,18 +141,20 @@
           )}</IterativeWord
         >
         {#each outcomes as outcome, position (outcome.id)}
-          <SelectionCheckbox
-            checked={ticked.includes(outcome.id)}
-            ariaLabel={outcome.name}
-            data-iterative-effect-outcome={outcome.id}
-            onChange={(on) => toggleOutcome(outcome.id, on)}
-          >
-            {#snippet label()}
-              <Chip tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
-                >{outcome.name}</Chip
-              >
-            {/snippet}
-          </SelectionCheckbox>
+          <label class="manager-iterative-outcome">
+            <SelectionCheckbox
+              wrapper="contents"
+              density="comfortable"
+              checked={ticked.includes(outcome.id)}
+              ariaLabel={outcome.name}
+              data-iterative-effect-outcome={outcome.id}
+              onChange={(on) => toggleOutcome(outcome.id, on)}
+            />
+            <Chip
+              tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
+              data-iterative-outcome-tone={outcome.id}>{outcome.name}</Chip
+            >
+          </label>
         {/each}
         {#if ticked.length === 0}
           <span class="manager-iterative-note"
@@ -182,6 +184,7 @@
         {#if compare}
           <Select
             size="inline"
+            class="manager-iterative-compare-op"
             ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CompareOpLabel', 'Total comparison')}
             value={compare.op ?? null}
             options={counterOpOptions(text)}
@@ -245,6 +248,8 @@
       {circumstancesOn}
       {text}
       combineControl={false}
+      boxed
+      columns
       showFaults={open}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.WorkpieceRules', 'Workpiece rules')}
       data-iterative-effect-rules
@@ -256,6 +261,7 @@
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.EffectHeading', 'Effect')}</Kicker>
     <div class="manager-iterative-when-line">
       <EffectLine
+        tokens={false}
         op={effect.op}
         opOptions={isStatus ? statusOpOptions(text) : effectOpOptions(text)}
         opLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
@@ -310,11 +316,25 @@
     gap: var(--fab-space-3);
   }
 
+  /* The comparison keeps room for its longest phrase, "is at least", with air around it. */
+  .manager-iterative-when-line :global(.manager-iterative-compare-op) {
+    min-width: 8rem;
+  }
+
   .manager-iterative-when-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  /* The tick and its outcome, centred on one line: the library's label form is built for a line of
+     text and pads its label down, which would leave the name below the box. */
+  .manager-iterative-outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+    cursor: pointer;
   }
 
   .manager-iterative-subheading {

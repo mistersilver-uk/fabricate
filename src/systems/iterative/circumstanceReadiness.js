@@ -11,7 +11,7 @@ import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { stepCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { analyzeIterativeExpression } from './expression.js';
-import { idsRead, readsUnknownStatus, readsUnknownValue } from './expressionReadiness.js';
+import { idsRead, readsUnknownStatus } from './expressionReadiness.js';
 
 export const CIRCUMSTANCE_READINESS_MESSAGES = Object.freeze({
   iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
@@ -54,15 +54,14 @@ const inverted = (range) => isPlainObject(range) && lo(range) > hi(range);
 const overlaps = (left, right) => lo(left) <= hi(right) && lo(right) <= hi(left);
 
 /**
- * Whether a roll fails its profile, explodes forever, or reads a Recipe Value, library counter,
- * circumstance or status the `known` sets `{ values, counterIds, circumstanceIds, statusIds }` lack.
+ * Whether a roll fails its profile, explodes forever, or reads a library counter, circumstance or
+ * status the `known` sets `{ counterIds, circumstanceIds, statusIds }` lack.
  */
 function rollBroken(roll, known) {
   const analysis = analyzeIterativeExpression(roll, 'circumstanceRoll');
   return (
     !analysis.ok ||
     analysis.explodeUnbounded ||
-    readsUnknownValue(analysis, known.values) ||
     readsUnknownStatus(analysis, known.statusIds) ||
     idsRead(analysis).some((id) => !known.counterIds.has(id)) ||
     analysis.roots.circumstance.some((id) => !known.circumstanceIds.has(id))
@@ -181,7 +180,6 @@ export function circumstanceLibraryRows(library) {
   if (list.length === 0) return [row(null, 'iterativeCircumstancesEmpty')];
   const idsOf = (entries) => new Set(arrayOrEmpty(entries).map((entry) => entry?.id));
   const known = {
-    values: idsOf(library.recipeValues),
     counterIds: idsOf(library.counters),
     circumstanceIds: circumstanceIdsOf(library),
     statusIds: idsOf(library.statuses),

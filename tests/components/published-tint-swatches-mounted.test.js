@@ -232,12 +232,11 @@ describe('the published TintSwatches names', () => {
   });
 
   it('names a radio by its labels text, and by Fabricate’s name where that is blank or absent', async () => {
-    const { handle, radio } = mountStrip({
-      labels: { rose: 'Rose (a faction colour)', sage: '  ', mist: 4, crimson: 'Crimson' },
-    });
+    const labels = { rose: 'Rose (a faction colour)', sage: '  ', mist: 4, crimson: 'Crimson' };
+    const { handle, radio } = mountStrip({ labels });
     await settle();
-    assert.equal(radio('rose').getAttribute('aria-label'), 'Rose (a faction colour)');
-    assert.equal(radio('rose').getAttribute('title'), 'Rose (a faction colour)');
+    assert.equal(radio('rose').getAttribute('aria-label'), labels.rose);
+    assert.equal(radio('rose').getAttribute('title'), labels.rose);
     assert.equal(radio('sage').getAttribute('aria-label'), 'Sage');
     assert.equal(radio('mist').getAttribute('aria-label'), 'Mist');
     handle.destroy();

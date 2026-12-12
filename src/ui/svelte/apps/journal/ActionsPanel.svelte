@@ -72,7 +72,7 @@
   function primaryLabel() {
     if (currentContract && !gateReady)
       return localize('FABRICATE.App.Journal.Actions.Wait', {
-        time: formatDurationHMS(availableAt - now),
+        time: formatDurationHMS(availableAt - now, localize),
       });
     if (promptsD100) return localize('FABRICATE.App.Journal.Actions.RollD100');
     if (hasCheck) return localize('FABRICATE.App.Journal.Actions.RollCheck');

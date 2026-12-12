@@ -508,24 +508,24 @@ test('sessionsCount adds the circumstances only while they are on', () => {
   assert.equal(sessionsCount({ circumstances: { enabled: true, list: 'kept' } }), 0);
 });
 
-test('sessionsCount adds the Modifiers and never the recipe values', () => {
-  const modifiers = [{ id: 'halve' }];
-  assert.equal(sessionsCount({ actionAdjustments: modifiers }), 1, 'Modifiers alone count');
+test('sessionsCount adds the Modifiers a status owns', () => {
+  const statuses = [{ id: 'roaring' }];
+  const owned = {
+    id: 'halve',
+    when: { rules: [{ source: 'status', op: 'in', statusIds: ['roaring'] }] },
+  };
+  const modifiers = [owned, { id: 'orphan' }];
+  assert.equal(sessionsCount({ actionAdjustments: modifiers }), 0, 'with no status, none is owned');
   assert.equal(sessionsCount({ actionAdjustments: [] }), 0, 'no Modifier counts nothing');
   assert.equal(
-    sessionsCount({ recipeValues: [{ id: 'heatCap' }, { id: 'quality' }] }),
-    0,
-    'recipe values never count'
-  );
-  assert.equal(
-    sessionsCount({ statuses: [{}], actionAdjustments: modifiers, recipeValues: [{}] }),
+    sessionsCount({ statuses, actionAdjustments: modifiers }),
     2,
-    'beside the statuses, without the recipe value'
+    'the status and the one Modifier it owns'
   );
   assert.equal(sessionsCount({ actionAdjustments: 'kept as authored' }), 0);
   const sessions = buildCraftingNavItems({
     ...ITERATIVE_ARGS,
-    sessionsCount: sessionsCount({ actionAdjustments: modifiers }),
+    sessionsCount: sessionsCount({ statuses, actionAdjustments: modifiers }),
   }).find((item) => item.id === 'sessions');
-  assert.deepEqual([sessions.count, sessions.parentBadge], [1, false]);
+  assert.deepEqual([sessions.count, sessions.parentBadge], [2, false]);
 });

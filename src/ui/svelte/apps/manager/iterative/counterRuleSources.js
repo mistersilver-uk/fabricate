@@ -117,7 +117,16 @@ export const ruleSourceKey = (rule) =>
  */
 export function ruleSourceOptions(
   rule,
-  { counterSources, counterNames, statuses, circumstances, circumstancesOn, sourceScope, context },
+  {
+    counterSources,
+    counterNames,
+    statuses,
+    circumstances,
+    circumstancesOn,
+    sourceScope,
+    context,
+    outcome = false,
+  },
   text
 ) {
   const counterWord = text('FABRICATE.Admin.Manager.Iterative.SourceCounterHint', 'counter');
@@ -148,14 +157,21 @@ export function ruleSourceOptions(
     (circumstancesOn && (circumstances?.length ?? 0) > 0) || rule.source === 'circumstance';
   return [
     ...options,
-    {
-      value: 'sessionCount',
-      label: text('FABRICATE.Admin.Manager.Iterative.SourceSession', 'Session number'),
-    },
-    {
-      value: 'previousAction',
-      label: text('FABRICATE.Admin.Manager.Iterative.SourcePreviousAction', 'Previous action'),
-    },
+    ...(outcome
+      ? []
+      : [
+          {
+            value: 'sessionCount',
+            label: text('FABRICATE.Admin.Manager.Iterative.SourceSession', 'Session number'),
+          },
+          {
+            value: 'previousAction',
+            label: text(
+              'FABRICATE.Admin.Manager.Iterative.SourcePreviousAction',
+              'Previous action'
+            ),
+          },
+        ]),
     ...(offersStatus
       ? [
           {

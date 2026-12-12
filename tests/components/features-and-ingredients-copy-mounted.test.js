@@ -8,7 +8,8 @@ import { after, afterEach, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
-import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 
 import {
   disposeManagerSuite,
@@ -16,14 +17,16 @@ import {
   settleBetweenTests,
 } from './manager-mounted-shared.js';
 
-const text = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
+const keyed = createKeyedI18n();
+const text = (key, fallback) => (keyed.has(key) ? keyed.localize(key) : fallback);
+const FEATURES = 'FABRICATE.Admin.Manager.Crafting.Settings.Features';
 
 let mounted;
 let target;
 
 async function render(path, props) {
   const Component = await managerComponent(`src/ui/svelte/apps/manager/${path}`);
-  useShippedLocalization();
+  useKeyedLocalization(keyed);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
@@ -49,19 +52,22 @@ describe('the Property macros switch name', () => {
     });
     const toggle = root.querySelector('[data-crafting-feature-property-macros]');
     const card = toggle.closest('.fabricate-toggle-card');
-    return { label: toggle.getAttribute('aria-label'), card: card.textContent };
+    return {
+      label: toggle.getAttribute('aria-label'),
+      title: card.querySelector('.manager-recipe-status-title')?.textContent.trim(),
+    };
   };
 
   it('reads "Result macros" in an Iterative system, title and accessible name', async () => {
-    const { label, card } = await nameOf('iterative');
-    assert.equal(label, 'Result macros');
-    assert.match(card, /^\s*Result macros/);
+    const { label, title } = await nameOf('iterative');
+    assert.equal(label, localized(`${FEATURES}.PropertyMacrosIterativeTitle`));
+    assert.equal(title, label);
   });
 
   it('keeps "Property macros" in every other mode', async () => {
     for (const mode of ['alchemy', 'recipe']) {
       const { label } = await nameOf(mode);
-      assert.equal(label, 'Property macros', mode);
+      assert.equal(label, localized('FABRICATE.Admin.Manager.Feature.PropertyMacros'), mode);
       await unmount(mounted);
       target.remove();
       mounted = null;
@@ -83,7 +89,9 @@ describe('the Ingredients Kicker', () => {
     const kickers = [...root.querySelectorAll('[data-recipe-ingredients-heading]')];
     assert.deepEqual(
       kickers.map((kicker) => kicker.textContent.trim()),
-      ['Ingredients', 'Ingredients']
+      Array.from({ length: steps.length }, () =>
+        localized('FABRICATE.Admin.Manager.Recipe.IngredientsKicker')
+      )
     );
     for (const kicker of kickers) {
       assert.ok(kicker.closest('[data-recipe-step-id]'), 'inside a step body');

@@ -679,7 +679,7 @@ export const CASES = Object.freeze([
       '[data-inventory-salvage-body="routed"]' +
       ':has([data-inventory-salvage-outcome="rw-salv-masterwork"][data-outcome-rolled="true"]' +
       ' .manager-chip[data-inventory-outcome-your-roll])',
-    // The shorter ladder no longer pushes the salvage note below the pane's fold.
+    position: { width: 1280, height: 940 }, // tall enough that the ribbon card clears the fold
     expectCenterHit: '[data-inventory-salvage-ribbon]',
     kinds: ['player', 'inventory'],
     sourceMatches: [

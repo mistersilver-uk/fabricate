@@ -13,6 +13,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   SELECT_COMPILED_MODULES,
@@ -21,8 +22,17 @@ import {
 import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const EDITOR = 'FABRICATE.Admin.Manager.EnvironmentEditor';
+const copy = (name, data = {}) => rendered(`${EDITOR}.Composition.${name}`, data);
+const inspector = (name, data = {}) => rendered(`${EDITOR}.Inspector.${name}`, data);
+const menuTexts = (menu) =>
+  [...menu.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
+const disabledNoteMenu = (kind) => [copy('LibraryDisabledNote'), copy(`OpenSource${kind}`)];
+const openSourceEvent = (id) =>
+  `[data-record-id="${id}"] .fabricate-icon-button[aria-label="${copy('OpenSourceEvent')}"]`;
 
 let tempRoot;
+let restoreCopy;
 let Component;
 let mounted;
 let target;
@@ -325,6 +335,7 @@ const WRITERS = [
 describe('CompositionList mounted layout', () => {
   before(async () => {
     setupDOM();
+    restoreCopy = installKeyedI18n({ fillSlots: true });
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-composition-list-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
     for (const component of [
@@ -417,6 +428,7 @@ describe('CompositionList mounted layout', () => {
   });
 
   after(() => {
+    restoreCopy();
     teardownDOM();
     if (tempRoot) rmSync(tempRoot, { recursive: true, force: true });
   });
@@ -436,14 +448,14 @@ describe('CompositionList mounted layout', () => {
     assert.ok(target.querySelector('[data-section="excluded"]') === null);
     assert.ok(target.querySelector('[data-section="non-matching"]') === null);
     assert.ok(
-      !target.textContent.includes('Excluded'),
+      !target.querySelector('[data-record-id^="excluded"]'),
       'manual task mode does not present excluded task rows'
     );
 
     const excludeQuick = quickAction('included', 'exclude');
     assert.ok(excludeQuick, 'included manual task rows render a quick remove action');
-    assert.equal(excludeQuick.getAttribute('data-tooltip-text'), 'Remove');
-    assert.equal(excludeQuick.getAttribute('aria-label'), 'Remove');
+    assert.equal(excludeQuick.getAttribute('data-tooltip-text'), copy('QuickRemove'));
+    assert.equal(excludeQuick.getAttribute('aria-label'), copy('QuickRemove'));
     assert.ok(excludeQuick.querySelector('.fa-ban'), 'quick remove uses the ban icon');
     excludeQuick.click();
     assert.deepEqual(calls.at(-1), ['exclude', 'task', 'included']);
@@ -451,14 +463,14 @@ describe('CompositionList mounted layout', () => {
     let menu = await openRowMenu('included');
     const removeItem = menu.querySelector('[data-action="exclude"]');
     assert.ok(removeItem, 'included manual task menu exposes the removal action');
-    assert.ok(removeItem.textContent.includes('Remove from environment'));
+    assert.equal(removeItem.textContent.trim(), copy('Remove'));
     removeItem.click();
     assert.deepEqual(calls.at(-1), ['exclude', 'task', 'included']);
 
     const includeQuick = quickAction('candidate', 'include');
     assert.ok(includeQuick, 'matching available task rows render a quick add action');
-    assert.equal(includeQuick.getAttribute('data-tooltip-text'), 'Add');
-    assert.equal(includeQuick.getAttribute('aria-label'), 'Add');
+    assert.equal(includeQuick.getAttribute('data-tooltip-text'), copy('QuickAdd'));
+    assert.equal(includeQuick.getAttribute('aria-label'), copy('QuickAdd'));
     assert.ok(includeQuick.querySelector('.fa-circle-plus'), 'quick add uses the circle-plus icon');
     includeQuick.click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'candidate']);
@@ -469,8 +481,8 @@ describe('CompositionList mounted layout', () => {
       nonMatchingQuick,
       'non-matching available task rows render the same quick add action'
     );
-    assert.equal(nonMatchingQuick.getAttribute('data-tooltip-text'), 'Add');
-    assert.equal(nonMatchingQuick.getAttribute('aria-label'), 'Add');
+    assert.equal(nonMatchingQuick.getAttribute('data-tooltip-text'), copy('QuickAdd'));
+    assert.equal(nonMatchingQuick.getAttribute('aria-label'), copy('QuickAdd'));
     nonMatchingQuick.click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'nonmatching']);
     assert.ok(
@@ -496,7 +508,7 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(calls.at(-1), ['include', 'task', 'nonmatching']);
 
     menu = await openRowMenu('disabled');
-    assert.ok(menu.textContent.includes('Enable in library first'));
+    assert.deepEqual(menuTexts(menu), disabledNoteMenu('Task'));
     assert.ok(
       !menu.querySelector('[data-action="include"]'),
       'the library gate precedes both modes, so a disabled record cannot be added'
@@ -574,7 +586,7 @@ describe('CompositionList mounted layout', () => {
     const menu = await openRowMenu('nonmatching');
     const forceAdd = menu.querySelector('[data-action="force-include"]');
     assert.ok(Boolean(forceAdd), 'the automatic-mode Non-matching row menu offers Force add');
-    assert.ok(forceAdd.textContent.includes('Force add'));
+    assert.equal(forceAdd.textContent.trim(), copy('ForceAdd'));
     forceAdd.click();
     assert.deepEqual(calls.at(-1), ['forceInclude', 'task', 'nonmatching']);
 
@@ -585,7 +597,7 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(calls.at(-1), ['restore', 'task', 'excluded-nonmatching']);
 
     const disabledMenu = await openRowMenu('disabled');
-    assert.ok(disabledMenu.textContent.includes('Enable in library first'));
+    assert.deepEqual(menuTexts(disabledMenu), disabledNoteMenu('Task'));
     assert.ok(
       !disabledMenu.querySelector('[data-action="force-include"]'),
       'a force cannot revive a library-disabled record, so the row offers a note instead'
@@ -621,13 +633,11 @@ describe('CompositionList mounted layout', () => {
 
     const removeQuick = quickAction('included', 'exclude');
     assert.ok(removeQuick, 'included manual event rows render a quick remove action');
-    assert.equal(removeQuick.getAttribute('data-tooltip-text'), 'Remove');
+    assert.equal(removeQuick.getAttribute('data-tooltip-text'), copy('QuickRemove'));
     removeQuick.click();
     assert.deepEqual(calls.at(-1), ['exclude', 'event', 'included']);
     assert.ok(
-      target.querySelector(
-        '[data-record-id="included"] .fabricate-icon-button[aria-label="Open source event"]'
-      ) === null,
+      !target.querySelector(openSourceEvent('included')),
       'included manual event rows do not render a standalone edit-source action'
     );
 
@@ -660,7 +670,7 @@ describe('CompositionList mounted layout', () => {
     );
 
     const menu = await openRowMenu('disabled');
-    assert.ok(menu.textContent.includes('Enable in library first'));
+    assert.deepEqual(menuTexts(menu), disabledNoteMenu('Event'));
     menu.querySelectorAll('button').item(1).click();
     assert.deepEqual(calls.at(-1), ['openSource', 'event', 'disabled']);
   });
@@ -738,11 +748,7 @@ describe('CompositionList mounted layout', () => {
 
     // The rocker replaces the menu's two hidden copies of the same act.
     const menu = await openRowMenu('first');
-    assert.ok(
-      !menu.textContent.includes('Move up'),
-      'the ranked menu no longer duplicates the move'
-    );
-    assert.ok(!menu.textContent.includes('Move down'), 'in either direction');
+    assert.deepEqual(menuTexts(menu), [copy('OpenSourceEvent'), copy('Remove')], 'no move items');
     includedRow.querySelector('[data-sortable-move="down"]').click();
     assert.deepEqual(calls.at(-1), ['reorder', 'event', 0, 1]);
   });
@@ -766,8 +772,7 @@ describe('CompositionList mounted layout', () => {
     assert.ok(!target.querySelector('[draggable="true"]'));
 
     const menu = await openRowMenu('included');
-    assert.equal(menu.textContent.includes('Move up'), false);
-    assert.equal(menu.textContent.includes('Move down'), false);
+    assert.deepEqual(menuTexts(menu), [copy('OpenSourceEvent'), copy('Remove')]);
   });
 
   it('event limited-drops mode hides rank controls for force-included rows', async () => {
@@ -829,7 +834,7 @@ describe('CompositionList mounted layout', () => {
       Boolean(forceAdd),
       'the automatic-mode Non-matching list renders the labelled Force add'
     );
-    assert.ok(forceAdd.textContent.includes('Force add'));
+    assert.equal(forceAdd.textContent.trim(), copy('ForceAdd'));
     assert.ok(
       forceAdd.classList.contains('fabricate-button'),
       `the labelled Force add renders through the Button primitive, got ${forceAdd.className}`
@@ -847,11 +852,7 @@ describe('CompositionList mounted layout', () => {
     // The positive half of the manual-mode absence above: the same selector does find the
     // standalone edit-source action where the list renders one.
     assert.ok(
-      Boolean(
-        target.querySelector(
-          ':scope [data-record-id="nonmatching"] .fabricate-icon-button[aria-label="Open source event"]'
-        )
-      ),
+      Boolean(target.querySelector(`:scope ${openSourceEvent('nonmatching')}`)),
       'a non-matching event row renders the standalone edit-source action'
     );
 
@@ -860,9 +861,10 @@ describe('CompositionList mounted layout', () => {
       'a library-disabled row gets the enable-in-library note instead, because no force can revive it'
     );
     assert.ok(
-      target
-        .querySelector('[data-record-id="disabled"]')
-        .textContent.includes('Enable in library first'),
+      mentions(
+        target.querySelector('[data-record-id="disabled"]').textContent,
+        `${EDITOR}.Composition.LibraryDisabledNote`
+      ),
       'and that note is what it renders'
     );
   });
@@ -940,17 +942,15 @@ describe('CompositionList mounted layout', () => {
       const body = openRow('kept');
       const input = body.querySelector(adjustment('drop-a'));
       const clear = body.querySelector(clearButton('drop-a'));
-      assert.equal(
-        input.getAttribute('aria-label'),
-        'drop-a: Drop-rate adjustment (-100% to +100%)'
-      );
-      assert.equal(clear.getAttribute('aria-label'), 'Clear drop-a');
+      const named = { name: Object.keys(STORED)[0] };
+      assert.equal(input.getAttribute('aria-label'), inspector('DropRateAdjustmentNamed', named));
+      assert.equal(clear.getAttribute('aria-label'), inspector('ClearAdjustmentNamed', named));
       clear.focus();
       clear.click();
       flushSync();
       assert.ok(document.activeElement === input, 'focus lands on the cleared row`s input');
       const toggle = body.querySelector('[data-task-drop-rate-adjustments-toggle]');
-      assert.equal(toggle.getAttribute('aria-label'), 'Apply drop-rate adjustments');
+      assert.equal(toggle.getAttribute('aria-label'), inspector('ApplyDropRateAdjustments'));
     });
 
     it('holds ArrowUp at +100, inside the row', async () => {

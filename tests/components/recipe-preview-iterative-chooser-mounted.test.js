@@ -5,6 +5,8 @@ import { before, describe, it } from 'node:test';
 import { mount, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
+import { mentions, rendered } from '../helpers/localizedCopy.js';
+
 import { managerComponent, managerModule } from './manager-mounted-shared.js';
 import {
   $,
@@ -33,6 +35,16 @@ import {
 
 installPreviewSuite();
 
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+/**
+ * The outcome a tier button's `EffectOutcome` token names. Its `changes` slot holds a nested raw
+ * token, which `localizedIn` cannot parse, so the outcome is read from the token's closing slot.
+ */
+function tierOutcome(text) {
+  const shown = text.trim();
+  assert.ok(mentions(shown, `${PREVIEW}.EffectOutcome`), 'the tier reads as an outcome token');
+  return /"outcome":"([^"]*)"\}⟧$/u.exec(shown)?.[1];
+}
 const chooser = () => document.querySelector('.fabricate-popover');
 
 /** One `setImmediate` macrotask, which is when happy-dom runs the `requestAnimationFrame` that returns focus. */
@@ -78,15 +90,18 @@ describe('choosing the outcome on each click', () => {
     );
     assert.equal(chooser().getAttribute('role'), 'dialog');
     const heading = chooser().querySelector(`[id="${chooser().getAttribute('aria-labelledby')}"]`);
-    assert.equal(heading.textContent.trim(), 'Strike: choose the outcome');
+    assert.equal(
+      heading.textContent.trim(),
+      rendered(`${PREVIEW}.ChooseTitle`, { action: 'Strike' })
+    );
     assert.deepEqual(idsOf(), TIERS);
     assert.deepEqual(
-      tierButtons().map((entry) => entry.textContent.trim().split(':', 1)[0]),
+      tierButtons().map((entry) => tierOutcome(entry.textContent)),
       ['Great', 'Pass', 'Short']
     );
     await click(tierButton('short'), 'the Short tier');
     assert.ok(!chooser(), 'the dialog closes');
-    assert.match(lastText(), /Outcome chosen: Short/);
+    assert.ok(lastText().includes(rendered(`${PREVIEW}.OutcomeChosen`, { outcome: 'Short' })));
     assert.equal(controller.dryRun.last.entry.check.outcomeId, 'short');
   });
 
@@ -116,11 +131,14 @@ describe('choosing the outcome on each click', () => {
   it('takes a single-tier action directly, named for its tier', async () => {
     const controller = await chooseRun();
     const button = openButton('pin');
-    assert.equal(button.getAttribute('aria-label'), 'Take Set the pin at Great');
+    assert.equal(
+      button.getAttribute('aria-label'),
+      rendered(`${PREVIEW}.TakeAt`, { action: 'Set the pin', outcome: 'Great' })
+    );
     assert.ok(!button.hasAttribute('aria-haspopup'));
     await click(button, 'the pin card');
     assert.ok(!chooser(), 'no dialog');
-    assert.match(lastText(), /Outcome chosen: Great/);
+    assert.ok(lastText().includes(rendered(`${PREVIEW}.OutcomeChosen`, { outcome: 'Great' })));
     assert.equal(controller.dryRun.last.entry.check.outcomeId, 'great');
     assert.equal(openButton('strike').getAttribute('aria-haspopup'), 'dialog');
   });
@@ -264,7 +282,7 @@ describe('choosing the outcome on each click', () => {
   it('shows the hint only in Choose mode, beside an action with two or more tiers', async () => {
     const hint = () => $('[data-iterative-preview-choose-hint]');
     await chooseRun();
-    assert.equal(hint().textContent.trim(), 'Press a checked action to choose its outcome.');
+    assert.equal(hint().textContent.trim(), rendered(`${PREVIEW}.ChooseHint`));
     await segment('data-iterative-preview-mode-option', 'roll');
     assert.ok(!hint(), 'not in Roll mode');
     unmount(dom.mounted);

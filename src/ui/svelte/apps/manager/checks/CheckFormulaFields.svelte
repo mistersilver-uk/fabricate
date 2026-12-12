@@ -47,7 +47,7 @@
     // Which rule combines them: `addAll` | `highest` | `bySubject` | `playerPicks`.
     modifierPolicy = 'addAll',
     // The activity's word for the thing a check is rolled for, for the `bySubject` sentence.
-    recordNoun = 'recipe',
+    recordNoun = text('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting', 'recipe'),
     // The check's evaluation and comparison, and the under inset's target chip (`Target 12`, or the
     // character expression); a check with no target passes none. `underNote` is false where the
     // runtime refuses a roll-under check, so the note does not describe a roll that never happens.

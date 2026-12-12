@@ -8,13 +8,14 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const UNNAMED = 'FABRICATE.Common.StageBars.Unnamed';
 const POSITION = 'FABRICATE.Common.StageBars.Position';
+const FAILED = 'FABRICATE.Common.StageBars.Failed';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const harness = createMountedComponentHarness({
@@ -83,8 +84,8 @@ describe('RunProgress (mounted)', () => {
     );
   });
 
-  it('reads each named stage of several in the shipped wording', async () => {
-    const restoreI18n = installLangBackedI18n(repoRoot);
+  it('reads each named stage of several through the position key', async () => {
+    const restoreI18n = installKeyedI18n();
     try {
       const root = await harness.mount({
         stages: [{ name: 'Gather' }, { name: 'Refine' }, { id: 'x' }],
@@ -92,7 +93,11 @@ describe('RunProgress (mounted)', () => {
         progress: 99.6,
         label: 'Progress',
       });
-      assert.deepEqual(readingsOf(root), ['100%, stage 1 of 3', '99%, stage 2 of 3', null]);
+      assert.deepEqual(readingsOf(root), [
+        localized(POSITION, { percent: 100, index: 1, count: 3 }),
+        localized(POSITION, { percent: 99, index: 2, count: 3 }),
+        null,
+      ]);
     } finally {
       restoreI18n();
     }
@@ -128,14 +133,14 @@ describe('RunProgress (mounted)', () => {
   });
 
   it('draws a failed stage in danger and reads it as failed, alone and among several', async () => {
-    const restoreI18n = installLangBackedI18n(repoRoot);
+    const restoreI18n = installKeyedI18n();
     try {
       const lone = await harness.mount({
         stages: [{ name: 'Forge', status: 'failed' }],
         progress: 40,
         label: 'Progress',
       });
-      assert.deepEqual(readingsOf(lone), ['40%, failed']);
+      assert.deepEqual(readingsOf(lone), [localized(`${FAILED}.One`, { percent: 40 })]);
       assert.equal(lone.querySelector('[data-stage-bars-state]').dataset.stageBarsState, 'danger');
       harness.remount();
       const several = await harness.mount({
@@ -144,11 +149,14 @@ describe('RunProgress (mounted)', () => {
         label: 'Progress',
       });
       assert.deepEqual(readingsOf(several), [
-        '100%, stage 1 of 3, failed',
-        '100%, failed',
-        '0%, stage 3 of 3',
+        localized(`${FAILED}.Several`, { percent: 100, index: 1, count: 3 }),
+        localized(`${FAILED}.One`, { percent: 100 }),
+        localized(POSITION, { percent: 0, index: 3, count: 3 }),
       ]);
-      assert.equal(barsOf(several)[1].getAttribute('aria-label'), 'Stage 2 of 3');
+      assert.equal(
+        barsOf(several)[1].getAttribute('aria-label'),
+        localized(UNNAMED, { index: 2, count: 3 })
+      );
       assert.deepEqual(
         [...several.querySelectorAll('[data-stage-bars-state]')].map(
           (stage) => stage.dataset.stageBarsState

@@ -104,7 +104,7 @@ describe('IterativeRecipeBody — the Crafting tab faces', () => {
     const target = await harness.mount({
       recipe: iterative(),
       craftability: craftability(),
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     assert.equal(
       primaryButtons(target)[0].textContent.trim(),
@@ -169,7 +169,7 @@ describe('IterativeRecipeBody — the Crafting tab faces', () => {
       recipe: iterative(WORKPIECE, missing),
       craftability: craftability({ canCraft: false }),
       authorityRefusal: 'No GM is connected.',
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     for (const selector of [
       '.crafting-detail-thumb-scrim',
@@ -240,7 +240,7 @@ describe('IterativeRecipeBody — the Crafting tab faces', () => {
           },
         ],
       }),
-      rollResult: { success: true, items: [] },
+      rollResult: { success: true, results: null },
     });
     assert.match(read(target.querySelector('[data-recipe-section="io"]')), /Qzx Bar/u);
     assert.ok(

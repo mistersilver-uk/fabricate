@@ -38,7 +38,19 @@ const THEMES = Object.freeze([
 ]);
 const GROUNDS = Object.freeze(['--fab-bg-0', '--fab-bg-1', '--fab-surface', '--fab-bg-2']);
 const NAME = 'Ironwrights’ Guild';
-const FIELD = '<input type="text" aria-label="Standing note" value="Owes us two favours">';
+/** The open body: a line of text and a named field holding a value. */
+const BODY = Object.freeze({
+  line: 'Holds the forges.',
+  field: 'Standing note',
+  value: 'Owes us two favours',
+});
+const FIELD = `<input type="text" aria-label="${BODY.field}" value="${BODY.value}">`;
+/** The faction head's chip, figure and holdings, beside `NAME`. */
+const FACTION = Object.freeze({
+  standing: 'Honoured',
+  figure: 42,
+  holdings: ['Forge', 'Assay office'],
+});
 
 /** A name with no break opportunity, which a 200px card must still wrap inside its head. */
 const UNSPACED = 'Ironwrights’GuildOfTheNorthernCoastAndTheEastQuays';
@@ -68,12 +80,12 @@ function factionHead(slot) {
   const [chip, name, bar, holdings] = ['span', 'span', 'span', 'span'].map((tag) =>
     document.createElement(tag)
   );
-  name.textContent = `${NAME} +42`;
+  name.textContent = `${NAME} +${FACTION.figure}`;
   bar.style.cssText = 'display:block;flex:0 0 72px';
-  holdings.innerHTML = '<span>Forge</span> <span>Assay office</span>';
+  holdings.innerHTML = FACTION.holdings.map((holding) => `<span>${holding}</span>`).join(' ');
   slot.append(chip, name, bar, holdings);
-  ui().mount('Chip', { target: chip, props: { tone: 'positive', children: 'Honoured' } });
-  ui().mount('FillBar', { target: bar, props: { value: 42, origin: 'center' } });
+  ui().mount('Chip', { target: chip, props: { tone: 'positive', children: FACTION.standing } });
+  ui().mount('FillBar', { target: bar, props: { value: FACTION.figure, origin: 'center' } });
 }
 
 /** The seam's markup for each case, its slots filled. */
@@ -84,7 +96,7 @@ async function drawnCases() {
     const handle = ui().mount('Disclosure', { target, props: { ...props, onToggle() {} } });
     if (id === 'faction') factionHead(handle.slot('head'));
     else handle.slot('head').innerHTML = HEADS[id] ?? NAME;
-    handle.slot('body').innerHTML = `<p style="margin:0">Holds the forges.</p>${FIELD}`;
+    handle.slot('body').innerHTML = `<p style="margin:0">${BODY.line}</p>${FIELD}`;
     await settle();
     cells.push(`<div data-case="${id}" style="width:${width}px">${target.innerHTML}</div>`);
   }
@@ -127,6 +139,7 @@ describe('the published Disclosure in Chromium', () => {
 
   describe('the published Disclosure names', () => {
     it('is one heading holding one button named by its head, expanded only while open', async () => {
+      const openBody = `- paragraph: ${BODY.line}\n- textbox "${BODY.field}": ${BODY.value}`;
       assert.equal(
         await tree('closed'),
         `- heading "${NAME}" [level=3]:\n  - button "${NAME}"`,
@@ -134,25 +147,21 @@ describe('the published Disclosure in Chromium', () => {
       );
       assert.equal(
         await tree('open'),
-        `- heading "${NAME}" [level=3]:\n  - button "${NAME}" [expanded]\n- paragraph: Holds the forges.\n- textbox "Standing note": Owes us two favours`
+        `- heading "${NAME}" [level=3]:\n  - button "${NAME}" [expanded]\n${openBody}`
       );
       assert.equal(
         await tree('disabled-open'),
-        `- heading "${NAME}" [level=3]:\n  - button "${NAME}" [disabled] [expanded]\n- paragraph: Holds the forges.\n- textbox "Standing note": Owes us two favours`
+        `- heading "${NAME}" [level=3]:\n  - button "${NAME}" [disabled] [expanded]\n${openBody}`
       );
     });
 
     it('names the faction head by its chip, name, figure and holdings, at level 4, the bar silent', async () => {
       const snapshot = await tree('faction');
       const [heading, button] = snapshot.split('\n');
-      assert.equal(
-        heading,
-        '- heading "Honoured Ironwrights’ Guild +42 Forge Assay office" [level=4]:'
-      );
-      assert.equal(
-        button,
-        '  - button "Honoured Ironwrights’ Guild +42 Forge Assay office" [expanded]'
-      );
+      const { standing, figure, holdings } = FACTION;
+      const name = [standing, NAME, `+${figure}`, ...holdings].join(' ');
+      assert.equal(heading, `- heading "${name}" [level=4]:`);
+      assert.equal(button, `  - button "${name}" [expanded]`);
       assert.ok(!/region|group/u.test(snapshot), 'the body is no landmark or group');
     });
 

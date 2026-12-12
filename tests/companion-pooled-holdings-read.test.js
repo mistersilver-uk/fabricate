@@ -82,6 +82,7 @@ function toolMatcherFor(systems) {
   return {
     recipeManager: {
       _getSystemTools: (recipe) => of(recipe)?.tools ?? [],
+      _getSystemComponents: (recipe) => of(recipe)?.components ?? [],
       _getComponent: (recipe, componentId) =>
         (of(recipe)?.components ?? []).find((entry) => entry.id === componentId) ?? null,
       toolMatchesItem: RecipeManager.prototype.toolMatchesItem,

@@ -181,11 +181,11 @@ describe('the bulk panel’s "What could go wrong" block', () => {
 
   it('pins the count into the section eyebrow rather than a line of its own', async () => {
     const root = await mount();
-    const title = blockIn(root).querySelector('.inventory-detail-section-title');
+    const title = blockIn(root).querySelector('[data-inventory-bulk-section-title]');
     assert.equal(title.textContent.trim().startsWith('FABRICATE.App.Complications.Title'), true);
     assert.ok(
       title.querySelector('[data-inventory-bulk-complication-count]'),
-      'the count is the eyebrow’s trailing slot — the shipped `.salvage-body-hint` shape',
+      'the count is the eyebrow’s trailing slot — the shipped salvage body hint shape',
     );
   });
 

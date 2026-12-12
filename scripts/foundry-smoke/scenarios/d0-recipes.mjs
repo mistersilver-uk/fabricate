@@ -338,7 +338,7 @@ export default {
         .first()
         .waitFor({ state: 'visible', timeout: 5000 });
       await page
-        .locator('.fabricate-manager [data-recipe-tab="tools"] [data-recipe-tool-id]')
+        .locator('.fabricate-manager [data-recipe-tab="tools"] [data-recipe-group-id^="single:"]')
         .first()
         .waitFor({ state: 'visible', timeout: 5000 });
       await assertNoScreenshotOverlays(page);

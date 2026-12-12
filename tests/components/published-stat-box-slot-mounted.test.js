@@ -96,7 +96,7 @@ describe('a published FillBar mounted in the band', () => {
       [],
       'nothing in the box carries a role or a name'
     );
-    assert.equal(box.textContent.replaceAll(/\s+/gu, ' ').trim(), 'Progress 42%');
+    assert.equal(box.textContent.replaceAll(/\s+/gu, ' ').trim(), `${TILE.label} ${TILE.value}`);
     track.destroy();
     handle.destroy();
   });

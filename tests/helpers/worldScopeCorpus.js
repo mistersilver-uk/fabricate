@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one `toolAlternatives` line sits beside each of the four `toolIds` sites `rawRecipe` builds, so every scope the migration walks carries a group
 /**
  * The one shared fixture builder for the `1.30.0` world-scope entity migration. The
  * generator is seeded, never `Math.random`, which SonarCloud reports as S2245 (insecure randomness)
@@ -265,10 +266,12 @@ function rawRecipe({ id, systemId, componentIds, toolIds }) {
     craftingSystemId: systemId,
     name: `Recipe ${id}`,
     toolIds: [...toolIds],
+    toolAlternatives: [{ id: `ta-${id}`, toolIds: [...toolIds] }],
     ingredientSets: [
       {
         id: `is-${id}`,
         toolIds: [...toolIds],
+        toolAlternatives: [{ id: `tas-${id}`, toolIds: [...toolIds] }],
         ingredientGroups: [
           {
             id: `ig-${id}`,
@@ -292,10 +295,12 @@ function rawRecipe({ id, systemId, componentIds, toolIds }) {
         id: `st-${id}`,
         name: 'Step',
         toolIds: [...toolIds],
+        toolAlternatives: [{ id: `tast-${id}`, toolIds: [...toolIds] }],
         ingredientSets: [
           {
             id: `sis-${id}`,
             toolIds: [...toolIds],
+            toolAlternatives: [{ id: `tasi-${id}`, toolIds: [...toolIds] }],
             ingredientGroups: [
               {
                 id: `sig-${id}`,

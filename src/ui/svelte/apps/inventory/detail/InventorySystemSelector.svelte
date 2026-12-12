@@ -22,6 +22,7 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
+  import Kicker from '../../../components/Kicker.svelte';
   import Select from '../../../components/Select.svelte';
 
   let { systems = [], selectedSystemId = null, onSelect = null } = $props();
@@ -107,7 +108,9 @@
        `id`-bearing labelable control for a `for` to address, and the button is named by this
        caption through `aria-labelledby`. The stable hook rides onto that button through
        `triggerProps`; the primitive stamps `data-popover-option` from each option's value. -->
-  <span class="inventory-system-selector-label" id={captionId}>{label}</span>
+  <span class="inventory-system-selector-label" id={captionId}
+    ><Kicker as="span" size="9">{label}</Kicker></span
+  >
   <Select
     size="inline"
     value={activeId}
@@ -126,19 +129,6 @@
     align-items: center;
     gap: var(--fab-space-2);
     flex-wrap: wrap;
-  }
-
-  /* Quieter than the accent Info|Salvage segments: a leading, muted eyebrow.
-
-     Hand-rolled rather than a `Kicker`, because of type: `Kicker` draws an 8.5px eyebrow at
-     0.11em tracking and this caption is 10px at 0.08em, a different ramp step at a different
-     tracking. */
-  .inventory-system-selector-label {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--fab-text-muted);
   }
 
   /* No trigger floor, one stated panel band. The sort selects floor their trigger at the

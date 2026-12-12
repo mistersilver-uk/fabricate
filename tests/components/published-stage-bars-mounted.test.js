@@ -66,20 +66,22 @@ function mountStages(props) {
   return { target, handle: ui.mount('StageBars', { target, props }) };
 }
 
+const GROUP_NAME = 'Forging progress';
+
 const groupOf = (target) => target.querySelector('[role="group"]');
 const barNames = (target) =>
   [...target.querySelectorAll('[role="progressbar"]')].map((bar) => bar.getAttribute('aria-label'));
 
 describe('the published StageBars under a bare ancestor', () => {
   it('draws a group named by ariaLabel, each bar named by its label, else its name', async () => {
+    const [gather, refine] = [
+      { name: 'Gather', value: 100 },
+      { name: 'Refine', label: 'Refine the ore', value: 40 },
+    ];
     const { target, handle } = mountStages({
-      stages: [
-        { name: 'Gather', value: 100 },
-        { name: 'Refine', label: 'Refine the ore', value: 40 },
-        { value: 0 },
-      ],
+      stages: [gather, refine, { value: 0 }],
       currentIndex: 1,
-      ariaLabel: 'Forging progress',
+      ariaLabel: GROUP_NAME,
       'data-acme-stage': 'forge',
     });
     const group = groupOf(target);
@@ -87,11 +89,11 @@ describe('the published StageBars under a bare ancestor', () => {
       group?.parentElement === target,
       'the group is the root, in place when mount returns'
     );
-    assert.equal(group.getAttribute('aria-label'), 'Forging progress');
+    assert.equal(group.getAttribute('aria-label'), GROUP_NAME);
     assert.equal(group.dataset.acmeStage, 'forge', 'a rest data attribute lands on the group');
     assert.deepEqual(
       barNames(target),
-      ['Gather', 'Refine the ore', null],
+      [gather.name, refine.label, null],
       'a stage of several with neither label nor name has no name'
     );
     assert.deepEqual(
@@ -112,8 +114,8 @@ describe('the published StageBars under a bare ancestor', () => {
         caption.getAttribute('title'),
       ]),
       [
-        ['1 Gather', 'true', 'Gather'],
-        ['2 Refine', 'true', 'Refine'],
+        [`1 ${gather.name}`, 'true', gather.name],
+        [`2 ${refine.name}`, 'true', refine.name],
         ['3 ', 'true', null],
       ],
       'each caption is its position and its name, hidden from assistive technology and titled by its name'
@@ -127,24 +129,25 @@ describe('the published StageBars under a bare ancestor', () => {
   it("names a lone unnamed bar by the group's name, and draws no bar for an empty stages", async () => {
     const { target, handle } = mountStages({
       stages: [{ value: 30 }],
-      ariaLabel: 'Forging progress',
+      ariaLabel: GROUP_NAME,
     });
     const group = groupOf(target);
-    assert.deepEqual(barNames(target), ['Forging progress']);
-    assert.equal(handle.update({ stages: [], ariaLabel: 'Forging progress' }), true);
+    assert.deepEqual(barNames(target), [GROUP_NAME]);
+    assert.equal(handle.update({ stages: [], ariaLabel: GROUP_NAME }), true);
     await settle();
     assert.ok(groupOf(target) === group, 'the same group, so nothing remounted');
     assert.equal(group.children.length, 0, 'an empty named group');
-    assert.equal(group.getAttribute('aria-label'), 'Forging progress');
-    handle.update({
-      stages: [
-        { name: 'Gather', value: 10 },
-        { name: 'Refine', value: 0 },
-      ],
-      ariaLabel: 'Forging progress',
-    });
+    assert.equal(group.getAttribute('aria-label'), GROUP_NAME);
+    const stages = [
+      { name: 'Gather', value: 10 },
+      { name: 'Refine', value: 0 },
+    ];
+    handle.update({ stages, ariaLabel: GROUP_NAME });
     await settle();
-    assert.deepEqual(barNames(target), ['Gather', 'Refine']);
+    assert.deepEqual(
+      barNames(target),
+      stages.map(({ name }) => name)
+    );
     handle.destroy();
     await settle();
     assert.equal(target.children.length, 0, 'destroy leaves the companion target empty');
@@ -159,7 +162,7 @@ describe('the published StageBars under a bare ancestor', () => {
         { name: 'Temper', value: 0 },
       ],
       currentIndex: 0,
-      ariaLabel: 'Forging progress',
+      ariaLabel: GROUP_NAME,
     });
     const [before] = target.querySelectorAll('[role="progressbar"]');
     const currents = () =>
@@ -175,7 +178,7 @@ describe('the published StageBars under a bare ancestor', () => {
           { name: 'Temper', value: 0 },
         ],
         currentIndex: 2,
-        ariaLabel: 'Forging progress',
+        ariaLabel: GROUP_NAME,
       }),
       true
     );
@@ -198,7 +201,7 @@ describe('the published StageBars under a bare ancestor', () => {
         { name: 'Refine', valueText, value: 40 },
       ],
       currentIndex: 1,
-      ariaLabel: 'Forging progress',
+      ariaLabel: GROUP_NAME,
     });
     const { target, handle } = mountStages(forging('40%, stage 2 of 2'));
     const readings = () =>
@@ -230,7 +233,7 @@ describe('the published StageBars under a bare ancestor', () => {
         { name: 'Refine', value: 40 },
       ],
       currentIndex: 1,
-      ariaLabel: 'Forging progress',
+      ariaLabel: GROUP_NAME,
     });
     const { target, handle } = mountStages(forging('failed'));
     const states = () =>
@@ -252,7 +255,7 @@ describe('the published StageBars under a bare ancestor', () => {
       async () => {
         const { target, handle } = mountStages({
           stages: [{ name: 'Gather', value: 50 }],
-          ariaLabel: 'Forging progress',
+          ariaLabel: GROUP_NAME,
         });
         await settle();
         const caption = getComputedStyle(target.querySelector('.fab-stage-bars-caption'));

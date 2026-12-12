@@ -38,13 +38,16 @@ function ruleSources(consumed, componentRules) {
   return { sources };
 }
 
-/** One rule's contribution: the amount evaluated once, times units per unit, then capped. */
+/**
+ * One rule's contribution: the amount evaluated once, held at 0 when the rule floors it, times
+ * units per unit, then capped. A negative amount is not a fault: the op signs it, so adding it
+ * lowers the counter and subtracting it raises it, unless the rule floors it at 0.
+ */
 function contribution(rule, { componentId, units, source }, context) {
   const outcome = evaluateIterativeExpression(rule.amount, { profile: 'start', ...context });
   if (!outcome.ok) return expressionRefusal(rule.id, outcome.reason);
-  if (outcome.value < 0)
-    return expressionRefusal(rule.id, ITERATIVE_CONTRIBUTION_REFUSALS.negativeAmount);
-  const raw = rule.per === 'once' ? outcome.value : outcome.value * units;
+  const amount = rule.floorAtZero === true ? Math.max(0, outcome.value) : outcome.value;
+  const raw = rule.per === 'once' ? amount : amount * units;
   if (!Number.isFinite(raw))
     return expressionRefusal(rule.id, ITERATIVE_CONTRIBUTION_REFUSALS.nonFinite);
   const magnitude = Number.isFinite(rule.cap) ? Math.min(raw, rule.cap) : raw;

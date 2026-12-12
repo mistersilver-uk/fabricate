@@ -26,6 +26,7 @@
   import Notice from '../../components/Notice.svelte';
   import Rail from '../../components/Rail.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
+  import Well from '../../components/Well.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { prerequisitePreview } from '../../../../systems/characterPrerequisites.js';
   import { buildRecipeItemPreviewRow } from '../../util/recipeItemPreviewRow.js';
@@ -502,9 +503,9 @@
         >
           <div class="manager-recipe-item-rules-list" data-recipe-item-rules>
             {#each effectiveRules as rule, index (`${rule.title}-${index}`)}
-              <div
+              <Well
                 class="manager-recipe-item-rule-row"
-                data-recipe-item-rule
+                data-recipe-item-rule=""
                 data-rule-tone={rule.tone}
               >
                 <i
@@ -531,12 +532,12 @@
                     onclick={() => toggleSatisfied(rule.id)}
                   />
                 {/if}
-              </div>
+              </Well>
             {/each}
           </div>
         </Rail>
 
-        <div class="manager-recipe-item-rail-note">
+        <Well class="manager-recipe-item-rail-note">
           <i class="fas fa-circle-check" aria-hidden="true"></i>
           <span
             >{text(
@@ -544,7 +545,7 @@
               'This preview updates live as you change the controls on the left.'
             )}</span
           >
-        </div>
+        </Well>
       </aside>
     </div>
   {:else}
@@ -626,14 +627,11 @@
     gap: var(--fab-space-2);
   }
 
-  .manager-recipe-item-rule-row {
+  /* Each rule is a well; `:global()` because `Well` writes the row. */
+  .manager-recipe-item-rules-list > :global(.manager-recipe-item-rule-row) {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
   .manager-recipe-item-rule-icon {
@@ -696,19 +694,15 @@
     margin-left: auto;
   }
 
-  .manager-recipe-item-rail-note {
+  .manager-recipe-item-editor-rail > :global(.manager-recipe-item-rail-note) {
     display: flex;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-surface-soft);
     font-size: 0.66rem;
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
 
-  .manager-recipe-item-rail-note > i {
+  .manager-recipe-item-editor-rail > :global(.manager-recipe-item-rail-note > i) {
     color: var(--fab-success);
     margin-top: 1px;
   }

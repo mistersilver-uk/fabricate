@@ -27,6 +27,7 @@
   import ComplicationSummaryRow from '../ComplicationSummaryRow.svelte';
   import Button from '../../../components/Button.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { resolveDropUuid } from '../../../util/dropUtils.js';
@@ -226,7 +227,7 @@
   /** The six NUMERIC comparators, filtered off the shared table rather than hand-listed. */
   const comparatorOptions = $derived(
     PREREQUISITE_OPERATORS.filter((operator) => !isValuelessOperator(operator.id)).map(
-      (operator) => ({ value: operator.id, label: `${operator.symbol} · ${operator.label}` })
+      ({ id, symbol, labelKey }) => ({ value: id, label: `${symbol} · ${localize(labelKey)}` })
     )
   );
 
@@ -657,10 +658,10 @@
               </div>
             </div>
 
-            <div class="fab-complication-card">
+            <div data-complication-block>
               <div class="fab-complication-card-heading">
-                <span class="manager-component-micro-label"
-                  >{text('FABRICATE.Admin.Manager.Component.Complications.When', 'When')}</span
+                <Kicker as="span"
+                  >{text('FABRICATE.Admin.Manager.Component.Complications.When', 'When')}</Kicker
                 >
                 <span class="fab-complication-card-hint"
                   >{complication.match === 'all'
@@ -880,10 +881,10 @@
               </div>
             </div>
 
-            <div class="fab-complication-card">
+            <div data-complication-block>
               <div class="fab-complication-card-heading">
-                <span class="manager-component-micro-label"
-                  >{text('FABRICATE.Admin.Manager.Component.Complications.Then', 'Then')}</span
+                <Kicker as="span"
+                  >{text('FABRICATE.Admin.Manager.Component.Complications.Then', 'Then')}</Kicker
                 >
                 <span class="fab-complication-card-hint"
                   >{text(
@@ -1144,24 +1145,10 @@
     font-weight: 400;
   }
 
-  /* The When and Then cards sit one step INSIDE the panel on the recessed surface, which
-     separates the conditions from the consequences without a second heading level.
-
-     THE RAMP STEP IS CHOSEN BY INDEX, NOT BY VALUE, and it is recorded because it is the call a
-     reader is likeliest to want to re-make. The prototype's ramp is OFFSET by a step in the middle
-     — its second step is byte-identical to `--fab-bg-0` and its first sits below every surface
-     token any theme ships — so a by-value re-map would round this card up onto `--fab-bg-0`, which
-     is where it also sends the ROW behind it, collapsing the two onto one flat fill.
-
-     Index-aligned they do not collapse, and the STEP is what the eye reads rather than the
-     absolute: panel → row → card reproduces the prototype's own three-step recession. Adding a
-     darker raw colour was ruled out for the studio as a whole (see the mapping note in
-     `styles/fabricate.css`): it would force a value into all seven themes to correct one step. */
-  .fab-complication-card {
-    padding: var(--fab-space-3);
-    border: 1px solid var(--fab-border);
-    border-radius: 11px;
-    background: var(--fab-bg-0);
+  /* The When and Then blocks are unboxed sections of the row's open body, since the row is already
+     the box; one step past the body's gap binds each kicker to its own block. */
+  [data-complication-block] + [data-complication-block] {
+    margin-top: var(--fab-space-1);
   }
 
   .fab-complication-card-heading {

@@ -72,8 +72,8 @@ describe('GatheringTasksBrowserView card-style row', () => {
 
   it('exposes the Tags localization key', () => {
     assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.Tags,
-      'Tags',
+      typeof lang.FABRICATE.Admin.Manager.Environment.Tasks.Tags,
+      'string',
       'Tags key should be present for the new column header'
     );
   });

@@ -5,7 +5,17 @@
  * Each takes no argument: a snippet a component hands an item draws per item, which one node array
  * cannot.
  */
-export const SPECIMEN_SNIPPET_NAMES = Object.freeze(['actions', 'aside', 'body', 'footer', 'meta']);
+
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from '../../../scripts/lib/primitiveLabErrors.js';
+
+export const SPECIMEN_SNIPPET_NAMES = Object.freeze([
+  'actions',
+  'aside',
+  'body',
+  'footer',
+  'footerStatus',
+  'meta',
+]);
 
 /**
  * Read a row's `snippets`, refusing a name `LiveSpecimen.svelte` has no snippet for.
@@ -17,16 +27,28 @@ export const SPECIMEN_SNIPPET_NAMES = Object.freeze(['actions', 'aside', 'body',
 export function readSpecimenSnippets(row) {
   const snippets = row.snippets ?? {};
   if (Array.isArray(snippets) || typeof snippets !== 'object' || snippets === null) {
-    throw new TypeError('`snippets` must be an object mapping a snippet name to a node array');
+    throw labError(
+      TypeError,
+      '`snippets` must be an object mapping a snippet name to a node array',
+      PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT
+    );
   }
   for (const [name, nodes] of Object.entries(snippets)) {
     if (!SPECIMEN_SNIPPET_NAMES.includes(name)) {
-      throw new Error(
+      throw labError(
+        Error,
         `\`snippets.${name}\` is not a snippet a specimen renders; it renders ` +
-          SPECIMEN_SNIPPET_NAMES.join(' and ')
+          SPECIMEN_SNIPPET_NAMES.join(' and '),
+        PRIMITIVE_LAB_ERROR_CODES.SNIPPET_UNKNOWN
       );
     }
-    if (!Array.isArray(nodes)) throw new TypeError(`\`snippets.${name}\` must be a node array`);
+    if (!Array.isArray(nodes)) {
+      throw labError(
+        TypeError,
+        `\`snippets.${name}\` must be a node array`,
+        PRIMITIVE_LAB_ERROR_CODES.SNIPPET_NOT_NODES
+      );
+    }
   }
   return snippets;
 }

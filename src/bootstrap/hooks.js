@@ -20,6 +20,7 @@ import {
   isInteractableRegionBehavior,
   readInteractableBehaviorSystem,
 } from '../canvas/regions/interactableRegionFlags.js';
+import { PUBLICATION_HOOKS } from '../config/hooks.js';
 import { notifyUnresolvedItemDescriptions } from '../config/repairItemData.js';
 import { handleFabricateSettingChange } from '../config/settingChangeBridge.js';
 import { getSetting, SETTING_KEYS, FABRICATE_SETTINGS_NAMESPACE } from '../config/settings.js';
@@ -49,6 +50,7 @@ import {
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { openDeferredApp } from '../utils/deferredEntryNotice.js';
 
+import { settleSkippedPublications, startPublicationInstaller } from './publications.js';
 import { installSocketRouter } from './socketRouter.js';
 
 /**
@@ -473,15 +475,31 @@ function registerJournalAuthorityHooks(io) {
 }
 
 /**
+ * Generated modules register through the published API, then the installer starts un-awaited,
+ * so `fabricate.ready` never waits on a manifest fetch or an install prompt.
+ */
+function registerPublications(io) {
+  Hooks.callAll(PUBLICATION_HOOKS.REGISTER_PUBLICATIONS, game.fabricate.api);
+  startPublicationInstaller(io.fabricate);
+}
+
+/**
  * The `ready`-time registrations, in shipped order. The two eager calls stay interleaved: the
  * sidebar has rendered and `canvasReady` has fired by `ready`, so each runs once in place.
  */
 export async function registerReadyHooks(io) {
-  await runReadyStartupSequence(io);
-  installSocketRouter(io);
-  registerDirectoryButtonHooks(io);
-  registerSettingChangeBridge(io);
-  registerJournalAuthorityHooks(io);
+  try {
+    await runReadyStartupSequence(io);
+    installSocketRouter(io);
+    registerDirectoryButtonHooks(io);
+    registerSettingChangeBridge(io);
+    registerJournalAuthorityHooks(io);
+  } catch (error) {
+    // The installer never runs after a failed step, so its `settled` waiters get an empty summary.
+    settleSkippedPublications();
+    throw error;
+  }
+  registerPublications(io);
   Hooks.callAll('fabricate.ready');
 }
 

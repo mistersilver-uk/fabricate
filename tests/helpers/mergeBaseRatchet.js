@@ -614,10 +614,11 @@ function skipped(code, reason, corpusRoot, changedCount) {
  * `{base, head}`: a family's own cross-side matching, such as a function rename. `headMarkers:
  * false` stops a file-head marker exempting an entry, for a family whose markers excuse one site.
  * `siteMarkers` makes each entry one site, excused at its first line only when it is new relative
- * to base (`siteMarkers.js`); a function `(entry, marker)` narrows which markers excuse. Both
- * `moveAcrossFiles` lists `value`s whose falls also offset another file's offences (a count one
- * change splits across files). Both
- * sides see the module sheet as one logical `styles/fabricate.css` (`logicalStylesheet.js`).
+ * to base (`siteMarkers.js`); a function `(entry, marker)` narrows which markers excuse.
+ * `newFileMarkers: false` withholds that excuse from a head file with no base path (a rename keeps
+ * its base), so a finding in a new file fails whatever marker it carries. `moveAcrossFiles` lists
+ * `value`s whose falls also offset another file's offences (a count one change splits across
+ * files). Both sides see the module sheet as one logical `styles/fabricate.css` (`logicalStylesheet.js`).
  *
  * @returns {{compared: true, family: string, base: string, changedCount: number,
  *   failures: string[], shrank: string[], netted: string[], exempted: string[]}
@@ -633,6 +634,7 @@ export function compareToBase({
   pair = (baseEntries, headEntries) => ({ base: baseEntries, head: headEntries }),
   headMarkers = true,
   siteMarkers = false,
+  newFileMarkers = true,
   moveAcrossFiles = [],
   cwd = REPO_ROOT,
   env = process.env,
@@ -660,9 +662,13 @@ export function compareToBase({
     return { ...entry, file: headPathOf.get(entry.file) ?? entry.file };
   };
   const excuses = typeof siteMarkers === 'function' ? siteMarkers : () => true;
-  const annotate = (entries, readFile) =>
+  const marksFile = (file) => newFileMarkers || basePathOf(changes, file) !== null;
+  const annotate = (entries, readFile, marks = () => true) =>
     siteMarkers
-      ? entries.map((entry) => validEntry(entry, family)).map(siteReader(readFile, family, excuses))
+      ? entries
+          .map((entry) => validEntry(entry, family))
+          .map(siteReader(readFile, family, excuses))
+          .map((entry) => (marks(entry.file) ? entry : { ...entry, marker: null }))
       : entries;
   const paired = pair(
     annotate(
@@ -671,7 +677,8 @@ export function compareToBase({
     ).map(toHeadPath),
     annotate(
       measure(readHead, () => [...files.headFiles]),
-      readHead
+      readHead,
+      marksFile
     )
   );
   const net = siteMarkers

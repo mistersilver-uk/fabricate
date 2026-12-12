@@ -57,11 +57,6 @@ export const ITERATIVE_ISSUE_KEYS = Object.freeze({
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidAdjustment',
   iterativeAdjustmentMatchesNothing:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeAdjustmentMatchesNothing',
-  iterativeInvalidRecipeValue:
-    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidRecipeValue',
-  iterativeUnknownRecipeValue:
-    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownRecipeValue',
-  iterativeStepValueUnused: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeStepValueUnused',
   iterativeInvalidStartRule:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidStartRule',
   iterativeUnknownStatus: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownStatus',
@@ -303,15 +298,6 @@ const NAME_SENTENCES = Object.freeze({
         'Another circumstance already has this name.'
       ),
   },
-  recipeValue: {
-    empty: (text) =>
-      text('FABRICATE.Admin.Manager.Iterative.RecipeValues.NameEmpty', 'Give this value a name.'),
-    duplicate: (text) =>
-      text(
-        'FABRICATE.Admin.Manager.Iterative.RecipeValues.NameDuplicate',
-        'Another recipe value already has this name.'
-      ),
-  },
 });
 
 const lookup = (table, code) => (Object.hasOwn(table, code) ? table[code] : undefined);
@@ -344,7 +330,7 @@ export function faultSentence(fault, text) {
 /**
  * The sentence for a library-name `fault` (`'empty'` or `'duplicate'`) of one entry `kind`, or `''`
  * with no fault. `systemName` and `label` fill the duplicate sentences that name them.
- * @param {'counter'|'status'|'circumstance'|'recipeValue'} kind
+ * @param {'counter'|'status'|'circumstance'} kind
  * @param {'empty'|'duplicate'|null} fault
  * @param {{ systemName?: string, label?: string }} names
  */

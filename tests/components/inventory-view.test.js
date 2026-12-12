@@ -35,6 +35,9 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { bulkEntry, makeBookItem, makeEssenceItem } from '../helpers/inventoryViewFixtures.js';
+import { createKeyedHarness } from '../helpers/keyedLocalizerHarness.js';
+import { localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize, pageSizeValue, pageSizeValues } from '../helpers/page-size-control.js';
 import { assertIdentityHeader, primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
@@ -109,6 +112,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
     'src/ui/svelte/components/RowDisclosure.svelte',
     'src/ui/svelte/apps/inventory/detail/salvage/SalvageRollSummary.svelte',
+    'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
     'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
     'src/ui/svelte/components/DiceTiles.svelte',
     'src/ui/svelte/apps/journal/JournalFactRow.svelte',
@@ -153,6 +157,11 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/inventory/InventoryView.svelte',
 });
 
+const keyed = createKeyedHarness(harness);
+const { setup: setupView, teardown: teardownView, mount: mountView } = keyed;
+const D = (key) => `FABRICATE.App.Inventory.Detail.${key}`;
+const S = (key) => `FABRICATE.App.Inventory.Salvage.${key}`;
+
 function makeItem() {
   return {
     key: 'sys:c1',
@@ -180,62 +189,6 @@ function makeItem() {
       { kind: 'gathering', recipeId: null, name: 'Harvest Beast', img: null },
     ],
     contributors: [],
-  };
-}
-
-/**
- * A recipe-item "book" teaching more than one page's worth of recipes.
- *
- * @returns {object} an inventory row the detail routes to the book body.
- */
-function makeBookItem() {
-  return {
-    key: 'sys:book1',
-    componentId: 'book1',
-    systemId: 'sys',
-    name: 'Tome of Distillation',
-    img: 'icons/book.webp',
-    icon: null,
-    tags: [],
-    tier: null,
-    isEssenceSource: false,
-    isTool: false,
-    isRecipeItem: true,
-    learnable: true,
-    totalQuantity: 1,
-    sources: [{ actorId: 'a1', actorName: 'Akra', actorImg: null, quantity: 1 }],
-    essences: [],
-    usedBy: [],
-    producedBy: [],
-    requiredFor: [],
-    contributors: [],
-    recipes: Array.from({ length: 7 }, (unused, index) => ({
-      id: `br${index}`,
-      name: `Book Recipe ${index}`,
-      img: null,
-      description: '',
-      learned: false,
-    })),
-  };
-}
-
-function makeEssenceItem() {
-  return {
-    key: 'sys:fire',
-    componentId: 'fire',
-    name: 'Fire',
-    img: null,
-    icon: 'fas fa-fire',
-    tags: [],
-    tier: null,
-    isEssenceSource: true,
-    isTool: false,
-    totalQuantity: 6,
-    sources: [{ actorId: 'a1', actorName: 'Akra', actorImg: null, quantity: 6 }],
-    essences: [],
-    usedBy: [],
-    producedBy: [],
-    contributors: [{ componentId: 'c1', name: 'Iron', img: 'icons/iron.webp', quantity: 6 }],
   };
 }
 
@@ -334,28 +287,6 @@ function makeServices(item, bulk = {}) {
   return { services, calls, store };
 }
 
-/** A bulk queue/report entry in the shape the store's `bulkEntries` produces. */
-function bulkEntry(overrides = {}) {
-  return {
-    key: 'sys:c1',
-    name: 'Mordant Gland',
-    img: 'icons/gland.webp',
-    broken: false,
-    systemId: 'sys',
-    systemName: 'Alchemy',
-    componentId: 'c1',
-    systemsCount: 1,
-    actorId: 'a1',
-    actorName: 'Akra',
-    actorQuantity: 7,
-    blocked: false,
-    blockedReason: null,
-    missingTools: [],
-    yieldRows: [{ name: 'Shard', img: 'icons/shard.webp', quantity: 2, guaranteedQuantity: 2 }],
-    ...overrides,
-  };
-}
-
 async function settle() {
   flushSync();
   await tick();
@@ -364,13 +295,13 @@ async function settle() {
 }
 
 describe('InventoryView (mounted)', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   it('renders the populated layout with an item card and the selected item detail', async () => {
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(
@@ -401,7 +332,7 @@ describe('InventoryView (mounted)', () => {
 
   it('leads the detail with the identity row, and puts Salvage in it only on the salvage tab', async () => {
     const { services, calls } = salvageServices(salvageItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = () => target.querySelector('[data-inventory-detail="sys:c1"]');
@@ -426,7 +357,7 @@ describe('InventoryView (mounted)', () => {
     item.isTool = false;
     item.requiredFor = [];
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
@@ -441,12 +372,16 @@ describe('InventoryView (mounted)', () => {
   // The grid's footer is part of its frame.
   it('always renders the grid footer, even when everything fits on one page', async () => {
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const summary = target.querySelector('[data-pagination-summary]');
     assert.ok(summary, 'the footer renders below the smallest page size');
-    assert.match(summary.textContent, /1.*of 1/, 'and states the size of what is on screen');
+    assert.equal(
+      summary.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Pagination.Range', { first: 1, last: 1, total: 1 }),
+      'and states the size of what is on screen'
+    );
     assert.ok(
       target.querySelector('[data-pagination-size]'),
       'the per-page control is present — hiding it is what makes a chosen size unrecoverable'
@@ -459,7 +394,7 @@ describe('InventoryView (mounted)', () => {
 
   it('shows essence and tool pips on a component card', async () => {
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"]');
@@ -475,7 +410,7 @@ describe('InventoryView (mounted)', () => {
     const item = makeEssenceItem();
     item.colorToken = '--fab-tag-mauve';
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const tile = target.querySelector('[data-inventory-card="sys:fire"] .inventory-card-essence');
@@ -492,7 +427,7 @@ describe('InventoryView (mounted)', () => {
   // The accent fallback path: an essence with no chosen colour emits NO inline var.
   it('emits no tint var on an essence with no chosen colour (accent fallback)', async () => {
     const { services } = makeServices(makeEssenceItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const tile = target.querySelector('[data-inventory-card="sys:fire"] .inventory-card-essence');
@@ -508,7 +443,7 @@ describe('InventoryView (mounted)', () => {
     item.isTool = true;
     item.salvage = { enabled: true, mode: 'simple' };
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"]');
@@ -527,7 +462,7 @@ describe('InventoryView (mounted)', () => {
     const item = makeItem();
     item.salvage = { enabled: false };
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"]');
@@ -539,7 +474,7 @@ describe('InventoryView (mounted)', () => {
     const item = makeItem();
     item.broken = true;
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"]');
@@ -552,7 +487,7 @@ describe('InventoryView (mounted)', () => {
 
   it('shows the quantity pip and no broken state on an intact item', async () => {
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"]');
@@ -567,7 +502,7 @@ describe('InventoryView (mounted)', () => {
     const item = makeItem();
     item.broken = true;
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
@@ -579,7 +514,7 @@ describe('InventoryView (mounted)', () => {
   it('shows contributing components when an essence is selected', async () => {
     const item = makeEssenceItem();
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-detail="sys:fire"]');
@@ -601,20 +536,21 @@ describe('InventoryView (mounted)', () => {
     const { services: loadingServices, store: loadingStore } = makeServices(makeItem());
     loadingStore.loading = true;
     loadingStore.loadedOnce = false;
-    const loading = await harness.mount({ services: loadingServices });
+    const loading = await mountView({ services: loadingServices });
     await settle();
 
     const loadingRoot = loading.querySelector('[data-inventory-state="loading"]');
     assert.ok(Boolean(loadingRoot), 'renders the loading state');
     assert.equal(loadingRoot.getAttribute('aria-busy'), 'true', 'the loading root is busy');
-    assert.ok(
-      loadingRoot.textContent.includes('FABRICATE.App.Inventory.Loading'),
+    assert.equal(
+      loadingRoot.textContent.trim(),
+      localized('FABRICATE.App.Inventory.Loading'),
       'and a VISIBLE label states what is loading'
     );
 
     harness.remount();
     const { services: readyServices } = makeServices(makeItem());
-    const ready = await harness.mount({ services: readyServices });
+    const ready = await mountView({ services: readyServices });
     await settle();
 
     assert.ok(
@@ -630,12 +566,12 @@ describe('InventoryView (mounted)', () => {
     // render the neutral no-state panel, was green in all five owning suites.
     const { services, store } = makeServices(makeItem());
     store.error = 'boom';
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assertViewErrorTreatment(target.querySelector('[data-inventory-state="error"]'), {
       view: 'inventory view',
-      message: 'FABRICATE.App.Inventory.Error',
+      message: localized('FABRICATE.App.Inventory.Error'),
     });
   });
 
@@ -645,7 +581,7 @@ describe('InventoryView (mounted)', () => {
     store.visibleItems = [];
     store.pageItems = [];
     store.selectedItem = null;
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(target.querySelector('[data-inventory-state="empty"]'), 'renders the empty state');
@@ -657,7 +593,7 @@ describe('InventoryView (mounted)', () => {
 
   it('navigates to the Crafting tab when a used-by recipe is activated', async () => {
     const { services, calls } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const usedBy = target.querySelector(':scope [data-inventory-used-by="r1"] button');
@@ -689,7 +625,7 @@ describe('InventoryView (mounted)', () => {
     store.setSearch = (value) => {
       searched.push(value);
     };
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const input = target.querySelector(':scope [data-inventory-filters] [data-inventory-search]');
@@ -709,7 +645,7 @@ describe('InventoryView (mounted)', () => {
       role: 'ingredient',
     }));
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
@@ -754,7 +690,7 @@ describe('InventoryView (mounted)', () => {
       role: 'ingredient',
     }));
     const { services, calls } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     target.querySelector(':scope [data-inventory-pager="used"] [data-pagination-next]').click();
     await settle();
@@ -767,18 +703,18 @@ describe('InventoryView (mounted)', () => {
     const item = makeItem();
     item.usedBy = [];
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const section = target.querySelector('[data-inventory-section="used"]');
     assert.equal(
       section.querySelector('.fab-kicker')?.textContent.trim(),
-      'FABRICATE.App.Inventory.Detail.UsedByTitle'
+      localized(D('UsedByTitle'))
     );
     assert.ok(!section.querySelector('ul'), 'no list element');
     const note = section.querySelector('.manager-empty');
     assert.ok(Boolean(note), 'the empty note follows the label');
-    assert.match(note.textContent, /FABRICATE\.App\.Inventory\.Detail\.UsedByEmpty/u);
+    assert.equal(note.textContent.trim(), localized(D('UsedByEmpty')));
   });
 
   it('draws a salvage or gathering entry as text that is no control, a recipe entry as a button', async () => {
@@ -792,7 +728,7 @@ describe('InventoryView (mounted)', () => {
       { kind: 'salvage', recipeId: null, name: 'Cracked Alembic', img: null },
     ];
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const focusable = 'button, a[href], input, select, textarea, [tabindex]';
@@ -805,16 +741,18 @@ describe('InventoryView (mounted)', () => {
       assert.ok(Boolean(row), `${hook} renders`);
       assert.equal(row.querySelectorAll(focusable).length, 0, `${hook} holds nothing focusable`);
     }
-    assert.match(
-      target.querySelector('[data-inventory-produced-by-kind="gathering"]').textContent,
-      /FABRICATE\.App\.Inventory\.Detail\.KindGathering/u,
+    assert.ok(
+      target
+        .querySelector('[data-inventory-produced-by-kind="gathering"]')
+        .textContent.trim()
+        .endsWith(localized(D('KindGathering'))),
       'its kind is its trailing text'
     );
     const recipe = target.querySelector(':scope [data-inventory-required-for="r3"] button');
     assert.ok(Boolean(recipe), 'the recipe entry is a button');
-    assert.match(
-      recipe.textContent,
-      /Carve Bone Idol\s*FABRICATE\.App\.Inventory\.Detail\.KindRecipe/u
+    assert.equal(
+      recipe.textContent.replaceAll(/\s+/gu, ' ').trim(),
+      `Carve Bone Idol ${localized(D('KindRecipe'))}`
     );
   });
 
@@ -822,7 +760,7 @@ describe('InventoryView (mounted)', () => {
     const item = makeItem();
     item.isToolOnly = true;
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const sections = [...target.querySelectorAll('[data-inventory-section]')].map(
@@ -838,7 +776,7 @@ describe('InventoryView (mounted)', () => {
       { recipeId: 'r1', recipeName: 'Bone Lantern', recipeImg: null, role: 'tool' },
     ];
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.deepEqual(
@@ -847,7 +785,7 @@ describe('InventoryView (mounted)', () => {
           ':scope [data-inventory-used-by="r1"] .fabricate-list-row-detail'
         ),
       ].map((detail) => detail.textContent),
-      ['FABRICATE.App.Inventory.Detail.RoleIngredient', 'FABRICATE.App.Inventory.Detail.RoleTool']
+      [localized(D('RoleIngredient')), localized(D('RoleTool'))]
     );
   });
 
@@ -863,7 +801,7 @@ describe('InventoryView (mounted)', () => {
     item.systems[0].usedBy = rows('a', 8);
     item.systems[1].usedBy = rows('b', 2);
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     target.querySelector(':scope [data-inventory-pager="used"] [data-pagination-next]').click();
     await settle();
@@ -963,8 +901,8 @@ function makeBook(
 }
 
 describe('InventoryView (mounted) — recipe-item books', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   it('renders a single-recipe book inline with its description and a Learn button', async () => {
@@ -978,7 +916,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       },
     ]);
     const { services, calls } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1008,7 +946,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { id: 'r1', name: 'Forge Breastplate', description: 'A cuirass.', img: null, learned: false },
     ]);
     const { services, calls } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1023,14 +961,10 @@ describe('InventoryView (mounted) — recipe-item books', () => {
     const learnAll = detail.querySelector('[data-inventory-learn-all]');
     assert.ok(learnAll, 'shows the learn-all convenience');
     // A single-recipe book reads the singular "Read & learn", not "...all 1 recipes".
-    assert.match(
-      learnAll.textContent,
-      /ReadLearnAllRecipeSingular/,
-      'single recipe ⇒ singular CTA'
-    );
-    assert.ok(
-      !/ReadLearnAllRecipes/.test(learnAll.textContent),
-      'not the plural "...all {n} recipes"'
+    assert.equal(
+      learnAll.textContent.trim(),
+      localized(D('ReadLearnAllRecipeSingular')),
+      'single recipe ⇒ singular CTA, not the plural "...all {n} recipes"'
     );
     const row = assertIdentityHeader(detail, { primaries: 1 });
     assert.ok(row.contains(learnAll), 'Read & learn is the identity row’s one primary');
@@ -1041,13 +975,17 @@ describe('InventoryView (mounted) — recipe-item books', () => {
 
   it('words a book that teaches nothing as an empty list, with no primary and no search', async () => {
     const { services } = makeBookServices(makeBook([]));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     const detail = target.querySelector('[data-inventory-recipe-item]');
     assertIdentityHeader(detail, { primaries: 0 });
     assert.ok(!detail.querySelector('[data-inventory-recipe-search]'), 'no recipe search');
     const empty = detail.querySelector(':scope [data-inventory-section="learn"] .manager-empty');
-    assert.match(empty.textContent, /Detail\.NoRecipes/, 'the shared empty state says so');
+    assert.equal(
+      empty.textContent.trim(),
+      localized(D('NoRecipes')),
+      'the shared empty state says so'
+    );
   });
 
   it('uses the plural learn-all CTA for a multi-recipe book', async () => {
@@ -1056,13 +994,17 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { id: 'r2', name: 'Forge Gauntlets', description: '', img: null, learned: false },
     ]);
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     const learnAll = target.querySelector(
       '[data-inventory-recipe-item] [data-inventory-learn-all]'
     );
     assert.ok(learnAll, 'shows the learn-all convenience');
-    assert.match(learnAll.textContent, /ReadLearnAllRecipes/, 'multi-recipe ⇒ plural CTA');
+    assert.equal(
+      learnAll.textContent.trim(),
+      rendered(D('ReadLearnAllRecipes'), { total: 2 }),
+      'multi-recipe ⇒ plural CTA'
+    );
   });
 
   it('keeps the learn-all CTA for a Limited-learning book with Recipes-allowed 1 and a single unlearned recipe', async () => {
@@ -1074,7 +1016,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { item: { limitUses: false }, learn: { limitLearning: true, learnsAllowed: 1 } }
     );
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     const detail = target.querySelector('[data-inventory-recipe-item]');
     assert.ok(
@@ -1092,7 +1034,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { item: { limitUses: false }, learn: { limitLearning: true, learnsAllowed: 2 } }
     );
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1125,15 +1067,16 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       },
     ]);
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
     const learn = detail.querySelector('[data-inventory-learn="r1"]');
     assert.ok(learn, 'a blocked recipe still shows the Learn button');
     assert.equal(learn.disabled, true, 'the Learn button is disabled when the recipe is blocked');
-    assert.ok(
-      /LearnBlockedShort/.test(learn.getAttribute('title') || ''),
+    assert.equal(
+      learn.getAttribute('title'),
+      localized(D('LearnBlockedShort')),
       'the disabled button explains itself'
     );
     // The per-recipe enumeration chip is gone — requirements live in the book-level chips.
@@ -1148,7 +1091,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { id: 'r1', name: 'Forge Breastplate', description: '', img: null, learned: true },
     ]);
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1168,7 +1111,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       learned: false,
     }));
     const { services } = makeBookServices(makeBook(recipes));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1212,7 +1155,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       learned: false,
     }));
     const { services } = makeBookServices(makeBook(recipes));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const input = target.querySelector('[data-inventory-recipe-search]');
@@ -1237,7 +1180,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       learned: false,
     }));
     const { services } = makeBookServices(makeBook(recipes));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const row = target.querySelector('[data-inventory-learn-recipe="r1"]');
@@ -1296,7 +1239,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       learned: false,
     }));
     const { services } = makeBookServices(makeBook(recipes));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1313,7 +1256,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { id: 'r2', name: 'Temper Longsword', description: '', img: null, learned: false },
     ];
     const { services } = makeBookServices(makeBook(recipes, { uses: null, learning: null }, false));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1338,14 +1281,18 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { item: { limitUses: true, maxUses: 3 }, learn: { limitLearning: false } }
     );
     const { services, calls } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
     // The use cap is shown as the access badge (matching the GM preview), not a pill.
     const badge = detail.querySelector('[data-inventory-access-badge]');
     assert.ok(badge, 'shows the access badge');
-    assert.match(badge.textContent, /NUses/, 'the badge reads the use cap');
+    assert.equal(
+      badge.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.RecipeItem.Preview.NUses', { n: 3 }),
+      'the badge reads the use cap'
+    );
     // No reveal CTA and no learn-all convenience in item mode.
     assert.ok(detail.querySelector('[data-inventory-read-learn]') === null, 'no reveal CTA');
     assert.ok(
@@ -1386,7 +1333,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       },
     ];
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector('[data-inventory-recipe-item]');
@@ -1395,8 +1342,11 @@ describe('InventoryView (mounted) — recipe-item books', () => {
 
     const met = detail.querySelector('[data-inventory-requirement="r-known"]');
     assert.ok(met, 'a met requirement chip renders');
-    assert.match(met.textContent, /Needs/, 'chip reads "Needs: <name>"');
-    assert.match(met.textContent, /Cantrip/, 'chip names the requirement');
+    assert.equal(
+      met.querySelector('.inventory-detail-requirement-name').textContent.trim(),
+      rendered(D('Needs'), { name: book.requirements[0].name }),
+      'chip reads "Needs: <name>" and names the requirement'
+    );
     assert.ok(
       met.querySelector('i.fa-graduation-cap'),
       'Required Knowledge chip has the graduation-cap icon'
@@ -1409,14 +1359,20 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       met.querySelector('i.fa-circle-check[data-requirement-status="met"]'),
       'met chip has a check status glyph'
     );
-    assert.ok(
-      /RequirementMet/.test(met.getAttribute('aria-label') || ''),
+    assert.equal(
+      met.getAttribute('aria-label'),
+      rendered(D('RequirementMet'), {
+        name: book.requirements[0].name,
+      }),
       'met chip aria-label states it is met'
     );
 
     const unmet = detail.querySelector('[data-inventory-requirement="p-fail"]');
     assert.ok(unmet, 'an unmet requirement chip renders');
-    assert.match(unmet.textContent, /Master Only/);
+    assert.equal(
+      unmet.querySelector('.inventory-detail-requirement-name').textContent.trim(),
+      rendered(D('Needs'), { name: book.requirements[1].name })
+    );
     assert.ok(unmet.querySelector('i.fa-hat-wizard'), 'character prereq chip uses its own icon');
     assert.ok(unmet.classList.contains('is-unmet'), 'unmet chip uses the danger (unmet) tone');
     assert.equal(unmet.getAttribute('data-requirement-met'), 'false');
@@ -1424,8 +1380,11 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       unmet.querySelector('i.fa-lock[data-requirement-status="unmet"]'),
       'unmet chip has a lock status glyph'
     );
-    assert.ok(
-      /RequirementUnmet/.test(unmet.getAttribute('aria-label') || ''),
+    assert.equal(
+      unmet.getAttribute('aria-label'),
+      rendered(D('RequirementUnmet'), {
+        name: book.requirements[1].name,
+      }),
       'unmet chip aria-label states it is not met'
     );
   });
@@ -1435,7 +1394,7 @@ describe('InventoryView (mounted) — recipe-item books', () => {
       { id: 'r1', name: 'Forge Breastplate', description: '', img: null, learned: false },
     ]);
     const { services } = makeBookServices(book);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     const detail = target.querySelector('[data-inventory-recipe-item]');
     assert.ok(
@@ -1504,13 +1463,13 @@ function salvageServices(item, storeOverrides = {}) {
 }
 
 describe('InventoryView (mounted) — player salvage surface', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   it('shows the Info | Salvage control for a salvageable component, Info active first', async () => {
     const { services } = salvageServices(salvageItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const tablist = target.querySelector('[role="tablist"]');
@@ -1529,7 +1488,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
   // Brokenness is about usability, not salvageability.
   it('a BROKEN salvageable tool still gets the Salvage tab, and the broken banner', async () => {
     const { services } = salvageServices(salvageItem({}, { broken: true, isTool: true }));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(
@@ -1546,7 +1505,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const item = makeItem();
     item.salvage = null;
     const { services } = salvageServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(target.querySelector('[role="tablist"]') === null);
@@ -1555,7 +1514,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
   it('moves focus and selection to the next tab on ArrowRight, through the shared strip', async () => {
     const { services } = salvageServices(salvageItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const strip = target.querySelector('[role="tablist"]');
@@ -1580,7 +1539,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
   it('switching to Salvage renders the panel in a labelled tabpanel', async () => {
     const { services } = salvageServices(salvageItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     target.querySelector('[data-inventory-detail-tab="salvage"]').click();
@@ -1593,8 +1552,16 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.ok(panel.querySelector('[data-inventory-salvage-panel]'));
   });
 
+  const bannerCopy = (root) => {
+    const banner = root.querySelector('[data-inventory-salvage-banner]');
+    return {
+      title: banner.querySelector('.manager-callout-title').textContent.trim(),
+      text: banner.querySelector('.manager-callout-text').textContent.trim(),
+    };
+  };
+
   async function openSalvage(services) {
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     target.querySelector('[data-inventory-detail-tab="salvage"]').click();
     await settle();
@@ -1612,16 +1579,21 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const target = await openSalvage(services);
 
     assert.ok(target.querySelector('[data-inventory-salvage-body="no-check"]'));
-    assert.match(target.textContent, /Guaranteed/);
+    assert.deepEqual(
+      [...target.querySelectorAll('[data-inventory-salvage-result]')].map((row) =>
+        row.querySelector('.manager-chip')?.textContent.trim()
+      ),
+      [localized(S('Guaranteed'))],
+      'every result is tagged Guaranteed'
+    );
     assert.ok(
       target.querySelector('[data-inventory-salvage-loss-note]') === null,
       'nothing can be lost without a roll'
     );
     assert.ok(target.querySelector('[data-inventory-salvage-dc]') === null, 'and there is no DC');
-    // The harness localizer echoes keys, so assert the KEY the footer selected.
-    assert.match(
-      target.querySelector('[data-inventory-salvage-action]').textContent,
-      /Salvage\.Action$/,
+    assert.equal(
+      target.querySelector('[data-inventory-salvage-action]').textContent.trim(),
+      localized(S('Action')),
       'the footer names the gesture: no roll'
     );
   });
@@ -1644,9 +1616,9 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       'the short DC sits in the kicker row'
     );
     assert.ok(target.querySelector('[data-inventory-salvage-loss-note]'), 'a roll can cost you');
-    assert.match(
-      target.querySelector('[data-inventory-salvage-action]').textContent,
-      /Salvage\.ActionRoll$/,
+    assert.equal(
+      target.querySelector('[data-inventory-salvage-action]').textContent.trim(),
+      localized(S('ActionRoll')),
       'a usable check makes the gesture a roll'
     );
   });
@@ -1669,14 +1641,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       'Akra @skills.craft.value 12 · difficulty −2'
     );
     assert.ok(!root.querySelector('[data-inventory-salvage-dc]'), 'no DC beside a target');
-    assert.match(
-      root.querySelector('[data-inventory-salvage-banner]').textContent,
-      /stay at or under the target/
-    );
-    assert.doesNotMatch(
-      root.querySelector('[data-inventory-salvage-banner]').textContent,
-      /Meet the DC/
-    );
+    assert.equal(bannerCopy(root).text, rule, 'the banner states the target rule, not the DC rule');
+    assert.equal(bannerCopy(root).title, localized(S('BannerSimpleTitle')));
   });
 
   it('a count salvage states its successes-needed rule and line in place of the DC', async () => {
@@ -1698,9 +1664,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       !root.querySelector('[data-inventory-salvage-dc]'),
       'no DC beside the successes needed'
     );
-    const banner = root.querySelector('[data-inventory-salvage-banner]').textContent;
-    assert.match(banner, /The count must reach the successes needed/);
-    assert.doesNotMatch(banner, /Meet the DC/);
+    assert.equal(bannerCopy(root).text, rule, 'the banner states the count rule, not the DC rule');
   });
 
   it('a relative routed roll-under salvage states its base target in place of the DC', async () => {
@@ -1723,9 +1687,10 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       'Target 50 · stay at or under'
     );
     assert.ok(!root.querySelector('[data-inventory-salvage-dc]'));
-    assert.doesNotMatch(
-      root.querySelector('[data-inventory-salvage-banner]').textContent,
-      /unused/
+    assert.equal(
+      bannerCopy(root).text,
+      localized(S('BannerRoutedRule')),
+      'the routed rule, never the unused target rule'
     );
   });
 
@@ -1815,13 +1780,13 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.equal(
       ladder.querySelector(':scope [data-inventory-salvage-outcome="o1"] [data-outcome-status]')
         .textContent,
-      'FABRICATE.Check.Evidence.Failure',
+      localized('FABRICATE.Check.Evidence.Failure'),
       "a tier's status glyph is named"
     );
     assert.equal(
       ladder.querySelector(':scope [data-inventory-salvage-outcome="o1"] [data-outcome-empty]')
         .textContent,
-      'FABRICATE.App.Inventory.Salvage.OutcomeAwardsNothing',
+      localized(S('OutcomeAwardsNothing')),
       'a tier with nothing says so'
     );
 
@@ -1936,10 +1901,14 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
     const body = target.querySelector('[data-inventory-salvage-body="misconfigured"]');
     assert.ok(body, 'the misconfigured body renders on the GM path');
-    // The harness localizer echoes keys, so the Simple discriminator selects the Simple key.
-    assert.match(body.textContent, /MisconfiguredSimple/, 'Simple-specific copy, not routed');
+    // The keyed localizer renders each key as a token, so the Simple discriminator selects the Simple key.
     assert.ok(
-      !body.textContent.includes('MisconfiguredRouted'),
+      mentions(body.textContent, S('MisconfiguredSimple')),
+      'Simple-specific copy, not routed'
+    );
+    assert.equal(
+      mentions(body.textContent, S('MisconfiguredRouted')),
+      false,
       'the routed copy is not rendered for a Simple misconfig'
     );
     assert.ok(
@@ -2012,7 +1981,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const panel = target.querySelector('[data-inventory-salvage-panel]');
     const note = panel.firstElementChild;
     assert.equal(note.id, 'salvage-footer-note', 'the block note opens the panel, under the tabs');
-    assert.match(note.textContent, /Salvage\.ToolBlockedNote/, 'and states the block');
+    assert.equal(note.textContent.trim(), localized(S('ToolBlockedNote')), 'and states the block');
     assert.equal(
       panel.querySelectorAll('[data-inventory-salvage-footer-note]').length,
       1,
@@ -2109,9 +2078,12 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const roll = target.querySelector('[data-inventory-salvage-roll]');
     assert.ok(roll, 'the rolled total is shown when a roll happened');
     assert.equal(roll.textContent.trim(), '23', 'the exact rolled total');
-    assert.match(
-      target.querySelector('[data-inventory-salvage-message]').textContent,
-      /SummaryWithRoll/,
+    assert.equal(
+      target
+        .querySelector('[data-inventory-salvage-message]')
+        .textContent.replaceAll(/\s+/gu, ' ')
+        .trim(),
+      `${store.salvageResult.message} ${localized(S('SummaryWithRoll'))} ${store.salvageResult.rollValue}`,
       'the connective phrases the number as the roll'
     );
 
@@ -2131,9 +2103,9 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       target.querySelector('[data-inventory-salvage-roll]') === null,
       'a no-check salvage rolled nothing — no roll phrase'
     );
-    assert.doesNotMatch(
-      target.querySelector('[data-inventory-salvage-message]').textContent,
-      /SummaryWithRoll|roll of/i,
+    assert.equal(
+      target.querySelector('[data-inventory-salvage-message]').textContent.trim(),
+      guaranteed.store.salvageResult.message,
       'and never "with a roll of 0/null"'
     );
   });
@@ -2188,9 +2160,9 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       'a depleted note takes the ribbon slot instead'
     );
     const total = target.querySelector('.inventory-detail-total');
-    assert.match(
-      total.textContent,
-      /TotalDepleted/,
+    assert.equal(
+      total.textContent.trim(),
+      localized(D('TotalDepleted')),
       'header reads "None remaining", not a stale count'
     );
   });
@@ -2336,7 +2308,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.equal(regionAfterList(target).textContent.trim(), '', 'with nothing to announce');
     assert.equal(
       target.querySelector('[data-progressive-stage-fixed-note]').textContent.trim(),
-      'Order set by your GM.',
+      localized('FABRICATE.App.Crafting.Detail.StageOrderFixed'),
       'and says the GM set it — which, here, is the reason that actually applies'
     );
   });
@@ -2418,7 +2390,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     ]);
     assert.equal(
       line.querySelector('[data-sortable-move="up"]').getAttribute('aria-label'),
-      'FABRICATE.Common.SortableList.MoveUp:{"name":"Iron Shard"}',
+      rendered('FABRICATE.Common.SortableList.MoveUp', { name: SHAPE_STAGES[0].name }),
       'the rocker names the stage it moves'
     );
   });
@@ -2432,7 +2404,9 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       [...target.querySelectorAll('[data-progressive-stage-difficulty]')].map((n) =>
         n.textContent.trim()
       ),
-      ['DC 4', 'DC 3'],
+      SHAPE_STAGES.map(({ difficulty }) =>
+        rendered('FABRICATE.App.Crafting.Detail.StageDifficultyDc', { difficulty })
+      ),
       "the component's own progressive DC is shown per stage, labelled as a DC"
     );
     assert.deepEqual(
@@ -2446,7 +2420,9 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       [...target.querySelectorAll('[data-progressive-stage-threshold]')].map((n) =>
         n.textContent.trim()
       ),
-      ['Reach ≥4', 'Reach ≥7'],
+      SHAPE_STAGES.map(({ threshold }) =>
+        rendered('FABRICATE.App.Crafting.Detail.StageThresholdShort', { threshold })
+      ),
       'alongside the cumulative reach, which answers "what must I roll to reach this?"'
     );
   });
@@ -2457,19 +2433,22 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const { services } = shapeServices();
     const target = await openSalvage(services);
 
-    // The harness's i18n stub echoes keys.
     const banner = target.querySelector('[data-inventory-salvage-banner]');
     const flow = target.querySelector('[data-inventory-salvage-flow]');
     assert.ok(flow, 'the flow banner renders');
     assert.notEqual(flow, banner, 'as its own box, beneath the mode banner');
-    assert.match(banner.textContent, /BannerProgressiveTitle/, 'the mode banner names the mode');
-    assert.match(
-      flow.textContent,
-      /Salvage\.ProgressiveFlow/,
-      'the flow banner states the mechanic'
+    assert.equal(
+      bannerCopy(target).title,
+      localized(S('BannerProgressiveTitle')),
+      'the mode banner names the mode'
     );
     assert.ok(
-      !banner.textContent.includes('ProgressiveFlow'),
+      mentions(flow.textContent, S('ProgressiveFlow')),
+      'the flow banner states the mechanic'
+    );
+    assert.equal(
+      mentions(banner.textContent, S('ProgressiveFlow')),
+      false,
       'and it is not the mode banner repeating itself — deleting either loses a distinct statement'
     );
   });
@@ -2531,9 +2510,9 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     // Keyed on `checkUsable`, like the banner and the body dispatch.
     const { services } = shapeServices();
     const rolled = await openSalvage(services);
-    assert.match(
-      rolled.querySelector('[data-inventory-salvage-footer-note]').textContent,
-      /Salvage\.FooterNoteRoll/,
+    assert.equal(
+      rolled.querySelector('[data-inventory-salvage-footer-note]').textContent.trim(),
+      localized(S('FooterNoteRoll')),
       'a usable check gets the one-shot warning'
     );
 
@@ -2541,9 +2520,11 @@ describe('InventoryView (mounted) — player salvage surface', () => {
       salvageItem({ mode: 'simple', checkUsable: false, results: [] })
     );
     const target = await openSalvage(noCheck);
-    const note = target.querySelector('[data-inventory-salvage-footer-note]').textContent;
-    assert.match(note, /Salvage\.FooterNote$/, 'and the no-check case gets its own note');
-    assert.ok(!note.includes('FooterNoteRoll'), 'not the roll warning');
+    assert.equal(
+      target.querySelector('[data-inventory-salvage-footer-note]').textContent.trim(),
+      localized(S('FooterNote')),
+      'and the no-check case gets its own note, not the roll warning'
+    );
   });
 
   // --- The body reconciles with the resolved roll -------------------------------
@@ -2628,7 +2609,10 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.ok(target.querySelector('[data-inventory-salvage-roll-hint]') === null);
     assert.equal(
       target.querySelector('[data-inventory-salvage-recovered-count]').textContent.trim(),
-      'FABRICATE.App.Inventory.Salvage.RecoveredCount:{"recovered":1,"total":3}',
+      rendered(S('RecoveredCount'), {
+        recovered: 1,
+        total: RECON_STAGES.length,
+      }),
       'counted over the STAGES: the record can name a component this list does not show, ' +
         'so counting it directly could print "5 of 4"'
     );
@@ -2683,7 +2667,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     // assertion that only counts drag handles. Reading the text is the whole point.
     assert.equal(
       target.querySelector('[data-progressive-stage-fixed-note]').textContent.trim(),
-      'Order spent — your roll ran down this list.',
+      localized(S('StageOrderSpent')),
       'the order is SPENT, not delegated to the GM'
     );
   });
@@ -2713,7 +2697,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     const target = await openSalvage(gmPinned.services);
     assert.equal(
       target.querySelector('[data-progressive-stage-fixed-note]').textContent.trim(),
-      'Order set by your GM.',
+      localized('FABRICATE.App.Crafting.Detail.StageOrderFixed'),
       'the GM reason stays true after a commit and keeps precedence'
     );
   });
@@ -2790,7 +2774,7 @@ describe('InventoryView (mounted) — player salvage surface', () => {
     assert.equal(marked[0].dataset.inventorySalvageOutcome, 'o2', 'and it is the one that matched');
     assert.equal(
       marked[0].querySelector('[data-inventory-outcome-your-roll]').textContent.trim(),
-      'FABRICATE.App.Inventory.Salvage.YourRoll',
+      localized(S('YourRoll')),
       'the pill names the roll'
     );
   });
@@ -2854,8 +2838,8 @@ describe('InventoryView (mounted) — player salvage surface', () => {
 
 // The player's per-stage complication band.
 describe('InventoryView (mounted) — the per-stage complication band', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   const DUST = {
@@ -2908,7 +2892,7 @@ describe('InventoryView (mounted) — the per-stage complication band', () => {
 
   // Declared here rather than reused.
   async function openBand(services) {
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     target.querySelector('[data-inventory-detail-tab="salvage"]').click();
     await settle();
@@ -2963,14 +2947,14 @@ describe('InventoryView (mounted) — the per-stage complication band', () => {
 });
 
 describe('InventoryView (mounted) — one card per unified physical stack', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   it('single-system row: renders NO system selector and identical name/total/badges + Info leaves', async () => {
     // The WIDENED single-system guardrail: not badges alone — the whole Info surface.
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(
@@ -2979,7 +2963,12 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
     );
     const detail = target.querySelector('[data-inventory-detail="sys:c1"]');
     assert.match(detail.textContent, /Mordant Gland/, 'the component name');
-    assert.match(detail.textContent, /"count":7/, 'the card total counted once');
+    assert.equal(
+      detail.textContent.split(rendered(D('Total'), { count: makeItem().totalQuantity })).length -
+        1,
+      1,
+      'the card total counted once'
+    );
     assert.match(detail.textContent, /Akra/, 'a source actor (Info leaf)');
     assert.match(detail.textContent, /Alchemist's Crucible/, 'used-by (Info leaf)');
     assert.match(detail.textContent, /Distil Gland/, 'produced-by (Info leaf)');
@@ -2989,7 +2978,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
 
   it('multi-system card: renders the app’s own drop-down with one row per participation', async () => {
     const { services } = makeServices(multiSystemCardRow());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     // The hook rides `triggerProps` onto the trigger button, which is what keeps the smoke's own
@@ -3039,7 +3028,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
     const { services, store } = makeServices(multiSystemCardRow());
     const picks = [];
     store.selectSystem = (systemId) => picks.push(systemId);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     chooseSelectOption(target, '[data-inventory-system-select]', SYS_B);
@@ -3049,7 +3038,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
 
   it('pages a book’s recipes through one shared pager whose page-size control is segmented', async () => {
     const { services } = makeServices(makeBookItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const pager = target.querySelector('[data-inventory-recipe-pager]');
@@ -3094,7 +3083,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
     const { services, store } = makeServices(makeItem());
     const sorts = [];
     store.setSort = (next) => sorts.push(next);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const trigger = target.querySelector('[data-inventory-sort]');
@@ -3128,7 +3117,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
     // Preset the participation the store resolves to, then mount (the POJO store getter is
     // not reactive; this proves the scoping without a live signal round-trip).
     store.selectedSystemId = SYS_B;
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const detail = target.querySelector(`[data-inventory-detail="${SYS_A}:cA"]`);
@@ -3153,7 +3142,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
       return Promise.resolve({ success: true });
     };
     store.selectedSystemId = SYS_B;
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     target.querySelector('[data-inventory-detail-tab="salvage"]').click();
@@ -3179,7 +3168,7 @@ describe('InventoryView (mounted) — one card per unified physical stack', () =
       message: '',
       awarded: [],
     };
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     target.querySelector('[data-inventory-detail-tab="salvage"]').click();
@@ -3199,8 +3188,6 @@ describe('InventoryDetailHeader (source contract)', () => {
     '.inventory-detail-total',
     '.inventory-chip',
     '.inventory-detail-section',
-    // The bulk section's eyebrow, the leaf's one consumer since both bodies draw `Kicker`.
-    '.inventory-detail-section-title',
     '.inventory-detail-row-name',
   ];
 
@@ -3244,7 +3231,6 @@ describe('InventoryDetailHeader (source contract)', () => {
     for (const leaf of [
       '.inventory-chip',
       '.inventory-detail-section',
-      '.inventory-detail-section-title',
       '.inventory-detail-row-name',
     ]) {
       assert.ok(
@@ -3288,8 +3274,8 @@ describe('InventoryDetailHeader (source contract)', () => {
 
 // Bulk salvage / destroy.
 describe('InventoryView (mounted) — bulk salvage and destroy', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   /** Dispatch a real bubbling event on `node` with the modifier keys set. */
@@ -3307,7 +3293,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     store.select = (key) => {
       selected = key;
     };
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"] button');
@@ -3324,7 +3310,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     store.select = (key) => {
       selected = key;
     };
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     fire(target.querySelector('[data-inventory-card="sys:c1"] button'), 'click');
@@ -3340,7 +3326,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     store.select = (key) => {
       selected = key;
     };
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const card = target.querySelector('[data-inventory-card="sys:c1"] button');
@@ -3366,7 +3352,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     const pressed = async (selectedKeys) => {
       const { services, store } = makeServices(makeItem(), { selectedKeys });
       store.pageItems = [store.selectedItem, second];
-      const target = await harness.mount({ services });
+      const target = await mountView({ services });
       await settle();
       const states = ['sys:c1', 'sys:c2'].map((key) =>
         target
@@ -3393,7 +3379,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       counts: { selected: 2, salvageable: 2, blocked: 0, atMax: false },
       yieldRows: [{ name: 'Shard', img: 'icons/shard.webp', quantity: 4, guaranteedQuantity: 4 }],
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const panel = target.querySelector('[data-inventory-bulk-panel]');
@@ -3415,12 +3401,16 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       salvageable: [bulkEntry()],
       counts: { selected: 1, salvageable: 1, blocked: 0, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const panel = target.querySelector('[data-inventory-bulk-panel]');
     assert.equal(panel.getAttribute('role'), 'region');
-    assert.ok(panel.getAttribute('aria-label'), 'the region is named');
+    assert.equal(
+      panel.getAttribute('aria-label'),
+      localized('FABRICATE.App.Inventory.Bulk.RegionLabel'),
+      'the region is named'
+    );
     const total = panel.querySelector('.inventory-detail-total');
     assert.equal(total.getAttribute('aria-live'), 'polite');
     assert.equal(total.getAttribute('aria-atomic'), 'true');
@@ -3449,7 +3439,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       blocked,
       counts: { selected: 3, salvageable: 0, blocked: 3, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(target.querySelector('[data-inventory-bulk-blocked]'), 'the blocked section renders');
@@ -3489,7 +3479,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       running: true,
       progress: { current: 1, total: 3 },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const panel = target.querySelector('[data-inventory-bulk-panel]');
@@ -3559,7 +3549,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     // dismissed prompt ends the run having called the engine zero times, and a row left
     // wearing "In progress" would be claiming work that never started.
     const { services } = busyServices({ running: true, progress: { current: 0, total: 3 } });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.deepEqual(runRowTones(target), [
@@ -3578,7 +3568,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
   it('marks done / in progress / waiting once the first tick has landed', async () => {
     // `current` counts COMPLETED rows.
     const { services } = busyServices({ running: true, progress: { current: 1, total: 3 } });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.deepEqual(runRowTones(target), [
@@ -3591,7 +3581,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
   it('a DESTROY run marks its first row active from tick zero — the asymmetry', async () => {
     // Destroy has no pre-first-target gap.
     const { services } = busyServices({ destroying: true, progress: { current: 0, total: 3 } });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.deepEqual(runRowTones(target), [
@@ -3602,14 +3592,14 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     // The view names the destroy in flight; `Button`'s busy draws no label.
     const destroy = target.querySelector('[data-inventory-bulk-destroy]');
     assert.equal(destroy.getAttribute('aria-busy'), 'true');
-    assert.match(destroy.textContent, /Destroying…|Bulk\.DestroyBusy/u);
+    assert.equal(destroy.textContent.trim(), localized('FABRICATE.App.Inventory.Bulk.DestroyBusy'));
   });
 
   it('spends the pane’s one primary on the commit, and on Done once a report stands', async () => {
     const queued = { selectedKeys: ['sys:c1'], entries: [bulkEntry()], salvageable: [bulkEntry()] };
     const counts = { selected: 1, salvageable: 1, blocked: 0, atMax: false };
     const { services } = makeServices(makeItem(), { ...queued, counts });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     // The commit stays in the sticky footer: the panel's structure stays put.
@@ -3631,7 +3621,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     harness.remount();
     const report = { mode: 'salvage', cancelled: false, counts: { total: 1, succeeded: 1 } };
     const done = makeServices(makeItem(), { ...queued, counts, report: { ...report, items: [] } });
-    const reported = await harness.mount({ services: done.services });
+    const reported = await mountView({ services: done.services });
     await settle();
     assert.deepEqual(
       primaryButtons(reported.querySelector('[data-inventory-bulk-panel]')).map((button) =>
@@ -3659,7 +3649,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
         ],
       },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const panel = target.querySelector('[data-inventory-bulk-panel]');
@@ -3699,7 +3689,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
         ],
       },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const panel = target.querySelector('[data-inventory-bulk-panel]');
@@ -3717,7 +3707,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       salvageable: [bulkEntry()],
       counts: { selected: 1, salvageable: 1, blocked: 0, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     fire(target.querySelector('[data-inventory-bulk-salvage]'), 'click');
@@ -3744,7 +3734,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     store.bulkSalvage = async () => {
       origin = activeRollPromptOrigin();
     };
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     target.querySelector('[data-inventory-bulk-salvage]').click();
@@ -3762,7 +3752,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       salvageable: [bulkEntry()],
       counts: { selected: 2, salvageable: 1, blocked: 1, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     fire(target.querySelector('[data-inventory-bulk-destroy]'), 'click');
@@ -3788,7 +3778,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       salvageable: [bulkEntry()],
       counts: { selected: 1, salvageable: 1, blocked: 0, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     fire(target.querySelector('[data-inventory-grid]'), 'keydown', { key: 'Escape' });
@@ -3804,7 +3794,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       salvageable: [bulkEntry()],
       counts: { selected: 1, salvageable: 1, blocked: 0, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     // Every `Modal` is `.fabricate-modal`, whether or not it is `aria-modal`.
     const modal = document.createElement('div');
@@ -3835,7 +3825,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
       salvageable: [bulkEntry()],
       counts: { selected: 1, salvageable: 1, blocked: 0, atMax: false },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     target.querySelector('[data-inventory-bulk-salvage]').focus();
     const view = buildBulkPromptData({
@@ -3867,7 +3857,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     // A permanently-armed capturing listener would swallow Escape for every other
     // surface in the app.
     const { services, calls } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     fire(target.querySelector('[data-inventory-grid]'), 'keydown', { key: 'Escape' });
@@ -3882,7 +3872,7 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
     const { services, calls } = makeServices(makeItem(), {
       toggleResult: { refused: true, reason: 'bulkLimit' },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     fire(target.querySelector('[data-inventory-card="sys:c1"] button'), 'click', {
@@ -3911,8 +3901,8 @@ describe('InventoryView (mounted) — bulk salvage and destroy', () => {
 // ===========================================================================
 /** THE INVENTORY TAB'S ADOPTION OF THE SHARED PRIMITIVES. */
 describe('Inventory primitive adoption', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  before(setupView);
+  after(teardownView);
   afterEach(harness.remount);
 
   const segments = (target) => [...target.querySelectorAll('[data-inventory-pill]')];
@@ -3931,7 +3921,7 @@ describe('Inventory primitive adoption', () => {
 
   it('draws the kind filter as a radiogroup, not five independent toggles', async () => {
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(
@@ -3956,7 +3946,7 @@ describe('Inventory primitive adoption', () => {
 
   it('carries the live per-kind tally on the primitive own count slot', async () => {
     const { services } = makeServices(makeItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.deepEqual(
@@ -3977,7 +3967,7 @@ describe('Inventory primitive adoption', () => {
     const { services, store } = makeServices(makeItem());
     const chosen = [];
     store.setFilter = (value) => chosen.push(value);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     assert.ok(
@@ -3993,7 +3983,7 @@ describe('Inventory primitive adoption', () => {
     const item = makeItem();
     item.sources[1] = { ...item.sources[1], actorImg: 'icons/chest.webp' };
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const rows = [
@@ -4025,7 +4015,7 @@ describe('Inventory primitive adoption', () => {
 
   it('draws the broken-tool banner as a non-blocking Notice, keeping its status role', async () => {
     const { services } = salvageServices(salvageItem({}, { broken: true, isTool: true }));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const banner = target.querySelector('[data-inventory-broken-banner]');
@@ -4051,7 +4041,7 @@ describe('Inventory primitive adoption', () => {
     const { services } = salvageServices(
       salvageItem({ mode: 'routed', misconfigured: true, misconfiguredReason: 'routedNoFormula' })
     );
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     dispatch(target.querySelector('[data-inventory-detail-tab="salvage"]'), 'click');
     await settle();
@@ -4073,7 +4063,7 @@ describe('Inventory primitive adoption', () => {
     item.producedBy = [];
     item.requiredFor = [];
     const { services } = makeServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const notes = [...target.querySelectorAll('.inventory-detail-section .manager-empty')];
@@ -4096,7 +4086,7 @@ describe('Inventory primitive adoption', () => {
   it('draws the no-selection pane as the shared panel inside a caller-owned fill', async () => {
     const { services, store } = makeServices(makeItem());
     store.selectedItem = null;
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const slot = target.querySelector('[data-inventory-detail-empty]');
@@ -4118,7 +4108,7 @@ describe('Inventory primitive adoption', () => {
 
   it('draws the salvage body eyebrow as the shared kicker inside the caller own row', async () => {
     const { services } = salvageServices(salvageItem({ checkUsable: true, dc: 12 }));
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     dispatch(target.querySelector('[data-inventory-detail-tab="salvage"]'), 'click');
     await settle();
@@ -4136,7 +4126,7 @@ describe('Inventory primitive adoption', () => {
   it('draws the acting-participation eyebrow as the shared kicker, hook and all', async () => {
     const item = { ...multiSystemCardRow(), salvage: salvageItem().salvage };
     const { services } = salvageServices(item);
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     const tab = target.querySelector('[data-inventory-detail-tab="salvage"]');
     if (tab) {
@@ -4158,7 +4148,7 @@ describe('Inventory primitive adoption', () => {
 
   it('leaves the Info | Salvage strip a TABLIST, because a radiogroup cannot name a panel', async () => {
     const { services } = salvageServices(salvageItem());
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
 
     const strip = target.querySelector('[role="tablist"]');
@@ -4175,7 +4165,7 @@ describe('Inventory primitive adoption', () => {
     );
   });
 
-  it('leaves the salvage success ribbon hand-rolled, because a Notice has no children slot', async () => {
+  it('draws the salvage success ribbon as a success card holding every slot', async () => {
     const { services } = salvageServices(salvageItem({}, { totalQuantity: 0 }), {
       salvageResult: {
         systemId: 'sys',
@@ -4185,7 +4175,7 @@ describe('Inventory primitive adoption', () => {
         awarded: [],
       },
     });
-    const target = await harness.mount({ services });
+    const target = await mountView({ services });
     await settle();
     dispatch(target.querySelector('[data-inventory-detail-tab="salvage"]'), 'click');
     await settle();
@@ -4194,14 +4184,12 @@ describe('Inventory primitive adoption', () => {
     assert.ok(Boolean(ribbon), 'the ribbon still reports the result');
     assert.equal(ribbon.getAttribute('role'), 'status', 'and still announces it');
     assert.ok(
-      !ribbon.classList.contains('fab-notice'),
-      '`Notice tone="success"` paints exactly this, and its CONTENT MODEL refuses it: the ' +
-        'trailing slot holds an underlined inline link in one state and a plain span in the ' +
-        'other, and the primitive has one `action` button and NO children slot'
+      ribbon.classList.contains('fabricate-card') && ribbon.classList.contains('is-tone-success'),
+      'the ribbon is the success-toned card, whose children slot holds either trailing state'
     );
     assert.ok(
       Boolean(ribbon.querySelector('[data-inventory-salvage-depleted]')),
-      'and the state with nowhere to go is the depleted one, a span rather than an action'
+      'and the depleted state, a span rather than an action, has its place in it'
     );
   });
 
@@ -4233,49 +4221,16 @@ describe('Inventory primitive adoption', () => {
     );
   });
 
-  it('leaves the required-tools eyebrow an h4, because a Kicker would drop it and its id', () => {
+  it('draws the required-tools eyebrow as a kicker inside the h4 that names the section', () => {
     const toolsPath = 'src/ui/svelte/apps/inventory/detail/salvage/SalvageToolRequirements.svelte';
     const tools = code(toolsPath);
-    assert.ok(!imports(toolsPath, 'Kicker'), 'it imports no label primitive');
+    assert.ok(imports(toolsPath, 'Kicker'), 'it imports the label primitive');
     assert.match(
       tools,
-      /<h4 class="salvage-tools-title" id="salvage-tools-title">/u,
-      'the measured host set is {p, span, h3} with a SILENT `p` fallback, so converting would ' +
-        'drop this heading out of the outline; and the primitive forwards no `id`, so the ' +
-        'section naming it in `aria-labelledby` would lose its accessible name'
+      /<h4 class="salvage-tools-title" id="salvage-tools-title">\s*<Kicker/u,
+      'the heading keeps its level and its id, and the kicker sits inside it'
     );
-    assert.match(
-      tools,
-      /aria-labelledby="salvage-tools-title"/u,
-      'which is the reader in question'
-    );
-  });
-
-  it('leaves the shell section-eyebrow leaf to the one consumer laying out children', () => {
-    const shell = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/inventory/detail/InventoryDetailHeader.svelte'),
-      'utf8'
-    );
-    const section = readFileSync(
-      resolve(repoRoot, 'src/ui/svelte/apps/inventory/bulk/InventoryBulkSection.svelte'),
-      'utf8'
-    );
-    assert.ok(
-      shell.includes(':global(:where(.inventory-detail) .inventory-detail-section-title)'),
-      'the published family survives for its one remaining consumer, the bulk section, whose ' +
-        'eyebrow cannot convert without a wrapper of its own'
-    );
-    assert.match(
-      section,
-      /class:has-trailing=\{titleTrailing != null\}/u,
-      'the consumer that cannot convert puts a modifier CLASS on the element `Kicker` would ' +
-        'replace, and the primitive forwards no class and no style'
-    );
-    assert.match(
-      section,
-      /\.inventory-detail-section-title\.has-trailing \{/u,
-      'and the rule that modifier switches on is the flex row the count sits in'
-    );
+    assert.match(tools, /aria-labelledby="salvage-tools-title"/u, 'which the section still reads');
   });
 
   it('leaves the bulk progress track at 4px and the card thumb fluid, both off the ladder', () => {

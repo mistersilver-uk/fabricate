@@ -57,7 +57,6 @@ const FIELD = Object.freeze({
     'manager-drop-editor-card',
     'manager-character-modifier-row-card',
     'manager-economy-regen-grid',
-    'manager-import-mapping-controls',
     'manager-currency-strategy',
     'manager-currency-subunit-builder',
   ]),
@@ -132,16 +131,16 @@ const ringOf = (rows, written) =>
   rows.filter((row) => row.written === written).map(({ rule }) => declarationsOf(rule));
 
 describe('the module sheet and every component style against the published Field', () => {
-  // The 68: the two family rules, the nineteen slot-chrome rules and the nineteen form rules;
-  // fifteen caller rules under a pinned ancestor, four of them in components; and thirteen on a
+  // The 67: the two family rules, the nineteen slot-chrome rules and the nineteen form rules;
+  // fourteen caller rules under a pinned ancestor, three of them in components; and thirteen on a
   // class no published key writes, ten of them in components.
-  it('reaches a published field through its two family rules, nineteen slot-chrome rules and nineteen form rules, of 68 that name its root', () => {
+  it('reaches a published field through its two family rules, nineteen slot-chrome rules and nineteen form rules, of 67 that name its root', () => {
     const census = shippedCensus(FIELD, 'Field');
     assert.deepEqual(
       writtenOf(reachingOf(census)),
       [...FIELD_FAMILY_RULES, ...FIELD_SLOT_CHROME, ...FIELD_FORM_CHROME].sort(byName)
     );
-    assert.equal(census.length, 68, 'the census of every selector naming the root');
+    assert.equal(census.length, 67, 'the census of every selector naming the root');
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
     assert.equal(inPartials, 54, 'the partials were read');
     assert.deepEqual(

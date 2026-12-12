@@ -1,4 +1,5 @@
 /** The Checks simulator's rolled readout read off a mounted tree, as a GM sees it. */
+import { localized } from './localizedCopy.js';
 
 const textOf = (node) => node?.textContent.trim() ?? null;
 
@@ -36,20 +37,17 @@ export function readReadout(root) {
   };
 }
 
-/** The margin notes a roll-under, character value and count check always carry. */
+/** The margin note a roll-under, character value and count check always carry, by key. */
+const marginNote = (kind) => [
+  'margin',
+  localized(`FABRICATE.Admin.Manager.Checks.Simulator.NoteMargin${kind}`),
+];
+
+/** The margin notes under the keyed stand-in, one per kind. */
 export const MARGIN_NOTES = Object.freeze({
-  under: [
-    'margin',
-    'Margin is shown so that higher is always better: how far under the target the total landed.',
-  ],
-  over: [
-    'margin',
-    'Margin is shown so that higher is always better: how far over the target the total landed.',
-  ],
-  count: [
-    'margin',
-    'Margin is shown so that higher is always better: successes over what was needed.',
-  ],
+  under: marginNote('Under'),
+  over: marginNote('Over'),
+  count: marginNote('Count'),
 });
 
 /** A roll-total trigger that fires on every roll and forces `outcome`. */

@@ -19,6 +19,7 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
+import { i18nKeysAsked } from '../helpers/i18nKeysAsked.js';
 import { fixtureLiteral } from '../helpers/labFixtureLiterals.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
@@ -361,12 +362,12 @@ describe('the published Pagination names', () => {
   it('names the region, the navigation, each arrow and the radiogroup by the companion’s text', async () => {
     const { target, handle, bar, prev, next, group } = mountPager();
     await settle();
-    assert.equal(bar().getAttribute('aria-label'), 'Reagent pages');
-    assert.equal(bar().querySelector('nav').getAttribute('aria-label'), 'Reagent page navigation');
-    assert.equal(prev().getAttribute('aria-label'), 'Previous reagents page');
-    assert.equal(next().getAttribute('aria-label'), 'Next reagents page');
+    assert.equal(bar().getAttribute('aria-label'), LABELS.ariaLabel);
+    assert.equal(bar().querySelector('nav').getAttribute('aria-label'), LABELS.navLabel);
+    assert.equal(prev().getAttribute('aria-label'), LABELS.previousLabel);
+    assert.equal(next().getAttribute('aria-label'), LABELS.nextLabel);
     const caption = target.querySelector(`[id="${group().getAttribute('aria-labelledby')}"]`);
-    assert.equal(caption?.textContent.trim(), 'Per page');
+    assert.equal(caption?.textContent.trim(), LABELS.perPageLabel);
     handle.destroy();
   });
 
@@ -395,22 +396,12 @@ describe('the published Pagination names', () => {
   });
 
   it('asks game.i18n for nothing', async () => {
-    const { game } = globalThis;
-    const saved = game.i18n;
-    const calls = [];
-    const record = (key) => {
-      calls.push(key);
-      return key;
-    };
-    game.i18n = { localize: record, format: record, has: () => true };
-    try {
+    const asked = await i18nKeysAsked(async () => {
       const { handle } = mountPager();
       await settle();
-      assert.deepEqual(calls, []);
       handle.destroy();
-    } finally {
-      game.i18n = saved;
-    }
+    });
+    assert.deepEqual(asked, []);
   });
 });
 

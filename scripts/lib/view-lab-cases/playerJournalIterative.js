@@ -38,6 +38,27 @@ const STOKE = '[data-iterative-action="stoke"]';
 const NORMALISE = '[data-iterative-action="normalise"]';
 // The second row of cards, so the stoke card's whole picker stands in the frame above it.
 const toSecondRow = { selector: NORMALISE, scroll: true };
+// The inputs a step waiting to start takes, drawn in a stage card above the progress.
+const START_INPUTS = '[data-iterative-start-inputs]';
+const START_TOOLS = `${START_INPUTS} [data-stage-io="tools"]`;
+// The requirement whose stock the player picks, and the stock its list offers beside the one taken.
+const CHOICE_TILE = '[data-slot-row] button.fab-slot-tile';
+const START_CHOICE = `${START_INPUTS} ${CHOICE_TILE}`;
+const OTHER_STOCK = `${START_INPUTS} [data-choice-options] [data-choice-id][aria-checked="false"]`;
+/**
+ * The posted craft card's sections, as the crafting chat cases name them. The card draws Created,
+ * then Consumed, then Tools used, so two sections each listing two entries, one after the other
+ * below the one-row Created, are the summed inputs and the two distinct Tools.
+ */
+const CHAT_SECTION = '.fabricate-craft-chat .fabricate-craft-chat__section';
+const TWO_ENTRIES = '.fabricate-craft-chat__grid > li + li';
+/** The card's presenter, and the run card's receipt the card reads a run's inputs from. */
+const RUN_CARD_SOURCES = [
+  /^src\/ui\/presenters\/CraftingChatCard\.js$/,
+  /^src\/systems\/iterative\/iterativeRunCard\.js$/,
+];
+/** The held chip an any-one-of alternative takes; the stage card is a broad signal already. */
+const STAGE_TOOL_SOURCES = [/^src\/ui\/svelte\/util\/toolAlternativeChip\.js$/];
 
 /** One Workpiece frame, `beyond` unless it names the one state the smoke's player reaches. */
 export const workpieceCase = (entry) =>
@@ -236,6 +257,54 @@ export const CASES = Object.freeze([
     steps: [BEGIN],
     expectSelector: notice('started', 'success'),
   }),
+  // A step waiting to start offers its stock choices beside the control that starts it.
+  workpieceCase({
+    id: 'player-journal-iterative-step-start-inputs',
+    label: 'Player Journal — workpiece step waiting to start, choosing its stock',
+    query: workpiece('start-inputs', { iterative: 'startChoice' }),
+    steps: [{ selector: START_CHOICE }],
+    expectSelector: `${START_INPUTS}:not(:has([data-stage-io="tools"])) [data-choice-options] [data-choice-id] + [data-choice-id]`,
+    expectCenterHit: [OTHER_STOCK, '[data-run-action="begin"]'],
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-step-start-inputs-tools',
+    label: 'Player Journal — workpiece step waiting to start, with the Tool it needs',
+    query: workpiece('start-inputs', { iterative: 'startChoiceTools' }),
+    steps: [],
+    expectSelector: `${START_INPUTS}:has(${CHOICE_TILE}) [data-stage-io="tools"] [data-list-row]`,
+    expectCenterHit: [START_CHOICE, '[data-run-action="begin"]'],
+    sourceMatches: [JOURNAL_SOURCES, ...WORKPIECE_SOURCES, ...STAGE_TOOL_SOURCES],
+  }),
+  // The card the run's last step end posts: both steps' inputs summed by Item, each Tool once.
+  workpieceCase({
+    id: 'player-journal-iterative-chat-card-run-end',
+    label: 'Player Journal — workpiece run ended, its card listing the whole run’s inputs',
+    query: workpiece('run-card', { chatLog: '1' }),
+    steps: [press('hammer')],
+    expectSelector: `${CHAT_SECTION}:has(> ${TWO_ENTRIES}) ~ .fabricate-craft-chat__section > ${TWO_ENTRIES}`,
+    expectVisible: '[data-view-lab-chat-log] .fabricate-craft-chat',
+    sourceMatches: [JOURNAL_SOURCES, ...WORKPIECE_SOURCES, ...RUN_CARD_SOURCES],
+  }),
+  // Each Tool's chip says whether the character holds it, holds it broken, or lacks it.
+  workpieceCase({
+    id: 'player-journal-stage-tools-held',
+    label: 'Player Journal — stage Tools held, needing repair, and unavailable',
+    query: workpiece('start-inputs', { iterative: 'startTools' }),
+    steps: [{ selector: START_TOOLS, scroll: true }],
+    expectSelector:
+      `${START_TOOLS}:has(.manager-chip.is-positive):has(.manager-chip.is-warning)` +
+      ' .manager-chip.is-danger',
+    sourceMatches: [JOURNAL_SOURCES, ...WORKPIECE_SOURCES, ...STAGE_TOOL_SOURCES],
+  }),
+  // An any-one-of pair under its caption, one alternative held and the other not.
+  workpieceCase({
+    id: 'player-journal-stage-tools-any-one-of',
+    label: 'Player Journal — stage Tools, any one of two',
+    query: workpiece('start-inputs', { iterative: 'startAnyOneOf' }),
+    steps: [{ selector: START_TOOLS, scroll: true }],
+    expectSelector: `${START_TOOLS} [data-stage-io-group]:has([data-list-row] + [data-list-row])`,
+    sourceMatches: [JOURNAL_SOURCES, ...WORKPIECE_SOURCES, ...STAGE_TOOL_SOURCES],
+  }),
   workpieceCase({
     id: 'player-journal-iterative-routes',
     label: 'Player Journal — workpiece routed results',
@@ -374,31 +443,40 @@ export const CASES = Object.freeze([
     label: 'Player Journal — workpiece materials, a chip and a choice',
     query: workpiece('cards', { iterative: 'materials' }),
     steps: [toSecondRow],
-    expectSelector: `${STOKE} ${FUEL} [data-choice-id="coal"][aria-checked="true"]`,
-    expectCenterHit: `${FUEL} [data-choice-id="charcoal"]`,
+    expectSelector: `${STOKE} ${FUEL}:not([aria-disabled="true"], :disabled)`,
+    expectCenterHit: FUEL,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-open',
+    label: 'Player Journal — workpiece material select, its options listed',
+    query: workpiece('cards', { iterative: 'materials' }),
+    steps: [toSecondRow, { selector: FUEL }],
+    expectSelector: `${FUEL}[aria-expanded="true"]`,
+    expectCenterHit: '[data-popover-option="charcoal"]',
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-one-short',
     label: 'Player Journal — workpiece material with one option short',
     query: workpiece('cards', { iterative: 'materialsOneShort' }),
-    steps: [toSecondRow],
-    expectSelector: `${FUEL}:has([data-choice-id="charcoal"][aria-checked="true"]) [data-choice-id="coal"]:disabled`,
+    // One option left to pick, and the select still opens to list the other refused.
+    steps: [toSecondRow, { selector: FUEL }],
+    expectSelector: `[data-popover-option="charcoal"][aria-selected="true"]`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-picked',
     label: 'Player Journal — workpiece material picked by the player',
     query: workpiece('cards', { iterative: 'materials' }),
-    steps: [toSecondRow, { selector: `${FUEL} [data-choice-id="charcoal"]` }],
-    expectSelector: `${FUEL} [data-choice-id="charcoal"][aria-checked="true"]`,
-    // The group's centre falls between its two options, where a click must open nothing.
-    expectCenterHit: `${FUEL} [role="radiogroup"]`,
+    steps: [toSecondRow, { selector: FUEL }, { selector: '[data-popover-option="charcoal"]' }],
+    expectSelector: `${FUEL}[aria-expanded="false"]`,
+    expectCenterHit: FUEL,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-short',
     label: 'Player Journal — workpiece material no option covers',
     query: workpiece('cards', { iterative: 'materialsShort' }),
-    steps: [toSecondRow],
-    expectSelector: `${card('stoke', 'materials')}[data-iterative-card-state="disabled"] ${FUEL}:not(:has([aria-checked="true"]))`,
+    // No option is covered, and the select still opens so they can be browsed, each refused.
+    steps: [toSecondRow, { selector: FUEL }],
+    expectSelector: `[data-popover-option="coal"][aria-disabled="true"]`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-chip-short',
@@ -433,14 +511,14 @@ export const CASES = Object.freeze([
     label: 'Player Journal — workpiece material choice while saving',
     query: workpiece('busy', { iterative: 'materials' }),
     steps: [press('stoke'), toSecondRow],
-    expectSelector: `${STOKE}[data-iterative-card-state="busy"] ${FUEL} [role="radio"]:disabled`,
+    expectSelector: `${STOKE}[data-iterative-card-state="busy"] ${FUEL}:not(:disabled)`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-narrow',
     label: 'Player Journal — workpiece material choice, stacked',
     query: workpiece('cards', { iterative: 'materials' }),
     steps: [toSecondRow],
-    expectSelector: `${STOKE} ${FUEL}:has([data-choice-id="coal"][aria-checked="true"]) [data-choice-id="charcoal"]`,
+    expectSelector: `${STOKE} ${FUEL}`,
     expectNoHorizontalOverflow: [`${STOKE} .fabricate-list-row-aside`],
     position: { width: 1024, height: 860 },
     kinds: ['player', 'journal', 'iterative', 'responsive'],

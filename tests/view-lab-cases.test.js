@@ -288,7 +288,7 @@ function navDeclarationScope(sources, template) {
  * The step keys `runCaseSteps` dispatches on. Hoisted out of the step test so the drift check
  * below can compare them against the runner's own lists.
  */
-const VERBS = ['select', 'fill', 'scroll', 'upload', 'press'];
+const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover'];
 const PRESS_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ContextMenu', 'Enter', 'Space', 'Tab'];
 
 /**
@@ -3906,7 +3906,7 @@ test('the World Parties fixture is legal, and its search and pager cases claim w
   });
 
   assert.equal(parties.length, 5, 'the pane pages at four, so five parties is the point');
-  assert.equal(actors.length, 4);
+  assert.equal(actors.length, 7, 'three party characters, three add candidates and the wagon');
 
   // The vehicle. Its `type` must be DECLARED and must survive `buildLabActors`, which spreads
   // the definition and then sets `type` — a hardcoded `'character'` there would have made it a
@@ -4675,8 +4675,8 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
   // draft, and passed clean.
   assert.equal(
     examined.length,
-    151,
-    `expected the 151 crafting-path cases to be examined, saw ${examined.length}`
+    152,
+    `expected the 152 crafting-path cases to be examined, saw ${examined.length}`
   );
   assert.ok(
     examined.filter((id) =>

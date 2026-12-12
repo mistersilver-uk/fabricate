@@ -105,8 +105,9 @@ describe('a published component on the real runtime', () => {
   it('returns with the DOM in place and resets an omitted prop to its default on one root', async () => {
     const ui = seam().publicApi;
     const target = companionTarget(targets);
-    const handle = ui.mount('PublishedProbe', { target, props: { text: 'Hello' } });
-    assert.equal(textOf(target), 'Hello', 'the DOM is in place when mount returns');
+    const props = { text: 'Hello' };
+    const handle = ui.mount('PublishedProbe', { target, props });
+    assert.equal(textOf(target), props.text, 'the DOM is in place when mount returns');
     await settle();
     const root = target.querySelector('.probe');
     assert.equal(handle.update({}), true);
@@ -184,13 +185,14 @@ describe('a text key on the real runtime', () => {
   it('draws the string in one attribute-free element, in place when mount returns', () => {
     const ui = seam().publicApi;
     const target = companionTarget(targets);
-    const handle = ui.mount('PublishedProbe', { target, props: { note: '<b>Now</b>' } });
+    const props = { note: '<b>Now</b>' };
+    const handle = ui.mount('PublishedProbe', { target, props });
     const note = noteOf(target);
     assert.equal(note.children.length, 1, 'one element');
     const [span] = note.children;
     assert.equal(span.localName, 'span');
     assert.equal(span.attributes.length, 0, 'no class, attribute or style');
-    assert.equal(span.textContent, '<b>Now</b>', 'the string is text, never markup');
+    assert.equal(span.textContent, props.note, 'the string is text, never markup');
     assert.equal(span.children.length, 0, 'no element was parsed out of it');
     assert.ok(!note.querySelector('b'), 'no <b>');
     handle.destroy();
@@ -215,9 +217,10 @@ describe('a text key on the real runtime', () => {
     assert.ok(note.children[0] === span, 'a new string is written into the same element');
     assert.equal(span.textContent, 'B');
     const textNode = span.firstChild;
-    handle.update({ note: 'B', text: 'Moved' });
+    const next = { note: 'B', text: 'Moved' };
+    handle.update(next);
     await settle();
-    assert.equal(textOf(target), 'Moved');
+    assert.equal(textOf(target), next.text);
     assert.ok(span.firstChild === textNode, 'an unchanged string rewrites nothing');
     for (const props of [{ note: '' }, {}]) {
       handle.update(props);
@@ -321,7 +324,7 @@ describe('TierTrack through the seam', () => {
 
   it('passes an empty tier list, which draws a named list with no tier', () => {
     const { target, handle } = mountTierTrack({ tiers: [] });
-    assert.equal(target.querySelector('ol').getAttribute('aria-label'), 'Standing with the Guild');
+    assert.equal(target.querySelector('ol').getAttribute('aria-label'), TIER_LABELS.ariaLabel);
     assert.equal(target.querySelectorAll('li').length, 0);
     handle.destroy();
   });
@@ -380,9 +383,10 @@ describe('TierTrack through the seam', () => {
     const { target, handle } = mountTierTrack();
     await settle();
     const hidden = [...target.querySelectorAll('.fab-tier-track-hidden')];
+    const { reachedLabel, currentLabel, aheadLabel } = TIER_LABELS;
     assert.deepEqual(
       hidden.map((element) => element.textContent),
-      ['Reached', 'Reached', 'You are here', 'Ahead', 'Ahead']
+      [reachedLabel, reachedLabel, currentLabel, aheadLabel, aheadLabel]
     );
     for (const element of hidden) assertClipped(element, element.textContent);
     handle.destroy();
@@ -392,7 +396,7 @@ describe('TierTrack through the seam', () => {
     const { target, handle } = mountTierTrack({ layout: 'column' });
     await settle();
     const marker = target.querySelector('.fab-tier-track-marker');
-    assert.equal(marker.textContent, 'You are here');
+    assert.equal(marker.textContent, TIER_LABELS.currentLabel);
     const style = getComputedStyle(marker);
     assert.notEqual(style.position, 'absolute');
     assert.notEqual(style.clipPath, 'inset(50%)');
@@ -419,16 +423,17 @@ describe('a target claim on the real runtime', () => {
   it('M5: refuses a second mount into a live target and leaves the first intact', async () => {
     const ui = seam().publicApi;
     const target = companionTarget(targets);
-    const first = ui.mount('PublishedProbe', { target, props: { text: 'First' } });
+    const [text, next] = ['First', 'Still'];
+    const first = ui.mount('PublishedProbe', { target, props: { text } });
     await settle();
     assert.throws(
       () => ui.mount('PublishedProbe', { target, props: {} }),
       /^TypeError: Fabricate \| published components: target already holds a published component$/
     );
-    assert.equal(textOf(target), 'First');
-    assert.equal(first.update({ text: 'Still' }), true);
+    assert.equal(textOf(target), text);
+    assert.equal(first.update({ text: next }), true);
     await settle();
-    assert.equal(textOf(target), 'Still');
+    assert.equal(textOf(target), next);
     first.destroy();
   });
 
@@ -456,9 +461,10 @@ describe('a target claim on the real runtime', () => {
     const stale = instance.publicApi.mount('PublishedProbe', { target, props: { text: 'Old' } });
     await settle();
     target.replaceChildren();
-    const fresh = instance.publicApi.mount('PublishedProbe', { target, props: { text: 'New' } });
+    const text = 'New';
+    const fresh = instance.publicApi.mount('PublishedProbe', { target, props: { text } });
     assert.equal(stale.update({}), false, 'the stale mount was destroyed first');
-    assert.equal(textOf(target), 'New');
+    assert.equal(textOf(target), text);
     assert.equal(instance.liveMountCount(), 1);
     fresh.destroy();
   });
@@ -527,7 +533,7 @@ describe('mountMany on the real runtime', () => {
     assert.equal(stale.update({ text: 'Still' }), true, 'not ended by the validation pass');
     const handles = instance.publicApi.mountMany('PublishedProbe', [item, other]);
     assert.equal(stale.update({}), false, 'ended as its item rendered');
-    assert.equal(textOf(item.target), 'New');
+    assert.equal(textOf(item.target), item.props.text);
     assert.equal(instance.liveMountCount(), 2);
     for (const handle of handles) handle.destroy();
   });
@@ -545,9 +551,10 @@ describe('mountMany on the real runtime', () => {
       refusedWith('target must be empty')
     );
     assert.equal(stale.update({ text: 'Still' }), true, 'the stale handle is still live');
-    const fresh = instance.publicApi.mount('PublishedProbe', { ...item, props: { text: 'New' } });
+    const text = 'New';
+    const fresh = instance.publicApi.mount('PublishedProbe', { ...item, props: { text } });
     assert.equal(stale.update({}), false, 'mount ended the stale mount');
-    assert.equal(textOf(item.target), 'New');
+    assert.equal(textOf(item.target), text);
     fresh.destroy();
   });
 });
@@ -556,15 +563,16 @@ describe("a companion's own reactive context", () => {
   it('mounts from inside an $effect without that effect tracking the mount', () => {
     const ui = seam().publicApi;
     const target = companionTarget(targets);
+    const [text, next] = ['Inside', 'Updated'];
     const effect = companion.runInsideEffect(
-      () => ui.mount('PublishedProbe', { target, props: { text: 'Inside' } }),
+      () => ui.mount('PublishedProbe', { target, props: { text } }),
       flushSync
     );
     const [handle] = effect.runs;
-    assert.equal(textOf(target), 'Inside');
-    assert.equal(handle.update({ text: 'Updated' }), true);
+    assert.equal(textOf(target), text);
+    assert.equal(handle.update({ text: next }), true);
     flushSync();
-    assert.equal(textOf(target), 'Updated');
+    assert.equal(textOf(target), next);
     assert.equal(effect.runs.length, 1, "the probe's state is no dependency of the effect");
     effect.dispose();
     handle.destroy();
@@ -573,14 +581,15 @@ describe("a companion's own reactive context", () => {
   it("updates from inside a $derived without Svelte's state_unsafe_mutation", () => {
     const ui = seam().publicApi;
     const target = companionTarget(targets);
+    const [text, next] = ['Derived', 'Again'];
     const handle = companion.runInsideDerived(() =>
-      ui.mount('PublishedProbe', { target, props: { text: 'Derived' } })
+      ui.mount('PublishedProbe', { target, props: { text } })
     );
-    assert.equal(textOf(target), 'Derived');
-    const accepted = companion.runInsideDerived(() => handle.update({ text: 'Again' }));
+    assert.equal(textOf(target), text);
+    const accepted = companion.runInsideDerived(() => handle.update({ text: next }));
     assert.equal(accepted, true, "the host's setProps writes its cell under untrack");
     flushSync();
-    assert.equal(textOf(target), 'Again');
+    assert.equal(textOf(target), next);
     handle.destroy();
   });
 });
@@ -625,9 +634,10 @@ describe('a published component that faults', () => {
       assert.equal(target.childNodes.length, 0);
       assert.equal(handle.update({}), false);
       assert.equal(handle.update({ text: 'Again' }), false);
-      assert.equal(sibling.update({ text: 'Sibling still' }), true);
+      const next = 'Sibling still';
+      assert.equal(sibling.update({ text: next }), true);
       await settle();
-      assert.equal(textOf(siblingTarget), 'Sibling still');
+      assert.equal(textOf(siblingTarget), next);
       assert.equal(instance.liveMountCount(), 1);
       const again = instance.publicApi.mount('PublishedProbe', { target, props: {} });
       assert.equal(textOf(target), 'DEFAULT', 'the emptied target mounts again');
@@ -642,11 +652,12 @@ describe('a published component that faults', () => {
       const target = companionTarget(targets);
       const seen = [];
       const mounted = {};
+      const fallback = 'Fallback';
       const onFault = (error) => {
         seen.push({ error, children: target.childNodes.length, update: mounted.handle.update({}) });
         mounted.again = instance.publicApi.mount('PublishedProbe', {
           target,
-          props: { text: 'Fallback' },
+          props: { text: fallback },
         });
       };
       mounted.handle = instance.publicApi.mount('PublishedProbe', { target, props, onFault });
@@ -661,7 +672,7 @@ describe('a published component that faults', () => {
       assert.ok(seen[0].error === probe.PROBE_FAULTS[fault], "the probe's own Error");
       assert.equal(seen[0].children, 0, 'the target was already empty');
       assert.equal(seen[0].update, false, 'the handle was already inert');
-      assert.equal(textOf(target), 'Fallback', 'a mount from inside it took the target');
+      assert.equal(textOf(target), fallback, 'a mount from inside it took the target');
       assert.equal(mounted.again.update({ text: 'Still' }), true);
       mounted.again.destroy();
       await settle();

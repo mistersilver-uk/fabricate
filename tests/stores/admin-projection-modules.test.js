@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the `toolAlternatives` allowlist entry and its draft case pin the same projection as their neighbours, through this file's counting recipe manager
 /** The GM browser projection modules extracted from `adminStore.js`. */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -112,6 +113,7 @@ const RECIPE_ROW_FIELDS = [
   'structureKey',
   'structureLabel',
   'timeRequirement',
+  'toolAlternatives',
   'toolCount',
   'toolIds',
   'tools',
@@ -216,6 +218,7 @@ function makeRecipe(overrides = {}) {
       timeRequirement: overrides.timeRequirement ?? null,
       complex: false,
       toolIds: recipe.toolIds,
+      ...(recipe.toolAlternatives && { toolAlternatives: recipe.toolAlternatives }),
       visibility: recipe.visibility,
       access: { characterIds: ['char-1'], playerIds: ['p-1', 'p-2'] },
       ...(recipe.iterative && { iterative: recipe.iterative }),
@@ -961,6 +964,21 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
     assert.equal(draft.structureKey, 'simple');
     assert.equal(draft.visibilitySummary, 'Restricted (2)');
     assert.equal(Array.isArray(draft.requirementsPreview), true);
+  });
+
+  it('carries the recipe-wide any-one-of groups into the draft, so a reopened editor keeps them', () => {
+    const groups = [{ id: 'tool-group-1', toolIds: ['t-hammer', 't-mallet'] }];
+    const { manager } = makeCountingRecipeManager([makeRecipe({ toolAlternatives: groups })]);
+    const [row] = buildRecipeList(null, manager, makeSystem(), '').recipes;
+    const draft = JSON.parse(JSON.stringify(row));
+    assert.deepEqual(draft.toolAlternatives, groups);
+    const [bare] = buildRecipeList(
+      null,
+      makeCountingRecipeManager(makeCohort(1)).manager,
+      makeSystem(),
+      ''
+    ).recipes;
+    assert.deepEqual(bare.toolAlternatives, [], 'a recipe with none projects an empty list');
   });
 
   // The library's iterative status, one readiness evaluation per cohort.

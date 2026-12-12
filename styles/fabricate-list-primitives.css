@@ -649,6 +649,14 @@
   outline: none;
 }
 
+/* `chevron`: the open button's last mark, at the row's end, saying the row opens. */
+.fabricate-list-row > .fabricate-list-row-open > .fabricate-list-row-chevron {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--fab-text-muted);
+  font-size: 11px;
+}
+
 .fabricate-list-row > .fabricate-list-row-open:focus-visible::after {
   inset: 0;
   outline: 2px solid var(--fab-accent);

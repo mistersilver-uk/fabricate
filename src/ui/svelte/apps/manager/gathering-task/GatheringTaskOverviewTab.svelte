@@ -86,18 +86,15 @@
   }
 </script>
 
-<section class="manager-task-core-card" data-gathering-task-core-editor>
-  <div class="manager-task-card-heading">
-    <div>
-      <h3>{text('FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentity', 'Task Identity')}</h3>
-      <p class="manager-muted">
-        {text(
-          'FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentityHint',
-          'Name the task, give it a description, choose an image, and toggle whether it is enabled.'
-        )}
-      </p>
-    </div>
-  </div>
+<GatheringTaskCard
+  class="manager-task-core-card"
+  title={text('FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentity', 'Task Identity')}
+  hint={text(
+    'FABRICATE.Admin.Manager.Environment.Tasks.TaskIdentityHint',
+    'Name the task, give it a description, choose an image, and toggle whether it is enabled.'
+  )}
+  data-gathering-task-core-editor=""
+>
   <div class="manager-task-core-grid">
     <div class="manager-task-media-column">
       <ArtPicker
@@ -192,7 +189,7 @@
       </Field>
     </div>
   </div>
-</section>
+</GatheringTaskCard>
 
 <!-- A standing statement, so a warning `Callout` before the card it qualifies: leaving Progressive
      is one-way. -->

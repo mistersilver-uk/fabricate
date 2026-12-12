@@ -1,8 +1,7 @@
 /**
- * The Sessions screen's Adjustments and Recipe values cards, mounted over the real route
- * model and library section: every control writes as it changes, the grouped "from" popover, the
- * While rules and their empty line, the readiness marks, the warned recipe value delete, the
- * extended amount tokens, and each View Lab case over its lab state.
+ * The Sessions screen's status Adjustments, mounted over the real route model and library section:
+ * every control writes as it changes, the grouped "from" popover, the While rules and their empty
+ * line, the readiness marks, the amount tokens, and each View Lab case over its lab state.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -18,7 +17,20 @@ import {
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
-import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import {
+  BARE,
+  LIBRARY,
+  TIE,
+  adjustment,
+  counter,
+} from '../helpers/iterativeSessionsModifiersFixtures.js';
+import {
+  installKeyedI18n,
+  localized,
+  localizedIn,
+  mentions,
+  rendered,
+} from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 import { LAB_MODIFIER_STATES } from '../view-lab/world/labIterativeModifiers.js';
@@ -28,75 +40,39 @@ import { disposeManagerSuite, managerComponent, managerModule } from './manager-
 const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
 const FIELD = 'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
-const text = (_key, fallback) => fallback;
-const shippedText = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
+const text = (key) => game.i18n.localize(key);
+const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';
+const ADJUSTMENTS = `${ITERATIVE}.Adjustments`;
+const STATUSES = `${ITERATIVE}.Statuses`;
+const SENTENCE = `${ADJUSTMENTS}.Sentence`;
 
-const counter = (id, label) => ({ id, label, limit: 'none' });
-const adjustment = (id, name, extra = {}) => ({
-  id,
-  name,
-  op: 'add',
-  target: 'cost',
-  counterId: null,
-  from: { kind: 'all' },
-  amount: '1',
-  when: { combine: 'all', rules: [] },
-  ...extra,
-});
-const LIBRARY = Object.freeze({
-  version: ITERATIVE_LIBRARY_VERSION,
-  counters: [counter('heat', 'Heat'), counter('integrity', 'Integrity')],
-  actions: [
-    action('stoke', 'Stoke', {
-      categories: ['Fire'],
-      costs: [{ id: 'fuel', counterId: 'heat', amount: '2', needsEnough: true }],
-    }),
-    action('planish', 'Planish', {
-      categories: ['Forging'],
-      effects: [
-        {
-          id: 'firm',
-          when: { combine: 'all' },
-          target: { kind: 'counter', counterId: 'integrity' },
-          op: 'add',
-          amount: '1',
-        },
-      ],
-    }),
-  ],
-  sessionSupply: { mode: 'none' },
-  actionAdjustments: [
-    adjustment('halve', 'Halve', {
-      op: 'multiply',
-      counterId: 'heat',
-      from: { kind: 'category', category: 'Fire' },
-      amount: '0.5',
-      when: {
-        combine: 'all',
-        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 3 }],
-      },
-    }),
-    adjustment('bonus', 'Bonus', {
-      target: 'increase',
-      counterId: 'integrity',
-      from: { kind: 'action', actionId: 'planish' },
-      amount: '@recipe.quality',
-    }),
-  ],
-  recipeValues: [{ id: 'quality', label: 'Quality', defaultValue: 2 }],
-});
-const BARE = Object.freeze({
-  version: ITERATIVE_LIBRARY_VERSION,
-  counters: LIBRARY.counters,
-  actions: LIBRARY.actions,
-  sessionSupply: { mode: 'none' },
-});
-// A recipe whose start formula reads the value, which its delete confirmation names.
-const SWORD = Object.freeze({
-  id: 'sword',
-  name: 'Sword',
-  iterative: { counters: [{ counterId: 'heat', startFormula: '@recipe.quality' }] },
-});
+/** An Adjustment's sentence: its effect clause, then its While clause when it has one. */
+const sentenceOf = (effect, whileClause) =>
+  rendered(`${SENTENCE}.Frame`, {
+    effect: [effect, whileClause && localized(`${SENTENCE}.Join`) + whileClause]
+      .filter(Boolean)
+      .join(''),
+  });
+
+const [HEAT, INTEGRITY] = LIBRARY.counters;
+const [STOKE, PLANISH] = LIBRARY.actions;
+const [HALVE, BONUS] = LIBRARY.actionAdjustments;
+const HALVE_SENTENCE = sentenceOf(
+  rendered(`${SENTENCE}.Multiply`, {
+    amount: HALVE.amount,
+    counter: HEAT.label,
+    from: rendered(`${SENTENCE}.FromCategory`, { category: STOKE.categories[0] }),
+    target: localized(`${SENTENCE}.TargetCost`),
+  }),
+  localized(`${SENTENCE}.WhileOne`)
+);
+const bonusEffect = (counter, from) =>
+  rendered(`${SENTENCE}.Add`, {
+    amount: '1',
+    counter,
+    from,
+    target: localized(`${SENTENCE}.TargetCost`),
+  });
 
 let View;
 let Field;
@@ -120,7 +96,7 @@ function makeContext({ library = LIBRARY, confirmed = true } = {}) {
   ]);
   const services = {
     notify: { error: () => {} },
-    getRecipeManager: () => ({ getRecipes: () => [SWORD] }),
+    getRecipeManager: () => ({ getRecipes: () => [] }),
     getWorldTime: () => 0,
     getSessionSupplyRoster: () => [],
     confirmDialog: async (options) => {
@@ -178,7 +154,6 @@ const $$ = (selector) => [...target.querySelectorAll(selector)];
 const persisted = () => ctx.live.get('system').iterative;
 const lastLibrary = () => ctx.calls.updates.at(-1)[1].iterative;
 const MODIFIER = (id) => `[data-iterative-adjustment="${id}"]`;
-const VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
 const rowIds = (attribute) => $$(`[${attribute}]`).map((row) => row.getAttribute(attribute));
 
 async function press(selector) {
@@ -200,11 +175,13 @@ async function choose(selector, value) {
   await settle();
 }
 
-describe('the Sessions screen: Modifiers and Recipe values', () => {
+describe('the Sessions screen: Modifiers', () => {
+  let restoreI18n;
   before(async () => {
     View = await managerComponent(VIEW);
     Field = await managerComponent(FIELD);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   afterEach(async () => {
@@ -212,42 +189,45 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     mounted = null;
     target?.remove();
     target = null;
-    globalThis.game.i18n.localize = (key) => key;
     await settle();
   });
 
-  after(disposeManagerSuite);
+  after(() => {
+    restoreI18n();
+    disposeManagerSuite();
+  });
 
-  it('draws Modifiers after Statuses and Recipe values last, and counts only the Modifiers', async () => {
+  it('draws Statuses last, with the Modifiers inside them, and counts the Modifiers', async () => {
     await open();
     const order = $$('[data-iterative-sessions] > *').map((card) =>
       card.getAttributeNames().find((name) => name.endsWith('-card'))
     );
-    assert.deepEqual(order.slice(-3), [
-      'data-iterative-statuses-card',
-      'data-iterative-adjustments-card',
-      'data-iterative-recipe-values-card',
-    ]);
-    assert.equal(ctx.route.navCounts.sessionsCount, 2, 'two Modifiers, and no recipe value');
+    assert.deepEqual(order.slice(-1), ['data-iterative-statuses-card']);
+    assert.ok(!$('[data-iterative-adjustments-card]'), 'adjustments have no card of their own');
+    assert.equal(ctx.route.navCounts.sessionsCount, 3, 'a status and two Modifiers');
   });
 
-  it('heads the card "Adjustments", never "Action Adjustments", and draws no Save', async () => {
-    useShippedLocalization();
-    await open({ localize: shippedText });
-    const card = $('[data-iterative-adjustments-card]');
-    assert.equal(card.querySelector('.fab-card-title')?.textContent.trim(), 'Adjustments');
-    assert.ok(!/modifier/i.test(card.textContent), 'the world library keeps "Modifier"');
-    assert.ok(!/Action Adjustment/i.test(card.textContent), 'the domain term stays in code');
-    for (const selector of [
-      '[data-iterative-adjustments-card]',
-      '[data-iterative-recipe-values-card]',
-    ]) {
-      const buttons = [...$(selector).querySelectorAll('button')].map((button) =>
-        button.textContent.trim()
-      );
+  it('draws the adjustments under their status with their own heading, and draws no Save', async () => {
+    await open();
+    const section = $('[data-iterative-status-adjustments="roaring"]');
+    assert.ok(mentions(section.textContent, `${STATUSES}.Adjustments`), 'the heading');
+    const keys = localizedIn(section.textContent).map(({ key }) => key);
+    assert.ok(
+      keys.every((key) => key.startsWith(`${ITERATIVE}.`)),
+      'the section draws only Iterative copy'
+    );
+    assert.ok(
+      keys.every((key) => !/Modifier|ActionAdjustment/.test(key)),
+      keys.join(',')
+    );
+    const buttons = [...section.querySelectorAll('button')].map((button) =>
+      button.textContent.trim()
+    );
+    assert.ok(buttons.length > 0, 'the section draws its buttons');
+    for (const key of ['Save', 'Discard']) {
       assert.ok(
-        buttons.every((label) => !/^(Save|Discard)\b/.test(label)),
-        `${selector}: ${buttons}`
+        buttons.every((label) => !mentions(label, `${ITERATIVE}.Sessions.${key}`)),
+        buttons.join(', ')
       );
     }
   });
@@ -258,60 +238,68 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     assert.equal($$('[data-iterative-adjustment] [data-sortable-disclosure]').length, 0);
     assert.equal($$('[data-iterative-adjustment] .fabricate-sortable-list-body[hidden]').length, 0);
     assert.ok(
-      Boolean($(`${MODIFIER('bonus')} [data-iterative-adjustment-name]`)),
+      Boolean($(`${MODIFIER('bonus')} [data-iterative-adjustment-effect]`)),
       'the body shows'
     );
+    assert.ok(!$(`${MODIFIER('bonus')} [data-iterative-adjustment-name]`), 'and has no name');
   });
 
   it('states each Modifier as a sentence', async () => {
-    useShippedLocalization();
     await open();
-    assert.equal(
-      $(`${MODIFIER('halve')} [data-rule-sentence]`).textContent,
-      'Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.'
-    );
+    assert.equal($(`${MODIFIER('halve')} [data-rule-sentence]`).textContent, HALVE_SENTENCE);
     assert.equal(
       $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
-      'Adds @recipe.quality to the increase of Integrity for Planish.'
+      sentenceOf(
+        rendered(`${SENTENCE}.Add`, {
+          amount: BONUS.amount,
+          counter: INTEGRITY.label,
+          from: rendered(`${SENTENCE}.FromAction`, { action: PLANISH.label }),
+          target: localized(`${SENTENCE}.TargetIncrease`),
+        }),
+        ''
+      )
     );
   });
 
-  it('words "all" alike on the controls and in the summary, and counts its rules', async () => {
-    useShippedLocalization();
+  it('names "all" on the controls and in the summary by key, and counts its rules', async () => {
     const library = structuredClone(LIBRARY);
     library.actionAdjustments[1] = adjustment('bonus', 'Bonus', {
       when: {
-        combine: 'any',
+        combine: 'all',
         rules: [
           { source: 'counter', counterId: 'heat', op: '>=', value: 1 },
           { source: 'counter', counterId: 'heat', op: '<=', value: 9 },
         ],
       },
     });
-    await open({ library, localize: shippedText });
+    await open({ library });
+    const effect = bonusEffect(
+      localized(`${SENTENCE}.AllCounters`),
+      localized(`${SENTENCE}.FromAll`)
+    );
     assert.equal(
       $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
-      'Adds 1 to the cost of all counters for all actions, while any of its 2 rules holds.'
+      sentenceOf(effect, rendered(`${SENTENCE}.WhileAll`, { count: 2 }))
     );
     const from = $(`${MODIFIER('bonus')} [data-iterative-adjustment-from]`);
-    assert.match(from.textContent, /all actions/);
-    assert.equal(from.getAttribute('aria-label'), 'Actions it applies to: all actions');
-    assert.match(
-      $(`${MODIFIER('bonus')} [data-iterative-adjustment-counter]`).textContent,
-      /all counters/
+    assert.ok(mentions(from.textContent, `${ADJUSTMENTS}.FromAllActions`));
+    assert.equal(
+      from.getAttribute('aria-label'),
+      rendered(`${ADJUSTMENTS}.FromNamed`, { value: localized(`${ADJUSTMENTS}.FromAllActions`) })
     );
-    const all = $(`${MODIFIER('bonus')} [data-counter-rules-combine="all"] input`);
-    all.checked = true;
-    all.dispatchEvent(new Event('change', { bubbles: true }));
-    await settle();
-    assert.match(
-      $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
-      /, while all 2 of its rules hold\.$/
+    assert.ok(
+      mentions(
+        $(`${MODIFIER('bonus')} [data-iterative-adjustment-counter]`).textContent,
+        `${ADJUSTMENTS}.AllCounters`
+      )
+    );
+    assert.ok(
+      !$(`${MODIFIER('bonus')} [data-counter-rules-combine]`),
+      'inside a status every rule must hold, so there is no All or Any'
     );
   });
 
   it('states no summary for a Modifier that cannot be read', async () => {
-    useShippedLocalization();
     const library = structuredClone(LIBRARY);
     library.actionAdjustments.push(
       adjustment('broken', 'Broken', { op: 'divide' }),
@@ -324,7 +312,7 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
         !$(`${MODIFIER(id)} [data-rule-sentence]`),
         `${id}: no sentence guesses its change`
       );
-      assert.ok(!/Adds/.test($(MODIFIER(id)).textContent), id);
+      assert.ok(!mentions($(MODIFIER(id)).textContent, `${SENTENCE}.Add`), id);
     }
   });
 
@@ -339,10 +327,9 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
   });
 
   it('notes that increases and decreases apply before multipliers', async () => {
-    await open({ localize: shippedText });
-    assert.match(
-      $('[data-iterative-adjustments-card]').textContent,
-      /Increases and decreases apply before multipliers, whatever the order\./
+    await open();
+    assert.ok(
+      mentions($('[data-iterative-status-adjustments]').textContent, `${ADJUSTMENTS}.OrderNote`)
     );
   });
 
@@ -377,9 +364,9 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     );
     const labels = (group) =>
       [...group.querySelectorAll('[role="option"]')].map((row) => row.textContent.trim());
-    assert.deepEqual(labels(groups[0]), ['All actions']);
-    assert.deepEqual(labels(groups[1]), ['Fire', 'Forging']);
-    assert.deepEqual(labels(groups[2]), ['Stoke', 'Planish']);
+    assert.deepEqual(labels(groups[0]), [localized(`${ADJUSTMENTS}.AllActions`)]);
+    assert.deepEqual(labels(groups[1]), [STOKE.categories[0], PLANISH.categories[0]]);
+    assert.deepEqual(labels(groups[2]), [STOKE.label, PLANISH.label]);
     await press('.fabricate-picker-popover [data-popover-option="action:stoke"]');
     assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'action', actionId: 'stoke' });
     await press(`${MODIFIER('halve')} [data-iterative-adjustment-from]`);
@@ -411,7 +398,6 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
   });
 
   it('names a stored category in another case as the listed one in its summary', async () => {
-    useShippedLocalization();
     const [halve, ...rest] = LIBRARY.actionAdjustments;
     const sentence = `${MODIFIER('halve')} [data-rule-sentence]`;
     for (const category of ['fire', ' fire ']) {
@@ -423,21 +409,17 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
           actionAdjustments: [{ ...halve, from: { kind: 'category', category } }, ...rest],
         },
       });
-      assert.equal(
-        $(sentence).textContent,
-        'Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.',
-        JSON.stringify(category)
-      );
+      assert.equal($(sentence).textContent, HALVE_SENTENCE, JSON.stringify(category));
     }
   });
 
-  it('writes the amount as typed, offers recipe values, and marks one that does not parse', async () => {
+  it('writes the amount as typed, offers no token buttons, and marks one that does not parse', async () => {
     await open();
-    const tokens = $$(`${MODIFIER('bonus')} .fab-expr-input-token`).map((token) =>
-      token.textContent.trim()
+    assert.deepEqual(
+      $$(`${MODIFIER('bonus')} .fab-expr-input-token`),
+      [],
+      'no quick-add property buttons sit under the amount'
     );
-    assert.ok(tokens.includes('@recipe.quality'), tokens.join(','));
-    assert.ok(tokens.includes('@check.value'), 'an increase may read the check');
     await change(`${MODIFIER('halve')} [data-iterative-amount]`, '1 +');
     assert.equal(persisted().actionAdjustments[0].amount, '1 +');
     assert.ok(Boolean($(`${MODIFIER('halve')} .manager-iterative-fault`)), 'its mark shows');
@@ -452,23 +434,22 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     assert.ok(Boolean($(fault)), 'an unlisted @circumstance id is a fault on the amount');
   });
 
-  it('adds While rules and switches All and Any; an empty While is a line, not a fault', async () => {
+  it('adds While rules beside the tie; an empty While is a line, not a fault', async () => {
     await open();
     const always = `${MODIFIER('bonus')} [data-iterative-adjustment-always]`;
-    assert.match($(always).textContent, /No rule yet, so it always applies\./);
+    assert.ok(mentions($(always).textContent, `${ADJUSTMENTS}.AlwaysInStatus`));
     assert.ok(!$(`${always} .manager-iterative-fault`), 'the no-rule line is not a FaultLine');
     assert.ok(!$(`${MODIFIER('bonus')} .manager-iterative-fault`), 'the row draws no fault');
     await press(`${MODIFIER('bonus')} [data-counter-rules-add] [data-rule-row-preset]`);
     assert.deepEqual(persisted().actionAdjustments[1].when.rules, [
+      TIE,
       { source: 'counter', counterId: 'heat', op: '>=', value: 0 },
     ]);
     assert.ok(!$(always), 'a rule replaces the line');
-    await press(`${MODIFIER('bonus')} [data-counter-rules-add] [data-rule-row-preset]`);
-    const any = $(`${MODIFIER('bonus')} [data-counter-rules-combine="any"] input`);
-    any.checked = true;
-    any.dispatchEvent(new Event('change', { bubbles: true }));
-    await settle();
-    assert.equal(persisted().actionAdjustments[1].when.combine, 'any');
+    assert.ok(
+      !$(`${MODIFIER('bonus')} [data-counter-rule-statuses]`),
+      'the tie is not drawn as a rule'
+    );
   });
 
   it('removes a Modifier with no confirm, and adds one', async () => {
@@ -476,25 +457,17 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     await press('[data-iterative-adjustment-remove="halve"]');
     assert.deepEqual(rowIds('data-iterative-adjustment'), ['bonus']);
     assert.deepEqual(ctx.calls.dialogs, []);
-    assert.match($('[data-iterative-adjustments-status]').textContent, /Halve deleted\./);
-    await press('[data-iterative-add-adjustment]');
+    await press('[data-iterative-add-adjustment-to="roaring"]');
     assert.deepEqual(rowIds('data-iterative-adjustment'), ['bonus', 'actionAdjustment']);
-    assert.equal(lastLibrary().actionAdjustments.at(-1).counterId, null);
-    assert.equal(
-      lastLibrary().actionAdjustments.at(-1).amount,
-      '0',
-      'a new Modifier changes nothing'
-    );
+    const added = lastLibrary().actionAdjustments.at(-1);
+    assert.equal(added.counterId, null);
+    assert.equal(added.amount, '0', 'a new Modifier changes nothing');
+    assert.deepEqual(added.when.rules, [TIE], 'it applies while its status does');
     assert.ok(
-      document.activeElement === $('[data-iterative-adjustment-name="actionAdjustment"]'),
-      "focus lands on the new Modifier's name"
+      document.activeElement ===
+        $(`${MODIFIER('actionAdjustment')} [data-iterative-adjustment-op]`),
+      "focus lands on the new Modifier's first control"
     );
-  });
-
-  it('writes a name on change', async () => {
-    await open();
-    await change(`${MODIFIER('halve')} [data-iterative-adjustment-name]`, ' Steady hands ');
-    assert.equal(persisted().actionAdjustments[0].name, 'Steady hands');
   });
 
   it("marks each row's amount field as an adjustment amount", async () => {
@@ -505,164 +478,47 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     }
   });
 
-  it('reads its shipped Adjustments copy, and each fallback says the same', async () => {
+  it('reads its Adjustments copy by key', async () => {
     const library = { ...LIBRARY, actionAdjustments: [adjustment('blank', '')] };
     const row = MODIFIER('blank');
-    const read = () => ({
-      title: $('[data-iterative-adjustments-card] .fab-card-title')?.textContent.trim(),
-      note: $('[data-iterative-adjustments-card]')
-        .textContent.replaceAll(/\s+/g, ' ')
-        .match(/\S+ \S+ changes what actions cost[^.]*\./)?.[0],
-      adder: $('[data-iterative-add-adjustment]')?.textContent.trim(),
-      unnamed: $(`[data-iterative-adjustment-remove="blank"]`)?.getAttribute('aria-label'),
-      placeholder: $(`${row} [data-iterative-adjustment-name]`)?.getAttribute('placeholder'),
-      amount: $(`${row} [data-iterative-amount="adjustment"]`)?.getAttribute('aria-label'),
-    });
-    const readEmpty = () => $('[data-iterative-adjustments-empty]')?.textContent.trim();
-    const renders = [];
-    // en.json alone, so a key it lacks renders as the key and never as its fallback.
-    const strictShipped = (key) => shippedString(key);
-    for (const localize of [strictShipped, text]) {
-      if (localize === strictShipped) useShippedLocalization();
-      else globalThis.game.i18n.localize = (key) => key;
-      await open({ library, localize });
-      const filled = read();
-      unmount(mounted);
-      target.remove();
-      await open({ library: BARE, localize });
-      renders.push({ ...filled, empty: readEmpty() });
-      unmount(mounted);
-      mounted = null;
-      target.remove();
-    }
-    const [shipped, fallback] = renders;
-    assert.deepEqual(shipped, fallback, 'the fallbacks say what en.json says');
-    assert.equal(shipped.title, 'Adjustments');
-    assert.equal(shipped.adder, 'Add adjustment');
-    assert.match(shipped.unnamed, /Unnamed adjustment/);
-    assert.equal(shipped.placeholder, 'Adjustment name');
-    assert.equal(shipped.amount, 'Adjustment amount');
+    await open({ library });
     assert.equal(
-      shipped.note,
-      'An adjustment changes what actions cost, or how much they move a counter, while its rules hold.'
+      $('[data-iterative-add-adjustment-to]')?.textContent.trim(),
+      localized(`${ADJUSTMENTS}.Add`)
     );
-    assert.match(
-      shipped.empty,
-      /^No adjustments yet\. Every cost and effect is exactly what its action says\.$/
+    assert.equal(
+      $('[data-iterative-adjustment-remove="blank"]')?.getAttribute('aria-label'),
+      localized(`${STATUSES}.AdjustmentRemove`)
+    );
+    assert.equal(
+      $(`${row} [data-iterative-amount="adjustment"]`)?.getAttribute('aria-label'),
+      localized(`${ADJUSTMENTS}.AmountLabel`)
+    );
+    assert.equal(
+      $('[data-iterative-status-adjustments-note]')?.textContent.trim(),
+      localized(`${ADJUSTMENTS}.OrderNote`)
+    );
+    assert.ok(
+      mentions(
+        $(`${row} [data-iterative-adjustment-always]`)?.textContent,
+        `${ADJUSTMENTS}.AlwaysInStatus`
+      ),
+      'the no-rule line'
+    );
+    await press('[data-iterative-adjustment-remove="blank"]');
+    assert.equal(
+      $('[data-iterative-status-adjustments-empty]')?.textContent.trim(),
+      localized(`${STATUSES}.AdjustmentsEmpty`)
     );
   });
 
-  it('draws the empty states with no Modifier and no recipe value', async () => {
+  it('draws no adjustments card and counts nothing with no Modifier', async () => {
     await open({ library: BARE });
-    assert.ok(Boolean($('[data-iterative-adjustments-empty]')));
-    assert.ok(Boolean($('[data-iterative-recipe-values-empty]')));
-    assert.equal(ctx.route.navCounts.sessionsCount, 0, 'nothing to count');
-    unmount(mounted);
-    mounted = null;
-    target.remove();
-    await open({ library: BARE, localize: shippedText });
-    assert.match(
-      $('[data-iterative-recipe-values-empty]').textContent,
-      /No recipe values yet\. Add one for a number each recipe sets for itself, such as a target quality\./
+    assert.ok(
+      !$('[data-iterative-adjustments-card]'),
+      'no card while every adjustment is in a status'
     );
-  });
-
-  describe('Recipe values', () => {
-    it('adds one, then writes its name and default as they change', async () => {
-      await open();
-      await press('[data-iterative-add-recipe-value]');
-      assert.deepEqual(rowIds('data-iterative-recipe-value'), ['quality', 'newValue']);
-      const name = $(`${VALUE('newValue')} [data-iterative-recipe-value-name]`);
-      assert.ok(document.activeElement === name, "focus lands on the new value's name");
-      assert.deepEqual(
-        [name.selectionStart, name.selectionEnd],
-        [0, name.value.length],
-        'selected'
-      );
-      assert.match(
-        $(`${VALUE('newValue')} [data-iterative-recipe-value-token]`).textContent,
-        /@recipe\.newValue/
-      );
-      await change(`${VALUE('newValue')} [data-iterative-recipe-value-name]`, 'Finish');
-      assert.equal(persisted().recipeValues[1].label, 'Finish');
-      assert.equal(persisted().recipeValues[1].id, 'newValue', 'a rename keeps the id');
-      await press(`${VALUE('newValue')} [data-stepper-increment]`);
-      assert.equal(persisted().recipeValues[1].defaultValue, 1);
-    });
-
-    it("names each row's controls by its row, and notes the token amounts read", async () => {
-      await open({ localize: shippedText });
-      assert.equal(
-        $(`${VALUE('quality')} [data-iterative-recipe-value-name]`).getAttribute('aria-label'),
-        'Name of Quality'
-      );
-      assert.equal(
-        $(`${VALUE('quality')} [data-iterative-recipe-value-default]`).getAttribute('aria-label'),
-        'Quality default'
-      );
-      const card = $('[data-iterative-recipe-values-card]').textContent;
-      assert.ok(!card.includes('@recipe.<name>'), 'amounts read the id, never the name');
-      assert.match(card, /token on its row/);
-      assert.match(
-        $(`${VALUE('quality')} [data-iterative-recipe-value-token]`).textContent,
-        /@recipe\.quality/
-      );
-    });
-
-    it('marks an empty name once, and a default that is not a number on its own words', async () => {
-      await open({
-        library: LAB_MODIFIER_STATES.recipeValueInvalid(LIBRARY),
-        localize: shippedText,
-      });
-      const faults = $$(`${VALUE('quality')} .manager-iterative-fault`);
-      assert.deepEqual(
-        faults.map((line) => line.textContent.trim()),
-        ['Give this value a name.'],
-        'the readiness mark does not repeat the name error'
-      );
-      const name = $(`${VALUE('quality')} [data-iterative-recipe-value-name]`);
-      assert.equal(name.getAttribute('aria-describedby'), faults[0].id);
-      const cap = $$(`${VALUE('heatCap')} .manager-iterative-fault`);
-      assert.deepEqual(
-        cap.map((line) => line.textContent.trim()),
-        ['Set a number for the default.']
-      );
-      const stepper = $(`${VALUE('heatCap')} [data-iterative-recipe-value-default]`);
-      assert.equal(stepper.getAttribute('aria-invalid'), 'true');
-      assert.equal(stepper.getAttribute('aria-describedby'), cap[0].id);
-      assert.ok(!$(`${VALUE('quality')} [data-iterative-recipe-value-default][aria-invalid]`));
-    });
-
-    it('marks a name another value holds and writes nothing', async () => {
-      await open();
-      await press('[data-iterative-add-recipe-value]');
-      const writes = ctx.calls.updates.length;
-      await change(`${VALUE('newValue')} [data-iterative-recipe-value-name]`, 'quality');
-      assert.equal(ctx.calls.updates.length, writes);
-      assert.ok(Boolean($(`${VALUE('newValue')} .manager-iterative-fault`)));
-    });
-
-    it('confirms a delete naming each use, then removes it', async () => {
-      await open();
-      await press('[data-iterative-recipe-value-remove="quality"]');
-      const [dialog] = ctx.calls.dialogs;
-      assert.match(dialog.content, /data-iterative-delete-uses="recipeValue"/);
-      assert.match(dialog.content, /Bonus · adjustment/);
-      assert.match(dialog.content, /Sword · start formula/);
-      assert.match(dialog.content, /is used in 2 places/);
-      assert.match(
-        dialog.content,
-        /Amounts that read it will block new workpieces until they’re changed\. Workpieces in progress keep the values they started with\./
-      );
-      assert.deepEqual(rowIds('data-iterative-recipe-value'), []);
-    });
-
-    it('keeps a value whose delete is cancelled', async () => {
-      await open({ confirmed: false });
-      await press('[data-iterative-recipe-value-remove="quality"]');
-      assert.deepEqual(rowIds('data-iterative-recipe-value'), ['quality']);
-      assert.equal(ctx.calls.updates.length, 0);
-    });
+    assert.equal(ctx.route.navCounts.sessionsCount, 0, 'nothing to count');
   });
 
   describe('the amount tokens follow the field profile', () => {
@@ -672,7 +528,6 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
         props: {
           profile,
           counters: [{ id: 'heat', label: 'Heat' }],
-          recipeValues: [{ id: 'quality', label: 'Quality' }],
           text,
         },
       });
@@ -685,7 +540,7 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     };
 
     it('never offers @counter or @sessionCount to a starting value', async () => {
-      assert.deepEqual(await tokensOf('start'), ['@recipe.quality']);
+      assert.deepEqual(await tokensOf('start'), []);
     });
 
     it('offers the check to an increase or reduction Modifier and not to a cost', async () => {
@@ -693,13 +548,8 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
         '@check.value',
         '@sessionCount',
         '@counter.heat',
-        '@recipe.quality',
       ]);
-      assert.deepEqual(await tokensOf('cost'), [
-        '@sessionCount',
-        '@counter.heat',
-        '@recipe.quality',
-      ]);
+      assert.deepEqual(await tokensOf('cost'), ['@sessionCount', '@counter.heat']);
     });
   });
 
@@ -738,7 +588,7 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
         Object.hasOwn(LAB_MODIFIER_STATES, viewCase.query?.iterative ?? '') &&
         viewCase.query?.dialog !== 'open'
     );
-    it('covers the cards’ ten frames', () => assert.equal(CARD_CASES.length, 10));
+    it('covers the cards’ six frames', () => assert.equal(CARD_CASES.length, 6));
     for (const viewCase of CARD_CASES) {
       it(viewCase.id, async () => {
         await open({ library: LAB_MODIFIER_STATES[viewCase.query.iterative](IRONWORKS) });

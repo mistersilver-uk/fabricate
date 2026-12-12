@@ -50,8 +50,28 @@ function optionChoice(groupId, groupName) {
     groupName,
     selectedOptionIndex: 0,
     options: [
-      { optionIndex: 0, name: `${groupName} A`, img: null, need: 1, have: 1, satisfied: true, isCurrency: false, costLabel: '', affordable: true },
-      { optionIndex: 1, name: `${groupName} B`, img: null, need: 1, have: 0, satisfied: false, isCurrency: false, costLabel: '', affordable: true },
+      {
+        optionIndex: 0,
+        name: `${groupName} A`,
+        img: null,
+        need: 1,
+        have: 1,
+        satisfied: true,
+        isCurrency: false,
+        costLabel: '',
+        affordable: true,
+      },
+      {
+        optionIndex: 1,
+        name: `${groupName} B`,
+        img: null,
+        need: 1,
+        have: 0,
+        satisfied: false,
+        isCurrency: false,
+        costLabel: '',
+        affordable: true,
+      },
     ],
   };
 }
@@ -104,7 +124,11 @@ describe('IoTable mounted behavior', () => {
     });
     const group = target.querySelector('[data-io-output="group"]');
     assert.equal(group.querySelector('.fab-well').getAttribute('aria-label'), 'You choose one of…');
-    assert.equal(group.querySelectorAll(':scope .fab-well').length, 1, 'the pills sit in the group Well and draw no Well of their own');
+    assert.equal(
+      group.querySelectorAll(':scope .fab-well').length,
+      1,
+      'the pills sit in the group Well and draw no Well of their own'
+    );
     assert.deepEqual(
       [...group.querySelectorAll('.crafting-io-output-name')].map((node) => node.textContent),
       ['Gem', 'Gold']
@@ -193,7 +217,9 @@ describe('IoTable mounted behavior', () => {
       openSlotId: 'essence-pool',
       idPrefix: 'fabricate-req-step-1',
     });
-    const panel = target.querySelector('[data-recipe-section="essence-pool"]').closest('[role="region"]');
+    const panel = target
+      .querySelector('[data-recipe-section="essence-pool"]')
+      .closest('[role="region"]');
     const tile = target.querySelector('[data-slot-kind="essence"]');
     assert.equal(panel.getAttribute('id'), 'fabricate-req-step-1-panel');
     assert.equal(tile.getAttribute('aria-controls'), 'fabricate-req-step-1-panel');
@@ -254,7 +280,9 @@ describe('IoTable mounted behavior', () => {
       },
     });
     target
-      .querySelector(':scope [role="region"] [data-essence-carrier="Item.moss-1"] [data-stepper-increment]')
+      .querySelector(
+        ':scope [role="region"] [data-essence-carrier="Item.moss-1"] [data-stepper-increment]'
+      )
       .click();
     assert.deepEqual(calls.at(-1), ['Item.moss-1', 1]);
   });
@@ -270,7 +298,9 @@ describe('IoTable mounted behavior', () => {
       },
     });
     const target = await harness.mount({ craftability: mixed, openSlotId: 'essence-pool' });
-    const panel = target.querySelector('[data-recipe-section="essence-pool"]').closest('[role="region"]');
+    const panel = target
+      .querySelector('[data-recipe-section="essence-pool"]')
+      .closest('[role="region"]');
     assert.equal(panel.getAttribute('id'), 'fabricate-req-panel');
     assert.equal(panel.getAttribute('aria-labelledby'), 'fabricate-slot-g-radiant');
     assert.equal(alternativesIn(target).length, 0, 'no group was opened');
@@ -285,10 +315,7 @@ describe('IoTable mounted behavior', () => {
         ingredientChoices: [...base.ingredientChoices, ember(base.ingredientChoices[0])],
         essencePool: {
           ...base.essencePool,
-          requirements: [
-            ...base.essencePool.requirements,
-            ember(base.essencePool.requirements[0]),
-          ],
+          requirements: [...base.essencePool.requirements, ember(base.essencePool.requirements[0])],
         },
       }),
       openSlotId: 'g-ember',
@@ -342,9 +369,7 @@ describe('IoTable mounted behavior', () => {
       openSlotId: 'essence-pool',
       onAllocateEssence: (itemKey, units) => calls.push([itemKey, units]),
     });
-    target
-      .querySelector('[data-essence-carrier="Item.prism-1"] [data-stepper-increment]')
-      .click();
+    target.querySelector(':scope [data-essence-carrier="Item.prism-1"] [data-stepper-increment]').click();
     assert.deepEqual(calls.at(-1), ['Item.prism-1', 1]);
   });
 
@@ -353,15 +378,66 @@ describe('IoTable mounted behavior', () => {
     const target = await harness.mount({
       craftability: craftability({
         essenceStates: [
-          { type: 'aether', name: 'Aether', icon: 'fa-regular fa-star', need: 1, have: 1, satisfied: true },
+          {
+            type: 'aether',
+            name: 'Aether',
+            icon: 'fa-regular fa-star',
+            need: 1,
+            have: 1,
+            satisfied: true,
+          },
         ],
       }),
     });
-    assert.ok(target.querySelector('[data-io-group="essences"] .crafting-io-essence-icon'));
+    assert.ok(target.querySelector(':scope [data-io-group="essences"] .crafting-io-essence-icon'));
     assert.equal(
       target.querySelectorAll('[data-slot-kind="essence"]').length,
       0,
       'a legacy threshold essence is not a rail slot'
+    );
+  });
+
+  it('lists each alternative of an any-one-of Tool and marks the ones the crafter holds', async () => {
+    const target = await harness.mount({
+      craftability: craftability({
+        toolStates: [
+          { name: 'Vise', img: 'icons/vise.webp', available: true },
+          {
+            name: 'Axe or Saw',
+            img: 'icons/saw.webp',
+            available: true,
+            alternatives: [
+              { name: 'Axe', img: 'icons/axe.webp', available: false },
+              { name: 'Saw', img: 'icons/saw.webp', available: true },
+            ],
+          },
+        ],
+      }),
+    });
+    const group = target.querySelector(':scope [data-io-group="tools"] [data-io-tool-group]');
+    assert.ok(group, 'an any-one-of Tool draws its alternatives');
+    assert.match(group.textContent, /Io\.AnyOneOf/u);
+    const options = [...group.querySelectorAll('[data-io-tool-option]')];
+    assert.deepEqual(
+      options.map((option) => [
+        option.querySelector('.crafting-io-name').textContent.trim(),
+        option.dataset.ioHeld,
+        option.querySelector('.manager-chip').textContent.trim(),
+      ]),
+      [
+        ['Axe', 'false', 'FABRICATE.App.Crafting.Io.Missing'],
+        ['Saw', 'true', 'FABRICATE.App.Crafting.Io.Have'],
+      ]
+    );
+    assert.equal(
+      target.querySelectorAll(':scope [data-io-group="tools"] [data-io-tool-group]').length,
+      1,
+      'a single Tool beside it keeps its plain row'
+    );
+    const rows = target.querySelectorAll(':scope [data-io-group="tools"] tbody tr');
+    assert.deepEqual(
+      [...rows].map((row) => row.dataset.ioSatisfied),
+      ['true', 'true']
     );
   });
 
@@ -372,9 +448,9 @@ describe('IoTable mounted behavior', () => {
       }),
       result: { items: [{ name: 'Potion', img: null, qty: 2 }] },
     });
-    assert.ok(target.querySelector('[data-io-group="tools"] .crafting-io-tool-label'));
+    assert.ok(target.querySelector(':scope [data-io-group="tools"] .crafting-io-tool-label'));
     assert.equal(
-      target.querySelector('[data-io-group="outputs"] .crafting-io-output-qty').textContent.trim(),
+      target.querySelector(':scope [data-io-group="outputs"] .crafting-io-output-qty').textContent.trim(),
       '×2'
     );
   });
@@ -386,12 +462,19 @@ describe('IoTable mounted behavior', () => {
     const target = await harness.mount({
       craftability: craftability({
         essenceStates: [
-          { type: 'aether', name: 'Aether', icon: 'fa-regular fa-star', need: 1, have: 2, satisfied: true },
+          {
+            type: 'aether',
+            name: 'Aether',
+            icon: 'fa-regular fa-star',
+            need: 1,
+            have: 2,
+            satisfied: true,
+          },
         ],
       }),
     });
 
-    const [have, need] = [...target.querySelectorAll('[data-io-group="essences"] .manager-chip')];
+    const [have, need] = [...target.querySelectorAll(':scope [data-io-group="essences"] .manager-chip')];
     assert.equal(chipToneOf(have), 'positive', 'a satisfied holding still reads as green');
     assert.equal(chipToneOf(need), 'neutral', 'and the requirement beside it is a plain fact');
     assert.ok(have.classList.contains('is-list'), 'both take the browser row scale');
@@ -422,7 +505,7 @@ describe('IoTable mounted behavior', () => {
     assert.ok(!exact.querySelector('[data-consumption-overshoot]'), 'no surplus, no line');
   });
 
-  it('flags a held stack short of the open slot\'s need, from the slot the rail opened', async () => {
+  it("flags a held stack short of the open slot's need, from the slot the rail opened", async () => {
     const target = await harness.mount({
       craftability: craftability({
         canCraft: false,
@@ -461,7 +544,10 @@ describe('IoTable mounted behavior', () => {
       }),
       openSlotId: 'g-herb',
     });
-    assert.equal(alternativesIn(target.querySelector('[data-requirement-panel="g-herb"]')).length, 2);
+    assert.equal(
+      alternativesIn(target.querySelector('[data-requirement-panel="g-herb"]')).length,
+      2
+    );
     assert.ok(!target.querySelector('[data-recipe-section="essence-pool"]'));
   });
 
@@ -555,7 +641,7 @@ describe('IoTable mounted behavior', () => {
       }),
     });
 
-    const chip = target.querySelector('[data-io-group="tools"] .manager-chip');
+    const chip = target.querySelector(':scope [data-io-group="tools"] .manager-chip');
     assert.equal(chipToneOf(chip), 'danger', 'a missing tool is red');
     assert.ok(chip.querySelector('i.fa-triangle-exclamation'), 'and keeps its warning glyph');
   });

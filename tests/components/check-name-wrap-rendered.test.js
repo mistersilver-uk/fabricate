@@ -11,16 +11,24 @@ import { chromium } from 'playwright';
 
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { staticComponentPage } from '../helpers/staticComponentPage.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import {
+  SEARCHABLE_POPOVER_RAW_MODULES,
+  SELECT_COMPILED_MODULES,
+  createMountedComponentHarness,
+} from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const COMPONENTS = 'src/ui/svelte/components/';
 const CALLOUT = `${COMPONENTS}Callout.svelte`;
 const STRIP = `${COMPONENTS}InfoStrip.svelte`;
 const CARD = 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte';
-const SUPPORT = ['Kicker', 'Chip', 'ChipFrame', 'Medallion', 'ListRow', 'ChoiceOptionList'].map(
-  (name) => `${COMPONENTS}${name}.svelte`
-);
+const SUPPORT = [
+  ...['Kicker', 'Chip', 'ChipFrame', 'Medallion', 'ListRow'].map(
+    (name) => `${COMPONENTS}${name}.svelte`
+  ),
+  // The card's material choice is the app's one select.
+  ...SELECT_COMPILED_MODULES,
+];
 
 const NAME = 'X'.repeat(60);
 const ROLLS = `Rolls the ${NAME}`;
@@ -59,6 +67,7 @@ describe('a long Check Name, drawn', () => {
         tmpPrefix: `fabricate-check-name-wrap-${name}-`,
         rawModules: [
           ...FOUNDRY_BRIDGE_RAW_MODULES,
+          ...SEARCHABLE_POPOVER_RAW_MODULES,
           'src/ui/svelte/util/appLocalizer.js',
           'src/ui/svelte/util/focusTooltip.svelte.js',
           'src/ui/svelte/util/focusWhenEnabled.js',

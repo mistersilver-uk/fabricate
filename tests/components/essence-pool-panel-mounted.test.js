@@ -7,9 +7,10 @@ import { resolve } from 'node:path';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { essencePool } from '../helpers/crafting-fixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const POOL = 'FABRICATE.App.Crafting.Pool';
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -73,13 +74,14 @@ const states = (target) =>
     node.dataset.essenceMeter,
     node.dataset.essenceMeterState,
   ]);
+const chip = (amount, name) => localized(`${POOL}.Contribution`, { amount, name });
 const flush = () => new Promise((done) => setTimeout(done, 0));
 
 describe('EssencePoolPanel mounted behavior', () => {
   let restoreI18n = () => {};
   before(async () => {
     await harness.setup();
-    restoreI18n = installLangBackedI18n(repoRoot);
+    restoreI18n = installKeyedI18n();
   });
   after(() => {
     restoreI18n();
@@ -100,9 +102,16 @@ describe('EssencePoolPanel mounted behavior', () => {
     assert.ok(!panel.hasAttribute('aria-labelledby'));
     assert.equal(
       text(panel.querySelector('.fab-essence-pool-kicker')),
-      'Essence pool shared by 2 requirements'
+      localized(`${POOL}.SharedTitle`, { count: SHARED.requirements.length })
     );
     assert.ok(!panel.querySelector('.manager-empty.is-note'), 'carriers exist, so no empty note');
+  });
+
+  it('titles a pool with a single requirement by its own name, not as shared', async () => {
+    const target = await harness.mount({
+      pool: essencePool({ requirements: [requirement('radiant', 'Radiant', 2, 2)], carriers: [] }),
+    });
+    assert.equal(text(target.querySelector('.fab-essence-pool-kicker')), localized(`${POOL}.Title`));
   });
 
   it('draws one carrier row for two meters, and one allocation counts toward both', async () => {
@@ -121,14 +130,15 @@ describe('EssencePoolPanel mounted behavior', () => {
     assert.equal(row.getAttribute('data-essence-source'), 'Item.dusk', 'the primitive row');
     const input = row.querySelector('input[type="number"]');
     assert.equal(input.getAttribute('data-essence-allocation'), 'Item.dusk');
-    assert.equal(input.getAttribute('aria-label'), 'Units of Duskcrystal to spend');
+    const { name } = SHARED.carriers[0];
+    assert.equal(input.getAttribute('aria-label'), localized(`${POOL}.Allocate`, { name }));
     assert.equal(
       row.querySelector('[data-stepper-decrement]').getAttribute('aria-label'),
-      'Spend one less Duskcrystal'
+      localized(`${POOL}.AllocateLess`, { name })
     );
     assert.equal(
       row.querySelector('[data-stepper-increment]').getAttribute('aria-label'),
-      'Spend one more Duskcrystal'
+      localized(`${POOL}.AllocateMore`, { name })
     );
   });
 
@@ -136,8 +146,19 @@ describe('EssencePoolPanel mounted behavior', () => {
     const target = await harness.mount({ pool: SHARED });
     const reading = (key) =>
       text(target.querySelector(`[data-essence-carrier="${key}"] .fab-essence-source-reading`));
-    assert.equal(reading('Item.dusk'), '+2 Radiant · +1 Shadow · You own 3.');
-    assert.equal(reading('Item.prism'), '+1 Radiant · You own 2.', 'ember funds no pool here');
+    const [radiant, shadow] = SHARED.requirements;
+    const [dusk, prism] = SHARED.carriers;
+    const yields = (name, amount) => `+${localized(`${POOL}.Contribution`, { amount, name })}`;
+    const owned = (count) => localized(`${POOL}.Owned`, { count });
+    assert.equal(
+      reading(dusk.itemKey),
+      [yields(radiant.name, dusk.perUnit.radiant), yields(shadow.name, dusk.perUnit.shadow), owned(dusk.ownedUnits)].join(' · ')
+    );
+    assert.equal(
+      reading(prism.itemKey),
+      [yields(radiant.name, prism.perUnit.radiant), owned(prism.ownedUnits)].join(' · '),
+      'ember funds no pool here'
+    );
   });
 
   // `capAtHeld`: crafting lets the player over-fund on purpose, up to the units actually owned.
@@ -225,7 +246,10 @@ describe('EssencePoolPanel mounted behavior', () => {
       pool: { ...SHARED, carriers: [{ ...dusk, allocatedUnits: 2 }, prism] },
     });
     const sentence = target.querySelector('[data-essence-overshoot="radiant"]');
-    assert.equal(text(sentence), 'Radiant: 2 more than required');
+    assert.equal(
+      text(sentence),
+      localized(`${POOL}.Overshoot`, { amount: 2, essence: SHARED.requirements[0].name })
+    );
     assert.ok(
       target.querySelector('[data-essence-sources]').compareDocumentPosition(sentence) & 4,
       'beneath the carrier list'
@@ -248,7 +272,7 @@ describe('EssencePoolPanel mounted behavior', () => {
     const target = await harness.mount({ pool: essencePool({ carriers: [], allocation: {} }) });
     assert.equal(
       text(target.querySelector('.manager-empty.is-note')),
-      'You have no components that carry these essences.'
+      localized(`${POOL}.NoCarriers`)
     );
     assert.ok(target.querySelector('[data-essence-meter="radiant"]'), 'the requirement still shows');
   });
@@ -265,7 +289,7 @@ describe('EssencePoolPanel mounted behavior', () => {
       'the recap follows the pool'
     );
     const chips = [...picked[0].querySelectorAll('.essence-contribution')].map(text);
-    assert.deepEqual(chips, ['2 Radiant', '1 Shadow']);
+    assert.deepEqual(chips, [chip(2, 'Radiant'), chip(1, 'Shadow')]);
 
     const cleared = await harness.setProps({
       pool: { ...SHARED, carriers: SHARED.carriers.map((entry) => ({ ...entry, allocatedUnits: 0 })) },
@@ -322,7 +346,10 @@ describe('EssencePoolPanel mounted behavior', () => {
         carriers: [carrier('Item.dusk', 'Duskcrystal', 5, 3, { radiant: 0.1 })],
       }),
     });
-    assert.equal(text(target.querySelector('[data-essence-overshoot="radiant"]')), 'Radiant: 0.1 more than required');
+    assert.equal(
+      text(target.querySelector('[data-essence-overshoot="radiant"]')),
+      localized(`${POOL}.Overshoot`, { amount: 0.1, essence: 'Radiant' })
+    );
   });
 
   it('reads a requirement needing nothing as met, whatever it reports delivered', async () => {
@@ -345,7 +372,7 @@ describe('EssencePoolPanel mounted behavior', () => {
       pool: { ...SHARED, carriers: [{ ...dusk, allocatedUnits: 2 }, prism] },
     });
     const chips = [...target.querySelectorAll('[data-essence-picked="Item.dusk"] .essence-contribution')];
-    assert.deepEqual(chips.map(text), ['4 Radiant', '2 Shadow']);
+    assert.deepEqual(chips.map(text), [chip(4, 'Radiant'), chip(2, 'Shadow')]);
   });
 
   it('mutes a recap essence the set does not require', async () => {
@@ -354,7 +381,7 @@ describe('EssencePoolPanel mounted behavior', () => {
       pool: { ...SHARED, carriers: [dusk, { ...prism, allocatedUnits: 1 }] },
     });
     const chips = [...target.querySelectorAll('[data-essence-picked="Item.prism"] .essence-contribution')];
-    assert.deepEqual(chips.map(text), ['1 Radiant', '1 ember']);
+    assert.deepEqual(chips.map(text), [chip(1, 'Radiant'), chip(1, 'ember')]);
     assert.deepEqual(
       chips.map((chip) => chip.classList.contains('is-required')),
       [true, false]

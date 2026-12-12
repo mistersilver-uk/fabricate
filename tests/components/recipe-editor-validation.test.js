@@ -8,6 +8,8 @@ import { setupDOM, teardownDOM } from '../helpers/svelte-dom.js';
 
 // Helpers: build DOM structures mirroring component output
 
+const NAME_REQUIRED = 'Recipe name is required.';
+
 function buildValidationBanner(errors, onScrollToError) {
   if (!errors || errors.length === 0) return null;
 
@@ -64,7 +66,7 @@ function buildRecipeNameInput(value, hasError) {
   if (hasError) {
     const span = document.createElement('span');
     span.className = 'inline-error';
-    span.textContent = 'Recipe name is required.';
+    span.textContent = NAME_REQUIRED;
     wrapper.appendChild(span);
   }
 
@@ -135,7 +137,7 @@ describe('ValidationBanner: renders error list', () => {
     const banner = buildValidationBanner(errors);
     const btn = banner.querySelector('.validation-error-link');
     assert.ok(btn, 'Link button should render for errors with fieldSelector');
-    assert.equal(btn.textContent, 'Name required');
+    assert.equal(btn.textContent, errors[0].message);
   });
 
   it('renders a clickable button for errors with panelId', () => {
@@ -152,7 +154,7 @@ describe('ValidationBanner: renders error list', () => {
     const span = banner.querySelector('.validation-error-list span');
     assert.equal(btn, null, 'No link button for plain errors');
     assert.ok(span, 'Plain span should render');
-    assert.equal(span.textContent, 'Generic error');
+    assert.equal(span.textContent, errors[0].message);
   });
 
   it('error link button calls onScrollToError with error object', () => {
@@ -162,8 +164,8 @@ describe('ValidationBanner: renders error list', () => {
     const btn = banner.querySelector('.validation-error-link');
     btn.click();
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].message, 'Name required');
-    assert.equal(calls[0].fieldSelector, '[name="recipeName"]');
+    assert.equal(calls[0].message, error.message);
+    assert.equal(calls[0].fieldSelector, error.fieldSelector);
   });
 });
 
@@ -189,7 +191,7 @@ describe('RecipeNameInput: field-error class', () => {
     const wrapper = buildRecipeNameInput('', true);
     const span = wrapper.querySelector('span.inline-error');
     assert.ok(span, 'inline-error span should render');
-    assert.ok(span.textContent.includes('required'), 'Inline error text should mention required');
+    assert.equal(span.textContent, NAME_REQUIRED, 'Inline error carries the name-required message');
   });
 
   it('does not render inline-error span when name is valid', () => {

@@ -13,6 +13,7 @@ import {
 import { installCountDice } from '../helpers/countEngineDice.js';
 import { forceTrigger, MARGIN_NOTES, readReadout } from '../helpers/checkReadoutDom.js';
 import { renderDiceTilesHtml, tileModel } from '../../src/ui/presenters/countDiceTiles.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -66,7 +67,7 @@ const simulatorTile = (tile) =>
 /** The tiles the chat renderer writes for a projection, read as the simulator's are. */
 function chatTiles(projection) {
   const host = document.createElement('div');
-  host.innerHTML = renderDiceTilesHtml(tileModel(projection), (key) => key);
+  host.innerHTML = renderDiceTilesHtml(tileModel(projection), (key) => globalThis.game.i18n.localize(key));
   return [...host.querySelectorAll('.fabricate-dice-tiles__tile')].map((tile) =>
     tileFacts(tile, tile.dataset.diceTileFace, tile.dataset.diceTileMarks)
   );
@@ -95,15 +96,23 @@ const SMITHING = {
 };
 
 let dice;
+let restoreI18n;
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+const sim = (name, data = {}) => rendered(`${CHECKS}.Simulator.${name}`, data);
+const [IDRIN, VOSK] = ['idrin', 'vosk'].map((id) => WORLD_ACTORS.find((actor) => actor.id === id).name);
 
 before(async () => {
   await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
   globalThis.game.actors = {
     contents: WORLD_ACTORS,
     get: (id) => WORLD_ACTORS.find((actor) => actor.id === id),
   };
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => {
   dice?.restore();
   dice = null;
@@ -181,11 +190,11 @@ describe('count odds and the simulator readout', () => {
       ['success', 'accent'],
     ]);
     const domain = root.querySelector('[data-checks-odds-domain]');
-    assert.equal(domain.textContent.trim(), 'nearly exact · expected 1.33');
+    assert.equal(domain.textContent.trim(), rendered(`${CHECKS}.Odds.CountNearlyExact`, { expected: '1.33' }));
     assert.equal(domain.dataset.checksOddsExpected, '1.33');
     assert.equal(
       root.querySelector('[data-checks-digest-row="formula"]').textContent.trim(),
-      'Roll · (@skills.smith.rank + 2)d10 · each ≥ 8',
+      rendered(`${CHECKS}.Digest.CountFormula`, { comparison: '≥', die: '10', pool: '(@skills.smith.rank + 2)', threshold: '8' }),
       'the retained formula is inert on the digest too'
     );
   });
@@ -212,8 +221,8 @@ describe('count odds and the simulator readout', () => {
         ['2', ''],
       ]
     );
-    assert.equal(tiles[1].getAttribute('aria-label'), '10, qualified and exploded');
-    assert.equal(tiles[2].getAttribute('aria-label'), '10, qualified, exploded and rolled by an explosion');
+    assert.equal(tiles[1].getAttribute('aria-label'), sim('FaceMarked', { face: '10', marks: `${sim('MarkQualified')}${sim('MarkJoin')}${sim('MarkExploded')}` }));
+    assert.equal(tiles[2].getAttribute('aria-label'), sim('FaceMarked', { face: '10', marks: `${sim('MarkQualified')}, ${sim('MarkExploded')}${sim('MarkJoin')}${localized('FABRICATE.Common.DiceTiles.Generated')}` }));
     assert.equal(tiles[1].querySelectorAll('i.fa-check, i.fa-rotate').length, 2, 'a glyph per mark');
     assert.deepEqual(
       tiles.map(simulatorTile),
@@ -222,13 +231,13 @@ describe('count odds and the simulator readout', () => {
     );
     assert.equal(readout.querySelector('[data-checks-simulator-total]').dataset.checksSimulatorTotal, '2');
     assert.deepEqual(readReadout(root), {
-      medallion: ['2', 'net'],
-      breakdown: '4 qualified − 2 cancelled = 2 net · Idrin',
+      medallion: ['2', sim('CaptionNet')],
+      breakdown: `${sim('CountNet', { cancelled: '2', net: '2', qualified: '4' })} · ${IDRIN}`,
       total: '2',
-      line: ['needs 2 · margin +0', 'margin'],
-      card: ['success', 'Success', 'The recipe’s result set is produced'],
+      line: [sim('Needs', { margin: '+0', required: '2' }), 'margin'],
+      card: ['success', localized(`${CHECKS}.Crafting.OutcomeSuccess`), sim('Produced', { record: localized(`${CHECKS}.RecordNoun.Crafting`) })],
       note: MARGIN_NOTES.count,
-      rows: [['result-group', 'Result set produced', 'Success']],
+      rows: [['result-group', sim('FactResults'), localized(`${CHECKS}.Crafting.OutcomeSuccess`)]],
     });
     // The shared tiles sit under the medallion row.
     assert.ok(Boolean(readout.querySelector('.manager-checks-simulator-head + .fabricate-dice-tiles')));
@@ -264,22 +273,22 @@ describe('count odds and the simulator readout', () => {
     assert.equal(odds(root).dataset.checksOddsReason, 'count-path-unresolved');
     assert.equal(
       odds(root).textContent.trim(),
-      'Vosk is missing a value this check reads (@skills.smith.rank), so it cannot resolve for them.'
+      rendered(`${CHECKS}.Odds.ReasonCountPathUnresolved`, { actor: VOSK, path: '@skills.smith.rank' })
     );
     assert.equal(rollButton(root).disabled, true);
     assert.equal(root.querySelector('[data-check-count-actor-line]').dataset.checkCountActorLine, 'unresolved');
-    assert.match(root.querySelector('[data-check-count-actor-line]').textContent, /Vosk has no value at @skills\.smith\.rank/);
+    assert.equal(root.querySelector('[data-check-count-actor-line]').textContent.trim(), rendered(`${CHECKS}.Validation.IssueCountPathUnresolvedForPreview`, { actor: VOSK, path: '@skills.smith.rank' }));
     assert.ok(!root.querySelector('[data-check-count-expected]'), 'no reading, never 0');
     const notice = root.querySelector('[data-checks-section-notice="countPathUnresolvedForPreview"]');
     assert.ok(Boolean(notice), 'the roll section opens with a notice explaining the warning');
     assert.equal(notice.dataset.noticeTone, 'warning', 'amber, as the design draws it');
     assert.equal(
       notice.querySelector('.fab-notice-title').textContent.trim(),
-      'A character path does not resolve'
+      localized(`${CHECKS}.Validation.IssueCountPathUnresolvedForPreviewTitle`)
     );
-    assert.match(
-      notice.querySelector('.fab-notice-detail').textContent,
-      /IssueCountPathUnresolvedForPreview:\{"actor":"Vosk","path":"@skills\.smith\.rank","input":"base"\}/u,
+    assert.equal(
+      notice.querySelector('.fab-notice-detail').textContent.trim(),
+      rendered(`${CHECKS}.Validation.IssueCountPathUnresolvedForPreview`, { actor: VOSK, path: '@skills.smith.rank' }),
       'the detail is the Validation sentence, naming the actor and the path'
     );
     const panel = root.querySelector('[role="tabpanel"]');
@@ -299,7 +308,7 @@ describe('count odds and the simulator readout', () => {
     assert.equal(odds(root).dataset.checksOddsReason, 'pool-too-large');
     assert.equal(
       odds(root).textContent.trim(),
-      'This pool is more dice than Foundry can roll at once, so there is nothing to chart.'
+      localized(`${CHECKS}.Odds.ReasonCountPoolTooLarge`)
     );
   });
 
@@ -312,13 +321,13 @@ describe('count odds and the simulator readout', () => {
     });
     await roll(root);
     assert.deepEqual(readReadout(root), {
-      medallion: ['0', 'net'],
-      breakdown: 'pool reduced to 0',
+      medallion: ['0', sim('CaptionNet')],
+      breakdown: sim('PoolZero'),
       total: '0',
-      line: ['needs 1 · margin −1', 'margin'],
-      card: ['failure', 'Failure', 'Nothing is produced'],
-      note: ['zero-pool', 'The pool was reduced to zero, so the check fails automatically.'],
-      rows: [['failure-result', 'Failure policy applies', 'per recipe']],
+      line: [sim('Needs', { margin: '−1', required: '1' }), 'margin'],
+      card: ['failure', localized(`${CHECKS}.Crafting.OutcomeFailure`), sim('NothingProduced')],
+      note: ['zero-pool', sim('NoteZeroPool')],
+      rows: [['failure-result', sim('FactFailurePolicy'), sim('FactPolicyPerRecord', { record: localized(`${CHECKS}.RecordNoun.Crafting`) })]],
     });
     assert.ok(!root.querySelector('[data-checks-simulator-face]'), 'no tile');
     assert.ok(!root.querySelector('[data-checks-simulator-legend]'), 'and no legend');
@@ -353,13 +362,13 @@ describe('count odds and the simulator readout', () => {
     const total = readout.querySelector('[data-checks-simulator-total]');
     assert.equal(total.dataset.checksSimulatorTotal, '-3');
     assert.deepEqual(readReadout(root), {
-      medallion: ['−3', 'net'],
-      breakdown: '0 qualified − 3 cancelled = −3 net',
+      medallion: ['−3', sim('CaptionNet')],
+      breakdown: sim('CountNet', { cancelled: '3', net: '−3', qualified: '0' }),
       total: '−3',
-      line: ['needs 1 · a net below zero is a botch', 'botch'],
-      card: ['failure', 'Botch', 'Net below zero'],
+      line: [sim('NeedsBotch', { required: '1' }), 'botch'],
+      card: ['failure', localized(`${CHECKS}.Odds.Botch`), sim('NetBelowZero')],
       note: null,
-      rows: [['failure-result', 'Failure policy applies', 'per recipe']],
+      rows: [['failure-result', sim('FactFailurePolicy'), sim('FactPolicyPerRecord', { record: localized(`${CHECKS}.RecordNoun.Crafting`) })]],
     });
   });
 
@@ -379,9 +388,9 @@ describe('count odds and the simulator readout', () => {
       option.textContent.trim()
     );
     assert.deepEqual(labels.slice(0, 3), [
-      'Default · 2 successes',
-      'Simple Work · 1 success',
-      'Masterwork · 4 successes',
+      `${localized(`${CHECKS}.PreviewAs.DefaultRecord`)} · ${rendered(`${CHECKS}.PreviewAs.RecordSuccesses`, { count: '2' })}`,
+      `Simple Work · ${localized(`${CHECKS}.PreviewAs.RecordSuccessOne`)}`,
+      `Masterwork · ${rendered(`${CHECKS}.PreviewAs.RecordSuccesses`, { count: '4' })}`,
     ]);
   });
 });
@@ -428,9 +437,9 @@ describe('the count readout per outcome', () => {
     const root = await mountSimple(SMITHING);
     const readout = await rolled(root);
     assert.deepEqual([readout.medallion, readout.line, readout.card, readout.note], [
-      ['1', 'net'],
-      ['needs 2 · margin −1', 'margin'],
-      ['failure', 'Failure', 'Nothing is produced'],
+      ['1', sim('CaptionNet')],
+      [sim('Needs', { margin: '−1', required: '2' }), 'margin'],
+      ['failure', localized(`${CHECKS}.Crafting.OutcomeFailure`), sim('NothingProduced')],
       MARGIN_NOTES.count,
     ]);
     assert.ok(!root.querySelector('[data-checks-simulator-botch]'), 'a net of 1 is no botch');
@@ -440,9 +449,9 @@ describe('the count readout per outcome', () => {
     script([8, 9, 9, 3, 4, 5]);
     const readout = await rolled(await mountRouted(ROUTED_COUNT));
     assert.deepEqual([readout.line, readout.card, readout.rows], [
-      ['needs 2 · margin +1', 'margin'],
-      ['success', 'Fine', 'The recipe’s result set is produced'],
-      [['result-group', 'Result set produced', 'Fine']],
+      [sim('Needs', { margin: '+1', required: '2' }), 'margin'],
+      ['success', 'Fine', sim('Produced', { record: localized(`${CHECKS}.RecordNoun.Crafting`) })],
+      [['result-group', sim('FactResults'), 'Fine']],
     ]);
   });
 
@@ -452,7 +461,7 @@ describe('the count readout per outcome', () => {
     const readout = await rolled(await mountRouted(check));
     assert.deepEqual([readout.card[1], readout.note], [
       'Ruined',
-      ['forced', 'Trigger fired — forced to the worst failing tier.'],
+      ['forced', sim('NoteForcedWorst')],
     ]);
   });
 
@@ -470,7 +479,7 @@ describe('the count readout per outcome', () => {
     const readout = await rolled(await mountRouted(check), null);
     assert.deepEqual([readout.total, readout.line, readout.card[1]], [
       '−3',
-      ['needs 1 · margin −4', 'margin'],
+      [sim('Needs', { margin: '−4', required: '1' }), 'margin'],
       'Success',
     ]);
   });
@@ -483,9 +492,9 @@ describe('the count readout per outcome', () => {
     assert.ok(root.querySelector('[data-checks-simulator-readout][data-checks-simulator-botch]'), 'still a net below zero');
     assert.deepEqual([readout.total, readout.line, readout.card, readout.note], [
       '−3',
-      ['needs 1 · margin −4', 'margin'],
-      ['success', 'Success', 'The recipe’s result set is produced'],
-      ['forced', 'Trigger fired — automatic success.'],
+      [sim('Needs', { margin: '−4', required: '1' }), 'margin'],
+      ['success', localized(`${CHECKS}.Crafting.OutcomeSuccess`), sim('Produced', { record: localized(`${CHECKS}.RecordNoun.Crafting`) })],
+      ['forced', sim('NoteForcedSuccess')],
     ]);
   });
 
@@ -505,15 +514,15 @@ describe('the count readout per outcome', () => {
       features: { salvage: true },
     });
     assert.deepEqual(await rolled(root, null), {
-      medallion: ['2', 'net'],
-      breakdown: '2 qualified − 0 cancelled = 2 net',
+      medallion: ['2', sim('CaptionNet')],
+      breakdown: sim('CountNet', { cancelled: '0', net: '2', qualified: '2' }),
       total: '2',
-      line: ['value spent', ''],
-      card: ['success', '2 of 3 awarded', 'The value is fully spent'],
+      line: [sim('ValueSpent'), ''],
+      card: ['success', sim('AwardedOf', { awarded: '2', of: '3' }), sim('FullySpent')],
       note: null,
       rows: [
-        ['result-1', 'Result 1', 'awarded'],
-        ['result-2', 'Result 2', 'awarded'],
+        ['result-1', sim('FactResultN', { n: '1' }), sim('FactAwarded')],
+        ['result-2', sim('FactResultN', { n: '2' }), sim('FactAwarded')],
       ],
     });
   });
@@ -604,7 +613,7 @@ describe('the Formula card reads the odds panel and the preview placement', () =
     assert.equal(reading(root).dataset.checkCountExpectedStatus, 'nearly-exact');
     assert.equal(
       root.querySelector('[data-check-count-actor-line]').textContent.trim(),
-      'For Idrin: 6d10, each ≥ 8.'
+      rendered(`${CHECKS}.Count.ActorLine`, { actor: IDRIN, dice: '6d10', symbol: '≥', threshold: '8' })
     );
   });
 
@@ -633,7 +642,7 @@ describe('the Formula card reads the odds panel and the preview placement', () =
     await choosePreviewActor(root, 'idrin');
     assert.equal(
       root.querySelector('[data-check-count-actor-line]').textContent.trim(),
-      'For Idrin: 7d10, each ≥ 8 (pool 6 grown by 1).'
+      rendered(`${CHECKS}.Count.ActorLineGrown`, { actor: IDRIN, base: '6', dice: '7d10', n: '1', symbol: '≥', threshold: '8' })
     );
     assert.equal(reading(root).dataset.checkCountExpected, expected(root));
   });
@@ -654,7 +663,7 @@ describe('the Formula card reads the odds panel and the preview placement', () =
       assert.ok(!reading(root), 'the reading abstains with the odds, never showing 0');
       assert.equal(
         root.querySelector('[data-check-count-actor-line]').textContent.trim(),
-        'For Idrin: 6d10 + (1d2x) dice, each ≥ 8.'
+        rendered(`${CHECKS}.Count.ActorLine`, { actor: IDRIN, dice: rendered(`${CHECKS}.Count.ActorPendingDice`, { dice: '6d10', formula: '(1d2x)' }), symbol: '≥', threshold: '8' })
       );
     } finally {
       globalThis.Roll = previous;

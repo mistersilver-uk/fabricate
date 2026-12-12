@@ -19,6 +19,8 @@
   import EssenceBehaviorPreview from '../essences/EssenceBehaviorPreview.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import Button from '../../../components/Button.svelte';
+  import Callout from '../../../components/Callout.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import Chip from '../../../components/Chip.svelte';
   import { essenceValidationPresentation } from '../essences/essenceStudio.js';
   import IconPicker from '../../../components/IconPicker.svelte';
@@ -561,12 +563,12 @@
                 <span class="manager-scoped-entry-kicker-glyph" aria-hidden="true">
                   <i class="fas fa-globe"></i>
                 </span>
-                <h3 class="manager-scoped-entry-kicker-label">
-                  {text(
+                <Kicker as="h3" size="9"
+                  >{text(
                     'FABRICATE.Admin.Manager.Scoped.Essence.WorldBanner',
                     'World definition · shared by every system'
-                  )}
-                </h3>
+                  )}</Kicker
+                >
                 <span class="manager-scoped-entry-kicker-rule" aria-hidden="true"></span>
               </div>
 
@@ -580,8 +582,8 @@
               must not be a picker in one scope and a text box in the other. The tile is SQUARE.
             -->
                 <div class="manager-scoped-entry-identity-tile">
-                  <span class="manager-scoped-entry-label"
-                    >{text('FABRICATE.Admin.Manager.Scoped.Essence.FieldIcon', 'Icon')}</span
+                  <Kicker as="span" size="9"
+                    >{text('FABRICATE.Admin.Manager.Scoped.Essence.FieldIcon', 'Icon')}</Kicker
                   >
                   <!-- ratchet-exempt(design-system): a 150px preview of the GM's colour and icon choice, not a record tile; the art ladder's 38 would shrink it to a speck -->
                   <Medallion
@@ -608,8 +610,8 @@
 
                 <div class="manager-scoped-entry-identity-fields">
                   <label class="manager-scoped-entry-field">
-                    <span class="manager-scoped-entry-label"
-                      >{text('FABRICATE.Admin.Manager.Scoped.Essence.FieldName', 'Name')}</span
+                    <Kicker as="span" size="9"
+                      >{text('FABRICATE.Admin.Manager.Scoped.Essence.FieldName', 'Name')}</Kicker
                     >
                     <input
                       class="manager-scoped-entry-name"
@@ -621,11 +623,13 @@
                   </label>
 
                   <label class="manager-scoped-entry-field">
-                    <span class="manager-scoped-entry-label">
-                      {text(
-                        'FABRICATE.Admin.Manager.Scoped.Essence.FieldDescription',
-                        'Description'
-                      )}
+                    <span>
+                      <Kicker as="span" size="9"
+                        >{text(
+                          'FABRICATE.Admin.Manager.Scoped.Essence.FieldDescription',
+                          'Description'
+                        )}</Kicker
+                      >
                       <span class="manager-scoped-entry-label-aside"
                         >{text(
                           'FABRICATE.Admin.Manager.Scoped.Essence.FieldOptional',
@@ -646,8 +650,11 @@
                   </label>
 
                   <div class="manager-scoped-entry-field" data-scoped-entry-colour>
-                    <span class="manager-scoped-entry-label"
-                      >{text('FABRICATE.Admin.Manager.Scoped.Essence.FieldColour', 'Colour')}</span
+                    <Kicker as="span" size="9"
+                      >{text(
+                        'FABRICATE.Admin.Manager.Scoped.Essence.FieldColour',
+                        'Colour'
+                      )}</Kicker
                     >
                     <!-- `TintPicker` takes `layout="inline"` here exactly as
                   `EssenceIdentityTab` does: the popover chrome is applied by the global sheet,
@@ -675,12 +682,12 @@
                 <span class="manager-scoped-entry-kicker-glyph" aria-hidden="true">
                   <i class="fas fa-globe"></i>
                 </span>
-                <h3 class="manager-scoped-entry-kicker-label">
-                  {text(
+                <Kicker as="h3" size="9"
+                  >{text(
                     'FABRICATE.Admin.Manager.Scoped.Essence.DefaultsBanner',
                     'Default on craft'
-                  )}
-                </h3>
+                  )}</Kicker
+                >
                 <span class="manager-scoped-entry-kicker-rule" aria-hidden="true"></span>
               </div>
 
@@ -766,9 +773,12 @@
                 <span class="manager-scoped-entry-kicker-glyph" aria-hidden="true">
                   <i class="fas fa-layer-group"></i>
                 </span>
-                <h3 class="manager-scoped-entry-kicker-label">
-                  {text('FABRICATE.Admin.Manager.Scoped.Essence.SystemsBanner', 'Per-system rules')}
-                </h3>
+                <Kicker as="h3" size="9"
+                  >{text(
+                    'FABRICATE.Admin.Manager.Scoped.Essence.SystemsBanner',
+                    'Per-system rules'
+                  )}</Kicker
+                >
                 <span class="manager-scoped-entry-kicker-rule" aria-hidden="true"></span>
               </div>
 
@@ -810,41 +820,39 @@
                 {onOpenSystemRules}
               />
 
-              <!-- THE DANGER CARD. Deleting a world essence reaches every system that has rules for
-               it, so the reach is stated beside the control rather than only in a dialog — and the
-               control is the shipped `ArmedDangerButton`, which is this repository's one
-               destructive-confirm affordance. -->
-              <section class="manager-scoped-entry-danger" data-scoped-entry-delete>
-                <span class="manager-scoped-entry-danger-glyph" aria-hidden="true">
-                  <i class="fas fa-triangle-exclamation"></i>
-                </span>
-                <div class="manager-scoped-entry-danger-copy">
-                  <h4 class="manager-scoped-entry-danger-title">
-                    {text(
-                      'FABRICATE.Admin.Manager.Scoped.Essence.DeleteTitle',
-                      'Delete this essence'
+              <!-- The danger zone, a standing statement: deleting a world essence reaches every
+               system that has rules for it, so the reach is stated beside the control rather than
+               only in a dialog, and the control is the shipped `ArmedDangerButton`. -->
+              <Callout
+                tone="danger"
+                icon="fas fa-triangle-exclamation"
+                title={text(
+                  'FABRICATE.Admin.Manager.Scoped.Essence.DeleteTitle',
+                  'Delete this essence'
+                )}
+                text={deleteNote}
+                data-scoped-entry-delete=""
+              >
+                {#snippet actions()}
+                  <ArmedDangerButton
+                    token={deleteToken}
+                    armed={armedToken === deleteToken}
+                    idleLabel={text(
+                      'FABRICATE.Admin.Manager.Scoped.Essence.DeleteAction',
+                      'Delete essence'
                     )}
-                  </h4>
-                  <p class="manager-scoped-entry-danger-note">{deleteNote}</p>
-                </div>
-                <ArmedDangerButton
-                  token={deleteToken}
-                  armed={armedToken === deleteToken}
-                  idleLabel={text(
-                    'FABRICATE.Admin.Manager.Scoped.Essence.DeleteAction',
-                    'Delete essence'
-                  )}
-                  armedLabel={text(
-                    'FABRICATE.Admin.Manager.Scoped.Essence.DeleteConfirm',
-                    'Confirm?'
-                  )}
-                  idleAriaLabel={`${text('FABRICATE.Admin.Manager.Scoped.Essence.DeleteAction', 'Delete essence')} — ${deleteNote}`}
-                  armedAriaLabel={`${text('FABRICATE.Admin.Manager.Scoped.Essence.DeleteConfirm', 'Confirm?')} — ${deleteNote}`}
-                  onArm={(token) => (armedToken = token)}
-                  onDisarm={() => (armedToken = '')}
-                  onConfirm={deleteEssence}
-                />
-              </section>
+                    armedLabel={text(
+                      'FABRICATE.Admin.Manager.Scoped.Essence.DeleteConfirm',
+                      'Confirm?'
+                    )}
+                    idleAriaLabel={`${text('FABRICATE.Admin.Manager.Scoped.Essence.DeleteAction', 'Delete essence')} — ${deleteNote}`}
+                    armedAriaLabel={`${text('FABRICATE.Admin.Manager.Scoped.Essence.DeleteConfirm', 'Confirm?')} — ${deleteNote}`}
+                    onArm={(token) => (armedToken = token)}
+                    onDisarm={() => (armedToken = '')}
+                    onConfirm={deleteEssence}
+                  />
+                {/snippet}
+              </Callout>
             </div>
 
             <!-- The live note is on, as it is at the foot of every one of the
@@ -939,8 +947,7 @@
   .manager-scoped-entry-kicker,
   .manager-scoped-entry-identity,
   .manager-scoped-entry-defaults,
-  .manager-scoped-entry-preview,
-  .manager-scoped-entry-danger {
+  .manager-scoped-entry-preview {
     flex: 0 0 auto;
   }
 
@@ -998,15 +1005,6 @@
     font-size: 0.56rem;
   }
 
-  .manager-scoped-entry-kicker-label {
-    margin: 0;
-    color: var(--fab-text-secondary);
-    font-size: 0.59rem;
-    font-weight: 700;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-  }
-
   .manager-scoped-entry-kicker-rule {
     flex: 1 1 auto;
     height: 1px;
@@ -1020,10 +1018,6 @@
     border-color: var(--fab-info-border);
     background: var(--fab-info-soft);
     color: var(--fab-info);
-  }
-
-  .manager-scoped-entry-kicker.is-world .manager-scoped-entry-kicker-label {
-    color: var(--fab-info-text);
   }
 
   .manager-scoped-entry-kicker.is-world .manager-scoped-entry-kicker-rule {
@@ -1072,20 +1066,12 @@
     min-width: 0;
   }
 
-  .manager-scoped-entry-label {
-    color: var(--fab-text-subtle);
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  /* "· optional" rides the same label without inheriting its tracking or its caps, exactly as
-     the prototype writes it: the field name is the label and this is an aside about it. */
+  /* "· optional" rides beside the field's kicker in sentence case, exactly as the prototype
+     writes it: the field name is the label and this is an aside about it. */
   .manager-scoped-entry-label-aside {
+    color: var(--fab-text-muted);
+    font-size: 0.58rem;
     font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
   }
 
   /* The essence NAME is an entity name, so it takes the serif at the card-name weight. */
@@ -1162,46 +1148,5 @@
 
   .manager-scoped-entry-preview {
     min-width: 0;
-  }
-
-  .manager-scoped-entry-danger {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fab-space-3);
-    padding: var(--fab-space-3) var(--fab-space-4);
-    border: 1px solid var(--fab-danger-border);
-    border-radius: 11px;
-    background: var(--fab-danger-soft);
-    min-width: 0;
-  }
-
-  .manager-scoped-entry-danger-glyph {
-    flex: 0 0 auto;
-    color: var(--fab-danger-text);
-    font-size: 0.82rem;
-  }
-
-  .manager-scoped-entry-danger-copy {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2xs);
-    flex: 1 1 18rem;
-    min-width: 0;
-  }
-
-  .manager-scoped-entry-danger-title {
-    margin: 0;
-    color: var(--fab-danger-text);
-    font-family: var(--fab-font-serif);
-    font-size: 0.78rem;
-    font-weight: 600;
-  }
-
-  .manager-scoped-entry-danger-note {
-    margin: 0;
-    color: var(--fab-text-muted);
-    font-size: 0.66rem;
-    line-height: 1.5;
   }
 </style>

@@ -290,13 +290,12 @@ describe('the published StageBars, a stage’s title', () => {
   }
 
   it('keeps a numbered caption’s own title, its name, beside the bar’s', async () => {
-    const bars = await mountStages({
-      stages: [{ name: 'Smelt', value: 60, title: '3 of 5 days' }],
-    });
+    const stage = { name: 'Smelt', value: 60, title: '3 of 5 days' };
+    const bars = await mountStages({ stages: [stage] });
     const caption = bars.group().querySelector('.fab-stage-bars-caption');
-    assert.equal(caption.getAttribute('title'), 'Smelt');
+    assert.equal(caption.getAttribute('title'), stage.name);
     assert.equal(caption.hasAttribute('data-tooltip-text'), false);
-    assert.deepEqual(tooltips(bars.group()), ['3 of 5 days']);
+    assert.deepEqual(tooltips(bars.group()), [stage.title]);
     bars.handle.destroy();
   });
 
@@ -311,12 +310,10 @@ describe('the published StageBars, a stage’s title', () => {
   it('rewrites the title on update, and an update without it removes it from the same bar', async () => {
     const bars = await mountStages({ stages: [{ label: 'Smelt', value: 60, title: 'Day 3' }] });
     const bar = bars.group().querySelector('[role="progressbar"]');
-    bars.handle.update({
-      ariaLabel: 'Run',
-      stages: [{ label: 'Smelt', value: 80, title: 'Day 4' }],
-    });
+    const retitled = { label: 'Smelt', value: 80, title: 'Day 4' };
+    bars.handle.update({ ariaLabel: 'Run', stages: [retitled] });
     await settle();
-    assert.equal(bar.getAttribute('data-tooltip-text'), 'Day 4');
+    assert.equal(bar.getAttribute('data-tooltip-text'), retitled.title);
     bars.handle.update({ ariaLabel: 'Run', stages: [{ label: 'Smelt', value: 80 }] });
     await settle();
     assert.ok(bars.group().querySelector('[role="progressbar"]') === bar, 'the same bar');
@@ -325,12 +322,11 @@ describe('the published StageBars, a stage’s title', () => {
   });
 
   it('keeps the bar’s name and reading whatever its title says', async () => {
-    const bars = await mountStages({
-      stages: [{ label: 'Smelt', value: 60, valueText: '60%, stage 1 of 1', title: 'Hint' }],
-    });
+    const stage = { label: 'Smelt', value: 60, valueText: '60%, stage 1 of 1', title: 'Hint' };
+    const bars = await mountStages({ stages: [stage] });
     const bar = bars.group().querySelector('[role="progressbar"]');
-    assert.equal(bar.getAttribute('aria-label'), 'Smelt');
-    assert.equal(bar.getAttribute('aria-valuetext'), '60%, stage 1 of 1');
+    assert.equal(bar.getAttribute('aria-label'), stage.label);
+    assert.equal(bar.getAttribute('aria-valuetext'), stage.valueText);
     assert.equal(bar.hasAttribute('aria-describedby'), false, 'Fabricate writes no description');
     bars.handle.destroy();
   });

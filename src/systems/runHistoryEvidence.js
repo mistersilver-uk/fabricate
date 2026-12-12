@@ -106,6 +106,18 @@ export function knowledgeGrantRecord(entry) {
   };
 }
 
+/** An Iterative stage's Tool as its card names it, `{ componentId, itemUuid, name, img }`. */
+function toolUsedRecord(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const label = (key) => (typeof entry[key] === 'string' ? entry[key] : '');
+  return {
+    componentId: text(entry.componentId),
+    itemUuid: text(entry.itemUuid),
+    name: label('name'),
+    img: label('img'),
+  };
+}
+
 /** An uncertain effect's confirmed prefix: Items, credits, spends and grants each keep their shape. */
 function historyReceipt(entry) {
   if (text(entry?.unit)) {
@@ -156,6 +168,7 @@ export function historyEvidenceFields(source = {}, options = {}) {
   for (const [key, record] of [
     ['currencyCredits', currencyCreditRecord],
     ['knowledgeGrants', knowledgeGrantRecord],
+    ['toolsUsed', toolUsedRecord],
   ]) {
     if (Array.isArray(source[key]))
       evidence[key] = source[key].map((entry) => record(entry)).filter(Boolean);
@@ -220,9 +233,16 @@ export function nativeHistoryRecord(record) {
   return value;
 }
 
+/** The `code` a history write's error carries: a refusal proving nothing changed, or an uncertain one. */
+export const HISTORY_EFFECT_CODES = Object.freeze({
+  REFUSED: 'HISTORY_EFFECT_REFUSED',
+  UNCERTAIN: 'HISTORY_EFFECT_UNCERTAIN',
+});
+
+/** An error for an effect whose outcome is uncertain, carrying its receipts for reconciliation. */
 export function unconfirmedHistoryError(message, receipts = [], cause = null) {
   const error = new Error(message, { cause });
-  error.code = 'HISTORY_EFFECT_UNCERTAIN';
+  error.code = HISTORY_EFFECT_CODES.UNCERTAIN;
   error.receipts = list(receipts).map(historyReceipt);
   return error;
 }
@@ -230,13 +250,15 @@ export function unconfirmedHistoryError(message, receipts = [], cause = null) {
 /** A Definite Effect Refusal: a consumption Foundry provably did not apply, so nothing is uncertain. */
 export function definiteEffectRefusal(message, cause = null) {
   const error = new Error(message, cause ? { cause } : undefined);
-  error.code = 'HISTORY_EFFECT_REFUSED';
+  error.code = HISTORY_EFFECT_CODES.REFUSED;
   return error;
 }
 
 /** Whether a failure proves nothing changed; the stack-path guard refuses before any write. */
 export function isDefiniteEffectRefusal(error) {
-  return error?.code === 'HISTORY_EFFECT_REFUSED' || error?.code === 'STACK_QUANTITY_PATH_REFUSED';
+  return (
+    error?.code === HISTORY_EFFECT_CODES.REFUSED || error?.code === 'STACK_QUANTITY_PATH_REFUSED'
+  );
 }
 
 /** Whether `doc` is the consumed embedded Item itself: its `id` under the same parent. Another

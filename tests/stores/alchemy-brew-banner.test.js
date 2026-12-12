@@ -1,6 +1,5 @@
 /** Every reply shape the Workbench banner classifies. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { serializedOperationResult } from '../../src/systems/journalRunReply.js';
@@ -9,6 +8,7 @@ import {
   classifyBrewReply,
   isQuietDismissal,
 } from '../../src/ui/svelte/stores/alchemyBrewBanner.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const localize = (key) => (key.startsWith('FABRICATE.') ? `worded:${key}` : key);
 const read = (result, options = {}) =>
@@ -143,20 +143,16 @@ test('a discovery rides every banner but a fizzle and a refusal', () => {
 });
 
 test('an unfunded brew reaches the banner as a refusal in player wording', () => {
-  const en = JSON.parse(readFileSync(new URL('../../lang/en.json', import.meta.url), 'utf8'));
-  const leaf = (key) => key.split('.').reduce((node, part) => node?.[part], en);
-  const reply = {
-    success: false,
-    reason: 'alchemy-submission-unfunded',
-    message: 'FABRICATE.App.Journal.Reason.AlchemySubmissionUnfunded',
-  };
+  const reasonKey = 'FABRICATE.App.Journal.Reason.AlchemySubmissionUnfunded';
+  const reply = { success: false, reason: 'alchemy-submission-unfunded', message: reasonKey };
+  const keyed = createKeyedI18n();
   for (const shape of [reply, { ...reply, message: null }]) {
-    const { lastBrew, notice } = classifyBrewReply(shape, { localize: leaf, generic: 'Generic' });
+    const { lastBrew, notice } = classifyBrewReply(shape, {
+      localize: keyed.localize,
+      generic: 'Generic',
+    });
     assert.equal(lastBrew.status, 'refused');
-    assert.equal(
-      lastBrew.message,
-      'These ingredients cannot be combined as placed. Nothing was spent.'
-    );
+    assert.equal(lastBrew.message, localized(reasonKey));
     assert.equal(notice, lastBrew.message);
   }
 });

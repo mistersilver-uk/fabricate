@@ -164,9 +164,10 @@ describe('the published IconPicker captioned trigger name', () => {
 
   it('recomposes on an update of ariaLabel or value', async () => {
     const { handle, trigger } = await mountPicker();
-    assert.equal(handle.update({ ...BASE, ariaLabel: 'Tool icon' }), true);
+    const ariaLabel = 'Tool icon';
+    assert.equal(handle.update({ ...BASE, ariaLabel }), true);
     await settle();
-    assert.equal(drawn(trigger()).name, 'Tool icon, Flask');
+    assert.equal(drawn(trigger()).name, `${ariaLabel}, Flask`);
     assert.equal(handle.update({ ...BASE, value: 'fas fa-gear' }), true);
     await settle();
     assert.equal(drawn(trigger()).name, `Reagent icon, ${drawn(trigger()).caption}`);

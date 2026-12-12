@@ -25,7 +25,7 @@
     stepView,
   } from '../../../../presenters/iterative/workpieceStepCard.js';
   import { formatAuthoredDuration } from '../../../util/formatDuration.js';
-  import { presentStage } from '../historyPresentation.js';
+  import { presentStage, presentStageTools } from '../historyPresentation.js';
   import { quantityText } from '../runDetailPresentation.js';
 
   const STEP_FORMATS = Object.freeze({
@@ -41,14 +41,17 @@
     next: 'FABRICATE.App.Journal.Iterative.Nav.Next',
     position: 'FABRICATE.App.Journal.Iterative.Nav.Position',
     return: 'FABRICATE.App.Journal.Iterative.Nav.Return',
+    inputs: 'FABRICATE.App.Journal.Iterative.Begin.Inputs',
+    tools: 'FABRICATE.App.Journal.StepDetails.RequiredTools',
   });
 
   /**
    * `runKey` is the journal's key for `run`, the one its busy and pressed state name; `now` is the
    * journal's world time, which a resting step and the supply are read at, and `whenOf` words a
-   * moment through the `services` calendar.
+   * moment through the `services` calendar. `startInputs` is the caller's drawing of the inputs
+   * the step waiting to start takes, `(step) => snippet`, drawn above the progress.
    */
-  let { run, runKey = '', journal = null, services = null, now = 0 } = $props();
+  let { run, runKey = '', journal = null, services = null, now = 0, startInputs = null } = $props();
 
   const iterative = $derived(run.iterative);
   const stages = $derived(iterative.progress?.stages ?? []);
@@ -66,6 +69,23 @@
   const pressed = $derived(journal?.iterative?.pressed ?? null);
   const saving = $derived(pressed?.runKey === runKey);
   const anyBusy = $derived(Boolean(journal?.busyRunKey));
+
+  // The step waiting to be started takes its own inputs at the start, so its requirements, routes
+  // and choices are drawn above the progress, beside the control that starts it. It is the
+  // ordinary stage's requirement rail: the same projection, the same selection command.
+  const startingStep = $derived(
+    run.actions?.atStageStart === true && !iterative.redacted ? (run.currentStep ?? null) : null
+  );
+  const startingAvailability = $derived(startingStep?.selectionAvailability ?? null);
+  // Its requirement rail, and the tools it needs with whether the character holds each.
+  const startingRail = $derived(
+    (startingAvailability?.requirements?.length ?? 0) > 0 ||
+      (startingAvailability?.routes?.length ?? 0) > 1 ||
+      (startingAvailability?.essencePool?.requirements?.length ?? 0) > 0
+  );
+  const startingTools = $derived(presentStageTools(startingStep?.detail?.tools, localize));
+  const startingNeeds = $derived(startingRail || startingTools.length > 0);
+  const startingIndex = $derived(Number.isInteger(run.stepIndex) ? run.stepIndex : focus);
 
   let root = $state(null);
   let lastSerial = untrack(() => journal?.iterative?.settled?.serial ?? 0);
@@ -88,7 +108,7 @@
       card,
       judge: iterative.materialJudge,
       picks: journal?.iterative?.materialPicks?.(run, card.actionId) ?? {},
-      disabled: cardState(card) !== 'ready',
+      disabled: anyBusy,
       localize,
     });
   }
@@ -116,7 +136,28 @@
   />
 {/snippet}
 
+{#snippet startingBody()}{@render startInputs(startingStep)}{/snippet}
+
 <div class="journal-workpiece" bind:this={root}>
+  {#if startingNeeds && startInputs}
+    <div data-iterative-start-inputs={startingIndex}>
+      <StageCard
+        stage={{
+          status: 'current',
+          name: single ? '' : (stages[startingIndex]?.name ?? ''),
+          summary: localize(K.inputs),
+        }}
+        index={startingIndex}
+        current
+        state="current"
+        showNumber={!single}
+        io={startingTools.length > 0
+          ? [{ kind: 'tools', label: localize(K.tools), items: startingTools }]
+          : []}
+        body={startingRail ? startingBody : null}
+      />
+    </div>
+  {/if}
   <RunProgress
     {stages}
     current={focus}

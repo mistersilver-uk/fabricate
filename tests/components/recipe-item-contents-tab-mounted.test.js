@@ -7,6 +7,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { commonText, managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -34,6 +35,8 @@ const harness = createMountedComponentHarness({
   ],
   componentPath: 'src/ui/svelte/apps/manager/recipe-item/RecipeItemContentsTab.svelte',
 });
+withKeyedI18n(harness);
+const CONTENTS = 'RecipeItem.Contents.';
 
 const LINKED = [
   { id: 'r1', name: 'Alloy Bronze', category: 'Smithing' },
@@ -110,7 +113,7 @@ describe('RecipeItemContentsTab (mounted)', () => {
     assert.deepEqual(tab.marked(), ['r1', 'r2'], 'the members are marked');
     assert.equal(
       tab.panel().querySelector('[data-popover-filtered-count]').textContent.trim(),
-      '5 of 5'
+      commonText('SetPicker.Count', { matched: 5, total: 5 })
     );
   });
 
@@ -154,11 +157,15 @@ describe('RecipeItemContentsTab (mounted)', () => {
     const tab = await mountTab();
     await tab.click(tab.trigger());
     const footer = () => tab.panel().querySelector('[data-set-picker-footer] [role="status"]');
-    assert.equal(footer().textContent.trim(), '2 selected');
+    assert.equal(footer().textContent.trim(), commonText('SetPicker.Selected', { count: 2 }));
     await tab.click(tab.option('r3'));
     await tab.click(tab.option('r5'));
     await tab.click(tab.option('r1'));
-    assert.equal(footer().textContent.trim(), '2 to add · 1 to remove', 'the staged change shows');
+    assert.equal(
+      footer().textContent.trim(),
+      commonText('SetPicker.Pending', { added: 2, removed: 1 }),
+      'the staged change shows'
+    );
     await tab.click(tab.root.querySelector('[data-set-picker-apply]'));
     assert.deepEqual(tab.calls, [
       ['link', 'r3'],
@@ -240,24 +247,28 @@ describe('RecipeItemContentsTab (mounted)', () => {
     assert.equal(trigger.disabled, false);
     assert.ok(!trigger.hasAttribute('aria-disabled'), 'a full membership still opens the panel');
     assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog');
-    assert.equal(trigger.textContent.trim(), 'Edit recipes', 'the one control adds and removes');
+    assert.equal(
+      trigger.textContent.trim(),
+      managerText(`${CONTENTS}EditRecipes`),
+      'the one control adds and removes'
+    );
   });
 
   it('names the token group, the panel, its list and its query field', async () => {
     const tab = await mountTab();
     assert.equal(
       tab.root.querySelector('.fabricate-set-picker [role="group"]').getAttribute('aria-label'),
-      'Recipes inside'
+      managerText(`${CONTENTS}Title`)
     );
     await tab.click(tab.trigger());
-    assert.equal(tab.panel().getAttribute('aria-label'), 'Recipes inside');
+    assert.equal(tab.panel().getAttribute('aria-label'), managerText(`${CONTENTS}Title`));
     assert.equal(
       tab.panel().querySelector('[role="listbox"]').getAttribute('aria-label'),
-      'Recipes inside'
+      managerText(`${CONTENTS}Title`)
     );
     const field = tab.panel().querySelector('input');
-    assert.equal(field.getAttribute('placeholder'), 'Search recipes…');
-    assert.equal(field.getAttribute('aria-label'), 'Search recipes…');
+    assert.equal(field.getAttribute('placeholder'), managerText(`${CONTENTS}SearchRecipes`));
+    assert.equal(field.getAttribute('aria-label'), managerText(`${CONTENTS}SearchRecipes`));
   });
 
   it('narrows the panel by the query and counts matched-of-total', async () => {
@@ -270,7 +281,7 @@ describe('RecipeItemContentsTab (mounted)', () => {
     assert.equal(tab.root.querySelectorAll('[data-recipe-item-link-recipe-option]').length, 2);
     assert.equal(
       tab.panel().querySelector('[data-popover-filtered-count]').textContent.trim(),
-      '2 of 5'
+      commonText('SetPicker.Count', { matched: 2, total: 5 })
     );
   });
 });
