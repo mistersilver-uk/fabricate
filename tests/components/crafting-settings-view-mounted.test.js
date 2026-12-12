@@ -6,15 +6,19 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
-import { SvelteMap } from 'svelte/reactivity';
-import { writable } from 'svelte/store';
-
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import {
+  craftingSettingsMounter,
+  flushRender,
+  SUMMARY,
+  SYSTEM_NAME,
+} from '../helpers/craftingSettingsMount.js';
 import {
   CRAFTING_SETTINGS_COMPILED_MODULES,
   CRAFTING_SETTINGS_RAW_MODULES,
   CRAFTING_SETTINGS_ROUTE_MODEL,
 } from '../helpers/craftingSettingsViewModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { componentAstOf } from '../helpers/parsedSource.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -31,113 +35,38 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/CraftingSettingsView.svelte',
 });
 
-const SUMMARY = Object.freeze({
-  migrated: 2,
-  deleted: [],
-  droppedIngredientSets: [],
-  droppedFailureSets: [],
-  inertTierLinks: 0,
-  needsSetup: 2,
-  inertLibrary: { counters: 2, actions: 1 },
-  incompleteAfter: 0,
-  multiStepOff: false,
-});
-
-// Let Svelte's scheduler flush DOM updates triggered by an (async) event handler.
-function flushRender() {
-  return new Promise((resolve) => setTimeout(resolve, 0));
-}
+const CS = 'FABRICATE.Admin.Manager.Crafting.Settings';
+const VISIBILITY = 'FABRICATE.Admin.Manager.Crafting.Visibility';
+const SETTINGS_SECTIONS = 'FABRICATE.Admin.SystemSettings';
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+const ITERATIVE_COPY = 'FABRICATE.Admin.Manager.Iterative';
+const cs = (suffix, data = {}) => rendered(`${CS}.${suffix}`, data);
+const modeLabel = (name) => rendered(`${SETTINGS_SECTIONS}.Resolution${name}`);
 
 let createCraftingSettingsRoute;
+let restoreI18n;
+let mountSettings;
 before(async () => {
   await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
   ({ createCraftingSettingsRoute } = await harness.loadRuneModule(ROUTE_MODEL));
+  mountSettings = craftingSettingsMounter(harness, createCraftingSettingsRoute);
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
-
-/**
- * The view over a live system and a store double. `resolutionModeResult(mode)` is what
- * `setResolutionMode` answers once `gate` settles; a `true` lands the mode in the system.
- */
-async function mountSettings({
-  system: overrides = {},
-  counts = {},
-  resolutionModeResult = () => true,
-  lands = (answer) => answer === true,
-  gate = null,
-  summary = SUMMARY,
-  recipes = [],
-} = {}) {
-  const live = new SvelteMap([
-    [
-      'system',
-      {
-        id: 'sys1',
-        name: 'Mythwright',
-        resolutionMode: 'simple',
-        salvageResolutionMode: 'progressive',
-        visibilityMode: 'knowledge',
-        features: { salvage: true },
-        ...overrides,
-      },
-    ],
-  ]);
-  const runCounts = writable(counts);
-  const calls = [];
-  const notified = [];
-  const views = [];
-  const store = {
-    iterative: { activeRunCounts: { subscribe: runCounts.subscribe } },
-    previewResolutionModeChange: (toMode) => {
-      const system = live.get('system');
-      if (toMode === system.resolutionMode) return null;
-      return { fromMode: system.resolutionMode, toMode, systemName: system.name, summary };
-    },
-    setResolutionMode: async (mode) => {
-      calls.push(['setResolutionMode', mode]);
-      if (gate) await gate;
-      const answer = resolutionModeResult(mode);
-      if (lands(answer)) live.set('system', { ...live.get('system'), resolutionMode: mode });
-      if (answer !== true) notified.push(`refused ${mode}`);
-      return answer;
-    },
-    setVisibilityMode: (mode) => {
-      calls.push(['setVisibilityMode', mode]);
-      return store.visibilityResult?.(mode);
-    },
-    setSalvageResolutionMode: (mode) => {
-      calls.push(['setSalvageResolutionMode', mode]);
-      return true;
-    },
-    toggleFeature: (key, next) => {
-      calls.push(['toggleFeature', key, next]);
-      return true;
-    },
-  };
-  const settings = createCraftingSettingsRoute({
-    store: () => store,
-    selectedSystem: () => live.get('system'),
-    currentView: () => 'crafting-settings',
-    viewState: () => ({ selectedSystem: live.get('system'), recipes }),
-    setView: (view) => {
-      views.push(view);
-    },
-    text: (key, fallback) => fallback,
-  });
-  const root = await harness.mount({ selectedSystem: live.get('system'), settings });
-  const sync = async () => {
-    await flushRender();
-    await harness.setProps({ selectedSystem: live.get('system') });
-  };
-  return { root, live, settings, store, calls, notified, views, runCounts, sync };
-}
 
 const card = (root, value) =>
   root.querySelector(`[data-crafting-resolution-mode-option="${value}"]`);
 const radioOf = (root, value) => card(root, value).querySelector('input[type="radio"]');
 const badgeOf = (root, value) =>
   card(root, value).querySelector('[data-radio-card-badge]')?.textContent.trim() ?? '';
+const DELETED_NAMES = Object.freeze(['Iron Bar']);
+// PRODUCT DEFECT: this sentence is built in English by `modeChangeRunsMessage`
+// (src/systems/manager/resolutionModeChange.js) with no lang key, so the blocked assertions below
+// compare literal English. A fix(i18n) is tracked on #3276's checklist.
 const blockedOf = (root, value) =>
   card(root, value).querySelector('[data-crafting-mode-blocked]')?.textContent.trim() ?? '';
 const panel = (root) => root.querySelector('[data-crafting-mode-change]');
@@ -203,11 +132,11 @@ const ROUTED = {
 describe('CraftingSettingsView (mounted)', () => {
   describe('the section cards', () => {
     const SECTIONS = [
-      ['resolution', 'Recipe resolution mode', 'fas fa-diagram-project'],
-      ['visibility', 'Recipe visibility', 'fas fa-eye'],
-      ['salvage', 'Salvage resolution mode', 'fas fa-recycle'],
-      ['check', 'Crafting check', ''],
-      ['features', 'Features', ''],
+      ['resolution', cs('ResolutionHeading'), 'fas fa-diagram-project'],
+      ['visibility', cs('VisibilityHeading'), 'fas fa-eye'],
+      ['salvage', rendered(`${SETTINGS_SECTIONS}.SalvageResolutionMode`), 'fas fa-recycle'],
+      ['check', cs('CheckHeading'), ''],
+      ['features', cs('FeaturesHeading'), ''],
     ];
     const FEATURE_KEYS = { multiStepRecipes: true, salvage: true, propertyMacros: true };
     const ITERATIVE = { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } };
@@ -343,7 +272,7 @@ describe('CraftingSettingsView (mounted)', () => {
         cardOf(root, 'salvage')
           .querySelector(':scope > .fab-card-head .fab-card-note')
           .textContent.trim(),
-        'Choose how a salvage attempt is turned into returned components.'
+        cs('SalvageIntro')
       );
       assert.ok(
         cardOf(root, 'salvage').querySelector(
@@ -385,7 +314,7 @@ describe('CraftingSettingsView (mounted)', () => {
       ]);
       assert.deepEqual(
         values.map((value) => badgeOf(root, value)),
-        ['Current', '', '', '', '', '']
+        [cs('CurrentBadge'), '', '', '', '', '']
       );
       assert.ok(!root.querySelector('[data-crafting-settings-context]'), 'no context aside');
       assert.ok(!root.querySelector('[data-crafting-effect]'), 'no effect panel');
@@ -394,7 +323,7 @@ describe('CraftingSettingsView (mounted)', () => {
         root
           .querySelector(':scope [data-crafting-resolution-section] .fab-card-note')
           .textContent.trim(),
-        'Set once for the whole system. Every recipe in Mythwright resolves this way; recipes and steps can’t override it.'
+        cs('ResolutionIntro', { system: SYSTEM_NAME })
       );
       assert.ok(
         !root.querySelector(':scope [data-crafting-resolution-mode] .manager-resolution-mode-note'),
@@ -408,7 +337,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.equal(radioOf(root, 'iterative').checked, true);
       assert.deepEqual(
         [badgeOf(root, 'iterative'), badgeOf(root, 'simple')],
-        ['Selected', 'Current']
+        [cs('SelectedBadge'), cs('CurrentBadge')]
       );
       assert.equal(panel(root).getAttribute('data-crafting-mode-change'), 'into');
       assert.ok(
@@ -416,7 +345,22 @@ describe('CraftingSettingsView (mounted)', () => {
           ':scope [data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]'
         )
       );
-      assert.equal(apply(root).textContent.trim(), 'Switch to Iterative');
+      assert.equal(
+        apply(root).textContent.trim(),
+        cs('ModeChange.ApplyLabel', { mode: modeLabel('Iterative') })
+      );
+      assert.equal(
+        panel(root).querySelector('.fab-card-title').textContent.trim(),
+        cs('ModeChange.Title', { system: SYSTEM_NAME, mode: modeLabel('Iterative') })
+      );
+      assert.equal(
+        panel(root).querySelector('.fab-card-note').textContent.trim(),
+        cs('ModeChange.IntoBody')
+      );
+      assert.equal(
+        root.querySelector('[data-crafting-mode-change-keep]').textContent.trim(),
+        cs('ModeChange.KeepLabel', { mode: modeLabel('Simple') })
+      );
       assert.deepEqual(writes(calls), []);
     });
 
@@ -447,7 +391,7 @@ describe('CraftingSettingsView (mounted)', () => {
       apply(root).click();
       await flushRender();
       assert.equal(apply(root).getAttribute('aria-busy'), 'true');
-      assert.equal(apply(root).textContent.trim(), 'Switching…');
+      assert.equal(apply(root).textContent.trim(), cs('ModeChange.Switching'));
       assert.equal(
         root.querySelector('[data-crafting-resolution-mode]').disabled,
         true,
@@ -464,7 +408,7 @@ describe('CraftingSettingsView (mounted)', () => {
       release();
       await sync();
       assert.ok(!panel(root), 'the saved switch clears the warning');
-      assert.equal(badgeOf(root, 'progressive'), 'Current');
+      assert.equal(badgeOf(root, 'progressive'), cs('CurrentBadge'));
       assert.ok(
         document.activeElement === radioOf(root, 'progressive'),
         'a staying Save focuses the saved radio'
@@ -480,7 +424,9 @@ describe('CraftingSettingsView (mounted)', () => {
     });
 
     it('draws Save as danger while the switch deletes recipes', async () => {
-      const { root } = await mountSettings({ summary: { ...SUMMARY, deleted: ['Iron Bar'] } });
+      const { root } = await mountSettings({
+        summary: { ...SUMMARY, deleted: [...DELETED_NAMES] },
+      });
       await press(root, 'progressive');
       assert.ok(apply(root).classList.contains('is-danger'), apply(root).className);
       assert.equal(
@@ -488,7 +434,12 @@ describe('CraftingSettingsView (mounted)', () => {
           .querySelector('[data-crafting-mode-change-row="migrate"]')
           .textContent.replaceAll(/\s+/g, ' ')
           .trim(),
-        '2 recipe(s) will be migrated to Progressive; 1 cannot be migrated and will be deleted: Iron Bar.'
+        rendered(`${SETTINGS_SECTIONS}.ResolutionModeChangeContentDelete`, {
+          count: SUMMARY.migrated,
+          mode: modeLabel('Progressive'),
+          deleteCount: DELETED_NAMES.length,
+          names: DELETED_NAMES.join(', '),
+        })
       );
     });
 
@@ -498,7 +449,10 @@ describe('CraftingSettingsView (mounted)', () => {
         summary: { ...SUMMARY, deleted: ['Etched Sword'] },
       });
       await press(root, 'simple');
-      assert.ok(panel(root).textContent.includes('except for the recipes deleted below.'));
+      assert.equal(
+        panel(root).querySelector('.fab-card-note').textContent.trim(),
+        cs('ModeChange.OutBodyDeletes')
+      );
       const rows = [...root.querySelectorAll('[data-crafting-mode-change-row]')];
       assert.equal(rows[0].getAttribute('data-crafting-mode-change-row'), 'migrate');
       assert.ok(apply(root).classList.contains('is-danger'));
@@ -511,8 +465,19 @@ describe('CraftingSettingsView (mounted)', () => {
         summary: { ...SUMMARY, deleted: [name] },
       });
       await press(root, 'progressive');
-      assert.ok(panel(root).textContent.includes(`Switch ${name} to Progressive?`));
-      assert.ok(panel(root).textContent.includes(`deleted: ${name}.`));
+      assert.equal(
+        panel(root).querySelector('.fab-card-title').textContent.trim(),
+        cs('ModeChange.Title', { system: name, mode: modeLabel('Progressive') })
+      );
+      assert.equal(
+        panel(root).querySelector('[data-crafting-mode-change-row="migrate"]').textContent.trim(),
+        rendered(`${SETTINGS_SECTIONS}.ResolutionModeChangeContentDelete`, {
+          count: SUMMARY.migrated,
+          mode: modeLabel('Progressive'),
+          deleteCount: [name].length,
+          names: name,
+        })
+      );
       assert.equal(panel(root).querySelectorAll('b').length, 0, 'no authored markup is parsed');
     });
   });
@@ -633,7 +598,9 @@ describe('CraftingSettingsView (mounted)', () => {
 
   describe('the panel', () => {
     it('is a status region on the accent card, with hidden icons and no head on shipped rows', async () => {
-      const { root } = await mountSettings({ summary: { ...SUMMARY, deleted: ['Iron Bar'] } });
+      const { root } = await mountSettings({
+        summary: { ...SUMMARY, deleted: [...DELETED_NAMES] },
+      });
       await press(root, 'progressive');
       const warningCard = panel(root);
       assert.equal(warningCard.getAttribute('role'), 'status');
@@ -694,6 +661,12 @@ describe('CraftingSettingsView (mounted)', () => {
       await flushRender();
     };
 
+    const restrictedPart = (root, selector) =>
+      root
+        .querySelector('[data-crafting-visibility-mode-option="restricted"]')
+        .querySelector(selector)
+        .textContent.trim();
+
     it('marks the system mode and offers the four modes', async () => {
       const { root } = await mountSettings({ system: { visibilityMode: 'item' } });
       const values = [...root.querySelectorAll('[data-crafting-visibility-mode-option]')].map(
@@ -736,11 +709,19 @@ describe('CraftingSettingsView (mounted)', () => {
       const { root, calls } = await mountSettings({
         system: { resolutionMode: 'alchemy', visibilityMode: 'knowledge' },
       });
-      const restricted = root.querySelector('[data-crafting-visibility-mode-option="restricted"]');
-      assert.ok(restricted.textContent.includes('Manual'));
-      assert.ok(!restricted.textContent.includes('Restricted'));
-      assert.ok(
-        root.querySelector('[data-crafting-visibility-mode]').textContent.includes('Access tab')
+      assert.equal(
+        restrictedPart(root, '.manager-resolution-option-name'),
+        rendered(`${VISIBILITY}.Manual`)
+      );
+      assert.equal(
+        restrictedPart(root, '.manager-resolution-option-desc'),
+        rendered(`${VISIBILITY}.ManualDesc`)
+      );
+      assert.equal(
+        root
+          .querySelector(':scope [data-crafting-visibility-section] .fab-card-note')
+          .textContent.trim(),
+        cs('VisibilityIntroAlchemy')
       );
       await pressVisibility(root, 'restricted');
       assert.deepEqual(
@@ -751,9 +732,20 @@ describe('CraftingSettingsView (mounted)', () => {
 
     it('keeps the Restricted label outside alchemy', async () => {
       const { root } = await mountSettings({ system: { visibilityMode: 'restricted' } });
-      const restricted = root.querySelector('[data-crafting-visibility-mode-option="restricted"]');
-      assert.ok(restricted.textContent.includes('Restricted'));
-      assert.ok(!restricted.textContent.includes('Manual'));
+      assert.equal(
+        restrictedPart(root, '.manager-resolution-option-name'),
+        rendered(`${VISIBILITY}.Restricted`)
+      );
+      assert.equal(
+        restrictedPart(root, '.manager-resolution-option-desc'),
+        rendered(`${VISIBILITY}.RestrictedDesc`)
+      );
+      assert.equal(
+        root
+          .querySelector(':scope [data-crafting-visibility-section] .fab-card-note')
+          .textContent.trim(),
+        cs('VisibilityIntro')
+      );
     });
   });
 
@@ -776,7 +768,7 @@ describe('CraftingSettingsView (mounted)', () => {
     assert.equal(group.disabled, true, 'its group is disabled');
     assert.equal(
       withoutSalvage.root.querySelector('[data-crafting-salvage-off]').textContent.trim(),
-      'Salvage is off for this system. Turn it on in Features to choose a mode.'
+      cs('SalvageOff')
     );
   });
 
@@ -805,8 +797,15 @@ describe('CraftingSettingsView (mounted)', () => {
       'alchemy',
     ];
     const section = (root) => root.querySelector('[data-crafting-check-section]');
-    const fact = (root, name) =>
-      root.querySelector(`[data-iterative-check-fact="${name}"]`)?.textContent ?? '';
+    const part = (root, name, selector) =>
+      root
+        .querySelector(`[data-iterative-check-fact="${name}"]`)
+        ?.querySelector(selector)
+        ?.textContent.trim() ?? '';
+    const factValue = (root, name) => part(root, name, '.fabricate-info-strip-value');
+    const factDetail = (root, name) => part(root, name, '.fabricate-info-strip-detail');
+    const PRODUCT = `${CHECKS}.Count`;
+    const DIRECTION = `${CHECKS}.Evaluation`;
 
     it('is absent in the five other saved modes, and while Iterative is only staged', async () => {
       for (const mode of OTHER_MODES) {
@@ -830,14 +829,15 @@ describe('CraftingSettingsView (mounted)', () => {
       const sections = [...root.querySelectorAll('.crafting-settings-section')];
       const salvage = root.querySelector('[data-crafting-salvage-section]');
       assert.equal(sections.indexOf(section(root)), sections.indexOf(salvage) + 1);
-      assert.ok(fact(root, 'formula').includes('1d20 + 3'), fact(root, 'formula'));
-      assert.ok(fact(root, 'outcomes').includes('Pass or fail'), fact(root, 'outcomes'));
-      assert.ok(fact(root, 'direction').includes('Higher is better'), fact(root, 'direction'));
-      assert.ok(
-        fact(root, 'outcomes').includes('Hit, Crit'),
+      assert.equal(factValue(root, 'formula'), ROUTED.rollFormula);
+      assert.equal(factValue(root, 'outcomes'), rendered(`${CHECKS}.Mode.OutcomesPassFail`));
+      assert.equal(factValue(root, 'direction'), rendered(`${DIRECTION}.DirectionOver`));
+      assert.equal(
+        factDetail(root, 'outcomes'),
+        ROUTED.fixedOutcomes.map(({ name }) => name).join(', '),
         'the same strip, its tier names under Outcomes'
       );
-      assert.ok(fact(root, 'product').includes('The dice are added into one total.'));
+      assert.equal(factDetail(root, 'product'), rendered(`${ITERATIVE_COPY}.CheckFactSumDetail`));
       assert.ok(!root.querySelector('[data-iterative-check-fact="against"]'), '`fixed` type');
       assert.ok(!root.querySelector('[data-crafting-check-missing]'));
       const strip = section(root).querySelector('[data-iterative-check-facts]');
@@ -851,10 +851,10 @@ describe('CraftingSettingsView (mounted)', () => {
         named.closest('h3.fab-card-title') && section(root).contains(named),
         'inside this card’s title'
       );
-      assert.equal(named.textContent.trim(), 'Crafting check');
+      assert.equal(named.textContent.trim(), cs('CheckHeading'));
       assert.equal(
         section(root).querySelector('.fab-card-note').textContent.trim(),
-        'One check for the whole system. Each action either rolls it or doesn’t.'
+        cs('CheckIntro')
       );
     });
 
@@ -880,7 +880,7 @@ describe('CraftingSettingsView (mounted)', () => {
         });
         assert.equal(
           root.querySelector('[data-crafting-check-missing]').textContent.trim(),
-          'Not set up.'
+          cs('CheckMissing')
         );
         assert.ok(!root.querySelector('[data-iterative-check-facts]'), 'no strip');
         harness.remount();
@@ -894,7 +894,7 @@ describe('CraftingSettingsView (mounted)', () => {
       await press(root, 'simple');
       assert.ok(panel(root), 'Simple is staged');
       assert.ok(section(root), 'the saved routed check still reads');
-      assert.ok(fact(root, 'formula').includes('1d20 + 3'), fact(root, 'formula'));
+      assert.equal(factValue(root, 'formula'), ROUTED.rollFormula);
     });
 
     it('reads a count check with no roll formula, its direction and its single tier', async () => {
@@ -908,11 +908,10 @@ describe('CraftingSettingsView (mounted)', () => {
         system: { resolutionMode: 'iterative', craftingCheck: { routed: COUNT } },
       });
       assert.ok(!root.querySelector('[data-crafting-check-missing]'), 'a count check is set up');
-      assert.equal(fact(root, 'formula').includes('—'), true, fact(root, 'formula'));
-      assert.ok(fact(root, 'product').includes('Count successes'), fact(root, 'product'));
-      assert.ok(fact(root, 'direction').includes('Lower is better'), fact(root, 'direction'));
-      assert.ok(fact(root, 'outcomes').includes('1 outcome'), fact(root, 'outcomes'));
-      assert.ok(!fact(root, 'outcomes').includes('tiers'), fact(root, 'outcomes'));
+      assert.equal(factValue(root, 'formula'), '—');
+      assert.equal(factValue(root, 'product'), rendered(`${PRODUCT}.ProductCount`));
+      assert.equal(factValue(root, 'direction'), rendered(`${DIRECTION}.DirectionUnder`));
+      assert.equal(factValue(root, 'outcomes'), rendered(`${ITERATIVE_COPY}.CheckFactTiersOne`));
       const strip = root.querySelector('[data-iterative-check-facts]');
       assert.equal(strip.getAttribute('data-iterative-check-product'), 'count');
       assert.equal(strip.getAttribute('data-iterative-check-direction'), 'under');
@@ -922,7 +921,8 @@ describe('CraftingSettingsView (mounted)', () => {
       const { root } = await mountSettings({
         system: { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } },
       });
-      assert.ok(fact(root, 'product').includes('Add the dice'), fact(root, 'product'));
+      assert.equal(factValue(root, 'product'), rendered(`${PRODUCT}.ProductSum`));
+      assert.equal(factValue(root, 'direction'), rendered(`${DIRECTION}.DirectionOver`));
     });
 
     it('opens Checks and edits nothing', async () => {
@@ -946,9 +946,9 @@ describe('CraftingSettingsView (mounted)', () => {
       'alchemy',
       'iterative',
     ];
-    const LOCKED =
-      'Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can’t have steps.';
-    const PLAIN = 'Recipes can split work into steps, each with its own inputs and results.';
+    const FEATURE_COPY = `${CS}.Features`;
+    const LOCKED = rendered('FABRICATE.Admin.Manager.Feature.MultiStepRecipesLocked');
+    const PLAIN = rendered(`${FEATURE_COPY}.MultiStepOn`);
     const switchOf = (root, key) => root.querySelector(`[data-crafting-feature-${key}]`);
     const subOf = (root, key) =>
       switchOf(root, key)
@@ -969,14 +969,8 @@ describe('CraftingSettingsView (mounted)', () => {
         ['toggleFeature', 'salvage', false],
         ['toggleFeature', 'propertyMacros', true],
       ]);
-      assert.equal(
-        subOf(root, 'salvage'),
-        'Let characters break components down into other components, using the salvage resolution mode above.'
-      );
-      assert.equal(
-        subOf(root, 'property-macros'),
-        'Let each recipe step run a script macro on every item it produces.'
-      );
+      assert.equal(subOf(root, 'salvage'), rendered(`${FEATURE_COPY}.Salvage`));
+      assert.equal(subOf(root, 'property-macros'), rendered(`${FEATURE_COPY}.PropertyMacros`));
     });
 
     it('renders in every saved mode, and draws no switch for an absent key', async () => {
@@ -993,9 +987,8 @@ describe('CraftingSettingsView (mounted)', () => {
     });
 
     it('names the Result macros section, with the final counter values, in saved Iterative only', async () => {
-      const plain = 'Let each recipe step run a script macro on every item it produces.';
-      const iterative =
-        'Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values.';
+      const plain = rendered(`${FEATURE_COPY}.PropertyMacros`);
+      const iterative = rendered(`${FEATURE_COPY}.PropertyMacrosIterative`);
       const sub = (root) =>
         root.querySelector('[data-crafting-feature-property-macros-sub]').textContent.trim();
       for (const mode of ALL_MODES) {
@@ -1093,20 +1086,24 @@ describe('CraftingSettingsView (mounted)', () => {
       };
       assert.equal(
         await sub('routedByCheck'),
-        '2 recipes keep their steps but run as one combined step until this is turned back on.'
+        rendered(`${FEATURE_COPY}.MultiStepOffCombined`, {
+          count: recipes.filter(({ steps: list }) => list?.length >= 2).length,
+        })
       );
       assert.equal(
         await sub('iterative'),
-        '3 recipes keep their steps but can’t be started until this is turned back on.',
+        rendered(`${FEATURE_COPY}.MultiStepOffBlocked`, {
+          count: recipes.filter(({ steps: list }) => list?.length >= 1).length,
+        }),
         'a one-step recipe counts in Iterative'
       );
       assert.equal(
         await sub('simple', recipes.slice(1, 2)),
-        '1 recipe keeps its steps but runs as one combined step until this is turned back on.'
+        rendered(`${FEATURE_COPY}.MultiStepOffCombinedOne`)
       );
       assert.equal(
         await sub('iterative', recipes.slice(0, 1)),
-        '1 recipe keeps its steps but can’t be started until this is turned back on.'
+        rendered(`${FEATURE_COPY}.MultiStepOffBlockedOne`)
       );
       assert.equal(await sub('simple', recipes.slice(0, 1)), PLAIN, 'one step is one step');
       // A projected row: its lazy detail-tier `steps` throws if read; the summary count serves.
@@ -1118,7 +1115,7 @@ describe('CraftingSettingsView (mounted)', () => {
       });
       assert.equal(
         await sub('routedByCheck', [row]),
-        '1 recipe keeps its steps but runs as one combined step until this is turned back on.'
+        rendered(`${FEATURE_COPY}.MultiStepOffCombinedOne`)
       );
       assert.equal(await sub('simple', recipes, FEATURES), PLAIN, 'on');
     });
