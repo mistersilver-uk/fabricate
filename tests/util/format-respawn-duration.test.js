@@ -12,10 +12,17 @@ import {
   formatDurationHMS,
   formatRelativeWorldTime
 } from '../../src/ui/svelte/util/formatDuration.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const HOUR = 3600;
 const DAY = 86400;
 const WEEK = 604800;
+
+const DURATION = 'FABRICATE.App.Journal.Duration';
+const { format: localize } = createKeyedI18n();
+const unitWords = (...parts) =>
+  parts.map(([key, count]) => localized(`${DURATION}.${key}`, { count })).join(' ');
+const authored = (seconds) => formatAuthoredDuration(seconds, { localize });
 
 test('formats minutes / hours / days / weeks against the default (Earth) calendar', () => {
   assert.equal(formatRespawnDuration(90, null), '2 minutes', 'rounds to the nearest minute');
@@ -72,31 +79,87 @@ test('formatDurationHMS floors non-positive / non-finite input to 0s', () => {
 
 // A TIME card's AUTHORED requirement follows the prototype, whose own helper
 // renders `2 hours` — never the `2h 0m 0s` countdown form the live "Left" row keeps.
-test('formatAuthoredDuration words an authored requirement, pluralizing correctly', () => {
-  assert.equal(formatAuthoredDuration(2 * HOUR), '2 hours');
-  assert.equal(formatAuthoredDuration(HOUR), '1 hour');
-  assert.equal(formatAuthoredDuration(60), '1 minute');
-  assert.equal(formatAuthoredDuration(45), '45 seconds');
-  assert.equal(formatAuthoredDuration(1), '1 second');
-  assert.notEqual(formatAuthoredDuration(2 * HOUR), formatDurationHMS(2 * HOUR));
+test('formatAuthoredDuration words an authored requirement, pluralizing by key', () => {
+  const hours = 2;
+  const seconds = 45;
+  assert.equal(authored(hours * HOUR), unitWords(['HourMany', hours]));
+  assert.equal(authored(HOUR), unitWords(['HourOne', HOUR / HOUR]));
+  assert.equal(authored(60), unitWords(['MinuteOne', 60 / 60]));
+  assert.equal(authored(seconds), unitWords(['SecondMany', seconds]));
+  assert.equal(authored(1), unitWords(['SecondOne', 1]));
+  assert.notEqual(authored(hours * HOUR), formatDurationHMS(hours * HOUR));
 });
 
 test('formatAuthoredDuration states every non-zero unit rather than rounding a requirement away', () => {
-  assert.equal(formatAuthoredDuration(HOUR + 27 * 60 + 42), '1 hour 27 minutes 42 seconds');
-  assert.equal(formatAuthoredDuration(3 * HOUR + 30 * 60), '3 hours 30 minutes');
-  assert.equal(formatAuthoredDuration(90), '1 minute 30 seconds');
-  assert.equal(formatAuthoredDuration(2 * HOUR + 1), '2 hours 1 second');
-  assert.equal(formatAuthoredDuration(DAY), '24 hours', 'no day unit: the prototype helper has none');
+  assert.equal(
+    authored(HOUR + 27 * 60 + 42),
+    unitWords(['HourOne', 1], ['MinuteMany', 27], ['SecondMany', 42])
+  );
+  assert.equal(
+    authored(3 * HOUR + 30 * 60),
+    unitWords(['HourMany', 3], ['MinuteMany', 30])
+  );
+  assert.equal(authored(90), unitWords(['MinuteOne', 1], ['SecondMany', 30]));
+  assert.equal(authored(2 * HOUR + 1), unitWords(['HourMany', 2], ['SecondOne', 1]));
+  assert.equal(authored(DAY), unitWords(['HourMany', 24]), 'no day unit: the prototype helper has none');
 });
 
-test('formatAuthoredDuration localizes the unit words through the injected localize', () => {
-  const localize = (key, data) => `${key.split('.').at(-1)}${data ? JSON.stringify(data) : ''}`;
-  assert.equal(formatAuthoredDuration(2 * HOUR, { localize }), 'HourMany{"count":2}');
-  assert.equal(formatAuthoredDuration(HOUR, { localize }), 'HourOne{"count":1}');
+test('formatAuthoredDuration localizes each unit word through the injected localize', () => {
+  const calls = [];
+  const spy = (key, data) => {
+    calls.push([key, data]);
+    return localize(key, data);
+  };
   assert.equal(
-    formatAuthoredDuration(HOUR + 90, { localize }),
-    'HourOne{"count":1} MinuteOne{"count":1} SecondMany{"count":30}'
+    formatAuthoredDuration(HOUR + 90, { localize: spy }),
+    unitWords(['HourOne', 1], ['MinuteOne', 1], ['SecondMany', 30])
   );
+  assert.deepEqual(calls, [
+    [`${DURATION}.HourOne`, { count: 1 }],
+    [`${DURATION}.MinuteOne`, { count: 1 }],
+    [`${DURATION}.SecondMany`, { count: 30 }],
+  ]);
+});
+
+test('formatAuthoredDuration with no localizer still words every unit, never a key or a countdown', () => {
+  const cases = [
+    [2 * HOUR, [2 * HOUR / HOUR]],
+    [HOUR, [HOUR / HOUR]],
+    [60, [60 / 60]],
+    [45, [45]],
+    [DAY, [DAY / HOUR]],
+    [HOUR + 27 * 60 + 42, [1, 27, 42]],
+  ];
+  for (const [seconds, counts] of cases) {
+    const words = formatAuthoredDuration(seconds);
+    assert.equal(typeof words, 'string');
+    assert.notEqual(words, '', `${seconds}s is worded`);
+    assert.equal(words.includes('FABRICATE.'), false, `${seconds}s names no key`);
+    assert.equal(words.includes('⟦'), false, `${seconds}s is not a keyed token`);
+    assert.notEqual(words, formatDurationHMS(seconds), `${seconds}s is not the countdown`);
+    const numbers = words.split(' ').filter((word) => Number.isInteger(Number(word)));
+    assert.deepEqual(numbers, counts.map(String), `${seconds}s states one count per unit`);
+  }
+});
+
+test('formatAuthoredDuration with no localizer falls back to the unit word, singular only at one', () => {
+  // The no-localizer path's only copy is its unit word, so that word is what it must get right.
+  const fallback = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+  assert.equal(formatAuthoredDuration(2 * HOUR), fallback(2, 'hour'));
+  assert.equal(formatAuthoredDuration(HOUR), fallback(1, 'hour'));
+  assert.equal(formatAuthoredDuration(60), fallback(1, 'minute'));
+  assert.equal(formatAuthoredDuration(45), fallback(45, 'second'));
+});
+
+test('formatAuthoredDuration asks for a day as 24 hours through the injected localize', () => {
+  const calls = [];
+  formatAuthoredDuration(DAY, {
+    localize: (key, data) => {
+      calls.push([key, data]);
+      return localize(key, data);
+    },
+  });
+  assert.deepEqual(calls, [[`${DURATION}.HourMany`, { count: DAY / HOUR }]]);
 });
 
 test('formatAuthoredDuration renders nothing for a non-requirement so callers own the empty copy', () => {
@@ -108,9 +171,10 @@ test('formatAuthoredDuration renders nothing for a non-requirement so callers ow
 
 // A POSITIVE requirement is never rendered as no requirement.
 test('formatAuthoredDuration floors a positive sub-second requirement up rather than away', () => {
-  assert.equal(formatAuthoredDuration(0.5), '1 second');
-  assert.equal(formatAuthoredDuration(0.01), '1 second');
-  assert.equal(formatAuthoredDuration(1.9), '1 second', 'and nothing else changed its truncation');
+  const oneSecond = unitWords(['SecondOne', 1]);
+  assert.equal(authored(0.5), oneSecond);
+  assert.equal(authored(0.01), oneSecond);
+  assert.equal(authored(1.9), oneSecond, 'and nothing else changed its truncation');
 });
 
 test('formatRelativeWorldTime labels today / yesterday / N days ago', () => {

@@ -3,7 +3,7 @@
  * (`src/ui/svelte/util/systemDisambiguation.js`).
  */
 
-import test from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
@@ -11,6 +11,17 @@ import {
   systemDisplayLabel,
   pickDefaultSystemId
 } from '../../src/ui/svelte/util/systemDisambiguation.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+
+const SUFFIX_KEY = 'FABRICATE.System.Disambiguation.Suffix';
+const HINT_LENGTH = 8;
+const suffixed = (name, id) => rendered(SUFFIX_KEY, { name, hint: id.slice(0, HINT_LENGTH) });
+
+let restore;
+before(() => {
+  restore = installKeyedI18n({ fillSlots: true });
+});
+after(() => restore?.());
 
 test('leaves a unique system name untouched', () => {
   const systems = [
@@ -28,12 +39,13 @@ test('appends an id-fragment disambiguator only to colliding names', () => {
     { id: 'bbbb2222zzzz', name: 'Herbalism' },
     { id: 'unique-id', name: 'Cooking' }
   ];
+  const [first, second, unique] = systems;
   const labels = buildSystemLabelMap(systems);
-  assert.equal(labels.get('aaaa1111zzzz'), 'Herbalism (id: aaaa1111)');
-  assert.equal(labels.get('bbbb2222zzzz'), 'Herbalism (id: bbbb2222)');
+  assert.equal(labels.get(first.id), suffixed(first.name, first.id));
+  assert.equal(labels.get(second.id), suffixed(second.name, second.id));
   // The hint is the leading id fragment, so the two siblings carry distinct hints.
-  assert.notEqual(labels.get('aaaa1111zzzz'), labels.get('bbbb2222zzzz'));
-  assert.equal(labels.get('unique-id'), 'Cooking');
+  assert.notEqual(labels.get(first.id), labels.get(second.id));
+  assert.equal(labels.get(unique.id), unique.name);
 });
 
 test('treats names as colliding case-insensitively and ignoring surrounding whitespace', () => {
@@ -42,8 +54,9 @@ test('treats names as colliding case-insensitively and ignoring surrounding whit
     { id: 'b1234567890', name: '  herbalism ' }
   ];
   const labels = buildSystemLabelMap(systems);
-  assert.equal(labels.get('a1234567890'), 'Herbalism (id: a1234567)');
-  assert.equal(labels.get('b1234567890'), '  herbalism  (id: b1234567)');
+  const [first, second] = systems;
+  assert.equal(labels.get(first.id), suffixed(first.name, first.id));
+  assert.equal(labels.get(second.id), suffixed(second.name, second.id));
 });
 
 test('falls back to the id when a system has no name', () => {
