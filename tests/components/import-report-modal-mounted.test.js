@@ -191,7 +191,9 @@ describe('ImportReportModal (mounted)', () => {
     await harness.mount({
       open: true,
       content: REPORTED_CONTENT,
-      copy: (text) => copied.push(text),
+      copy: (text) => {
+        copied.push(text);
+      },
     });
     document.querySelector('[data-reference-copy]').click();
     assert.deepEqual(copied, [REPORTED_CONTENT.groups[0].rows[0].referenceValue]);
@@ -301,15 +303,13 @@ describe('ImportReportModal (mounted)', () => {
     const onWindowKey = (event) => seen.push([event.key, event.defaultPrevented]);
     document.defaultView.addEventListener('keydown', onWindowKey);
     try {
-      root
-        .querySelector('[data-manager-modal-close]')
-        .dispatchEvent(
-          new document.defaultView.KeyboardEvent('keydown', {
-            key: 'Escape',
-            bubbles: true,
-            cancelable: true,
-          })
-        );
+      root.querySelector('[data-manager-modal-close]').dispatchEvent(
+        new document.defaultView.KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        })
+      );
     } finally {
       document.defaultView.removeEventListener('keydown', onWindowKey);
     }

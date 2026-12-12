@@ -166,7 +166,14 @@ describe('PublishModuleHost (mounted)', () => {
       },
     });
     const copied = [];
-    await harness.mount({ store, services: { copyReference: (text) => copied.push(text) } });
+    await harness.mount({
+      store,
+      services: {
+        copyReference: (text) => {
+          copied.push(text);
+        },
+      },
+    });
     harness.component.show();
     for (
       let round = 0;

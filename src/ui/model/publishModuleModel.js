@@ -184,7 +184,7 @@ export function versionHints(row) {
 /** The page of a `perPage`-row table that holds the row with `id`; the first when none does. */
 export function pageOf(ids, id, perPage) {
   const index = ids.indexOf(id);
-  return index < 0 ? 0 : Math.floor(index / Math.max(1, perPage));
+  return index === -1 ? 0 : Math.floor(index / Math.max(1, perPage));
 }
 
 /** The first reason Download is unavailable, as `{ key, data }`, or null when it may run. */
@@ -258,7 +258,7 @@ export function footerStatus({ building, block, blocked, planFailed }) {
 /** `template` split around its `{slot}`: `[before, after]`, or `[template, '']` without the slot. */
 export function splitAtSlot(template, slot) {
   const at = String(template).indexOf(`{${slot}}`);
-  if (at < 0) return [String(template), ''];
+  if (at === -1) return [String(template), ''];
   return [template.slice(0, at), template.slice(at + slot.length + 2)];
 }
 

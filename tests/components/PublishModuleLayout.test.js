@@ -96,12 +96,14 @@ function setup({
     },
     onClose: () => {},
     confirmDiscard: async () => false,
-    copy: (text) => calls.copied.push(text),
+    copy: (text) => {
+      calls.copied.push(text);
+    },
   };
   return { calls, props };
 }
 
-async function open(options) {
+async function open(options = {}) {
   const { calls, props } = setup(options);
   await harness.mount(props);
   await settle();
@@ -254,8 +256,10 @@ function manyFindings(systemId) {
   const blockers = Array.from({ length: 5 }, (_, index) =>
     finding('unresolvedItem', `Owner ${index}`, `Item.b${index}`)
   );
-  blockers.push(finding('unresolvedItem', 'Second owner', 'Item.b0'));
-  blockers.push(finding('packageUninstalled', 'Other code', 'Item.b0'));
+  blockers.push(
+    finding('unresolvedItem', 'Second owner', 'Item.b0'),
+    finding('packageUninstalled', 'Other code', 'Item.b0')
+  );
   const warnings = Array.from({ length: 4 }, (_, index) =>
     finding('worldDocument', `Owner ${index}`, `Macro.w${index}`)
   );

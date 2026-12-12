@@ -422,7 +422,7 @@ describe('DataTable', () => {
       base({ rows: rowsOf(5), count: 12, perPage: 5, perPageOptions: [5, 10], ...extra });
     const names = (root) => [
       root.querySelector('.fabricate-pagination').getAttribute('aria-label'),
-      root.querySelector('.fabricate-pagination nav').getAttribute('aria-label'),
+      root.querySelector(':scope .fabricate-pagination nav').getAttribute('aria-label'),
       root.querySelector('[data-pagination-size]').getAttribute('aria-label'),
     ];
     assert.deepEqual(names(await harness.mount(paged({ paginationLabels: labels }))), [
