@@ -60,6 +60,17 @@ export const EXPECTED_UNREACHABLE = Object.freeze({
 /** The fewest reached rows a green run may have. */
 export const MINIMUM_REACHED = MATRIX_IDS.length - Object.keys(EXPECTED_UNREACHABLE).length;
 
+/** Stable conditions a row's drive throws, so a caller can tell them apart without the wording. */
+export const PARITY_ROW_CODES = Object.freeze({
+  STATE_MISSING: 'ERR_PARITY_ROW_STATE_MISSING',
+  PICK_NOT_LANDED: 'ERR_PARITY_ROW_PICK_NOT_LANDED',
+  VALIDATION_BLOCKED: 'ERR_PARITY_ROW_VALIDATION_BLOCKED',
+  RESULT_NOT_FAILURE: 'ERR_PARITY_ROW_RESULT_NOT_FAILURE',
+  DELETE_USES_UNUSED: 'ERR_PARITY_ROW_DELETE_USES_UNUSED',
+  DELETE_USES_EMPTY: 'ERR_PARITY_ROW_DELETE_USES_EMPTY',
+  DELETE_USES_MISMATCH: 'ERR_PARITY_ROW_DELETE_USES_MISMATCH',
+});
+
 const gm = (page) => ({ page, root: MANAGER, size: GM_SIZE });
 const pl = (page) => ({ page, root: PLAYER_APP, size: PLAYER_SIZE });
 const DIALOG = '.application.dialog';
@@ -68,15 +79,28 @@ const DIALOG = '.application.dialog';
 const usesCounted = (usage) =>
   [...String(usage ?? '').matchAll(/\d+/g)].reduce((sum, [n]) => sum + Number(n), 0);
 
-/** Why the delete dialog does not list each of Integrity’s counted uses, or null when it does. */
+/** Why the delete dialog does not list each of Integrity’s counted uses (`{ code, message }`), or null when it does. */
 async function deleteUsesFault(page, usage) {
   const counted = usesCounted(usage);
-  if (counted === 0) return 'Integrity must be in use for this row';
+  if (counted === 0) {
+    return {
+      code: PARITY_ROW_CODES.DELETE_USES_UNUSED,
+      message: 'Integrity must be in use for this row',
+    };
+  }
   const list = page.locator(`${DIALOG} ul[data-iterative-delete-uses="counter"]`);
-  if ((await list.count()) === 0) return 'Integrity’s delete lists no uses';
+  if ((await list.count()) === 0) {
+    return {
+      code: PARITY_ROW_CODES.DELETE_USES_EMPTY,
+      message: 'Integrity’s delete lists no uses',
+    };
+  }
   const listed = await list.locator('li').count();
   if (listed === counted) return null;
-  return `Integrity’s row counts ${counted} uses but its delete lists ${listed}`;
+  return {
+    code: PARITY_ROW_CODES.DELETE_USES_MISMATCH,
+    message: `Integrity’s row counts ${counted} uses but its delete lists ${listed}`,
+  };
 }
 
 async function forge(c) {
@@ -126,7 +150,9 @@ async function expectState(page, selector, what) {
     .first()
     .waitFor({ state: 'attached', timeout: 10_000 })
     .catch(() => {
-      throw new Error(`the row never showed ${what} (${selector})`);
+      throw Object.assign(new Error(`the row never showed ${what} (${selector})`), {
+        code: PARITY_ROW_CODES.STATE_MISSING,
+      });
     });
 }
 
@@ -164,7 +190,9 @@ async function previewAs(page, actorId) {
     .first()
     .waitFor({ state: 'detached', timeout: 10_000 })
     .catch(() => {
-      throw new Error(`the row never previewed as the crafter (${summary} stayed)`);
+      throw Object.assign(new Error(`the row never previewed as the crafter (${summary} stayed)`), {
+        code: PARITY_ROW_CODES.PICK_NOT_LANDED,
+      });
     });
 }
 
@@ -549,7 +577,10 @@ export const ROWS = Object.freeze([
       }
       const read = (await c.player.locator(title).first().textContent()) ?? '';
       if (!read.includes(` · ${FAILURE} (`)) {
-        throw new Error(`the result notice reads "${read}", not the ${FAILURE} outcome`);
+        throw Object.assign(
+          new Error(`the result notice reads "${read}", not the ${FAILURE} outcome`),
+          { code: PARITY_ROW_CODES.RESULT_NOT_FAILURE }
+        );
       }
       return shown;
     },
@@ -938,7 +969,10 @@ export const ROWS = Object.freeze([
     async drive(c) {
       await craftingValidation(c, () => selectSystem(c.gm, c.extra.ritualId, 'Ritual Circle'));
       if ((await c.gm.locator(VALIDATION_BADGE).count()) > 0) {
-        throw new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues');
+        throw Object.assign(
+          new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues'),
+          { code: PARITY_ROW_CODES.VALIDATION_BLOCKED }
+        );
       }
       await expectState(c.gm, `${VALIDATION_ROUTE} [data-system-overview-empty]`, 'a clean report');
       return {
@@ -1050,7 +1084,7 @@ export const ROWS = Object.freeze([
       const fault = await deleteUsesFault(c.gm, usage);
       if (fault) {
         await dismiss();
-        throw new Error(fault);
+        throw Object.assign(new Error(fault.message), { code: fault.code });
       }
       return {
         ...gm(c.gm),

@@ -19,6 +19,7 @@ import {
 } from '../../utils/sourceUuid.js';
 
 import { baseCollaborators, COMPONENT_FACTS, RECIPE_ITEM_FACTS } from './collaborators.js';
+import { ITEM_SOURCE_ERROR_CODES } from './itemSourceCodes.js';
 import {
   adoptedWorldComponentId,
   flushWorldComponentRegistrations,
@@ -69,7 +70,9 @@ async function resolveItemSource(itemUuid, nonItemMessage) {
   }
 
   if (source && source.documentName && source.documentName !== 'Item') {
-    throw new Error(nonItemMessage(source.documentName));
+    throw Object.assign(new Error(nonItemMessage(source.documentName)), {
+      code: ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT,
+    });
   }
   return source;
 }
@@ -537,10 +540,18 @@ export async function addItemFromUuid(io, systemId, itemUuid, options = {}) {
 export async function addItemsFromPack(io, systemId, packId) {
   io.assertGM('bulk import from compendium');
   const system = io.getSystem(systemId);
-  if (!system) throw new Error(`Crafting system not found: ${systemId}`);
+  if (!system) {
+    throw Object.assign(new Error(`Crafting system not found: ${systemId}`), {
+      code: ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND,
+    });
+  }
 
   const pack = globalThis.game?.packs?.get(packId);
-  if (!pack) throw new Error(`Compendium pack not found: ${packId}`);
+  if (!pack) {
+    throw Object.assign(new Error(`Compendium pack not found: ${packId}`), {
+      code: ITEM_SOURCE_ERROR_CODES.PACK_NOT_FOUND,
+    });
+  }
 
   const documents = await pack.getDocuments();
   const items = documents.filter((d) => d.documentName === 'Item');
@@ -597,8 +608,11 @@ export async function replaceItemSource(io, systemId, itemId, itemUuid) {
   const nextSnapshot = await io.buildComponentSourceSnapshot(itemUuid, source, existing);
   const conflict = io.findComponentBySourceReferences(system, nextSnapshot.references, itemId);
   if (conflict) {
-    throw new Error(
-      `Component source reference already belongs to "${conflict.name || conflict.id}" (${conflict.id})`
+    throw Object.assign(
+      new Error(
+        `Component source reference already belongs to "${conflict.name || conflict.id}" (${conflict.id})`
+      ),
+      { code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED }
     );
   }
 

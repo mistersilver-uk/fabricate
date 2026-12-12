@@ -16,6 +16,21 @@ import { deleteHeldCopies, withSystemPatch } from '../pageOps/iterativeForge.mjs
 import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
 
 /** The success tiers a default take may answer, and the failure tier an `impossible` take answers. */
+/** Stable conditions the difficulty probe throws, so a caller can tell them apart without wording. */
+export const DIFFICULTY_PROBE_CODES = Object.freeze({
+  UNEXPECTED_REPLY: 'ERR_DIFFICULTY_PROBE_UNEXPECTED_REPLY',
+  INGOTS_SHORT: 'ERR_DIFFICULTY_PROBE_INGOTS_SHORT',
+  RUN_NOT_READ: 'ERR_DIFFICULTY_PROBE_RUN_NOT_READ',
+});
+
+/** The take each judgement names, carried on an unexpected-reply error as `what`. */
+export const DIFFICULTY_TAKE_LABELS = Object.freeze({
+  DEFAULT: 'the default take',
+  IMPOSSIBLE: 'the impossible take',
+  LANDED: 'the landed take',
+  RUN_BEGUN_ON: 'the run begun while on',
+});
+
 export const SUCCESS_OUTCOME_IDS = Object.freeze(['great', 'hit']);
 export const FAILURE_OUTCOME_IDS = Object.freeze(['miss']);
 /** A landed take's check: the least demanding success tier, with no value. */
@@ -57,7 +72,11 @@ export async function giveIngots(page, { crafterId, ingotItemId }, given = []) {
     { crafterId, ingotItemId }
   );
   given.push(...ids);
-  if (ids.length < 2) throw new Error(`gave ${ids.length} of 2 ingots`);
+  if (ids.length < 2) {
+    throw Object.assign(new Error(`gave ${ids.length} of 2 ingots`), {
+      code: DIFFICULTY_PROBE_CODES.INGOTS_SHORT,
+    });
+  }
   return ids;
 }
 
@@ -93,7 +112,10 @@ export async function awaitRunSeen(page, { crafterId, runId }, timeoutMs = 10_00
 }
 
 function fail(what, reply) {
-  throw new Error(`${what} was answered ${JSON.stringify(reply)}`);
+  throw Object.assign(new Error(`${what} was answered ${JSON.stringify(reply)}`), {
+    code: DIFFICULTY_PROBE_CODES.UNEXPECTED_REPLY,
+    what,
+  });
 }
 
 /**
@@ -120,7 +142,8 @@ export function judgeLanded(reply) {
   const exact =
     JSON.stringify(keys) === JSON.stringify(expected) &&
     expected.every((key) => check[key] === LANDED_CHECK[key]);
-  if (reply.success !== true || !exact || reply.postedByMe !== 0) fail('the landed take', reply);
+  if (reply.success !== true || !exact || reply.postedByMe !== 0)
+    fail(DIFFICULTY_TAKE_LABELS.LANDED, reply);
 }
 
 /**
@@ -134,7 +157,10 @@ export async function proveActionDifficulty(ctx, player, forge, takeFrom) {
   const { systemId, recipeId } = forge;
   const take = async (runId, actionId) => {
     if (!(await awaitRunSeen(player.clientPage, { crafterId, runId }))) {
-      throw new Error(`the player never read run ${runId}`);
+      throw Object.assign(new Error(`the player never read run ${runId}`), {
+        code: DIFFICULTY_PROBE_CODES.RUN_NOT_READ,
+        runId,
+      });
     }
     return await withinTime(
       takeFrom(player.clientPage, { crafterId, runId, actionId }),
@@ -150,12 +176,20 @@ export async function proveActionDifficulty(ctx, player, forge, takeFrom) {
     try {
       await giveIngots(ctx.page, { crafterId, ingotItemId }, given);
       const on = await startIterativeCraft(ctx.page, { crafterId, recipeId });
-      judgeRolled('the default take', await take(on.runId, 'hammerDefault'), success);
-      judgeRolled('the impossible take', await take(on.runId, 'hammerImpossible'), failure);
+      judgeRolled(DIFFICULTY_TAKE_LABELS.DEFAULT, await take(on.runId, 'hammerDefault'), success);
+      judgeRolled(
+        DIFFICULTY_TAKE_LABELS.IMPOSSIBLE,
+        await take(on.runId, 'hammerImpossible'),
+        failure
+      );
       await switchCheckOff(ctx.page, systemId);
       const off = await startIterativeCraft(ctx.page, { crafterId, recipeId });
       judgeLanded(await take(off.runId, 'hammerImpossible'));
-      judgeRolled('the run begun while on', await take(on.runId, 'hammerDefault'), success);
+      judgeRolled(
+        DIFFICULTY_TAKE_LABELS.RUN_BEGUN_ON,
+        await take(on.runId, 'hammerDefault'),
+        success
+      );
     } catch (error) {
       // The runs consume the copies on success; a failed walk deletes those still held.
       await deleteHeldCopies(ctx.page, crafterId, given).catch(() => {});

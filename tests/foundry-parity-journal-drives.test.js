@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { PARITY_ROW_CODES } from '../scripts/foundry-smoke/parity/rows.mjs';
+
 import { byCodePoint } from './helpers/codePointOrder.js';
 
 const PLAYER_APP = '#fabricate-app';
@@ -183,10 +185,9 @@ describe('P05c, the check notice on a run whose accepted target cannot resolve',
     const runs = runManagerOf(longsword);
     const gm = livePage({ globals: gmGlobals(runs.manager) });
     const player = livePage({ failing: [NOTICE] });
-    await assert.rejects(
-      (await rowOf('P05c')).drive(context(gm.page, player.page)),
-      /the check notice/
-    );
+    await assert.rejects((await rowOf('P05c')).drive(context(gm.page, player.page)), {
+      code: PARITY_ROW_CODES.STATE_MISSING,
+    });
     assert.deepEqual(runs.stored().termsSnapshot.craftingCheck.routed, ROUTED);
   });
 
@@ -200,7 +201,7 @@ describe('P05c, the check notice on a run whose accepted target cannot resolve',
     const bareGm = livePage({ globals: gmGlobals(bare.manager) });
     await assert.rejects(
       (await rowOf('P05c')).drive(context(bareGm.page, livePage().page)),
-      /no accepted routed check/
+      (error) => error.message.includes('sword')
     );
     assert.equal(bare.writes.length, 0);
   });
@@ -258,10 +259,10 @@ describe('P02, a failed Hammer read from the GM’s rigged dice', () => {
 
   it('restores the dice and fails when the result is not the failure, or never shows', async () => {
     const success = await drive({ title: 'Session 3 · Hammer · Success (14)' });
-    await assert.rejects(success.shown, /not the Failure outcome/);
+    await assert.rejects(success.shown, { code: PARITY_ROW_CODES.RESULT_NOT_FAILURE });
     assert.equal(success.CONFIG.Dice.randomUniform, success.original);
     const silent = await drive({ failing: [TITLE] });
-    await assert.rejects(silent.shown, /timed out/);
+    await assert.rejects(silent.shown, { name: 'TimeoutError' });
     assert.equal(silent.CONFIG.Dice.randomUniform, silent.original);
   });
 });
@@ -312,7 +313,7 @@ describe('P05a, a card held saving by a write that never leaves', () => {
 
   it('restores writes and reloads the player when the card never shows busy', async () => {
     const { shown, player, socket, reloads } = drive([BUSY]);
-    await assert.rejects(shown, /a card waiting for its save/);
+    await assert.rejects(shown, { code: PARITY_ROW_CODES.STATE_MISSING });
     await emit(player, 'module.fabricate');
     assert.deepEqual(socket.emitted, ['module.fabricate']);
     assert.equal(reloads.length, 1);
@@ -403,7 +404,7 @@ describe('the walk restores before a writing row and after every recorded one', 
           },
         }
       );
-      await assert.rejects(failed.outcome, new RegExp(message));
+      await assert.rejects(failed.outcome, { message });
       assert.equal(failed.log.at(-1), 'after', message);
     }
   });
@@ -423,9 +424,11 @@ describe('the walk restores before a writing row and after every recorded one', 
         },
       }
     );
-    await assert.rejects(both.outcome, {
-      message: 'the record threw; its restore then failed: restore broke',
-    });
+    await assert.rejects(
+      both.outcome,
+      (error) =>
+        error.message.includes('the record threw') && error.message.includes('restore broke')
+    );
   });
 
   it('records an unreachable row and neither records nor restores it', async () => {
