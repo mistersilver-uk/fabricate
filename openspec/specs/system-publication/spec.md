@@ -228,6 +228,12 @@ The run MUST end with one localized notification counting each module's installe
 - **When** the world reloads
 - **Then** no prompt appears and nothing is written
 
+#### Scenario: fresh world install
+
+- **Given** a fresh world that ran every migration at its first ready, with its three world-scope stores still unseeded
+- **When** the GM confirms the install of a module whose systems carry components, essences and tools
+- **Then** each system is recorded `installed`, its world-scope entities are written to the component, essence and tool scopes, and each of those scopes is seeded
+
 #### Scenario: name collision
 
 - **Given** a world system with the same name and a different id

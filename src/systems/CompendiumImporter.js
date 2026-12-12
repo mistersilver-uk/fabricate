@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the import's world-scope legs now ask whether a publication may seed an empty store; that decision lives in worldScopeImportWriter.js, leaving one call here.
 /**
  * Imports a crafting system and its recipes from pack JSON, remapping component source UUIDs by
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
@@ -14,6 +15,7 @@ import { scopeMembershipSeeds } from './worldScopeImportMerge.js';
 import {
   persistScopedEntityMemberships,
   persistScopedEntityRosters,
+  publicationMaySeedScopes,
   readScopeMergeLegs,
 } from './worldScopeImportWriter.js';
 
@@ -26,6 +28,9 @@ const CURRENCY_CONFIG_KEY = 'currencyConfig';
 /** World-setting key for the travel config (mirrors SETTING_KEYS.TRAVEL_CONFIG). */
 const TRAVEL_CONFIG_KEY = 'travelConfig';
 const CHARACTER_LIBRARIES_KEY = 'characterLibraries';
+
+/** World-setting key for the last completed migration (mirrors SETTING_KEYS.MIGRATION_VERSION). */
+const MIGRATION_VERSION_KEY = 'migrationVersion';
 
 /** How often (in recipes processed) Phase 4 emits an interim progress tick. */
 const RECIPE_PROGRESS_INTERVAL = 10;
@@ -514,15 +519,24 @@ export class CompendiumImporter {
     await this._persistCurrencyConfig(packData.currencyConfig);
   }
 
+  /** This import's world-scope merge legs; a publication into a migrated world may seed a store. */
+  _scopeMergeLegs(packData, publication) {
+    const seedable = publicationMaySeedScopes(
+      publication,
+      this._getSetting?.(MIGRATION_VERSION_KEY)
+    );
+    return readScopeMergeLegs((type) => this._scopeStore(type), packData, { seedable });
+  }
+
   /** The roster and defaults writes (`worldScopeImportWriter.js`), before the system is saved. */
   async _persistScopedEntityRosters(packData, summary, publication) {
-    const legs = readScopeMergeLegs((entityType) => this._scopeStore(entityType), packData);
+    const legs = this._scopeMergeLegs(packData, publication);
     await persistScopedEntityRosters(legs, summary, publication);
   }
 
   /** The membership writes (`worldScopeImportWriter.js`), once the destination system id exists. */
   async _persistScopedEntityMemberships(packData, systemId, summary, publication) {
-    const legs = readScopeMergeLegs((entityType) => this._scopeStore(entityType), packData);
+    const legs = this._scopeMergeLegs(packData, publication);
     await persistScopedEntityMemberships(legs, systemId, summary, publication);
   }
 

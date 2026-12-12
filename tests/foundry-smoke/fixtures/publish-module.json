@@ -1,0 +1,59 @@
+{
+  "module": {
+    "id": "fabricate-smoke-publication",
+    "title": "Fabricate Smoke Publication",
+    "description": "Two crafting systems published by the Foundry smoke walk.",
+    "authors": "Fabricate Smoke",
+    "versions": { "first": "1.0.0", "second": "1.1.0", "third": "1.2.0" }
+  },
+  "installWorld": { "id": "fabricate-smoke-install", "title": "Fabricate Smoke Install" },
+  "systems": {
+    "alpha": {
+      "name": "Smoke Publication Alpha",
+      "exportVersions": { "first": "1.0.0", "second": "1.1.0", "third": "1.2.0" },
+      "components": ["Smoke Alpha Herb", "Smoke Alpha Tonic"],
+      "recipe": {
+        "name": "Brew Smoke Tonic",
+        "ingredient": "Smoke Alpha Herb",
+        "quantity": 2,
+        "result": "Smoke Alpha Tonic"
+      }
+    },
+    "beta": {
+      "name": "Smoke Publication Beta",
+      "exportVersions": { "first": "1.0.0", "second": "1.0.0", "third": "1.0.1" },
+      "components": ["Smoke Beta Ore", "Smoke Beta Ingot"],
+      "recipe": {
+        "name": "Smelt Smoke Ingot",
+        "ingredient": "Smoke Beta Ore",
+        "quantity": 1,
+        "result": "Smoke Beta Ingot"
+      }
+    }
+  },
+  "realm": {
+    "name": "Smoke Publication Vale",
+    "sceneMappings": [
+      {
+        "sceneUuid": "Scene.smokePubScene001",
+        "sceneRegionUuid": "Scene.smokePubScene001.Region.smokePubRegion1"
+      }
+    ]
+  },
+  "edits": {
+    "second": {
+      "changedComponent": {
+        "system": "alpha",
+        "name": "Smoke Alpha Tonic",
+        "description": "Revised in the second version."
+      }
+    },
+    "third": {
+      "sharedComponent": { "name": "Smoke Alpha Herb", "into": "beta" }
+    }
+  },
+  "localEdit": {
+    "system": "beta",
+    "description": "Edited by the install world's GM."
+  }
+}

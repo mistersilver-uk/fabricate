@@ -9,6 +9,7 @@ parent: Crafting Systems
 
 Export a crafting system to a file to back it up or to move it to another world, then import that file where you want it.
 An export carries everything you authored for the system, so the copy needs no rebuilding.
+To hand systems to other GMs as an installable Foundry module, see [Publish as a Module]({% link crafting-systems/publish-as-module.md %}).
 
 {: .gm }
 > Only GMs can export or import a crafting system.

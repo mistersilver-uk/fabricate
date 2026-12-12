@@ -14,7 +14,7 @@ A world can hold several, such as "Alchemy", "Blacksmithing" and "Enchanting", e
 > Only GMs can create and manage crafting systems.
 
 This page covers creating a system, choosing its optional features, changing its recipe resolution mode, and the chat cards a system posts.
-Three more pages sit beneath it:
+Four more pages sit beneath it:
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -23,6 +23,7 @@ Three more pages sit beneath it:
 | [System Overview]({% link crafting-systems/system-overview.md %}) | Players cannot see or use part of a system, or you want to know whether it is ready. |
 | [Startup Cleanup]({% link crafting-systems/startup-cleanup.md %}) | You want to know what Fabricate tidies away on load, and why. |
 | [Import & Export]({% link crafting-systems/import-export.md %}) | You want to back up a system or move it to another world. |
+| [Publish as a Module]({% link crafting-systems/publish-as-module.md %}) | You want other GMs to install your systems as a Foundry module, or you are installing one. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
