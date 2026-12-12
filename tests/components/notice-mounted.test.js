@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
+import { createRawSnippet } from 'svelte';
+
 import { assertClipped, recordEscapes, underSheet } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -82,7 +84,12 @@ describe('Notice — the API the library states', () => {
 
   it('resolves all five tones, and falls back to danger rather than rendering unstyled', async () => {
     for (const tone of ['danger', 'warning', 'info', 'success', 'accent']) {
-      const target = await harness.mount({ tone, title: 'Something happened' });
+      // A detail keeps the notice off its single-line modifier, so the tone class stands alone.
+      const target = await harness.mount({
+        tone,
+        title: 'Something happened',
+        detail: 'Then this',
+      });
       assert.deepEqual(
         authoredClasses(noticeOf(target)),
         ['fab-notice', `is-${tone}`],
@@ -92,7 +99,11 @@ describe('Notice — the API the library states', () => {
       harness.remount();
     }
 
-    const unknown = await harness.mount({ tone: 'chartreuse', title: 'Something happened' });
+    const unknown = await harness.mount({
+      tone: 'chartreuse',
+      title: 'Something happened',
+      detail: 'Then this',
+    });
     assert.deepEqual(
       authoredClasses(noticeOf(unknown)),
       ['fab-notice', 'is-danger'],
@@ -127,6 +138,18 @@ describe('Notice — the API the library states', () => {
       Boolean(noticeOf(titleOnly).querySelector('i.fa-circle-check')),
       'and falls back to the tone default when the caller supplies no glyph'
     );
+    harness.remount();
+  });
+
+  it('centres a notice with no detail and no evidence on its controls, and only that one', async () => {
+    const action = { label: 'Show problems', onClick: () => {} };
+    const singleLine = (target) => noticeOf(target).classList.contains('is-single-line');
+    assert.ok(singleLine(await harness.mount({ title: 'Blocked', action })));
+    harness.remount();
+    assert.ok(!singleLine(await harness.mount({ title: 'Blocked', detail: 'Fix it', action })));
+    harness.remount();
+    const evidence = createRawSnippet(() => ({ render: () => '<span>row</span>' }));
+    assert.ok(!singleLine(await harness.mount({ title: 'Blocked', evidence, action })));
     harness.remount();
   });
 
@@ -276,7 +299,10 @@ describe('Notice — the API the library states', () => {
     assert.ok(id, 'the button is described');
     assert.equal(described.querySelector(`#${id}`).textContent.trim(), 'Copies the DCs.');
     harness.remount();
-    const plain = await harness.mount({ title: 'x', action: { label: 'Review', onClick: () => {} } });
+    const plain = await harness.mount({
+      title: 'x',
+      action: { label: 'Review', onClick: () => {} },
+    });
     assert.ok(!plain.querySelector('[data-notice-action]').hasAttribute('aria-describedby'));
     harness.remount();
   });
@@ -289,7 +315,10 @@ describe('Notice — the API the library states', () => {
     target.className = 'companion-sheet';
     const id = target.querySelector('[data-notice-action]').getAttribute('aria-describedby');
     const description = target.querySelector(`#${id}`);
-    assert.ok(!description.closest('.fabricate, .fabricate-app, .fabricate-manager'), 'no app root');
+    assert.ok(
+      !description.closest('.fabricate, .fabricate-app, .fabricate-manager'),
+      'no app root'
+    );
     assert.ok(!description.classList.contains('visually-hidden'), 'not the module sheet utility');
     assertClipped(description, 'the action description');
     harness.remount();
@@ -391,7 +420,11 @@ describe('Notice — the API the library states', () => {
     assert.match(root, /gap:\s*var\(--fab-space-3\)/);
 
     const detail = ruleBody('.fab-notice-detail');
-    assert.match(detail, /color:\s*var\(--fab-text-secondary\)/, 'the detail is secondary at every tone');
+    assert.match(
+      detail,
+      /color:\s*var\(--fab-text-secondary\)/,
+      'the detail is secondary at every tone'
+    );
     assert.match(
       detail,
       /font-variant-numeric:\s*tabular-nums/,
@@ -421,7 +454,11 @@ describe('Notice — the API the library states', () => {
     );
 
     const band = ruleBody('.fab-notice-evidence');
-    assert.match(band, /flex:\s*1 1 100%/, 'a full-basis item wraps whole rather than sharing a line');
+    assert.match(
+      band,
+      /flex:\s*1 1 100%/,
+      'a full-basis item wraps whole rather than sharing a line'
+    );
     assert.match(band, /min-width:\s*0/, 'so its own grid can still shrink inside a narrow notice');
     assert.doesNotMatch(
       band,

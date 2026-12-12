@@ -1156,7 +1156,8 @@ describe('Notice under a bare ancestor', () => {
     await settle();
     assert.ok(target.querySelector('.fab-notice') === notice, 'the same root, so no new region');
     assert.ok(notice.querySelector('.fab-notice-title') === title, 'the same title node');
-    assert.deepEqual(authoredClasses(notice), ['fab-notice', 'is-success']);
+    // A title alone is a single-line notice.
+    assert.deepEqual(authoredClasses(notice), ['fab-notice', 'is-success', 'is-single-line']);
     assert.ok(Boolean(notice.querySelector('i.fa-bell')), 'the glyph is repainted in place');
     handle.destroy();
     await settle();

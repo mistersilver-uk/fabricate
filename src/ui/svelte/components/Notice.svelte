@@ -40,6 +40,9 @@
   - It takes no `class` and no `style`; a caller that needs layout keeps its own wrapper, and a
     hook is not layout. `align-items: flex-start` is declared explicitly, because the specimen declares no
     `align-items` and renders top-aligned only through its glyph's fixed box and top margin.
+    A notice with no `detail` and no `evidence` takes `is-single-line` instead: `align-items: center`
+    with the glyph's top margin dropped, so a one-line title and its glyph centre on the action and
+    dismiss controls rather than riding the top of the row those controls set.
   - `.fab-notice-hidden` restates the module's visually hidden set, because a companion's ancestor
     is not `.fabricate` — its clip, and the absence of `.visually-hidden`, are pinned by
     `tests/components/notice-mounted.test.js`.
@@ -115,6 +118,7 @@
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
+    class:is-single-line={!detail && !evidence}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -183,6 +187,14 @@
     font-size: 13px;
     line-height: 1;
     text-align: center;
+  }
+
+  .fab-notice.is-single-line {
+    align-items: center;
+  }
+
+  .fab-notice.is-single-line > i {
+    margin-top: 0;
   }
 
   /* A band, not a column. Evidence is a grid of rows, and inside `.fab-notice-body` it would
