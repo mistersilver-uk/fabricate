@@ -112,6 +112,8 @@ export function evaluateSmokeOutcome(results) {
     return {
       throws: true,
       reason: 'steps',
+      stepFailures: failedSteps.length,
+      consoleErrorCount: consoleErrors.length,
       message: `${failedSteps.length} step(s) failed: ${summary}${consoleNote}`,
     };
   }
@@ -120,6 +122,8 @@ export function evaluateSmokeOutcome(results) {
     return {
       throws: true,
       reason: 'console-errors',
+      stepFailures: 0,
+      consoleErrorCount: consoleErrors.length,
       message: `${consoleErrors.length} runtime console error(s) captured.`,
       errors: [...consoleErrors],
     };
@@ -154,9 +158,61 @@ function asEvidenceArray(value) {
 /** What a condition's value reads as when the summary carried no measurement for it. */
 const NOT_RECORDED = 'not recorded';
 
-/** The note a condition carries when its value is `NOT_RECORDED`. */
-const ABSENT_SIGNAL_NOTE =
-  'the summary did not record this signal, so this run cannot be shown to have been clean';
+/** Stable ids of the five evidence conditions a refusal can name, in the order it names them. */
+export const SMOKE_REFUSAL_CONDITIONS = Object.freeze({
+  passed: 'passed',
+  stepFailures: 'stepFailures',
+  consoleErrorCount: 'consoleErrorCount',
+  degraded: 'degraded',
+  rendererCrashed: 'rendererCrashed',
+});
+
+/** Stable ids of every note a refusal can carry, so callers discriminate on the id, not the prose. */
+export const SMOKE_SUMMARY_NOTES = Object.freeze({
+  absentSignal: 'absentSignal',
+  verdictNotSuccessful: 'verdictNotSuccessful',
+  stepFailuresRecorded: 'stepFailuresRecorded',
+  consoleErrorsRecorded: 'consoleErrorsRecorded',
+  degradedRecorded: 'degradedRecorded',
+  rendererCrashedRecorded: 'rendererCrashedRecorded',
+  noFailingStep: 'noFailingStep',
+  noConsoleError: 'noConsoleError',
+  noToleratedTeardown: 'noToleratedTeardown',
+  noPerStepRecord: 'noPerStepRecord',
+  verdictFollowsFromBelow: 'verdictFollowsFromBelow',
+  verdictAbortedBeforeGates: 'verdictAbortedBeforeGates',
+  noConditionTripped: 'noConditionTripped',
+  waivedSuppressed: 'waivedSuppressed',
+  attributionOneSummary: 'attributionOneSummary',
+  attributionAbsentLabel: 'attributionAbsentLabel',
+  attributionAmbientNoise: 'attributionAmbientNoise',
+});
+
+const NOTE_TEXT = Object.freeze({
+  absentSignal:
+    'the summary did not record this signal, so this run cannot be shown to have been clean',
+  verdictNotSuccessful: 'the run did not record a successful verdict',
+  stepFailuresRecorded: 'one or more phase steps did not pass',
+  consoleErrorsRecorded: 'un-waived runtime console errors reached the independent console gate',
+  // Not "so the run exited 0": a tolerated teardown co-occurring with a later step failure is
+  // ordinary, and there the harness throws and the process exits non-zero.
+  degradedRecorded:
+    'a transient renderer/page teardown was tolerated; this condition alone does not fail a run, it marks a flake rather than a clean pass',
+  // Same reservation as `degraded`: the page `crash` listener flags the run, it does
+  // not fail it, but a run carrying this flag may still have failed for another reason.
+  rendererCrashedRecorded:
+    'the page reported a renderer crash (canonically an OOM); this condition alone does not fail a run, it marks a flake rather than a clean pass',
+  noFailingStep: 'the summary recorded no failing step for this condition',
+  noConsoleError: 'the summary recorded no un-waived console error for this condition',
+  noToleratedTeardown: 'the summary recorded no tolerated-teardown step for this condition',
+  noPerStepRecord:
+    'the page crash event has no per-step record to quote, so the summary carries no evidence beyond the flag itself',
+  verdictFollowsFromBelow: 'the verdict follows from the condition(s) below',
+  verdictAbortedBeforeGates:
+    'the summary records no failing step, un-waived console error, tolerated teardown, or renderer crash to account for it — the shape of a run that aborted before its per-step gates ran',
+  noConditionTripped:
+    'No evidence condition tripped in this summary, so this refusal names nothing. Report it as a gate defect.',
+});
 
 /** A count's measured value, or `not recorded`. */
 function describeCount(value) {
@@ -172,26 +228,32 @@ function describeFlag(value) {
  * Build one condition block, choosing its note by whether the summary actually recorded a value for
  * the condition.
  */
-function describeCondition(name, value, recordedNote, evidence) {
+function describeCondition(id, value, recordedNoteId, evidence) {
   return {
-    name,
+    id,
     value,
-    note: value === NOT_RECORDED ? ABSENT_SIGNAL_NOTE : recordedNote,
+    noteId: value === NOT_RECORDED ? SMOKE_SUMMARY_NOTES.absentSignal : recordedNoteId,
     evidence,
   };
 }
 
-/** Quote up to `EVIDENCE_EXCERPT_CAP` entries, or state that the summary carried none. */
-function quoteEvidence(entries, emptyNote) {
-  if (entries.length === 0) return [`${EVIDENCE_INDENT}${emptyNote}`];
-  const shown = entries.slice(0, EVIDENCE_EXCERPT_CAP);
-  const lines = shown.flatMap((entry) => {
+/** Quote up to `EVIDENCE_EXCERPT_CAP` entries, or point at the note saying the summary carried none. */
+function quoteEvidence(entries, emptyNoteId) {
+  if (entries.length === 0) return { noteId: emptyNoteId };
+  return {
+    quoted: entries.slice(0, EVIDENCE_EXCERPT_CAP),
+    more: Math.max(0, entries.length - EVIDENCE_EXCERPT_CAP),
+  };
+}
+
+/** Render one condition's evidence as its indented lines. */
+function renderEvidence(evidence) {
+  if (evidence.noteId) return [`${EVIDENCE_INDENT}${NOTE_TEXT[evidence.noteId]}`];
+  const lines = evidence.quoted.flatMap((entry) => {
     const [first, ...rest] = String(entry).split('\n');
     return [`${EVIDENCE_INDENT}- ${first}`, ...rest.map((line) => `${EVIDENCE_INDENT}  ${line}`)];
   });
-  if (entries.length > shown.length) {
-    lines.push(`${EVIDENCE_INDENT}(+${entries.length - shown.length} more)`);
-  }
+  if (evidence.more > 0) lines.push(`${EVIDENCE_INDENT}(+${evidence.more} more)`);
   return lines;
 }
 
@@ -201,12 +263,12 @@ function collectSignalConditions(summary, steps, consoleErrors) {
   if (summary?.stepFailures !== 0) {
     conditions.push(
       describeCondition(
-        'stepFailures',
+        SMOKE_REFUSAL_CONDITIONS.stepFailures,
         describeCount(summary?.stepFailures),
-        'one or more phase steps did not pass',
+        SMOKE_SUMMARY_NOTES.stepFailuresRecorded,
         quoteEvidence(
           steps.filter((step) => step?.passed === false).map((step) => formatFailedStep(step)),
-          'the summary recorded no failing step for this condition'
+          SMOKE_SUMMARY_NOTES.noFailingStep
         )
       )
     );
@@ -214,29 +276,24 @@ function collectSignalConditions(summary, steps, consoleErrors) {
   if (summary?.consoleErrorCount !== 0) {
     conditions.push(
       describeCondition(
-        'consoleErrorCount',
+        SMOKE_REFUSAL_CONDITIONS.consoleErrorCount,
         describeCount(summary?.consoleErrorCount),
-        'un-waived runtime console errors reached the independent console gate',
-        quoteEvidence(
-          consoleErrors.map(String),
-          'the summary recorded no un-waived console error for this condition'
-        )
+        SMOKE_SUMMARY_NOTES.consoleErrorsRecorded,
+        quoteEvidence(consoleErrors.map(String), SMOKE_SUMMARY_NOTES.noConsoleError)
       )
     );
   }
   if (summary?.degraded !== false) {
     conditions.push(
       describeCondition(
-        'degraded',
+        SMOKE_REFUSAL_CONDITIONS.degraded,
         describeFlag(summary?.degraded),
-        // Not "so the run exited 0": a tolerated teardown co-occurring with a later step failure is
-        // ordinary, and there the harness throws and the process exits non-zero.
-        'a transient renderer/page teardown was tolerated; this condition alone does not fail a run, it marks a flake rather than a clean pass',
+        SMOKE_SUMMARY_NOTES.degradedRecorded,
         quoteEvidence(
           steps
             .filter((step) => isToleratedTeardownStep(step))
             .map((step) => formatFailedStep(step)),
-          'the summary recorded no tolerated-teardown step for this condition'
+          SMOKE_SUMMARY_NOTES.noToleratedTeardown
         )
       )
     );
@@ -244,14 +301,10 @@ function collectSignalConditions(summary, steps, consoleErrors) {
   if (summary?.rendererCrashed !== false) {
     conditions.push(
       describeCondition(
-        'rendererCrashed',
+        SMOKE_REFUSAL_CONDITIONS.rendererCrashed,
         describeFlag(summary?.rendererCrashed),
-        // Same reservation as `degraded`: the page `crash` listener flags the run, it does
-        // not fail it, but a run carrying this flag may still have failed for another reason.
-        'the page reported a renderer crash (canonically an OOM); this condition alone does not fail a run, it marks a flake rather than a clean pass',
-        [
-          `${EVIDENCE_INDENT}the page crash event has no per-step record to quote, so the summary carries no evidence beyond the flag itself`,
-        ]
+        SMOKE_SUMMARY_NOTES.rendererCrashedRecorded,
+        { noteId: SMOKE_SUMMARY_NOTES.noPerStepRecord }
       )
     );
   }
@@ -264,19 +317,44 @@ function collectSignalConditions(summary, steps, consoleErrors) {
  */
 function describeVerdictCondition(summary, hasSignalConditions) {
   return {
-    name: 'passed',
+    id: SMOKE_REFUSAL_CONDITIONS.passed,
     value: describeFlag(summary?.passed),
-    note: 'the run did not record a successful verdict',
-    evidence: [
-      hasSignalConditions
-        ? `${EVIDENCE_INDENT}the verdict follows from the condition(s) below`
-        : `${EVIDENCE_INDENT}the summary records no failing step, un-waived console error, tolerated teardown, or renderer crash to account for it — the shape of a run that aborted before its per-step gates ran`,
-    ],
+    noteId: SMOKE_SUMMARY_NOTES.verdictNotSuccessful,
+    evidence: {
+      noteId: hasSignalConditions
+        ? SMOKE_SUMMARY_NOTES.verdictFollowsFromBelow
+        : SMOKE_SUMMARY_NOTES.verdictAbortedBeforeGates,
+    },
   };
 }
 
-// The producing command is named exactly, and it is the scoped `screenshots` profile with
-// `--target-labels`, never the bare `npm run test:foundry`.
+/**
+ * The attribution procedure's executable steps. The producing command is named exactly, and it is
+ * the scoped `screenshots` profile with `--target-labels`, never the bare `npm run test:foundry`.
+ */
+export const SMOKE_ATTRIBUTION_STEPS = Object.freeze([
+  Object.freeze({ id: 'mergeBase', command: 'git merge-base HEAD origin/main' }),
+  Object.freeze({
+    id: 'listTargets',
+    command: 'npm run --silent screenshots:ui:targets -- --base origin/main',
+  }),
+  Object.freeze({
+    id: 'saveBranchResults',
+    command:
+      'cp -r test-results test-results-branch   # the base run overwrites test-results/ in place',
+  }),
+  Object.freeze({ id: 'switchToBase', command: 'git switch --detach <merge-base>' }),
+  Object.freeze({
+    id: 'rerunScoped',
+    command: 'npm run test:foundry:screenshots -- --target-labels=<the labels printed above>',
+  }),
+  Object.freeze({
+    id: 'compare',
+    command:
+      'compare test-results/summary.json against test-results-branch/summary.json, then git switch -',
+  }),
+]);
+
 const ATTRIBUTION_PROCEDURE = [
   "Establishing whether this fault is already present at the pull request's base:",
   '  This gate reads one summary, and one summary carries no evidence of which head',
@@ -284,12 +362,7 @@ const ATTRIBUTION_PROCEDURE = [
   '  one that was already there. To establish that, re-run at the merge base the SAME',
   '  scoped smoke that produced this summary — same profile, same target labels, or the',
   '  two runs are not comparable and this gate refuses the second one as well:',
-  '    git merge-base HEAD origin/main',
-  '    npm run --silent screenshots:ui:targets -- --base origin/main',
-  '    cp -r test-results test-results-branch   # the base run overwrites test-results/ in place',
-  '    git switch --detach <merge-base>',
-  '    npm run test:foundry:screenshots -- --target-labels=<the labels printed above>',
-  '    compare test-results/summary.json against test-results-branch/summary.json, then git switch -',
+  ...SMOKE_ATTRIBUTION_STEPS.map((step) => `    ${step.command}`),
   '  One caveat on reading the base run: a label this branch ADDS does not exist at the merge',
   '  base, so the base run skips that phase entirely and captures nothing for it. A clean base',
   '  summary there means the base run never covered the fault, not that the base was clean.',
@@ -299,38 +372,66 @@ const ATTRIBUTION_PROCEDURE = [
 ];
 
 /**
- * Explain why a persisted smoke `summary.json` does not qualify as publishable screenshot evidence.
+ * Describe, as stable ids and measured values, why a persisted smoke `summary.json` does not
+ * qualify as publishable screenshot evidence. `explainSmokeSummaryRefusal` renders this, so the
+ * prose cannot drift from it.
  */
-export function explainSmokeSummaryRefusal(summary) {
+export function describeSmokeSummaryRefusal(summary) {
   const steps = asEvidenceArray(summary?.steps);
   const consoleErrors = asEvidenceArray(summary?.consoleErrors);
   const signalConditions = collectSignalConditions(summary, steps, consoleErrors);
-  const conditions =
+  const details =
     summary?.passed === true
       ? signalConditions
       : [describeVerdictCondition(summary, signalConditions.length > 0), ...signalConditions];
+  const waivedCount = asEvidenceArray(summary?.waivedConsoleErrors).length;
+
+  const notes = [];
+  for (const detail of details) {
+    notes.push(detail.noteId);
+    if (detail.evidence.noteId) notes.push(detail.evidence.noteId);
+  }
+  if (details.length === 0) notes.push(SMOKE_SUMMARY_NOTES.noConditionTripped);
+  if (waivedCount > 0) notes.push(SMOKE_SUMMARY_NOTES.waivedSuppressed);
+  notes.push(
+    SMOKE_SUMMARY_NOTES.attributionOneSummary,
+    SMOKE_SUMMARY_NOTES.attributionAbsentLabel,
+    SMOKE_SUMMARY_NOTES.attributionAmbientNoise
+  );
+
+  return {
+    conditions: details.map((detail) => detail.id),
+    details,
+    notes: [...new Set(notes)],
+    waivedCount,
+    procedure: SMOKE_ATTRIBUTION_STEPS.map((step) => step.id),
+  };
+}
+
+/**
+ * Explain why a persisted smoke `summary.json` does not qualify as publishable screenshot evidence.
+ */
+export function explainSmokeSummaryRefusal(summary) {
+  const { details, waivedCount } = describeSmokeSummaryRefusal(summary);
 
   const lines = [
     'Screenshot evidence refused: the smoke summary does not qualify as publishable evidence.',
     '',
   ];
-  if (conditions.length === 0) {
+  if (details.length === 0) {
     // Unreachable from the gate, which calls this only after its predicate tripped.
     // Kept total rather than throwing, and worded so it can never read as a finding.
-    lines.push(
-      'No evidence condition tripped in this summary, so this refusal names nothing. Report it as a gate defect.'
-    );
+    lines.push(NOTE_TEXT.noConditionTripped);
   } else {
-    lines.push(`Disqualifying evidence conditions (${conditions.length} of 5):`);
-    for (const condition of conditions) {
+    lines.push(`Disqualifying evidence conditions (${details.length} of 5):`);
+    for (const detail of details) {
       lines.push(
-        `${CONDITION_INDENT}${condition.name}: ${condition.value} — ${condition.note}`,
-        ...condition.evidence
+        `${CONDITION_INDENT}${detail.id}: ${detail.value} — ${NOTE_TEXT[detail.noteId]}`,
+        ...renderEvidence(detail.evidence)
       );
     }
   }
 
-  const waivedCount = asEvidenceArray(summary?.waivedConsoleErrors).length;
   if (waivedCount > 0) {
     lines.push(
       '',

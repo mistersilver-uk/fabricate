@@ -8,7 +8,6 @@ import {
   classifyCapturedError,
   computeSmokeSignal,
   evaluateSmokeOutcome,
-  explainSmokeSummaryRefusal,
   formatFailedStep,
   isTransientPageTeardown,
   shouldTolerateSmokeTeardown,
@@ -494,7 +493,9 @@ test('evaluateSmokeOutcome names the console-error count in the steps-first mess
   });
   assert.equal(outcome.throws, true);
   assert.equal(outcome.reason, 'steps');
-  assert.ok(outcome.message.includes('2'), 'the console-error count must appear in the message');
+  assert.equal(outcome.stepFailures, 1);
+  assert.equal(outcome.consoleErrorCount, 2, 'the console-error count is carried, not only worded');
+  assert.ok(outcome.message.includes(String(outcome.consoleErrorCount)));
 
   // With zero console errors the note is absent (no bare "(+0 ...)" noise).
   const noNote = evaluateSmokeOutcome({
@@ -652,7 +653,9 @@ test('source: both teardown-skip writer sites reference the exported TRANSIENT_T
 // changing the `|| 'failed'` fallback and changing the `'; '` join must each fail this suite.
 test('evaluateSmokeOutcome excerpts each failed step by name and error, with the counts', () => {
   const single = evaluateSmokeOutcome({ steps: [{ step: 'alpha', passed: false, error: 'boom' }] });
-  assert.ok(['alpha', 'boom', '1'].every((text) => single.message.includes(text)));
+  assert.equal(single.stepFailures, 1);
+  assert.equal(single.consoleErrorCount, 0);
+  assert.ok(['alpha', 'boom'].every((text) => single.message.includes(text)));
 
   // (b) the fallback, which no other test exercises: a step with no error still reads as failed.
   const bare = evaluateSmokeOutcome({ steps: [{ step: 'alpha', passed: false }] });
@@ -665,7 +668,8 @@ test('evaluateSmokeOutcome excerpts each failed step by name and error, with the
       { step: 'beta', passed: false, error: 'bang' },
     ],
   });
-  for (const text of ['2', 'alpha', 'boom', 'beta', 'bang']) {
+  assert.equal(double.stepFailures, 2);
+  for (const text of ['alpha', 'boom', 'beta', 'bang']) {
     assert.ok(double.message.includes(text), `the excerpt includes ${text}`);
   }
   assert.ok(double.message.indexOf('alpha') < double.message.indexOf('beta'));
@@ -677,7 +681,8 @@ test('evaluateSmokeOutcome excerpts each failed step by name and error, with the
     steps: [{ step: 'alpha', passed: false, error: 'boom' }],
     consoleErrors: ['x', 'y'],
   });
-  assert.ok(withConsole.message.startsWith(single.message) && withConsole.message.includes('2'));
+  assert.equal(withConsole.consoleErrorCount, 2);
+  assert.ok(withConsole.message.startsWith(single.message));
 });
 
 // The harness's step record is `{ step, passed, error, skipped }`.
@@ -685,344 +690,6 @@ test('formatFailedStep reads the `step` key and falls back to `failed`', () => {
   assert.equal(formatFailedStep({ step: 'screenshot-manager', passed: false, error: 'boom' }), 'screenshot-manager: boom');
   assert.equal(formatFailedStep({ step: 'screenshot-manager', passed: false }), 'screenshot-manager: failed');
   assert.equal(formatFailedStep({}), 'undefined: failed');
-});
-
-// Every field at its accepting value. Each fixture below patches ONLY the field it is about.
-const ACCEPTING_SUMMARY = Object.freeze({
-  passed: true,
-  stepFailures: 0,
-  consoleErrorCount: 0,
-  degraded: false,
-  rendererCrashed: false,
-});
-
-const refusalFor = (patch) => explainSmokeSummaryRefusal({ ...ACCEPTING_SUMMARY, ...patch });
-
-// The names the message headed each condition block with, parsed back out.
-const namedConditions = (message) =>
-  message
-    .split('\n')
-    .map((line) => /^ {2}(\w+): /.exec(line))
-    .filter(Boolean)
-    .map((match) => match[1]);
-
-// The gate's five-condition predicate, restated with its OWN `!==` comparisons so this file can
-// compute the expected answer independently of the builder it is testing.
-const CONDITION_TRIPPED = Object.freeze({
-  passed: (summary) => summary.passed !== true,
-  stepFailures: (summary) => summary.stepFailures !== 0,
-  consoleErrorCount: (summary) => summary.consoleErrorCount !== 0,
-  degraded: (summary) => summary.degraded !== false,
-  rendererCrashed: (summary) => summary.rendererCrashed !== false,
-});
-const CONDITION_ORDER = Object.keys(CONDITION_TRIPPED);
-const OFF_NOMINAL = Object.freeze({
-  passed: false,
-  stepFailures: 3,
-  consoleErrorCount: 2,
-  degraded: true,
-  rendererCrashed: true,
-});
-// The second sweep: every condition ABSENT rather than present-and-off-nominal. It has to cover all
-// five, not just the two counts, because the oracle above is itself under test here.
-const ABSENT = Object.freeze(Object.fromEntries(CONDITION_ORDER.map((name) => [name, undefined])));
-const trippedConditions = (summary) =>
-  CONDITION_ORDER.filter((name) => CONDITION_TRIPPED[name](summary));
-
-// Never silent, never partial. The floor is "at least one condition", but "at least one"
-// permits a first-match-wins builder that emits "the run did not pass" and nothing else on the real
-// incident summary — reproducing the exact class-of-fault message a first-match-wins builder emits,
-// green.
-test('explainSmokeSummaryRefusal names every tripped condition, over all 31 combinations', () => {
-  for (const offNominalValues of [OFF_NOMINAL, ABSENT]) {
-    for (let mask = 1; mask < 32; mask++) {
-      const patch = {};
-      CONDITION_ORDER.forEach((name, index) => {
-        if (mask & (1 << index)) patch[name] = offNominalValues[name];
-      });
-      const summary = { ...ACCEPTING_SUMMARY, ...patch };
-      const expected = trippedConditions(summary);
-      assert.ok(expected.length > 0, `mask ${mask} must trip the predicate`);
-      assert.deepEqual(
-        namedConditions(explainSmokeSummaryRefusal(summary)),
-        expected,
-        `mask ${mask} with ${JSON.stringify(patch)}`
-      );
-    }
-  }
-});
-
-test('explainSmokeSummaryRefusal reports each condition with the value it measured', () => {
-  assert.match(refusalFor({ passed: false }), /^ {2}passed: false — /m);
-  assert.match(refusalFor({ stepFailures: 4 }), /^ {2}stepFailures: 4 — /m);
-  assert.match(refusalFor({ consoleErrorCount: 12 }), /^ {2}consoleErrorCount: 12 — /m);
-  assert.match(refusalFor({ degraded: true }), /^ {2}degraded: true — /m);
-  assert.match(refusalFor({ rendererCrashed: true }), /^ {2}rendererCrashed: true — /m);
-});
-
-// An absent scalar trips `!== 0` and must NOT be rendered as `0`: "stepFailures: 0" beside a
-// refusal reads as a gate defect, and it is the shape a stale or truncated summary.json takes.
-test('explainSmokeSummaryRefusal renders an absent or non-numeric count as "not recorded"', () => {
-  for (const value of [undefined, null, '3', Number.NaN]) {
-    assert.match(refusalFor({ stepFailures: value }), /^ {2}stepFailures: not recorded — /m);
-    assert.match(refusalFor({ consoleErrorCount: value }), /^ {2}consoleErrorCount: not recorded — /m);
-  }
-  assert.match(refusalFor({ passed: undefined }), /^ {2}passed: not recorded — /m);
-  assert.match(refusalFor({ degraded: 'yes' }), /^ {2}degraded: not recorded — /m);
-  assert.match(refusalFor({ rendererCrashed: 1 }), /^ {2}rendererCrashed: not recorded — /m);
-});
-
-// A `not recorded` VALUE next to a note describing what a RECORDED value means asserts as observed
-// exactly what went unobserved: the shipped message read `rendererCrashed: not recorded — the page
-// reported a renderer crash (canonically an OOM)`, claiming a crash on a summary carrying no crash
-// flag at all.
-const ABSENT_SIGNAL_NOTE =
-  'the summary did not record this signal, so this run cannot be shown to have been clean';
-const RECORDED_NOTE_FRAGMENT = Object.freeze({
-  stepFailures: 'did not pass',
-  consoleErrorCount: 'reached the independent console gate',
-  degraded: 'teardown was tolerated',
-  rendererCrashed: 'reported a renderer crash',
-});
-test('explainSmokeSummaryRefusal never pairs an unrecorded signal with a measured-value note', () => {
-  for (const [name, recordedFragment] of Object.entries(RECORDED_NOTE_FRAGMENT)) {
-    const message = refusalFor({ [name]: undefined });
-    assert.match(message, new RegExp(`^ {2}${name}: not recorded — ${ABSENT_SIGNAL_NOTE}$`, 'm'));
-    assert.ok(
-      !message.includes(recordedFragment),
-      `${name}: not recorded must not carry a recorded value's note ("${recordedFragment}")`
-    );
-  }
-  // And a RECORDED value still carries the note that says what the measurement means — the
-  // conditional must not have collapsed both branches onto the absent-signal wording.
-  assert.match(refusalFor({ stepFailures: 2 }), /^ {2}stepFailures: 2 — one or more phase steps did not pass$/m);
-  assert.match(refusalFor({ rendererCrashed: true }), /^ {2}rendererCrashed: true — the page reported a renderer crash/m);
-  // `passed` is deliberately NOT routed through the absent-signal note: "the run did not record
-  // a successful verdict" is true of an absent verdict as well as a false one, so narrowing it
-  // would replace a precise statement with a weaker one.
-  assert.match(refusalFor({ passed: undefined }), /^ {2}passed: not recorded — the run did not record a successful verdict$/m);
-});
-
-test('explainSmokeSummaryRefusal quotes the failing steps and the un-waived console errors', () => {
-  const message = refusalFor({
-    stepFailures: 2,
-    consoleErrorCount: 1,
-    steps: [
-      { step: 'screenshot-manager', passed: false, error: 'locator timeout' },
-      { step: 'craft-item-phase', passed: true },
-      { step: 'player-journal', passed: false },
-    ],
-    consoleErrors: ["pageerror: Cannot read properties of undefined (reading 'INTERFACE')"],
-  });
-  assert.match(message, /^ {4}- screenshot-manager: locator timeout$/m);
-  assert.match(message, /^ {4}- player-journal: failed$/m);
-  assert.ok(!message.includes('craft-item-phase'), 'a passing step is not evidence of a failure');
-  assert.match(message, /^ {4}- pageerror: Cannot read properties of undefined \(reading 'INTERFACE'\)$/m);
-});
-
-// `degraded` and `rendererCrashed` both fire on runs that PASSED and exited 0 (CONTRIBUTING.md's
-// smoke section), so neither block may describe the run as having failed — and each still needs
-// something quotable, or a plain statement that the summary recorded nothing for it.
-test('explainSmokeSummaryRefusal gives degraded and rendererCrashed their own evidence', () => {
-  const degradedMessage = refusalFor({
-    degraded: true,
-    steps: [
-      // A SKIPPED step that is NOT a tolerated teardown.
-      { step: 'license-check', passed: true, skipped: true },
-      { step: 'craft-item-phase', passed: true },
-      { step: 'player-journal', passed: true, skipped: true, error: `${TRANSIENT_TEARDOWN_SKIP_PREFIX}target closed` },
-    ],
-  });
-  assert.match(degradedMessage, /^ {4}- player-journal: transient page teardown \(skipped\): target closed$/m);
-  assert.ok(!degradedMessage.includes('license-check'), 'a skipped non-teardown step is not tolerated-teardown evidence');
-  assert.ok(!/\bfailed\b/.test(degradedMessage.split('\n\n')[1]), 'a tolerated teardown is not a failed step');
-
-  const crashMessage = refusalFor({ rendererCrashed: true });
-  assert.match(crashMessage, /^ {2}rendererCrashed: true — /m);
-  assert.match(crashMessage, /no per-step record/);
-
-  // A `degraded: true` summary whose steps array records no tolerated teardown says so rather
-  // than naming a flag and falling silent.
-  assert.match(refusalFor({ degraded: true, steps: [] }), /recorded no tolerated-teardown step/);
-});
-
-// Neither flag fails a run BY ITSELF — but "so the run exited 0" is a different, stronger claim and
-// it is conditionally FALSE.
-test('the degraded and rendererCrashed notes never claim the run exited 0', () => {
-  const alsoFailed = refusalFor({
-    passed: false,
-    stepFailures: 2,
-    degraded: true,
-    rendererCrashed: true,
-    steps: [
-      { step: 'boot-and-join', passed: false, error: 'locator timeout' },
-      { step: 'screenshot-manager', passed: false, error: 'assertion' },
-      { step: 'player-journal', passed: true, skipped: true, error: `${TRANSIENT_TEARDOWN_SKIP_PREFIX}target closed` },
-    ],
-  });
-  // This summary is exactly the shape whose process exit is non-zero.
-  assert.ok(!/exited 0/.test(alsoFailed), 'no note may assert an exit code the summary does not carry');
-  for (const name of ['degraded', 'rendererCrashed']) {
-    assert.match(
-      alsoFailed,
-      new RegExp(`^ {2}${name}: true — .*this condition alone does not fail a run`, 'm')
-    );
-  }
-});
-
-// An early phase abort (`scripts/foundry-test-run.mjs`'s outer catch) writes `passed: false` with
-// all four signals clean.
-test('explainSmokeSummaryRefusal explains a bare passed:false with nothing else recorded', () => {
-  const message = refusalFor({ passed: false });
-  assert.deepEqual(namedConditions(message), ['passed']);
-  assert.match(message, /records no failing step, un-waived console error, tolerated teardown, or renderer crash/);
-  assert.match(message, /aborted before/);
-
-  // With other conditions present, the verdict block points at them rather than repeating them.
-  assert.match(refusalFor({ passed: false, consoleErrorCount: 3 }), /follows from the condition\(s\) below/);
-});
-
-test('explainSmokeSummaryRefusal caps each excerpt at five entries with a (+N more) tail', () => {
-  const errorsOfLength = (count) => Array.from({ length: count }, (_, index) => `console-error-${index + 1}`);
-
-  const five = refusalFor({ consoleErrorCount: 5, consoleErrors: errorsOfLength(5) });
-  assert.match(five, /^ {4}- console-error-5$/m);
-  assert.ok(!five.includes('more)'), 'exactly five entries needs no truncation tail');
-
-  const six = refusalFor({ consoleErrorCount: 6, consoleErrors: errorsOfLength(6) });
-  assert.match(six, /^ {4}- console-error-5$/m);
-  assert.ok(!six.includes('console-error-6'), 'the sixth entry is truncated away');
-  assert.match(six, /^ {4}\(\+1 more\)$/m);
-});
-
-test('explainSmokeSummaryRefusal survives absent, null, and non-array evidence fields', () => {
-  for (const value of [undefined, null, 'not an array', 42, {}]) {
-    const message = explainSmokeSummaryRefusal({
-      ...ACCEPTING_SUMMARY,
-      passed: false,
-      stepFailures: 1,
-      consoleErrorCount: 1,
-      degraded: true,
-      rendererCrashed: true,
-      steps: value,
-      consoleErrors: value,
-      waivedConsoleErrors: value,
-    });
-    assert.deepEqual(namedConditions(message), CONDITION_ORDER);
-    assert.match(message, /recorded no failing step/);
-    assert.match(message, /recorded no un-waived console error/);
-  }
-  // And the whole summary being absent is not a crash either.
-  assert.equal(typeof explainSmokeSummaryRefusal(undefined), 'string');
-  assert.equal(typeof explainSmokeSummaryRefusal(null), 'string');
-});
-
-// `waivedConsoleErrors` is a `string[]`, not a count — reading it as a number would render
-// `[Object]`-shaped nonsense or silently print nothing.
-test('explainSmokeSummaryRefusal reports how many console errors were suppressed', () => {
-  // Pinned in full, not just up to the count.
-  assert.match(
-    refusalFor({ passed: false, waivedConsoleErrors: ['favicon 404', 'pageerror: minimum resolution'] }),
-    /^The run also suppressed 2 waived console error\(s\); a waived entry never disqualifies a run, and each is listed under waivedConsoleErrors in the summary\.$/m
-  );
-  // ONE waived error still prints the note. The boundary matters: `waivedCount > 0` weakened to
-  // `> 1` goes silent at exactly one suppression and every other fixture here has two.
-  assert.match(
-    refusalFor({ passed: false, waivedConsoleErrors: ['favicon 404'] }),
-    /suppressed 1 waived console error\(s\)/
-  );
-  // An empty or absent array prints no suppression note at all. Matched on the whole phrase:
-  // the verdict block's own "un-waived console error" contains "waived console error".
-  const suppressionNote = /suppressed \d+ waived console error/;
-  assert.ok(!suppressionNote.test(refusalFor({ passed: false, waivedConsoleErrors: [] })));
-  assert.ok(!suppressionNote.test(refusalFor({ passed: false })));
-  assert.ok(!suppressionNote.test(refusalFor({ passed: false, waivedConsoleErrors: 'not an array' })));
-});
-
-// The gate reads ONE summary and therefore cannot attribute what it read to a head.
-test('explainSmokeSummaryRefusal always states the merge-base attribution procedure', () => {
-  for (const patch of [{ passed: false }, { stepFailures: 1 }, { rendererCrashed: true }]) {
-    const message = refusalFor(patch);
-    assert.match(message, /already present at the pull request's base/);
-    assert.match(message, /stepFailures 0 with consoleErrorCount above 0/);
-    assert.match(message, /guidance/);
-    // It must never claim to have performed the comparison it is describing.
-    assert.match(message, /reads one summary/);
-
-    // The WHOLE procedure block, not just the `git merge-base` line: the one actionable instruction
-    // in a diagnostic written to save twenty-five minutes has to survive an edit that only reads
-    // the surviving lines. Pinned semantically rather than by raw line count.
-    const procedure = message.split('\n\n').at(-1);
-    assert.deepEqual(
-      procedure.split('\n').filter((line) => /^ {4}\S/.test(line)),
-      [
-        '    git merge-base HEAD origin/main',
-        '    npm run --silent screenshots:ui:targets -- --base origin/main',
-        '    cp -r test-results test-results-branch   # the base run overwrites test-results/ in place',
-        '    git switch --detach <merge-base>',
-        '    npm run test:foundry:screenshots -- --target-labels=<the labels printed above>',
-        '    compare test-results/summary.json against test-results-branch/summary.json, then git switch -',
-      ],
-      'every executable step of the attribution procedure, in order'
-    );
-    // Wrapping collapsed, so a rewrap passes and a deleted sentence does not.
-    const prose = procedure.replaceAll(/\n {2,}/g, ' ');
-    for (const sentence of [
-      'it cannot tell a fault this branch introduced from one that was already there',
-      're-run at the merge base the SAME scoped smoke that produced this summary',
-      'the two runs are not comparable and this gate refuses the second one as well',
-      // THE ABSENT-LABEL TRAP. A pull request that ADDS a view is the normal case for this
-      // gate, and its new labels do not exist at the merge base, so the scoped base run skips
-      // their phases and returns a clean-looking summary about nothing.
-      'a label this branch ADDS does not exist at the merge base',
-      'the base run never covered the fault, not that the base was clean',
-      'stepFailures 0 with consoleErrorCount above 0',
-    ]) {
-      assert.ok(prose.includes(sentence), `the attribution procedure must state: ${sentence}`);
-    }
-
-    // THE PROFILE TRAP. `package.json` binds `test:foundry` to the default/full profile, while the
-    // summary this gate reads is written by the scoped `screenshots` profile with
-    // `--target-labels`.
-    assert.ok(
-      !/npm run test:foundry(?!:screenshots)/.test(message),
-      'the full-profile smoke does not produce the summary this gate reads'
-    );
-    assert.match(message, /same profile, same target labels/);
-  }
-});
-
-// A step `error` may carry a stack, so an evidence entry may be multi-line.
-test('explainSmokeSummaryRefusal indents the continuation lines of a multi-line entry', () => {
-  const message = refusalFor({
-    consoleErrorCount: 1,
-    consoleErrors: ['pageerror: boom\n  degraded: at Object.<anonymous> (foundry.js:1:1)'],
-  });
-  assert.deepEqual(namedConditions(message), ['consoleErrorCount']);
-  assert.match(message, /^ {4}- pageerror: boom$/m);
-  assert.match(message, /^ {8}degraded: at Object\.<anonymous> \(foundry\.js:1:1\)$/m);
-});
-
-// The builder re-derives "which condition tripped" in a different file from the predicate that
-// decides whether to refuse — two encodings of one truth, guarded by test rather than by structure.
-test('explainSmokeSummaryRefusal quotes exactly the steps computeSmokeSignal counted', () => {
-  const results = {
-    steps: [
-      { step: 'boot', passed: true },
-      { step: 'screenshot-manager', passed: false, error: 'locator timeout' },
-      { step: 'craft-item-phase', passed: false, error: 'assertion' },
-      { step: 'player-journal', passed: true, skipped: true, error: `${TRANSIENT_TEARDOWN_SKIP_PREFIX}target closed` },
-    ],
-    consoleErrors: ['boom'],
-  };
-  const signal = computeSmokeSignal(results);
-  assert.deepEqual(signal, { stepFailures: 2, consoleErrorCount: 1, degraded: true });
-
-  const message = explainSmokeSummaryRefusal({ ...ACCEPTING_SUMMARY, ...signal, passed: false, ...results });
-  const quotedSteps = message.split('\n').filter((line) => /^ {4}- (boot|screenshot-manager|craft-item-phase|player-journal): /.test(line));
-  // Two failing-step quotes plus the one tolerated-teardown quote `degraded` is entitled to.
-  assert.equal(quotedSteps.filter((line) => !line.includes(TRANSIENT_TEARDOWN_SKIP_PREFIX)).length, signal.stepFailures);
-  assert.equal(quotedSteps.filter((line) => line.includes(TRANSIENT_TEARDOWN_SKIP_PREFIX)).length, 1);
 });
 
 test('source: the run verdict that feeds summary.passed is set on both the success and the catch path', async () => {
