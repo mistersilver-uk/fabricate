@@ -707,6 +707,8 @@ A radio `name` built from it is therefore unique across mounts and across Svelte
 Svelte 5.56 writes a form control's `checked` and `value` as properties and never as attributes, and skips the write when the value equals the last one it wrote and, for `value`, when the element already holds it (`set_checked` L109-122 and `set_value` L86-103 in `svelte/src/internal/client/dom/elements/attributes.js`, 5.56.3; read, not run; issue 2679).
 A form `reset` therefore returns a published control to its empty default and reports nothing, because the reset fires no `input` or `change` event and no default attribute exists to restore.
 An `update` that passes the same value as the last write does not redraw the control, so after a reset the component still shows empty while the companion's state holds the old value.
+A compendium pack's NeDB file `<pack>.db` is migrated to LevelDB only when the pack's LevelDB folder holds no `CURRENT` file, so a `.db` extracted beside an earlier version's LevelDB folder is never read and the stale documents stay what the pack serves (`database/backend/server-document.mjs` `_connect`, V14.365; read).
+Foundry's own package install and update removes the package folder recursively before extracting the archive, keeping only a `storage` folder when the manifest declares `persistentStorage`, so an update through Foundry migrates every pack afresh while a manual unzip over the old folder does not (`packages/installer.mjs`, V14.365; read).
 - Update compatibility metadata if new Foundry API requirements are introduced.
 
 ## Architecture Pointers
