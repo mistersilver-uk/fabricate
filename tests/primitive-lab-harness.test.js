@@ -9,6 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { PRIMITIVE_LAB_ERROR_CODES } from '../scripts/lib/primitiveLabErrors.js';
 import {
   CATALOGUE_DIRECTORY,
   CATALOGUE_README,
@@ -87,14 +88,13 @@ test('every world field the Foundry shim reads is supplied by the world it is gi
 });
 
 test('the minimal lab world fails closed without its i18n pair or seed', () => {
-  const pattern = /requires a game\.i18n stub/;
+  const pattern = { code: PRIMITIVE_LAB_ERROR_CODES.I18N_STUB_REQUIRED };
   assert.throws(() => createMinimalLabWorld(), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: { localize: STUB_I18N.localize } }), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: { format: STUB_I18N.format } }), pattern);
-  assert.throws(
-    () => createMinimalLabWorld({ i18n: STUB_I18N, seed: NaN }),
-    /requires a numeric seed/
-  );
+  assert.throws(() => createMinimalLabWorld({ i18n: STUB_I18N, seed: NaN }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.SEED_REQUIRED,
+  });
 });
 
 /**
@@ -159,7 +159,7 @@ test('the lab release parse fails closed on anything but a positive generation a
   for (const malformed of ['14.x', 'x.365', '0.365', '-1.365', '14', '14.365.1', '']) {
     assert.throws(
       () => parseLabRelease(malformed),
-      /is not a <generation>\.<build> release/,
+      { code: PRIMITIVE_LAB_ERROR_CODES.RELEASE_MALFORMED },
       JSON.stringify(malformed)
     );
   }
@@ -221,7 +221,9 @@ test('the catalogue reader reads every JSON file and nothing else', () => {
 
 test('the catalogue reader refuses a file that is not an array of rows', () => {
   withCatalogueFixture({ 'controls.json': JSON.stringify({ path: 'a.svelte' }) }, (root) => {
-    assert.throws(() => catalogueEntries(root), /is not an array of catalogue rows/);
+    assert.throws(() => catalogueEntries(root), {
+      code: PRIMITIVE_LAB_ERROR_CODES.CATALOGUE_NOT_ARRAY,
+    });
   });
 });
 
@@ -275,7 +277,11 @@ test('a row inset is a positive pixel count, and absent means none', () => {
   assert.equal(readSlotInset({}), 0);
   assert.equal(readSlotInset({ inset: 12 }), 12);
   for (const inset of [0, -4, '12', NaN, null]) {
-    assert.throws(() => readSlotInset({ inset }), /positive number of CSS pixels/, String(inset));
+    assert.throws(
+      () => readSlotInset({ inset }),
+      { code: PRIMITIVE_LAB_ERROR_CODES.INSET_INVALID },
+      String(inset)
+    );
   }
 });
 
@@ -284,13 +290,21 @@ test('a row names only the snippets a specimen renders, each as a node array', (
   assert.deepEqual(readSpecimenSnippets({}), {});
   const snippets = { body: ['Body text'], footer: [{ tag: 'button', text: 'Close' }] };
   assert.deepEqual(readSpecimenSnippets({ snippets }), snippets);
-  assert.throws(() => readSpecimenSnippets({ snippets: { header: [] } }), /snippets\.header/);
-  assert.throws(() => readSpecimenSnippets({ snippets: { body: 'text' } }), /must be a node array/);
+  assert.throws(() => readSpecimenSnippets({ snippets: { header: [] } }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPET_UNKNOWN,
+  });
+  assert.throws(() => readSpecimenSnippets({ snippets: { body: 'text' } }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPET_NOT_NODES,
+  });
 });
 
 test('a row names only the snippets a specimen renders, and never an array', () => {
-  assert.throws(() => readSpecimenSnippets({ snippets: [] }), /must be an object/);
-  assert.throws(() => readSpecimenSnippets({ snippets: ['body'] }), /must be an object/);
+  assert.throws(() => readSpecimenSnippets({ snippets: [] }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT,
+  });
+  assert.throws(() => readSpecimenSnippets({ snippets: ['body'] }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT,
+  });
 });
 
 test('LiveSpecimen.svelte declares one snippet per name a row may supply, and no other', () => {
@@ -335,16 +349,17 @@ test('each named snippet in LiveSpecimen.svelte renders the row’s snippet of t
 test('a row stands in the manager window unless it names the player window', () => {
   assert.equal(readSlotWindow({}), 'manager');
   assert.equal(readSlotWindow({ window: 'player' }), 'player');
-  assert.throws(() => readSlotWindow({ window: 'app' }), /`window` "app" is not a window/);
+  assert.throws(() => readSlotWindow({ window: 'app' }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.WINDOW_UNKNOWN,
+  });
   const windows = catalogueEntries(REPO_ROOT).map((entry) => readSlotWindow(entry.row));
   assert.ok(windows.includes('player'), 'no row stands in the player window, so it has no domain');
 });
 
 test('an inset beside a boxed slot is refused, not silently dropped', () => {
-  assert.throws(
-    () => readSlotInset({ inset: 12, slot: { width: 300, height: 200 } }),
-    /does nothing in a boxed `slot`/
-  );
+  assert.throws(() => readSlotInset({ inset: 12, slot: { width: 300, height: 200 } }), {
+    code: PRIMITIVE_LAB_ERROR_CODES.INSET_BESIDE_SLOT,
+  });
   assert.equal(readSlotInset({ inset: 12 }), 12);
 });
 
@@ -681,8 +696,12 @@ test('a fixture is keyed on its file name, and an unknown one is refused by name
   const importers = fixtureImporters({ './fixtures/ChipRemovable.svelte': async () => module });
   assert.deepEqual(Object.keys(importers), ['ChipRemovable']);
   assert.equal(await loadFixture('ChipRemovable', importers), module);
-  await assert.rejects(loadFixture('NoSuchFixture', importers), /no fixture named NoSuchFixture/);
-  await assert.rejects(loadFixture('toString', importers), /no fixture named toString/);
+  await assert.rejects(loadFixture('NoSuchFixture', importers), {
+    code: PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN,
+  });
+  await assert.rejects(loadFixture('toString', importers), {
+    code: PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN,
+  });
 });
 
 test('act turns run one at a time, in the order asked, and an errored asker leaves the queue', () => {
@@ -713,7 +732,7 @@ test('an act’s wait gives up on a real timer, though the lab pins the clock', 
     const started = performance.now();
     await assert.rejects(
       waitFor(() => false, 'the open panel', 50),
-      /waiting for the open panel/
+      { code: PRIMITIVE_LAB_ERROR_CODES.WAIT_TIMED_OUT }
     );
     assert.ok(performance.now() - started < 1000, 'the wait outlived its limit');
   } finally {

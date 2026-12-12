@@ -20,7 +20,7 @@ import {
 // The `check` gate's composed decision — await the capture run for this head, then match what it
 // published — lives in the lib for the same two reasons, plus a third: it is a leaf that imports
 // nothing from this file.
-import { decideScreenshotGate } from './lib/screenshotEvidenceMatching.js';
+import { COLLECT_ERROR_CODES, decideScreenshotGate, withCollectCode } from './lib/screenshotEvidenceMatching.js';
 import { logicalStylesheetPath } from './lib/stylesheetSource.js';
 // The render-module patterns the View Lab cases also name, declared once.
 import {
@@ -1362,7 +1362,7 @@ export function collectScreenshotEvidence({
 
   if (missing.length && !allowMissing) {
     const labels = missing.map(view => `${view.id} (${view.smokeLabels.join(', ') || 'no smoke labels configured'})`).join(', ');
-    throw new Error(`Missing smoke screenshots for ${labels} in ${relative(root, sourceRoot)}`);
+    throw withCollectCode(`Missing smoke screenshots for ${labels} in ${relative(root, sourceRoot)}`, COLLECT_ERROR_CODES.MISSING_SMOKE_SCREENSHOTS);
   }
 
   return { views, copied, missing, destinationRoot };

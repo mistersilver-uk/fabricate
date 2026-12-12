@@ -1,5 +1,10 @@
 /** The decisions a documentation screenshot run makes, apart from the run that carries them out. */
 
+/** Stable identities for the refusals a run throws, so a caller need not match message text. */
+export const DOCS_SCREENSHOT_RUN_CODES = Object.freeze({
+  MANIFEST_HEAD_MISSING: 'MANIFEST_HEAD_MISSING',
+});
+
 /** Why this run's manifest cannot be trusted to describe this run, if it cannot. */
 export function staleManifestReason(outputDirectory, before, after) {
   if (after === undefined) {
@@ -22,9 +27,12 @@ export function staleManifestReason(outputDirectory, before, after) {
 /** Split the mapped cases into the frames this run produced and the ones it did not. */
 export function consumableFrames(manifest, caseIds, locateRenderedFrame) {
   if (!manifest.head) {
-    throw new Error(
-      'the renderer could not record the commit each frame was rendered at, so a frame left over' +
-        ' from an earlier run cannot be told from one this run produced. Nothing was written.'
+    throw Object.assign(
+      new Error(
+        'the renderer could not record the commit each frame was rendered at, so a frame left over' +
+          ' from an earlier run cannot be told from one this run produced. Nothing was written.'
+      ),
+      { code: DOCS_SCREENSHOT_RUN_CODES.MANIFEST_HEAD_MISSING }
     );
   }
 

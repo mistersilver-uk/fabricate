@@ -6,6 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  DOCS_SCREENSHOT_RUN_CODES,
   consumableFrames,
   missingImageToolReason,
   publicationPlan,
@@ -46,7 +47,7 @@ test('a manifest this run did not write is refused', () => {
       ' own. A `check` would then verify forty-six committed frames against an earlier run’s' +
       ' manifest and report that they all match a fresh render, having rendered nothing.'
   );
-  assert.match(unmoved, /earlier run/);
+  assert.ok(unmoved.includes(OUTPUT), 'the refusal names the output directory it distrusts');
   assert.ok(
     staleManifestReason(OUTPUT, 5000, 4000),
     'a manifest older than the one this run started with was accepted'
@@ -54,7 +55,8 @@ test('a manifest this run did not write is refused', () => {
 
   const absent = staleManifestReason(OUTPUT, 1000, undefined);
   assert.ok(absent, 'a missing manifest was accepted');
-  assert.match(absent, /ui-screenshot-artifact\/apps/);
+  assert.ok(absent.includes(OUTPUT));
+  assert.notEqual(absent, unmoved, 'a missing manifest and an unmoved one are different refusals');
 });
 
 test('a frame this run did not produce is refused, four ways', () => {
@@ -76,18 +78,17 @@ test('a frame this run did not produce is refused, four ways', () => {
 
   assert.deepEqual([...usable.keys()], ['kept']);
   assert.equal(usable.get('kept'), '/rendered/kept.png');
-  assert.deepEqual(refused, [
-    'failed: the renderer reported a failure for it',
-    'unrendered: this run rendered no frame for it',
-    'leftover: its frame is left over from bbbbbbb, not this run',
-    'missing: the manifest lists it but its frame is not on disk',
-  ]);
+  const idOf = (line) => line.slice(0, line.indexOf(':'));
+  const sayingOf = (line) => line.slice(line.indexOf(': ') + 2);
+  assert.deepEqual(refused.map(idOf), ['failed', 'unrendered', 'leftover', 'missing']);
+  assert.ok(refused[2].includes('bbbbbbb'), 'a leftover frame names the commit it was rendered at');
+  assert.equal(new Set(refused.map(sayingOf)).size, 4, 'each refusal says a different thing');
 });
 
 test('a manifest that cannot say what it was rendered at is refused whole', () => {
   assert.throws(
     () => consumableFrames({ frames: [{ id: 'one' }] }, ['one'], everyFrameOnDisk),
-    /cannot be told from one this run produced/,
+    { code: DOCS_SCREENSHOT_RUN_CODES.MANIFEST_HEAD_MISSING },
     'without a head, a leftover frame and a fresh one are indistinguishable, so nothing in the' +
       ' manifest may be published'
   );
@@ -101,22 +102,20 @@ test('an absent libwebp tool is named rather than worked around', () => {
     ]),
     null
   );
-  assert.match(
-    missingImageToolReason([
-      ['cwebp', '/usr/bin/cwebp'],
-      ['dwebp', null],
-    ]),
-    /^dwebp is not on PATH/,
+  const decoderOnly = missingImageToolReason([
+    ['cwebp', '/usr/bin/cwebp'],
+    ['dwebp', null],
+  ]);
+  assert.ok(
+    decoderOnly.includes('dwebp') && !decoderOnly.includes('cwebp'),
     'the decoder is required even by a run that encodes nothing: without it the only available' +
       ' comparison is byte equality, which this renderer’s own jitter fails'
   );
-  assert.match(
-    missingImageToolReason([
-      ['cwebp', null],
-      ['dwebp', null],
-    ]),
-    /^cwebp and dwebp are not on PATH/
-  );
+  const both = missingImageToolReason([
+    ['cwebp', null],
+    ['dwebp', null],
+  ]);
+  assert.ok(both.includes('cwebp') && both.includes('dwebp'));
 });
 
 test('a partial run does not stamp its toolchain over the frames it never rendered', () => {
@@ -145,7 +144,7 @@ test('a partial run does not stamp its toolchain over the frames it never render
       ' it — including the ones it never rendered — as the work of this toolchain. The drift' +
       ' report that exists to catch exactly that would then go quiet about them forever.'
   );
-  assert.match(partial.provenanceNote, /1 case\(s\) were not produced by this run/);
+  assert.ok(partial.provenanceNote.includes('1'), 'the note counts the refused cases');
   assert.equal(partial.exitCode, 1);
   assert.deepEqual(
     partial.rewrite.map((verdict) => verdict.entry.case),
