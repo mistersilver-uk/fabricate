@@ -103,7 +103,7 @@ test('1.33.0 seeds an empty bySubject mark with the union of what its recipes pi
 test('1.33.0 leaves every recipe rolling exactly what it rolled before the bound existed', () => {
   const before = { defaultModifierPolicy: 'bySubject', defaultModifierIds: [] };
   const picks = ['herb', 'med'];
-  // The PRE-1608 reading of the same data: the mark defaulted, it did not bound.
+  // The pre-upgrade reading of the same data: the mark defaulted, it did not bound.
   const preUpgrade = ['herb', 'med'];
   assert.deepEqual(
     rolled(before, picks),

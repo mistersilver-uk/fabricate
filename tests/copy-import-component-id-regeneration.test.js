@@ -128,7 +128,7 @@ test('(b) a second copy from one origin BINDS to the first copy\'s world entitie
   const ids2 = copy2.system.components.map((c) => c.id);
 
   // Every fixture component is LINKED — each carries an `originItemUuid` — so every one of them
-  // binds rather than minting. Pre-1364 this assertion was its exact negation.
+  // binds rather than minting. Previously this assertion was its exact negation.
   assert.deepEqual(ids2, ids1, 'a second copy must bind to the first copy\'s world entity ids');
   assert.equal(
     copy2.componentScope.entities.length,
