@@ -32,7 +32,7 @@ export const MAX_POLLS = 360;
 /**
  * The producer's own timeout, as a default. `--capture-timeout-minutes` pins this to the summed
  * stage `timeout-minutes` of `pr-screenshots.yml` — select, warm-foundry, the longer of render and
- * verify-chrome, then capture — and Task 6 asserts the two agree.
+ * verify-chrome, then capture — and a test asserts the two agree.
  */
 export const CAPTURE_TIMEOUT_MS = 75 * 60_000;
 
@@ -55,6 +55,19 @@ export const GATE_CODES = Object.freeze({
   CAPTURE_DID_NOT_CONCLUDE: 'capture-did-not-conclude',
   SUPERSEDED: 'superseded',
   PULL_REQUEST_READ_FAILED: 'pull-request-read-failed',
+});
+
+/**
+ * A finer, stable discriminator carried beside a code where one code covers several diagnoses, so a
+ * consumer can tell them apart without reading the message.
+ */
+export const GATE_REASONS = Object.freeze({
+  NO_MANAGED_BLOCK: 'no-managed-block',
+  BLOCK_WITHOUT_IDENTIFIABLE_FRAMES: 'block-without-identifiable-frames',
+  BLOCK_UNTERMINATED: 'block-unterminated',
+  RUN_LIST_UNREADABLE: 'run-list-unreadable',
+  RUN_NOT_DISPATCHED: 'run-not-dispatched',
+  CHANGED_FILES_REJECTED: 'changed-files-rejected',
 });
 
 /** What the body says about evidence, independent of what the producer's run did. */
@@ -215,7 +228,11 @@ function framesForThisHead(identified, context) {
 function matchPublishedFrames(images, context) {
   const identified = images.inBlock.filter((frame) => frame.caseId);
   if (identified.length === 0) {
-    return { state: EVIDENCE.NONE, message: publishedNothingIdentifiable(context, images) };
+    return {
+      state: EVIDENCE.NONE,
+      message: publishedNothingIdentifiable(context, images),
+      reason: publishedNothingReason(images),
+    };
   }
 
   const forThisHead = framesForThisHead(identified, context);
@@ -280,6 +297,14 @@ function headPhrase(context) {
 /** The head SHA as a trailing qualifier, or nothing at all when the gate was given none. */
 function headSuffix(context) {
   return context.headSha ? ` ${context.headSha}` : '';
+}
+
+/** Which of the `publishedNothingIdentifiable` diagnoses applies. */
+function publishedNothingReason({ hasManagedBlock, unterminatedBlock }) {
+  if (!hasManagedBlock) return GATE_REASONS.NO_MANAGED_BLOCK;
+  return unterminatedBlock
+    ? GATE_REASONS.BLOCK_UNTERMINATED
+    : GATE_REASONS.BLOCK_WITHOUT_IDENTIFIABLE_FRAMES;
 }
 
 /** The diagnostic for a body whose Screenshots section produced no identifiable published frame. */
@@ -395,10 +420,11 @@ function readPullRequestField(context, field) {
 // The composed decision.
 
 /** Build the verdict the adapter applies. */
-function verdict({ exitCode, code = null, message, tracker = null, run = null }) {
+function verdict({ exitCode, code = null, reason = null, message, tracker = null, run = null }) {
   return {
     exitCode,
     code,
+    reason,
     message,
     waited: (tracker?.sleeps ?? 0) > 0,
     polls: tracker?.polls ?? 0,
@@ -562,7 +588,14 @@ function failFromAssessment(assessment, fallback, tracker, run) {
       run,
     });
   }
-  return verdict({ exitCode: 1, code: fallback.code, message: fallback.message, tracker, run });
+  return verdict({
+    exitCode: 1,
+    code: fallback.code,
+    reason: fallback.reason ?? null,
+    message: fallback.message,
+    tracker,
+    run,
+  });
 }
 
 /** Decide on a run that has concluded: re-read the live body, never the pre-fetch copy. */
@@ -621,6 +654,10 @@ async function awaitProducerAndDecide(context, preflight) {
       preflight,
       {
         code: GATE_CODES.CAPTURE_RUN_NOT_FOUND,
+        reason:
+          tracker.listReads === 0
+            ? GATE_REASONS.RUN_LIST_UNREADABLE
+            : GATE_REASONS.RUN_NOT_DISPATCHED,
         message: runNotFoundMessage(context, tracker),
       },
       tracker,
@@ -660,7 +697,12 @@ export async function decideScreenshotGate(options) {
   });
   // Deliberately code-less: this relocated guard keeps today's message verbatim, so a contributor
   // reading CI sees the same line it has always emitted.
-  if (changedFilesFailure) return verdict({ exitCode: 1, message: changedFilesFailure });
+  if (changedFilesFailure)
+    return verdict({
+      exitCode: 1,
+      reason: GATE_REASONS.CHANGED_FILES_REJECTED,
+      message: changedFilesFailure,
+    });
 
   if (!context.evaluate.isArmed(context.changedFiles)) {
     return verdict({ exitCode: 0, message: 'No UI files changed - screenshot check skipped.' });
@@ -674,7 +716,11 @@ export async function decideScreenshotGate(options) {
   if (!context.awaitCapture || !context.captureEligible) {
     return failFromAssessment(
       preflight,
-      { code: GATE_CODES.NO_SCREENSHOTS_SECTION, message: preflight.message },
+      {
+        code: GATE_CODES.NO_SCREENSHOTS_SECTION,
+        reason: preflight.reason,
+        message: preflight.message,
+      },
       null,
       null
     );

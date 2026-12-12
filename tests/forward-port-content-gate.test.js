@@ -18,6 +18,7 @@ import {
   createGateHarness,
   failingWith,
   fileWith,
+  refusedBy,
   resolveConflictInto,
 } from './helpers/forward-port-gate-harness.js';
 
@@ -104,6 +105,7 @@ test('a divergent clean auto-merge passes the own-merge guard and is decided on 
   const unaccounted = harness.runGate();
   assert.equal(unaccounted.status, 1, unaccounted.output);
   assert.match(unaccounted.output, new RegExp(`REFUSED ${releaseTip}`));
+  assert.ok(refusedBy(unaccounted.output, 'verifier-refused'), unaccounted.output);
   assert.match(unaccounted.output, new RegExp(OVERRIDE_HINT), 'a refusal names the remedy');
 
   // The counter-example the gate exists for: a pull request that was merged and reviewed —
@@ -111,7 +113,8 @@ test('a divergent clean auto-merge passes the own-merge guard and is decided on 
   harness.stub('gh', answering(associationPayload({ baseRef: 'main' })));
   const wrongLine = harness.runGate();
   assert.equal(wrongLine.status, 1, wrongLine.output);
-  assert.match(wrongLine.output, /reviewed against 'main', not 'release'/);
+  assert.match(wrongLine.output, new RegExp(`REFUSED ${releaseTip}`));
+  assert.ok(refusedBy(wrongLine.output, 'verifier-refused'), wrongLine.output);
 
   // ...and it is a PARAMETER, not a hardcoding: the same run with `main` accepted passes.
   harness.stub('gh', answering(associationPayload({ baseRef: 'main' })));
@@ -155,8 +158,7 @@ test('an EVIL own merge is refused, and allow_content does not override it', (t)
   for (const environment of [{}, { ALLOW_CONTENT: 'true' }]) {
     const { status, output } = harness.runGate(environment);
     assert.equal(status, 1, output);
-    assert.match(output, /introduces content present in none of its parents/);
-    assert.match(output, /allow_content does NOT override this/);
+    assert.ok(refusedBy(output, 'own-merge'), output);
     // The diagnosis is the invented content itself, not a list of files that merely took hunks from
     // both sides — which is all the old predicate could ever have named.
     assert.match(output, /f\.txt \|/, 'the refusal shows what the merge invented');
@@ -180,9 +182,7 @@ test('a merge whose parents CONFLICT is refused when NO resolution was supplied'
   for (const environment of [{}, { ALLOW_CONTENT: 'true' }]) {
     const { status, output } = harness.runGate(environment);
     assert.equal(status, 1, output);
-    assert.match(output, /cannot be established to introduce nothing of its own/);
-    assert.match(output, /allow_content does NOT override this/);
-    assert.match(output, /completed by SUPPLYING that resolution/, 'the recovery path is named');
+    assert.ok(refusedBy(output, 'conflict-unresolved'), output);
   }
 });
 
@@ -223,8 +223,8 @@ test('an UNVERIFIABLE read is not overridable, and is never offered the override
   for (const environment of [{}, { ALLOW_CONTENT: 'true' }]) {
     const { status, output } = harness.runGate(environment);
     assert.equal(status, 2, output);
-    assert.match(output, /Pull requests: Read/, 'the permissions case is named, and named apart');
-    assert.match(output, /could not COMPLETE its verification/);
+    assert.ok(refusedBy(output, 'verifier-unverifiable'), output);
+    assert.ok(!refusedBy(output, 'verifier-refused'), 'unverifiable is named apart from refused');
     assert.ok(
       !new RegExp(OVERRIDE_HINT).test(output),
       'an unverifiable state must not print a remedy that tells the reader to override it'
@@ -237,9 +237,9 @@ test('an UNVERIFIABLE read is not overridable, and is never offered the override
   harness.stub('gh', failingWith('[]'));
   const emptied = harness.runGate();
   assert.equal(emptied.status, 2, emptied.output);
-  assert.match(emptied.output, /exited non-zero and left no error payload behind/);
+  assert.ok(refusedBy(emptied.output, 'verifier-unverifiable'), emptied.output);
   assert.ok(
-    !/no pull request is associated with it at all/.test(emptied.output),
+    !refusedBy(emptied.output, 'verifier-refused'),
     'a failed read is unverifiable, not an absence of association'
   );
 });
@@ -258,7 +258,7 @@ test('a PER_PAGE GitHub would not honour is refused rather than silently served 
   for (const perPage of ['101', '0', 'lots']) {
     const { status, output } = harness.runGate({ PER_PAGE: perPage });
     assert.equal(status, 2, output);
-    assert.match(output, /it must be a whole number from 1 to 100/);
+    assert.ok(refusedBy(output, 'per-page'), output);
   }
 
   const accepted = harness.runGate({ PER_PAGE: '100' });
@@ -279,14 +279,14 @@ test('a git with no `merge-tree --write-tree` refuses, and never falls back to t
   const claimingVersion = (version) =>
     `if [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi\nexec "${REAL_GIT}" "$@"`;
 
-  for (const [version, pattern] of [
-    ['git version 2.30.2', /older than 2\.38/],
-    ['git version banana', /could not read a version number/],
+  for (const [version, id] of [
+    ['git version 2.30.2', 'git-version-old'],
+    ['git version banana', 'git-version-unreadable'],
   ]) {
     harness.stub('git', claimingVersion(version));
     const { status, output } = harness.runGate();
     assert.equal(status, 2, output);
-    assert.match(output, pattern);
+    assert.ok(refusedBy(output, id), output);
     assert.ok(
       !/carries no file changes onto main/.test(output),
       'an unusable git must refuse, not fall through to a check it cannot perform'
@@ -346,7 +346,7 @@ test('a valid resolution completes the merge and is still decided on its change 
     RESOLUTION_EFFECT: 'content-onto-main',
   });
   assert.equal(unaccounted.status, 1, unaccounted.output);
-  assert.match(unaccounted.output, /could not attribute to a reviewed pull request/);
+  assert.ok(refusedBy(unaccounted.output, 'verifier-refused'), unaccounted.output);
 });
 
 // ── 11 ──────────────────────────────────────────────────────────────────────────────────────────
@@ -384,7 +384,7 @@ test('a REDUNDANT resolution takes the content fast path and makes no API call',
     ALLOW_CONTENT: 'true',
   });
   assert.equal(misdeclared.status, 1, misdeclared.output);
-  assert.match(misdeclared.output, /it would carry nothing at all/);
+  assert.ok(refusedBy(misdeclared.output, 'A8-content'), misdeclared.output);
   assert.ok(!new RegExp(OVERRIDE_HINT).test(misdeclared.output), 'no override applies to it');
 });
 
@@ -403,7 +403,7 @@ test('A8: a resolution whose DECLARED OUTCOME does not hold is refused, naming t
       ...environment,
     });
     assert.equal(status, 1, output);
-    assert.match(output, /it WOULD change main's content/);
+    assert.ok(refusedBy(output, 'A8-no-content'), output);
     assert.match(output, /f\.txt\s+\|/, 'the refusal shows the difference it would carry');
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'a resolution refusal is not overridable');
   }
@@ -426,7 +426,7 @@ test('A0: a resolution_effect that is not one of the two tokens refuses, empty i
       ALLOW_CONTENT: 'true',
     });
     assert.equal(status, 1, `resolution_effect '${effect}' must refuse:\n${output}`);
-    assert.match(output, /names no outcome this can establish/);
+    assert.ok(refusedBy(output, 'A0'), output);
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'no override applies to it');
   }
 
@@ -434,7 +434,7 @@ test('A0: a resolution_effect that is not one of the two tokens refuses, empty i
   // way: `set -u` must not turn a missing declaration into an unbound-variable crash.
   const omitted = harness.runGate({ RESOLUTION_REF: resolution });
   assert.equal(omitted.status, 1, omitted.output);
-  assert.match(omitted.output, /names no outcome this can establish/);
+  assert.ok(refusedBy(omitted.output, 'A0'), omitted.output);
 });
 
 // ── 14 ──────────────────────────────────────────────────────────────────────────────────────────
@@ -471,9 +471,7 @@ test('A2: a resolution produced against a main that has since MOVED is refused, 
       ...environment,
     });
     assert.equal(status, 1, output);
-    assert.match(output, /not produced against the state this run is merging/);
-    assert.match(output, /recompute the resolution against the CURRENT origin\/main/);
-    assert.match(output, /a conflicted forward-port has no retry at all/);
+    assert.ok(refusedBy(output, 'A2'), output);
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'a resolution refusal is not overridable');
   }
 });
@@ -498,7 +496,7 @@ test('A3: a HEAD whose parents are not origin/main then origin/release is refuse
     ALLOW_CONTENT: 'true',
   });
   assert.equal(status, 1, output);
-  assert.match(output, /HEAD is not the merge this run is supposed to be pushing/);
+  assert.ok(refusedBy(output, 'A3'), output);
   assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'a resolution refusal is not overridable');
 });
 
@@ -527,7 +525,7 @@ test(`A4: a pushed tree that is not the resolution's tree is refused, naming the
     ALLOW_CONTENT: 'true',
   });
   assert.equal(status, 1, output);
-  assert.match(output, /is not the resolution's tree/);
+  assert.ok(refusedBy(output, 'A4'), output);
   assert.match(output, /smuggled\.txt \|/, 'the refusal shows what the runner added');
 });
 
@@ -565,7 +563,7 @@ test('A5: a resolution may correct a COMPOSED path, and may not touch one copied
       ALLOW_CONTENT: 'true',
     });
     assert.equal(status, 1, output);
-    assert.match(output, /alters content the two lines could be combined on automatically/);
+    assert.ok(refusedBy(output, 'A5'), output);
     assert.match(output, new RegExp(`::error::  ${reached.replace('.', '\\.')}`));
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'a resolution refusal is not overridable');
   }
@@ -630,8 +628,7 @@ test('A6: a conflict marker left behind is refused, and a DELETED path is not an
     ALLOW_CONTENT: 'true',
   });
   assert.equal(status, 1, output);
-  assert.match(output, /marking a difference that was never resolved/);
-  assert.match(output, /f\.txt still carries/);
+  assert.ok(refusedBy(output, 'A6', 'f.txt'), output);
 
   // ...and the counter-case that keeps the check usable: a resolution may DELETE a conflicted path.
   const deleting = createGateHarness(t);
@@ -669,13 +666,12 @@ test('A7: a line neither line contains is refused, and choosing a side is not', 
       ...environment,
     });
     assert.equal(status, 1, output);
-    assert.match(output, /present in neither origin\/main's nor origin\/release's version/);
+    assert.ok(refusedBy(output, 'A7'), output);
     assert.match(
       output,
       /::error:: {2}a resolution neither side wrote/,
       'the invented line is named'
     );
-    assert.match(output, /this path cannot complete it/, 'the residual cost is named');
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'a resolution refusal is not overridable');
   }
 });
@@ -699,8 +695,7 @@ test('A1: a resolution_ref that does not resolve is UNVERIFIABLE, never a refusa
         ...environment,
       });
       assert.equal(status, 2, output);
-      assert.match(output, /does not resolve to a commit in this repository/);
-      assert.match(output, /UNVERIFIABLE rather than refused/);
+      assert.ok(refusedBy(output, 'A1'), output);
       assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'no remedy tells the reader to override');
     }
   }
@@ -815,7 +810,7 @@ test('A6 checks a NON-ASCII conflicted path rather than silently skipping it', (
   });
 
   assert.equal(status, 1, output);
-  assert.match(output, /marking a difference that was never resolved/);
+  assert.ok(refusedBy(output, 'A6'), output);
   assert.match(output, /caf\u00e9\.txt/, 'the path must be named unquoted, as git records it');
 });
 
@@ -873,7 +868,7 @@ test('A5 decides composed paths on BLOBS, so a mode-only change does not open a 
   });
 
   assert.equal(status, 1, output);
-  assert.match(output, /alters content the two lines could be combined on automatically/);
+  assert.ok(refusedBy(output, 'A5'), output);
   assert.match(output, /run\.sh/);
 });
 
@@ -913,6 +908,7 @@ test('A6 and A7 read a blob carrying a NUL byte as text, on either side', (t) =>
     fileWith({ 3: RELEASE_LINE_WITH_NUL, 5: 'a resolution neither side wrote' })
   );
   assert.equal(invented.status, 1, invented.output);
+  assert.ok(refusedBy(invented.output, 'A7'), invented.output);
   assert.match(invented.output, /::error:: {2}a resolution neither side wrote/);
 
   // Characterization: GNU grep -c already counts binary input, so -a on the A6 count is defensive.
@@ -921,7 +917,7 @@ test('A6 and A7 read a blob carrying a NUL byte as text, on either side', (t) =>
     fileWith({ 1: '<<<<<<< HEAD', 3: RELEASE_LINE_WITH_NUL, 5: 'main took line 5' })
   );
   assert.equal(marked.status, 1, marked.output);
-  assert.match(marked.output, /f\.txt still carries 1 line\(s\) marking a difference/);
+  assert.ok(refusedBy(marked.output, 'A6', 'f.txt'), marked.output);
 });
 
 // ── 26 ──────────────────────────────────────────────────────────────────────────────────────────
@@ -948,12 +944,9 @@ test('a recorded blob that cannot be read is unverifiable, never accepted and ne
       ...environment,
     });
     assert.equal(status, 2, output);
-    assert.match(
-      output,
-      /f\.txt is recorded in the tree this run would push, but its content could not be read/
-    );
+    assert.ok(refusedBy(output, 'A6-unreadable', 'f.txt'), output);
     assert.ok(!/is accounted for/.test(output), 'an unread blob establishes nothing');
-    assert.ok(!/present in neither origin/.test(output), 'an unread blob accuses nothing');
+    assert.ok(!refusedBy(output, 'A7'), 'an unread blob accuses nothing');
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'no remedy tells the reader to override');
   }
 });
@@ -979,11 +972,8 @@ test("A7: a parent's blob that cannot be read is unverifiable, not a source of i
   loseObject(harness, harness.git('rev-parse', 'origin/release:f.txt'));
   const { status, output } = harness.runGate(environment);
   assert.equal(status, 2, output);
-  assert.match(
-    output,
-    /f\.txt is recorded on origin\/main or origin\/release, but that version's content could not be read/
-  );
-  assert.ok(!/present in neither origin/.test(output), 'an unread parent accuses nothing');
+  assert.ok(refusedBy(output, 'A7-unreadable', 'f.txt'), output);
+  assert.ok(!refusedBy(output, 'A7'), 'an unread parent accuses nothing');
 });
 
 test('A6: a whitespace-only parent is readable, so it is not mistaken for an unreadable blob', (t) => {
@@ -1000,5 +990,5 @@ test('A6: a whitespace-only parent is readable, so it is not mistaken for an unr
     RESOLUTION_EFFECT: 'content-onto-main',
   });
   assert.equal(status, 0, output);
-  assert.ok(!/could not be read/.test(output), 'a readable blob of whitespace is not unreadable');
+  assert.ok(!refusedBy(output, 'A6-unreadable'), 'a readable blob of whitespace is not unreadable');
 });

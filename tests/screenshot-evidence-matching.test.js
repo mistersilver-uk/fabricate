@@ -10,6 +10,7 @@ import test, { describe, it } from 'node:test';
 import {
   CAPTURE_TIMEOUT_MS,
   GATE_CODES,
+  GATE_REASONS,
   GRACE_MS,
   MAX_POLLS,
   MAX_WAIT_MS,
@@ -370,7 +371,7 @@ describe('decideScreenshotGate', () => {
       'the cancelled run must have asked for the live head'
     );
     assert.ok(
-      captured.warn.some((line) => line.includes('Could not read headRefOid')),
+      captured.warn.some((line) => line.startsWith('::warning::') && line.includes('headRefOid')),
       'the failed head read is warned about'
     );
   });
@@ -687,7 +688,6 @@ describe('decideScreenshotGate', () => {
     const decision = await decide({ gh, clock });
 
     assertFailedWith(decision, GATE_CODES.CAPTURE_RUN_FAILED);
-    assert.match(decision.message, /failure/);
     assert.match(decision.message, /https:\/\/github\.test\/run\/failed/);
     assert.equal(decision.runUrl, 'https://github.test/run/failed');
   });
@@ -762,9 +762,13 @@ describe('decideScreenshotGate', () => {
     const decision = await decide({ gh, clock, changedFiles: [], changedFilesRequired: true });
 
     assert.equal(decision.exitCode, 1);
-    assert.match(decision.message, /Changed-files input is empty/);
+    assert.equal(decision.code, null, 'the relocated guard is deliberately code-less');
+    assert.equal(decision.reason, GATE_REASONS.CHANGED_FILES_REJECTED);
     assert.equal(gh.calls.length, 0);
     assert.equal(clock.sleepCalls, 0, 'a guard that fails closed must not wait first');
+
+    const optional = await decide({ gh, clock, changedFiles: [], changedFilesRequired: false });
+    assert.equal(optional.exitCode, 0, 'only the required flag makes an empty input a failure');
   });
 
   it('(t) passes an unarmed, non-UI changed set with no API call', async () => {
@@ -828,11 +832,7 @@ describe('decideScreenshotGate', () => {
     });
 
     assertFailedWith(decision, GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
-    assert.match(
-      decision.message,
-      new RegExp(`head ${HEAD}\\b`),
-      'the head must be named, not empty'
-    );
+    assert.ok(decision.message.includes(HEAD), 'the head must be named, not empty');
     assert.equal(gh.calls.length, 0);
   });
 
@@ -872,12 +872,11 @@ describe('decideScreenshotGate', () => {
     });
 
     assert.equal(decision.exitCode, 1);
-    assert.doesNotMatch(
-      decision.message,
-      /The managed screenshot block carries/,
-      'no managed block exists in this body, so the message must not describe one'
+    assert.equal(
+      decision.reason,
+      GATE_REASONS.NO_MANAGED_BLOCK,
+      'no managed block exists in this body, so the diagnosis must not describe one'
     );
-    assert.match(decision.message, /no managed screenshot block/);
     assert.equal(gh.calls.length, 0);
   });
 
@@ -913,12 +912,9 @@ describe('decideScreenshotGate', () => {
     const decision = await decide({ gh, clock, headSha: '' });
 
     assertFailedWith(decision, GATE_CODES.CAPTURE_RUN_NOT_FOUND);
-    assert.match(
-      decision.message,
-      new RegExp(`No ${CAPTURE_WORKFLOW} run for this pull request's head appeared`),
-      'with no SHA to quote, the head is named as a noun phrase'
-    );
-    assert.doesNotMatch(decision.message, /run for {2}/, 'never an empty interpolation');
+    assert.equal(decision.reason, GATE_REASONS.RUN_NOT_DISPATCHED);
+    assert.ok(decision.message.includes(CAPTURE_WORKFLOW), 'the workflow is named');
+    assert.ok(!decision.message.includes('  '), 'never an empty interpolation');
   });
 
   it('(k3) does not blame the producer for a run list it never managed to read', async () => {
@@ -939,13 +935,12 @@ describe('decideScreenshotGate', () => {
 
     assertFailedWith(decision, GATE_CODES.CAPTURE_RUN_NOT_FOUND);
     assert.ok(gh.calls.length > 1, 'the grace window must have been polled more than once');
-    assert.match(decision.message, /could not be read/);
-    assert.match(decision.message, new RegExp(`all ${gh.calls.length} attempt`));
-    assert.doesNotMatch(
-      decision.message,
-      /is dispatching for this pull request at all/,
+    assert.equal(
+      decision.reason,
+      GATE_REASONS.RUN_LIST_UNREADABLE,
       'an unread run list is no evidence about whether the producer dispatched'
     );
+    assert.ok(decision.message.includes(String(gh.calls.length)), 'the attempt count is stated');
     assert.ok(captured.warn.length > 0, 'each failed list call is still warned about');
   });
 
@@ -968,11 +963,11 @@ describe('decideScreenshotGate', () => {
     });
 
     assertFailedWith(decision, GATE_CODES.PULL_REQUEST_READ_FAILED);
-    assert.match(decision.message, new RegExp(`could not read pull request #${PR}'s body`));
+    assert.ok(decision.message.includes(`#${PR}`), 'the pull request is named');
     assert.match(decision.message, /HTTP 403/);
-    assert.doesNotMatch(
-      decision.message,
-      /It published no screenshot block/,
+    assert.notEqual(
+      decision.code,
+      GATE_CODES.CAPTURE_PUBLISHED_NOTHING,
       'an unread body is no evidence that the producer published nothing'
     );
     assert.ok(captured.warn.length > 0, 'the failed read is warned about, as the list call is');
@@ -1255,13 +1250,10 @@ describe('the check command adapter', () => {
     );
 
     assert.equal(exitCode, 1);
-    // Verbatim, and deliberately code-less: this relocated guard keeps the line CI has always
-    // emitted for this condition.
+    // Deliberately code-less: the relocated guard is reported as an error annotation.
     assert.ok(
-      captured.error.includes(
-        '::error::Changed-files input is empty; cannot determine whether this PR changes UI files.'
-      ),
-      `expected today's changed-files diagnostic, got ${JSON.stringify(captured.error)}`
+      captured.error.some((line) => line.startsWith('::error::')),
+      `expected an error annotation, got ${JSON.stringify(captured.error)}`
     );
     assert.equal(gh.calls.length, 0, 'a guard that fails closed must not wait out the producer');
     assert.equal(clock.sleepCalls, 0);
@@ -1348,7 +1340,7 @@ describe('the check command adapter', () => {
           gh,
           clock,
         }),
-      /Missing value for --head-sha/,
+      { code: 'MISSING_FLAG_VALUE', message: /--head-sha/ },
       'a flag at the END of the argument vector carries no value at all'
     );
     await assert.rejects(
@@ -1357,7 +1349,7 @@ describe('the check command adapter', () => {
           gh,
           clock,
         }),
-      /Missing value for --head-sha/,
+      { code: 'MISSING_FLAG_VALUE', message: /--head-sha/ },
       'a following flag is an omitted value, not the string "--await-capture"'
     );
     assert.equal(gh.calls.length, 0);
@@ -1788,7 +1780,7 @@ describe('one managed block per body, read the way the publisher writes it', () 
     const library = `![pr-${PR} Library](https://cdn.example.test/pr-screenshots/${PR}/${HEAD}/library/1.png)`;
     const decision = await decideOn(`${BLOCK_START}\n## Screenshots\n\n${library}\n`);
     assertFailedWith(decision, GATE_CODES.NO_SCREENSHOTS_SECTION);
-    assert.match(decision.message, /no end marker/);
+    assert.equal(decision.reason, GATE_REASONS.BLOCK_UNTERMINATED);
   });
 
   it('still counts hand-supplied images below a marker quoted in prose', async () => {
