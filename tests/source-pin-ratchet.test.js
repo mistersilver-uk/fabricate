@@ -105,6 +105,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/manager/managerLocalization.js': 'fixture',
   'tests/helpers/markupBaseline.js': 'fixture',
   'tests/helpers/mergeBaseRatchet.js': 'corpus',
+  'tests/helpers/mountedRosterReader.js': 'fixture',
   'tests/helpers/optionCardsMarkup.js': 'ast',
   'tests/helpers/parsedSource.js': 'ast',
   'tests/helpers/primitiveAdoptionContract.js': 'legacy-scan',
