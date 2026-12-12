@@ -95,6 +95,29 @@ async function awaitPlanSettled(page) {
 }
 
 /**
+ * Wait until the modal has taken up the typed Export Versions: its checking marker is on screen,
+ * so a re-plan is under way, or no plan is running, Download is available and every version input
+ * holds what was typed. `awaitPlanSettled` then waits for that re-plan to finish.
+ */
+async function awaitReplanStarted(page, versions) {
+  await page.waitForFunction(
+    ({ modal, versions }) => {
+      const root = document.querySelector(modal);
+      if (!root) return false;
+      if (root.querySelector('[data-publish-checking]')) return true;
+      const download = root.querySelector('[data-publish-download]');
+      if (!download || download.getAttribute('aria-disabled') === 'true') return false;
+      return Object.entries(versions).every(
+        ([systemId, version]) =>
+          root.querySelector(`[data-publish-version="${CSS.escape(systemId)}"]`)?.value === version
+      );
+    },
+    { modal: MODAL, versions },
+    { timeout: SETTLE_TIMEOUT }
+  );
+}
+
+/**
  * Publish through the modal. `fields` fills the module fields, `versions` types an Export Version
  * per system id, and `selected` (system ids) replaces the checked set when given. Answers the
  * download's bytes and filename; the modal closes itself on success.
@@ -116,7 +139,7 @@ export async function publishThroughModal(page, { fields, versions = {}, selecte
   for (const [systemId, version] of Object.entries(versions)) {
     await page.locator(`${MODAL} [data-publish-version="${systemId}"]`).fill(version);
   }
-  await page.waitForTimeout(500);
+  await awaitReplanStarted(page, versions);
   await awaitPlanSettled(page);
   await page.locator(DOWNLOAD).click();
   await page.waitForFunction(() => globalThis.__fabricateSmokeDownloads?.length > 0, null, {

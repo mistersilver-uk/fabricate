@@ -19,7 +19,7 @@ export const FINALIZATION_GRACE_MS = 4 * 60_000;
 /** Expected walk-only duration per profile (excludes finalization grace). */
 export const EXPECTED_WALK_MS_BY_PROFILE = {
   // Two minutes of each are D0's iterative section and phase E's workpiece frames. `full` alone
-  // adds the publish-module walk (issue 2720), measured at about six minutes: it leaves the
+  // adds the publish-module walk, measured at about six minutes: it leaves the
   // authoring world twice per installed version and the module is installed three times.
   full: 42 * 60_000,
   screenshots: 34 * 60_000,

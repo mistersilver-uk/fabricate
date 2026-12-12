@@ -39,25 +39,9 @@ export async function promptIsOpen(page) {
 }
 
 /**
- * Write the world-scope rosters once, as a GM who has authored a roster would have: an unwritten
- * roster is not seeded, and an import only inserts into a seeded one.
- */
-export async function seedWorldScope(page) {
-  await page.evaluate(async () => {
-    for (const store of [
-      game.fabricate.getComponentScopeStore(),
-      game.fabricate.getEssenceScopeStore(),
-      game.fabricate.getToolScopeStore(),
-    ]) {
-      await store.save(store.get());
-    }
-  });
-}
-
-/**
  * Everything the walk compares in the install world: each system's export envelope, whether each
- * component's source links resolve, the Installation Record, the world's component roster and
- * each module pack's document ids.
+ * component's source links resolve, the Installation Record, the world's component roster, each
+ * world-scope store's seeding and entity ids under `scopes`, and each module pack's document ids.
  */
 export async function readInstalledWorld(page, moduleId) {
   const world = await page.evaluate(async (id) => {
@@ -91,6 +75,19 @@ export async function readInstalledWorld(page, moduleId) {
         .getComponentScopeStore()
         .listEntities()
         .map((e) => foundry.utils.deepClone(e)),
+      scopes: Object.fromEntries(
+        [
+          ['component', game.fabricate.getComponentScopeStore()],
+          ['essence', game.fabricate.getEssenceScopeStore()],
+          ['tool', game.fabricate.getToolScopeStore()],
+        ].map(([type, store]) => [
+          type,
+          {
+            seeded: store.isSeeded('entities'),
+            entityIds: store.listEntities().map((entity) => entity.id),
+          },
+        ])
+      ),
     };
   }, moduleId);
   for (const ids of Object.values(world.packs)) ids.sort(compareCodePoints);

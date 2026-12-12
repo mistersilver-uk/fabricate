@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
 import { deriveWorldManifest, resolveSmokeArmFromEnv } from './lib/foundrySmokeArms.js';
-import { wipePublishModuleLeftovers } from './lib/publishModuleLeftovers.js';
+import { wipePublishModuleLeftoversOrWarn } from './lib/publishModuleLeftovers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -51,8 +51,7 @@ function main() {
     mkdirSync(join(DATA_DIR, sub), { recursive: true });
   }
 
-  const fixture = JSON.parse(readFileSync(PUBLISH_FIXTURE, 'utf8'));
-  for (const leftover of wipePublishModuleLeftovers(DATA_DIR, fixture)) {
+  for (const leftover of wipePublishModuleLeftoversOrWarn(DATA_DIR, PUBLISH_FIXTURE)) {
     process.stdout.write(`Wiped publish-module smoke leftover: ${leftover}\n`);
   }
 

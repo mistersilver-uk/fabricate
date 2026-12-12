@@ -1,7 +1,8 @@
 /**
- * The publish-module smoke scenario's host side (issue 2720): its profile gate, the ZIP read and
- * unzip it does between Foundry's pages, the envelope projection and pack-id comparison its
- * assertions rest on, and the setup script's wipe of what a run leaves on disk.
+ * The publish-module smoke scenario's host side: its profile gate, the ZIP read, the faithful and
+ * manual-unzip-over module updates it does between Foundry's pages, the envelope projection and
+ * pack-id comparison its assertions rest on, and the setup script's wipe of what a run leaves on
+ * disk.
  */
 
 import assert from 'node:assert/strict';
@@ -16,10 +17,13 @@ import {
   projectEnvelope,
   readBundle,
 } from '../scripts/foundry-smoke/publishBundle.mjs';
-import { SMOKE_SCENARIO_IDS } from '../scripts/foundry-smoke/registry.mjs';
+import { SMOKE_SCENARIO_IDS, SMOKE_SCENARIOS } from '../scripts/foundry-smoke/registry.mjs';
 import publishModule from '../scripts/foundry-smoke/scenarios/d0-publish-module.mjs';
-import { extractModuleZip } from '../scripts/foundry-smoke/worldLifecycle.mjs';
-import { wipePublishModuleLeftovers } from '../scripts/lib/publishModuleLeftovers.js';
+import { extractModuleZip, replaceModuleFolder } from '../scripts/foundry-smoke/worldLifecycle.mjs';
+import {
+  wipePublishModuleLeftovers,
+  wipePublishModuleLeftoversOrWarn,
+} from '../scripts/lib/publishModuleLeftovers.js';
 import { writeStoreZip } from '../src/publishing/zipWriter.js';
 
 import fixture from './foundry-smoke/fixtures/publish-module.json' with { type: 'json' };
@@ -62,9 +66,24 @@ test('only the full profile runs full-only behaviours, so rc and ci keep their b
   }
 });
 
-test('the scenario is a child of the D0 spine, just before the last section', () => {
+/** The scenario whose children include `id`, searched depth-first. */
+function parentOf(scenarios, id) {
+  for (const scenario of scenarios) {
+    const children = scenario.children ?? [];
+    if (children.some((child) => child.id === id)) return scenario;
+    const found = parentOf(children, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+test('the scenario is registered before the iterative section, which stays last in its phase', () => {
   const ids = SMOKE_SCENARIO_IDS;
-  assert.equal(ids.indexOf('d0-publish-module') + 1, ids.indexOf('iterative'));
+  assert.ok(ids.includes('d0-publish-module'));
+  assert.ok(ids.indexOf('d0-publish-module') < ids.indexOf('iterative'));
+  const parent = parentOf(SMOKE_SCENARIOS, 'd0-publish-module');
+  assert.ok(parent, 'the scenario is a child of a phase');
+  assert.equal(parent.children.at(-1).id, 'iterative');
 });
 
 test('readBundle reads the module folder, each pack and its sorted _ids', () => {
@@ -90,6 +109,25 @@ test('extractModuleZip writes over an earlier unzip and deletes nothing it left'
   }
 });
 
+test('replaceModuleFolder removes the earlier version before extracting, as a package update does', () => {
+  const modulesDir = mkdtempSync(join(tmpdir(), 'fabricate-smoke-modules-'));
+  try {
+    extractModuleZip(moduleZip({ 'alpha-items': ['a1'] }), modulesDir);
+    const leveldb = join(modulesDir, MODULE_ID, 'packs', 'alpha-items', 'CURRENT');
+    mkdirSync(join(modulesDir, MODULE_ID, 'packs', 'alpha-items'), { recursive: true });
+    writeFileSync(leveldb, 'MANIFEST-000001');
+    const other = join(modulesDir, 'another-module', 'module.json');
+    mkdirSync(join(modulesDir, 'another-module'), { recursive: true });
+    writeFileSync(other, '{}');
+    const written = replaceModuleFolder(moduleZip({ 'alpha-items': ['a1', 'a2'] }), modulesDir);
+    assert.ok(written.includes(`${MODULE_ID}/packs/alpha-items.db`));
+    assert.equal(existsSync(leveldb), false, 'the earlier LevelDB did not survive');
+    assert.ok(existsSync(other), 'another module folder is untouched');
+  } finally {
+    rmSync(modulesDir, { recursive: true, force: true });
+  }
+});
+
 test('packIdDifferences names the missing and the stray ids per pack, and is empty when equal', () => {
   const expected = { 'alpha-items': ['a', 'b'], 'shared-items': ['s'] };
   assert.deepEqual(
@@ -99,6 +137,12 @@ test('packIdDifferences names the missing and the stray ids per pack, and is emp
   assert.deepEqual(packIdDifferences({ 'alpha-items': ['a', 'x'] }, expected), {
     'alpha-items': { missing: ['b'], stray: ['x'] },
     'shared-items': { missing: ['s'], stray: [] },
+  });
+});
+
+test('packIdDifferences names a stray id when nothing is missing', () => {
+  assert.deepEqual(packIdDifferences({ p: ['a', 'x'] }, { p: ['a'] }), {
+    p: { missing: [], stray: ['x'] },
   });
 });
 
@@ -137,6 +181,60 @@ test('projectEnvelope keeps what installing must reproduce and drops order and i
   assert.deepEqual(left.realms[0].sceneMappings, [{ sceneUuid: 'Scene.x' }]);
 });
 
+/** An envelope for the projection's difference checks, with `patch` applied to a copy. */
+function projectionEnvelope(patch = (envelope) => envelope) {
+  return patch({
+    system: {
+      name: 'S',
+      components: [
+        {
+          id: 'a',
+          name: 'A',
+          originItemUuid: 'Compendium.m.p.Item.a',
+          registeredItemUuid: 'Compendium.m.p.Item.a',
+          aliasItemUuids: ['Item.a'],
+        },
+      ],
+    },
+    recipes: [{ name: 'R1' }],
+    componentScope: { entities: [{ id: 'a' }], membership: [{ entityId: 'a', systemId: 's' }] },
+    travelConfig: {
+      realms: [{ id: 'r', name: 'Realm', sceneMappings: [{ sceneUuid: 'Scene.x' }] }],
+    },
+  });
+}
+
+for (const [name, patch] of [
+  [
+    'aliasItemUuids',
+    (envelope) => {
+      envelope.system.components[0].aliasItemUuids = ['Item.other'];
+      return envelope;
+    },
+  ],
+  [
+    'sceneMappings',
+    (envelope) => {
+      envelope.travelConfig.realms[0].sceneMappings = [{ sceneUuid: 'Scene.y' }];
+      return envelope;
+    },
+  ],
+  [
+    'a recipe name',
+    (envelope) => {
+      envelope.recipes[0].name = 'R2';
+      return envelope;
+    },
+  ],
+]) {
+  test(`projectEnvelope detects a difference in ${name} alone`, () => {
+    assert.notDeepEqual(
+      projectEnvelope(projectionEnvelope()),
+      projectEnvelope(projectionEnvelope(patch))
+    );
+  });
+}
+
 test('the wipe removes the module and the install world a previous run left, and only those', () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'fabricate-smoke-data-'));
   try {
@@ -150,6 +248,44 @@ test('the wipe removes the module and the install world a previous run left, and
       [false, false, true]
     );
     assert.deepEqual(wipePublishModuleLeftovers(dataDir, fixture), []);
+  } finally {
+    rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('the setup wipe warns and goes on when the fixture cannot be read or wiped', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'fabricate-smoke-data-'));
+  try {
+    const warnings = [];
+    const warn = (message) => {
+      warnings.push(message);
+    };
+    const missing = join(dataDir, 'absent.json');
+    assert.deepEqual(wipePublishModuleLeftoversOrWarn(dataDir, missing, warn), []);
+    const malformed = join(dataDir, 'malformed.json');
+    writeFileSync(malformed, JSON.stringify({ module: null }));
+    assert.deepEqual(wipePublishModuleLeftoversOrWarn(dataDir, malformed, warn), []);
+    assert.equal(warnings.length, 2);
+  } finally {
+    rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('the setup wipe answers what it removed when the fixture reads', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'fabricate-smoke-data-'));
+  try {
+    const fixturePath = join(dataDir, 'fixture.json');
+    writeFileSync(fixturePath, JSON.stringify(fixture));
+    const module = join(dataDir, 'modules', MODULE_ID);
+    mkdirSync(module, { recursive: true });
+    const warnings = [];
+    assert.deepEqual(
+      wipePublishModuleLeftoversOrWarn(dataDir, fixturePath, (message) => {
+        warnings.push(message);
+      }),
+      [module]
+    );
+    assert.deepEqual(warnings, []);
   } finally {
     rmSync(dataDir, { recursive: true, force: true });
   }

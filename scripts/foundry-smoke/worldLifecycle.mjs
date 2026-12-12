@@ -4,7 +4,7 @@
  * Setup page is reached as server administrator, which a joined session is not.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,18 +26,48 @@ export function dataModulesDir() {
   return fileURLToPath(new URL('../../.foundry-e2e/data/Data/modules', import.meta.url));
 }
 
-/**
- * Unzip a module archive into `Data/modules`, over whatever is there: a member overwrites its file
- * and nothing is deleted, as a GM unzipping by hand would. Answers the member paths written.
- */
-export function extractModuleZip(bytes, modulesDir = dataModulesDir()) {
-  const members = unzipBytes(bytes);
+/** Write every unzipped member under `modulesDir`, answering the member paths written. */
+function writeMembers(members, modulesDir) {
   for (const [name, data] of members) {
     const destination = join(modulesDir, name);
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, data);
   }
   return [...members.keys()];
+}
+
+/**
+ * The manual unzip over: extract a module archive into `Data/modules` over whatever is there, as a
+ * GM unzipping by hand would. A member overwrites its file and nothing is deleted, so a pack's
+ * LevelDB folder from an earlier version survives beside the new `.db` and keeps masking it, and
+ * only Fabricate's reconcile brings the packs level. Answers the member paths written.
+ */
+export function extractModuleZip(bytes, modulesDir = dataModulesDir()) {
+  return writeMembers(unzipBytes(bytes), modulesDir);
+}
+
+/** The top-level folders an archive's members sit in, each a plain folder name. */
+function archiveFolders(members) {
+  const folders = new Set([...members.keys()].map((name) => name.split('/', 1)[0]));
+  for (const folder of folders) {
+    if (!/^[\w.-]+$/.test(folder) || folder === '.' || folder === '..') {
+      throw new Error(`the module archive holds an unexpected top-level entry: ${folder}`);
+    }
+  }
+  return [...folders];
+}
+
+/**
+ * The faithful update: remove each module folder the archive carries, then extract it, as
+ * Foundry's own package update does. No file of the earlier version survives, so each pack is
+ * migrated afresh from the new `.db`. Answers the member paths written.
+ */
+export function replaceModuleFolder(bytes, modulesDir = dataModulesDir()) {
+  const members = unzipBytes(bytes);
+  for (const folder of archiveFolders(members)) {
+    rmSync(join(modulesDir, folder), { recursive: true, force: true });
+  }
+  return writeMembers(members, modulesDir);
 }
 
 /**
@@ -83,7 +113,8 @@ export async function returnToSetup(page, { foundryUrl, adminKey }) {
 /**
  * Make Foundry rescan its packages and reload the Setup page. Foundry memoises the package scan, so
  * a module folder added or overwritten while the server runs is only seen after this, with no world
- * active.
+ * active. `resetPackages` is a server-only, undocumented Setup action, verified on Foundry 14.365;
+ * another major version may rename or drop it, which this answers as a thrown non-200.
  */
 export async function resetPackages(page, { foundryUrl }) {
   const answer = await page.evaluate(async () => {
