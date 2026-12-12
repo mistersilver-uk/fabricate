@@ -106,10 +106,13 @@ function readTesterGroups(testerGroups, channelSecretEnv, channel) {
       testerSecretEnv: entry?.testerSecretEnv ?? null,
     }));
   } else {
-    throw new TypeError(
-      `resolveChannelConfig: channel "${channel}" declares "testerGroups" as ` +
-        `${JSON.stringify(testerGroups)}; expected an array of group names or an object keyed by ` +
-        'group, each naming its own "testerSecretEnv".'
+    throw Object.assign(
+      new TypeError(
+        `resolveChannelConfig: channel "${channel}" declares "testerGroups" as ` +
+          `${JSON.stringify(testerGroups)}; expected an array of group names or an object keyed by ` +
+          'group, each naming its own "testerSecretEnv".'
+      ),
+      { code: RELEASE_S3_CODES.TESTER_GROUPS_INVALID }
     );
   }
   return { testerGroups: testers.map(({ group }) => group), testers };
@@ -118,7 +121,9 @@ function readTesterGroups(testerGroups, channelSecretEnv, channel) {
 /** Resolve one channel's publish configuration. */
 export function resolveChannelConfig(config, channel) {
   if (typeof channel !== 'string' || channel === '') {
-    throw new TypeError('resolveChannelConfig: a channel name is required.');
+    throw Object.assign(new TypeError('resolveChannelConfig: a channel name is required.'), {
+      code: RELEASE_S3_CODES.CHANNEL_REQUIRED,
+    });
   }
 
   const channels = config?.channels;
@@ -310,6 +315,8 @@ export const RELEASE_S3_CODES = Object.freeze({
   TESTER_SECRET_MISSING: 'TESTER_SECRET_MISSING',
   PUBLISH_REFUSED: 'PUBLISH_REFUSED',
   BUILT_FIELD_MISSING: 'BUILT_FIELD_MISSING',
+  TESTER_GROUPS_INVALID: 'TESTER_GROUPS_INVALID',
+  CHANNEL_REQUIRED: 'CHANNEL_REQUIRED',
 });
 
 /** Refuse a publish whose targets do not all share one build profile. */

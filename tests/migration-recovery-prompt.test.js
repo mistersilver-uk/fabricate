@@ -143,6 +143,11 @@ test('uses an injected localizer when provided', () => {
   // Keys that echo back fall through to the fallback copy, never the raw key.
   assert.ok(config.content.startsWith('<p>'));
   assert.ok(!config.content.includes(PREFIX));
+  // The fallback paragraphs mirror the builder: intro, downgrade and retry hint always; the
+  // "aborted during" line only with a label; the documents header only with failed documents.
+  const expectedParagraphs =
+    3 + Number(Boolean(ABORT_CONTEXT.label)) + Number(ABORT_CONTEXT.documents.length > 0);
+  assert.equal((config.content.match(/<p>/g) ?? []).length, expectedParagraphs);
 });
 
 test('falls back to "unknown" when downgradeTo is missing', () => {

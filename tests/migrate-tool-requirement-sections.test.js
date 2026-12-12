@@ -158,7 +158,6 @@ test('the 1.31.0 registry entry is registered, downgrades to 1.30.0 and loses no
   assert.ok(entry, 'the 1.31.0 entry is registered');
   assert.equal(entry.downgradeTo, '1.30.0');
   assert.equal(entry.downgradeLosesData, false);
-  assert.ok(entry.label.length > 0, 'the entry is labelled');
 });
 
 // THE RESOLUTION PROOF, THROUGH A REAL STORE

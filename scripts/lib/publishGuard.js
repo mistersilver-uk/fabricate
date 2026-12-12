@@ -228,8 +228,24 @@ export function assertPublishSafety({
     violations,
     skipZipKeys,
     skipManifestKeys,
+    remedyVersion: remedyVersionOf(version, violations),
     error: violations.length === 0 ? null : buildCombinedRefusal(version, violations),
   };
+}
+
+/** The version the refusal advises (the MINOR-bump remedy), or null when it advises none. */
+function remedyVersionOf(version, violations) {
+  const backwards = violations.filter(isBackwardsRefusal);
+  if (backwards.length === 0) return null;
+  return suggestMinorBump(
+    version,
+    backwards.map((refusal) => refusal.head)
+  );
+}
+
+/** Head-ordering refusals (a downgrade or a missing head), as opposed to content swaps. */
+function isBackwardsRefusal(refusal) {
+  return refusal.kind === 'downgrade' || refusal.kind === 'missing';
 }
 
 /**
@@ -355,7 +371,7 @@ function provenanceReason(label, version, zip) {
  * text.
  */
 function buildCombinedRefusal(version, violations) {
-  const backwards = violations.filter((v) => v.kind === 'downgrade' || v.kind === 'missing');
+  const backwards = violations.filter(isBackwardsRefusal);
   const swaps = violations.filter((v) => v.kind === 'provenance');
   const parts = [];
   if (backwards.length > 0) parts.push(buildRefusal(version, backwards));

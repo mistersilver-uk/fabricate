@@ -107,12 +107,15 @@ test('resolveChannelConfig reads an absent testerGroups as none, and refuses any
   for (const testerGroups of [null, 'closed-beta-2026', 7, true]) {
     assert.throws(
       () => resolveChannelConfig({ channels: { beta: { testerGroups } } }, 'beta'),
-      (error) => error instanceof TypeError && error.message.includes('beta'),
+      (error) =>
+        error instanceof TypeError &&
+        error.code === RELEASE_S3_CODES.TESTER_GROUPS_INVALID &&
+        error.message.includes('beta'),
       `channels.beta.testerGroups = ${JSON.stringify(testerGroups)} must refuse`
     );
     assert.throws(
       () => resolveChannelConfig({ channel: 'beta', testerGroups }, 'beta'),
-      TypeError,
+      (error) => error instanceof TypeError && error.code === RELEASE_S3_CODES.TESTER_GROUPS_INVALID,
       `a scalar testerGroups of ${JSON.stringify(testerGroups)} must refuse`
     );
   }
@@ -214,10 +217,8 @@ const safetyOf = ({ version, state, allowDowngrade = false, staged = [CHANNEL, T
     allowDowngrade,
   });
 
-/** Read back the version the refusal advises the operator to publish instead. */
 const refusedAs = (kind) => (error) =>
   error.code === RELEASE_S3_CODES.PUBLISH_REFUSED && [...new Set(error.kinds)].join(',') === kind;
-const remedyOf = (error) => /MINOR bump \(e\.g\. ([^)]+)\)/.exec(error)?.[1] ?? null;
 
 test('assertPublishSafety allows a target that has no head yet', () => {
   const verdict = safetyOf({
@@ -278,8 +279,8 @@ test('assertPublishSafety refuses a Foundry-newer head, names the target, and na
   // The remedy is a forced MINOR bump — never the downgrade override — it stays on the prerelease
   // line it is rescuing, and it is measured from the HEAD (1.5.0-beta.1), so it must land ABOVE it:
   // suggesting 1.5.0-beta.1 would be suggesting the head itself, which publishes as a no-op.
-  assert.equal(remedyOf(verdict.error), '1.6.0-beta.1');
-  assert.ok(foundryIsNewerVersion(remedyOf(verdict.error), '1.5.0-beta.1'));
+  assert.equal(verdict.remedyVersion, '1.6.0-beta.1');
+  assert.ok(foundryIsNewerVersion(verdict.remedyVersion, '1.5.0-beta.1'));
 });
 
 test('assertPublishSafety allows a backwards move only under --allow-downgrade', () => {
@@ -302,7 +303,7 @@ test('assertPublishSafety fails closed when a rollover glued to the prerelease s
   assert.equal(verdict.ok, false);
   assert.ok(verdict.error.includes('1.4.9-beta.3'));
 
-  assert.equal(remedyOf(verdict.error), '1.5.0-beta.1');
+  assert.equal(verdict.remedyVersion, '1.5.0-beta.1');
 });
 
 test('assertPublishSafety derives the remedy from the HEAD, not from the version being published', () => {
@@ -313,7 +314,7 @@ test('assertPublishSafety derives the remedy from the HEAD, not from the version
     staged: [CHANNEL],
   });
   assert.equal(verdict.ok, false);
-  assert.equal(remedyOf(verdict.error), '1.6.0');
+  assert.equal(verdict.remedyVersion, '1.6.0');
 });
 
 test('assertPublishSafety suggests one remedy that clears EVERY refused head', () => {
@@ -323,7 +324,7 @@ test('assertPublishSafety suggests one remedy that clears EVERY refused head', (
     state: [head(CHANNEL, '1.4.9-beta.3'), head(TESTER, '1.6.0')],
   });
   assert.equal(verdict.ok, false);
-  const remedy = remedyOf(verdict.error);
+  const remedy = verdict.remedyVersion;
   assert.equal(remedy, '1.7.0-beta.1');
   assert.ok(foundryIsNewerVersion(remedy, '1.4.9-beta.3'));
   assert.ok(foundryIsNewerVersion(remedy, '1.6.0'));
@@ -364,7 +365,7 @@ test('every remedy the guard prints is one Foundry would actually accept over th
       if (verdict.ok) continue;
       refused += 1;
 
-      const remedy = remedyOf(verdict.error);
+      const remedy = verdict.remedyVersion;
       assert.ok(remedy, `no remedy named for ${version} over head ${current}`);
       // The remedy must CLEAR the head — not equal it (which the guard would allow as a no-op that
       // never advances the head) and not fall under it (which it would refuse all over again).

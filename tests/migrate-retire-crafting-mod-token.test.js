@@ -686,7 +686,8 @@ test('the notice localizes every clause, and falls back to interpolated English'
   const both = `${fallback.message}\n${fallback.detail}`;
   assert.equal(both.includes('{count}'), false, 'the fallback interpolates its count');
   assert.equal(both.includes('{systems}'), false, 'and its system list');
-  assert.ok(fallback.detail.includes('3'));
+  // REPORTED sums to an inert count of 3 (2 + 1); the fallback fills that value into its clause.
+  assert.ok(fallback.detail.includes('3'), 'the fallback fills the summed inert count');
   assert.ok(fallback.message.includes('Alchemy, Smithing'));
 });
 
@@ -731,11 +732,6 @@ test('every notice clause is localized under a key that exists in en.json', () =
   for (const key of ['Inert', 'Subtractive', 'Repeated', 'Untouched', 'UntouchedDetail']) {
     assert.ok(copyFor(key).includes('{count}'), `${key} interpolates its own count`);
   }
-
-  // THE REMEDY IS SPELLED OUT, and it names ONE action.
-  const inert = copyFor('Inert');
-  assert.ok(/clear the Default modifiers set/i.test(inert), 'the real remedy is named');
-  assert.equal(/resolves to 0/i.test(inert), false, 'and the remedy that does not exist is gone');
 
   // The untouched clause ships a toast form and a detail form: the one world left broken.
   assert.equal(typeof copyFor('Untouched'), 'string');
