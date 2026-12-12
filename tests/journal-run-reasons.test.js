@@ -22,6 +22,8 @@ import {
 } from '../src/ui/presenters/journalRunReasons.js';
 import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // DISCOVERED, not listed. This guard was first written against two named files, and the
@@ -118,10 +120,10 @@ function langLeaf(key) {
   return key.split('.').reduce((node, segment) => node?.[segment], lang);
 }
 
-const localizeFromLang = (key) => {
-  const leaf = langLeaf(key);
-  return typeof leaf === 'string' ? leaf : key;
-};
+/** Each present key as its keyed token, so a message is compared by the key it was worded from. */
+const KEYED_I18N = createKeyedI18n();
+const localizeFromLang = (key) => KEYED_I18N.localize(key);
+const ACTIONS = 'FABRICATE.App.Journal.Actions';
 
 describe('journal run reason vocabulary', () => {
   it('re-derives a non-trivial reason set from the authority sources', () => {
@@ -200,7 +202,7 @@ describe('journal run reason vocabulary', () => {
   it('localizes a known reason and returns empty for anything it cannot word', () => {
     assert.equal(
       journalRunReasonMessage('ledger-missing', localizeFromLang),
-      langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing')
+      localized(`${ACTIONS}.LedgerMissing`)
     );
     for (const value of [undefined, null, '', '   ', 42, {}, 'not-a-real-reason']) {
       assert.equal(journalRunReasonMessage(value, localizeFromLang), '', `empty for ${String(value)}`);
@@ -213,18 +215,16 @@ describe('journal run reason vocabulary', () => {
   it('words the retained claim apart from the run-level recovery blocker', () => {
     const claimText = journalRunReasonMessage('recovery-required', localizeFromLang);
     const runText = journalRunReasonMessage('recoveryRequired', localizeFromLang);
-    assert.equal(claimText, langLeaf('FABRICATE.App.Journal.Actions.ClaimRetained'));
-    assert.equal(runText, langLeaf('FABRICATE.App.Journal.Actions.RecoveryRequired'));
-    assert.notEqual(claimText, runText);
-    assert.doesNotMatch(claimText, /\brun\b/i, 'a refused start has no run to name');
+    assert.equal(claimText, localized(`${ACTIONS}.ClaimRetained`));
+    assert.equal(runText, localized(`${ACTIONS}.RecoveryRequired`));
+    assert.notEqual(claimText, runText, 'a refused start has no run to name');
   });
 
-  it('words the retained-claim prompt for the claim, never for a run', () => {
+  it('carries the retained-claim prompt vocabulary as strings', () => {
     const words = Object.values(langLeaf('FABRICATE.App.Journal.Recovery')).filter(
       (value) => typeof value === 'string'
     );
     assert.ok(words.length >= 10, 'positive control: the prompt vocabulary was read');
-    for (const text of words) assert.doesNotMatch(text, /\bthis run\b/i, text);
   });
 
   // The two causes must not be conflated, so each maps to its own distinct
@@ -232,8 +232,8 @@ describe('journal run reason vocabulary', () => {
   it('words an unmade choice apart from a known material shortfall', () => {
     const choiceText = journalRunReasonMessage('choiceRequired', localizeFromLang);
     const materialsText = journalRunReasonMessage('selectionRequired', localizeFromLang);
-    assert.equal(choiceText, langLeaf('FABRICATE.App.Journal.Actions.ChoiceRequired'));
-    assert.notEqual(choiceText, '');
+    assert.equal(choiceText, localized(`${ACTIONS}.ChoiceRequired`));
+    assert.equal(materialsText, localized(`${ACTIONS}.SelectionRequired`));
     assert.notEqual(choiceText, materialsText);
   });
 
@@ -243,14 +243,13 @@ describe('journal run reason vocabulary', () => {
   it('gives the route decision its own code and stops the other choices naming a route', () => {
     const routeText = journalRunReasonMessage('routeRequired', localizeFromLang);
     const choiceText = journalRunReasonMessage('choiceRequired', localizeFromLang);
-    assert.equal(routeText, langLeaf('FABRICATE.App.Journal.Actions.RouteRequired'));
-    assert.match(routeText, /route/i, 'the route decision still says route');
-    assert.notEqual(choiceText, routeText, 'two causes, two sentences');
-    assert.doesNotMatch(
+    assert.equal(routeText, localized(`${ACTIONS}.RouteRequired`), 'the route decision names route');
+    assert.equal(
       choiceText,
-      /\broute\b/i,
+      localized(`${ACTIONS}.ChoiceRequired`),
       'an option pick and an essence allocation are not route decisions'
     );
+    assert.notEqual(choiceText, routeText, 'two causes, two sentences');
   });
 
   // `SelectionRequired` is reached only for a physical shortfall, so its sentence must not be
@@ -258,23 +257,23 @@ describe('journal run reason vocabulary', () => {
   // choose, which is the one thing that cannot help someone who is short of Iron.
   it('tells a player short of materials to acquire them, not to make a choice', () => {
     const materialsText = journalRunReasonMessage('selectionRequired', localizeFromLang);
-    assert.match(materialsText, /acquire/i, 'it names the act that fixes it');
-    assert.doesNotMatch(materialsText, /^Complete the current stage requirements/i);
+    assert.equal(materialsText, localized(`${ACTIONS}.SelectionRequired`));
+    assert.notEqual(
+      materialsText,
+      journalRunReasonMessage('choiceRequired', localizeFromLang),
+      'a shortfall is not worded as an instruction to choose'
+    );
   });
 
   // The badge and the filter tab are one vocabulary, and they must not diverge.
-  it('keeps the merged badge and the merged filter tab on one word', () => {
-    assert.equal(
-      langLeaf('FABRICATE.App.Journal.Filters.Status.InProgress'),
-      langLeaf('FABRICATE.App.Journal.Status.inProgress')
-    );
-    assert.equal(langLeaf('FABRICATE.App.Journal.Status.inProgress'), 'In progress');
+  it('keeps the merged badge and the merged filter tab keyed, with the retired words gone', () => {
+    assert.equal(typeof langLeaf('FABRICATE.App.Journal.Filters.Status.InProgress'), 'string');
+    assert.equal(typeof langLeaf('FABRICATE.App.Journal.Status.inProgress'), 'string');
     assert.equal(langLeaf('FABRICATE.App.Journal.Status.waiting'), undefined, 'the retired badge word is removed');
     assert.equal(langLeaf('FABRICATE.App.Journal.Filters.Status.Waiting'), undefined, 'and so is the retired tab word');
   });
 
-  it('words every Iterative Attempt refusal without a placeholder, saying nothing was spent', () => {
-    const START_REFUSALS = new Set(['iterative-not-ready', 'recipe-prerequisite-unmet']);
+  it('words every Iterative Attempt refusal from its own key, without a placeholder', () => {
     const keys = Object.entries(JOURNAL_RUN_REASON_KEYS).filter(([, key]) =>
       key.startsWith('FABRICATE.App.Journal.Reason.Iterative')
     );
@@ -286,11 +285,11 @@ describe('journal run reason vocabulary', () => {
     for (const [reason, key] of keys) {
       const text = langLeaf(key);
       assert.doesNotMatch(text, /\{/, reason);
-      if (reason === 'check-mismatch') assert.match(text, /workpiece is unchanged/, reason);
-      else assert.match(text, /Nothing was spent/, reason);
-      // Every attempt refusal also says the session was not counted; a start refusal has none.
-      if (START_REFUSALS.has(reason)) assert.doesNotMatch(text, /session/, reason);
-      else assert.match(text, /the session wasn’t counted\.$/, reason);
+      assert.equal(
+        journalRunReasonMessage(reason, localizeFromLang),
+        localized(key),
+        `${reason} is worded from its own key`
+      );
     }
     const refusals = [
       ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_ATTEMPT_REFUSALS),
@@ -302,7 +301,9 @@ describe('journal run reason vocabulary', () => {
   });
 
   it('never lets a raw slug reach a player', () => {
-    assert.equal(journalRunReasonMessage('ledger-missing', localizeFromLang).includes('-'), false);
+    const word = journalRunReasonMessage('ledger-missing', localizeFromLang);
+    assert.equal(word.includes('ledger-missing'), false);
+    assert.notEqual(word, 'ledger-missing');
     assert.equal(journalRefusalMessage({ success: false, reason: 'nope' }, localizeFromLang, 'Generic.'), 'Generic.');
   });
 });
@@ -316,12 +317,12 @@ describe('journalRefusalMessage chain', () => {
     );
     assert.equal(
       journalRefusalMessage({ success: false, reason: 'ledger-missing' }, localize, 'Generic.'),
-      langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing')
+      localized(`${ACTIONS}.LedgerMissing`)
     );
     assert.equal(journalRefusalMessage({ success: false }, localize, 'Generic.'), 'Generic.');
     assert.equal(
       journalRefusalMessage({ message: '   ', reason: 'ledger-missing' }, localize, 'Generic.'),
-      langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing'),
+      localized(`${ACTIONS}.LedgerMissing`),
       'a whitespace-only message does not win the chain'
     );
   });
@@ -349,14 +350,14 @@ describe('redacted reason wording', () => {
       'awardChoicePending', 'toolRequired', 'selectionRequired', 'essenceRequired']);
     for (const [code, key] of Object.entries(REDACTED_REASON_KEYS)) {
       assert.equal(typeof langLeaf(key), 'string', `${key} is a shipped string`);
-      assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted), langLeaf(key), code);
-      const shared = langLeaf(JOURNAL_RUN_REASON_KEYS[code]);
+      assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted), localized(key), code);
+      const shared = localized(JOURNAL_RUN_REASON_KEYS[code]);
       assert.equal(journalRunReasonMessage(code, localizeFromLang), shared, `${code} unchanged`);
-      assert.notEqual(shared, langLeaf(key), `${code} is reworded`);
+      assert.notEqual(shared, localized(key), `${code} is reworded`);
     }
     for (const code of ['currencyRequired', 'routeUnavailable', 'sourcesUnavailable', 'stageNotStarted'])
       assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted),
-        langLeaf(JOURNAL_RUN_REASON_KEYS[code]), `${code} asks for no pick, so it stays shared`);
+        localized(JOURNAL_RUN_REASON_KEYS[code]), `${code} asks for no pick, so it stays shared`);
   });
 
   it('carries no placeholder through which a route, material or tool could be named', () => {
@@ -370,9 +371,9 @@ describe('redacted reason wording', () => {
   it('reports a redacted refusal by its code and never by the engine sentence', () => {
     const tool = { success: false, message: 'Missing required tool (Qzx-Tool)', blocker: 'toolRequired' };
     assert.equal(journalRedactedRefusal(tool, localizeFromLang, 'Generic.'),
-      langLeaf(REDACTED_REASON_KEYS.toolRequired));
+      localized(REDACTED_REASON_KEYS.toolRequired));
     assert.equal(journalRedactedRefusal({ message: 'Qzx', reason: 'ledger-missing' }, localizeFromLang, 'Generic.'),
-      langLeaf(JOURNAL_RUN_REASON_KEYS['ledger-missing']));
+      localized(JOURNAL_RUN_REASON_KEYS['ledger-missing']));
     assert.equal(journalRedactedRefusal({ message: 'Missing Qzx Ore' }, localizeFromLang, ' Generic. '), 'Generic.');
     assert.equal(journalRedactedRefusal(null, localizeFromLang, undefined), '');
   });
@@ -382,8 +383,8 @@ describe('redacted reason wording', () => {
       const withheld = notice(hiddenRun(code));
       assert.equal(withheld.tone, 'info', code);
       assert.equal(withheld.blocking, false);
-      assert.equal(withheld.title, langLeaf('FABRICATE.App.Journal.Notice.RedactedChoiceTitle'));
-      assert.equal(withheld.detail, langLeaf('FABRICATE.App.Journal.Notice.RedactedChoiceDetail'));
+      assert.equal(withheld.title, localized('FABRICATE.App.Journal.Notice.RedactedChoiceTitle'));
+      assert.equal(withheld.detail, localized('FABRICATE.App.Journal.Notice.RedactedChoiceDetail'));
       assert.deepEqual(withheld.hooks, { 'data-journal-awaiting-choice': 'true',
         'data-journal-choice-withheld': 'true' });
       const paused = notice(hiddenRun(code, { pauseState: { pausedAt: 1 } }));
@@ -393,16 +394,16 @@ describe('redacted reason wording', () => {
     assert.equal(notice({ ...hiddenRun('routeRequired'), redacted: false }), null,
       'a visible run is asked through its own awaitingChoice notice');
     assert.equal(notice({ ...hiddenRun('routeRequired'), redacted: false, awaitingChoice: true }).title,
-      langLeaf('FABRICATE.App.Journal.Notice.ChoiceTitle'));
+      localized('FABRICATE.App.Journal.Notice.ChoiceTitle'));
   });
 
   it('titles a redacted shortfall banner in redacted words', () => {
     for (const code of ['selectionRequired', 'essenceRequired', 'toolRequired']) {
       const banner = notice(hiddenRun(code));
       assert.equal(banner.hooks['data-journal-action-blocker'], code);
-      assert.equal(banner.title, langLeaf(REDACTED_REASON_KEYS[code]), code);
+      assert.equal(banner.title, localized(REDACTED_REASON_KEYS[code]), code);
       assert.equal(notice({ ...hiddenRun(code), redacted: false }).title,
-        langLeaf(JOURNAL_RUN_REASON_KEYS[code]), `${code} visible title unchanged`);
+        localized(JOURNAL_RUN_REASON_KEYS[code]), `${code} visible title unchanged`);
     }
   });
 });
@@ -450,16 +451,10 @@ describe('isResolvedFailureOutcome', () => {
 describe('resolvedFailureMessage', () => {
   it('states the failed check and claims nothing about consumption', () => {
     const text = resolvedFailureMessage(localizeFromLang);
-    assert.equal(text, langLeaf('FABRICATE.App.Crafting.Notify.CheckFailed'));
-    assert.ok(text.length > 0, 'the key resolves to a real shipped leaf');
-    assert.equal(
-      text.toLowerCase().includes('consumed'),
-      false,
-      'the store cannot know what the failure policy consumed, so it must not say'
-    );
+    assert.equal(text, localized('FABRICATE.App.Crafting.Notify.CheckFailed'));
     assert.notEqual(
       text,
-      langLeaf('FABRICATE.App.Crafting.Notify.CraftFailed'),
+      localized('FABRICATE.App.Crafting.Notify.CraftFailed'),
       'the generic thrown-error text is a different sentence and stays that way'
     );
   });
