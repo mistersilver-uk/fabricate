@@ -1,7 +1,7 @@
 /**
  * The Workpiece presenters' choices between keys and slots, read under the keyed `game.i18n`:
  * which outcome label, delta chips, changed words, header words and circumstance follow text a
- * reading draws, asserted by key and data rather than by wording.
+ * reading draws, and how a rule reads, asserted by key and data rather than by wording.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -12,6 +12,11 @@ import {
   outcomeLabel,
 } from '../../src/ui/presenters/iterative/iterativeAttempts.js';
 import { circumstanceBanner } from '../../src/ui/presenters/iterative/iterativeCircumstance.js';
+import {
+  listText,
+  ruleText,
+  thresholdText,
+} from '../../src/ui/presenters/iterative/iterativeRuleText.js';
 import {
   installWorkpieceEnv,
   workpieceKeyedLocalize as localize,
@@ -183,5 +188,94 @@ describe('the circumstance follow text', () => {
       L('Circumstance.Then', { label: 'Normal' })
     );
     assert.equal(followOf({ kind: 'roll' }), L('Circumstance.Rolled'));
+  });
+});
+
+describe('rule text', () => {
+  const labels = {
+    counter: (id) => ({ heat: 'Heat' })[id] ?? null,
+    action: (id) => ({ stoke: 'Stoke' })[id] ?? null,
+  };
+  const names = { roaring: 'Roaring', sealed: 'Sealed', chilled: 'Chilled' };
+  const withStatuses = { ...labels, status: (id) => names[id] };
+  const status = (op, statusIds) => ({ source: 'status', op, statusIds });
+  const heat = (op, value) => L('Rule.Counter', { counter: labels.counter('heat'), op, value });
+  const three = () =>
+    L('List.Or', {
+      first: L('List.Comma', { first: names.roaring, next: names.sealed }),
+      last: names.chilled,
+    });
+  const two = { first: names.roaring, second: names.sealed };
+
+  test('each source and threshold reads in words', () => {
+    assert.equal(
+      ruleText({ source: 'counter', counterId: 'heat', op: '<', value: 4 }, labels, localize),
+      heat('<', 4)
+    );
+    assert.equal(
+      ruleText({ source: 'sessionCount', op: '=', value: 3 }, labels, localize),
+      L('Rule.Sessions', { threshold: L('Threshold.Exactly', { value: 3 }) })
+    );
+    assert.equal(
+      ruleText({ source: 'previousAction', actionIds: ['stoke'] }, labels, localize),
+      L('Rule.Previous', { actions: labels.action('stoke') })
+    );
+    assert.equal(
+      ruleText({ source: 'counter', counterId: 'gone', op: '<', value: 4 }, labels, localize),
+      null
+    );
+    assert.deepEqual(
+      ['>=', '<=', '>', '<', '='].map((op) => thresholdText(op, 2, localize)),
+      ['AtLeast', 'AtMost', 'Above', 'Below', 'Exactly'].map((key) =>
+        L(`Threshold.${key}`, { value: 2 })
+      )
+    );
+    const first = L('List.Comma', { first: 'a', next: 'b' });
+    assert.equal(listText(['a', 'b', 'c'], 'any', localize), L('List.Or', { first, last: 'c' }));
+  });
+
+  test('a status rule reads which statuses are or aren’t active', () => {
+    const read = (op, ids, readers = withStatuses) => ruleText(status(op, ids), readers, localize);
+    assert.equal(read('in', ['roaring']), L('Rule.StatusIn', { statuses: names.roaring }));
+    assert.equal(
+      read('in', ['roaring', 'sealed']),
+      L('Rule.StatusIn', { statuses: L('List.Or', { first: names.roaring, last: names.sealed }) })
+    );
+    assert.equal(read('notIn', ['roaring']), L('Rule.StatusNotIn', { statuses: names.roaring }));
+    assert.equal(read('notIn', ['roaring', 'sealed']), L('Rule.StatusNeither', two));
+    assert.equal(
+      read('notIn', ['roaring', 'sealed', 'chilled']),
+      L('Rule.StatusNoneOf', { statuses: three() })
+    );
+    assert.equal(read('in', ['ghost']), null, 'an unknown status');
+    assert.equal(read('in', ['roaring'], labels), null, 'a reader naming none');
+  });
+
+  test('an inline status rule reads mid-sentence, and the standalone forms stay capitalised', () => {
+    const both = (op, statusIds) =>
+      [{}, { inline: true }].map((options) =>
+        ruleText(status(op, statusIds), withStatuses, localize, options)
+      );
+    const pair = (key, data) => [L(`Rule.${key}`, data), L(`Rule.${key}Inline`, data)];
+    const one = { statuses: names.roaring };
+    assert.deepEqual(both('in', ['roaring']), pair('StatusIn', one));
+    assert.deepEqual(both('notIn', ['roaring']), pair('StatusNotIn', one));
+    assert.deepEqual(both('notIn', ['roaring', 'sealed']), pair('StatusNeither', two));
+    assert.deepEqual(
+      both('notIn', ['roaring', 'sealed', 'chilled']),
+      pair('StatusNoneOf', { statuses: three() })
+    );
+    const counter = { source: 'counter', counterId: 'heat', op: '>=', value: 3 };
+    const anyOf = (options) =>
+      listText(
+        [status('notIn', ['roaring', 'sealed']), counter].map((entry) =>
+          ruleText(entry, withStatuses, localize, options)
+        ),
+        'any',
+        localize
+      );
+    const [standalone, inline] = pair('StatusNeither', two);
+    assert.equal(anyOf({}), L('List.Or', { first: standalone, last: heat('≥', 3) }));
+    assert.equal(anyOf({ inline: true }), L('List.Or', { first: inline, last: heat('≥', 3) }));
   });
 });
