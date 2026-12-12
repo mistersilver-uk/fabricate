@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the rise is the generated header census only — every state the systems header draws gains the Export menu's wrapper and chevron, and `writeCensus` writes that literal in place between this file's sentinels
+// ratchet-exempt(file-size): the rise is the generated header census, where every state the systems header draws gains the Export menu's wrapper and chevron, and the Export menu's own cases
 /** The manager page header: its trail, identity heading and action ladder, per route. */
 
 import { afterEach, before, describe, it } from 'node:test';
@@ -7,7 +7,11 @@ import { resolve } from 'node:path';
 import { flushSync, tick, unmount } from 'svelte';
 
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
-import { useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { localized } from '../helpers/localizedCopy.js';
+import {
+  useKeyedLocalization,
+  useShippedLocalization,
+} from '../helpers/manager/managerLocalization.js';
 import { downtimeProvider } from '../helpers/manager/managerStoreFake.js';
 import {
   createManagerQueries,
@@ -2397,6 +2401,9 @@ export function registerHeaderCases() {
   registerPremiumIconsAdCases();
 }
 
+/** A few animation frames, so a modal's deferred focus return has run. */
+const frames = () => new Promise((done) => setTimeout(done, 60));
+
 const advert = () => target.querySelector('[data-premium-icons-ad]');
 const headerActions = () => target.querySelector('.manager-header-actions');
 
@@ -2425,7 +2432,7 @@ function recordingSettings(answer = async () => {}) {
 
 /** The Premium crafting-icons advert, on the two routes that carry it. */
 function registerPremiumIconsAdCases() {
-  it('offers Export JSON and Publish as module from one Export menu, each routed by its own id', async () => {
+  it('offers Export JSON and Publish as module from one Export menu, and Export JSON runs only its own action', async () => {
     const calls = [];
     mountManager(calls);
     await settleHeader();
@@ -2452,7 +2459,66 @@ function registerPremiumIconsAdCases() {
     items[0].click();
     await settleHeader();
     assert.equal(calls.filter(([name]) => name === 'exportSystem').length, 1);
+    await frames();
+    assert.equal(document.querySelector('[data-publish-module]'), null, 'no modal opened');
     assert.equal(document.querySelectorAll('[role="menuitem"]').length, 0, 'a choice closes it');
+  });
+
+  it('leaves Export JSON off and Publish as module on when no system is selected', async () => {
+    mountManager([], { selected: false });
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    assert.notEqual(trigger.getAttribute('aria-disabled'), 'true');
+    trigger.click();
+    await settleHeader();
+    const [json, publish] = [...document.querySelectorAll('[role="menuitem"]')];
+    assert.equal(json.disabled, true);
+    assert.equal(publish.disabled, false);
+  });
+
+  it('marks the Export trigger unavailable, with the stated reason, when the world has no system', async () => {
+    useKeyedLocalization();
+    mountManager([], { noSystems: true });
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    assert.equal(trigger.getAttribute('aria-disabled'), 'true');
+    const reason = target.ownerDocument.getElementById(trigger.getAttribute('aria-describedby'));
+    assert.equal(
+      reason.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable')
+    );
+    trigger.click();
+    await settleHeader();
+    assert.equal(document.querySelectorAll('[role="menuitem"]').length, 0, 'the menu stays shut');
+  });
+
+  it('opens the Publish modal from its menu item, hands it focus and gets focus back on close', async () => {
+    const calls = [];
+    mountManager(calls);
+    Object.assign(store, {
+      publishEnvironment: () => ({ gameSystem: { id: 'x', title: 'X' }, worldTitle: 'W' }),
+      readPublications: () => ({}),
+      planPublication: () => new Promise(() => {}),
+    });
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    trigger.click();
+    await settleHeader();
+    document.querySelector('[role="menuitem"][data-manager-publish-module]').click();
+    await settleHeader();
+    await frames();
+    const modal = document.querySelector('[data-publish-module]');
+    assert.ok(modal, 'the modal opened');
+    assert.ok(modal.contains(document.activeElement), 'focus is inside the modal');
+
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    );
+    await settleHeader();
+    await frames();
+    assert.equal(document.querySelector('[data-publish-module]'), null, 'the modal closed');
+    assert.equal(document.activeElement, trigger, 'focus returns to Export');
+    assert.equal(calls.filter(([name]) => name === 'exportSystem').length, 0, 'nothing exported');
   });
 
   it('leads the Component Rules group, before Add from catalogue, as a labelled group', async () => {

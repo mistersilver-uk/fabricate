@@ -151,9 +151,11 @@
     },
   ]);
 
+  // The menu returns focus to its trigger after a choice runs, and the modal records its opener
+  // as it mounts, so the open waits for that return and the trigger is the opener.
   function onExportMenuSelect(id) {
     if (id === 'export-json') exportSelectedSystem();
-    else if (id === 'publish-module') openPublishModule();
+    else if (id === 'publish-module') setTimeout(openPublishModule, 0);
   }
 </script>
 
