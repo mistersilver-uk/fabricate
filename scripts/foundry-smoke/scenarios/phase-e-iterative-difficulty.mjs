@@ -15,12 +15,11 @@ import { deleteHeldCopies, withSystemPatch } from '../pageOps/iterativeForge.mjs
 
 import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
 
-/** The success tiers a default take may answer, and the failure tier an `impossible` take answers. */
 /** Stable conditions the difficulty probe throws, so a caller can tell them apart without wording. */
 export const DIFFICULTY_PROBE_CODES = Object.freeze({
-  UNEXPECTED_REPLY: 'ERR_DIFFICULTY_PROBE_UNEXPECTED_REPLY',
-  INGOTS_SHORT: 'ERR_DIFFICULTY_PROBE_INGOTS_SHORT',
-  RUN_NOT_READ: 'ERR_DIFFICULTY_PROBE_RUN_NOT_READ',
+  UNEXPECTED_REPLY: 'DIFFICULTY_PROBE_UNEXPECTED_REPLY',
+  INGOTS_SHORT: 'DIFFICULTY_PROBE_INGOTS_SHORT',
+  RUN_NOT_READ: 'DIFFICULTY_PROBE_RUN_NOT_READ',
 });
 
 /** The take each judgement names, carried on an unexpected-reply error as `what`. */
@@ -31,6 +30,7 @@ export const DIFFICULTY_TAKE_LABELS = Object.freeze({
   RUN_BEGUN_ON: 'the run begun while on',
 });
 
+/** The success tiers a default take may answer, and the failure tier an `impossible` take answers. */
 export const SUCCESS_OUTCOME_IDS = Object.freeze(['great', 'hit']);
 export const FAILURE_OUTCOME_IDS = Object.freeze(['miss']);
 /** A landed take's check: the least demanding success tier, with no value. */

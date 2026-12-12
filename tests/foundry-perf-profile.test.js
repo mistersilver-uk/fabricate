@@ -251,11 +251,10 @@ test('seed fidelity reports drift when Foundry did not keep what the seed asked 
   const dropped = probe.describe({ ...probe.expected, sourceRef: 0 });
   assert.ok(!dropped.matches);
   assert.equal(dropped.drift.length, 1, 'only the dropped field drifts');
+  assert.deepEqual(dropped.entries, [
+    { field: 'sourceRef', requested: probe.expected.sourceRef, kept: 0 },
+  ]);
   assert.ok(dropped.drift[0].startsWith('sourceRef:'), 'the drift names the dropped field');
-  assert.ok(
-    dropped.drift[0].includes(String(probe.expected.sourceRef)),
-    'it carries the requested count'
-  );
 });
 
 test('a missing scale fixture module fails by naming the path', async () => {
@@ -266,7 +265,7 @@ test('a missing scale fixture module fails by naming the path', async () => {
       }),
     (error) => {
       assert.match(error.message, new RegExp(SCALE_FIXTURE_MODULE.replaceAll('/', '\\/')));
-      assert.ok(error.cause instanceof Error, 'the import failure travels as the cause');
+      assert.equal(error.cause.message, 'ERR_MODULE_NOT_FOUND', 'the import failure is the cause');
       return true;
     }
   );
@@ -310,6 +309,7 @@ test('each unmet precondition is reported by id, with a fix', () => {
 test('a missing image instructs a manual pull and never promises to fetch one', () => {
   const result = checkPerfPreconditions({ ...READY_FACTS, imageCached: false });
   const problem = result.problems.find((entry) => entry.id === 'image-missing');
+  assert.equal(problem.action, 'manual-pull', 'the action is a manual pull, never a fetch');
   assert.ok(problem.fix.includes(`docker pull ${READY_FACTS.image}`), 'the fix is the manual pull');
   const rendered = formatPreflight(result);
   assert.ok(rendered.includes('[image-missing]'), 'the failure is rendered by id');
@@ -594,7 +594,7 @@ function runRecord(overrides = {}) {
 test('a run record carries its own class-2 warning', () => {
   const record = runRecord();
   assert.equal(typeof record.warning, 'string');
-  assert.ok(record.warning.length > 0, 'the record carries its own warning');
+  assert.ok(record.warning.includes('CLASS 2'), 'the record carries its own class-2 warning');
   assert.equal(record.warning, runRecord().warning, 'the warning is fixed, not run-dependent');
   assert.equal(record.schema, 'fabricate-foundry-perf/1');
 });

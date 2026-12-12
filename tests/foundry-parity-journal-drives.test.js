@@ -187,6 +187,7 @@ describe('P05c, the check notice on a run whose accepted target cannot resolve',
     const player = livePage({ failing: [NOTICE] });
     await assert.rejects((await rowOf('P05c')).drive(context(gm.page, player.page)), {
       code: PARITY_ROW_CODES.STATE_MISSING,
+      selector: NOTICE,
     });
     assert.deepEqual(runs.stored().termsSnapshot.craftingCheck.routed, ROUTED);
   });
@@ -313,7 +314,7 @@ describe('P05a, a card held saving by a write that never leaves', () => {
 
   it('restores writes and reloads the player when the card never shows busy', async () => {
     const { shown, player, socket, reloads } = drive([BUSY]);
-    await assert.rejects(shown, { code: PARITY_ROW_CODES.STATE_MISSING });
+    await assert.rejects(shown, { code: PARITY_ROW_CODES.STATE_MISSING, selector: BUSY });
     await emit(player, 'module.fabricate');
     assert.deepEqual(socket.emitted, ['module.fabricate']);
     assert.equal(reloads.length, 1);

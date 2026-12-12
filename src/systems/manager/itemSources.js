@@ -19,7 +19,11 @@ import {
 } from '../../utils/sourceUuid.js';
 
 import { baseCollaborators, COMPONENT_FACTS, RECIPE_ITEM_FACTS } from './collaborators.js';
-import { ITEM_SOURCE_ERROR_CODES } from './itemSourceCodes.js';
+import {
+  ITEM_SOURCE_ERROR_CODES,
+  itemSourceError,
+  sourceAlreadyClaimedError,
+} from './itemSourceCodes.js';
 import {
   adoptedWorldComponentId,
   flushWorldComponentRegistrations,
@@ -70,9 +74,10 @@ async function resolveItemSource(itemUuid, nonItemMessage) {
   }
 
   if (source && source.documentName && source.documentName !== 'Item') {
-    throw Object.assign(new Error(nonItemMessage(source.documentName)), {
-      code: ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT,
-    });
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT,
+      nonItemMessage(source.documentName)
+    );
   }
   return source;
 }
@@ -172,7 +177,12 @@ export async function migrateLegacyRecipeItems(io) {
 export async function addRecipeItemFromUuid(io, systemId, itemUuid) {
   io.assertGM('add recipe item from uuid');
   const system = io.getSystem(systemId);
-  if (!system) throw new Error(`Crafting system not found: ${systemId}`);
+  if (!system) {
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND,
+      `Crafting system not found: ${systemId}`
+    );
+  }
 
   const source = await resolveItemSource(
     itemUuid,
@@ -452,7 +462,12 @@ async function settleImport(io, system, options, registrations, result) {
 export async function addItemFromUuid(io, systemId, itemUuid, options = {}) {
   io.assertGM('add component from uuid');
   const system = io.getSystem(systemId);
-  if (!system) throw new Error(`Crafting system not found: ${systemId}`);
+  if (!system) {
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND,
+      `Crafting system not found: ${systemId}`
+    );
+  }
 
   const source = await resolveItemSource(
     itemUuid,
@@ -541,16 +556,18 @@ export async function addItemsFromPack(io, systemId, packId) {
   io.assertGM('bulk import from compendium');
   const system = io.getSystem(systemId);
   if (!system) {
-    throw Object.assign(new Error(`Crafting system not found: ${systemId}`), {
-      code: ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND,
-    });
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND,
+      `Crafting system not found: ${systemId}`
+    );
   }
 
   const pack = globalThis.game?.packs?.get(packId);
   if (!pack) {
-    throw Object.assign(new Error(`Compendium pack not found: ${packId}`), {
-      code: ITEM_SOURCE_ERROR_CODES.PACK_NOT_FOUND,
-    });
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.PACK_NOT_FOUND,
+      `Compendium pack not found: ${packId}`
+    );
   }
 
   const documents = await pack.getDocuments();
@@ -594,9 +611,19 @@ export async function addItemsFromPack(io, systemId, packId) {
 export async function replaceItemSource(io, systemId, itemId, itemUuid) {
   io.assertGM('replace component source');
   const system = io.getSystem(systemId);
-  if (!system) throw new Error(`Crafting system not found: ${systemId}`);
+  if (!system) {
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.SYSTEM_NOT_FOUND,
+      `Crafting system not found: ${systemId}`
+    );
+  }
   const idx = system.components.findIndex((i) => i.id === itemId); // ratchet-exempt(world-scope): writer
-  if (idx === -1) throw new Error(`Component not found: ${itemId}`);
+  if (idx === -1) {
+    throw itemSourceError(
+      ITEM_SOURCE_ERROR_CODES.COMPONENT_NOT_FOUND,
+      `Component not found: ${itemId}`
+    );
+  }
 
   const source = await resolveItemSource(
     itemUuid,
@@ -608,12 +635,7 @@ export async function replaceItemSource(io, systemId, itemId, itemUuid) {
   const nextSnapshot = await io.buildComponentSourceSnapshot(itemUuid, source, existing);
   const conflict = io.findComponentBySourceReferences(system, nextSnapshot.references, itemId);
   if (conflict) {
-    throw Object.assign(
-      new Error(
-        `Component source reference already belongs to "${conflict.name || conflict.id}" (${conflict.id})`
-      ),
-      { code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED }
-    );
+    throw sourceAlreadyClaimedError(conflict);
   }
 
   // A `_normalizeSystem` bypass site: same basis, `Set|null`; see `_scopeBasis`.

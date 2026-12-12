@@ -36,7 +36,10 @@ const base = (overrides = {}) => ({
   ...overrides,
 });
 
-const WAIT_TIMEOUT = 'TEST_WAIT_TIMEOUT';
+/** Playwright's own timeout error: named, and carrying no code. */
+class TimeoutError extends Error {
+  name = 'TimeoutError';
+}
 
 /** The problems that name `id` as a whole word, so a row id is matched and no wording is. */
 const naming = (problems, id) => problems.filter((line) => line.split(/\s+/).includes(id));
@@ -50,7 +53,7 @@ describe('manifestProblems', () => {
     const problems = manifestProblems(base({ entries: [...base().entries, reached('A')] }));
     assert.equal(problems.length, 1);
     assert.equal(naming(problems, 'A').length, 1);
-    assert.ok(problems[0].includes('2'), 'the count of records is stated');
+    assert.ok(problems[0].split(/\s+/).includes('2'), 'the count of records is stated');
   });
 
   it('fails a row missing from the manifest', () => {
@@ -67,6 +70,7 @@ describe('manifestProblems', () => {
 
   it('fails the same count of different ids', () => {
     const problems = manifestProblems(base({ rowIds: ['A', 'B', 'X'] }));
+    assert.equal(problems.length, 4);
     assert.ok(naming(problems, 'C').length > 0, 'the row without a driver');
     assert.ok(naming(problems, 'X').length > 0, 'the driver outside the matrix');
   });
@@ -117,7 +121,8 @@ describe('manifestProblems', () => {
     assert.deepEqual(manifestProblems(base({ minimumReached: 2 })), []);
     const problems = manifestProblems(base({ minimumReached: 3 }));
     assert.equal(problems.length, 1);
-    assert.ok(problems[0].includes('2') && problems[0].includes('3'), 'reached and required');
+    const words = problems[0].split(/\s+/);
+    assert.ok(words.includes('2') && words.includes('3'), 'reached and required');
   });
 });
 
@@ -222,9 +227,7 @@ function recordingPage(counts = {}, failing = [], texts = {}) {
       fill: async () => {},
       waitFor: async ({ state } = {}) => {
         if (failing.includes(selector) || failing.includes(`${selector}@${state}`)) {
-          throw Object.assign(new Error(`timed out waiting for ${selector}`), {
-            code: WAIT_TIMEOUT,
-          });
+          throw new TimeoutError(`timed out waiting for ${selector}`);
         }
       },
     };
@@ -394,6 +397,7 @@ describe('the check rows on the relative capture check', () => {
     const absent = recordingPage({ [MANAGER]: 1 }, [TRIGGER]);
     await assert.rejects(row.drive(context(absent.page)), {
       code: PARITY_ROW_CODES.STATE_MISSING,
+      selector: TRIGGER,
     });
   });
 
@@ -414,7 +418,7 @@ describe('the check rows on the relative capture check', () => {
     for (const id of ['G14', 'G16d']) {
       const { page, evaluated } = recordingPage({ [MANAGER]: 1 }, [EDITOR]);
       const c = { ...context(page), library: { actions: [] } };
-      await assert.rejects((await rowOf(id)).drive(c), { code: WAIT_TIMEOUT }, id);
+      await assert.rejects((await rowOf(id)).drive(c), { name: 'TimeoutError' }, id);
       const written = evaluated.filter((arg) => arg?.routed);
       assert.equal(written.length, 2, `${id} writes its check, then restores it`);
       assert.deepEqual(written[1].routed, CHECK_VARIANTS.G16a.routed, id);

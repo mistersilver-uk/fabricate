@@ -364,12 +364,14 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
       components: [{ id: 'raw-ore', name: 'Raw Ore' }]
     });
 
-    assert.equal(typeof payload.description, 'string');
-    assert.ok(payload.description.length > 0, 'the system carries a description');
+    assert.equal(payload.description, helper.SYSTEM_DESCRIPTION);
     assert.equal(payload.craftingCheck.macroUuid, 'Macro.mythwright-check');
     assert.equal(payload.salvageCraftingCheck.macroUuid, 'Macro.mythwright-check');
     assert.equal(payload.essenceDefinitions.find(essence => essence.id === 'ember').sourceItemUuid, 'Item.ember-essence');
-    assert.ok(payload.essenceDefinitions.find(essence => essence.id === 'ember').description.length > 0);
+    assert.equal(
+      payload.essenceDefinitions.find(essence => essence.id === 'ember').description,
+      helper.ESSENCE_DESCRIPTIONS.ember
+    );
     assert.deepEqual(payload.components, [{ id: 'raw-ore', name: 'Raw Ore' }]);
   });
 
@@ -442,8 +444,9 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
     assert.ok(elemental.description.includes('ember'), 'the description names the essence');
     assert.ok(elemental.description.includes('shortsword'), 'the description names the base item');
     assert.equal(environment.name, 'Mines');
+    assert.equal(environment.description, helper.ENVIRONMENT_DESCRIPTIONS['mythwright-mines']);
     const unflavoured = helper.buildEnvironment('unflavoured-site', 'Mines', 'hazardous', []);
-    assert.notEqual(environment.description, unflavoured.description, 'a known site has its own flavour');
+    assert.ok(!Object.values(helper.ENVIRONMENT_DESCRIPTIONS).includes(unflavoured.description));
   });
 
   it('populates Mythwright item and component descriptions from generated flavour', () => {
@@ -461,11 +464,12 @@ describe('Mythwright DnD5e bootstrap helpers', () => {
     }, { preserveSourceIdentity: false });
 
     const generic = helper.mythwrightItemDescription('unflavoured-item', 'Raw Ore');
-    assert.notEqual(payload.system.description.value, generic, 'a known item has its own flavour');
-    assert.ok(component.description.length > 0);
-    assert.notEqual(
+    assert.notEqual(generic, helper.BASE_ITEM_DESCRIPTIONS['raw-ore']);
+    assert.equal(payload.system.description.value, `<p>${helper.BASE_ITEM_DESCRIPTIONS['raw-ore']}</p>`);
+    assert.equal(component.description, helper.BASE_ITEM_DESCRIPTIONS['raw-ore']);
+    assert.equal(
       helper.mythwrightItemDescription('ember', 'Ember Essence'),
-      helper.mythwrightItemDescription('unflavoured-item', 'Ember Essence')
+      helper.ESSENCE_DESCRIPTIONS.ember
     );
   });
 

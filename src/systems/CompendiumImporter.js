@@ -164,8 +164,8 @@ export function scopeStoreDelegate(resolve) {
 
 /** Stable `code`s on the errors `importFromPackData` throws before it writes anything. */
 export const COMPENDIUM_IMPORT_CODES = Object.freeze({
-  INVALID_PACK_DATA: 'ERR_COMPENDIUM_IMPORT_INVALID_PACK_DATA',
-  GM_REQUIRED: 'ERR_COMPENDIUM_IMPORT_GM_REQUIRED',
+  INVALID_SYSTEM_EXPORT: 'COMPENDIUM_IMPORT_INVALID_SYSTEM_EXPORT',
+  GM_REQUIRED: 'COMPENDIUM_IMPORT_GM_REQUIRED',
 });
 
 export class CompendiumImporter {
@@ -225,7 +225,7 @@ export class CompendiumImporter {
   async importFromPackData(packData, options = {}) {
     if (!packData || typeof packData !== 'object' || !packData.system) {
       throw Object.assign(new Error('Invalid pack data: missing required "system" field'), {
-        code: COMPENDIUM_IMPORT_CODES.INVALID_PACK_DATA,
+        code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT,
       });
     }
 

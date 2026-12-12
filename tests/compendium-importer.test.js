@@ -599,7 +599,7 @@ test('invalid pack data (missing system) throws error', async () => {
 
   await assert.rejects(
     () => importer.importFromPackData({ recipes: [] }),
-    { code: COMPENDIUM_IMPORT_CODES.INVALID_PACK_DATA }
+    { code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT }
   );
 });
 
@@ -610,7 +610,7 @@ test('null pack data throws error', async () => {
 
   await assert.rejects(
     () => importer.importFromPackData(null),
-    { code: COMPENDIUM_IMPORT_CODES.INVALID_PACK_DATA }
+    { code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT }
   );
 });
 
