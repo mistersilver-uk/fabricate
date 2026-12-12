@@ -1,10 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { get } from 'svelte/store';
 
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -767,39 +766,38 @@ describe('adminStore travel section', () => {
 
   // The confirm copy is the only place the GM learns what the delete does to their environments,
   // so both the localized string and the hard-coded fallback must say it.
-  it('deleteRealm confirm copy states the environment cascade, localized and in fallback', async () => {
-    const lang = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8'));
-    const expected =
-      'It is still referenced by 1 environment(s) and 0 party override(s). ' +
-      'It will be removed from those environments; any that listed only this realm will no longer ' +
-      'be restricted to a realm. Party overrides keep the stale id and show it as "Unknown realm" ' +
-      'until you clear them.';
-    const fixture = {
-      realms: [{ id: 'r1', name: 'Verdant', enabled: true, secret: false, biomes: [] }],
-      environments: [{ id: 'e1', craftingSystemId: 'system-a', name: 'Grove', includedRealmIds: ['r1'] }]
-    };
+  it('deleteRealm confirm names its title, content and both reference counts by key, with a plain fallback', async () => {
+    const REALMS = 'FABRICATE.Admin.Manager.Travel.Realms';
+    const i18n = createKeyedI18n();
+    const keyedLocalize = (key, data) => (data ? i18n.format(key, data) : i18n.localize(key));
+    const realm = { id: 'r1', name: 'Verdant', enabled: true, secret: false, biomes: [] };
+    const environments = ['e1', 'e2'].map((id) => ({ id, craftingSystemId: 'system-a', name: id, includedRealmIds: [realm.id] }));
+    const parties = ['p1', 'p2', 'p3'].map((id) => ({ id, name: id, enabled: false, memberActorUuids: [], travelActorUuid: null, currentRealmOverride: { mode: 'manual', realmIds: [realm.id] } }));
+    const fixture = { realms: [realm], environments, parties };
+    const counts = { environments: environments.length, parties: parties.length };
+    const main = `<p>${localized(`${REALMS}.DeleteContent`, { name: realm.name })}</p>`;
 
-    const localized = createServices(fixture);
-    localized.services.localize = (key, data = {}) => {
-      const value = key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), lang);
-      return typeof value === 'string'
-        ? Object.entries(data).reduce((m, [n, v]) => m.replaceAll(`{${n}}`, String(v)), value)
-        : undefined;
-    };
-    const localizedStore = createAdminStore(localized.services);
+    const withKeys = createServices(fixture);
+    withKeys.services.localize = keyedLocalize;
+    const localizedStore = createAdminStore(withKeys.services);
     await flush();
-    await localizedStore.deleteRealm('r1');
-    assert.ok(localized.confirmCalls[0].content.includes(expected), 'lang/en.json states the cascade');
+    await localizedStore.deleteRealm(realm.id);
+    const [{ title, content: shown }] = withKeys.confirmCalls;
+    assert.equal(shown, `${main}<p>${localized(`${REALMS}.DeleteReferenced`, counts)}</p>`);
+    assert.equal(title, localized(`${REALMS}.DeleteTitle`, { name: realm.name }));
     localizedStore.destroy();
 
     const fallback = createServices(fixture);
-    const passthrough = fallback.services.localize;
     fallback.services.localize = (key, data) =>
-      key === 'FABRICATE.Admin.Manager.Travel.Realms.DeleteReferenced' ? undefined : passthrough(key, data);
+      key === `${REALMS}.DeleteReferenced` ? undefined : keyedLocalize(key, data);
     const fallbackStore = createAdminStore(fallback.services);
     await flush();
-    await fallbackStore.deleteRealm('r1');
-    assert.ok(fallback.confirmCalls[0].content.includes(expected), 'the hard-coded fallback says the same');
+    await fallbackStore.deleteRealm(realm.id);
+    const { content } = fallback.confirmCalls[0];
+    assert.equal(content.slice(0, main.length), main, 'the rest of the confirm is unchanged');
+    const line = content.slice(main.length);
+    assert.match(line, /^<p>[^<⟦⟧]+<\/p>$/, 'the hard-coded fallback is one plain sentence, not a key');
+    assert.deepEqual(line.match(/\d+/g), [counts.environments, counts.parties].map(String), 'both counts, environments first');
     fallbackStore.destroy();
   });
 

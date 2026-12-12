@@ -5,17 +5,15 @@
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { SvelteMap } from 'svelte/reactivity';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
 
-const EN = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8'));
-/** The shipped string at a dotted `lang/en.json` key, as the window's `localize` answers it. */
-const shipped = (key) => key.split('.').reduce((node, segment) => node?.[segment], EN) ?? key;
+/** The window's `localize` in slots mode: the key's token keeps its `{slot}`s for the notice to fill. */
+const slotted = createKeyedI18n({ fillSlots: true }).localize;
 
 const MODULE_PATH = 'src/ui/svelte/stores/inventorySalvageExecution.svelte.js';
 
@@ -74,7 +72,7 @@ function setup({
         return typeof result === 'function' ? result() : result;
       },
       notify: (message) => log.push(['notify', message]),
-      localize: shipped,
+      localize: slotted,
     },
   });
   return { execution, log, bag };
@@ -119,7 +117,7 @@ describe('createSalvageExecution', () => {
       success: false,
       cancelled: true,
       additionalDiceRefusal: 'spendRefused',
-      additionalDiceNotice: { dice: 1, limit: 1, available: 1, label: 'Momentum', source: 'path' },
+      additionalDiceNotice: { dice: 1, limit: 1, available: 1, label: 'Momentum', source: 'path', actorName: 'Vessel' },
     };
     const sources = [{ actorId: 'a1', actorName: 'Akra', quantity: 1 }];
     const { execution, log } = setup({ item: card({ sources }), result: refusal });
@@ -127,7 +125,15 @@ describe('createSalvageExecution', () => {
     assert.equal(outcome, refusal);
     assert.deepEqual(
       log.filter(([name]) => name === 'notify'),
-      [['notify', "Fabricate could not spend Akra's Momentum, so the check was not rolled."]]
+      [
+        [
+          'notify',
+          rendered('FABRICATE.Check.AdditionalDiceRefusal.SpendRefused', {
+            actor: refusal.additionalDiceNotice.actorName,
+            resource: refusal.additionalDiceNotice.label,
+          }),
+        ],
+      ]
     );
     assert.equal(execution.salvageResult, null, 'no ribbon for a roll that never ran');
     const quiet = setup({ result: { success: false, cancelled: true } });
