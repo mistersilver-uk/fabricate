@@ -27,6 +27,10 @@ function tally(paths) {
   return counts;
 }
 
+const describeMultiplicity = (entry) =>
+  entry.path + ': catalogued ' + entry.catalogued + ', mounted ' + entry.mounted;
+const sizeOf = (size) => size.width + 'x' + size.height;
+
 const RENDERERS = {
   [CODES.CATALOGUE_EMPTY]: ({ directory }) =>
     `no catalogue rows under ${directory}. The smoke compares the ` +
@@ -39,7 +43,7 @@ const RENDERERS = {
   [CODES.MOUNT_UNCATALOGUED]: ({ paths }) => `mounted but not catalogued: ${paths.join(', ')}`,
   [CODES.MOUNT_MULTIPLICITY]: ({ entries }) =>
     'mounted a different number of times than catalogued: ' +
-    `${entries.map((entry) => `${entry.path}: catalogued ${entry.catalogued}, mounted ${entry.mounted}`).join('; ')}. A path ` +
+    `${entries.map(describeMultiplicity).join('; ')}. A path ` +
     'drawn in many places is expected; one drawn in fewer places than the catalogue claims is ' +
     'a drawing that was replaced by nothing, or a specimen that mounted outside the document.',
   [CODES.SECTIONS_NONE]: () => 'the library yielded no `section[id]`, so nothing was checked',
@@ -69,7 +73,7 @@ const RENDERERS = {
     `with a ${inset}px inset`,
   [CODES.SIZE_MOVED]: ({ specimen, before, after }) =>
     `${specimen}: ${before.width}x${before.height} at ready, ` +
-    `${after ? `${after.width}x${after.height}` : 'gone'} after`,
+    `${after ? sizeOf(after) : 'gone'} after`,
   [CODES.SIZE_COUNT_DIFFERS]: ({ atReady, later }) => `${atReady} iframes at ready, ${later} after`,
 };
 
