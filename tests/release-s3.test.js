@@ -247,14 +247,10 @@ test('deriveS3Layout refuses a blank per-group segment, and refuses both forms a
     );
   }
   const testers = [{ group: 'guild-artisan-2026', segment: 'ga-seg' }];
-  assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, testerGroups: ['x'] }), {
-    name: 'TypeError',
-    code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT,
-  });
-  assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, testerSegment: 'seg' }), {
-    name: 'TypeError',
-    code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT,
-  });
+  const conflict = { name: 'TypeError', code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT };
+  for (const legacy of [{ testerGroups: ['x'] }, { testerSegment: 'seg' }]) {
+    assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, ...legacy }), conflict);
+  }
 });
 
 test('deriveS3Layout maps the legacy groups + one segment onto the same keys as testers', () => {
@@ -776,9 +772,8 @@ test('main() refuses a mixed-build-profile publish and writes NOTHING', async ()
     },
   });
 
-  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), {
-    code: RELEASE_S3_CODES.BUILD_PROFILE_MIXED,
-  });
+  const mixed = { code: RELEASE_S3_CODES.BUILD_PROFILE_MIXED };
+  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), mixed);
   assert.deepEqual(harness.puts, [], 'the tripwire must fire before anything is written');
 });
 
@@ -920,8 +915,7 @@ test('a --source-sha that is not the source tree\'s commit refuses before buildi
     harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'),
     (error) =>
       error.code === RELEASE_S3_CODES.SOURCE_SHA_MISMATCH &&
-      error.message.includes('deadbeef') &&
-      error.message.includes('the-commit-actually-checked-out')
+      ['deadbeef', 'the-commit-actually-checked-out'].every((sha) => error.message.includes(sha))
   );
   assert.deepEqual(harness.builds, [], 'a provenance mismatch must build nothing');
   assert.deepEqual(harness.puts, []);
