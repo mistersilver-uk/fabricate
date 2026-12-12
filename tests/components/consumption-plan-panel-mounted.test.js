@@ -7,7 +7,7 @@ import { createMountedComponentHarness } from '../helpers/svelte-component-harne
 import { buildConsumptionPlan } from '../../src/ui/svelte/util/requirementSlots.js';
 import { sharedEssenceCraftability } from '../helpers/crafting-fixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -40,6 +40,17 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
 });
 
+const PLAN = 'FABRICATE.App.Crafting.ConsumptionPlan';
+const plan = (suffix, data = {}) => rendered(`${PLAN}.${suffix}`, data);
+const HERB = 'Red Herb';
+const IRON_HELD = 5;
+// The two entries still to choose: the untouched choice, then the short essence's requirement.
+const PENDING = () => [HERB, plan('EssenceRequirement', { name: 'Shadow' })];
+const OVERSHOOTS = Object.freeze([
+  { essenceId: 'radiant', name: 'Radiant', amount: 2 },
+  { essenceId: 'shadow', name: 'Shadow', amount: 1 },
+]);
+
 function mixedCraftability() {
   const shared = sharedEssenceCraftability();
   return {
@@ -50,12 +61,12 @@ function mixedCraftability() {
         name: 'Iron',
         img: 'icons/iron.webp',
         need: 2,
-        have: 5,
+        have: IRON_HELD,
         satisfied: true,
       },
       {
         groupId: 'g-herb',
-        name: 'Red Herb',
+        name: HERB,
         img: 'icons/herb.webp',
         need: 1,
         have: 0,
@@ -69,14 +80,21 @@ function mixedCraftability() {
 }
 
 describe('ConsumptionPlanPanel mounted behavior', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  let restoreCopy;
+  before(async () => {
+    await harness.setup();
+    restoreCopy = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreCopy?.();
+    harness.teardown();
+  });
   afterEach(harness.remount);
 
   it('states the empty case rather than an empty list', async () => {
     const target = await harness.mount({ plan: buildConsumptionPlan(null) });
     // The line is an `EmptyState note`.
-    assert.match(target.querySelector('.manager-empty.is-note').textContent, /ConsumptionPlan\.Empty/);
+    assert.equal(target.querySelector('.manager-empty.is-note').textContent.trim(), plan('Empty'));
     assert.ok(!target.querySelector('[data-consumption-pending]'));
   });
 
@@ -85,6 +103,10 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     const card = target.querySelector('[data-recipe-section="consumption-plan"]');
     assert.ok(card.classList.contains('fabricate-card'), 'the section root is a Card');
     assert.ok(card.querySelector(':scope > .consumption-plan [data-consumption-row]'));
+    assert.equal(
+      card.querySelector(':scope .consumption-plan-title .fab-kicker').textContent.trim(),
+      plan('Title')
+    );
   });
 
   it('draws the plan as a well when nested inside a card', async () => {
@@ -110,28 +132,20 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
   });
 
   it('states each overshot essence on its own line beneath the rows, in the shipped wording', async () => {
-    const restoreI18n = installLangBackedI18n(repoRoot);
-    try {
-      const target = await harness.mount({
-        plan: buildConsumptionPlan(mixedCraftability()),
-        overshoots: [
-          { essenceId: 'radiant', name: 'Radiant', amount: 2 },
-          { essenceId: 'shadow', name: 'Shadow', amount: 1 },
-        ],
-      });
-      const lines = [...target.querySelectorAll('[data-consumption-overshoot]')];
-      assert.deepEqual(
-        lines.map((line) => line.textContent.trim()),
-        ['Radiant: 2 more than required', 'Shadow: 1 more than required']
-      );
-      assert.equal(
-        target.querySelector('.consumption-plan-rows').compareDocumentPosition(lines[0]) & 4,
-        4,
-        'beneath the planned rows'
-      );
-    } finally {
-      restoreI18n();
-    }
+    const target = await harness.mount({
+      plan: buildConsumptionPlan(mixedCraftability()),
+      overshoots: [...OVERSHOOTS],
+    });
+    const lines = [...target.querySelectorAll('[data-consumption-overshoot]')];
+    assert.deepEqual(
+      lines.map((line) => line.textContent.trim()),
+      OVERSHOOTS.map(({ name, amount }) => plan('Overshoot', { essence: name, amount }))
+    );
+    assert.equal(
+      target.querySelector('.consumption-plan-rows').compareDocumentPosition(lines[0]) & 4,
+      4,
+      'beneath the planned rows'
+    );
   });
 
   it('states no overshoot line when the caller reports none', async () => {
@@ -154,12 +168,12 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
       plan: buildConsumptionPlan(mixedCraftability()),
       formatList: (names) => names.join(' | '),
     });
-    const pending = target.querySelector('[data-consumption-pending]').textContent;
-    assert.match(pending, /ConsumptionPlan\.StillToChoose/);
-    assert.match(pending, /Red Herb/);
-    assert.match(pending, /ConsumptionPlan\.EssenceRequirement/, 'an essence gets its own sentence');
-    assert.match(pending, /Shadow/, 'and it is the SHORT requirement that is listed');
-    assert.ok(!/Radiant/.test(pending), 'the met requirement is not still to choose');
+    const pending = target.querySelector('[data-consumption-pending]').textContent.trim();
+    assert.equal(
+      pending,
+      plan('StillToChoose', { items: PENDING().join(' | ') }),
+      'an essence gets its own sentence, and it is the SHORT requirement that is listed'
+    );
   });
 
   // A comma-and-"and" join is locale-specific.
@@ -174,37 +188,52 @@ describe('ConsumptionPlanPanel mounted behavior', () => {
     });
     assert.equal(seen.length, 1);
     assert.equal(seen[0].length, 2);
-    assert.match(target.querySelector('[data-consumption-pending]').textContent, /JOINED/);
+    assert.equal(
+      target.querySelector('[data-consumption-pending]').textContent.trim(),
+      plan('StillToChoose', { items: 'JOINED' })
+    );
+    assert.deepEqual(seen[0], PENDING());
   });
 
   // The DEFAULT join is the load-bearing one: `formatList` is an injectable prop.
   it('joins through the active language list formatter when no prop is injected', async () => {
     const asked = [];
+    const keyedFormatter = globalThis.game.i18n.getListFormatter;
     globalThis.game.i18n.getListFormatter = (options) => {
       asked.push(options);
       return { format: (names) => names.join(' ~AND~ ') };
     };
     try {
       const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()) });
-      const pending = target.querySelector('[data-consumption-pending]').textContent;
-      assert.match(pending, / ~AND~ /, 'the default join must be the language formatter');
+      assert.equal(
+        target.querySelector('[data-consumption-pending]').textContent.trim(),
+        plan('StillToChoose', { items: PENDING().join(' ~AND~ ') }),
+        'the default join must be the language formatter'
+      );
       assert.deepEqual(asked, [{ style: 'long', type: 'conjunction' }]);
-      assert.match(pending, /Red Herb/);
-      assert.match(pending, /Shadow/);
     } finally {
-      delete globalThis.game.i18n.getListFormatter;
+      globalThis.game.i18n.getListFormatter = keyedFormatter;
     }
   });
 
   // Node tests (and any client whose i18n predates the helper) have no list formatter
   // to ask, so the join degrades to the platform default rather than throwing.
   it('falls back to the platform list formatter when Foundry exposes none', async () => {
-    assert.ok(!globalThis.game.i18n.getListFormatter, 'no formatter installed for this case');
-    const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()) });
-    const pending = target.querySelector('[data-consumption-pending]').textContent;
-    // Two entries, so a conjunction join must appear between them in any locale.
-    assert.match(pending, /Red Herb/);
-    assert.match(pending, /Shadow/);
+    const keyedFormatter = globalThis.game.i18n.getListFormatter;
+    delete globalThis.game.i18n.getListFormatter;
+    try {
+      const target = await harness.mount({ plan: buildConsumptionPlan(mixedCraftability()) });
+      assert.equal(
+        target.querySelector('[data-consumption-pending]').textContent.trim(),
+        plan('StillToChoose', {
+          items: new Intl.ListFormat(undefined, { style: 'long', type: 'conjunction' }).format(
+            PENDING()
+          ),
+        })
+      );
+    } finally {
+      globalThis.game.i18n.getListFormatter = keyedFormatter;
+    }
   });
 
   it('flags a row whose quantity exceeds what is held', async () => {
@@ -245,8 +274,15 @@ function currencyPlanCraftability(overrides = {}) {
 }
 
 describe('ConsumptionPlanPanel currency rows', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  let restoreCopy;
+  before(async () => {
+    await harness.setup();
+    restoreCopy = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreCopy?.();
+    harness.teardown();
+  });
   afterEach(harness.remount);
 
   it('renders the cost as the whole row, with no owned count and no multiplier', async () => {
@@ -290,7 +326,10 @@ describe('ConsumptionPlanPanel currency rows', () => {
       plan: buildConsumptionPlan(currencyPlanCraftability()),
     });
     const iron = [...target.querySelectorAll('[data-consumption-row]')][0];
-    assert.match(iron.querySelector('.consumption-plan-owned').textContent, /"count":5/);
+    assert.equal(
+      iron.querySelector('.consumption-plan-owned').textContent.trim(),
+      plan('Owned', { count: IRON_HELD })
+    );
     assert.equal(iron.querySelector('.consumption-plan-qty').textContent.trim(), '×2');
   });
 });

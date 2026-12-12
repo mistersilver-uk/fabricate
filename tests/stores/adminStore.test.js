@@ -1498,9 +1498,7 @@ describe('createAdminStore', () => {
       await store.selectSystem('sys1');
 
       assert.equal(await store.setResolutionMode('routedByCheck'), false);
-      assert.deepEqual(errors, [
-        'Blocked until the 2 workpieces in progress are finished or cancelled.',
-      ]);
+      assert.deepEqual(errors, [modeChangeRunsMessage(refusal)]);
       assert.equal(writes, 0);
       assert.equal(origManager.getSystem('sys1').resolutionMode, 'iterative');
     });

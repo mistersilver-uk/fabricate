@@ -13,6 +13,7 @@ import { writable } from 'svelte/store';
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
 
@@ -31,13 +32,18 @@ const SUMMARY = Object.freeze({
 describe('createCraftingSettingsRoute', () => {
   let compiler;
   let createCraftingSettingsRoute;
+  let restoreI18n;
 
   before(async () => {
+    restoreI18n = installKeyedI18n();
     compiler = createSvelteModuleCompiler('fabricate-crafting-settings-route-');
     ({ createCraftingSettingsRoute } = await compiler.loadWithClosure(MODULE_PATH));
   });
 
-  after(() => compiler.cleanup());
+  after(() => {
+    restoreI18n();
+    compiler.cleanup();
+  });
 
   /**
    * One model over a live `routedByCheck` system. `setResolutionMode` answers `result(mode)`
@@ -264,7 +270,12 @@ describe('createCraftingSettingsRoute', () => {
     flushSync();
     assert.deepEqual([model.isDirty, model.mode], [true, 'iterative']);
     assert.equal(model.runCount, 2);
-    assert.ok(model.warning.blocked.startsWith('Blocked until the 2 crafting runs'));
+    assert.equal(
+      model.warning.blocked,
+      localized('FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.BlockedIntoMany', {
+        count: 2,
+      })
+    );
     assert.ok(previews() > before, 'the preview is asked again after the republish');
     assert.deepEqual(
       calls.find(([name]) => name === 'toggleFeature'),

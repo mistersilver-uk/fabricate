@@ -64,9 +64,7 @@ const radioOf = (root, value) => card(root, value).querySelector('input[type="ra
 const badgeOf = (root, value) =>
   card(root, value).querySelector('[data-radio-card-badge]')?.textContent.trim() ?? '';
 const DELETED_NAMES = Object.freeze(['Iron Bar']);
-// PRODUCT DEFECT: this sentence is built in English by `modeChangeRunsMessage`
-// (src/systems/manager/resolutionModeChange.js) with no lang key, so the blocked assertions below
-// compare literal English. A fix(i18n) is tracked on #3276's checklist.
+const BLOCKED = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
 const blockedOf = (root, value) =>
   card(root, value).querySelector('[data-crafting-mode-blocked]')?.textContent.trim() ?? '';
 const panel = (root) => root.querySelector('[data-crafting-mode-change]');
@@ -497,7 +495,7 @@ describe('CraftingSettingsView (mounted)', () => {
       ]) {
         assert.equal(
           blockedOf(iterative.root, value),
-          'Blocked until the 2 workpieces in progress are finished or cancelled.',
+          rendered(`${BLOCKED}OutMany`, { count: 2 }),
           value
         );
       }
@@ -510,7 +508,7 @@ describe('CraftingSettingsView (mounted)', () => {
       });
       assert.equal(
         blockedOf(plain.root, 'iterative'),
-        'Blocked until the 2 crafting runs in progress are finished or cancelled.'
+        rendered(`${BLOCKED}IntoMany`, { count: 2 })
       );
       assert.equal(plain.root.querySelectorAll('[data-crafting-mode-blocked]').length, 1);
     });
@@ -532,10 +530,7 @@ describe('CraftingSettingsView (mounted)', () => {
         system: { resolutionMode: 'iterative' },
         counts: { sys1: 1 },
       });
-      assert.equal(
-        blockedOf(root, 'simple'),
-        'Blocked until the workpiece in progress is finished or cancelled.'
-      );
+      assert.equal(blockedOf(root, 'simple'), rendered(`${BLOCKED}OutOne`));
     });
 
     it('blocks a staged switch: the danger notice states the card’s sentence, Save is off and Keep works', async () => {
