@@ -105,6 +105,7 @@ test('a divergent clean auto-merge passes the own-merge guard and is decided on 
   const unaccounted = harness.runGate();
   assert.equal(unaccounted.status, 1, unaccounted.output);
   assert.match(unaccounted.output, new RegExp(`REFUSED ${releaseTip}`));
+  assert.ok(refusedBy(unaccounted.output, 'verifier-refused'), unaccounted.output);
   assert.match(unaccounted.output, new RegExp(OVERRIDE_HINT), 'a refusal names the remedy');
 
   // The counter-example the gate exists for: a pull request that was merged and reviewed —
@@ -113,6 +114,7 @@ test('a divergent clean auto-merge passes the own-merge guard and is decided on 
   const wrongLine = harness.runGate();
   assert.equal(wrongLine.status, 1, wrongLine.output);
   assert.match(wrongLine.output, new RegExp(`REFUSED ${releaseTip}`));
+  assert.ok(refusedBy(wrongLine.output, 'verifier-refused'), wrongLine.output);
 
   // ...and it is a PARAMETER, not a hardcoding: the same run with `main` accepted passes.
   harness.stub('gh', answering(associationPayload({ baseRef: 'main' })));
@@ -626,8 +628,7 @@ test('A6: a conflict marker left behind is refused, and a DELETED path is not an
     ALLOW_CONTENT: 'true',
   });
   assert.equal(status, 1, output);
-  assert.ok(refusedBy(output, 'A6'), output);
-  assert.match(output, /f\.txt/);
+  assert.ok(refusedBy(output, 'A6', 'f.txt'), output);
 
   // ...and the counter-case that keeps the check usable: a resolution may DELETE a conflicted path.
   const deleting = createGateHarness(t);
@@ -916,8 +917,7 @@ test('A6 and A7 read a blob carrying a NUL byte as text, on either side', (t) =>
     fileWith({ 1: '<<<<<<< HEAD', 3: RELEASE_LINE_WITH_NUL, 5: 'main took line 5' })
   );
   assert.equal(marked.status, 1, marked.output);
-  assert.ok(refusedBy(marked.output, 'A6'), marked.output);
-  assert.match(marked.output, /f\.txt/);
+  assert.ok(refusedBy(marked.output, 'A6', 'f.txt'), marked.output);
 });
 
 // ── 26 ──────────────────────────────────────────────────────────────────────────────────────────
@@ -944,8 +944,7 @@ test('a recorded blob that cannot be read is unverifiable, never accepted and ne
       ...environment,
     });
     assert.equal(status, 2, output);
-    assert.ok(refusedBy(output, 'A6-unreadable'), output);
-    assert.match(output, /f\.txt/);
+    assert.ok(refusedBy(output, 'A6-unreadable', 'f.txt'), output);
     assert.ok(!/is accounted for/.test(output), 'an unread blob establishes nothing');
     assert.ok(!refusedBy(output, 'A7'), 'an unread blob accuses nothing');
     assert.ok(!new RegExp(OVERRIDE_HINT).test(output), 'no remedy tells the reader to override');
@@ -973,8 +972,7 @@ test("A7: a parent's blob that cannot be read is unverifiable, not a source of i
   loseObject(harness, harness.git('rev-parse', 'origin/release:f.txt'));
   const { status, output } = harness.runGate(environment);
   assert.equal(status, 2, output);
-  assert.ok(refusedBy(output, 'A7-unreadable'), output);
-  assert.match(output, /f\.txt/);
+  assert.ok(refusedBy(output, 'A7-unreadable', 'f.txt'), output);
   assert.ok(!refusedBy(output, 'A7'), 'an unread parent accuses nothing');
 });
 

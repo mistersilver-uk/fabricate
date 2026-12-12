@@ -24,9 +24,13 @@ export const REPOSITORY = 'mistersilver-uk/fabricate';
 /** Recognisable in the gate's output, so "the hint was printed" is never a coincidence. */
 export const OVERRIDE_HINT = 'OVERRIDE-HINT-SENTINEL';
 
-/** Whether the gate's output carries the refusal annotation titled with this stable check id. */
-export function refusedBy(output, id) {
-  return output.includes(`::error title=forward-port-gate/${id}::`);
+/**
+ * Whether the gate's output carries the refusal annotation titled with this stable check id. With a
+ * `path`, the annotation must also begin its message with that path.
+ */
+export function refusedBy(output, id, path) {
+  const titled = `::error title=forward-port-gate/${id}::`;
+  return output.includes(path === undefined ? titled : `${titled}${path} `);
 }
 
 /** Written to stderr by every `gh` stub, so "no API call was made" is provable. */

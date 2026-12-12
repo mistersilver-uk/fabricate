@@ -119,7 +119,7 @@ if [[ ! "$PER_PAGE" =~ ^[0-9]+$ ]] || [ "$PER_PAGE" -lt 1 ] || [ "$PER_PAGE" -gt
   exit 2
 fi
 if [[ ! "$MAX_COMMITS" =~ ^[0-9]+$ ]] || [ "$MAX_COMMITS" -lt 1 ]; then
-  echo "::error title=forward-port-gate/max-commits::MAX_COMMITS is '${MAX_COMMITS}'; it must be a whole number of at least 1."
+  echo "::error title=forward-port-gate/max-commits-invalid::MAX_COMMITS is '${MAX_COMMITS}'; it must be a whole number of at least 1."
   exit 2
 fi
 
@@ -548,7 +548,7 @@ echo "Establishing mechanically that every commit it carries was reviewed agains
 
 RANGE_SIZE=$(git rev-list --count "$RANGE")
 if [ "$RANGE_SIZE" -gt "$MAX_COMMITS" ]; then
-  echo "::error title=forward-port-gate/max-commits::the forward-port range ${RANGE} carries ${RANGE_SIZE} commits, above the ${MAX_COMMITS}-commit cap. That is an unexpected shape for this operation, so it is reported as unverifiable rather than verified one commit at a time."
+  echo "::error title=forward-port-gate/range-over-cap::the forward-port range ${RANGE} carries ${RANGE_SIZE} commits, above the ${MAX_COMMITS}-commit cap. That is an unexpected shape for this operation, so it is reported as unverifiable rather than verified one commit at a time."
   exit 2
 fi
 

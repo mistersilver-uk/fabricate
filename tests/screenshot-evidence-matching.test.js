@@ -1340,7 +1340,7 @@ describe('the check command adapter', () => {
           gh,
           clock,
         }),
-      (error) => error instanceof Error && error.message.includes('--head-sha'),
+      { code: 'MISSING_FLAG_VALUE', message: /--head-sha/ },
       'a flag at the END of the argument vector carries no value at all'
     );
     await assert.rejects(
@@ -1349,7 +1349,7 @@ describe('the check command adapter', () => {
           gh,
           clock,
         }),
-      (error) => error instanceof Error && error.message.includes('--head-sha'),
+      { code: 'MISSING_FLAG_VALUE', message: /--head-sha/ },
       'a following flag is an omitted value, not the string "--await-capture"'
     );
     assert.equal(gh.calls.length, 0);

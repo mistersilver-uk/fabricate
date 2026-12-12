@@ -2092,7 +2092,7 @@ function parseArgs(argv) {
     const next = argv[i + 1];
     // An empty string is A value, not a missing one.
     if (next === undefined || next.startsWith('--')) {
-      throw new Error(`Missing value for --${rawKey}`);
+      throw Object.assign(new Error(`Missing value for --${rawKey}`), { code: 'MISSING_FLAG_VALUE' });
     }
     args[key] = next;
     i += 1;
