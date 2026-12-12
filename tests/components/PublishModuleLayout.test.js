@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { MODULE_INSTALL_DOCS_URL } from '../../src/publishing/moduleInstallDocs.js';
 import { installKeyedI18n, localized, localizedIn } from '../helpers/localizedCopy.js';
 import {
   PUBLISH_MODULE_COMPILED_MODULES,
@@ -360,5 +361,30 @@ describe('the Publish footer status (mounted)', () => {
     await settle();
     assert.equal(status().textContent.trim(), localized(`${KEY}.DownloadReason.FixFields`));
     assert.equal(status().getAttribute('data-tone'), null);
+  });
+});
+
+describe('the Publish install callout (mounted)', () => {
+  it('pairs the install note with the rights note and links the manual-install guide', async () => {
+    await open();
+    const rights = q('[data-publish-rights]');
+    const install = q('[data-publish-install]');
+    assert.equal(rights.nextElementSibling, install, 'the two callouts read as a pair');
+    assert.deepEqual(keys(install.textContent), [
+      `${KEY}.Install.Title`,
+      `${KEY}.Install.Text`,
+      `${KEY}.Install.Docs`,
+    ]);
+    const link = install.querySelector('[data-publish-install-docs]');
+    assert.equal(link.tagName, 'A');
+    assert.equal(link.getAttribute('href'), MODULE_INSTALL_DOCS_URL);
+    assert.equal(link.getAttribute('target'), '_blank');
+    assert.deepEqual(
+      link
+        .getAttribute('rel')
+        .split(' ')
+        .toSorted((a, b) => a.localeCompare(b)),
+      ['noopener', 'noreferrer']
+    );
   });
 });

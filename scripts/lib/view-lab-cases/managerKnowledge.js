@@ -16,9 +16,9 @@ const SHELL_MATCH =
 /** Every source a Publish frame draws: the host, the modal, its summary and rows, and the plan behind them. */
 const PUBLISH_MODULE_MATCHES = Object.freeze([
   SHELL_MATCH,
-  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleDetails|PublishModuleNotice|PublishModuleSummary|PublishModuleSystemCell|ReferenceTable)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/(?:PublishModuleHost|PublishModuleModal|PublishModuleDetails|PublishModuleGuidance|PublishModuleNotice|PublishModuleSummary|PublishModuleSystemCell|ReferenceTable)\.svelte$/,
   /^src\/ui\/model\/publishModuleModel\.js$/,
-  /^src\/publishing\/(?:publishController|publicationBuilder|publicationPlan|referenceRewriter|moduleManifest|moduleZipFilename)\.js$/,
+  /^src\/publishing\/(?:publishController|publicationBuilder|publicationPlan|referenceRewriter|moduleManifest|moduleZipFilename|moduleInstallDocs)\.js$/,
   /^src\/bootstrap\/publications\.js$/,
   /^src\/ui\/svelte\/stores\/adminStore\.js$/,
 ]);
@@ -404,10 +404,10 @@ export const CASES = Object.freeze([
     label: 'Manager — Publish as module',
     ...PUBLISH_MODAL,
     query: { publishRecord: '1' },
-    // The two recorded systems sit fifth and sixth in world order, below the region's fold.
-    steps: [OPEN_PUBLISH, { selector: '[data-publish-system="lab-tidewrack"]', scroll: true }],
+    // The region scrolled to its end: the settled summary, then the rights and install callouts.
+    steps: [OPEN_PUBLISH, { selector: '[data-publish-install-docs]', scroll: true }],
     expectSelector: '[data-publish-module] [data-publish-headline]',
-    expectCenterHit: '[data-publish-download]',
+    expectCenterHit: ['[data-publish-download]', '[data-publish-install-docs]'],
   }),
   // No record, so every system is planned, and the lab's real references block the Download.
   managerCase({

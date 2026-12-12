@@ -10422,6 +10422,11 @@
             "Title": "Share only what you may share",
             "Text": "Item art, descriptions and game-system text may belong to others. Publish only content you have the right to distribute."
           },
+          "Install": {
+            "Title": "Installing the module",
+            "Text": "Anyone who receives the ZIP extracts it, places the module's folder in their Foundry user data Modules folder, then enables it in a world of the same game system.",
+            "Docs": "How to install a module manually"
+          },
           "Blocked": {
             "TitleOne": "Download is blocked: {count} problem",
             "TitleOther": "Download is blocked: {count} problems",

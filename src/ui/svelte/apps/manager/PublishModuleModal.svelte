@@ -35,7 +35,6 @@
   import { tick, untrack } from 'svelte';
 
   import Button from '../../components/Button.svelte';
-  import Callout from '../../components/Callout.svelte';
   import DataTable from '../../components/DataTable.svelte';
   import InfoStrip from '../../components/InfoStrip.svelte';
   import Modal from '../../components/Modal.svelte';
@@ -62,6 +61,7 @@
   } from '../../../model/publishModuleModel.js';
 
   import PublishModuleDetails from './PublishModuleDetails.svelte';
+  import PublishModuleGuidance from './PublishModuleGuidance.svelte';
   import PublishModuleNotice from './PublishModuleNotice.svelte';
   import PublishModuleSummary from './PublishModuleSummary.svelte';
   import PublishModuleSystemCell from './PublishModuleSystemCell.svelte';
@@ -442,13 +442,7 @@
         bind:referencePage
       />
 
-      <Callout
-        tone="neutral"
-        icon="fas fa-scale-balanced"
-        title={t('Rights.Title')}
-        text={t('Rights.Text')}
-        data-publish-rights
-      />
+      <PublishModuleGuidance />
     </div>
 
     <PublishModuleNotice
