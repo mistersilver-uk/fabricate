@@ -426,6 +426,13 @@ function actorProjectionServices() {
 
 /** Notifications, localization, the dialog primitives, the clipboard and the file download. */
 function dialogServices() {
+  const copyToClipboard = async (text) => {
+    const clipboard = game?.clipboard;
+    if (!clipboard?.copyPlainText) {
+      throw new Error('Foundry clipboard helper is unavailable');
+    }
+    await clipboard.copyPlainText(text);
+  };
   return {
     pickImagePath: async (currentPath = '') => {
       // Canonical on V13 and V14; `globalThis.FilePicker` is a warning alias until V15.
@@ -481,14 +488,6 @@ function dialogServices() {
 }
 
 /** Save `data` (text or bytes) as a download, through Foundry's helper or a Blob anchor. */
-async function copyToClipboard(text) {
-  const clipboard = game?.clipboard;
-  if (!clipboard?.copyPlainText) {
-    throw new Error('Foundry clipboard helper is unavailable');
-  }
-  await clipboard.copyPlainText(text);
-}
-
 function saveDataToFile(data, type, filename) {
   // Canonical on V13 and V14; the bare `saveDataToFile` global is a warning alias until V15.
   const save = foundry?.utils?.saveDataToFile;

@@ -320,7 +320,8 @@
       "height": 240
     },
     "undrawn": {
-      "Close": "the close button’s accessible name; the drawing draws its glyph"
+      "Close": "the close button’s accessible name; the drawing draws its glyph",
+      "danger": "the status line’s tone, drawn as its ink rather than as a word"
     },
     "props": {
       "open": true,
@@ -1412,6 +1413,11 @@
     "path": "src/ui/svelte/components/DataTable.svelte",
     "fixture": "DataTableFooter",
     "note": "The first page of a paged table at `pagerDensity=\"compact\"`: the pager draws the compact bar, its page sizes at the inline rung. The fixture keys rows by `id` and wires no footer.",
+    "undrawn": {
+      "Sessions pagination": "the pager’s accessible name; the drawing draws the pager alone",
+      "Sessions pages": "the page navigation’s accessible name; the drawing draws its arrows",
+      "Sessions per page": "the page-size group’s accessible name; the drawing draws its segments"
+    },
     "props": {
       "heading": "Sessions",
       "count": 8,

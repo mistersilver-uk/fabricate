@@ -89,6 +89,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/apps/manager/ReferenceTable.svelte': {
     '<script': 1,
+    '<DataTable': 1,
   },
   'src/ui/svelte/apps/manager/RosterRow.svelte': {
     '<Well': 1,

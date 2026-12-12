@@ -81,7 +81,7 @@
           ariaLabel={localize('FABRICATE.Admin.Manager.Reference.Copy', {
             reference: row.reference,
           })}
-          data-reference-copy
+          data-reference-copy=""
           onclick={() => copy(row.reference)}
         />
       {/if}
@@ -89,6 +89,7 @@
   {/if}
 {/snippet}
 
+<!-- ratchet-exempt(design-system): the rest spread carries only the caller's root hooks, a data-* marker, role, tabindex and aria-label, onto the DataTable root -->
 <DataTable
   {columns}
   rows={pageRows}
