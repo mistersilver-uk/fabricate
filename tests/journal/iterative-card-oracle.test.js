@@ -19,7 +19,6 @@ import {
 } from '../../src/systems/iterative/iterativeRefusals.js';
 import { iterativeEnginePort } from '../../src/systems/iterativeEnginePort.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
-import { deltaText } from '../../src/ui/presenters/iterative/iterativeCards.js';
 import {
   materialChoices,
   materialViews,
@@ -28,8 +27,8 @@ import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iter
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
 import { armGate } from '../helpers/iterativeGate.js';
-import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
 import { KINDLED, KINDLED_ROW, kindledOwned } from '../helpers/kindledAdjustments.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
 const PREFLIGHT_REASONS = new Set([
@@ -38,6 +37,11 @@ const PREFLIGHT_REASONS = new Set([
   ...Object.values(ITERATIVE_SUPPLY_REFUSALS),
 ]);
 const PLAYER = { id: 'player', isGM: false };
+const FUEL = forgeLibrary().counters.find((counter) => counter.id === 'fuel');
+const KEYED = createKeyedI18n();
+const workpieceLocalize = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const ITERATIVE = 'FABRICATE.App.Journal.Iterative';
+const L = (key, data = null) => localized(`${ITERATIVE}.${key}`, data);
 
 /** The forge library plus one action gated on heat and one whose cost names an untracked counter. */
 function oracleLibrary() {
@@ -321,7 +325,10 @@ describe('every material card agrees with the authority', () => {
     const views = materialViews({ card, judge, localize: workpieceLocalize });
     const toll = views.find((entry) => entry.id === 'toll');
     const reading = (id) => toll.options.find((entry) => entry.id === id);
-    assert.deepEqual([reading('dear').disabled, reading('dear').reason], [true, 'Not enough']);
+    assert.deepEqual(
+      [reading('dear').disabled, reading('dear').reason],
+      [true, L('Material.NotEnough')]
+    );
     assert.equal(reading('cheap').disabled, false);
     const reply = await world.take('idle', {
       payload: { materialChoices: materialChoices(card.materials, judge) },
@@ -518,7 +525,12 @@ describe('a card needing a Workpiece Status agrees with the authority', () => {
     assert.equal((await world.start()).success, true);
     const needing = shapeCard(world);
     assert.deepEqual([needing.enabled, needing.note], [false, 'needs']);
-    assert.equal(needing.noteText, 'Needs Glowing active');
+    assert.equal(
+      needing.noteText,
+      L('Card.Needs', {
+        needs: L('Rule.StatusInInline', { statuses: statusLibrary().statuses[0].label }),
+      })
+    );
     const refused = await world.take('shape');
     assert.equal(refused.reason, needing.reason);
     assert.equal((await world.take('kindle')).success, true);
@@ -536,6 +548,8 @@ describe('a card needing a circumstance agrees with the authority', () => {
     next: null,
     checkBonus: 0,
   });
+  const CALM = entry('calm', 'Calm', 1, 50);
+  const STORM = entry('storm', 'Storm', 51, 100);
   /** Circumstances on, starting Calm; Temper needs a Storm session and Bank any but Calm. */
   function circumstanceLibrary() {
     const library = oracleLibrary();
@@ -543,7 +557,7 @@ describe('a card needing a circumstance agrees with the authority', () => {
       enabled: true,
       startId: 'calm',
       roll: '1d100',
-      list: [entry('calm', 'Calm', 1, 50), entry('storm', 'Storm', 51, 100)],
+      list: [CALM, STORM],
     };
     const gate = (actionId, rule) => {
       const action = library.actions.find((item) => item.id === actionId);
@@ -560,9 +574,15 @@ describe('a card needing a circumstance agrees with the authority', () => {
     const { iterative } = drawn(await startedWorld({ library }));
     const card = (id) => iterative.cards.find((item) => item.actionId === id);
     assert.equal(card('temper').note, 'needs');
-    assert.equal(card('temper').noteText, 'Needs a session that is Storm');
-    assert.equal(card('bank').noteText, 'Needs a session that isn’t Calm');
-    assert.equal(card('temper').availability, 'a session that is Storm');
+    const inStorm = L('Rule.CircumstanceIn', { circumstances: STORM.label });
+    assert.equal(card('temper').noteText, L('Card.Needs', { needs: inStorm }));
+    assert.equal(
+      card('bank').noteText,
+      L('Card.Needs', {
+        needs: L('Rule.CircumstanceNotIn', { circumstances: CALM.label }),
+      })
+    );
+    assert.equal(card('temper').availability, inStorm);
     await pressEach(iterative.cards, { library });
   });
 });
@@ -643,7 +663,7 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
     const heave = drawn(world).iterative.cards.find((entry) => entry.actionId === 'heave');
     assert.deepEqual(
       heave.costs.map((chip) => chip.label),
-      [deltaText('subtract', 'Fuel', 3, workpieceLocalize)]
+      [L('Chip.Subtract', { counter: FUEL.label, amount: 3 })]
     );
     const { attempt } = (await world.take('heave')).iterative;
     assert.deepEqual(attempt.paid, [{ counterId: 'fuel', delta: -3 }]);
@@ -682,7 +702,7 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
     const idle = drawn(world).iterative.cards.find((entry) => entry.actionId === 'idle');
     assert.deepEqual(
       idle.hazards.map((chip) => chip.label),
-      [deltaText('subtract', 'Fuel', 2, workpieceLocalize)]
+      [L('Chip.Subtract', { counter: FUEL.label, amount: 2 })]
     );
     const { attempt } = (await world.take('idle')).iterative;
     assert.deepEqual(attempt.changed, [{ counterId: 'fuel', delta: -2 }]);
@@ -690,6 +710,7 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
 
   test('an unmet gated card says which prerequisite it needs, muted and disabled', async () => {
     const world = await gatedWorld();
+    const grade5 = 'Grade 5';
     world.editTerms((terms) => {
       for (const entry of terms.iterative.prerequisites) entry.name = `Grade ${entry.value}`;
     });
@@ -697,15 +718,15 @@ describe('every prerequisite and Modifier card agrees with the authority', () =>
     const card = (id) => iterative.cards.find((entry) => entry.actionId === id);
     assert.deepEqual(
       [card('hammer').note, card('hammer').noteText, card('hammer').noteTone],
-      ['prerequisite', 'Needs Grade 5', 'muted']
+      ['prerequisite', L('Card.Needs', { needs: grade5 }), 'muted']
     );
     assert.equal(card('hammer').enabled, false);
-    assert.equal(card('hammer').prerequisites, 'Grade 5');
+    assert.equal(card('hammer').prerequisites, grade5);
     assert.equal(card('stoke').note === 'prerequisite', false, 'a met prerequisite reads no note');
     // An id the run's terms do not resolve is never named.
     assert.deepEqual(
       [card('idle').note, card('idle').noteText, card('idle').prerequisites],
-      ['prerequisite', 'Its requirements aren’t met yet', '']
+      ['prerequisite', L('Card.NeedsHidden'), '']
     );
   });
 

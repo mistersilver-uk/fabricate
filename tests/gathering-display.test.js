@@ -31,8 +31,11 @@ import {
   truncateDescription,
 } from '../src/ui/svelte/apps/manager/gatheringDisplay.js';
 
-/** Echo the fallback, so an assertion reads the copy a caller would render untranslated. */
-const text = (_key, fallback) => fallback;
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+
+/** Render each key as its token, so an assertion reads the key and data a caller would localize. */
+const keyed = createKeyedI18n();
+const text = (copyKey) => keyed.localize(copyKey);
 
 describe('gathering images', () => {
   const sceneOptions = [{ uuid: 'Scene.a', img: 'scenes/a.webp', name: 'Glade' }];
@@ -66,7 +69,10 @@ describe('gathering images', () => {
     assert.equal(gatheringDropName({ componentId: 'c1' }, items, text), 'Moonleaf');
     assert.equal(gatheringDropName({ name: 'Own', componentId: 'c1' }, items, text), 'Own');
     assert.equal(gatheringDropName({ componentId: 'c9' }, items, text), 'c9');
-    assert.equal(gatheringDropName({}, items, text), 'Unresolved drop');
+    assert.equal(
+      gatheringDropName({}, items, text),
+      localized('FABRICATE.Admin.Manager.Environment.Tasks.UnresolvedDrop')
+    );
     assert.equal(gatheringDropImage({ componentId: 'c1' }, items), 'moonleaf.webp');
     assert.equal(gatheringDropImage({ componentId: 'c9' }, items), 'icons/svg/item-bag.svg');
   });
@@ -168,7 +174,7 @@ describe('gathering copy', () => {
     const label = (kind, id) => gatheringConditionLabel(kind, id, config);
     assert.equal(
       gatheringTaskAvailability({ timeOfDay: [], weather: ['rain'] }, label, text),
-      'Any time, Storm Rain'
+      `${localized('FABRICATE.Admin.Manager.Environment.Tasks.AnyTime')}, Storm Rain`
     );
   });
 
@@ -176,7 +182,7 @@ describe('gathering copy', () => {
     const counts = { e1: { availableTaskCount: 3, availableEventCount: 2, requiredToolCount: 1 } };
     assert.deepEqual(
       environmentFacts({ id: 'e1', selectionMode: 'blind' }, counts, text).map((fact) => fact.value),
-      [3, 2, 1, 'Blind']
+      [3, 2, 1, localized('FABRICATE.Admin.Environments.SelectionBlind')]
     );
     assert.equal(environmentSceneState({}, [], text).id, 'none');
     assert.equal(environmentSceneState({ sceneUuid: 'Scene.x' }, [], text).id, 'missing');

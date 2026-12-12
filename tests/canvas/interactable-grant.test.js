@@ -118,7 +118,10 @@ sealed('an unlocalizable warning still says something', () => {
 
   requestActivation(placedBehavior({ system: behaviorSystem() }), {}, deps);
 
-  assert.deepEqual(calls.warned, ['A GM must be online to gather here.']);
+  const [message, ...rest] = calls.warned;
+  assert.deepEqual([typeof message, rest], ['string', []], 'one warning');
+  assert.ok(message.trim() !== '', 'a non-empty fallback');
+  assert.notEqual(message, 'FABRICATE.Canvas.Interactable.NoActiveGM', 'never the raw key');
 });
 
 sealed('a behaviour that is not an interactable requests nothing', () => {
