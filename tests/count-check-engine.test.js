@@ -62,7 +62,7 @@ const cannotRoll = (label, key, path = null) =>
   localized(`FABRICATE.Check.CountRefusal.${key}`, { label, path });
 const thresholdMissing = (label, path = MISSING) =>
   cannotRoll(label, 'ThresholdUnresolvedPath', path);
-const keyed = (world) => (installKeyedI18n(), world);
+const keyed = (world) => (after(installKeyedI18n()), world);
 const needed = (n) =>
   localized(`FABRICATE.App.RollPrompt.CountNeeded${n === 1 ? 'One' : ''}`, n > 1 && { count: n });
 
@@ -601,7 +601,7 @@ test('gathering legacy progressive: a pool above 999 dice refuses at settlement,
 
 test('the gathering descriptor refuses a count pool and captures its resolved policy', () => {
   const engine = new GatheringEngine({ localize: (key) => key });
-  const { system, environment, task } = gatheringFixture({ mode: 'routed' });
+  const { system, environment, task } = keyed(gatheringFixture({ mode: 'routed' }));
   const describe = (evaluation, actor, mode = 'routed', taskFields = {}) => {
     system.gatheringCraftingCheck[mode] = routedCheck(evaluation, { rollFormula: '1d20' });
     return engine._versionedCheckDescriptor({
