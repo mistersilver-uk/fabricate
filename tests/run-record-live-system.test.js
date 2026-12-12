@@ -416,6 +416,47 @@ test('B2 award choice: a forged terms system with currency off cannot block the 
   assert.equal(gold, 7, 'the pending choice settled under the live system gate');
 });
 
+test('a settle whose commit is refused after the award landed is not reported as a no-change refusal', async () => {
+  const outcome = await runWithForgedSystem({
+    forge: false,
+    prepare: ({ steps }) => {
+      withReward(steps, { ...choiceCoin, id: 'plain' });
+      withReward(steps, pickGroup({ alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] }));
+    },
+    around: async ({ execute, engine, actor, runId, manager }) => {
+      await execute();
+      const live = manager();
+      const updateExecutionJournal = live.updateExecutionJournal.bind(live);
+      live.updateExecutionJournal = (actorArg, id, transition, options) => {
+        const transitions = Array.isArray(transition) ? transition : [transition];
+        if (transitions.some((entry) => entry?.type === 'commit')) {
+          throw Object.assign(new Error('The run revision is stale'), {
+            code: 'STALE_RUN_REVISION',
+          });
+        }
+        return updateExecutionJournal(actorArg, id, transition, options);
+      };
+      return engine
+        .settleAwardChoice({
+          actor,
+          runId,
+          expectedRevision: live.getRun(actor, runId).runRevision,
+          requestId: 'choose',
+          executionGrant: CHOOSE,
+          choiceId: 'pick',
+          picks: ['coin'],
+        })
+        .then((result) => ({ result }), (error) => ({ error }));
+    },
+  });
+  const { result, error } = outcome.executed;
+  assert.ok(
+    error,
+    `a refusal after an applied award must propagate, not report no change: ${JSON.stringify(result)}`
+  );
+  assert.equal(error.code, 'STALE_RUN_REVISION');
+});
+
 /** A resting iterative run whose coin award is gated by the live currency toggle, terms forged. */
 async function restSettled({ liveCurrency }) {
   const world = iterativeCommandWorld({ steps: 1, rest: COOLING, currency: true });
