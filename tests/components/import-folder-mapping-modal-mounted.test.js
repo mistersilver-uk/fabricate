@@ -4,9 +4,13 @@ import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { assertWell } from '../helpers/containerLevels.js';
 import {
-  SELECT_COMPILED_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
+import { settle } from '../helpers/listboxKeyboardDriver.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
+import { pressPointer } from '../helpers/pointerPress.js';
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -16,12 +20,14 @@ import {
   selectTriggerText,
 } from '../helpers/select-control.js';
 import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
-import { settle } from '../helpers/listboxKeyboardDriver.js';
-import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
-import { pressPointer } from '../helpers/pointerPress.js';
+  SELECT_COMPILED_MODULES,
+  createMountedComponentHarness,
+} from '../helpers/svelte-component-harness.js';
+
+
+const mappingCopy = (key, data = {}) =>
+  rendered(`FABRICATE.Admin.Items.ImportMapping.${key}`, data);
+const generalLabel = rendered('FABRICATE.Common.General');
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -88,6 +94,7 @@ const FOLDERS = [
   { folderId: 'f1', folderName: 'Reagent', itemCount: 3, itemUuids: ['Item.a', 'Item.b', 'Item.c'] },
   { folderId: 'f2', folderName: 'Widgets', itemCount: 2, itemUuids: ['Item.d', 'Item.e'] },
 ];
+const SOLO = { folderId: 'solo', folderName: 'Solo', itemCount: 1, itemUuids: ['Item.z'] };
 const VOCAB = { componentCategories: ['Reagent', 'Metal'], itemTags: ['herb', 'rare'] };
 
 function dialog() {
@@ -117,8 +124,15 @@ function categoryTriggerText(root, index) {
   return selectTriggerText(root, categoryTrigger(index));
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('ImportFolderMappingModal (mounted)', () => {
@@ -135,7 +149,10 @@ describe('ImportFolderMappingModal (mounted)', () => {
     const counts = [...document.querySelectorAll('[data-import-mapping-count]')].map((n) =>
       n.textContent.trim()
     );
-    assert.deepEqual(counts, ['3 items', '2 items']);
+    assert.deepEqual(counts, [
+      mappingCopy('ItemCount', { count: FOLDERS[0].itemCount }),
+      mappingCopy('ItemCount', { count: FOLDERS[1].itemCount }),
+    ]);
     const badge = document.querySelector('[data-import-mapping-count]');
     assert.equal(badge.style.fontVariantNumeric, 'tabular-nums');
   });
@@ -146,15 +163,15 @@ describe('ImportFolderMappingModal (mounted)', () => {
     // `<button>` drawing the app's own option list, so what the GM reads is the label rather
     // than the value — and the unassigned row reads "General", which is what its empty-string
     // value means at this call site.
-    assert.equal(categoryTriggerText(root, 0), 'Reagent', 'Reagent folder pre-filled by name');
-    assert.equal(categoryTriggerText(root, 1), 'General', 'Widgets folder matches nothing');
+    assert.equal(categoryTriggerText(root, 0), VOCAB.componentCategories[0], 'Reagent folder pre-filled by name');
+    assert.equal(categoryTriggerText(root, 1), generalLabel, 'Widgets folder matches nothing');
   });
 
   it('names every category control by the caption its wrapper used to name it by', async () => {
     // FIRST COVERAGE OF THE NAME AT THIS SITE, and it is what the demotion can silently break.
     const root = await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
     for (const index of [0, 1]) {
-      assert.equal(assertSelectHasResolvedName(root, categoryTrigger(index)), 'Category');
+      assert.equal(assertSelectHasResolvedName(root, categoryTrigger(index)), mappingCopy('Category'));
     }
     const ids = [0, 1].map((index) =>
       root.querySelector(categoryTrigger(index)).getAttribute('aria-labelledby')
@@ -174,26 +191,25 @@ describe('ImportFolderMappingModal (mounted)', () => {
     const root = await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
     assert.deepEqual(selectOptionValues(root, categoryTrigger(0)), [
       '__unchanged__',
-      'Reagent',
-      'Metal',
+      ...VOCAB.componentCategories,
     ]);
-    assert.deepEqual(selectOptionLabels(root, categoryTrigger(0)), ['General', 'Reagent', 'Metal']);
+    assert.deepEqual(selectOptionLabels(root, categoryTrigger(0)), [generalLabel, ...VOCAB.componentCategories]);
   });
 
   it('assigns a category by clicking its row, and the trigger states the choice', async () => {
     const root = await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
-    chooseSelectOption(root, categoryTrigger(1), 'Metal');
-    assert.equal(categoryTriggerText(root, 1), 'Metal');
+    chooseSelectOption(root, categoryTrigger(1), VOCAB.componentCategories[1]);
+    assert.equal(categoryTriggerText(root, 1), VOCAB.componentCategories[1]);
   });
 
   it('renders the singular item form for a one-item folder', async () => {
     await harness.mount({
       open: true,
-      folders: [{ folderId: 'solo', folderName: 'Solo', itemCount: 1, itemUuids: ['Item.z'] }],
+      folders: [SOLO],
       ...VOCAB,
     });
-    assert.equal(document.querySelector('[data-import-mapping-count]').textContent.trim(), '1 item');
-    assert.match(commitButton().textContent, /Import 1 item(?!s)/);
+    assert.equal(document.querySelector('[data-import-mapping-count]').textContent.trim(), mappingCopy('ItemCountSingular', { count: SOLO.itemCount }));
+    assert.equal(commitButton().textContent.trim(), mappingCopy('CommitSingular', { count: SOLO.itemCount }));
   });
 
   it('turning match-by-name OFF clears the pre-filled assignment', async () => {
@@ -202,16 +218,23 @@ describe('ImportFolderMappingModal (mounted)', () => {
     toggle.checked = false;
     toggle.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
     flushSync();
-    assert.equal(categoryTriggerText(root, 0), 'General', 'pre-fill cleared with match-by-name off');
+    assert.equal(categoryTriggerText(root, 0), generalLabel, 'pre-fill cleared with match-by-name off');
   });
 
   it('the commit button reflects the live import count and skipping a folder lowers it', async () => {
     await harness.mount({ open: true, folders: FOLDERS, ...VOCAB });
-    assert.match(commitButton().textContent, /Import 5 items/);
-    // Skip the second folder (2 items) → count drops to 3.
-    rows()[1].querySelector('[data-import-mapping-skip]').click();
+    assert.equal(commitButton().textContent.trim(), mappingCopy('Commit', { count: FOLDERS[0].itemCount + FOLDERS[1].itemCount }));
+    // Skip the second folder → its items leave the count.
+    const skip = rows()[1].querySelector('[data-import-mapping-skip]');
+    assert.equal(skip.textContent.trim(), mappingCopy('Skip'), 'an included folder offers Skip');
+    skip.click();
     flushSync();
-    assert.match(commitButton().textContent, /Import 3 items/);
+    assert.equal(commitButton().textContent.trim(), mappingCopy('Commit', { count: FOLDERS[0].itemCount }));
+    assert.equal(
+      rows()[1].querySelector('[data-import-mapping-skip]').textContent.trim(),
+      mappingCopy('Unskip'),
+      'a skipped folder offers Include'
+    );
     assert.ok(rows()[1].classList.contains('is-skipped'));
   });
 

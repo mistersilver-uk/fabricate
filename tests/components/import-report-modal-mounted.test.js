@@ -5,7 +5,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
 import { pressPointer } from '../helpers/pointerPress.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -120,7 +120,7 @@ function rows() {
 let restoreI18n = null;
 before(async () => {
   await harness.setup();
-  restoreI18n = installLangBackedI18n(repoRoot);
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => {
   restoreI18n?.();
@@ -147,7 +147,7 @@ describe('ImportReportModal (mounted)', () => {
   it('shows the headline as the modal subtitle rather than a serif page heading', async () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
     const heading = modal().querySelector('h3');
-    assert.equal(heading.textContent.trim(), 'Import report');
+    assert.equal(heading.textContent.trim(), REPORTED_CONTENT.title);
     assert.equal(
       modal().querySelector('.manager-modal-subtitle').textContent.trim(),
       REPORTED_CONTENT.headline
@@ -201,8 +201,10 @@ describe('ImportReportModal (mounted)', () => {
 
   it('never renders a raw localization key for a supplied label', async () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
+    const shown = modal().textContent;
+    assert.ok(shown.includes('⟦FABRICATE.'), 'the report draws keyed copy of its own');
     assert.ok(
-      !modal().textContent.includes('FABRICATE.'),
+      !shown.replaceAll(/⟦[^⟧]*⟧/g, '').includes('FABRICATE.'),
       'a raw FABRICATE.* key leaked into the rendered report'
     );
   });
@@ -223,7 +225,11 @@ describe('ImportReportModal (mounted)', () => {
     const empty = document.querySelector('[data-import-report-empty]');
     assert.ok(empty, 'expected the shared no-state panel');
     assert.ok(empty.classList.contains('manager-empty'));
-    assert.match(empty.textContent, /Nothing needs your attention\./);
+    assert.equal(
+      empty.querySelector('h3').textContent.trim(),
+      rendered('FABRICATE.Admin.ImportReport.EmptyStateTitle')
+    );
+    assert.equal(empty.querySelector('p').textContent.trim(), RESOLVED_CONTENT.emptyStateLabel);
   });
 
   it('calls onClose from both the header control and the footer button', async () => {

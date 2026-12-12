@@ -7,12 +7,14 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
 import {
   SELECT_COMPILED_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
-import { chooseSelectOption, selectTriggerText } from '../helpers/select-control.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -69,6 +71,8 @@ const KINDS = ['recipeCategories', 'componentCategories', 'componentTags'];
 const panelSelector = (kind) => `[data-vocabulary-panel="${kind}"]`;
 const RECIPE_CATEGORY_SORT = `${panelSelector('recipeCategories')} [data-vocabulary-sort]`;
 
+const GENERAL_ROW = Object.freeze({ id: 'general', name: 'General' });
+
 function row(id, name, totalUsage = 0) {
   return { id, name, totalUsage };
 }
@@ -77,11 +81,11 @@ function mountProps(overrides = {}) {
   return {
     // Name order and reference order DISAGREE, so a sort assertion can tell them apart.
     categoryRows: [
-      row('general', 'General'),
+      row(GENERAL_ROW.id, GENERAL_ROW.name),
       row('potions', 'Potions', 1),
       row('alloys', 'Alloys', 5),
     ],
-    componentCategoryRows: [row('general', 'General'), row('reagent', 'Reagent', 2)],
+    componentCategoryRows: [row(GENERAL_ROW.id, GENERAL_ROW.name), row('reagent', 'Reagent', 2)],
     tagRows: [row('herb', 'herb', 5), row('ash', 'ash')],
     ...overrides,
   };
@@ -95,8 +99,15 @@ const namesIn = (root, kind, rowAttr) =>
   ].map((element) => element.textContent);
 
 describe('TagsCategoriesView (mounted)', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    return harness.teardown();
+  });
   afterEach(harness.remount);
 
   it('mounts all three vocabularies at once, with no tab machinery left', async () => {
@@ -241,7 +252,7 @@ describe('TagsCategoriesView (mounted)', () => {
     );
     assert.equal(
       selectTriggerText(returned, RECIPE_CATEGORY_SORT),
-      'References',
+      rendered('FABRICATE.Admin.Manager.TagsCategories.References'),
       'and the select showing the key it is actually sorting on'
     );
   });
@@ -253,7 +264,7 @@ describe('TagsCategoriesView (mounted)', () => {
       const panel = root.querySelector(panelSelector(kind));
       const locked = panel.querySelector('.manager-vocabulary-card.is-locked');
       assert.ok(Boolean(locked), `${kind} renders the reserved General row`);
-      assert.match(locked.textContent, /General/);
+      assert.equal(locked.querySelector('strong').textContent.trim(), GENERAL_ROW.name);
       assert.ok(
         !locked.querySelector('.fabricate-icon-button'),
         'and the reserved row offers no delete control'
