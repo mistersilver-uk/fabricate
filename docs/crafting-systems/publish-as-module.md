@@ -21,8 +21,8 @@ To back up a system, or to copy one into a world you run yourself, use [Import &
 
 ## Publish systems as a module
 
-1. In the **Crafting Systems** window, choose **Publish as module**, beside **Export**.
-   The button is unavailable until the world has a crafting system.
+1. In the **Crafting Systems** window, choose **Export**, then **Publish as module**.
+   The menu item is unavailable until the world has a crafting system.
 2. Under **Crafting systems**, tick the systems to include.
    Each system ships in its own compendium, and an item that more than one selected system uses goes into a shared **Shared items** compendium.
 3. Check each system's **Export version** (see [Export versions](#export-versions)).

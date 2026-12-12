@@ -209,9 +209,10 @@ Rail and count layout:
 
 Publish as module:
 
-- The systems browser header offers a neutral `Publish as module` button beside Export.
-  It is `unavailable`, with a stated reason, only when the world has no crafting systems.
-- The button opens a `Modal` with `trapFocus` that does not close on an outside click.
+- The systems browser header offers one neutral `Export` button, which opens an `ActionMenu` of `Export JSON` and `Publish as module`.
+  `Export JSON` is unavailable until a system is selected, and `Publish as module` is unavailable, with a stated reason, only when the world has no crafting systems.
+  The `Export` button is `unavailable`, and keeps its stated reason, when neither item is available.
+- Choosing `Publish as module` opens a `Modal` with `trapFocus` that does not close on an outside click.
   A dismiss with edits asks before discarding them, whether through Cancel, the close button or Escape.
   The confirmation's actions read Keep editing and Discard.
 - On open, the module fields prefill from the Publication Record entry with the greatest `publishedAt`, with its module version raised by a patch; with no entry, the id and title derive from the world title.
