@@ -8,6 +8,17 @@ import { listEntries, readEntries } from './zipRead.js';
 /** The gate's own name, carried by every message it produces. */
 export const ARCHIVE_CHUNK_GATE_LABEL = 'release archive gate';
 
+/** Stable `code`s on the errors the gate throws, so callers discriminate without reading wording. */
+export const ARCHIVE_GATE_CODES = Object.freeze({
+  WALK_UNBOUNDED: 'ARCHIVE_WALK_UNBOUNDED',
+  ENTRY_UNDECLARED: 'ARCHIVE_ENTRY_UNDECLARED',
+  ENTRY_ABSENT: 'ARCHIVE_ENTRY_ABSENT',
+  NO_REFERENCES: 'ARCHIVE_NO_REFERENCES',
+  MEMBERS_MISSING: 'ARCHIVE_MEMBERS_MISSING',
+});
+
+const gateError = (message, code) => Object.assign(new Error(message), { code });
+
 /** What a build that produced no archive prints instead of running. */
 export const ARCHIVE_GATE_SKIPPED_MESSAGE =
   `${ARCHIVE_CHUNK_GATE_LABEL}: skipped — this build produced no archive, so archive completeness` +
@@ -86,10 +97,11 @@ export function findMissingChunkReferences({ entryNames, memberNames, readMember
     const current = queue.shift();
     dequeued += 1;
     if (dequeued > present.size) {
-      throw new Error(
+      throw gateError(
         `${ARCHIVE_CHUNK_GATE_LABEL}: the reference walk visited more members than the archive` +
           ` holds (${dequeued} of ${present.size}), so it is not terminating. This is a bug in` +
-          ' the gate itself, not a fault in the archive.'
+          ' the gate itself, not a fault in the archive.',
+        ARCHIVE_GATE_CODES.WALK_UNBOUNDED
       );
     }
     for (const reference of extractModuleReferences(current, readMember(current))) {
@@ -127,9 +139,10 @@ export function assertArchiveChunkCompleteness({
   if (entryNames.length === 0) {
     // The release-s3 harnesses stub build manifests with no `esmodules` at all, so this is the
     // arm that decides whether the gate is a proof or a decoration.
-    throw new Error(
+    throw gateError(
       `${ARCHIVE_CHUNK_GATE_LABEL}: ${zipPath} cannot be proved complete — its module.json` +
-        ' declares no esmodules entry script, so nothing names the file whose references matter.'
+        ' declares no esmodules entry script, so nothing names the file whose references matter.',
+      ARCHIVE_GATE_CODES.ENTRY_UNDECLARED
     );
   }
 
@@ -142,9 +155,10 @@ export function assertArchiveChunkCompleteness({
 
   const absent = entryNames.filter((name) => !originalNames.has(name));
   if (absent.length > 0) {
-    throw new Error(
+    throw gateError(
       `${ARCHIVE_CHUNK_GATE_LABEL}: entry script ${absent.join(', ')} is absent from ${zipPath}` +
-        ` — the archive holds ${originalNames.size} file member(s), none of them that entry.`
+        ` — the archive holds ${originalNames.size} file member(s), none of them that entry.`,
+      ARCHIVE_GATE_CODES.ENTRY_ABSENT
     );
   }
 
@@ -165,10 +179,11 @@ export function assertArchiveChunkCompleteness({
   });
 
   if (referenced.length === 0) {
-    throw new Error(
+    throw gateError(
       `${ARCHIVE_CHUNK_GATE_LABEL}: ${zipPath} was read but its entry script` +
         ` ${entryNames.join(', ')} references no module files at all, so this proof cannot tell a` +
-        ' complete archive from one it failed to read.'
+        ' complete archive from one it failed to read.',
+      ARCHIVE_GATE_CODES.NO_REFERENCES
     );
   }
 
@@ -176,10 +191,11 @@ export function assertArchiveChunkCompleteness({
     const named = missing
       .map((entry) => `${entry.name} (referenced by ${entry.referencedBy})`)
       .join('; ');
-    throw new Error(
+    throw gateError(
       `${ARCHIVE_CHUNK_GATE_LABEL}: ${zipPath} is missing ${missing.length} module file(s) its` +
         ` own entry script references: ${named}. A client that installs this archive would 404 on` +
-        ' them.'
+        ' them.',
+      ARCHIVE_GATE_CODES.MEMBERS_MISSING
     );
   }
 

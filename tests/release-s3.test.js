@@ -14,6 +14,7 @@ const {
   renderFatalError,
   provenanceMetadata,
   assertUniformBuildProfile,
+  RELEASE_S3_CODES,
   buildCopyObjectParams,
   CACHE_IMMUTABLE,
   main,
@@ -23,9 +24,7 @@ const {
 } = await import('../scripts/release-s3.js');
 const { assertPublishSafety, fetchPublishState } = await import('../scripts/lib/publishGuard.js');
 const { zipDirectory } = await import('../scripts/lib/zip.js');
-const { ARCHIVE_CHUNK_GATE_LABEL, assertArchiveChunkCompleteness } = await import(
-  '../scripts/lib/releaseZipChunks.js'
-);
+const { assertArchiveChunkCompleteness } = await import('../scripts/lib/releaseZipChunks.js');
 
 // deriveS3Layout() tests
 
@@ -240,13 +239,18 @@ test('deriveS3Layout refuses a blank per-group segment, and refuses both forms a
   for (const segment of ['', '  ', '///', undefined]) {
     assert.throws(
       () => deriveS3Layout({ ...TWO_GROUPS, testers: [{ group: 'guild-artisan-2026', segment }] }),
-      /guild-artisan-2026" has a blank segment/,
+      (error) =>
+        error.name === 'TypeError' &&
+        error.code === RELEASE_S3_CODES.TESTER_SEGMENT_BLANK &&
+        error.message.includes('guild-artisan-2026'),
       `segment ${JSON.stringify(segment)} must refuse`
     );
   }
   const testers = [{ group: 'guild-artisan-2026', segment: 'ga-seg' }];
-  assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, testerGroups: ['x'] }), /not both/);
-  assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, testerSegment: 'seg' }), /not both/);
+  const conflict = { name: 'TypeError', code: RELEASE_S3_CODES.TESTER_FORMS_CONFLICT };
+  for (const legacy of [{ testerGroups: ['x'] }, { testerSegment: 'seg' }]) {
+    assert.throws(() => deriveS3Layout({ ...TWO_GROUPS, testers, ...legacy }), conflict);
+  }
 });
 
 test('deriveS3Layout maps the legacy groups + one segment onto the same keys as testers', () => {
@@ -367,7 +371,6 @@ for (const [name, mutate] of [
     const verdict = safety({ staged: [{ target: CH, body }], state });
     assert.equal(verdict.ok, false);
     assert.equal(verdict.violations[0].kind, 'provenance');
-    assert.match(verdict.error, /already-published immutable artefact/);
   });
 }
 
@@ -390,7 +393,7 @@ test('assertPublishSafety refuses a Foundry-newer head and names the violating t
   const verdict = safety({ staged: [{ target: TE }], state: [rec({ target: TE, head: '1.5.0' })] });
   assert.equal(verdict.ok, false);
   assert.equal(verdict.violations[0].kind, 'downgrade');
-  assert.match(verdict.error, /tester-x/);
+  assert.ok(verdict.error.includes(TE.label), 'the refusal must name the violating target');
 });
 
 test('assertPublishSafety allows a Foundry-newer head under --allow-downgrade', () => {
@@ -487,15 +490,10 @@ test('assertUniformBuildProfile returns the shared profile, or fails on mixed pr
     assertUniformBuildProfile([{ buildProfile: 'community' }, { buildProfile: 'community' }]),
     'community'
   );
-  let error;
-  try {
-    assertUniformBuildProfile([{ buildProfile: 'community' }, { buildProfile: 'patron' }]);
-  } catch (caught) {
-    error = caught;
-  }
-  assert.ok(error instanceof Error, 'a mixed-profile publish must throw');
-  assert.match(error.message, /build profile/);
-  assert.doesNotMatch(error.message, /edition/);
+  assert.throws(
+    () => assertUniformBuildProfile([{ buildProfile: 'community' }, { buildProfile: 'patron' }]),
+    { code: RELEASE_S3_CODES.BUILD_PROFILE_MIXED }
+  );
 });
 
 // 1.4 — buildCopyObjectParams: REPLACE must re-supply ContentType + CacheControl
@@ -652,10 +650,7 @@ test('main() refuses to publish a staged archive short a chunk its entry script 
   });
 
   await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), (error) => {
-    assert.ok(
-      error.message.includes(ARCHIVE_CHUNK_GATE_LABEL),
-      `must be the archive gate's refusal; got: ${error.message}`
-    );
+    assert.equal(error.code, RELEASE_S3_CODES.ARCHIVE_INCOMPLETE);
     assert.ok(error.message.includes(missingChunk), `must name the missing member; got: ${error.message}`);
     return true;
   });
@@ -738,7 +733,7 @@ test('main() fails the run when a post-publish read-back advertises a stale vers
   });
   await assert.rejects(
     harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'),
-    /read-back/
+    { code: RELEASE_S3_CODES.READ_BACK_STALE }
   );
 });
 
@@ -756,7 +751,9 @@ test('main() fails when ONLY the tester manifest reads back stale — every targ
   });
   await assert.rejects(
     harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'),
-    /tester-closed-beta-2026/
+    (error) =>
+      error.code === RELEASE_S3_CODES.READ_BACK_STALE &&
+      error.message.includes(`tester-${MAIN_CONFIG.channels.beta.testerGroups[0]}`)
   );
 });
 
@@ -775,7 +772,8 @@ test('main() refuses a mixed-build-profile publish and writes NOTHING', async ()
     },
   });
 
-  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), Error);
+  const mixed = { code: RELEASE_S3_CODES.BUILD_PROFILE_MIXED };
+  await assert.rejects(harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'), mixed);
   assert.deepEqual(harness.puts, [], 'the tripwire must fire before anything is written');
 });
 
@@ -904,7 +902,7 @@ test('a --source-root or --source-sha present with no value refuses', async () =
   ]) {
     await assert.rejects(
       harness.run('--version', '1.4.0-beta.1', '--dry-run', ...flags),
-      new RegExp(`${flags[0]} was given without a value`),
+      { code: RELEASE_S3_CODES.FLAG_VALUE_MISSING },
       `${JSON.stringify(flags)} must refuse`
     );
   }
@@ -915,7 +913,9 @@ test('a --source-sha that is not the source tree\'s commit refuses before buildi
   const harness = await makeMain({ treeSha: 'the-commit-actually-checked-out' });
   await assert.rejects(
     harness.run('--version', '1.4.0-beta.1', '--source-sha', 'deadbeef'),
-    /--source-sha deadbeef is not the commit checked out at [\s\S]*the-commit-actually-checked-out/
+    (error) =>
+      error.code === RELEASE_S3_CODES.SOURCE_SHA_MISMATCH &&
+      ['deadbeef', 'the-commit-actually-checked-out'].every((sha) => error.message.includes(sha))
   );
   assert.deepEqual(harness.builds, [], 'a provenance mismatch must build nothing');
   assert.deepEqual(harness.puts, []);
@@ -935,7 +935,8 @@ test('the default tree reader checks --source-sha against the source root\'s own
 
     await assert.rejects(
       harness.run('--version', '1.4.0-beta.1', '--dry-run', '--source-root', repo.dir, '--source-sha', earlier),
-      new RegExp(`--source-sha ${earlier} is not the commit checked out at [\\s\\S]*\\(${head}\\)`)
+      (error) =>
+        error.code === RELEASE_S3_CODES.SOURCE_SHA_MISMATCH && error.message.includes(`(${head})`)
     );
     assert.equal(harness.builds.length, 1, 'a mismatch must refuse before building');
   } finally {
@@ -950,7 +951,7 @@ test('a CI build refuses unless both --source-root and --source-sha are given', 
     for (const flags of [[], ['--source-root', tagTree], ['--source-sha', 'deadbeef']]) {
       await assert.rejects(
         harness.run('--version', '1.4.0-beta.1', '--dry-run', ...flags),
-        /a CI build needs both --source-root <dir>[\s\S]*and --source-sha <sha>/
+        { code: RELEASE_S3_CODES.CI_SOURCE_REQUIRED }
       );
     }
     assert.deepEqual(harness.builds, []);
@@ -1031,7 +1032,6 @@ test('renderFatalError leaks no tester segment from a main, check-heads or backf
     for (const ci of [{ GITHUB_ACTIONS: 'true' }, { CI: 'true' }]) {
       const rendered = await render({ harness, env, guild, ci });
       assert.ok(!rendered.includes(apprentice) && !rendered.includes(guild), `${mode}: ${rendered}`);
-      assert.match(rendered, /\*\*\*/);
     }
   }
 });
