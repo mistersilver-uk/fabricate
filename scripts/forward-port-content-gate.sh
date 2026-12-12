@@ -106,20 +106,20 @@ GIT_MAJOR="${GIT_VERSION%%.*}"
 GIT_MINOR="${GIT_VERSION#*.}"
 GIT_MINOR="${GIT_MINOR%%.*}"
 if [[ ! "$GIT_MAJOR" =~ ^[0-9]+$ ]] || [[ ! "$GIT_MINOR" =~ ^[0-9]+$ ]]; then
-  echo "::error::could not read a version number from '$(git --version)', so it cannot be established that this git supports 'git merge-tree --write-tree' (git 2.38+). The content gate refuses rather than run an unverified predicate."
+  echo "::error title=forward-port-gate/git-version-unreadable::could not read a version number from '$(git --version)', so it cannot be established that this git supports 'git merge-tree --write-tree' (git 2.38+). The content gate refuses rather than run an unverified predicate."
   exit 2
 fi
 if [ "$GIT_MAJOR" -lt 2 ] || { [ "$GIT_MAJOR" -eq 2 ] && [ "$GIT_MINOR" -lt 38 ]; }; then
-  echo "::error::git ${GIT_VERSION} is older than 2.38 and has no 'git merge-tree --write-tree', which is how this gate establishes that a merge introduced nothing of its own. There is no fallback: the predicate it would fall back to cannot tell a clean auto-merge from an evil merge. Upgrade git on the runner."
+  echo "::error title=forward-port-gate/git-version-old::git ${GIT_VERSION} is older than 2.38 and has no 'git merge-tree --write-tree', which is how this gate establishes that a merge introduced nothing of its own. There is no fallback: the predicate it would fall back to cannot tell a clean auto-merge from an evil merge. Upgrade git on the runner."
   exit 2
 fi
 
 if [[ ! "$PER_PAGE" =~ ^[0-9]+$ ]] || [ "$PER_PAGE" -lt 1 ] || [ "$PER_PAGE" -gt 100 ]; then
-  echo "::error::PER_PAGE is '${PER_PAGE}'; it must be a whole number from 1 to 100. GitHub caps per_page at 100, so a larger value would silently be served as 100 while the verifier looked for a ${PER_PAGE}-entry page to recognise a possibly-truncated read — turning 'this may be incomplete' into a confident refusal of a commit whose pull request is on page 2."
+  echo "::error title=forward-port-gate/per-page::PER_PAGE is '${PER_PAGE}'; it must be a whole number from 1 to 100. GitHub caps per_page at 100, so a larger value would silently be served as 100 while the verifier looked for a ${PER_PAGE}-entry page to recognise a possibly-truncated read — turning 'this may be incomplete' into a confident refusal of a commit whose pull request is on page 2."
   exit 2
 fi
 if [[ ! "$MAX_COMMITS" =~ ^[0-9]+$ ]] || [ "$MAX_COMMITS" -lt 1 ]; then
-  echo "::error::MAX_COMMITS is '${MAX_COMMITS}'; it must be a whole number of at least 1."
+  echo "::error title=forward-port-gate/max-commits::MAX_COMMITS is '${MAX_COMMITS}'; it must be a whole number of at least 1."
   exit 2
 fi
 
@@ -299,7 +299,7 @@ verify_resolution() {
   local stage_paths permitted changed reached_beyond path oid markers invented
 
   if [ -z "$RESOLUTION_REF" ]; then
-    echo "::error::the forward-port's own merge commit cannot be established to introduce nothing of its own (${OWN_MERGE}), so it is refused. A conflicted re-merge means the merge embeds a human resolution, and a parent count other than two means there is no two-parent re-merge to compare it against."
+    echo "::error title=forward-port-gate/conflict-unresolved::the forward-port's own merge commit cannot be established to introduce nothing of its own (${OWN_MERGE}), so it is refused. A conflicted re-merge means the merge embeds a human resolution, and a parent count other than two means there is no two-parent re-merge to compare it against."
     echo "::error::allow_content does NOT override this. An operator can only vouch for content that exists somewhere to be reviewed; a conflict resolution's own invention exists nowhere else."
     echo "::error::A conflicted forward-port is completed by SUPPLYING that resolution instead: dispatch this workflow with resolution_ref naming a commit whose parents are exactly the current origin/main and origin/release, and resolution_effect naming the outcome it is expected to produce. Every check of it is made here, and none of them is overridable."
     return 1
@@ -316,7 +316,7 @@ verify_resolution() {
   case "$RESOLUTION_EFFECT" in
   no-content-onto-main | content-onto-main) ;;
   *)
-    echo "::error::resolution_effect is '${RESOLUTION_EFFECT:-(empty)}', which names no outcome this can establish. It must be exactly 'no-content-onto-main' (the completed forward-port leaves main's content unchanged, which is the squash-collision case) or 'content-onto-main' (it carries content onto main, which is the hotfix bring-back case). Both resolution inputs are required together, and neither has a usable default: the fail-closed default is no resolution path at all."
+    echo "::error title=forward-port-gate/A0::resolution_effect is '${RESOLUTION_EFFECT:-(empty)}', which names no outcome this can establish. It must be exactly 'no-content-onto-main' (the completed forward-port leaves main's content unchanged, which is the squash-collision case) or 'content-onto-main' (it carries content onto main, which is the hotfix bring-back case). Both resolution inputs are required together, and neither has a usable default: the fail-closed default is no resolution path at all."
     return 1
     ;;
   esac
@@ -328,7 +328,7 @@ verify_resolution() {
   # this clone carries only `main` and `release`.
   if ! resolution="$(git rev-parse --verify --quiet 'refs/fabricate/resolution^{commit}')" &&
     ! resolution="$(git rev-parse --verify --quiet "${RESOLUTION_REF}^{commit}")"; then
-    echo "::error::resolution_ref '${RESOLUTION_REF}' does not resolve to a commit in this repository, so nothing about the resolution could be read at all. That is UNVERIFIABLE rather than refused, and no override applies to it, because there is no established refusal to vouch for. Push the resolution to this repository — as a branch, never to main — and dispatch again with its sha."
+    echo "::error title=forward-port-gate/A1::resolution_ref '${RESOLUTION_REF}' does not resolve to a commit in this repository, so nothing about the resolution could be read at all. That is UNVERIFIABLE rather than refused, and no override applies to it, because there is no established refusal to vouch for. Push the resolution to this repository — as a branch, never to main — and dispatch again with its sha."
     return 2
   fi
 
@@ -339,7 +339,7 @@ verify_resolution() {
   # push that bypasses pull-request review. Comparing the whole topology line pins the parent COUNT
   # and their ORDER in a single comparison.
   if [ "$(git rev-list --parents -n 1 "$resolution")" != "${resolution} ${p1} ${p2}" ]; then
-    echo "::error::the supplied resolution was not produced against the state this run is merging, so applying it would silently discard whatever the other line gained in the meantime. It is refused rather than reapplied."
+    echo "::error title=forward-port-gate/A2::the supplied resolution was not produced against the state this run is merging, so applying it would silently discard whatever the other line gained in the meantime. It is refused rather than reapplied."
     echo "::error::  resolution ${resolution} records parents: $(git rev-list --parents -n 1 "$resolution" | cut -d' ' -f2-)"
     echo "::error::  this run requires exactly:               ${p1} ${p2}   (origin/main then origin/release)"
     echo "::error::The remedy is to recompute the resolution against the CURRENT origin/main and dispatch again. If this is the push retry, note that a conflicted forward-port has no retry at all: the retry exists because main moved, and a moved main is precisely what invalidates a pinned resolution."
@@ -351,7 +351,7 @@ verify_resolution() {
   # check the output of the completion script this same change authors, so each must be able to fail
   # on its own rather than only through that script.
   if [ "$(git rev-list --parents -n 1 HEAD)" != "${head_sha} ${p1} ${p2}" ]; then
-    echo "::error::HEAD is not the merge this run is supposed to be pushing: its parents are not exactly origin/main then origin/release, so the commit that would land is not the one every other check here is about."
+    echo "::error title=forward-port-gate/A3::HEAD is not the merge this run is supposed to be pushing: its parents are not exactly origin/main then origin/release, so the commit that would land is not the one every other check here is about."
     echo "::error::  HEAD ${head_sha} records parents: $(git rev-list --parents -n 1 HEAD | cut -d' ' -f2-)"
     echo "::error::  this run requires exactly:       ${p1} ${p2}   (origin/main then origin/release)"
     return 1
@@ -360,7 +360,7 @@ verify_resolution() {
   # ── A4. THE PUSHED TREE IS THE REVIEWED TREE ──────────────────────────────────────────────────
   head_tree="$(git rev-parse "HEAD^{tree}")"
   if [ "$head_tree" != "$(git rev-parse "${resolution}^{tree}")" ]; then
-    echo "::error::the tree this run would push is not the resolution's tree, so what would land on main is something the runner produced rather than the content that was reviewed. This is the difference:"
+    echo "::error title=forward-port-gate/A4::the tree this run would push is not the resolution's tree, so what would land on main is something the runner produced rather than the content that was reviewed. This is the difference:"
     git diff --stat "${resolution}^{tree}" "$head_tree"
     echo "::error::The remedy is to re-run the forward-port so the merge is rebuilt from the resolution's tree, and to review any local modification the runner may have made to the working tree."
     return 1
@@ -374,11 +374,11 @@ verify_resolution() {
   merge_tree_output="$(git merge-tree --write-tree "$p1" "$p2")" && merge_tree_status=0 ||
     merge_tree_status=$?
   if [ "$merge_tree_status" -eq 0 ]; then
-    echo "::error::origin/main and origin/release merge CLEANLY, so there was no conflict for a resolution to resolve — yet HEAD records a merge that does not reproduce from its parents. Nothing here can be established, so this is unverifiable. Re-run the forward-port with no resolution inputs."
+    echo "::error title=forward-port-gate/remerge-clean::origin/main and origin/release merge CLEANLY, so there was no conflict for a resolution to resolve — yet HEAD records a merge that does not reproduce from its parents. Nothing here can be established, so this is unverifiable. Re-run the forward-port with no resolution inputs."
     return 2
   fi
   if [ "$merge_tree_status" -ne 1 ]; then
-    echo "::error::'git merge-tree --write-tree' exited ${merge_tree_status}, which is neither a clean merge nor a conflict, so the set of paths a resolution may alter could not be established. That is unverifiable rather than a refusal."
+    echo "::error title=forward-port-gate/merge-tree-status::'git merge-tree --write-tree' exited ${merge_tree_status}, which is neither a clean merge nor a conflict, so the set of paths a resolution may alter could not be established. That is unverifiable rather than a refusal."
     return 2
   fi
   conflict_tree="${merge_tree_output%%$'\n'*}"
@@ -394,7 +394,7 @@ verify_resolution() {
   # read carries on with an empty variable rather than aborting. Left unchecked, that would make A5
   # pass on an empty difference and A6 and A7 loop over nothing, leaving A8 to decide alone.
   if [ -z "$permitted" ]; then
-    echo "::error::the set of paths a resolution may alter came back empty, which cannot happen for a merge whose parents conflict, so the reads that establish it did not succeed. That is unverifiable rather than a refusal."
+    echo "::error title=forward-port-gate/permitted-empty::the set of paths a resolution may alter came back empty, which cannot happen for a merge whose parents conflict, so the reads that establish it did not succeed. That is unverifiable rather than a refusal."
     return 2
   fi
 
@@ -403,7 +403,7 @@ verify_resolution() {
   reached_beyond="$(LC_ALL=C comm -23 <(printf '%s\n' "$changed" | sed '/^$/d') \
     <(printf '%s\n' "$permitted" | sed '/^$/d'))"
   if [ -n "$reached_beyond" ]; then
-    echo "::error::the resolution alters content the two lines could be combined on automatically, and that content has been reviewed nowhere. A resolution is confined to what could not be combined:"
+    echo "::error title=forward-port-gate/A5::the resolution alters content the two lines could be combined on automatically, and that content has been reviewed nowhere. A resolution is confined to what could not be combined:"
     resolution_list "$reached_beyond"
     echo "::error::The only paths it may alter are those the automatic merge composed or could not settle:"
     resolution_list "$permitted"
@@ -427,12 +427,12 @@ verify_resolution() {
       continue
     fi
     if [ -z "$oid" ] || resolution_blob_unreadable HEAD "$path"; then
-      echo "::error::${path} is recorded in the tree this run would push, but its content could not be read, so it could be checked neither for unresolved differences nor for invented lines. That is unverifiable rather than a refusal."
+      echo "::error title=forward-port-gate/A6-unreadable::${path} is recorded in the tree this run would push, but its content could not be read, so it could be checked neither for unresolved differences nor for invented lines. That is unverifiable rather than a refusal."
       return 2
     fi
     markers="$(git cat-file blob "$oid" | LC_ALL=C grep -a -c -E '^(<{7}|\|{7}|={7}|>{7})( |$)' || true)"
     if [ "${markers:-0}" -gt 0 ]; then
-      echo "::error::${path} still carries ${markers} line(s) marking a difference that was never resolved, so a partially-resolved file would land on main. Finish resolving it, recompute the resolution, and dispatch again."
+      echo "::error title=forward-port-gate/A6::${path} still carries ${markers} line(s) marking a difference that was never resolved, so a partially-resolved file would land on main. Finish resolving it, recompute the resolution, and dispatch again."
       return 1
     fi
   done <<<"$permitted"
@@ -448,7 +448,7 @@ verify_resolution() {
     [ -n "$(resolution_blob_oid HEAD "$path")" ] || continue
     # An unreadable parent blob reads as the empty set, which would name every line taken from it.
     if resolution_blob_unreadable "$p1" "$path" || resolution_blob_unreadable "$p2" "$path"; then
-      echo "::error::${path} is recorded on origin/main or origin/release, but that version's content could not be read, so whether the resolution invented a line in it could not be established. That is unverifiable rather than a refusal."
+      echo "::error title=forward-port-gate/A7-unreadable::${path} is recorded on origin/main or origin/release, but that version's content could not be read, so whether the resolution invented a line in it could not be established. That is unverifiable rather than a refusal."
       return 2
     fi
     invented="$(LC_ALL=C comm -23 <(resolution_blob_lines HEAD "$path") \
@@ -457,7 +457,7 @@ verify_resolution() {
         resolution_blob_lines "$p2" "$path"
       } | LC_ALL=C sort -u) | sed -n '1,20p')"
     if [ -n "$invented" ]; then
-      echo "::error::${path} contains lines present in neither origin/main's nor origin/release's version of it, so that content has been reviewed nowhere:"
+      echo "::error title=forward-port-gate/A7::${path} contains lines present in neither origin/main's nor origin/release's version of it, so that content has been reviewed nowhere:"
       resolution_list "$invented"
       echo "::error::A resolution may only choose between what the two lines already contain. If the correct resolution genuinely requires a line neither line has, this path cannot complete it: land that line on the release line through a reviewed pull request first, and forward-port afterwards."
       return 1
@@ -479,7 +479,7 @@ verify_resolution() {
   case "$RESOLUTION_EFFECT" in
   no-content-onto-main)
     if [ "$head_tree" != "$(git rev-parse "${p1}^{tree}")" ]; then
-      echo "::error::the resolution was declared 'no-content-onto-main', but the completed forward-port's tree is not origin/main's tree, so it WOULD change main's content. This is the difference it would carry:"
+      echo "::error title=forward-port-gate/A8-no-content::the resolution was declared 'no-content-onto-main', but the completed forward-port's tree is not origin/main's tree, so it WOULD change main's content. This is the difference it would carry:"
       git diff --stat "${p1}^{tree}" "$head_tree"
       echo "::error::Either the resolution is wrong or the declaration is. If this content is meant to reach main, declare 'content-onto-main' and it will be decided on its change provenance like any other forward-port content."
       return 1
@@ -487,12 +487,12 @@ verify_resolution() {
     ;;
   content-onto-main)
     if [ "$head_tree" = "$(git rev-parse "${p1}^{tree}")" ]; then
-      echo "::error::the resolution was declared 'content-onto-main', but the completed forward-port's tree is identical to origin/main's, so it would carry nothing at all. Either the resolution dropped what the release line was supposed to bring back, or the declaration should be 'no-content-onto-main'."
+      echo "::error title=forward-port-gate/A8-content::the resolution was declared 'content-onto-main', but the completed forward-port's tree is identical to origin/main's, so it would carry nothing at all. Either the resolution dropped what the release line was supposed to bring back, or the declaration should be 'no-content-onto-main'."
       return 1
     fi
     ;;
   *)
-    echo "::error::resolution_effect '${RESOLUTION_EFFECT:-(empty)}' names no outcome this can establish, so the resolution would be unconstrained on the only check that reads the operator's declaration. Refused."
+    echo "::error title=forward-port-gate/A8::resolution_effect '${RESOLUTION_EFFECT:-(empty)}' names no outcome this can establish, so the resolution would be unconstrained on the only check that reads the operator's declaration. Refused."
     return 1
     ;;
   esac
@@ -513,7 +513,7 @@ content-free) ;;
   echo "::notice::HEAD is not a merge commit (${OWN_MERGE}), so this run created no merge of its own to guard."
   ;;
 "carries-content "*)
-  echo "::error::the forward-port's own merge commit introduces content present in none of its parents, so that content has been reviewed nowhere. Re-merging its two parents produces a different tree, and this is the difference:"
+  echo "::error title=forward-port-gate/own-merge::the forward-port's own merge commit introduces content present in none of its parents, so that content has been reviewed nowhere. Re-merging its two parents produces a different tree, and this is the difference:"
   git diff --stat "${OWN_MERGE#carries-content }" "HEAD^{tree}"
   echo "::error::allow_content does NOT override this. An operator can only vouch for content that exists somewhere to be reviewed; a conflict resolution's own invention exists nowhere else."
   exit 1
@@ -529,7 +529,7 @@ remerge-conflicted)
   fi
   ;;
 *)
-  echo "::error::the forward-port's own merge commit cannot be established to introduce nothing of its own (${OWN_MERGE}), so it is refused. A conflicted re-merge means the merge embeds a human resolution, and a parent count other than two means there is no two-parent re-merge to compare it against."
+  echo "::error title=forward-port-gate/own-merge-unestablished::the forward-port's own merge commit cannot be established to introduce nothing of its own (${OWN_MERGE}), so it is refused. A conflicted re-merge means the merge embeds a human resolution, and a parent count other than two means there is no two-parent re-merge to compare it against."
   echo "::error::allow_content does NOT override this. An operator can only vouch for content that exists somewhere to be reviewed; a conflict resolution's own invention exists nowhere else."
   exit 1
   ;;
@@ -548,7 +548,7 @@ echo "Establishing mechanically that every commit it carries was reviewed agains
 
 RANGE_SIZE=$(git rev-list --count "$RANGE")
 if [ "$RANGE_SIZE" -gt "$MAX_COMMITS" ]; then
-  echo "::error::the forward-port range ${RANGE} carries ${RANGE_SIZE} commits, above the ${MAX_COMMITS}-commit cap. That is an unexpected shape for this operation, so it is reported as unverifiable rather than verified one commit at a time."
+  echo "::error title=forward-port-gate/max-commits::the forward-port range ${RANGE} carries ${RANGE_SIZE} commits, above the ${MAX_COMMITS}-commit cap. That is an unexpected shape for this operation, so it is reported as unverifiable rather than verified one commit at a time."
   exit 2
 fi
 
@@ -615,9 +615,9 @@ if [ "$VERDICT" -eq 1 ]; then
     echo "$CONTENT"
     exit 0
   fi
-  echo "::error::this forward-port would carry file content onto main that it could not attribute to a reviewed pull request against the release line. ${OVERRIDE_HINT:-}"
+  echo "::error title=forward-port-gate/verifier-refused::this forward-port would carry file content onto main that it could not attribute to a reviewed pull request against the release line. ${OVERRIDE_HINT:-}"
   exit 1
 fi
 
-echo "::error::the content gate could not COMPLETE its verification (verifier exit ${VERDICT}), so nothing about this forward-port's change provenance was established — neither that it is clear nor that it is unaccounted. allow_content does not apply: there is no established refusal to vouch for. The verifier's message above names the class; the usual causes are the release-bot App installation missing its 'Pull requests: Read' permission (a 403, a configuration fault no retry fixes), a rate-limited read (transient — re-run), and a runner with no 'node' on PATH (exit 127)."
+echo "::error title=forward-port-gate/verifier-unverifiable::the content gate could not COMPLETE its verification (verifier exit ${VERDICT}), so nothing about this forward-port's change provenance was established — neither that it is clear nor that it is unaccounted. allow_content does not apply: there is no established refusal to vouch for. The verifier's message above names the class; the usual causes are the release-bot App installation missing its 'Pull requests: Read' permission (a 403, a configuration fault no retry fixes), a rate-limited read (transient — re-run), and a runner with no 'node' on PATH (exit 127)."
 exit "$VERDICT"

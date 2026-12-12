@@ -24,6 +24,11 @@ export const REPOSITORY = 'mistersilver-uk/fabricate';
 /** Recognisable in the gate's output, so "the hint was printed" is never a coincidence. */
 export const OVERRIDE_HINT = 'OVERRIDE-HINT-SENTINEL';
 
+/** Whether the gate's output carries the refusal annotation titled with this stable check id. */
+export function refusedBy(output, id) {
+  return output.includes(`::error title=forward-port-gate/${id}::`);
+}
+
 /** Written to stderr by every `gh` stub, so "no API call was made" is provable. */
 export const GH_CALLED = 'GH-STUB-WAS-CALLED';
 
