@@ -4,7 +4,7 @@
  * prompt.
  */
 import assert from 'node:assert/strict';
-import { before, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 
 import { writable } from 'svelte/store';
 
@@ -14,12 +14,16 @@ import { createCraftingSettingsActions } from '../../src/ui/svelte/stores/adminC
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices, makeSystem } from '../helpers/adminStoreServices.js';
 import { installFoundryUtilsEnv } from '../helpers/foundryEnv.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 // A dry run out of `iterative` builds each recipe as a model, which reads `foundry.utils` and `game`.
+let restoreI18n;
 before(() => {
   installFoundryUtilsEnv();
   Object.assign(globalThis, { game: globalThis.game ?? {} });
+  restoreI18n = installKeyedI18n();
 });
+after(() => restoreI18n());
 
 const RECIPES = [{ id: 'r1', name: 'Blade', craftingSystemId: 'sys1', ingredientSets: [] }];
 const FOREIGN = { id: 'r9', name: 'Foreign', craftingSystemId: 'other', ingredientSets: [] };
@@ -93,23 +97,14 @@ describe('setResolutionMode', () => {
     }
   });
 
+  const BLOCKED = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
   const SENTENCES = [
-    ['simple', 'out', 1, 'Blocked until the workpiece in progress is finished or cancelled.'],
-    ['simple', 'out', 2, 'Blocked until the 2 workpieces in progress are finished or cancelled.'],
-    [
-      'iterative',
-      'into',
-      1,
-      'Blocked until the crafting run in progress is finished or cancelled.',
-    ],
-    [
-      'iterative',
-      'into',
-      2,
-      'Blocked until the 2 crafting runs in progress are finished or cancelled.',
-    ],
+    ['simple', 'out', 1, () => localized(`${BLOCKED}OutOne`)],
+    ['simple', 'out', 2, () => localized(`${BLOCKED}OutMany`, { count: 2 })],
+    ['iterative', 'into', 1, () => localized(`${BLOCKED}IntoOne`)],
+    ['iterative', 'into', 2, () => localized(`${BLOCKED}IntoMany`, { count: 2 })],
   ];
-  for (const [toMode, direction, count, sentence] of SENTENCES) {
+  for (const [toMode, direction, count, sentenceOf] of SENTENCES) {
     it(`notifies a ${direction} refusal at ${count} run(s) once, refreshes once and answers false`, async () => {
       const fromMode = direction === 'out' ? 'iterative' : 'routedByCheck';
       const { actions, calls } = harness({
@@ -119,7 +114,7 @@ describe('setResolutionMode', () => {
         },
       });
       assert.equal(await actions.setResolutionMode(toMode), false);
-      assert.deepEqual(calls.errors, [sentence]);
+      assert.deepEqual(calls.errors, [sentenceOf()]);
       assert.equal(calls.refresh, 1);
       assert.deepEqual(calls.update, [['sys1', { resolutionMode: toMode }]]);
       assert.equal(calls.confirm, 0, 'no dialog opens');
