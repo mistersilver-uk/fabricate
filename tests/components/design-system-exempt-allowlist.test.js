@@ -87,7 +87,7 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/PartyTravelActorPanel.svelte': {
     '.manager-party-actor-portrait height: 32px': 1,
   },
-  'src/ui/svelte/apps/manager/ReferenceRows.svelte': {
+  'src/ui/svelte/apps/manager/ReferenceTable.svelte': {
     '<script': 1,
   },
   'src/ui/svelte/apps/manager/RosterRow.svelte': {

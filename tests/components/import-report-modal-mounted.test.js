@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
-import { assertWell } from '../helpers/containerLevels.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
 import { pressPointer } from '../helpers/pointerPress.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -25,6 +25,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/actions/scrim.js',
     // The shared portal-host resolver.
     'src/ui/svelte/util/overlayHost.js',
+    'src/utils/localizeWithFallback.js',
+    'src/utils/fillPlaceholders.js',
+    'src/ui/svelte/util/localizeOr.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Kicker.svelte',
@@ -37,7 +40,10 @@ const harness = createMountedComponentHarness({
     // The manager's labelled push-button. The footer Close renders it.
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/apps/manager/ReferenceRows.svelte',
+    'src/ui/svelte/components/SegmentedControl.svelte',
+    'src/ui/svelte/components/Pagination.svelte',
+    'src/ui/svelte/components/DataTable.svelte',
+    'src/ui/svelte/apps/manager/ReferenceTable.svelte',
     'src/ui/svelte/apps/manager/ImportReportModal.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/ImportReportModal.svelte',
@@ -56,6 +62,7 @@ const REPORTED_CONTENT = {
     {
       kind: 'sourceItem',
       kindLabel: 'Component source items',
+      issueLabel: 'Component source item',
       count: 1,
       rows: [
         {
@@ -69,6 +76,7 @@ const REPORTED_CONTENT = {
     {
       kind: 'recipeItem',
       kindLabel: 'Recipe item links',
+      issueLabel: 'Recipe item link',
       count: 2,
       rows: [
         {
@@ -109,8 +117,15 @@ function rows() {
   return [...document.querySelectorAll('[data-reference-row]')];
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n = null;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installLangBackedI18n(repoRoot);
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('ImportReportModal (mounted)', () => {
@@ -137,43 +152,49 @@ describe('ImportReportModal (mounted)', () => {
       modal().querySelector('.manager-modal-subtitle').textContent.trim(),
       REPORTED_CONTENT.headline
     );
-    // Each kind's head is an <h4> inside its well, never an <h2>.
     assert.ok(modal().querySelector('h2') === null);
   });
 
-  it('renders one well per reference kind, each carrying its own count', async () => {
+  it('renders every reference as one row of the References table, keeping its kind', async () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
-    for (const group of groups()) assertWell(group, 'a reference kind');
+    assert.equal(document.querySelectorAll('[data-import-report-references]').length, 1);
     assert.deepEqual(
-      groups().map((group) => group.getAttribute('data-import-report-group')),
-      ['sourceItem', 'recipeItem']
+      groups().map((row) => row.getAttribute('data-import-report-group')),
+      ['sourceItem', 'recipeItem', 'recipeItem']
     );
-    assert.deepEqual(
-      [...document.querySelectorAll('[data-import-report-count]')].map((n) => n.textContent.trim()),
-      ['1', '2']
+    assert.ok(groups().every((row) => row.hasAttribute('data-reference-row')));
+    const issues = rows().map((row) =>
+      row.querySelector('[data-reference-kind]').textContent.trim()
     );
-    assert.deepEqual(
-      groups().map((group) => group.querySelector('h4').textContent.trim()),
-      ['Component source items', 'Recipe item links']
-    );
+    const [source, recipe] = REPORTED_CONTENT.groups;
+    assert.deepEqual(issues, [source.issueLabel, recipe.issueLabel, recipe.issueLabel]);
   });
 
-  it('renders each reference as an owner line plus a mono reference chip', async () => {
+  it('names each reference by its owner over the owner type, and shows the raw value', async () => {
     await harness.mount({ open: true, content: REPORTED_CONTENT });
-    assert.equal(rows().length, 3);
-    const owners = rows().map((row) =>
-      row.querySelector('.manager-reference-owner').textContent.trim()
-    );
-    // A named owner reads "<type>: <name>"; an unnamed one is just the type.
-    assert.deepEqual(owners, [
-      'Component: Smoke Orphan Reagent',
-      'Book or scroll: Tome of Brewing',
-      'Book or scroll',
+    const [source, recipe] = REPORTED_CONTENT.groups;
+    const item = (row) => row.querySelector('th').textContent.replaceAll(/\s+/g, ' ').trim();
+    assert.deepEqual(rows().map(item), [
+      `${source.rows[0].ownerName} ${source.rows[0].ownerTypeLabel}`,
+      `${recipe.rows[0].ownerName} ${recipe.rows[0].ownerTypeLabel}`,
+      recipe.rows[1].ownerTypeLabel,
     ]);
     const reference = document.querySelector('[data-reference-ref]');
-    assert.equal(reference.textContent.trim(), 'Item.fabricateSmokeMissing0001');
-    assert.ok(reference.classList.contains('manager-chip'), 'reference value uses the chip idiom');
-    assert.ok(reference.classList.contains('is-mono'));
+    assert.equal(reference.textContent.trim(), source.rows[0].referenceValue);
+  });
+
+  it('copies a reference only when given a copy action', async () => {
+    await harness.mount({ open: true, content: REPORTED_CONTENT });
+    assert.ok(!document.querySelector('[data-reference-copy]'), 'no copy action by default');
+    await harness.remount();
+    const copied = [];
+    await harness.mount({
+      open: true,
+      content: REPORTED_CONTENT,
+      copy: (text) => copied.push(text),
+    });
+    document.querySelector('[data-reference-copy]').click();
+    assert.deepEqual(copied, [REPORTED_CONTENT.groups[0].rows[0].referenceValue]);
   });
 
   it('never renders a raw localization key for a supplied label', async () => {
@@ -248,7 +269,7 @@ describe('ImportReportModal (mounted)', () => {
     assert.ok(document.activeElement === root, 'focus is on the manager root, not on the page');
   });
 
-  it('keeps the chrome the roll prompt\'s additive Modal props leave at their defaults, trapFocus aside', async () => {
+  it("keeps the chrome the roll prompt's additive Modal props leave at their defaults, trapFocus aside", async () => {
     let closed = 0;
     const opener = document.createElement('button');
     document.body.append(opener);
@@ -258,7 +279,10 @@ describe('ImportReportModal (mounted)', () => {
     assert.ok(!root.querySelector('form'), 'no form wraps body and footer without onSubmit');
     assert.ok(!root.querySelector('.manager-modal-footer').classList.contains('is-equal'));
     // Modal draws one frame, the library's banded Modal.
-    assert.ok(root.querySelector('.manager-modal-body > .manager-import-report-list'), 'in a padded body');
+    assert.ok(
+      root.querySelector('.manager-modal-body > .manager-import-report-list'),
+      'in a padded body'
+    );
     const close = root.querySelector('[data-manager-modal-close]');
     assert.ok(close.classList.contains('is-size-26'), 'the banded frame’s 26px close');
     // The 26px box is IconButton's rung in the module sheet, so the sheet is loaded to measure it.
@@ -277,9 +301,15 @@ describe('ImportReportModal (mounted)', () => {
     const onWindowKey = (event) => seen.push([event.key, event.defaultPrevented]);
     document.defaultView.addEventListener('keydown', onWindowKey);
     try {
-      root.querySelector('[data-manager-modal-close]').dispatchEvent(
-        new document.defaultView.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-      );
+      root
+        .querySelector('[data-manager-modal-close]')
+        .dispatchEvent(
+          new document.defaultView.KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+          })
+        );
     } finally {
       document.defaultView.removeEventListener('keydown', onWindowKey);
     }
