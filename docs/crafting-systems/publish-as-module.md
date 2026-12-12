@@ -66,9 +66,9 @@ The fields are filled in for you.
 
 | Field | What it holds |
 |:------|:--------------|
-| **Module id** | The module's permanent name in Foundry. Use letters, numbers, hyphens and underscores. |
+| **Module id** | The module's permanent name in Foundry, in letters, numbers, hyphens and underscores. |
 | **Title** | What players see in the module list. |
-| **Module version** | In the form MAJOR.MINOR.PATCH. Foundry shows it, and it brings the install prompt back (see [Not now](#what-not-now-does)). |
+| **Module version** | In the form MAJOR.MINOR.PATCH; Foundry shows it, and it brings the install prompt back (see [Not now](#what-not-now-does)). |
 | **Authors** | Names separated by commas. |
 | **Project URL** | Optional: an http or https address where people can find or download the module, such as a GitHub or GitLab project, entered after you tick **Add a project URL**. |
 | **Description** | Free text. |
@@ -152,9 +152,9 @@ A reload with every system up to date opens nothing and changes nothing.
 |:-------|:--------------|
 | **new** | The world does not have the system. **Install** adds it. |
 | **update** | The module carries a higher export version than this world installed, or the last install of it failed. **Install** replaces the system. |
-| **up to date** | This world already has the version the module carries. Nothing happens. |
+| **up to date** | This world already has the version the module carries, so nothing happens. |
 | **deleted here, reinstall** | You installed it before and later deleted it. **Install** adds it again. |
-| **already in this world** | A system with that id exists that did not come from this module. Nothing happens. |
+| **already in this world** | A system with that id exists that did not come from this module, so nothing happens. |
 | **another system has this name, not installed** | A system with the same name but another id exists, and Fabricate never overwrites it. |
 
 A system counts as installed only when its import finishes without a recipe error and with every item link into the module resolved.
