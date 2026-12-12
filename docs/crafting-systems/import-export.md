@@ -18,7 +18,7 @@ To hand systems to other GMs as an installable Foundry module, see [Publish as a
 
 1. Open the **Crafting Systems** window.
 2. Open the actions menu on the system's row and choose **Export system**.
-   Selecting the system and choosing **Export** in the window header does the same.
+   Selecting the system and choosing **Export**, then **Export JSON**, in the window header does the same.
 
 Your browser downloads a file named `fabricate-<system name>-<date>.json`, and a message names the system and its recipe count.
 There is nothing to choose, and the export does not change the system.

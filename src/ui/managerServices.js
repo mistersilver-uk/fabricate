@@ -22,6 +22,7 @@ import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange
 import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
 import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTextDescription.js';
 
+import { copyWithNotice } from './copyWithNotice.js';
 import { choiceDialog, confirmDialog } from './foundryCompat.js';
 import { buildImportReportContent } from './presenters/importReportContent.js';
 import {
@@ -425,6 +426,13 @@ function actorProjectionServices() {
 
 /** Notifications, localization, the dialog primitives, the clipboard and the file download. */
 function dialogServices() {
+  const copyToClipboard = async (text) => {
+    const clipboard = game?.clipboard;
+    if (!clipboard?.copyPlainText) {
+      throw new Error('Foundry clipboard helper is unavailable');
+    }
+    await clipboard.copyPlainText(text);
+  };
   return {
     pickImagePath: async (currentPath = '') => {
       // Canonical on V13 and V14; `globalThis.FilePicker` is a warning alias until V15.
@@ -470,13 +478,9 @@ function dialogServices() {
     // The component-browser live-description fallback, so a compendium-linked
     // component with no stored description renders names rather than raw `@UUID[…]`.
     enrichToHtml: (raw, options) => enrichToHtml(raw, options),
-    copyToClipboard: async (text) => {
-      const clipboard = game?.clipboard;
-      if (!clipboard?.copyPlainText) {
-        throw new Error('Foundry clipboard helper is unavailable');
-      }
-      await clipboard.copyPlainText(text);
-    },
+    copyToClipboard,
+    copyReference: (text) =>
+      copyWithNotice(text, { copy: copyToClipboard, notify: ui.notifications, localize }),
     downloadFile: async (json, filename) => saveDataToFile(json, 'application/json', filename),
     downloadBytes: async (bytes, filename, type) => saveDataToFile(bytes, type, filename),
     getPublishSeams: () => publishFoundrySeams(),
@@ -718,6 +722,7 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'resolveToolSource',
   'getWorldTimeComponents',
   'confirmDialog',
+  'copyReference',
   'getCharacterPrerequisiteLibrary',
   'getRecipeAttemptRoster',
 ]);

@@ -20,6 +20,7 @@
 -->
 <script>
   import Chip from '../../components/Chip.svelte';
+  import ActionMenu from '../../components/ActionMenu.svelte';
   import Button from '../../components/Button.svelte';
   import ManagerHeaderCraftingActions from './ManagerHeaderCraftingActions.svelte';
   import ManagerHeaderGatheringActions from './ManagerHeaderGatheringActions.svelte';
@@ -125,6 +126,37 @@
     deleteGatheringEventDraft = () => {},
     saveGatheringEventDraft = () => {},
   } = $props();
+
+  const exportLabel = $derived(text('FABRICATE.Admin.Manager.Export', 'Export'));
+  const exportMenuDisabled = $derived(!selectedSystemId && !publishModuleAvailable);
+  const exportMenuItems = $derived([
+    {
+      id: 'export-json',
+      label: text('FABRICATE.Admin.Manager.ExportJson', 'Export JSON'),
+      icon: 'fas fa-file-code',
+      disabled: !selectedSystemId,
+      data: { 'data-manager-export-json': '' },
+    },
+    {
+      id: 'publish-module',
+      label: text('FABRICATE.Admin.Manager.PublishModule.Action', 'Publish as module'),
+      icon: 'fas fa-box-archive',
+      disabled: !publishModuleAvailable,
+      data: {
+        'data-manager-publish-module': '',
+        title: publishModuleAvailable
+          ? undefined
+          : text('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable', ''),
+      },
+    },
+  ]);
+
+  // The menu returns focus to its trigger after a choice runs, and the modal records its opener
+  // as it mounts, so the open waits for that return and the trigger is the opener.
+  function onExportMenuSelect(id) {
+    if (id === 'export-json') exportSelectedSystem();
+    else if (id === 'publish-module') setTimeout(openPublishModule, 0);
+  }
 </script>
 
 <!--
@@ -340,22 +372,31 @@
         <i class="fas fa-file-import" aria-hidden="true"></i>
         <span>{text('FABRICATE.Admin.Manager.Import', 'Import')}</span>
       </Button>
-      <Button size="38" onclick={exportSelectedSystem} disabled={!selectedSystemId}>
-        <i class="fas fa-file-export" aria-hidden="true"></i>
-        <span>{text('FABRICATE.Admin.Manager.Export', 'Export')}</span>
-      </Button>
-      <Button
-        size="38"
-        data-manager-publish-module
-        unavailable={!publishModuleAvailable}
-        description={publishModuleAvailable
-          ? ''
-          : text('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable', '')}
-        onclick={openPublishModule}
+      <!-- `data-manager-export` is the trigger's own hook; each item carries the hook of the action it runs. -->
+      <ActionMenu
+        items={exportMenuItems}
+        ariaLabel={exportLabel}
+        align="end"
+        disabled={exportMenuDisabled}
+        onSelect={onExportMenuSelect}
       >
-        <i class="fas fa-box-archive" aria-hidden="true"></i>
-        <span>{text('FABRICATE.Admin.Manager.PublishModule.Action', 'Publish as module')}</span>
-      </Button>
+        {#snippet trigger({ attributes })}
+          <!-- ratchet-exempt(design-system): the spread is the menu's own trigger contract (ARIA state, handlers, element attachment), never a caller's name -->
+          <Button
+            size="38"
+            data-manager-export
+            unavailable={exportMenuDisabled}
+            description={exportMenuDisabled
+              ? text('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable', '')
+              : ''}
+            {...attributes}
+          >
+            <i class="fas fa-file-export" aria-hidden="true"></i>
+            <span>{exportLabel}</span>
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+          </Button>
+        {/snippet}
+      </ActionMenu>
       <Button role="primary" size="38" onclick={createSystem}>
         <i class="fas fa-plus" aria-hidden="true"></i>
         <span>{text('FABRICATE.Admin.Manager.Create', 'Create')}</span>

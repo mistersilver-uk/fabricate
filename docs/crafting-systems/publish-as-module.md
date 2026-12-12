@@ -21,8 +21,8 @@ To back up a system, or to copy one into a world you run yourself, use [Import &
 
 ## Publish systems as a module
 
-1. In the **Crafting Systems** window, choose **Publish as module**, beside **Export**.
-   The button is unavailable until the world has a crafting system.
+1. In the **Crafting Systems** window, choose **Export**, then **Publish as module**.
+   The menu item is unavailable until the world has a crafting system.
 2. Under **Crafting systems**, tick the systems to include.
    Each system ships in its own compendium, and an item that more than one selected system uses goes into a shared **Shared items** compendium.
 3. Check each system's **Export version** (see [Export versions](#export-versions)).
@@ -31,7 +31,10 @@ To back up a system, or to copy one into a world you run yourself, use [Import &
 6. Choose **Download**.
 
 The window opens with the systems from your most recent publication ticked, or every system when you have not published before.
+A long list of systems is split into pages, and ticks stay set when you change page.
 **Download** is unavailable, and says why, while Fabricate is still checking references, while no system is ticked, while a problem is listed and while a field is marked invalid.
+
+Beside **Download**, the window names the file it will save, or the reason it cannot.
 
 When the build finishes, your browser downloads a file named `<module id>-<module version>.zip`.
 The window closes and a message names the file.
@@ -43,7 +46,8 @@ An export version is a number in the form MAJOR.MINOR.PATCH, such as 1.2.0, that
 It is the system's own version, separate from the module version.
 Worlds use it to decide whether a system needs updating, so raise it whenever you want installed worlds to receive a change.
 
-Each row shows a **Suggested** version with its reason, and the version it was **Last published** at.
+The version field of each ticked row starts at a suggested version.
+Under it, the row shows the reason for the suggestion and the version the system was last published at.
 
 | Reason | Suggested version |
 |:-------|:------------------|
@@ -52,6 +56,7 @@ Each row shows a **Suggested** version with its reason, and the version it was *
 | **Unchanged** | The system's current version. |
 
 Leave a row alone to take the suggestion, or type your own.
+If you type a different version, the row offers a button that puts the suggestion back.
 You can edit the version only on ticked rows.
 A system needs a valid export version before the module can be built.
 
@@ -61,11 +66,11 @@ The fields are filled in for you.
 
 | Field | What it holds |
 |:------|:--------------|
-| **Module id** | The module's permanent name in Foundry. Use letters, numbers, hyphens and underscores. |
+| **Module id** | The module's permanent name in Foundry, in letters, numbers, hyphens and underscores. |
 | **Title** | What players see in the module list. |
-| **Module version** | In the form MAJOR.MINOR.PATCH. Foundry shows it, and it brings the install prompt back (see [Not now](#what-not-now-does)). |
+| **Module version** | In the form MAJOR.MINOR.PATCH; Foundry shows it, and it brings the install prompt back (see [Not now](#what-not-now-does)). |
 | **Authors** | Names separated by commas. |
-| **Project URL** | An http or https address, or empty. |
+| **Project URL** | Optional: an http or https address where people can find or download the module, such as a GitHub or GitLab project, entered after you tick **Add a project URL**. |
 | **Description** | Free text. |
 
 When you have published before, the fields start as your most recent publication's, with the module version one patch higher.
@@ -89,14 +94,19 @@ The summary counts what the module will carry.
 - **Unresolved references** point at nothing, and each one is a problem.
 
 A problem blocks **Download**.
-The window then shows **Download is blocked** with a count, and **Show problems** takes you to the list.
+The window then shows **Download is blocked** with a count, and **Show problems** takes you to the **References** table.
+That table lists problems first, then warnings, one row per reference, with a button that copies the reference.
 The usual problems are an item that was deleted, an item in a module that is not installed or not enabled, and an export version typed in the wrong form.
 Fix the reference in the system, or enable the module, and the summary updates.
 If it reports that references could not be checked, choose **Check again**.
 
 A warning never blocks.
 **Version not raised** tells you the content changed but the export version did not rise, so worlds that installed that version will not update.
-The other warnings name links Fabricate had to drop or could not follow, and images outside the module.
+The other warnings name links Fabricate had to drop or could not follow, and images not shared with the module.
+An **Image not shared with the module** warning means the module does not carry that file.
+Recipients need the file at the same path.
+Foundry core icons, the game system's images, the images of a module you require and web addresses starting `http://` or `https://` are always available, so they draw no warning.
+Staying online at a web address is up to whoever hosts it.
 Only Item documents are packaged, so nothing else a system points at travels with it.
 
 Item art, descriptions and game-system text may belong to others.
@@ -146,9 +156,9 @@ A reload with every system up to date opens nothing and changes nothing.
 |:-------|:--------------|
 | **new** | The world does not have the system. **Install** adds it. |
 | **update** | The module carries a higher export version than this world installed, or the last install of it failed. **Install** replaces the system. |
-| **up to date** | This world already has the version the module carries. Nothing happens. |
+| **up to date** | This world already has the version the module carries, so nothing happens. |
 | **deleted here, reinstall** | You installed it before and later deleted it. **Install** adds it again. |
-| **already in this world** | A system with that id exists that did not come from this module. Nothing happens. |
+| **already in this world** | A system with that id exists that did not come from this module, so nothing happens. |
 | **another system has this name, not installed** | A system with the same name but another id exists, and Fabricate never overwrites it. |
 
 A system counts as installed only when its import finishes without a recipe error and with every item link into the module resolved.

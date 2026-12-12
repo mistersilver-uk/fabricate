@@ -488,9 +488,9 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   defineStructureContract(
-    'forwards the confirm seam the manager root hands its iterative Counter delete',
+    'forwards the confirm seam a Counter delete asks through and the References copy seam',
     { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
-    { spellsExactly: ['confirmDialog'] }
+    { spellsExactly: ['confirmDialog', 'copyReference'] }
   );
 
   defineStructureContract(

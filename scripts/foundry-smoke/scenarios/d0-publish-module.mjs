@@ -93,6 +93,10 @@ async function publishEdition(page, made, edition) {
     selected: Object.values(made.systemIds),
   });
   assert.equal(download.filename, `${MODULE.id}-${MODULE.versions[edition]}.zip`);
+  assert.ok(
+    download.footerStatus.includes(download.filename),
+    `${edition}: the footer names the file Download saves`
+  );
   const bundle = { ...download, ...readBundle(download.bytes) };
   assert.equal(
     bundle.moduleManifest.version,

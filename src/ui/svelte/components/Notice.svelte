@@ -40,6 +40,11 @@
   - It takes no `class` and no `style`; a caller that needs layout keeps its own wrapper, and a
     hook is not layout. `align-items: flex-start` is declared explicitly, because the specimen declares no
     `align-items` and renders top-aligned only through its glyph's fixed box and top margin.
+    A notice with no `detail` and no `evidence` that names an action label or is dismissable takes
+    `is-single-line` instead: `align-items: center` with the glyph's top margin dropped, so a
+    one-line title and its glyph centre on those controls rather than riding the top of the row
+    they set. A title-only notice with no control keeps the top alignment, so a wrapped title
+    keeps its glyph on its first line.
   - `.fab-notice-hidden` restates the module's visually hidden set, because a companion's ancestor
     is not `.fabricate` — its clip, and the absence of `.visually-hidden`, are pinned by
     `tests/components/notice-mounted.test.js`.
@@ -47,7 +52,7 @@
     host's `.app button` rule would otherwise set, for the same reason; the pair is held equal to
     the module ring by `tests/published-component-controls.test.js`.
 
-  Ten recorded deviations from the specimen's stated API: `action.description`, for
+  Eleven recorded deviations from the specimen's stated API: `action.description`, for
   an action whose effect its verb alone does not state; the `accent` tone, whose title and glyph
   take `--fab-accent-text` because the accent itself measures 4.48:1 in `ironblood-forge`, under AA;
   `font-variant-numeric: tabular-nums` on the detail; `icon`, load-bearing because two shipped states
@@ -56,7 +61,7 @@
   `onAction`, a top-level callback beside `action.onClick`; the action button's default role at
   every tone, where the danger specimen draws the danger role; and `onDismiss`, because a
   dismissal that removes a focused control without telling the caller breaks the "Fabricate
-  moves no focus" contract. The tenth is `assertive`.
+  moves no focus" contract. The tenth is `assertive`, and the eleventh `is-single-line`.
 -->
 <script>
   import { untrack } from 'svelte';
@@ -115,6 +120,7 @@
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
+    class:is-single-line={!detail && !evidence && (dismissable || isLabel(action?.label))}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -183,6 +189,14 @@
     font-size: 13px;
     line-height: 1;
     text-align: center;
+  }
+
+  .fab-notice.is-single-line {
+    align-items: center;
+  }
+
+  .fab-notice.is-single-line > i {
+    margin-top: 0;
   }
 
   /* A band, not a column. Evidence is a grid of rows, and inside `.fab-notice-body` it would

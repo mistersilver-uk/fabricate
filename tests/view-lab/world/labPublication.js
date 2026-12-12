@@ -2,7 +2,9 @@
  * The lab's Publication Record, seeded on `publishRecord=1`: one earlier publication of Ashfall
  * Runework and Tidewrack Distillation at 1.0.0, whose content hashes no longer match, so the
  * Publish modal prefills from it and suggests 1.0.1 for both. `publishRecord=long` names the
- * module at the length a field and its error line must wrap at.
+ * module at the length a field and its error line must wrap at. `publishSystems=N` fills the world
+ * to N crafting systems with copies of Verrin Alchemy, whose images outside the module warn, so the
+ * systems table and its References table both page.
  */
 const STALE_HASH = '0'.repeat(64);
 
@@ -38,4 +40,25 @@ export function seedLabPublication(settings, search = globalThis.location?.searc
   const mode = new URLSearchParams(search).get('publishRecord');
   if (mode !== '1' && mode !== 'long') return;
   settings.set('fabricate', 'publications', record(mode === 'long'));
+}
+
+const ALCHEMY_ID = 'lab-alchemy';
+const MAX_SYSTEMS = 40;
+
+/** Append copies of the alchemy system until the world holds `publishSystems` systems. */
+export function seedLabPublicationSystems(settings, search = globalThis.location?.search ?? '') {
+  const wanted = Number(new URLSearchParams(search).get('publishSystems'));
+  if (!Number.isInteger(wanted) || wanted <= 0) return;
+  const systems = settings.get('fabricate', 'craftingSystems') ?? [];
+  const source = systems.find(({ id }) => id === ALCHEMY_ID);
+  if (!source) return;
+  const copies = Array.from(
+    { length: Math.min(wanted, MAX_SYSTEMS) - systems.length },
+    (_, index) => ({
+      ...structuredClone(source),
+      id: `${ALCHEMY_ID}-copy-${index + 1}`,
+      name: `${source.name} ${index + 2}`,
+    })
+  );
+  if (copies.length > 0) settings.set('fabricate', 'craftingSystems', [...systems, ...copies]);
 }

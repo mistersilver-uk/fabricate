@@ -16,6 +16,7 @@ const EMBEDDED_DOCUMENT_TYPES = Object.freeze({ effects: 'ActiveEffect' });
 
 const ID_PATTERN = /^[A-Za-z0-9]{16}$/;
 const ASSET_KEYS = new Set(['img', 'src']);
+const WEB_URL = /^https?:\/\//i;
 
 /** JSON with every object's keys in code-point order, so equal data always gives equal text. */
 export function canonicalJson(value) {
@@ -171,7 +172,8 @@ function collectAssets(node, segments, found) {
 
 /**
  * An `assetPath` warning for every `img` or `src` value outside `icons/`, `systems/<game system>/`
- * and the `modules/<id>/` folder of a declared requirement. Empty values and `data:` URIs pass.
+ * and the `modules/<id>/` folder of a declared requirement. Empty values, `data:` URIs and absolute
+ * `http://` and `https://` addresses pass; any other scheme, including a protocol-relative `//`, warns.
  *
  * @returns {Array<{code: 'assetPath', path: string, value: string}>}
  */
@@ -184,7 +186,7 @@ export function assetPathWarnings(document, { gameSystemId, requiredModuleIds = 
   const found = [];
   collectAssets(document, [], found);
   return found
-    .filter(({ value }) => value !== '' && !value.startsWith('data:'))
+    .filter(({ value }) => value !== '' && !value.startsWith('data:') && !WEB_URL.test(value))
     .filter(({ value }) => allowed.every((prefix) => !value.startsWith(prefix)))
     .map(({ path, value }) => ({ code: 'assetPath', path, value }));
 }

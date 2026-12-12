@@ -9,6 +9,9 @@
   and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
   `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
 
+  `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel }`, resolved strings the pager names
+  its region, its nav and its page-size group by; a blank or missing one keeps the pager's default.
+
   `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total
   (default: `count` when a number, else `rows.length`;
   only a null or undefined `total` falls back, so `0` is a total).
@@ -42,6 +45,7 @@
     onPageChange = () => {},
     onPerPageChange = () => {},
     pagerDensity = 'default',
+    paginationLabels = {},
     loading = false,
     error = '',
     empty = null,
@@ -207,6 +211,9 @@
       onPageSizeChange={onPerPageChange}
       density={pagerDensity === 'compact' ? 'compact' : 'default'}
       edge={pagerDensity === 'compact'}
+      ariaLabel={paginationLabels?.ariaLabel ?? ''}
+      navLabel={paginationLabels?.navLabel ?? ''}
+      perPageAriaLabel={paginationLabels?.perPageAriaLabel ?? ''}
     />
   {/if}
   {#if footer}<div class="fabricate-data-table-footer">{@render footer()}</div>{/if}

@@ -15,11 +15,16 @@
   | `onClose()` | function | — | closes with no question asked |
   | `confirmDiscard()` | async function | — | `true` to dismiss with edits |
   | `notify(message)` | function | — | the success notification |
+  | `copy(text)` | function or `null` | `null` | the References table's copy action |
   | `planDelay` | milliseconds | `250` | the pause after an edit before it is planned |
 
   Invariants:
-  - Download runs only when `downloadBlock` answers null; otherwise it is `unavailable` and states
-    that reason. At most one Notice stands, outside the scroll region.
+  - Download runs only when `downloadBlock` answers null; otherwise it is `unavailable`, and the
+    footer status states that reason, or is empty while the blocked Notice, which Download is then
+    described by, stands. At most one Notice stands, outside the scroll region.
+  - The systems table opens on the page holding the first selected system, so the initial focus
+    target is mounted; the selection holds across its pages.
+  - An unticked project URL publishes none; its typed value is kept for the session.
   - An untouched Export Version takes the plan's suggestion; a typed one is kept.
   - Only the selection, the module id, the typed Export Versions and Check again re-plan; the
     summary's live headline changes only when a plan settles.
@@ -30,29 +35,34 @@
   import { tick, untrack } from 'svelte';
 
   import Button from '../../components/Button.svelte';
-  import Callout from '../../components/Callout.svelte';
   import DataTable from '../../components/DataTable.svelte';
-  import Field from '../../components/Field.svelte';
   import InfoStrip from '../../components/InfoStrip.svelte';
-  import Kicker from '../../components/Kicker.svelte';
   import Modal from '../../components/Modal.svelte';
-  import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import { moduleZipFilename } from '../../../../publishing/moduleZipFilename.js';
   import {
+    PAGE_SIZES,
     PUBLISH_KEY,
-    DETAIL_FIELDS,
     countKey,
     downloadBlock,
     fieldsForModuleId,
+    footerStatus,
     initialModuleFields,
     initialSelection,
     mergePlannedRows,
     moduleFieldErrors,
+    pageOf,
+    publishedUrl,
+    splitAtSlot,
     summaryHeadline,
     systemColumns,
     systemRows,
+    warningCount,
   } from '../../../model/publishModuleModel.js';
 
+  import PublishModuleDetails from './PublishModuleDetails.svelte';
+  import PublishModuleGuidance from './PublishModuleGuidance.svelte';
+  import PublishModuleNotice from './PublishModuleNotice.svelte';
   import PublishModuleSummary from './PublishModuleSummary.svelte';
   import PublishModuleSystemCell from './PublishModuleSystemCell.svelte';
 
@@ -65,6 +75,7 @@
     onClose,
     confirmDiscard,
     notify = () => {},
+    copy = null,
     planDelay = 250,
   } = $props();
 
@@ -72,9 +83,21 @@
   const uid = $props.id();
 
   let fields = $state(untrack(() => initialModuleFields(records, environment?.worldTitle)));
+  let urlEnabled = $state(untrack(() => fields.url !== ''));
   let selected = $state(untrack(() => initialSelection(systems, records)));
   const hasEntry = untrack(() => Object.keys(records ?? {}).length > 0);
   const firstSelected = untrack(() => systems.find(({ id }) => selected.includes(id))?.id ?? '');
+  let systemsPerPage = $state(PAGE_SIZES[0]);
+  let systemsPage = $state(
+    untrack(() =>
+      pageOf(
+        systems.map(({ id }) => id),
+        firstSelected,
+        PAGE_SIZES[0]
+      )
+    )
+  );
+  let referencePage = $state(0);
   // The entry the module fields were last filled from, so a change back to it keeps the typing.
   let prefilledFrom = untrack(() => (records?.[fields.id] ? fields.id : ''));
   let versionInputs = $state({});
@@ -101,7 +124,7 @@
     )
   );
   const request = $derived({
-    module: { ...fields },
+    module: { ...fields, url: publishedUrl(fields, urlEnabled) },
     selections: selected.map((systemId) => ({
       systemId,
       exportVersion: versionInputs[systemId] ?? null,
@@ -113,9 +136,13 @@
       gameSystemId: environment?.gameSystem?.id ?? '',
       installedPackageIds: environment?.installedPackageIds ?? [],
       records,
+      urlEnabled,
     })
   );
   const rows = $derived(systemRows(systems, { selected, versions, planned }));
+  const pageRows = $derived(
+    rows.slice(systemsPage * systemsPerPage, (systemsPage + 1) * systemsPerPage)
+  );
   const problemCount = $derived(summary?.problemCount ?? 0);
   const block = $derived(
     downloadBlock({
@@ -126,12 +153,25 @@
       fieldErrorCount: Object.keys(fieldErrors).length,
     })
   );
-  const blockReason = $derived(block ? localize(block.key, block.data) : '');
   const showBlocked = $derived(!planning && problemCount > 0);
+  const blockedTitle = $derived(
+    t(countKey('Blocked.Title', problemCount), { count: problemCount })
+  );
+  const filename = $derived(moduleZipFilename(fields));
+  const status = $derived(footerStatus({ building, block, blocked: showBlocked, planFailed }));
+  const statusParts = $derived(
+    status.kind === 'saves' || status.kind === 'building'
+      ? splitAtSlot(
+          localize(`${PUBLISH_KEY}.Footer.${status.kind === 'saves' ? 'Saves' : 'Building'}`),
+          'filename'
+        )
+      : [status.kind === 'reason' ? localize(status.key, status.data) : '', '']
+  );
   const headline = $derived.by(() => {
     if (!settled) return '';
     const line = summaryHeadline({ planning: false, ...settled });
-    return localize(line.key, line.data);
+    const ready = localize(line.key, line.data);
+    return line.warnings ? `${ready} ${localize(line.warnings.key, line.warnings.data)}` : ready;
   });
   // What a plan reads; a string, so an edit elsewhere in the fields leaves it equal.
   const planKey = $derived(
@@ -177,6 +217,7 @@
         planFailed: false,
         selectedCount: next.selections.length,
         problemCount: result.summary.problemCount,
+        warningCount: warningCount(result.summary),
       };
     } catch (error) {
       if (id !== sequence) return;
@@ -207,6 +248,20 @@
     versionInputs = { ...versionInputs, [systemId]: value };
   }
 
+  /** Drops the typed version, so the next plan's suggestion fills the field again. */
+  function clearVersion(systemId) {
+    dirty = true;
+    const rest = { ...versionInputs };
+    delete rest[systemId];
+    versionInputs = rest;
+    plannedVersions = { ...plannedVersions, [systemId]: planned[systemId]?.suggestion?.version };
+  }
+
+  function setUrlEnabled(checked) {
+    dirty = true;
+    urlEnabled = checked;
+  }
+
   function setField(field, value) {
     dirty = true;
     fields = { ...fields, [field]: value };
@@ -216,6 +271,7 @@
   function commitModuleId(value) {
     if (!Object.hasOwn(records ?? {}, value) || value === prefilledFrom) return;
     fields = fieldsForModuleId(records, fields, value);
+    urlEnabled = fields.url !== '';
     prefilledFrom = value;
   }
 
@@ -233,7 +289,16 @@
     if (!planning) retry += 1;
   }
 
-  function showProblems() {
+  async function showProblems() {
+    referencePage = 0;
+    const blocked = rows.find((row) => row.selected && (row.problemCount > 0 || !row.versionValid));
+    if (blocked)
+      systemsPage = pageOf(
+        rows.map(({ id }) => id),
+        blocked.id,
+        systemsPerPage
+      );
+    await tick();
     findingsElement?.scrollIntoView?.({ block: 'start' });
     findingsElement?.focus();
   }
@@ -283,7 +348,16 @@
     initialFocus={row.id === firstSelected}
     onToggle={(checked) => toggleSystem(row.id, checked)}
     onVersion={(value) => setVersion(row.id, value)}
+    onRestore={() => clearVersion(row.id)}
   />
+{/snippet}
+
+{#snippet statusLine()}
+  <span id={`${uid}-status`} data-publish-footer-status data-tone={status.tone || undefined}
+    >{statusParts[0]}{#if status.kind === 'saves' || status.kind === 'building'}<span
+        class="publish-module-filename">{filename}</span
+      >{/if}{statusParts[1]}</span
+  >
 {/snippet}
 
 <Modal
@@ -295,6 +369,8 @@
   subtitle={t('Subtitle')}
   icon="fas fa-box-archive"
   closeLabel={t('Close')}
+  footerStatus={statusLine}
+  footerStatusTone={status.tone}
   initialFocus={hasEntry && firstSelected ? 'systems' : 'module-id'}
   dialogProps={{ 'data-publish-module': '' }}
   onClose={requestClose}
@@ -316,14 +392,29 @@
       <div>
         <DataTable
           {columns}
-          {rows}
+          rows={pageRows}
           rowKey={(row) => row.id}
           heading={t('Systems.Heading')}
-          count={rows.length}
+          count={t('Systems.SelectedCount', { selected: selected.length, total: rows.length })}
+          total={rows.length}
           hint={t('Systems.Hint')}
+          page={systemsPage}
+          perPage={systemsPerPage}
+          perPageOptions={PAGE_SIZES}
+          paginationLabels={{
+            ariaLabel: t('Systems.Pagination'),
+            navLabel: t('Systems.PageNavigation'),
+            perPageAriaLabel: t('Systems.PerPage'),
+          }}
+          onPageChange={(next) => (systemsPage = next)}
+          onPerPageChange={(size) => {
+            systemsPerPage = size;
+            systemsPage = 0;
+          }}
           cell={systemCell}
           rowTone={(row) => (row.problemCount > 0 ? 'danger' : '')}
           rowData={(row) => ({ 'data-publish-system': row.id })}
+          data-publish-systems
           empty={{
             icon: 'fas fa-box-archive',
             title: t('Systems.EmptyTitle'),
@@ -332,106 +423,38 @@
         />
       </div>
 
-      <section class="publish-module-section" aria-label={t('Details.Heading')}>
-        <Kicker as="h3">{t('Details.Heading')}</Kicker>
-        <div class="publish-module-details">
-          {#each DETAIL_FIELDS as detail (detail.field)}
-            {@const error = fieldErrors[detail.field]}
-            <div
-              class="publish-module-detail"
-              data-initial-focus={detail.field === 'id' ? 'module-id' : undefined}
-            >
-              <Field as="label" size="34" face={detail.face} invalid={Boolean(error)}>
-                <span>{t(`Details.${detail.label}`)}</span>
-                <input
-                  type="text"
-                  value={fields[detail.field]}
-                  aria-invalid={error ? 'true' : undefined}
-                  aria-describedby={error ? `${uid}-${detail.field}-error` : undefined}
-                  data-publish-field={detail.field}
-                  oninput={(event) => setField(detail.field, event.currentTarget.value)}
-                  onchange={detail.field === 'id'
-                    ? (event) => commitModuleId(event.currentTarget.value)
-                    : undefined}
-                />
-              </Field>
-              {#if error}
-                <p
-                  class="publish-module-error"
-                  id={`${uid}-${detail.field}-error`}
-                  data-publish-field-error={detail.field}
-                >
-                  {t(`FieldError.${error.code}`)}
-                </p>
-              {/if}
-            </div>
-          {/each}
-          <div class="publish-module-detail is-wide">
-            <Field as="label" face="sans">
-              <span>{t('Details.Description')}</span>
-              <textarea
-                rows="3"
-                value={fields.description}
-                data-publish-field="description"
-                oninput={(event) => setField('description', event.currentTarget.value)}></textarea>
-            </Field>
-          </div>
-        </div>
-      </section>
-
-      <PublishModuleSummary {summary} {headline} checking={planning} bind:findingsElement />
-
-      <Callout
-        tone="neutral"
-        icon="fas fa-scale-balanced"
-        title={t('Rights.Title')}
-        text={t('Rights.Text')}
-        data-publish-rights
+      <PublishModuleDetails
+        {fields}
+        errors={fieldErrors}
+        {urlEnabled}
+        onField={setField}
+        onCommitId={commitModuleId}
+        onUrlToggle={setUrlEnabled}
       />
+
+      <PublishModuleSummary
+        {summary}
+        {headline}
+        announce={building ? localize(`${PUBLISH_KEY}.Footer.Building`, { filename }) : ''}
+        checking={planning}
+        {copy}
+        bind:findingsElement
+        bind:referencePage
+      />
+
+      <PublishModuleGuidance />
     </div>
 
-    {#if showBlocked}
-      <Notice
-        tone="danger"
-        blocking
-        title={t(countKey('Blocked.Title', problemCount), { count: problemCount })}
-        action={{ label: t('Blocked.Show'), onClick: showProblems }}
-        data-publish-blocked
-      />
-    {:else if afterDownload}
-      {#key failureCount}
-        <Notice
-          tone="warning"
-          title={t(`AfterDownload.${afterDownload}.Title`)}
-          detail={t(`AfterDownload.${afterDownload}.Detail`)}
-          dismissable
-          dismissLabel={t('BuildFailed.Dismiss')}
-          data-publish-after-download={afterDownload}
-        />
-      {/key}
-    {:else if planFailed}
-      <Notice
-        tone="danger"
-        title={t('Summary.PlanFailed')}
-        detail={t('PlanFailed.Detail')}
-        action={{
-          label: planning ? t('PlanFailed.Retrying') : t('PlanFailed.Retry'),
-          onClick: checkAgain,
-        }}
-        data-publish-failed="plan"
-      />
-    {:else if buildFailed}
-      {#key failureCount}
-        <Notice
-          tone="danger"
-          title={t('BuildFailed.Title')}
-          detail={t('BuildFailed.Detail')}
-          dismissable
-          dismissLabel={t('BuildFailed.Dismiss')}
-          data-publish-failed="build"
-        />
-      {/key}
-    {/if}
+    <PublishModuleNotice
+      blockedTitle={showBlocked ? blockedTitle : ''}
+      {afterDownload}
+      {planFailed}
+      {planning}
+      {buildFailed}
+      {failureCount}
+      onShowProblems={showProblems}
+      onCheckAgain={checkAgain}
+    />
   {/snippet}
 
   {#snippet footer()}
@@ -446,7 +469,8 @@
       icon="fas fa-download"
       unavailable={Boolean(block)}
       busy={building}
-      description={blockReason}
+      description={showBlocked ? blockedTitle : ''}
+      aria-describedby={status.kind ? `${uid}-status` : undefined}
       data-publish-download
       onclick={download}>{building ? t('Building') : t('Download')}</Button
     >
@@ -454,34 +478,20 @@
 </Modal>
 
 <style>
+  /* The gutter keeps its controls' focus rings inside the clip; the margin returns it, so the
+     content keeps the body's edges. */
   .publish-module-scroll {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: var(--fab-space-4);
     min-height: 0;
+    margin: 0 calc(-1 * var(--fab-space-chip));
+    padding: var(--fab-space-2xs) var(--fab-space-chip) var(--fab-space-1);
     overflow-y: auto;
   }
 
-  .publish-module-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-  }
-
-  .publish-module-details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--fab-space-2) var(--fab-space-3);
-  }
-
-  .publish-module-detail.is-wide {
-    grid-column: 1 / -1;
-  }
-
-  .publish-module-error {
-    margin: var(--fab-space-2xs) 0 0;
-    color: var(--fab-danger-text);
-    font-size: 0.72rem;
+  .publish-module-filename {
+    font-family: var(--fab-font-mono);
   }
 </style>

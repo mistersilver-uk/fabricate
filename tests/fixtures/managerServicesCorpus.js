@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the services bag's key lists and its recording world are one oracle, so a new service key lands beside the others
 /**
  * The recording fake world both shells' service bags are driven against, plus the per-key
  * disposition table the equivalence oracle reads. Frozen from the pin commit onwards.
@@ -5,7 +6,6 @@
 import assert from 'node:assert/strict';
 
 import { byCodePoint } from '../helpers/codePointOrder.js';
-
 
 const STRONG = Object.freeze({
   id: 'strong',
@@ -19,6 +19,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'adjustCraftingSessions',
   'choiceDialog',
   'confirmDialog',
+  'copyReference',
   'copyToClipboard',
   'deleteOwnedRecipeItem',
   'downloadBytes',
@@ -98,6 +99,7 @@ export const HANDLE_KEYS = Object.freeze([
 export const JOURNAL_KEYS = Object.freeze([
   'choiceDialog',
   'confirmDialog',
+  'copyReference',
   'copyToClipboard',
   'deleteOwnedRecipeItem',
   'downloadBytes',

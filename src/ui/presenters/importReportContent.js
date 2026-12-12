@@ -32,7 +32,7 @@ const KIND_ORDER = [
  *   reportedCount: number,
  *   handledCount: number,
  *   emptyStateLabel: string,
- *   groups: Array<{ kind: string, kindLabel: string, count: number, rows: Array<object> }>,
+ *   groups: Array<{ kind: string, kindLabel: string, issueLabel: string, count: number, rows: Array<object> }>,
  *   handledLine: string
  * }}
  */
@@ -70,6 +70,7 @@ export function buildImportReportContent(summary, localize) {
     return {
       kind,
       kindLabel: t(`${L}.Kind.${kind}`),
+      issueLabel: t(`${L}.Issue.${kind}`),
       count: rows.length,
       rows,
     };

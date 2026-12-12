@@ -83,6 +83,23 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/SystemsBrowserView\.svelte$/],
   }),
   managerCase({
+    // The header's Export menu, open: Export JSON beside Publish as module.
+    id: 'manager-header-export-menu-open',
+    label: 'Manager — Systems header export menu open',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: {},
+    steps: [{ selector: '[data-manager-export]' }],
+    expectView: 'systems',
+    expectSelector:
+      '.fabricate-manager .fabricate-action-menu-panel[role="menu"] [data-manager-publish-module]',
+    kinds: ['manager', 'systems'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
+      /^src\/ui\/svelte\/stores\/adminStore\.js$/,
+    ],
+  }),
+  managerCase({
     // The startup form: the manager is open but Fabricate has not finished starting.
     id: 'manager-systems-loading',
     label: 'Manager — System library loading',

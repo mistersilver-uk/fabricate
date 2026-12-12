@@ -3,6 +3,7 @@
  * a publish builds the ZIP, hands it to the download seam, then writes the Publication Record and
  * each changed Export Version, in that order. A blocked or failed build writes nothing.
  */
+import { moduleZipFilename } from './moduleZipFilename.js';
 import { buildPublication, planPublication } from './publicationBuilder.js';
 import { readPublicationRecords, writePublicationRecords } from './publicationRecords.js';
 import { createReferenceClassifier } from './referenceRewriter.js';
@@ -126,7 +127,7 @@ export function createPublishController(seams) {
     const input = buildInput(request, seams.foundry());
     const result = await buildPublication(input);
     if (!result.ok) return { ok: false, summary: result.summary, filename: null };
-    const filename = `${result.manifest.id}-${result.manifest.version}.zip`;
+    const filename = moduleZipFilename(result.manifest);
     await seams.downloadBytes(result.zipBytes, filename, PUBLICATION_ZIP_TYPE);
     const recorded = await writeRecord(result);
     const saved = await persistVersions(input.systems, seams.updateSystem);

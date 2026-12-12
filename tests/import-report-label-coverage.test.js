@@ -234,6 +234,8 @@ test('every reference kind the report can group has a Kind label', () => {
   const required = [...Object.values(REFERENCE_KINDS), 'unknown'].sort();
   const missing = required.filter((kind) => typeof REPORT_STRINGS.Kind[kind] !== 'string');
   assert.deepEqual(missing, [], `FABRICATE.Admin.ImportReport.Kind is missing: ${missing}`);
+  const issues = required.filter((kind) => typeof REPORT_STRINGS.Issue[kind] !== 'string');
+  assert.deepEqual(issues, [], `FABRICATE.Admin.ImportReport.Issue is missing: ${issues}`);
 });
 
 test('every owner type the import can emit has an OwnerType label', async () => {
@@ -293,6 +295,7 @@ test('the assembled report renders no raw localization key', async () => {
     content.handledLine,
     ...content.groups.flatMap((group) => [
       group.kindLabel,
+      group.issueLabel,
       ...group.rows.map((row) => row.ownerTypeLabel),
     ]),
   ];

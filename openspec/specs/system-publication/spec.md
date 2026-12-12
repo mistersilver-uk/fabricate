@@ -46,6 +46,8 @@ The download MUST be the builder's bytes unchanged, and the Publication Record a
 Every one of those writes MUST be attempted even when an earlier one fails, and a failed write MUST be reported as a download that was saved but not recorded, never as a failed build.
 The module id MUST be a valid package id and MUST NOT be `fabricate`, `world`, `core`, the source world's game system, or an installed package other than an earlier publication, compared case-insensitively.
 An installed package is every module the client knows, enabled or not, together with the running game system and world.
+The module's project URL MUST be empty or an absolute `http:` or `https:` URL on any host, written with `//`, naming a host, and holding no whitespace.
+Any other non-empty value is refused as `invalidUrl`.
 
 #### Scenario: two systems, one module
 
@@ -115,6 +117,18 @@ A string under any other key MUST NOT be rewritten.
 - **Given** a component whose alias no longer resolves
 - **When** published
 - **Then** the alias is dropped with a warning and nothing is blocked
+
+### Requirement: Images the module does not carry are reported
+
+A pack document's `img` and `src` values are never packaged.
+Each one MUST draw a warning unless it is empty, a `data:` URI, an absolute `http://` or `https://` address, or a path under `icons/`, `systems/<game system>/` or `modules/<id>/` of a required module.
+A protocol-relative `//` address and every other scheme draw the warning.
+
+#### Scenario: web image
+
+- **Given** an Item whose `img` is an absolute `https://` address
+- **When** the summary is computed
+- **Then** no image warning is raised for it
 
 ### Requirement: A moved document keeps resolving
 

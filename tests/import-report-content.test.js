@@ -51,6 +51,7 @@ test('report: groups reported refs by kind with per-kind counts + localized labe
   const scene = content.groups.find((g) => g.kind === 'scene');
   assert.equal(scene.count, 2);
   assert.equal(scene.kindLabel, 'FABRICATE.Admin.ImportReport.Kind.scene');
+  assert.equal(scene.issueLabel, 'FABRICATE.Admin.ImportReport.Issue.scene');
 
   const row = scene.rows[0];
   assert.equal(row.ownerTypeLabel, 'FABRICATE.Admin.ImportReport.OwnerType.environment');

@@ -209,25 +209,42 @@ Rail and count layout:
 
 Publish as module:
 
-- The systems browser header offers a neutral `Publish as module` button beside Export.
-  It is `unavailable`, with a stated reason, only when the world has no crafting systems.
-- The button opens a `Modal` with `trapFocus` that does not close on an outside click.
+- The systems browser header offers one neutral `Export` button, which opens an `ActionMenu` of `Export JSON` and `Publish as module`.
+  `Export JSON` is unavailable until a system is selected, and `Publish as module` is unavailable, with a stated reason, only when the world has no crafting systems.
+  The `Export` button is `unavailable`, and keeps its stated reason, when neither item is available.
+- Choosing `Publish as module` opens a `Modal` with `trapFocus` that does not close on an outside click.
   A dismiss with edits asks before discarding them, whether through Cancel, the close button or Escape.
+  The confirmation's actions read Keep editing and Discard.
 - On open, the module fields prefill from the Publication Record entry with the greatest `publishedAt`, with its module version raised by a patch; with no entry, the id and title derive from the world title.
   Committing an id that another entry holds re-prefills the title, description, authors, URL and suggested module version from that entry; typing alone never re-prefills, and an id no entry holds keeps the typed fields.
 - On open, the systems selected are those of the latest entry that still exist, or every system when none does.
   Initial focus is on the first selected system checkbox, or on the module id field when the Publication Record holds no entry.
 - The modal names the source game system in an `InfoStrip` before Download.
-- One `DataTable` selects systems, edits each Export Version with a reasoned suggestion (`new`, `changed` or `unchanged`) and the last published version, and shows per-system counts.
+- One `DataTable` selects systems, paged at 8, 16 or 32 per page under the default band rule, with the selection held across pages.
+  It opens on the page holding the first selected system, and its caption counts the selected systems of the total.
+  Each row edits its Export Version and shows its reason (`new`, `changed` or `unchanged`) and the last published version.
+  A typed version that differs from the suggestion offers a control that restores the suggestion.
+  An unselected row shows no counts and exposes no focusable version control.
 - Module fields are validated, each invalid field drawing a visible error line it is described by.
+- The project URL is optional and opt-in behind a checkbox, and takes any repository or location the module can be found or downloaded from.
+  Its field is disabled while the box is unticked, and unticked, no URL is published.
+  A ticked URL must be an absolute `http://` or `https://` address that names a host and holds no whitespace.
 - Only the selection, the module id and the Export Versions plan the publication.
   The summary headline announces only settled plan results; editing a field that does not change the plan does not re-plan.
   The headline's live region is rendered from the first frame, collapsed while it is empty, never hidden.
-- A summary states the plan in a polite live headline, counts each reference class, lists required packages and packs, and itemises blockers and warnings per system through the shared reference-row presenter, blocked systems first.
+- A summary states the plan in a polite live headline, counts each reference class, lists required packages and packs, and itemises blockers and warnings in one paged References table with Issue, Item and Reference columns and a copy action per reference.
+  Blockers come first, and the owners of one reference within a system are merged into one row.
+  A system-level finding shows its owner once, with no context line repeating it.
+  The table's caption counts the problems and the warnings, leaving out a part that counts none.
+  The ready headline counts the warnings.
 - At most one blocking `Notice` shows, outside the scroll region, and its action moves focus to the itemised problems.
+  Its action also returns the References table to its first page, and moves the systems table to the page holding the first blocked or invalid selected row.
   The scroll region ends with a neutral rights `Callout`, and the footer stays pinned.
+- A neutral `Callout` on installing the module by hand follows the rights `Callout`; its link `Button` opens Foundry's module installation guide in a new tab with `rel="noopener noreferrer"`, from one address constant.
 - Download is `unavailable`, with a visible reason, while references are checked, when the check failed, when no system is selected, while a blocker stands, or while a field is invalid; it is `busy` while building.
   Pressing it while unavailable does nothing and keeps focus.
+  The footer shows, as text beside the actions, Download's first reason or the filename it saves.
+  The text is empty while the blocking Notice stands.
 - A content change without a raised Export Version shows a non-blocking warning naming the installed version that will not update.
 - A build failure shows a dismissable danger `Notice` and keeps every edit, and nothing is written.
   A reference check that throws states why Download is unavailable rather than checking forever.

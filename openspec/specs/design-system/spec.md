@@ -2969,10 +2969,14 @@ The return lands a frame after the close and is skipped when focus is by then on
 The picker's apply action is busy rather than disabled while its run is in flight, so a refused run leaves focus on it inside the dialog.
 A step that would lose work confirms first.
 `Modal` is published through `game.fabricate.api.ui` with only `open`, `title`, `subtitle`, `icon`, `size`, `closeLabel`, `closeOnOutsideClick`, `trapFocus`, `initialFocus`, `footerLayout`, `scrim`, `onClose`, `body` and `footer`, as its group in `ui-extension-points` states.
+A Fabricate caller may pass `footerStatus`, a leading line of text that fills the footer rail before its actions, inked muted, or danger when `footerStatusTone` is `danger`.
+It is not published, so the published prop list is unchanged.
+The library's Modal specimen shows it.
 `icon` draws an optional decorative glyph in the header band before the title, inked `--fab-accent-text`, which clears 4.5:1 on the `--fab-bg-2` header band in every palette, and absent it draws no element.
 `size` names the dialog's width as `sm` 500px, `md` 560px, the default, or `lg` 620px, set through a class and clamped to 48px short of the width of the box it is centred in, the padding box of the nearest ancestor that is the containing block of fixed content, a host region or a window Foundry scales with a `transform` among them, and otherwise the browser window's viewport; the roll prompt's own 500px, the import report's 620px and the catalogue picker's 580px stay their callers' `width`.
 The dialog draws no scrim unless `scrim` is `dim`.
 The Modal's height is capped at min(640px, 100% − 64px) of its containing window, as its width is.
+The dialog clips what overflows it and never scrolls, so its header band and footer rail stay in place while focus moves; a body taller than the dialog owns its own scroll region, which is the only box in the dialog that scrolls.
 It is centred in the nearest element above it that makes itself the containing block of fixed content, and in the viewport otherwise, as the `Modal` group in `ui-extension-points` states for a companion's region.
 `scrim` `dim` draws a `position: fixed` scrim with `inset: 0` in `--fab-overlay-dark-78`, the dialog's previous sibling in its host at the dialog's `z-index` of 100, so it covers exactly the box the dialog is centred in and paints under the dialog by document order; any other value, the default `none` among them, draws no element, and no in-app caller passes the key.
 It has no fade and no transition, takes the pointer, prevents a press's default so focus stays where it was, cancels a wheel or a touch drag through non-passive listeners so a scrolling host does not scroll under it, is `aria-hidden="true"` and carries no `tabindex`, and leaves `aria-modal` to `trapFocus`.

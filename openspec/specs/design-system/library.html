@@ -5250,7 +5250,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Notice API</h5>
         <ul>
-          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>components/Notice.svelte</code>&rsquo;s <code>$props()</code>, with the eight deviations below.</li>
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>components/Notice.svelte</code>&rsquo;s <code>$props()</code>, with the nine deviations below.</li>
           <li><b>tone</b> danger | warning | info | success | <b>accent</b> &mdash; defaults to <code>danger</code>, which is the unmodified <code>.k-notice</code> above, and an unrecognised value falls back to it rather than rendering unstyled.
             <b><code>accent</code> is a recorded deviation from this list</b>: the bulk report derives it for the destroy run and for the mixed outcome, and three published frames draw those states; the published seam takes it too.
             At every tone the GLYPH and the TITLE take the same ink, which is the one rule the geometry above sets per tone; at <code>accent</code>, which this page declares no notice for, that ink is <code>--fab-accent-text</code> and never <code>--fab-accent</code>, because inking an accent band with the accent itself measures 4.48:1 in <code>ironblood-forge</code>.</li>
@@ -5263,6 +5263,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <b><code>dismissLabel</code> is REQUIRED whenever <code>dismissable</code> is true</b>: the dismiss control&rsquo;s only visible content is a glyph, and <b>spec.md requirement "Naming, announcement and hit targets are component obligations"</b> and its scenario <b>A primitive renders an icon-only control</b> make an icon-only control&rsquo;s accessible name a required prop rather than an optional one.
             It is written with an empty-string default and bound <code>aria-label={dismissLabel || undefined}</code> only so that an unset label OMITS the attribute, because an EMPTY <code>aria-label</code> suppresses the name instead of falling back to the content.</li>
           <li><b>evidence</b> snippet &mdash; a band drawn on its own line under the body and the action, for the rows a failure quotes</li>
+          <li><b>single-line alignment</b> &mdash; <b>recorded deviation:</b> a notice with no <code>detail</code> and no <code>evidence</code> that names an action label or is dismissable takes <code>is-single-line</code>, which centres the glyph and the title against those controls (<code>align-items: center</code>, the glyph&rsquo;s top margin dropped), because a 28px control would otherwise set the row&rsquo;s height and leave a one-line title riding its top edge.
+            A notice with a detail or evidence, or a title-only notice with no control, keeps the top alignment the geometry above draws, so a wrapped title keeps its glyph on its first line.</li>
           <li><b>blocking</b> boolean &mdash; a blocking notice replaces; the rest stack.
             It is what drives the announcement: <code>role="alert"</code> when blocking, and <code>role="status"</code> with <code>aria-live="polite"</code> otherwise &mdash; the ROLE carries it, because a live region created in the same mutation as its content is not announced and both shipped callers insert this component together with its text.
             <b>The page-level arbitration is NOT claimed as met</b> &mdash; no shared region enforces one blocking notice per page, so a page owes it itself.</li>
@@ -6775,6 +6777,24 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       </div>
     </div>
+    <div class="stage b0">
+      <div style="width:100%;max-width:460px;display:flex;flex-direction:column;border-radius:11px;background:var(--fab-bg-1);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--fab-border);background:var(--fab-bg-2)">
+          <div class="grow" style="min-width:0">
+            <div style="font-family:var(--fab-font-serif);font-size:14px;font-weight:600;color:var(--fab-text)">Publish as module</div>
+          </div>
+          <button class="k-btn icon s26" style="width:26px;height:26px;border-radius:7px;background:transparent;color:var(--fab-text-muted)"><svg class="i" style="width:11px;height:11px"><use href="#i-x"/></svg></button>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+          <span style="font-size:12px;color:var(--fab-text)">Two crafting systems selected.</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:12px 16px 16px;border-top:1px solid var(--fab-border);background:var(--fab-bg-2)">
+          <p style="flex:1 1 auto;min-width:0;margin:0;font-size:11.5px;line-height:1.4;color:var(--fab-danger-text)">References could not be checked.</p>
+          <button class="k-btn ghost">Cancel</button>
+          <button class="k-btn primary">Download</button>
+        </div>
+      </div>
+    </div>
     <div class="notes">
       <div>
         <h5>Canonical spec</h5>
@@ -6783,7 +6803,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>header</b> a <code>--fab-bg-2</code> band over a hairline, padded 12/16, with a 12px gap to the close: a 14px serif title at 600 on a normal line box, a 10.5px subtitle at 500 in muted ink 1px beneath it, and a 26px close at radius 7, unfilled, in <code>--fab-text-muted</code> ink with an 11px glyph.
           An optional <b>icon</b> is a 12px glyph in <code>--fab-accent-text</code> before the title, with the same 12px gap; none draws no element</li>
         <li><b>body</b> padded 16, its sections 16 apart</li>
-        <li><b>footer</b> a <code>--fab-bg-2</code> band under a hairline, padded 12/16/16, its actions 8 apart and right-aligned, at most one primary; <code>footerLayout="equal"</code> gives every child one equal share (a grid of <code>minmax(0, 1fr)</code> columns, through a <code>display: contents</code> wrapper)</li>
+        <li><b>footer</b> a <code>--fab-bg-2</code> band under a hairline, padded 12/16/16, its actions 8 apart and right-aligned, at most one primary; <code>footerLayout="equal"</code> gives every child one equal share (a grid of <code>minmax(0, 1fr)</code> columns, through a <code>display: contents</code> wrapper).
+          An optional <b>status</b> line leads the rail and takes its free width: 11.5px on a 1.4 line, in <code>--fab-text-muted</code> ink, or <code>--fab-danger-text</code> in its <code>danger</code> tone, as the second specimen draws it</li>
+        <li>The dialog clips its overflow (<code>overflow: clip</code>) and never scrolls, so focus cannot carry the header or the footer out of view; a body taller than the dialog owns its own scroll region</li>
         <li>Portals into the application root, or into the host the overlay chain picks for a published mount, so it stacks above the window rather than under it</li>
         <li>The dialog is <code>role="dialog"</code>, named by its <b>title</b>, and is itself focusable (<code>tabindex="-1"</code>, <code>data-keyboard-focus="true"</code>), so a press on its surface keeps focus inside and Foundry&rsquo;s keybindings off; <b>trapFocus</b> opts in to a focus trap that enters on open, cycles Tab inside and returns focus to the opener, and only then is the dialog <code>aria-modal="true"</code></li>
         <li>Dismissal: with <b>closeOnOutsideClick</b>, the default, an outside click or an Escape outside the dialog dismisses it, and without it neither does, so a stray click loses no work.
@@ -6813,6 +6835,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>footerLayout</b> end | equal = end &mdash; <code>equal</code> is a grid of equal columns, so a child under a <code>display: contents</code> wrapper takes its share</li>
         <li><b>scrim</b> none | dim = none &mdash; <code>dim</code> draws a fixed <code>--fab-overlay-dark-78</code> scrim just before the dialog in its host, over the box the dialog is centred in; any other value draws none</li>
         <li><b>onSubmit</b>(event) &mdash; wraps body and footer in one form, so Enter submits through its first submit button</li>
+        <li><b>footerStatus</b> snippet &middot; <b>footerStatusTone</b> '' | danger = '' &mdash; the footer rail&rsquo;s leading status line, drawn only with <b>footer</b>; not published</li>
       </ul>
       </div>
     </div>
@@ -7132,6 +7155,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>sort</b> {key, dir} &middot; <b>onSort</b> &mdash; a sortable header is a button and its <code>th</code> carries <code>aria-sort</code></li>
         <li><b>page &middot; perPage &middot; perPageOptions &middot; onPageChange &middot; onPerPageChange</b> &mdash; a table pages only with <code>perPage</code> set, and the caller passes the page&rsquo;s rows</li>
         <li><b>pagerDensity</b> <code>default</code> | <code>compact</code> &mdash; the pager&rsquo;s <code>density</code>, a compact pager closing the frame as its <code>edge</code>; an omitted or unknown value reads <code>default</code></li>
+        <li><b>paginationLabels</b> {ariaLabel, navLabel, perPageAriaLabel} &mdash; the pager&rsquo;s region, nav and page-size group names, so two paged tables on one screen publish distinct landmarks; a blank or missing one keeps the pager&rsquo;s default</li>
         <li><b>loading &middot; error</b> &mdash; a store-fed table reaches both in ordinary use</li>
         <li><b>empty</b> {icon, title, hint, action}, <code>action</code> a snippet</li>
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path</li>

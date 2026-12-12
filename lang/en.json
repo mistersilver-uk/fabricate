@@ -2888,6 +2888,7 @@
         "EmptyState": "Nothing needs your attention.",
         "EmptyStateTitle": "Everything resolved",
         "HandledLine": "{count} reference(s) resolved automatically.",
+        "TableHeading": "References that need attention",
         "Close": "Close",
         "Kind": {
           "sourceItem": "Component source items",
@@ -2907,6 +2908,25 @@
           "worldToolBreakageDropped": "Dropped world tool breakage authority",
           "worldEssenceMergeRefused": "Refused equivalent essence merge",
           "unknown": "Other references"
+        },
+        "Issue": {
+          "sourceItem": "Component source item",
+          "scene": "Scene gate",
+          "sceneRegion": "Scene region",
+          "macro": "Macro",
+          "dropRowItem": "Drop-row item",
+          "componentLink": "Component link",
+          "recipeLink": "Taught recipe link",
+          "currencyUnit": "Currency reward unit",
+          "taskLink": "Task link",
+          "eventLink": "Event link",
+          "recipeItem": "Recipe item link",
+          "worldEntityCollision": "World entity identity collision",
+          "worldEntityMissing": "Missing world entity",
+          "worldDefaultDeclined": "Declined world default",
+          "worldToolBreakageDropped": "Dropped world tool breakage authority",
+          "worldEssenceMergeRefused": "Refused equivalent essence merge",
+          "unknown": "Other reference"
         },
         "OwnerType": {
           "component": "Component",
@@ -3101,6 +3121,7 @@
         "CreateSystem": "Create system",
         "Import": "Import",
         "Export": "Export",
+        "ExportJson": "Export JSON",
         "Delete": "Delete",
         "ExportSystem": "Export system",
         "DeleteSystem": "Delete system",
@@ -10249,9 +10270,22 @@
             "azure": "Azure"
           }
         },
+        "Reference": {
+          "Column": {
+            "Issue": "Issue",
+            "Item": "Item",
+            "Reference": "Reference"
+          },
+          "Pagination": "References pagination",
+          "PageNavigation": "References pages",
+          "PerPage": "References per page",
+          "Copy": "Copy reference {reference}",
+          "Copied": "Reference copied to the clipboard.",
+          "CopyFailed": "The reference could not be copied."
+        },
         "PublishModule": {
           "Action": "Publish as module",
-          "ActionUnavailable": "Create a crafting system first: there is nothing to publish.",
+          "ActionUnavailable": "Create a crafting system first: there is nothing to export or publish.",
           "Title": "Publish as module",
           "Subtitle": "Build one installable Foundry module from crafting systems in this world.",
           "Close": "Close",
@@ -10270,17 +10304,22 @@
               "Components": "Components",
               "PackItems": "Pack items"
             },
+            "SelectedCount": "{selected} of {total} selected",
             "Select": "Publish {system}",
             "VersionLabel": "Export version, {system}",
-            "Suggested": "Suggested {version} · {reason}",
+            "Restore": "Use the suggested version {version}",
             "Reason": {
               "new": "New system",
-              "changed": "Content changed",
+              "changed": "Changed",
               "unchanged": "Unchanged"
             },
-            "LastPublished": "Last published {version}",
-            "NeverPublished": "Not published yet",
+            "Last": "last {version}",
+            "From": "from {version}",
+            "As": "as {version}",
             "NotPlanned": "—",
+            "Pagination": "Systems pagination",
+            "PageNavigation": "Systems pages",
+            "PerPage": "Systems per page",
             "ProblemsOne": "{count} problem",
             "ProblemsOther": "{count} problems",
             "EmptyTitle": "No crafting systems",
@@ -10292,8 +10331,17 @@
             "Title": "Title",
             "Version": "Module version",
             "Authors": "Authors",
+            "Description": "Description",
+            "IdPlaceholder": "my-crafting-pack",
+            "TitlePlaceholder": "My Crafting Pack",
+            "VersionPlaceholder": "1.0.0",
+            "AuthorsPlaceholder": "Comma-separated names",
+            "DescriptionPlaceholder": "What the module adds, in a sentence or two",
+            "UrlToggle": "Add a project URL",
+            "UrlOptional": "Optional",
+            "UrlHint": "A repository or page where people can find or download this module, such as a GitHub or GitLab project. Leave it off if there isn't one.",
             "Url": "Project URL",
-            "Description": "Description"
+            "UrlPlaceholder": "https://gitlab.com/you/your-module"
           },
           "FieldError": {
             "invalidId": "Use letters, numbers, hyphens and underscores only.",
@@ -10301,7 +10349,8 @@
             "blank": "Enter a title.",
             "invalidVersion": "Use MAJOR.MINOR.PATCH, such as 1.0.0.",
             "blankAuthor": "Separate author names with commas, leaving no name empty.",
-            "invalidUrl": "Enter an http or https address, or leave it empty."
+            "urlRequired": "Enter the project address, or untick Add a project URL.",
+            "invalidUrl": "Enter an http or https address, such as https://gitlab.com/you/your-module."
           },
           "Summary": {
             "Heading": "Summary",
@@ -10313,6 +10362,8 @@
             "BlockedOther": "{count} problems block the download.",
             "ReadyOne": "{count} system is ready to publish.",
             "ReadyOther": "{count} systems are ready to publish.",
+            "ReadyWarningsOne": "{count} warning to review.",
+            "ReadyWarningsOther": "{count} warnings to review.",
             "Class": {
               "packagedOne": "{count} packaged item",
               "packagedOther": "{count} packaged items",
@@ -10326,8 +10377,16 @@
             "Requires": "Requires",
             "Packs": "Packs",
             "PackFact": "{pack} ({count})",
-            "WholePublication": "Whole publication",
-            "Findings": "Problems and warnings"
+            "WholePublication": "Whole publication"
+          },
+          "References": {
+            "Heading": "References to review",
+            "Count": "{problems} · {warnings}",
+            "ProblemsOne": "{count} problem",
+            "ProblemsOther": "{count} problems",
+            "WarningsOne": "{count} warning",
+            "WarningsOther": "{count} warnings",
+            "Hint": "Problems block the download. Warnings do not, but may need fixing after install."
           },
           "Owner": {
             "Payload": "System data: {path}",
@@ -10358,11 +10417,17 @@
             "legacyNameLink": "Link by name",
             "embeddedIdReplaced": "Embedded id replaced",
             "nedbDeferredDocument": "Written on first load",
-            "assetPath": "Image outside the module"
+            "assetPath": "Image not shared with the module"
           },
           "Rights": {
             "Title": "Share only what you may share",
             "Text": "Item art, descriptions and game-system text may belong to others. Publish only content you have the right to distribute."
+          },
+          "Install": {
+            "Title": "Installing the module",
+            "Text": "Anyone who receives the ZIP extracts it, places the module's folder in their Foundry user data Modules folder, then enables it in a world of the same game system.",
+            "Docs": "How to install a module manually",
+            "NewTab": "(opens in a new tab)"
           },
           "Blocked": {
             "TitleOne": "Download is blocked: {count} problem",
@@ -10399,11 +10464,17 @@
           },
           "Download": "Download",
           "Building": "Building…",
+          "Footer": {
+            "Saves": "Saves {filename}",
+            "Building": "Building {filename}"
+          },
           "Cancel": "Cancel",
           "Published": "Downloaded {filename}.",
           "Discard": {
             "Title": "Discard publish settings?",
-            "Content": "Close without downloading? Your module details and version edits are not kept."
+            "Content": "Close without downloading? Your module details and version edits are not kept.",
+            "Confirm": "Discard",
+            "Keep": "Keep editing"
           }
         }
       },
