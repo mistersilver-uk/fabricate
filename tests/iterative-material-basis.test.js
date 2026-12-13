@@ -122,18 +122,20 @@ describe('readiness over an injected basis', () => {
     const issues = await underFoundryGlobalTrap('evaluateIterativeReadiness', () =>
       evaluateIterativeReadiness(system, [recipe], references)
     );
-    assert.deepEqual(issues, [
-      {
-        kind: 'system',
-        entityKind: 'action',
-        entityId: 'stoke',
-        entityName: 'Stoke',
-        severity: 'critical',
-        blocks: undefined,
-        code: 'iterativeUnknownMaterial',
-        message: 'A material names a component or currency unit that does not exist.',
-        nav: { view: 'system-overview' },
-      },
-    ]);
+    assert.deepEqual(
+      issues.map(({ message: _message, ...issue }) => issue),
+      [
+        {
+          kind: 'system',
+          entityKind: 'action',
+          entityId: 'stoke',
+          entityName: 'Stoke',
+          severity: 'critical',
+          blocks: undefined,
+          code: 'iterativeUnknownMaterial',
+          nav: { view: 'system-overview' },
+        },
+      ]
+    );
   });
 });

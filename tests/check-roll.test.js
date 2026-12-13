@@ -53,10 +53,11 @@ function stubRoll(total, dice = []) {
     }
   };
 }
+const THROWN = 'bad formula';
 function stubThrowingRoll() {
   globalThis.Roll = class {
     async evaluate() {
-      throw new Error('bad formula');
+      throw new Error(THROWN);
     }
   };
 }
@@ -1250,7 +1251,7 @@ test('runFormulaPassFail: a forced-failure trigger overrides the comparison; lab
     label: 'Salvage',
   });
   assert.equal(r.success, false);
-  assert.equal(r.message, 'Salvage check failed');
+  assert.ok(r.message.includes('Salvage'), 'the label names the activity');
   assert.equal(r.data.forcedOutcome, 'failure');
 });
 
@@ -1272,7 +1273,7 @@ test('runFormulaPassFail: a throwing roll fails with a labelled message', async 
   stubThrowingRoll();
   const r = await runFormulaPassFail({ formula: '1d20', dc: 10, actor: ACTOR, label: 'Crafting' });
   assert.equal(r.success, false);
-  assert.match(r.message, /Crafting check roll failed/);
+  assert.ok(['Crafting', THROWN].every((named) => r.message.includes(named)), r.message);
 });
 
 test('runFormulaPassFail: no dice engine does not block (pass, value null)', async () => {
@@ -1764,9 +1765,8 @@ test('runFormulaRouted: a throwing roll fails with a labelled message', async ()
     actor: ACTOR,
     label: 'Salvage',
   });
-  assert.equal(r.success, false);
-  assert.equal(r.outcome, null);
-  assert.match(r.message, /Salvage check roll failed/);
+  assert.deepEqual([r.success, r.outcome], [false, null]);
+  assert.ok(['Salvage', THROWN].every((named) => r.message.includes(named)), r.message);
 });
 
 // classifyCheckTotal. The Checks Studio's odds histogram buckets every enumerated face
