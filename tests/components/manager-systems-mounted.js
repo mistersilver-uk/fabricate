@@ -1665,7 +1665,7 @@ export function registerSystemsCases() {
   });
 
   it('renders the kind-grouped validation list on the Validation tab and deep-links an issue', async () => {
-    const { calls } = await mountKeyedOverview();
+    await mountKeyedOverview();
 
     target.querySelector('[data-system-tab="validation"]').click();
     await tick();
