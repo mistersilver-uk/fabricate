@@ -81,7 +81,7 @@ import {
   worldScopeIdentityCollaborators,
 } from './manager/worldScopeIdentitySave.js';
 import { migrateRecipeForModeChange } from './migrateRecipeForModeChange.js';
-import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
+import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { normalizeComponent } from './normalize/components.js';
 import {
   convertDiceCritsToTriggers,
@@ -1707,7 +1707,7 @@ export class CraftingSystemManager {
     await runGatedMutationCleanup({
       passes: [
         {
-          label: 'orphaned crafting preferences',
+          ...MUTATION_CLEANUP_PASSES.craftingPreferences,
           sweep: () =>
             cleanupStalePreferences(validSystemIds, validRecipeIds, getSetting, setSetting, {
               resolveGatheringActor: (actorId) => game.actors?.get?.(actorId) ?? null,

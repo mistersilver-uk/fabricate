@@ -100,16 +100,20 @@ test('a non-iterative award hands no macro an iterative member', async () => {
   }
 });
 
+/** Each console warning's first argument, as text. */
+const warnings = (warn) => warn.mock.calls.map((call) => String(call.arguments[0]));
+
 test('facts no macro can be handed skip each macro with a warning, and the award still lands', async (t) => {
   const warn = t.mock.method(console, 'warn', () => {});
   const uncloneable = { ...FACTS, terminal: { kind: () => 'success' } };
   const { seen, created } = await award({ iterative: uncloneable });
   assert.ok(created, 'the item is still created');
   assert.deepEqual(seen, [], 'no macro ran');
-  const skipped = warn.mock.calls.map((call) => call.arguments[0]).filter((m) => /skipped/.test(m));
+  const uuids = ['Macro.fire', 'Macro.water', 'Macro.result'];
   assert.deepEqual(
-    skipped.map((message) => message.match(/macro (\S+),/)[1]),
-    ['Macro.fire', 'Macro.water', 'Macro.result']
+    warnings(warn).flatMap((message) => uuids.filter((uuid) => message.includes(uuid))),
+    uuids,
+    'one warning names each skipped macro, in award order'
   );
 });
 
@@ -121,9 +125,13 @@ test('a padded stored result macro uuid runs, and is named when skipped, trimmed
   );
   const warn = t.mock.method(console, 'warn', () => {});
   await award({ iterative: { ...FACTS, terminal: { kind: () => 'success' } } }, '  Macro.result  ');
-  const messages = warn.mock.calls.map((call) => call.arguments[0]);
+  const messages = warnings(warn);
   assert.ok(
-    messages.some((m) => m.includes('property macro Macro.result, so it was skipped')),
-    JSON.stringify(messages)
+    messages.some((m) => m.includes('Macro.result')),
+    'the skip names the macro'
+  );
+  assert.ok(
+    messages.every((m) => !m.includes('  Macro.result')),
+    'by its trimmed uuid'
   );
 });

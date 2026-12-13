@@ -45,26 +45,26 @@ function harness({ recipes = ['r-1'], systems = [system('s-1', ['c-1'])] } = {})
 describe('composeStartupPassList', () => {
   test('emits every declared pass on a healthy world', () => {
     const { options } = harness();
-    const labels = composeStartupPassList(options).map(([label]) => label);
-    assert.deepEqual(labels, Object.keys(STARTUP_PASS_ENTITY_KINDS));
+    const ids = composeStartupPassList(options).map((pass) => pass.at(2));
+    assert.deepEqual(ids, Object.keys(STARTUP_PASS_ENTITY_KINDS));
   });
 
   /**
    * THE DRIFT GUARD, and the reason this file exists. `buildStartupPassList` omits any candidate
-   * whose label is absent from `STARTUP_PASS_ENTITY_KINDS`, so the candidate labels and the
+   * whose id is absent from `STARTUP_PASS_ENTITY_KINDS`, so the candidate ids and the
    * declaration table are two hand-maintained lists that must agree exactly.
    */
-  test('every emitted label is declared, and every declared label is emitted', () => {
+  test('every emitted id is declared, and every declared id is emitted', () => {
     const { options } = harness();
-    const emitted = new Set(composeStartupPassList(options).map(([label]) => label));
+    const emitted = new Set(composeStartupPassList(options).map((pass) => pass.at(2)));
     const declared = new Set(Object.keys(STARTUP_PASS_ENTITY_KINDS));
     assert.deepEqual(
-      [...emitted].filter((label) => !declared.has(label)),
+      [...emitted].filter((id) => !declared.has(id)),
       [],
-      'a candidate label drifted from the declaration table and its pass is being omitted'
+      'a candidate id drifted from the declaration table and its pass is being omitted'
     );
     assert.deepEqual(
-      [...declared].filter((label) => !emitted.has(label)),
+      [...declared].filter((id) => !emitted.has(id)),
       [],
       'a declared pass is not being emitted'
     );
@@ -89,7 +89,7 @@ describe('composeStartupPassList', () => {
         writes.push([key, value]);
         return Promise.resolve();
       },
-    }).find(([label]) => label === 'stale preferences');
+    }).find((pass) => pass.at(2) === 'stalePreferences');
     await stale[1]();
 
     const write = writes.find(([key]) => key === 'progressiveResultOrder');
@@ -120,7 +120,7 @@ describe('composeStartupPassList', () => {
         writes.push([key, value]);
         return Promise.resolve();
       },
-    }).find(([label]) => label === 'stale preferences');
+    }).find((pass) => pass.at(2) === 'stalePreferences');
     await stale[1]();
 
     const write = writes.find(([key]) => key === 'progressiveResultOrder');
@@ -134,7 +134,7 @@ describe('composeStartupPassList', () => {
    */
   test('the stale-preferences thunk supplies validSalvageComponentsBySystem, so it does not refuse', async () => {
     const { options } = harness({ systems: [system('s-1', ['c-1'])] });
-    const stale = composeStartupPassList(options).find(([label]) => label === 'stale preferences');
+    const stale = composeStartupPassList(options).find((pass) => pass.at(2) === 'stalePreferences');
     await assert.doesNotReject(
       stale[1](),
       'the composition dropped validSalvageComponentsBySystem and the pass now refuses on every boot'
@@ -158,7 +158,7 @@ describe('composeStartupPassList', () => {
         writes.push([key, value]);
         return Promise.resolve();
       },
-    }).find(([label]) => label === 'stale preferences');
+    }).find((pass) => pass.at(2) === 'stalePreferences');
     await stale[1]();
     assert.deepEqual(Object.keys(writes.find(([key]) => key === 'progressiveResultOrder')[1]), [
       'salvage:s-1:c-1',
@@ -187,8 +187,8 @@ describe('composeStartupPassList', () => {
 
   /** Client identity is not an input (`data-models/spec.md`). */
   test('composition is identity-independent: the same world yields the same passes', () => {
-    const first = composeStartupPassList(harness().options).map(([label]) => label);
-    const second = composeStartupPassList(harness().options).map(([label]) => label);
+    const first = composeStartupPassList(harness().options).map((pass) => pass.at(2));
+    const second = composeStartupPassList(harness().options).map((pass) => pass.at(2));
     assert.deepEqual(first, second);
   });
 

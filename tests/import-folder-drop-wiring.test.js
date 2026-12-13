@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
+import { ITEM_SOURCE_ERROR_CODES } from '../src/systems/manager/itemSourceCodes.js';
 import {
   collectWorldFolderGroups,
   collectPackFolderGroups,
@@ -368,7 +369,7 @@ test('folder import commit — a mid-run failure flushes what was imported and s
           addTags: [],
         },
       ]),
-    /Cannot add non-Item document/,
+    { code: ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT },
     'the failure must still surface to the caller'
   );
 

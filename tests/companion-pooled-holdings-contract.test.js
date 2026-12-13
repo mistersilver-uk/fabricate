@@ -748,10 +748,11 @@ test('a resolver that THROWS answers one unresolvable address, never an escaping
   const errors = [];
   const originalError = console.error;
   console.error = (...args) => errors.push(args);
+  const failure = new Error('not synchronous');
   try {
     const thrower = {
       resolveActor: (uuid) => {
-        if (uuid === 'Compendium.pack.Actor.x.Item.y') throw new Error('not synchronous');
+        if (uuid === 'Compendium.pack.Actor.x.Item.y') throw failure;
         return uuid === 'Actor.a' ? actorA : null;
       },
     };
@@ -766,7 +767,7 @@ test('a resolver that THROWS answers one unresolvable address, never an escaping
     // Logged rather than swallowed: a resolver that throws on a WELL-FORMED address is a defect,
     // and a silent `null` would report it as an empty party.
     assert.equal(errors.length, 2, 'every throw is reported');
-    assert.match(String(errors[0][0]), /Could not resolve the pooled holdings address/);
+    assert.equal(errors[0][1], failure, 'the report carries the thrown error');
   } finally {
     console.error = originalError;
   }
