@@ -9,25 +9,19 @@ import { SETTING_KEYS } from '../../src/config/settings.js';
 import { CharacterLibrariesStore } from '../../src/systems/CharacterLibrariesStore.js';
 import { CurrencyConfigStore } from '../../src/systems/CurrencyConfigStore.js';
 import {
+  GATHERING_ENVIRONMENT_ISSUE_CODES,
   GatheringEnvironmentStore,
-  GatheringEnvironmentValidationError,
 } from '../../src/systems/GatheringEnvironmentStore.js';
-import {
-  GatheringPartyStore,
-  GatheringPartyValidationError,
-} from '../../src/systems/GatheringPartyStore.js';
+import { GATHERING_PARTY_ISSUE_CODES, GatheringPartyStore } from '../../src/systems/GatheringPartyStore.js';
 import { GatheringRealmStore } from '../../src/systems/GatheringRealmStore.js';
 import {
   createWorldVocabularyStore,
   WORLD_VOCABULARY_SETTING_KEY,
 } from '../../src/systems/WorldVocabularyStore.js';
+import { hasIssue } from '../helpers/issueAssertions.js';
 import { makeSettingsSeam } from '../helpers/settings.js';
 
 const GATHERING_SYSTEMS = Object.freeze([{ id: 'system-a', features: { gathering: true } }]);
-
-/** A rejection of `Type` carrying exactly one validation error, the one naming `subject`. */
-const rejectsOnce = (Type, subject) => (error) =>
-  error instanceof Type && error.errors.length === 1 && error.errors[0].includes(subject);
 
 /**
  * One row per store. `probe` reads a scalar off the published cache through the store's own read
@@ -78,7 +72,8 @@ const STORES = Object.freeze([
     resolvesFreshClone: true,
     seed: { revealMode: 'manual', modifierVisibility: 'visible', realms: [] },
     build: (seams) => new GatheringRealmStore({ ...seams, randomID: () => 'id-1' }),
-    save: (store) => store.save({ revealMode: 'manual', modifierVisibility: 'gmOnly', realms: [] }),
+    save: (store) =>
+      store.save({ revealMode: 'manual', modifierVisibility: 'gmOnly', realms: [] }),
     read: (store) => store.get(),
     probe: (store) => store.get().modifierVisibility,
     before: 'visible',
@@ -105,7 +100,7 @@ const STORES = Object.freeze([
     before: 'Alpha',
     after: 'Beta',
     invalidSave: (store) => store.save([{ id: 'party-a' }, { id: 'party-a' }]),
-    invalidError: rejectsOnce(GatheringPartyValidationError, 'party-a'),
+    invalidMessage: hasIssue(GATHERING_PARTY_ISSUE_CODES.DUPLICATE_PARTY_ID, { id: 'party-a' }),
   },
   {
     name: 'GatheringEnvironmentStore',
@@ -114,7 +109,9 @@ const STORES = Object.freeze([
     guardedLoad: false,
     publishesBeforeWrite: false,
     resolvesFreshClone: true,
-    seed: [{ id: 'env-a', name: 'Alpha', craftingSystemId: 'system-a', selectionMode: 'targeted' }],
+    seed: [
+      { id: 'env-a', name: 'Alpha', craftingSystemId: 'system-a', selectionMode: 'targeted' },
+    ],
     build: (seams) =>
       new GatheringEnvironmentStore({
         ...seams,
@@ -126,9 +123,8 @@ const STORES = Object.freeze([
     probe: (store) => store.list().length,
     before: 1,
     after: 0,
-    invalidSave: (store) =>
-      store.save([{ id: 'env-b', name: 'Bad', selectionMode: 'targeted', enabled: false }]),
-    invalidError: rejectsOnce(GatheringEnvironmentValidationError, 'Bad'),
+    invalidSave: (store) => store.save([{ id: 'env-b', name: 'Bad' }]),
+    invalidMessage: hasIssue(GATHERING_ENVIRONMENT_ISSUE_CODES.MISSING_CRAFTING_SYSTEM_ID),
   },
   {
     name: 'WorldVocabularyStore',
@@ -251,7 +247,7 @@ describe('the six one-key world-setting stores', () => {
         it('writes nothing at all when validation rejects the payload', async () => {
           const { store, seam } = observedStore(row);
 
-          await assert.rejects(() => row.invalidSave(store), row.invalidError);
+          await assert.rejects(() => row.invalidSave(store), row.invalidMessage);
 
           assert.deepEqual(seam.writes, []);
           assert.equal(row.probe(store), row.before);
