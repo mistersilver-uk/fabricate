@@ -256,6 +256,20 @@ test('the pick rules refuse what a settle cannot honour', () => {
   );
 });
 
+test('the pick refusal codes keep their stable values', () => {
+  assert.deepEqual(
+    { ...AWARD_PICK_CODES },
+    {
+      ALREADY_SETTLED: 'AWARD_CHOICE_ALREADY_SETTLED',
+      UNKNOWN_PICK: 'AWARD_PICK_UNKNOWN',
+      DUPLICATE_PICK: 'AWARD_PICK_DUPLICATE',
+      PICK_REQUIRED: 'AWARD_PICK_REQUIRED',
+      TOO_MANY: 'AWARD_PICK_TOO_MANY',
+      UNCLAIMABLE: 'AWARD_PICK_UNCLAIMABLE',
+    }
+  );
+});
+
 test('history trimming keeps a run that still owes an award choice', () => {
   const owed = { id: 'owed', steps: [{ pendingAwardChoices: [choice()] }] };
   const settled = {
