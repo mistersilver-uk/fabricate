@@ -108,14 +108,14 @@ for (const mode of NON_ALCHEMY_MODES) {
   });
 }
 
-test('a NAMED step keeps the pre-fix English wording byte-for-byte (headless contract unchanged)', () => {
+test('a NAMED step reports the cardinality issue under its name, never its id', () => {
   const system = { id: 'sys-1', resolutionMode: 'simple' };
   const named = { id: STEP_ID, name: 'Forge Blade', ingredientSets: [], resultGroups: [] };
   const result = buildService(system).validateRecipe(buildRecipe([named]));
-  assert.ok(
-    result.errors.includes('Step "Forge Blade" must have exactly 1 ingredient set in simple mode'),
-    `named-step wording drifted: ${JSON.stringify(result.errors)}`
-  );
+  const cardinality = result.issues.filter((issue) => issue.code === 'stepIngredientSetCountExact');
+  assert.equal(cardinality.length, 1, `one cardinality issue: ${JSON.stringify(result.issues)}`);
+  assert.deepEqual(cardinality[0].params, { step: 'Forge Blade', mode: 'simple' });
+  assert.ok(!JSON.stringify(cardinality[0].params).includes(STEP_ID), 'the step id is not a param');
 });
 
 test('routedByIngredients — an UNNAMED set mapping to a missing group is coded and id-free (no set id, no group id)', () => {
