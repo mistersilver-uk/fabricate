@@ -27,6 +27,13 @@ export const DEFAULT_RECIPE_IMAGE = 'icons/sundries/documents/blueprint-recipe-a
 /** The teaser fields hidden by default when a recipe carries no authored teaser block. */
 const DEFAULT_TEASER_HIDDEN_FIELDS = ['ingredients', 'results', 'description'];
 
+/** Stable `code`s on the recipe-level structural issues no activation label renders. */
+export const RECIPE_STRUCTURE_ISSUE_CODES = Object.freeze({
+  NAME_REQUIRED: 'RECIPE_NAME_REQUIRED',
+  INGREDIENT_SET_REQUIRED: 'RECIPE_INGREDIENT_SET_REQUIRED',
+  RESULT_GROUP_REQUIRED: 'RECIPE_RESULT_GROUP_REQUIRED',
+});
+
 /** Whether a teaser block is exactly the one `_normalizeTeaser` builds when none is authored. */
 function isDefaultTeaser(teaser) {
   return (
@@ -244,15 +251,19 @@ export class Recipe {
     // (`Recipe` or `Step "<label>"`), so the UI localizes every failure without ids. An uncoded
     // string passes through as `{ code: null }`.
     const issues = [];
-    const plain = (message) => {
-      issues.push({ code: null, params: {}, message });
+    const CODES = RECIPE_STRUCTURE_ISSUE_CODES;
+    const plain = (code, message) => {
+      issues.push({ code, params: {}, message });
     };
 
-    if (!this.name) plain('Recipe must have a name');
+    if (!this.name) plain(CODES.NAME_REQUIRED, 'Recipe must have a name');
 
     const hasSteps = this.steps.length > 0;
     if (requireComplete && !hasSteps && this.ingredientSets.length === 0) {
-      plain('Recipe must have at least one ingredient set (or use explicit steps)');
+      plain(
+        CODES.INGREDIENT_SET_REQUIRED,
+        'Recipe must have at least one ingredient set (or use explicit steps)'
+      );
     }
 
     if (hasSteps) {
@@ -273,7 +284,7 @@ export class Recipe {
     }
 
     if (requireComplete && !hasSteps && this.resultGroups.length === 0) {
-      plain('Recipe must have at least one result group');
+      plain(CODES.RESULT_GROUP_REQUIRED, 'Recipe must have at least one result group');
     }
 
     for (const container of this._resultContainers()) {

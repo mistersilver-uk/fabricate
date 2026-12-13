@@ -271,8 +271,12 @@ test('RecipeActivationError.message stays a headless English aggregate for conso
       message: 'Overlapping signatures between "Healing Potion" and "Mana Potion"',
     },
   ]);
-  assert.match(err.message, /Cannot enable recipe "Mana Potion"/);
-  assert.match(err.message, /Overlapping signatures/);
+  assert.ok(err.message.includes('Mana Potion'), 'the aggregate names the recipe');
+  assert.ok(
+    err.message.includes(err.activationIssues[0].message),
+    'and carries each issue message'
+  );
+  assert.equal(err.activationIssues[0].code, 'signatureCollision');
   assert.ok(Array.isArray(err.activationIssues));
   assert.equal(err.recipeName, 'Mana Potion');
 });
