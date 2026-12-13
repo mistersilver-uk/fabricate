@@ -6,6 +6,7 @@ import {
   withPromptActivity,
 } from '../src/bootstrap/journalOperations.js';
 import { buildSinglePromptData, promptCheckRoll } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
+import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 
 describe('Journal roll prompt adapter', () => {
@@ -18,14 +19,16 @@ describe('Journal roll prompt adapter', () => {
     };
     Object.assign(globalThis, { ui: { notifications: { warn } } });
     const surface = stubPromptSurface(() => null);
+    const restoreI18n = installKeyedI18n({ fillSlots: true });
     try {
       await seams.promptCheck({ subject: 'Horseshoe' });
       assert.ok(!('notice' in surface.view), 'a first prompt states no notice');
       await seams.promptCheck({ subject: 'Horseshoe' }, { changed: true });
-      assert.match(surface.view.notice, /details changed while you were deciding/);
+      assert.equal(surface.view.notice, rendered('FABRICATE.App.Journal.CheckChanged'));
       seams.onCheckChanged();
       assert.deepEqual(toasts, [surface.view.notice], 'the toast says the same sentence');
     } finally {
+      restoreI18n();
       surface.restore();
       if (previousUi === undefined) delete globalThis.ui;
       else Object.assign(globalThis, { ui: previousUi });
@@ -80,10 +83,16 @@ describe('Journal roll prompt adapter', () => {
     );
     assert.equal(buildSinglePromptData(received).targetSource, 'attribute');
     const surface = stubPromptSurface(() => null);
+    const restoreI18n = installKeyedI18n({ fillSlots: true });
     try {
       await promptCheckRoll(received);
-      assert.equal(surface.view.chipText, 'Target 55 · meet or beat');
+      const target = rendered('FABRICATE.App.RollPrompt.TargetValue', { target: '55' });
+      assert.equal(
+        surface.view.chipText,
+        `${target} · ${rendered('FABRICATE.App.RollPrompt.MeetOrBeat')}`
+      );
     } finally {
+      restoreI18n();
       surface.restore();
     }
   });
@@ -159,15 +168,17 @@ describe('Journal roll prompt adapter', () => {
       received = options;
     });
     const surface = stubPromptSurface(() => null);
+    const restoreI18n = installKeyedI18n({ fillSlots: true });
     try {
       await promptCheckRoll(received);
     } finally {
+      restoreI18n();
       surface.restore();
     }
     const { view } = surface;
     assert.equal(
       view.labels.bonusHelp,
-      'A bonus moves the threshold by that much. A rolled bonus such as 1d4 is rolled first, and its result is applied.',
+      rendered('FABRICATE.App.RollPrompt.BonusHelpThreshold'),
       'the count help, not the summed "adds to the total"'
     );
     assert.deepEqual([view.formula, view.dc, view.neededText, view.labels.formulaNote], ['', null, '', undefined]);

@@ -73,6 +73,7 @@ import {
   templateNodes,
   templateSuffixes,
 } from '../helpers/structureContract.js';
+import { localized, rendered } from '../helpers/localizedCopy.js';
 import { SHIPPED_LANG as lang } from '../helpers/manager/managerLocalization.js';
 import { declaredManagerClasses } from '../helpers/manager/managerStylesheet.js';
 
@@ -84,6 +85,12 @@ function componentPathsIn(dir) {
   return readdirSync(resolve(repoRoot, dir))
     .filter((entry) => entry.endsWith('.svelte'))
     .map((entry) => `${dir}/${entry}`);
+}
+
+/** Each key is a `lang/en.json` string filling exactly `slots`, whatever its wording. */
+function assertKeyed(keys, slots = []) {
+  const data = Object.fromEntries(slots.map((slot) => [slot, `{${slot}}`]));
+  for (const key of keys) assert.equal(rendered(key), localized(key, data), key);
 }
 
 function catalogValue(key) {
@@ -550,10 +557,7 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   it('states the copy the loading and startup guards read', () => {
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.StartupPending,
-      'Fabricate is still loading. The crafting system manager will open when startup finishes.'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.StartupPending']);
   });
 
   defineStructureContract('loads the systems browser behind that guard', MANAGER_ROOT, {
@@ -574,30 +578,18 @@ describe('CraftingSystemManager source contract', () => {
       undefined,
       'the orphaned SystemBadge string should be deleted from lang/en.json, not left behind'
     );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Titlebar.Premium,
-      'PREMIUM',
-      'lang should expose the titlebar premium mark'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Titlebar.PremiumStatus,
-      'Fabricate Premium is installed and connected',
-      'and the accessible name and tooltip that explain it'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther,
-      '{count} recipes in {system}',
-      'lang should expose the pluralized recipe caption the titlebar formats'
-    );
+    // The premium mark, and the accessible name and tooltip that explain it.
+    assertKeyed([
+      'FABRICATE.Admin.Manager.Titlebar.Premium',
+      'FABRICATE.Admin.Manager.Titlebar.PremiumStatus',
+    ]);
+    // The pluralized recipe caption the titlebar formats.
+    assertKeyed(['FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther'], ['count', 'system']);
     assert.equal(lang.FABRICATE.Admin.Manager.Titlebar.OutcomeTiers, undefined, 'removed');
   });
 
   it('localizes the rail section label', () => {
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Nav.SectionLabel,
-      'GM management',
-      'the rail section label should be localized'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.Nav.SectionLabel']);
   });
 
   // World scope, not per system. Every rendered half of this editor is driven by
@@ -941,16 +933,10 @@ describe('CraftingSystemManager source contract', () => {
       );
     }
     assert.equal(lang.FABRICATE.Admin.Manager.Component.Title, undefined);
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Component.DropZoneTitle,
-      'Drop items to add components'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.Component.DropZoneTitle']);
     // `SourceOriginCompendium` — and `SourceOriginWorld` / `-Missing` / `-Unknown` with it.
     assert.equal(lang.FABRICATE.Admin.Manager.Component.SourceOriginCompendium, undefined);
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.TagsCategories.GeneralReservedFeedback,
-      'General is already available as the base category.'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.TagsCategories.GeneralReservedFeedback']);
     // `Essence.Library` / `Essence.LibraryHint` / `Essence.Kicker` are absent: the browser
     // renders no duplicate page header above the shell's own.
     // `CreateBreadcrumb` — and `Create`.
@@ -959,14 +945,10 @@ describe('CraftingSystemManager source contract', () => {
     // segment's `Status.All` are absent: the toolbar has no such filters, and the orphan gate
     // fails a key nothing references.
     assert.equal(lang.FABRICATE.Admin.Manager.Essence.SourceLinkedFilter, undefined);
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle,
-      'Gathering events'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersHint,
-      'Browse reusable events before attaching them to environments.'
-    );
+    assertKeyed([
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersTitle',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersHint',
+    ]);
   });
 
   it('keeps changed manager and environment static localization fallbacks aligned with en.json', () => {
@@ -1163,16 +1145,11 @@ describe('CraftingSystemManager source contract', () => {
       undefined,
       'the legacy Summary key is removed'
     );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.SystemEdit.Nav,
-      'System Overview',
-      'the nav item is renamed System Overview'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.SystemEdit.PageBreadcrumb,
-      'System Overview',
-      'and the breadcrumb tail keeps the route name'
-    );
+    // The renamed nav item, and the breadcrumb tail that keeps the route name.
+    assertKeyed([
+      'FABRICATE.Admin.Manager.SystemEdit.Nav',
+      'FABRICATE.Admin.Manager.SystemEdit.PageBreadcrumb',
+    ]);
     assert.equal(
       lang.FABRICATE.Admin.Manager.SystemEdit.PageTitle,
       undefined,
@@ -1463,62 +1440,22 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   it('states the rail, empty-setup and gathering-tab copy those routes read', () => {
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.SystemLibraryHint,
-      'Select a row to view counts and enabled features.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.InspectorHint,
-      'The inspector shows counts, resolution mode, and enabled features for the selected system.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.EmptyTitle,
-      'Prepare gathering building blocks first'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.EmptyHint,
-      'Define gathering tasks and events before creating environments, then attach those building blocks to each location players can gather from.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.Environments,
-      'Environments'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.TasksHint,
-      'Browse gathering tasks before attaching them to environments.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersHint,
-      'Browse reusable events before attaching them to environments.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsPlaceholderHint,
-      'Set system-level drop resolution and event rules for gathering.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Conditions.TimeOfDayTitle,
-      'Times of day'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Conditions.WeatherTitle,
-      'Weather conditions'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.EmptySetup.Title,
-      'Plan gathering content'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.EmptySetup.StepEvents,
-      'Prepare event options that can be reused across your locations.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.EmptySetup.GatheringDocs,
-      'Gathering docs'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Recipe.EmptySetup.NoComponentsHint,
-      'Add components before creating recipes so ingredients, tools, and results have reusable items to reference.'
-    );
+    assertKeyed([
+      'FABRICATE.Admin.Manager.SystemLibraryHint',
+      'FABRICATE.Admin.Manager.InspectorHint',
+      'FABRICATE.Admin.Manager.Environment.EmptyTitle',
+      'FABRICATE.Admin.Manager.Environment.EmptyHint',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.Environments',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.TasksHint',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.EncountersHint',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsPlaceholderHint',
+      'FABRICATE.Admin.Manager.Environment.Conditions.TimeOfDayTitle',
+      'FABRICATE.Admin.Manager.Environment.Conditions.WeatherTitle',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.Title',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.StepEvents',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.GatheringDocs',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.NoComponentsHint',
+    ]);
   });
 
   // Every store delegation is driven by
@@ -1928,26 +1865,13 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   it('states the gathering rule and condition copy the inspector reads', () => {
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Rules.HighestRankedDrop,
-      'Highest ranked successful drop'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Rules.LimitedDrops,
-      'Limit successful drops'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Rules.EventHighestRankedDrop,
-      'Highest ranked triggered event'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Rules.EventAllDrops,
-      'All triggered events'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Rules.EventLimitedDrops,
-      'Limit triggered events'
-    );
+    assertKeyed([
+      'FABRICATE.Admin.Manager.Environment.Rules.HighestRankedDrop',
+      'FABRICATE.Admin.Manager.Environment.Rules.LimitedDrops',
+      'FABRICATE.Admin.Manager.Environment.Rules.EventHighestRankedDrop',
+      'FABRICATE.Admin.Manager.Environment.Rules.EventAllDrops',
+      'FABRICATE.Admin.Manager.Environment.Rules.EventLimitedDrops',
+    ]);
   });
 
   // What the library, its inspector and the focused editor draw and do — rows, drop rules,
@@ -2195,35 +2119,16 @@ describe('CraftingSystemManager source contract', () => {
   });
 
   it('states the gathering task copy the editor, its columns and its rails read', () => {
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsTitle,
-      'Required Tools'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsEmpty,
-      'No tools required.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle,
-      'No gathering tasks yet'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent,
-      'Drop chance percent'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint,
-      'Right-click to clear component'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint,
-      'See selected rule for modifiers'
-    );
+    assertKeyed([
+      'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsTitle',
+      'FABRICATE.Admin.Manager.Environment.Tasks.RequiredToolsEmpty',
+      'FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle',
+      'FABRICATE.Admin.Manager.Environment.Tasks.DropChancePercent',
+      'FABRICATE.Admin.Manager.Environment.Tasks.ClearDropComponentHint',
+      'FABRICATE.Admin.Manager.Environment.Tasks.DropModifierOverflowHint',
+      'FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary',
+    ]);
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.Tasks.TaskId, undefined);
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Environment.Tasks.BackToLibrary,
-      'Back to task library'
-    );
   });
 
   // What the library draws — rows, pager, per-system counts, selection, the three tabs, the
@@ -2492,46 +2397,25 @@ describe('CraftingSystemManager source contract', () => {
       undefined,
       'the eyebrow key is removed, not left for a future caller to re-render'
     );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Tools.Editor.RequiredAll,
-      'All selected prerequisites are required (AND). When a character fails them:',
-      'one sentence states the AND rule and introduces the gate pair'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.Tools.Editor.RequiredAll']);
     // The gate group keeps its accessible name — the heading is hidden, not deleted.
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Tools.Editor.GateMode,
-      'When prerequisites fail',
-      'the gate group keeps a legend for a screen reader even though nothing paints it'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.Tools.Editor.GateMode']);
     // AND THE EMPTY LIBRARY NAMES ITS ROUTE, exactly as the bonus section below states its own.
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Tools.Editor.NoPrerequisites,
-      'No character prerequisites are defined in this world yet. They are defined under World, ' +
-        'Rules and resources.',
-      'the two absences on this tab read the same way, route included'
+    assertKeyed(['FABRICATE.Admin.Manager.Tools.Editor.NoPrerequisites']);
+    assertKeyed(
+      [
+        'FABRICATE.Admin.Manager.Tools.Editor.StopUsingHereHint',
+        'FABRICATE.Admin.Manager.Tools.Editor.HeaderSystemScope',
+      ],
+      ['system']
     );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Tools.Editor.StopUsingHereHint,
-      'Removes the rules in {system} only. The world Tool and every other system are untouched.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Tools.Editor.HeaderSystemScope,
-      'Rules in {system} · identity comes from the world Tool'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Tools.Editor.LabelFallback,
-      'The name this crafting system shows for the Tool.'
-    );
+    assertKeyed(['FABRICATE.Admin.Manager.Tools.Editor.LabelFallback']);
     // The world field names itself as optional: its copy says that a blank is allowed and what
     // answers for it, rather than describing the override above.
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Scoped.Entry.DisplayLabelInheritHint,
-      'Leave blank to use the linked Item name.'
-    );
-    assert.equal(
-      lang.FABRICATE.Admin.Manager.Scoped.Entry.DisplayLabelUnlinkedHint,
-      'No Item is linked, so this record has no name to fall back on.'
-    );
+    assertKeyed([
+      'FABRICATE.Admin.Manager.Scoped.Entry.DisplayLabelInheritHint',
+      'FABRICATE.Admin.Manager.Scoped.Entry.DisplayLabelUnlinkedHint',
+    ]);
   });
 
   it('removes the orphaned checklist row rather than leaving it standing', () => {

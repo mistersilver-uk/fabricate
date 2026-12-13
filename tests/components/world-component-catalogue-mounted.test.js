@@ -33,6 +33,7 @@ import {
 } from '../helpers/emptiedSelectionReport.js';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
 import { buildLabContent } from '../view-lab/world/labContent.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 // This toolbar's lane filters and its sort key are shared `<Select>`s.
 import {
   chooseSelectOption,
@@ -49,6 +50,8 @@ const { harness } = createWorldComponentCatalogueHarness({
 
 // The microtask drain is SHARED with the entry suite.
 const drain = drainMicrotasks;
+const C = 'FABRICATE.Admin.Manager.Scoped.Component';
+const BULK = 'FABRICATE.Admin.Manager.BulkEdit';
 
 /** The WORLD VOCABULARY the shared corpus' defaults were minted from. */
 const CORPUS_VOCABULARY = Object.freeze({
@@ -71,11 +74,18 @@ function scopeFor(overrides = {}, vocabulary = CORPUS_VOCABULARY) {
   return { ...scope, worldVocabulary: { categories, tags } };
 }
 
+/** Keyed copy for the calling describe, installed after any `setup` hook registered above it. */
+function useKeyedCopy() {
+  let restore;
+  before(() => { restore = installKeyedI18n({ fillSlots: true }); });
+  after(() => restore?.());
+}
+
 describe('world Component Catalogue', () => {
   before(async () => {
     await harness.setup();
   });
-
+  useKeyedCopy();
   after(() => {
     harness.teardown();
   });
@@ -117,14 +127,14 @@ describe('world Component Catalogue', () => {
         target
           .querySelector('[data-scoped-list-row="ingot"] [data-world-component-row-source-pill]')
           .textContent.trim(),
-        'Foundry item',
+        rendered(`${C}.SourceTypeWorld`),
         'a world address names the kind of address it is, not merely that there is one'
       );
       assert.equal(
         target
           .querySelector('[data-scoped-list-row="orphan"] [data-world-component-row-source-pill]')
           .textContent.trim(),
-        'No source item',
+        rendered(`${C}.SourceNone`),
         'and the record naming nothing says so in the same slot'
       );
       assert.ok(
@@ -144,10 +154,7 @@ describe('world Component Catalogue', () => {
         !target.querySelector('[data-world-component-row-flag="ingot"]'),
         'and one it does hold is not — an inverted answer passes any presence-only check'
       );
-      assert.match(
-        target.querySelector('[data-world-component-row-flag="coal"]').textContent,
-        /Broken link/
-      );
+      assert.equal(target.querySelector('[data-world-component-row-flag="coal"]').textContent.trim(), rendered(`${C}.FlagBrokenLink`));
       assert.ok(
         Boolean(
           target
@@ -176,12 +183,11 @@ describe('world Component Catalogue', () => {
       assert.ok(Boolean(meta), 'the row renders its stat cluster');
       assert.equal(
         meta.querySelector('[data-world-component-row-stat-value="systems"]').textContent.trim(),
-        '2/2'
+        rendered(`${C}.MemberRatio`, { members: '2', systems: String(COMPONENT_SYSTEMS.length) })
       );
-      assert.equal(
-        meta.querySelector('[data-world-component-row-stat-label="systems"]').textContent.trim(),
-        'Systems'
-      );
+      const coalRatio = target.querySelector(':scope [data-world-component-row-meta="coal"] [data-world-component-row-stat-value="systems"]');
+      assert.equal(coalRatio.textContent.trim(), rendered(`${C}.MemberRatio`, { members: '1', systems: String(COMPONENT_SYSTEMS.length) }));
+      assert.equal(meta.querySelector('[data-world-component-row-stat-label="systems"]').textContent.trim(), rendered(`${C}.SystemStatLabel`));
       assert.ok(
         Boolean(meta.querySelector(':scope [data-world-component-row-stat-label="systems"] .fab-kicker')),
         'the stat caption is a kicker inside its hooked wrapper'
@@ -219,7 +225,7 @@ describe('world Component Catalogue', () => {
       );
       assert.ok(Boolean(pen), 'the row carries the action at all');
       assert.equal(pen.getAttribute('data-tooltip-text'), pen.getAttribute('aria-label'));
-      assert.match(pen.getAttribute('aria-label'), /^Open catalogue entry — /);
+      assert.equal(pen.getAttribute('aria-label'), `${rendered(`${C}.RowOpenEntry`)} — ${WORLD_ITEMS[0].name}`);
       assert.ok(
         Boolean(pen.querySelector('i.fa-pen')),
         'and it is the icon control, not the 104px labelled button that shipped'
@@ -251,18 +257,17 @@ describe('world Component Catalogue', () => {
       const target = await mountToolbar();
       assert.equal(
         target.querySelector('[data-scoped-list-filter-label="membership"]').textContent.trim(),
-        'Membership',
+        rendered(`${C}.MembershipLabel`),
         'the label is VISIBLE, not an invisible accessible name'
       );
+      const system = COMPONENT_SYSTEMS.find(({ id }) => id === 'sys-forge').name;
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-filter="membership"]'),
-        ['Any system', 'Has rules in Forge', 'No rules in Forge', 'In no system at all'],
+        [rendered(`${C}.MembershipAny`), rendered(`${C}.MembershipIn`, { system }),
+          rendered(`${C}.MembershipOut`, { system }), rendered(`${C}.MembershipOrphan`)],
         'and the two system-relative options interpolate the selected system'
       );
-      assert.equal(
-        target.querySelector('[data-scoped-list-search]').getAttribute('placeholder'),
-        'Search catalogue by name or source item…'
-      );
+      assert.equal(target.querySelector('[data-scoped-list-search]').getAttribute('placeholder'), rendered(`${C}.SearchPlaceholder`));
     });
 
     // Both controls are named by `aria-labelledby` alone, so this resolves each reference to the
@@ -403,7 +408,7 @@ describe('world Component Catalogue', () => {
       const target = await mountFiveSources();
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-filter="source-type"]'),
-        ['Any source', 'World items', 'Compendium', 'Broken link'],
+        ['All', 'World', 'Pack', 'Broken'].map((option) => rendered(`${C}.FilterSource${option}`)),
         'the options ask which kind of address, not presence, which the row pill ' +
           'already states one row at a time'
       );
@@ -459,7 +464,7 @@ describe('world Component Catalogue', () => {
       const target = await mountFiveSources();
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-sort]'),
-        ['Name', 'System count', 'Source type']
+        ['List.SortKeyName', 'List.SortKeySystems', 'Component.SortSource'].map((key) => rendered(`FABRICATE.Admin.Manager.Scoped.${key}`))
       );
     });
 
@@ -496,7 +501,7 @@ describe('world Component Catalogue', () => {
       assert.ok(Boolean(lead), 'NON-VACUITY: the frame renders the list lead this page supplies');
       const zone = lead.querySelector('[data-item-drop-zone="component-create"]');
       assert.ok(Boolean(zone), 'the drop zone still opens the list');
-      assert.match(zone.textContent, /Drag an Item here to make it a component/);
+      assert.equal(zone.querySelector(':scope .manager-item-drop-zone-copy strong').textContent.trim(), rendered(`${C}.CreateDropTitle`));
 
       assert.ok(
         !target.querySelector('[data-scoped-list-register-item]'),
@@ -621,7 +626,7 @@ describe('world Component Catalogue', () => {
       );
       const empty = target.querySelector('[data-scoped-roster-empty]');
       assert.ok(Boolean(empty), 'which is where the one surviving sentence is');
-      assert.match(empty.textContent, /unreferenced|unused|no system/i);
+      assert.equal(empty.textContent.trim(), rendered(`${C}.RosterEmpty`));
     });
   });
 
@@ -643,12 +648,12 @@ describe('world Component Catalogue', () => {
       const target = await inspected('ingot');
       const source = target.querySelector('[data-world-component-inspector-source]');
       assert.ok(Boolean(source), 'the inspector draws a source line under the name');
-      assert.equal(source.textContent.trim(), 'Linked Foundry item');
+      assert.equal(source.textContent.trim(), rendered(`${C}.SourceWorld`));
 
       const orphaned = await inspected('orphan');
       assert.equal(
         orphaned.querySelector('[data-world-component-inspector-source]').textContent.trim(),
-        'No source item',
+        rendered(`${C}.SourceNone`),
         'and the unlinked record says so rather than falling back to a category'
       );
     });
@@ -663,7 +668,7 @@ describe('world Component Catalogue', () => {
       );
       assert.equal(
         card.querySelector('[data-world-component-alias-note]').textContent.trim(),
-        '1 alias recorded',
+        rendered(`${C}.AliasNoteOne`, { count: '1' }),
         'the alias note is a SENTENCE and it pluralises; `ingot` carries exactly one'
       );
     });
@@ -681,10 +686,7 @@ describe('world Component Catalogue', () => {
     it('and states the alias-free record as a sentence rather than as a zero', async () => {
       // A count reads as a deficiency, and zero aliases is the normal state of a healthy record.
       const target = await inspected('coal');
-      assert.equal(
-        target.querySelector('[data-world-component-alias-note]').textContent.trim(),
-        'No aliases recorded'
-      );
+      assert.equal(target.querySelector('[data-world-component-alias-note]').textContent.trim(), rendered(`${C}.AliasNoneNote`));
     });
 
     it('draws the Global tags inset: an exit, the category row, the chips and the reach', async () => {
@@ -708,13 +710,10 @@ describe('world Component Catalogue', () => {
       // the tag merge: the read union re-derives identity from the in-system record and `tags` is
       // not a section, so a world tag reaches no system's resolved answer today. What is left is
       // checkable on the card itself.
-      const note = card.querySelector('[data-world-component-tag-note="coal"]').textContent;
-      assert.match(note, /Set on the world record/);
-      assert.match(note, /1 rule set/, 'and it still counts RULE SETS, not systems in the world');
-      assert.doesNotMatch(
-        note,
-        /inherit|merge/i,
-        'no surface may assert the unconsumed half of the tag merge'
+      assert.equal(
+        card.querySelector('[data-world-component-tag-note="coal"]').textContent.trim(),
+        rendered(`${C}.GlobalTagNoteOne`, { count: '1' }),
+        'it counts RULE SETS and claims no tag merge'
       );
     });
 
@@ -722,8 +721,9 @@ describe('world Component Catalogue', () => {
       const target = await inspected('resin');
       const card = target.querySelector('[data-world-component-tag-card="resin"]');
       assert.equal(card.querySelectorAll('[data-world-component-global-tag]').length, 0);
-      assert.match(card.textContent, /No global tags/);
-      assert.match(card.textContent, /No world category/);
+      const shown = (selector) => card.querySelector(selector).textContent.trim();
+      assert.equal(shown('.manager-world-component-inspector-empty'), rendered(`${C}.NoGlobalTags`));
+      assert.equal(shown('.manager-world-component-inspector-category'), rendered(`${C}.NoWorldCategory`));
     });
 
     it('and the vocabulary exit hands the click BACK rather than navigating', async () => {
@@ -767,24 +767,25 @@ describe('world Component Catalogue', () => {
 
     it('and its one pinned action names the screen it opens', async () => {
       const target = await inspected('ingot');
-      assert.equal(
-        target.querySelector('[data-scoped-component-open-entry]').textContent.trim(),
-        'Open catalogue entry'
-      );
+      assert.equal(target.querySelector('[data-scoped-component-open-entry]').textContent.trim(), rendered(`${C}.OpenEntry`));
       assertInspectorVerbs(target.querySelector('[data-scoped-list-inspector]'), [
         ['[data-scoped-component-open-entry]', 'primary'],
       ]);
-      assert.equal(
-        target.querySelector('[data-scoped-list-inspector-kicker]').textContent.trim(),
-        'Catalogue entry'
-      );
+      assert.equal(target.querySelector('[data-scoped-list-inspector-kicker]').textContent.trim(), rendered(`${C}.InspectorKicker`));
     });
   });
 
   describe('the bulk panel stages, and the page writes SEQUENTIALLY', () => {
+    const TWO = ['ingot', 'coal'];
+    const named = Object.fromEntries(componentCorpus().entities.map(({ id, name }) => [id, name]));
+    /** The held-entry clause naming `id` and the systems holding it, as the delete note joins it. */
+    const heldEntry = (id, systemIds) => {
+      const systems = COMPONENT_SYSTEMS.filter((system) => systemIds.includes(system.id)).map(({ name }) => name);
+      return rendered(`${C}.BulkDeleteHeldEntry`, { name: named[id], systems: systems.join(', ') });
+    };
     /** Tick two rows, so every assertion below is over a real multi-row selection. */
     async function selectTwo(target) {
-      for (const id of ['ingot', 'coal']) {
+      for (const id of TWO) {
         target.querySelector(`[data-scoped-list-select="${id}"]`).click();
         await drain();
       }
@@ -961,12 +962,10 @@ describe('world Component Catalogue', () => {
     it('distinguishes the two tag DIRECTIONS, which shared one grey', async () => {
       // The stager is a three-state control cycled by clicking: unstaged, add, remove.
       const { target } = await selectedCatalogue();
-
+      const tag = CORPUS_VOCABULARY.tags[1];
       const row = () =>
-        target.querySelector(
-          '[data-bulk-inset="tags"] [data-world-component-bulk-option="fuel"]'
-        );
-      const chip = () => target.querySelector('[data-world-component-bulk-tag-chip="fuel"]');
+        target.querySelector(`[data-bulk-inset="tags"] [data-world-component-bulk-option="${tag}"]`);
+      const chip = () => target.querySelector(`[data-world-component-bulk-tag-chip="${tag}"]`);
       assert.equal(row().getAttribute('data-world-component-bulk-option-state'), 'off');
       assert.ok(!chip(), 'an unstaged tag has no chip in the staged run at all');
 
@@ -1005,8 +1004,8 @@ describe('world Component Catalogue', () => {
         addLabel,
         'the two directions are announced differently'
       );
-      assert.match(chip().getAttribute('aria-label'), /remove/i);
-      assert.match(addLabel, /add/i);
+      assert.equal(chip().getAttribute('aria-label'), rendered(`${C}.BulkTagRemoveAria`, { tag }));
+      assert.equal(addLabel, rendered(`${C}.BulkTagAddAria`, { tag }));
 
       row().click();
       await drain();
@@ -1023,8 +1022,10 @@ describe('world Component Catalogue', () => {
       // them from it rather than spelling the same four strings inline.
       const { target } = await selectedCatalogue();
 
-      const modes = componentBulkMembershipModes((key, fallback) => fallback);
-      assert.equal(modes.length, 2, 'the model states exactly the two directions');
+      const modes = componentBulkMembershipModes(rendered);
+      const expected = [['add', 'BulkAddTo', 'BulkAddNote'], ['remove', 'BulkRemoveFrom', 'BulkRemoveNote']];
+      const keyed = ([id, label, note]) => [id, rendered(`${C}.${label}`), rendered(`${C}.${note}`)];
+      assert.deepEqual(modes.map(({ id, label, note }) => [id, label, note]), expected.map(keyed), 'the two directions');
       for (const mode of modes) {
         const option = target.querySelector(
           `[data-world-component-bulk-mode-option="${mode.id}"]`
@@ -1055,13 +1056,10 @@ describe('world Component Catalogue', () => {
       const { target } = await selectedCatalogue();
       target.querySelector('[data-world-component-bulk-mode-option="remove"]').click();
       await drain();
-      const note = target.querySelector('[data-world-component-bulk-mode-state]').textContent;
-      assert.match(note, /rewrites every recipe in those systems that names them/);
-      assert.match(note, /disables any recipe left without a usable ingredient set or result/);
-      assert.match(
-        note,
-        /The world record is untouched, and no other system changes\./,
-        'and the reassuring half is stated too'
+      assert.equal(
+        target.querySelector('[data-world-component-bulk-mode-state]').textContent.trim(),
+        rendered(`${C}.BulkRemoveNote`),
+        'the cascade and the reassuring half'
       );
     });
 
@@ -1079,12 +1077,7 @@ describe('world Component Catalogue', () => {
       await selectTwo(target);
       const empty = target.querySelector('[data-world-component-bulk-tags-empty]');
       assert.ok(Boolean(empty), 'the empty state is reached');
-      assert.match(empty.textContent, /Create them in Tags & Categories first\./);
-      assert.doesNotMatch(
-        empty.textContent,
-        /component entry/i,
-        'and it no longer sends a GM to a screen that cannot do it'
-      );
+      assert.equal(empty.textContent.trim(), rendered(`${C}.BulkNoTags`), 'it sends the GM to Tags & Categories');
       assert.deepEqual(calls, [], 'reading an empty state writes nothing');
     });
 
@@ -1117,13 +1110,13 @@ describe('world Component Catalogue', () => {
       search.dispatchEvent(new target.ownerDocument.defaultView.Event('input', { bubbles: true }));
       await drain();
       assert.deepEqual(insetRows(target, 'systems'), ['sys-alchemy']);
-      assert.match(
-        target.querySelector('[data-bulk-inset-range="systems"]').textContent,
-        /1-1 of 1/
+      assert.equal(
+        target.querySelector('[data-bulk-inset-range="systems"]').textContent.trim(),
+        rendered(`${BULK}.InsetRange`, { start: 1, end: 1, total: 1 })
       );
       assert.equal(
         target.querySelector('[data-world-component-bulk-count]').textContent.trim(),
-        '2 components selected',
+        rendered(`${C}.BulkHeading`, { count: TWO.length }),
         'searching a staging inset says nothing about which ROWS are ticked'
       );
 
@@ -1188,24 +1181,26 @@ describe('world Component Catalogue', () => {
       // records nor the verb.
       const { target } = await selectedCatalogue();
       const apply = () => target.querySelector('[data-world-component-bulk-apply]');
-      assert.match(apply().textContent, /Stage a change to write it to 2 components/);
+      const count = TWO.length;
+      const label = () => apply().textContent.trim();
+      assert.equal(label(), rendered(`${C}.BulkApplyIdle`, { count }));
 
       target.querySelector('[data-world-component-bulk-mode-option="add"]').click();
       await drain();
-      assert.match(
-        apply().textContent,
-        /Pick systems to add 2 components/,
+      assert.equal(
+        label(),
+        rendered(`${C}.BulkApplyPickSystems`, { count, verb: rendered(`${C}.BulkVerbAdd`) }),
         'a direction with no systems is an instruction, which is what the reference writes'
       );
 
       await stageMembership(target, 'add', 'sys-forge');
-      assert.match(apply().textContent, /Add 2 components to 1 systems/);
+      assert.equal(label(), rendered(`${C}.BulkApplyAdd`, { count, systems: 1 }));
 
       target.querySelector('[data-world-component-bulk-mode-option="remove"]').click();
       await drain();
-      assert.match(
-        apply().textContent,
-        /Remove 2 components from 1 systems/,
+      assert.equal(
+        label(),
+        rendered(`${C}.BulkApplyRemove`, { count, systems: 1 }),
         'and the verb follows the direction: the two are one keystroke apart'
       );
     });
@@ -1242,12 +1237,12 @@ describe('world Component Catalogue', () => {
       const { target, calls } = await mixedSelection();
       const danger = () => dangerControl(target);
       assert.ok(Boolean(danger()), 'the danger leg is drawn');
-      assert.match(danger().textContent, /Delete 1 component/);
+      assert.equal(danger().textContent.trim(), rendered(`${C}.BulkDeleteOne`));
 
       danger().click();
       await drain();
       assert.equal(calls.length, 0, 'arming writes nothing');
-      assert.match(danger().textContent, /Confirm/);
+      assert.equal(danger().textContent.trim(), rendered(`${C}.BulkDeleteArmed`, { count: 1 }));
 
       danger().click();
       await drain();
@@ -1281,7 +1276,7 @@ describe('world Component Catalogue', () => {
       dangerControl(target).click();
       await drain();
       try {
-        assert.equal(region().textContent.trim(), 'Deleting…', 'the write has started');
+        assert.equal(region().textContent.trim(), rendered(`${C}.BulkDeleteBusy`), 'it started');
       } finally {
         release(true);
         await drain();
@@ -1291,12 +1286,13 @@ describe('world Component Catalogue', () => {
     it('reports an emptied selection and re-homes the keyboard, from either Clear and after a delete', async () => {
       const toolbarClear = '[data-scoped-list-clear-selection]';
       const headerClear = '[data-world-component-bulk-clear]';
+      const cleared = { sentence: rendered(`${BULK}.SelectionCleared`) };
       for (const selector of [toolbarClear, headerClear]) {
         const { target } = await mixedSelection();
         await expectEmptiedSelectionReport(target, async () => {
           focusControl(target, selector).click();
           await drain();
-        });
+        }, cleared);
       }
 
       const { target } = await mixedSelection();
@@ -1305,7 +1301,7 @@ describe('world Component Catalogue', () => {
         await drain();
         dangerControl(target).click();
         await drain();
-      });
+      }, cleared);
     });
 
     it('announces at once and leaves focus alone when the GM moved it during the write', async () => {
@@ -1319,7 +1315,7 @@ describe('world Component Catalogue', () => {
       await drain();
       renderNow();
 
-      assert.equal(reportedSentence(target)?.textContent, 'Selection cleared.');
+      assert.equal(reportedSentence(target)?.textContent, rendered(`${BULK}.SelectionCleared`));
       assert.ok(document.activeElement === elsewhere, 'the GM keeps the control they chose');
       elsewhere.remove();
     });
@@ -1346,7 +1342,7 @@ describe('world Component Catalogue', () => {
       await drain();
       await settleReport();
       const first = reportedSentence(target);
-      assert.equal(first?.textContent, 'Selection cleared.', 'the Clear was reported');
+      assert.equal(first?.textContent, rendered(`${BULK}.SelectionCleared`), 'Clear reported');
 
       release(true);
       await drain();
@@ -1414,12 +1410,11 @@ describe('world Component Catalogue', () => {
         'proceed',
         'a mixed selection PROCEEDS: one held row does not withhold the whole instruction'
       );
-      assert.match(note.textContent, /Deletes 1 of 2/, 'and it counts what will actually go');
-      assert.match(
-        note.textContent,
-        /Iron Ingot \(Forge, Alchemy\)/,
-        'and NAMES the skipped record and the systems holding it — "some were skipped" without ' +
-          'saying which is worse than saying nothing'
+      assert.equal(
+        note.textContent.trim(),
+        rendered(`${C}.BulkDeleteSkipping`, { deletable: 1, count: 2, skipped: 1, removeFrom: rendered(`${C}.BulkRemoveFrom`),
+          detail: heldEntry('ingot', ['sys-forge', 'sys-alchemy']) }),
+        'it counts what will actually go and NAMES the skipped record and its systems'
       );
       assert.equal(
         dangerControl(target).disabled,
@@ -1468,13 +1463,13 @@ describe('world Component Catalogue', () => {
       const { target } = await mixedSelection();
       assert.equal(
         target.querySelector('[data-world-component-bulk-clear]').textContent.trim(),
-        'Clear',
+        rendered(`${BULK}.Clear`),
         'the action sits under a BULK EDIT eyebrow, so "selection" is the only thing it clears'
       );
-      assert.match(
-        target.querySelector('.fab-bulk-edit-hero-hint').textContent,
-        /Pick the systems to add them to, stage a category, tags or essence values, then commit below\./,
-        'and the hero names the four axes rather than saying only that changes are staged'
+      assert.equal(
+        target.querySelector('.fab-bulk-edit-hero-hint').textContent.trim(),
+        rendered(`${C}.BulkStagingHint`),
+        'the hero names the four axes'
       );
     });
 
@@ -1489,11 +1484,11 @@ describe('world Component Catalogue', () => {
       );
       const results = band.querySelector('[data-scoped-list-select-all-results]');
       assert.ok(Boolean(results), 'the one select-all is a text action');
-      const rendered = target.querySelectorAll('[data-scoped-list-row]').length;
-      assert.ok(rendered > 0, 'NON-VACUITY: rows are rendered');
+      const shown = target.querySelectorAll('[data-scoped-list-row]').length;
+      assert.ok(shown > 0, 'NON-VACUITY: rows are rendered');
       assert.equal(
         results.textContent.trim(),
-        `Select all ${rendered} shown`,
+        rendered(`${BULK}.SelectAllShown`, { count: shown }),
         'counting the rows being RENDERED, so the caption names the set a GM can actually see ' +
           'rather than a filtered corpus that may run past the page'
       );
@@ -1502,7 +1497,7 @@ describe('world Component Catalogue', () => {
       await drain();
       assert.equal(
         target.querySelectorAll('input[data-scoped-list-select]:checked').length,
-        rendered,
+        shown,
         'and it reaches those same rows'
       );
     });
@@ -1517,17 +1512,17 @@ describe('world Component Catalogue', () => {
       });
       target.querySelector('[data-scoped-list-select="ingot"]').click();
       await drain();
-      const rendered = target.querySelectorAll('[data-scoped-list-row]').length;
-      assert.equal(rendered, 2, 'the page holds two of the four');
+      const shown = target.querySelectorAll('[data-scoped-list-row]').length;
+      assert.equal(shown, 2, 'the page holds two of the four');
       const results = target.querySelector('[data-scoped-list-select-all-results]');
-      assert.match(results.textContent, /Select all 2 shown/, 'and the caption says two');
+      assert.equal(results.textContent.trim(), rendered(`${BULK}.SelectAllShown`, { count: shown }), 'and the caption says two');
 
       results.click();
       await drain();
       // READ OFF THE BAND'S COUNT, not off the checked inputs.
-      assert.match(
-        target.querySelector('[data-scoped-list-selection-count]').textContent,
-        /\b2 selected\b/,
+      assert.equal(
+        target.querySelector('[data-scoped-list-selection-count]').textContent.trim(),
+        rendered(`${BULK}.SelectedCount`, { count: shown }),
         'it selects TWO — a select-all wired to the filtered corpus would have taken four, and ' +
           'the two it took off-page would have been invisible in the row markup'
       );
@@ -1553,8 +1548,11 @@ describe('world Component Catalogue', () => {
         'refused',
         'the note states a refusal rather than a consequence'
       );
-      assert.match(note.textContent, /none of them can be deleted/);
-      assert.match(note.textContent, /Use the “Remove from” direction first\./);
+      assert.equal(
+        note.textContent.trim(),
+        rendered(`${C}.BulkDeleteAllHeld`, { removeFrom: rendered(`${C}.BulkRemoveFrom`),
+          detail: [heldEntry('ingot', ['sys-forge', 'sys-alchemy']), heldEntry('coal', ['sys-forge'])].join('; ') })
+      );
       // THE CONTROL STAYS ENABLED, and that is `ui-world-scope/spec.md` § Scoped entity editor
       // patterns requirement 16 rather than an oversight: "a disabled button satisfies any
       // assertion that the delete did not happen while leaving the GM no explanation at all".
@@ -1562,17 +1560,13 @@ describe('world Component Catalogue', () => {
       // outcome before it is taken — the reading the entry's own danger card already ships.
       const danger = () => dangerControl(target);
       assert.equal(danger().disabled, false, 'the control is live, as requirement 16 requires');
-      assert.doesNotMatch(
-        danger().textContent,
-        /Delete 0 components/,
-        'and its idle verb makes no count claim it cannot keep'
-      );
+      assert.equal(danger().textContent.trim(), rendered(`${C}.BulkDeleteNone`), 'and its idle verb makes no count claim it cannot keep');
 
       danger().click();
       await drain();
-      assert.match(
-        danger().textContent,
-        /Cannot delete/,
+      assert.equal(
+        danger().textContent.trim(),
+        rendered(`${C}.DeleteBlocked`),
         'arming states the OUTCOME, in the ENTRY’s own words, before the second press'
       );
       assert.deepEqual(calls, [], 'arming writes nothing');
@@ -1649,14 +1643,21 @@ describe('world Component Catalogue', () => {
 
     // ── THE PANEL'S OWN CONTROLS ARE ACTED ON.
 
-    /** The `Systems` / `World category` / `World tags` group's inline hint, by group label. */
-    function sectionHint(target, label) {
+    /** A staging group's inline hint, by the key of its group label. */
+    function sectionHint(target, labelKey) {
+      const label = rendered(labelKey);
       const row = [...target.querySelectorAll('.fab-bulk-edit-label-row')].find(
         (candidate) => candidate.querySelector('.fab-bulk-edit-label')?.textContent.trim() === label
       );
-      assert.ok(Boolean(row), `the ${label} group renders a label row`);
+      assert.ok(Boolean(row), `the ${labelKey} group renders a label row`);
       return row.querySelector('.fab-bulk-edit-hint')?.textContent.trim() ?? '';
     }
+
+    const [SYSTEMS, CATEGORY, TAGS] = ['BulkSystems', 'BulkCategory', 'BulkTags'].map((key) => `${C}.${key}`);
+    const UNCHANGED = rendered(`${BULK}.LeaveUnchanged`);
+    const chosen = (count) => rendered(`${C}.BulkSystemCount`, { count });
+    const tagState = (added, removed) => rendered(`${C}.BulkTagState`, { added, removed });
+    const range = (start, end, total) => rendered(`${BULK}.InsetRange`, { start, end, total });
 
     /** Seven names, alphabetical: the smallest corpus with a second page that is not a full one. */
     const SEVEN = Object.freeze(['alloy', 'bulk', 'ceramic', 'dust', 'ember', 'fuel', 'glass']);
@@ -1665,16 +1666,16 @@ describe('world Component Catalogue', () => {
     const SEVEN_ROW_INSETS = Object.freeze([
       {
         id: 'systems',
-        label: 'Systems',
+        label: SYSTEMS,
         mount: () => ({ systems: SEVEN.map((id) => ({ id, name: id })) }),
         rowAttr: 'data-world-component-bulk-option',
         rows: SEVEN,
         stage: (target) => stageMembership(target, 'add', 'alloy'),
-        stagedHint: '1 chosen',
+        stagedHint: chosen(1),
       },
       {
         id: 'category',
-        label: 'World category',
+        label: CATEGORY,
         mount: () => ({ scope: scopeFor({}, { categories: SEVEN, tags: CORPUS_VOCABULARY.tags }) }),
         rowAttr: 'data-world-component-bulk-option',
         rows: ['none', ...SEVEN],
@@ -1688,7 +1689,7 @@ describe('world Component Catalogue', () => {
       },
       {
         id: 'tags',
-        label: 'World tags',
+        label: TAGS,
         // AUTHORED in the vocabulary, not applied to a record.
         mount: () => ({ scope: scopeFor({}, { categories: CORPUS_VOCABULARY.categories, tags: SEVEN }) }),
         rowAttr: 'data-world-component-bulk-option',
@@ -1697,11 +1698,11 @@ describe('world Component Catalogue', () => {
           stageTag(target, 'alloy');
           await drain();
         },
-        stagedHint: '1 added · 0 removed',
+        stagedHint: tagState(1, 0),
       },
       {
         id: 'essences',
-        label: 'Essence values',
+        label: `${BULK}.EssenceValues`,
         mount: () => ({ worldEssences: SEVEN.map((id) => ({ id, name: id, icon: 'fas fa-fire' })) }),
         rowAttr: 'data-world-component-bulk-essence',
         rows: SEVEN,
@@ -1711,7 +1712,7 @@ describe('world Component Catalogue', () => {
             .click();
           await drain();
         },
-        stagedHint: '1 staged',
+        stagedHint: rendered(`${BULK}.EssenceStaged`, { count: 1 }),
       },
     ]);
 
@@ -1744,8 +1745,8 @@ describe('world Component Catalogue', () => {
           .querySelector(`[data-bulk-inset-range="${inset}"]`)
           .textContent.trim(),
         label: target
-          .querySelector(`:scope [data-bulk-inset="${inset}"] .fab-bulk-inset-pager`)
-          .textContent.replaceAll(/\s+/g, ' '),
+          .querySelector(`:scope [data-bulk-inset="${inset}"] .fab-bulk-inset-page-label`)
+          .textContent.trim(),
       };
     }
 
@@ -1769,8 +1770,9 @@ describe('world Component Catalogue', () => {
           inset.rows.slice(0, 5),
           'page one holds the window, not the whole corpus'
         );
-        assert.equal(pagerOf(target, inset.id).range, `Showing 1-5 of ${total}`);
-        assert.match(pagerOf(target, inset.id).label, /Page 1 of 2/, 'the pager’s own sentence');
+        const page = (number) => rendered(`${BULK}.InsetPage`, { page: number, of: 2 });
+        assert.equal(pagerOf(target, inset.id).range, range(1, 5, total));
+        assert.equal(pagerOf(target, inset.id).label, page(1), 'the pager’s own sentence');
         assert.equal(pagerOf(target, inset.id).prev.disabled, true, 'and there is no page before it');
         assert.equal(pagerOf(target, inset.id).next.disabled, false);
 
@@ -1781,8 +1783,8 @@ describe('world Component Catalogue', () => {
           inset.rows.slice(5),
           'NEXT moves the window — the rows page one could not hold'
         );
-        assert.equal(pagerOf(target, inset.id).range, `Showing 6-${total} of ${total}`);
-        assert.match(pagerOf(target, inset.id).label, /Page 2 of 2/, 'the sentence moves with the window');
+        assert.equal(pagerOf(target, inset.id).range, range(6, total, total));
+        assert.equal(pagerOf(target, inset.id).label, page(2), 'the sentence moves with the window');
         assert.equal(
           pagerOf(target, inset.id).next.disabled,
           true,
@@ -1795,13 +1797,13 @@ describe('world Component Catalogue', () => {
             .querySelector(':scope [data-bulk-inset="systems"] [data-world-component-bulk-option="fuel"]')
             .click();
           await drain();
-          assert.equal(sectionHint(target, 'Systems'), '2 chosen', 'the sixth system is staged from page two');
+          assert.equal(sectionHint(target, SYSTEMS), chosen(2), 'the sixth system is staged from page two');
         }
 
         pagerOf(target, inset.id).prev.click();
         await drain();
         assert.deepEqual(rowsOf(target, inset), inset.rows.slice(0, 5));
-        assert.equal(pagerOf(target, inset.id).range, `Showing 1-5 of ${total}`);
+        assert.equal(pagerOf(target, inset.id).range, range(1, 5, total));
         assert.equal(pagerOf(target, inset.id).prev.disabled, true);
       });
 
@@ -1812,7 +1814,7 @@ describe('world Component Catalogue', () => {
 
         await searchInset(target, inset.id, 'em');
         assert.deepEqual(rowsOf(target, inset), ['ember'], 'the well narrows the window');
-        assert.equal(pagerOf(target, inset.id).range, 'Showing 1-1 of 1');
+        assert.equal(pagerOf(target, inset.id).range, range(1, 1, 1));
         assert.equal(
           sectionHint(target, inset.label),
           inset.stagedHint,
@@ -1821,7 +1823,7 @@ describe('world Component Catalogue', () => {
 
         await searchInset(target, inset.id, 'zzz');
         assert.ok(Boolean(target.querySelector(`[data-bulk-inset-empty="${inset.id}"]`)), 'and says when nothing matches');
-        assert.equal(pagerOf(target, inset.id).range, 'Showing 0-0 of 0');
+        assert.equal(pagerOf(target, inset.id).range, range(0, 0, 0));
 
         await searchInset(target, inset.id, '');
         assert.deepEqual(rowsOf(target, inset), inset.rows.slice(0, 5), 'clearing the well restores page one');
@@ -1833,14 +1835,14 @@ describe('world Component Catalogue', () => {
     it('CLEARS the staged systems, and Apply goes inert with them', async () => {
       const { target, calls } = await selectedCatalogue();
       await stageMembership(target, 'add', 'sys-forge');
-      assert.equal(sectionHint(target, 'Systems'), '1 chosen', 'staged first');
+      assert.equal(sectionHint(target, SYSTEMS), chosen(1), 'staged first');
       assert.equal(target.querySelector('[data-world-component-bulk-apply]').disabled, false);
 
       target.querySelector('[data-world-component-bulk-clear-systems]').click();
       await drain();
       assert.equal(
-        sectionHint(target, 'Systems'),
-        'None',
+        sectionHint(target, SYSTEMS),
+        rendered(`${C}.BulkNoSystems`),
         'the group reads back to its unstaged state — the only reset this axis offers'
       );
       assert.equal(
@@ -1868,16 +1870,12 @@ describe('world Component Catalogue', () => {
         )
         .click();
       await drain();
-      assert.equal(sectionHint(target, 'World category'), 'Refined', 'staged first');
+      assert.equal(sectionHint(target, CATEGORY), 'Refined', 'staged first');
       assert.equal(target.querySelector('[data-world-component-bulk-apply]').disabled, false);
 
       target.querySelector('[data-world-component-bulk-clear-category]').click();
       await drain();
-      assert.equal(
-        sectionHint(target, 'World category'),
-        'Leave unchanged',
-        'CLEAR is not the same instruction as `No world category`, which is itself a write'
-      );
+      assert.equal(sectionHint(target, CATEGORY), UNCHANGED, 'CLEAR is not the same instruction as `No world category`, which is itself a write');
       assert.equal(
         target
           .querySelector('[data-world-component-bulk-category-state]')
@@ -1896,17 +1894,13 @@ describe('world Component Catalogue', () => {
       await drain();
       stageTag(target, 'bulk');
       await drain();
-      assert.equal(
-        sectionHint(target, 'World tags'),
-        '1 added · 1 removed',
-        'one of each direction staged, so the clear has both to undo'
-      );
+      assert.equal(sectionHint(target, TAGS), tagState(1, 1), 'one of each direction staged, so the clear has both to undo');
 
       target.querySelector('[data-world-component-bulk-clear-tags]').click();
       await drain();
       assert.equal(
-        sectionHint(target, 'World tags'),
-        'Leave unchanged',
+        sectionHint(target, TAGS),
+        UNCHANGED,
         'a GM cycling eleven tag rows back through three states by hand is what this control is for'
       );
       assert.ok(
@@ -2367,7 +2361,12 @@ describe('world Component Catalogue', () => {
           chip(target, 'flame').getAttribute('data-world-component-bulk-essence-chip-state'),
           'strip'
         );
-        assert.match(chip(target, 'flame').textContent, /removed/, 'and the chip says so');
+        const { name } = WORLD_ESSENCES.find(({ id }) => id === 'flame');
+        assert.equal(
+          chip(target, 'flame').textContent.replaceAll(/\s+/g, ' ').trim(),
+          `${name} ${rendered(`${BULK}.EssenceRemoved`)}`,
+          'and the chip says so'
+        );
         await dec(target, 'flame');
         assert.equal(stateOf(target, 'flame'), 'unchanged', '`0` stepped down is unchanged again');
         assert.ok(!chip(target, 'flame'), 'and the chip is gone');
@@ -2395,7 +2394,7 @@ describe('world Component Catalogue', () => {
         assert.equal(stateOf(target, 'earth'), 'strip', 'NON-VACUITY: earth is staged as a strip');
         assert.equal(
           target.querySelector('[data-world-component-bulk-apply]').textContent.trim(),
-          'Set essence values on 2 components',
+          rendered(`${C}.BulkApplyEssences`, { count: TWO.length }),
           'the dock names the write'
         );
         await press(target, '[data-world-component-bulk-apply]');
@@ -2463,7 +2462,7 @@ describe('world Component Catalogue', () => {
         // Two tag writes (one per component) plus two world essence writes (one per changed record).
         assert.equal(
           target.querySelector('[data-world-component-bulk-apply]').textContent.trim(),
-          'Write 4 records across 2 components'
+          rendered(`${C}.BulkApplyMixed`, { count: TWO.length, writes: 4 })
         );
       });
 
@@ -2476,22 +2475,19 @@ describe('world Component Catalogue', () => {
         // `coal` already carries `flame: 2` on its world map.
         assert.equal(
           target.querySelector('[data-world-component-bulk-apply]').textContent.trim(),
-          'Write 3 records across 2 components'
+          rendered(`${C}.BulkApplyMixed`, { count: TWO.length, writes: 3 })
         );
       });
 
       it('states the WORLD write and its reach in the group note and the standing note, and no longer promises a per-system write', async () => {
         const { target } = await essenceCatalogue();
-        const note = target.querySelector('[data-world-component-bulk-essence-note]').textContent;
-        assert.match(note, /world value/i, 'the group note names the write as the world value');
-        assert.match(note, /inherit/i, 'and names the reach: every system that inherits it follows');
-        assert.doesNotMatch(note, /in every system that has rules/i, 'the per-system sentence is absent');
-        assert.doesNotMatch(note, /does not hold an essence skips it/i, 'and so is the roster clause');
-        const standing = target.querySelector(
-          '[data-world-component-bulk-per-component-note]'
-        ).textContent;
-        assert.match(standing, /world category, tags and essence values/i);
-        assert.doesNotMatch(standing, /in every system that has rules/i);
+        const note = (hook) => target.querySelector(`[data-world-component-bulk-${hook}]`).textContent;
+        assert.equal(
+          note('essence-note').trim(),
+          rendered(`${C}.BulkEssenceNote`, { count: TWO.length }),
+          'the group note names the world write and its reach'
+        );
+        assert.equal(note('per-component-note').trim(), rendered(`${C}.BulkPerComponentNote`));
       });
 
       it('says so rather than offering an empty inset when the world has no essences', async () => {
@@ -2696,8 +2692,9 @@ describe('world Component Catalogue', () => {
         'and the inspector describes it rather than resting on `Select a component`'
       );
       const inspector = target.querySelector('[data-scoped-list-inspector]');
-      assert.ok(
-        !/Select a component/.test(inspector.textContent),
+      assert.equal(
+        inspector.textContent.includes(rendered(`${C}.SelectTitle`)),
+        false,
         'the resting copy is not shown over a populated inspector'
       );
       // AND FOCUS DID NOT MOVE. A row CLICK focuses the inspector so the keyboard follows the
@@ -2779,9 +2776,9 @@ describe('world Component Catalogue', () => {
         Boolean(target.querySelector('[data-scoped-list-inspector-state="resting"]')),
         'the inspector rests on its own copy'
       );
-      assert.match(
-        target.querySelector('[data-scoped-list-inspector]').textContent,
-        /Select a component/,
+      assert.equal(
+        target.querySelector('[data-scoped-list-inspector]').textContent.replaceAll(/\s+/g, ' ').trim(),
+        `${rendered(`${C}.SelectTitle`)} ${rendered(`${C}.SelectHint`)}`,
         'the lane`s resting sentence, not a description of a row that does not exist'
       );
     });
@@ -2809,6 +2806,7 @@ describe('world Component Catalogue', () => {
     });
 
     before(() => shellHarness.setup());
+    useKeyedCopy();
     after(() => shellHarness.teardown());
 
     function shellProps(props = {}) {
@@ -2888,6 +2886,8 @@ describe('world Component Catalogue', () => {
   });
 
   describe('the toolbar filters by category', () => {
+    useKeyedCopy();
+    const LEADS = [rendered('FABRICATE.Admin.Manager.Component.CategoryAll'), rendered(`${C}.NoWorldCategory`)];
     const rowIds = (target) =>
       [...target.querySelectorAll('[data-scoped-list-row]')]
         .map((row) => row.getAttribute('data-scoped-list-row'))
@@ -2905,10 +2905,8 @@ describe('world Component Catalogue', () => {
         worldItems: WORLD_ITEMS,
       });
       assert.deepEqual(selectOptionLabels(target, '[data-scoped-list-filter="category"]'), [
-        'All categories',
-        'No world category',
-        'Raw',
-        'Refined',
+        ...LEADS,
+        ...CORPUS_VOCABULARY.categories,
       ]);
       assert.deepEqual(rowIds(target), ['coal', 'ingot', 'orphan', 'resin']);
       await choose(target, 'Raw');
@@ -2930,10 +2928,8 @@ describe('world Component Catalogue', () => {
         worldItems: WORLD_ITEMS,
       });
       assert.deepEqual(selectOptionLabels(target, '[data-scoped-list-filter="category"]'), [
-        'All categories',
-        'No world category',
-        'Raw',
-        'Refined',
+        ...LEADS,
+        ...CORPUS_VOCABULARY.categories,
         'Stray',
       ]);
       await choose(target, 'Stray');
@@ -2954,6 +2950,7 @@ describe('world Component Catalogue', () => {
   // The toolbar filters by essence and the row draws its essences, as the system rules list
   // does: its essence select's option set and predicates, and its row's compact essence chips.
   describe('the toolbar filters by essence, and the row draws its essences', () => {
+    useKeyedCopy();
     // THE WORLD ESSENCE CATALOGUE'S ROSTER, in its own order.
     const ROW_ESSENCES = Object.freeze([
       { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' },
@@ -3015,7 +3012,10 @@ describe('world Component Catalogue', () => {
       );
       assert.deepEqual(
         selectOptionLabels(target, '[data-scoped-list-filter="essence"]'),
-        ['All essences', 'Carries any essence', 'No essences', 'Flame', 'Earth', 'Tide'],
+        [
+          ...['All', 'Any', 'None'].map((option) => rendered(`${C}.FilterEssence${option}`)),
+          ...ROW_ESSENCES.map(({ name }) => name),
+        ],
         'the neutral entry, the two predicates, then one entry per world essence'
       );
       assert.deepEqual(

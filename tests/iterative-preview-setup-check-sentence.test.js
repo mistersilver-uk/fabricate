@@ -11,14 +11,14 @@ import { previewCheckSentence } from '../src/ui/svelte/apps/manager/recipe/itera
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
-import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
-import { repoRoot } from './helpers/sourceScan.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
 installFoundryUtilsEnv();
-const LANG = createLangBackedI18n(repoRoot);
-const localize = (key, data) => (data ? LANG.format(key, data) : LANG.localize(key));
+const KEYED = createKeyedI18n();
+const localize = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const SENTENCE = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 
 const REAL = recordedRollDouble();
 const Roll = createLabRoll({
@@ -55,7 +55,7 @@ describe('the Preview check sentence, as the GM reads it', () => {
   it('shows a picked modifier as its value, without the chat card’s flavour', () => {
     assert.equal(
       sentenceOf({}, { json: { craftingModifier: { modifierIds: ['steady'] } } }),
-      'Idrin rolls 1d20 + 2.'
+      localized(`${SENTENCE}.CheckRolls`, { name: 'Idrin', formula: '1d20 + 2' })
     );
   });
 
@@ -63,7 +63,7 @@ describe('the Preview check sentence, as the GM reads it', () => {
     const plan = previewCheckPlan({ terms: { craftingCheck: null }, system: {} });
     assert.equal(
       previewCheckSentence({ plan, actor: IDRIN, name: 'Idrin', localize, off: true }),
-      'The crafting check is off, so every session succeeds.'
+      localized(`${SENTENCE}.CheckOff`)
     );
   });
 
@@ -72,7 +72,7 @@ describe('the Preview check sentence, as the GM reads it', () => {
     const counted = { evaluation: { product: 'count', direction: 'over', pool } };
     assert.equal(
       sentenceOf(counted, { actor: null }),
-      'The check rolls 2d10, with every character value read as 0.'
+      localized(`${SENTENCE}.CheckNoActor`, { formula: '2d10' })
     );
   });
 });
