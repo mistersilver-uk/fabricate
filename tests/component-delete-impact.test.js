@@ -10,7 +10,7 @@ import {
   stripComponentsFromRecipeJson,
 } from '../src/utils/recipeComponentReferences.js';
 
-import { localized } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
 /**
  * The component delete's shared cascade leaf and the impact statement that counts through it.
@@ -440,9 +440,15 @@ test('the single-component confirmation states how many Crafting Actions and nam
       iterative: { ...forge.iterative, actions: forge.iterative.actions.slice(0, 1) },
     },
   });
-  assert.match(
-    componentDeleteDialogContent('Charcoal', one, { localize, escape }),
-    /1 crafting action uses it as a material: Stoke &lt;the&gt; forge will need another component\./
+  const keyed = createKeyedI18n({ fillSlots: true }).format;
+  const oneContent = componentDeleteDialogContent('Charcoal', one, { localize: keyed, escape });
+  assert.ok(
+    oneContent.endsWith(
+      rendered('FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentActionsOne', {
+        count: 1,
+        actions: 'Stoke &lt;the&gt; forge',
+      })
+    )
   );
   const translated = componentDeleteDialogContent('Coal', impact, {
     localize: (key, data) => `${key.split('.').at(-1)}|${data.count ?? data.recipes}`,
@@ -453,9 +459,16 @@ test('the single-component confirmation states how many Crafting Actions and nam
     'ContentPlain|0 ContentActions|2',
     'a localized sentence stands in for the English one, recipes then actions'
   );
-  assert.match(
-    componentDeleteDialogContent('<b>Coal</b>', { recipesRewritten: 1 }, { localize, escape }),
-    /^Delete component &lt;b&gt;Coal&lt;\/b&gt;\? 1 recipe\(s\) will be rewritten\./,
+  assert.equal(
+    componentDeleteDialogContent(
+      '<b>Coal</b>',
+      { recipesRewritten: 1 },
+      { localize: keyed, escape }
+    ),
+    rendered('FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentRecipes', {
+      name: '&lt;b&gt;Coal&lt;/b&gt;',
+      recipes: 1,
+    }),
     'the component name is escaped as the action names are'
   );
   assert.equal(

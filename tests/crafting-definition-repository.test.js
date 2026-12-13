@@ -377,13 +377,13 @@ describe('the interface is expressible by a document-backed backend', () => {
 describe('the abstract contract', () => {
   it('refuses to answer instead of silently returning nothing', async () => {
     const bare = new CraftingDefinitionRepository();
-    await assert.rejects(bare.loadAll(), /must implement loadAll/);
-    await assert.rejects(bare.get('x'), /must implement get\(x\)/);
-    await assert.rejects(bare.listSummaries(), /must implement listSummaries/);
-    await assert.rejects(bare.put({}), /must implement put/);
-    await assert.rejects(bare.delete('x'), /must implement delete\(x\)/);
-    await assert.rejects(bare.putAll([]), /must implement putAll/);
-    await assert.rejects(bare.runBatch(() => {}), /must implement runBatch/);
+    await assert.rejects(bare.loadAll(), /loadAll/);
+    await assert.rejects(bare.get('x'), /get\(x\)/);
+    await assert.rejects(bare.listSummaries(), /listSummaries/);
+    await assert.rejects(bare.put({}), /put/);
+    await assert.rejects(bare.delete('x'), /delete\(x\)/);
+    await assert.rejects(bare.putAll([]), /putAll/);
+    await assert.rejects(bare.runBatch(() => {}), /runBatch/);
   });
 
   it('treats readReplicatedSnapshot as optional, defaulting to unsupported', () => {

@@ -15,6 +15,9 @@ import {
   tileTone,
 } from '../src/ui/presenters/countDiceTiles.js';
 import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
+
+const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
 
 /** The legend as written: each mark's tile glyph beside its word, then the dashed key. */
 const LEGEND_OPEN = '<p class="fabricate-dice-tiles__legend" data-dice-tiles-legend="">';
@@ -129,19 +132,27 @@ describe('tile labels and tones', () => {
       tileLabel({ face: 10, marks: ['qualified', 'exploded'], generated: false }, localize),
       '10, qualified and exploded'
     );
+  });
+
+  it('names a die an explosion rolled by key, joining the marks with the keyed word', () => {
+    const keyed = createKeyedI18n({ fillSlots: true }).localize;
+    const mark = (name) => localized(`${SIMULATOR}.Mark${name}`);
+    const faceMarked = (face, marks) => rendered(`${SIMULATOR}.FaceMarked`, { face, marks });
+    const generated = localized('FABRICATE.Common.DiceTiles.Generated');
+    const join = localized(`${SIMULATOR}.MarkJoin`);
     assert.equal(
-      tileLabel({ face: 10, marks: ['qualified', 'exploded'], generated: true }, localize),
-      '10, qualified, exploded and rolled by an explosion'
+      tileLabel({ face: 10, marks: ['qualified', 'exploded'], generated: true }, keyed),
+      faceMarked(10, `${mark('Qualified')}, ${mark('Exploded')}${join}${generated}`)
     );
     assert.equal(
-      tileLabel({ face: 1, marks: [], generated: true }, localize),
-      '1, rolled by an explosion'
+      tileLabel({ face: 1, marks: [], generated: true }, keyed),
+      faceMarked(1, generated)
     );
   });
 
   it('reads the translated copy, and English when a key is untranslated', () => {
     const tile = { face: 7, marks: ['qualified'], generated: true };
-    assert.equal(tileLabel(tile, (key) => key), '7, qualified and rolled by an explosion');
+    assert.equal(tileLabel(tile, (key) => key), tileLabel(tile, shippedLocalize));
     const french = (key) => (key.endsWith('.Generated') ? 'lancé par une explosion' : key);
     assert.equal(tileLabel(tile, french), '7, qualified and lancé par une explosion');
   });

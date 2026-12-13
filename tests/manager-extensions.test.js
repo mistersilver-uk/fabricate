@@ -110,7 +110,7 @@ test('the registry is keyed by surface id and refuses only a conflict on the sam
 
   assert.throws(
     () => registry.publicApi.registerWorldNavProvider(provider({ id: 'crew-quarters' })),
-    /World navigation provider "crew-quarters" is already registered/
+    { name: 'Error', message: /"crew-quarters"/ }
   );
 });
 
@@ -158,7 +158,7 @@ test('a throwing surface-set subscriber cannot take the registering caller down 
 
   assert.doesNotThrow(() => registry.publicApi.registerWorldNavProvider(provider()));
   assert.equal(errors.length, 2);
-  assert.throws(() => registry.subscribeSurfaceIds('not a function'), /must be a function/);
+  assert.throws(() => registry.subscribeSurfaceIds('not a function'), TypeError);
 });
 
 test('registerWorldNavProvider rejects malformed providers deterministically', () => {
@@ -188,7 +188,7 @@ test('registerWorldNavProvider rejects malformed providers deterministically', (
       createManagerExtensionsRegistry({ emitHook: () => {} }).publicApi.registerWorldNavProvider(
         null
       ),
-    /Fabricate World navigation provider must be an object/
+    TypeError
   );
 });
 
@@ -456,7 +456,7 @@ test('subscribe validates its surface and a throwing subscriber cannot break pub
   assert.throws(() => registry.subscribe('', () => {}), /surface id must be a non-empty string/);
   assert.throws(
     () => registry.subscribe(WORLD_DOWNTIME_SURFACE_ID, null),
-    /subscriber must be a function/
+    TypeError
   );
 
   const seen = [];

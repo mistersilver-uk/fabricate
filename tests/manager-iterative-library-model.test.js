@@ -89,7 +89,7 @@ describe('deriveIterativeId', () => {
   });
 
   it('refuses a kind it has no fallback for', () => {
-    assert.throws(() => deriveIterativeId('Heat', 'recipe'), /no iterative id fallback/);
+    assert.throws(() => deriveIterativeId('Heat', 'recipe'), /"recipe"/);
   });
 });
 

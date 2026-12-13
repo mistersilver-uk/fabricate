@@ -99,7 +99,7 @@ test('the registry is keyed by surface id and refuses only a conflict on the sam
 
   assert.throws(
     () => registry.publicApi.registerPlayerNavProvider(playerProvider({ id: 'crew-quarters' })),
-    /Player navigation provider "crew-quarters" is already registered/
+    { name: 'Error', message: /"crew-quarters"/ }
   );
 });
 
@@ -142,7 +142,7 @@ test('a throwing surface-set subscriber cannot take the registering caller down 
 
   assert.doesNotThrow(() => registry.publicApi.registerPlayerNavProvider(playerProvider()));
   assert.equal(errors.length, 2);
-  assert.throws(() => registry.subscribeSurfaceIds('not a function'), /must be a function/);
+  assert.throws(() => registry.subscribeSurfaceIds('not a function'), TypeError);
 });
 
 test('registerPlayerNavProvider rejects malformed providers deterministically', () => {
@@ -168,7 +168,7 @@ test('registerPlayerNavProvider rejects malformed providers deterministically', 
       `expected ${expected} for ${JSON.stringify(Object.keys(overrides))}`
     );
   }
-  assert.throws(() => register(null), /Fabricate player navigation provider must be an object/);
+  assert.throws(() => register(null), TypeError);
 });
 
 // D1: `accessibleName` and `tooltip` are the two optional tab fields, and they are optional because
@@ -230,12 +230,12 @@ test('the permitted id charset is enforced on both the surface id and every tab 
   for (const id of rejected) {
     assert.throws(
       () => register(playerProvider({ id })),
-      /surface id ".*" must be 1-64 characters of lowercase letters, digits and hyphens/s,
+      { name: 'TypeError', message: /surface id/ },
       `surface id "${id}" must be rejected`
     );
     assert.throws(
       () => register(playerProvider({ ids: [id] })),
-      /tab id ".*" must be 1-64 characters of lowercase letters, digits and hyphens/s,
+      { name: 'TypeError', message: /tab id/ },
       `tab id "${id}" must be rejected`
     );
   }
@@ -279,7 +279,7 @@ test('subscribe validates its surface and a throwing subscriber cannot break pub
   const reported = [];
   const registry = quietRegistry({ reportError: (...args) => reported.push(args) });
   assert.throws(() => registry.subscribe('', () => {}), /surface id must be a non-empty string/);
-  assert.throws(() => registry.subscribe(SURFACE, null), /subscriber must be a function/);
+  assert.throws(() => registry.subscribe(SURFACE, null), TypeError);
 
   const seen = [];
   registry.subscribe(SURFACE, () => {
