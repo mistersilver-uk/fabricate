@@ -1116,7 +1116,7 @@ export function registerGatheringCases() {
       '.manager-header-actions .fabricate-button.is-danger'
     );
     assert.ok(headerDeleteButton, 'editor toolbar should expose a destructive delete button');
-    assert.ok(headerDeleteButton.hasAttribute('data-gathering-task-delete'), 'the task Delete');
+    assert.ok('gatheringTaskDelete' in headerDeleteButton.dataset, 'the task Delete');
     headerDeleteButton.click();
     await tick();
     flushSync();
@@ -1462,7 +1462,7 @@ export function registerGatheringCases() {
       ).value,
       '1'
     );
-    const dropVerb = (verb) => `[aria-label="${rendered(`${TASKS}.${verb}Drop`)}"]`;
+    const dropVerb = (verb) => `[aria-label="${rendered([TASKS, verb + 'Drop'].join('.'))}"]`;
     for (const verb of ['Duplicate', 'Delete']) {
       const row = '[data-gathering-task-drop-id="drop-nightshade"]';
       assert.ok(!target.querySelector(`${row} ${dropVerb(verb)}`), `the row draws no ${verb}`);
