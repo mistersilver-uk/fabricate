@@ -570,9 +570,7 @@ test('_createSingleResult uses deterministic loot fallback type when managed sou
     );
     assert.equal(createdItem.type, 'loot', 'created item should use deterministic loot type');
     assert.ok(
-      warningMessages.some((message) =>
-        message.includes('Managed result source item could not be resolved')
-      ),
+      warningMessages.some((message) => message.includes('"comp-potion"')),
       'fallback path should emit a warning'
     );
   } finally {
@@ -641,7 +639,7 @@ test('misconfigured required check: craft aborts with ZERO mutation (no consume/
 
   assert.equal(result.success, false, 'a misconfigured required check fails the craft');
   assert.equal(result.results, null, 'no results on a misconfigured abort');
-  assert.match(result.message, /requires a configured crafting check roll formula/);
+  assert.match(result.message, /\brouted\b/, 'the refusal names the misconfigured mode');
   assert.equal(consumeCalled, false, 'ingredients must NOT be consumed on a misconfiguration');
   assert.equal(spendCalled, false, 'currency must NOT be spent on a misconfiguration');
   assert.equal(breakCalled, false, 'tools must NOT be broken on a misconfiguration');

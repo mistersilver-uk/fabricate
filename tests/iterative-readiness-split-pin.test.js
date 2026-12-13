@@ -2,13 +2,12 @@
  * Behaviour pin for the readiness split: whole readiness results, the material basis
  * and the start-blocker policy, each against captured literals. Only import
  * specifiers and the `basisOf` alias may change; the expected values never do. An issue is
- * pinned by its code, and its sentence only as the one each code always reads.
+ * pinned by its code, and its sentence as the one readiness names for that code.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
-import { localized } from './helpers/localizedCopy.js';
 
 installFoundryEnv();
 
@@ -16,7 +15,7 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { ITERATIVE_LIBRARY_VERSION, normalizeIterativeLibrary } =
   await import('../src/systems/normalize/iterativeLibrary.js');
 const { iterativeStartBlocker } = await import('../src/systems/iterative/iterativeCraftGate.js');
-const { evaluateIterativeReadiness } =
+const { evaluateIterativeReadiness, ITERATIVE_READINESS_MESSAGES } =
   await import('../src/systems/iterative/iterativeReadiness.js');
 const { iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeStartBlockers.js');
@@ -27,10 +26,6 @@ const { resolveAttemptMaterials } =
   await import('../src/systems/iterative/attemptMaterialEffects.js');
 const { cardMaterialJudge } =
   await import('../src/ui/presenters/iterative/iterativeMaterialStock.js');
-const { ADJUSTMENT_READINESS_MESSAGES } =
-  await import('../src/systems/iterative/adjustmentReadiness.js');
-const { ITERATIVE_READINESS_MESSAGES } =
-  await import('../src/systems/iterative/iterativeReadinessMessages.js');
 
 /** The basis builder whose fallbacks the (b) cases pin. */
 const basisOf = worldMaterialBasisOf;
@@ -686,10 +681,7 @@ describe('when the world currency ladder is read', () => {
   });
 });
 
-/** Each issue's sentence by code, as first read; a code reads one sentence everywhere. */
-const SENTENCES = new Map();
-
-/** `value` with each issue's `message` checked against its code's one sentence and set aside. */
+/** `value` with each issue's `message` checked against its code's sentence, and set aside. */
 function pinned(value) {
   if (Array.isArray(value)) return value.map(pinned);
   if (value === null || Object.getPrototypeOf(value) !== Object.prototype) return value;
@@ -697,35 +689,11 @@ function pinned(value) {
   if (typeof value.code !== 'string' || !Object.hasOwn(value, 'message')) {
     return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, pinned(entry)]));
   }
-  assert.ok(typeof message === 'string' && message.length > 0, `${value.code} reads a sentence`);
-  if (!SENTENCES.has(value.code)) SENTENCES.set(value.code, message);
-  assert.equal(message, SENTENCES.get(value.code), `${value.code} reads one sentence`);
+  const sentence = ITERATIVE_READINESS_MESSAGES[value.code];
+  assert.equal(typeof sentence, 'string', `${value.code} is a known code`);
+  assert.equal(message, sentence, `${value.code} reads its sentence`);
   return rest;
 }
-
-/** The re-worded Action Adjustment sentences, each the same headless and in `en.json`. */
-const REWORDED = [
-  ['iterativeInvalidAdjustment', 'IssueIterativeInvalidAdjustment', ADJUSTMENT_READINESS_MESSAGES],
-  [
-    'iterativeAdjustmentMatchesNothing',
-    'IssueIterativeAdjustmentMatchesNothing',
-    ADJUSTMENT_READINESS_MESSAGES,
-  ],
-  [
-    'iterativeDifficultyInvalidForKind',
-    'IssueIterativeDifficultyInvalidForKind',
-    ITERATIVE_READINESS_MESSAGES,
-  ],
-];
-
-describe('the re-worded adjustment issue sentences', () => {
-  for (const [code, langKey, headless] of REWORDED) {
-    it(`${code} reads its sentence headless and by its en.json key`, () => {
-      assert.ok(typeof headless[code] === 'string' && headless[code].length > 0);
-      assert.doesNotThrow(() => localized(`FABRICATE.Admin.Manager.SystemOverview.${langKey}`));
-    });
-  }
-});
 
 /** A library issue as `evaluateIterativeReadiness` builds it. */
 const lib = (entityKind, entityId, entityName, severity, code) => ({

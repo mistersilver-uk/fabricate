@@ -434,7 +434,7 @@ test('engine: insufficient currency aborts with an Insufficient-currency message
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, false);
   assert.ok(result.message.includes('50 gp'), 'the refusal names the unmet cost');
-  assert.ok(!result.message.includes(CURRENCY_SETUP_MESSAGE), 'a shortfall, not a setup fault');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'no currency spent');
   assert.equal(craftingActor.createdItems.length, 0, 'no result created');
   assert.equal(craftingActor.updateCalls.length, 0, 'no actor.update ran');
@@ -463,7 +463,7 @@ test('engine: the insufficient-currency message names the unit, never its genera
   const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.ok(!result.message.includes(CURRENCY_SETUP_MESSAGE), 'a shortfall, not a setup fault');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.match(result.message, /50 Coins/, 'the unit resolves to its abbreviation');
   assert.ok(
     !result.message.includes(CURRENCY_UNIT_ID),
@@ -531,7 +531,7 @@ test('engine: cross-unit aggregation — two units same ladder, each affordable 
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, false, 'combined requirement exceeds the held ladder value');
-  assert.ok(!result.message.includes(CURRENCY_SETUP_MESSAGE), 'a shortfall, not a setup fault');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'zero mutation on aggregate shortfall');
 });
 
@@ -1111,23 +1111,10 @@ function brokenPathSystem() {
 /** A `: have N, need N` line, read by its two counts after the colon rather than its words. */
 const HAVE_NEED_RATIO = /: [^\d\n]*\d+[^\d\n]+\d+$/m;
 
-// The SAME constant, action-first sentence `_formatMissingItems` (and, for the defensive-only
-// `context.error` guard, `checkCurrencySpends`) renders for every currency misconfiguration
-// cause, so the actionable clause leads rather than landing last past the toast's autodismiss.
-const CURRENCY_SETUP_MESSAGE = CURRENCY_SETUP_INCOMPLETE_MESSAGE;
-
 /**
  * Stub `console.warn`, run the (possibly async) `run()`, and return its result alongside the
  * captured calls, restoring the original afterward.
  */
-/** The one-line setup refusal: the cost, then the constant sentence, with no have/need ratio. */
-function assertSetupLine(message) {
-  const [, line, ...rest] = message.split('\n');
-  assert.deepEqual(rest, [], 'one missing-requirement line');
-  assert.ok(line.includes('100 gp') && line.endsWith(` ${CURRENCY_SETUP_MESSAGE}`), line);
-  assert.ok(!HAVE_NEED_RATIO.test(message));
-}
-
 async function captureConsoleWarn(run) {
   const original = console.warn;
   const calls = [];
@@ -1138,6 +1125,14 @@ async function captureConsoleWarn(run) {
   } finally {
     console.warn = original;
   }
+}
+
+/** The one-line setup refusal: the cost, then the constant sentence, and no other count. */
+function assertSetupLine(message) {
+  const [, line, ...rest] = message.split('\n');
+  assert.deepEqual(rest, [], 'one missing-requirement line');
+  assert.ok(line.includes('100 gp') && line.endsWith(` ${CURRENCY_SETUP_INCOMPLETE_MESSAGE}`), line);
+  assert.ok(!/\d/.test(line.replace('100 gp', '')), 'no have/need count beside the cost');
 }
 
 test('engine: a broken ladder reports the constant action-first message, not poverty, to an actor who can pay', async () => {
@@ -1228,7 +1223,7 @@ test('engine: a GENUINELY poor actor on a sound ladder still reads Insufficient 
 
   assert.equal(result.success, false);
   assert.ok(result.message.includes('100 gp'), 'the line states the cost');
-  assert.ok(!result.message.includes(CURRENCY_SETUP_MESSAGE), 'a shortfall, not a setup fault');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.ok(!HAVE_NEED_RATIO.test(result.message), 'the ratio is dropped for currency ALWAYS');
 });
 

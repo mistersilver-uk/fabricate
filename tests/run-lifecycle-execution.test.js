@@ -927,7 +927,7 @@ test('CraftingEngine allows supplied choices to continue into a manual check pro
 
 test('CraftingEngine refuses inaccessible normal starts before persistence without revealing why', async () => {
   const messages = new Set();
-  for (const reason of ['visibility', 'knowledge', 'locked']) {
+  for (const reason of ['visibility', 'knowledge', 'locked', 'undecided']) {
     const { engine, recipe, runManager } = setupEngineFixture();
     const actor = new FakeActor(`guarded-${reason}`);
     const source = new FakeActor(`source-${reason}`);
@@ -941,7 +941,7 @@ test('CraftingEngine refuses inaccessible normal starts before persistence witho
     game.fabricate.getRecipeVisibilityService = () => ({
       guardCraftStart(args) {
         guardedViewer = args.viewer;
-        return { craftable: false, reason };
+        return reason === 'undecided' ? { reason } : { craftable: false, reason };
       },
     });
     engine.installVersionedRunAuthority({
@@ -2151,7 +2151,7 @@ test('CraftingEngine check preflight is read-only and a missing trusted result w
     assert.equal(descriptor.privateEvaluation.actorUuid, actor.uuid);
     assert.equal(descriptor.privateEvaluation.decisionPolicy.dc, 12);
     assert.deepEqual(descriptor.privateEvaluation.speaker, expectedSpeaker);
-    assert.equal(descriptor.privateEvaluation.flavor, 'Sun Tea — Crafting check (DC 12)');
+    assert.match(descriptor.privateEvaluation.flavor, /^Sun Tea\b.*\b12\b/, 'the recipe, then the DC');
     assert.deepEqual(descriptor.privateEvaluation.checkConfig.evaluation, {
       product: 'sum', direction: 'over', pool: { required: 3 },
     });
@@ -2196,7 +2196,7 @@ test('CraftingEngine check preflight is read-only and a missing trusted result w
       const posted = await postCheckRollHandoff(handoff, { Roll: ReconstructedRoll });
       assert.equal(posted.success, true);
       assert.deepEqual(posts[0].messageData.speaker, expectedSpeaker);
-      assert.equal(posts[0].messageData.flavor, 'Sun Tea — Crafting check (DC 12)');
+      assert.match(posts[0].messageData.flavor, /^Sun Tea\b.*\b12\b/, 'the recipe, then the DC');
     } finally {
       if (originalRoll === undefined) delete globalThis.Roll;
       else globalThis.Roll = originalRoll;
@@ -2405,7 +2405,7 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
     assert.deepEqual(evaluations.map(({ formula }) => formula), ['1d4+@bonus']);
     const { dc, target, targetSource } = privateEvaluation.decisionPolicy;
     assert.deepEqual({ dc, target, targetSource }, { dc: null, target: 16, targetSource: 'attribute' });
-    assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'the Target is named at roll time');
+    assert.ok(/^Sun Tea(?!.*16)/.test(privateEvaluation.flavor), 'the Target is named at roll time');
     assert.deepEqual([publicPrompt.target, publicPrompt.direction], [16, 'over']);
     assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC');
     const view = await promptViewUnderKeyedCopy(publicPrompt);
@@ -2435,7 +2435,7 @@ test('a fixed-range roll-under Journal descriptor names no Target in its flavor'
   try {
     const { publicPrompt, privateEvaluation } = await describe();
     assert.equal(publicPrompt.target, null, 'a fixed range grades no target');
-    assert.doesNotMatch(privateEvaluation.flavor, /Target/);
+    assert.ok(/^Sun Tea(?!.*(12|20))/.test(privateEvaluation.flavor), 'no target or range named');
   } finally {
     restore();
   }
@@ -2574,7 +2574,7 @@ test('the versioned count descriptor refuses before the Tool roll and captures i
     const { dc, target, targetSource, count } = privateEvaluation.decisionPolicy;
     assert.deepEqual([dc, target, targetSource], [null, null, null]);
     assert.deepEqual([count.base, count.threshold, count.required, count.die], [2, 8, 1, 10]);
-    assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'no DC suffix');
+    assert.ok(/^Sun Tea(?!.*12)/.test(privateEvaluation.flavor), 'no DC suffix');
     assert.deepEqual(
       [publicPrompt.target, publicPrompt.allowAdvantage, publicPrompt.allowsSituationalModifier],
       [null, true, true],

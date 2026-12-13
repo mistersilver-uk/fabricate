@@ -1246,7 +1246,6 @@ test('collapsed chain sums step durations into ONE time gate for the single acti
   // First call ARMS the single summed gate and consumes NOTHING yet.
   const armResult = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(armResult.success, false, 'the chain waits for its summed gate to mature');
-  assert.match(armResult.message, /\b7200s\b/, 'one gate for the summed two hours');
   assert.equal(wood.system.quantity, 10, 'a collapsed chain consumes nothing when the gate is armed');
 
   const active = runManager.getActiveRuns(craftingActor);

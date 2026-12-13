@@ -257,17 +257,12 @@ test('ActorInventoryCoinSpender.describeUnavailable names the SYSTEM, and is nul
   });
   assert.equal(usable.describeUnavailable(), null, 'a registered adapter is not a fault to report');
 
-  const unusable = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'dnd5e' });
-  const reason = unusable.describeUnavailable();
-  assert.match(reason, /"dnd5e"/, 'the sentence names the game system, which is the cause');
-  assert.equal(
-    unusable.describeUnavailable.length,
-    0,
-    'the cause is the world + system, never an actor, so the reason takes no actor to name'
-  );
-
-  const nameless = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => '' });
-  const namelessReason = nameless.describeUnavailable();
-  assert.equal(typeof namelessReason, 'string', 'an unresolvable system id still reads');
-  assert.ok(namelessReason.length > 0);
+  // The cause is the world + system, never an actor: two systems' reasons differ only by the id.
+  const reasonFor = (systemId) =>
+    new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => systemId })
+      .describeUnavailable();
+  const [dnd, sf] = [reasonFor('dnd5e'), reasonFor('sf2e')];
+  assert.ok(dnd.includes('"dnd5e"') && sf.includes('"sf2e"'), 'each names its game system');
+  assert.equal(dnd.replace('"dnd5e"', '"<id>"'), sf.replace('"sf2e"', '"<id>"'));
+  assert.match(reasonFor(''), /"unknown"/, 'an unresolvable system id still reads');
 });

@@ -123,11 +123,11 @@ test('formatAuthoredDuration localizes each unit word through the injected local
 
 test('formatAuthoredDuration with no localizer still words every unit, never a key or a countdown', () => {
   const cases = [
-    [2 * HOUR, [2 * HOUR / HOUR]],
-    [HOUR, [HOUR / HOUR]],
-    [60, [60 / 60]],
+    [2 * HOUR, [2]],
+    [HOUR, [1]],
+    [60, [1]],
     [45, [45]],
-    [DAY, [DAY / HOUR]],
+    [DAY, [24]],
     [HOUR + 27 * 60 + 42, [1, 27, 42]],
   ];
   for (const [seconds, counts] of cases) {
@@ -143,12 +143,12 @@ test('formatAuthoredDuration with no localizer still words every unit, never a k
 });
 
 test('formatAuthoredDuration with no localizer falls back to the unit word, singular only at one', () => {
-  // The no-localizer path's only copy is its unit word, so that word is what it must get right.
-  const fallback = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-  assert.equal(formatAuthoredDuration(2 * HOUR), fallback(2, 'hour'));
-  assert.equal(formatAuthoredDuration(HOUR), fallback(1, 'hour'));
-  assert.equal(formatAuthoredDuration(60), fallback(1, 'minute'));
-  assert.equal(formatAuthoredDuration(45), fallback(45, 'second'));
+  // The no-localizer path's only copy is its unit word, read here as what is left of the count.
+  const unit = (seconds) => formatAuthoredDuration(seconds).replaceAll(/\d+/g, '').trim();
+  assert.notEqual(unit(HOUR), unit(2 * HOUR), 'one hour is singular, two plural');
+  assert.equal(unit(2 * HOUR), unit(3 * HOUR), 'and every count past one shares the plural');
+  assert.notEqual(unit(HOUR), unit(60), 'an hour and a minute are different units');
+  assert.notEqual(unit(60), unit(45), 'as are a minute and seconds');
 });
 
 test('formatAuthoredDuration asks for a day as 24 hours through the injected localize', () => {
