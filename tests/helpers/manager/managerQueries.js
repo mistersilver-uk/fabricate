@@ -47,10 +47,9 @@ async function waitForQueuedAnnouncement() {
 }
 
 
+// The header's one primary-role button is its Save, on every editor route that has one.
 function headerSaveButton(target) {
-  return Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button')).find(
-    (button) => button.textContent.includes('Save')
-  );
+  return target.querySelector('.manager-header-actions .fabricate-button.is-primary');
 }
 
 function editRecipeName(target, value) {

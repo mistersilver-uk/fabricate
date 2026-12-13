@@ -65,10 +65,13 @@ const NAV = 'FABRICATE.Admin.Manager.Nav';
 const openCrafting = () => target.querySelector('#manager-nav-crafting');
 const craftingTab = (id) => target.querySelector(`#manager-crafting-nav-${id}`);
 /** The recipe editor's header Back, by its keyed label; the mount needs `useKeyedCopy()`. */
-const backToRecipes = () =>
-  [...target.querySelectorAll('.manager-header-actions .fabricate-button')].find((button) =>
-    button.textContent.includes(rendered(`${RECIPE}.BackToBrowse`))
+function backToRecipes() {
+  const button = [...target.querySelectorAll('.manager-header-actions .fabricate-button')].find(
+    (candidate) => candidate.textContent.includes(rendered(`${RECIPE}.BackToBrowse`))
   );
+  assert.ok(button, 'no header Back to recipes; keyed copy installed?');
+  return button;
+}
 const recipeRange = (...range) => {
   const [start, end, total] = range.map(String);
   return rendered(`${RECIPE}.CountRange`, { start, end, total });

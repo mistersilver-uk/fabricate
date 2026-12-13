@@ -1433,7 +1433,10 @@ export function registerGatheringCases() {
     // place the shared-wrapper claim can fail, because a new row is always born in it.
     assertDropComponentCellKeyboardPath(addedDropRow, { empty: true, label: createOrAssign });
     const dropChance = `${TASKS}.DropChance`;
-    assert.ok(!mentions(addedDropRow.textContent, dropChance), 'the row does not edit the chance');
+    assert.ok(
+      addedDropRow.querySelector('[data-gathering-task-drop-chance-cell] input[type="range"]'),
+      'the row draws its chance slider'
+    );
     target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
     await tick();
     flushSync();

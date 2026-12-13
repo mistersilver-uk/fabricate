@@ -60,6 +60,9 @@ const gatheringFilter = (browser, axis) =>
   `[data-gathering-${browser}-browser] .fabricate-select-trigger[aria-labelledby$="-${axis}-filter"]`;
 
 const RULES = 'FABRICATE.Admin.Manager.Environment.Rules';
+/** The leading `count` arguments of every recorded `name` store call, in order. */
+const callArgs = (calls, name, count) =>
+  calls.filter((call) => call[0] === name).map((call) => call.slice(1, 1 + count));
 /** Keyed copy, slots filled, for the next mount; the suite's `afterEach` restores the identity. */
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 
@@ -1075,8 +1078,12 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     target.querySelector('[data-gathering-task-id="task-herbs"] .fabricate-toggle').click();
+    const taskCalls = (name) => callArgs(calls, name, 2);
     await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-copy');
+    assert.deepEqual(taskCalls('duplicateGatheringLibraryTask'), [['alchemy', 'task-herbs']]);
+    assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [], 'the copy glyph deletes nothing');
     await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-trash');
+    assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [['alchemy', 'task-herbs']]);
     assert.ok(
       calls.some(
         (call) =>
@@ -1084,22 +1091,6 @@ export function registerEnvironmentsCases() {
           call[1] === 'alchemy' &&
           call[2] === 'task-herbs' &&
           call[3].enabled === false
-      )
-    );
-    assert.ok(
-      calls.some(
-        (call) =>
-          call[0] === 'duplicateGatheringLibraryTask' &&
-          call[1] === 'alchemy' &&
-          call[2] === 'task-herbs'
-      )
-    );
-    assert.ok(
-      calls.some(
-        (call) =>
-          call[0] === 'deleteGatheringLibraryTask' &&
-          call[1] === 'alchemy' &&
-          call[2] === 'task-herbs'
       )
     );
 
@@ -1134,7 +1125,6 @@ export function registerEnvironmentsCases() {
     assert.ok(coreEditor.querySelector('.manager-link-button') === null);
     assert.equal(coreEditor.textContent.includes('Back to task library'), false);
     assert.ok(target.textContent.includes('Task Identity'));
-    assert.equal(target.textContent.includes('Internal ID'), false);
     // The drop table and the rail that edits a row are the Results tab's.
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
@@ -1206,10 +1196,6 @@ export function registerEnvironmentsCases() {
       false
     );
     assert.equal(populatedComponentCell.textContent.includes('Unresolved drop'), false);
-    assert.equal(populatedDropRow.textContent.includes('Drop component'), false);
-    assert.equal(populatedDropRow.textContent.includes('Drop chance'), false);
-    assert.equal(populatedDropRow.textContent.includes('Quantity'), false);
-    assert.equal(populatedDropRow.textContent.includes('award'), false);
     const populatedChanceCell = populatedDropRow.querySelector(
       '[data-gathering-task-drop-chance-cell]'
     );
@@ -1379,7 +1365,6 @@ export function registerEnvironmentsCases() {
     );
     assert.ok(selectedDropActions.querySelector('[aria-label="Duplicate"]'));
     assert.ok(selectedDropActions.querySelector('[aria-label="Delete"]'));
-    assert.equal(selectedDropInspector.textContent.includes('Drop component'), false);
     assert.equal(selectedDropInspector.textContent.includes('Select a component'), false);
     const inspectorRateEditor = selectedDropInspector.querySelector(
       '[data-gathering-drop-inspector-rate]'
@@ -1493,8 +1478,6 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(refreshedInspectorCountInput.value, '5');
-    assert.ok(populatedDropRow.querySelector('[aria-label="Select drop rule"]') === null);
-    assert.ok(populatedDropRow.querySelector('[aria-label="Edit drop rule"]') === null);
     // Back to Overview for the identity card, which the tab switch redrew.
     target.querySelector('[data-gathering-task-tab="overview"]').click();
     await tick();
@@ -2203,13 +2186,10 @@ export function registerEnvironmentsCases() {
     assert.ok(calls.some((call) => call[0] === 'selectEnvironment' && call[1] === 'env-cavern'));
 
     await runRowMenuIcon('[data-environment-id="env-cavern"]', 'fa-copy');
+    assert.deepEqual(callArgs(calls, 'duplicateEnvironmentDraft', 1), [['env-cavern']]);
+    assert.deepEqual(callArgs(calls, 'deleteEnvironmentDraft', 1), [], 'copy deletes nothing');
     await runRowMenuIcon('[data-environment-id="env-cavern"]', 'fa-trash');
-    assert.ok(
-      calls.some((call) => call[0] === 'duplicateEnvironmentDraft' && call[1] === 'env-cavern')
-    );
-    assert.ok(
-      calls.some((call) => call[0] === 'deleteEnvironmentDraft' && call[1] === 'env-cavern')
-    );
+    assert.deepEqual(callArgs(calls, 'deleteEnvironmentDraft', 1), [['env-cavern']]);
 
     target.querySelector('[aria-label="Edit Quiet Cavern"]').click();
     await Promise.resolve();

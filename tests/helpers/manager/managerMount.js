@@ -15,7 +15,13 @@ import { createStore } from './managerStoreFake.js';
  * @param {() => Map|undefined} [wiring.context] The mount context, e.g. the app root's localizer.
  * @returns {object} The mount and route helpers, under the names the suites already use.
  */
-export function createManagerMounts({ component, queries, adopt, adoptStore, context = () => {} }) {
+export function createManagerMounts({
+  component,
+  queries,
+  adopt,
+  adoptStore,
+  context = () => undefined,
+}) {
   const { craftingParent } = queries;
   let mounted;
   let target;
@@ -94,6 +100,7 @@ export function createManagerMounts({ component, queries, adopt, adoptStore, con
         store: createStore(calls, storeOptions),
         services: { openCurrentAdmin: () => {} },
       },
+      context: context(),
     });
     adopt(mounted, target);
     flushSync();
