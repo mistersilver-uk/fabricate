@@ -20,6 +20,7 @@ import {
   makeExportFilename,
 } from '../../../systems/CraftingSystemExporter.js';
 import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
+import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
