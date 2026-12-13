@@ -263,15 +263,15 @@ test('a down step renders the down key; a target step is directionless and count
 });
 
 test('substitutes the realized {steps} magnitude into the localized relative note', () => {
-  // Both card modules take `localize` as a key-only `(key) => string`, so the card
-  // itself performs the substitution; a live localization returns the real sentence.
-  const localize = (key) =>
-    key === 'FABRICATE.Chat.TierStepUp' ? 'Stepped up {steps} tier(s)' : key;
+  // The card takes `localize` as a key-only `(key) => string` and substitutes `{steps}` itself.
   const content = buildCraftingChatContent(
     successModel({ tierStep: { mode: 'up', steps: 2 } }),
-    localize
+    shippedLocalize
   );
-  assert.ok(content.includes('Stepped up 2 tier(s)'), 'placeholder replaced with the magnitude');
+  assert.ok(
+    content.includes(inCard(`${CHAT}.TierStepUp`, { steps: '2' })),
+    'placeholder replaced with the magnitude'
+  );
   assert.ok(!content.includes('{steps}'), 'no unsubstituted placeholder reaches chat');
 });
 

@@ -389,10 +389,10 @@ describe('buildActorTypeDialogContent', () => {
   });
 
   it('does not read a `--fab-*` COLOUR token, which would be the dark theme against Foundry light', () => {
-    // The colour tokens are declared on bare `:root` and unconditionally carry the dark "fabricate"
-    // theme.
     const tokens = [...content().matchAll(/var\(\s*(--fab-[a-z0-9-]+)/gi)].map((m) => m[1]);
-    assert.deepEqual([...new Set(tokens)], ['--fab-font-mono']);
+    const css = readFileSync(new URL('../styles/fabricate-tokens.css', import.meta.url), 'utf8');
+    const mono = /(--fab-font-[a-z-]+):[^;]*\bmonospace\b/.exec(css)[1];
+    assert.deepEqual([...new Set(tokens)], [mono]);
   });
 
   it('keeps a space between the label spans so the accessible name is not run together', () => {

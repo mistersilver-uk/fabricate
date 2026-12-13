@@ -154,9 +154,12 @@ test('salvage renders the same three tier-step modes as crafting', () => {
 test('substitutes the realized {steps} magnitude into the localized relative note', () => {
   const content = buildSalvageChatContent(
     successModel({ tierStep: { mode: 'down', steps: 2 } }),
-    (key) => (key === 'FABRICATE.Chat.TierStepDown' ? 'Stepped down {steps} tier(s)' : key)
+    shippedLocalize
   );
-  assert.ok(content.includes('Stepped down 2 tier(s)'), 'placeholder replaced with the magnitude');
+  assert.ok(
+    content.includes(inMarkup(rendered('FABRICATE.Chat.TierStepDown', { steps: '2' }))),
+    'placeholder replaced with the magnitude'
+  );
   assert.ok(!content.includes('{steps}'), 'no unsubstituted placeholder reaches chat');
 });
 
