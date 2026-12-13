@@ -902,10 +902,10 @@ describe('each remove sentence discloses what that removal actually does', () =>
   });
 
   it('neither component sentence still stops at the overrides, which is the finding', () => {
-    // The exact spelling both carried, as a negative.
+    // Neither is the shared overrides-only sentence the essence and tool rows read.
     for (const note of [scoped.Component.BulkRemoveNote, scoped.Component.RemoveConsequence]) {
-      assert.doesNotMatch(note, /Its overrides go with it/);
-      assert.doesNotMatch(note, /loses its rules in each chosen system/);
+      assert.ok(typeof note === 'string' && note.length > 0, 'NON-VACUITY: the key resolves');
+      assert.notEqual(note, scoped.Membership.RemoveConsequence);
     }
   });
 

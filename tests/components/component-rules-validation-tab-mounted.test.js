@@ -5,16 +5,30 @@ import { after, before, describe, it } from 'node:test';
 import { componentRulesValidationPresentation } from '../../src/ui/svelte/apps/manager/component/componentRulesValidation.js';
 import {
   callRecorder,
-  cardFormat,
-  cardText,
   componentCardHarness,
+  keyedCardFormat as cardFormat,
+  keyedCardText as cardText,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const harness = componentCardHarness('ComponentRulesValidationTab');
+const VALIDATION = 'FABRICATE.Admin.Manager.Component.Validation';
+const STATUS_KEYS = {
+  pass: 'FABRICATE.Admin.Manager.Validation.StatusPass',
+  warn: 'FABRICATE.Admin.Manager.Validation.StatusWarn',
+  block: `${VALIDATION}.Blocks`,
+};
+let restoreI18n;
 
 describe('ComponentRulesValidationTab', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
 
   it('draws one hooked row per check, worded by status, under the hero its counts derive', async () => {
     const validation = componentRulesValidationPresentation(
@@ -44,8 +58,9 @@ describe('ComponentRulesValidationTab', () => {
       root.querySelector('[data-editor-validation-summary]').dataset.editorValidationSummary,
       'block'
     );
-    assert.match(root.textContent, /These rules have gaps/);
-    assert.match(root.textContent, /What Smithing needs from this component/);
+    const hero = (part) => root.querySelector(`.manager-recipe-rail-summary-${part}`).textContent;
+    assert.equal(hero('title'), rendered(`${VALIDATION}.HeadIssues`));
+    assert.equal(hero('sub'), rendered(`${VALIDATION}.HeadSub`, { system: 'Smithing' }));
 
     const expected = validation.groups.flatMap((group) => group.rows.map((row) => row.id));
     const rows = [...root.querySelectorAll('[data-component-validation-check]')];
@@ -53,10 +68,6 @@ describe('ComponentRulesValidationTab', () => {
     assert.deepEqual(
       rows.map((row) => row.dataset.componentValidationCheck),
       expected
-    );
-    assert.ok(
-      rows.some((row) => /\bBlocks\b/.test(row.textContent)),
-      'a blocking row reads the editor’s own status word'
     );
     const counts = Object.fromEntries(
       [...root.querySelectorAll('[data-editor-validation-count]')].map((count) => [
@@ -70,16 +81,12 @@ describe('ComponentRulesValidationTab', () => {
       blocking: String(validation.counts.blocking),
     });
     const statuses = validation.groups.flatMap((group) => group.rows.map((row) => row.status));
-    for (const [status, word] of [
-      ['pass', 'Pass'],
-      ['warn', 'Warning'],
-    ]) {
-      assert.ok(statuses.includes(status), `the fixture yields a ${status} row`);
-      assert.ok(
-        rows.some((row) => row.textContent.includes(word)),
-        `a ${status} row reads "${word}"`
-      );
-    }
+    assert.deepEqual(new Set(statuses), new Set(Object.keys(STATUS_KEYS)), 'all three statuses');
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.manager-recipe-val-pill').textContent.trim()),
+      statuses.map((status) => rendered(STATUS_KEYS[status])),
+      'each row reads its status word; a blocking row the editor’s own'
+    );
 
     // A failing row's View hands the view its route and control; a passing row offers none.
     for (const row of rows) {
@@ -136,6 +143,10 @@ describe('ComponentRulesValidationTab', () => {
       assert.equal(summary.dataset.editorValidationSummary, status);
       const classes = [...summary.querySelector('i').classList];
       assert.ok(classes.includes(icon), `${status} wears ${icon}; got ${classes.join(' ')}`);
+      assert.equal(
+        summary.querySelector('.manager-recipe-rail-summary-title').textContent,
+        rendered(`${VALIDATION}.${status === 'pass' ? 'HeadPass' : 'HeadIssues'}`)
+      );
       harness.remount();
     });
   }

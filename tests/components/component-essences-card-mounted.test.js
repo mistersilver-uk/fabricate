@@ -4,12 +4,16 @@ import { after, before, describe, it } from 'node:test';
 
 import {
   callRecorder,
-  cardFormat,
-  cardText,
   componentCardHarness,
+  keyedCardFormat,
+  keyedCardText,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const harness = componentCardHarness('ComponentEssencesCard');
+const EDIT = 'FABRICATE.Admin.Manager.Component.EssencesEdit';
+const muted = (target) => target.querySelector('.manager-muted')?.textContent.trim();
+let restoreI18n;
 
 const DRAFT = Object.freeze([
   { id: 'fire', name: 'Fire', icon: '', enabled: true, quantity: 2 },
@@ -23,8 +27,8 @@ const DRAFT = Object.freeze([
 async function mountWith(overrides = {}) {
   const { calls, record } = callRecorder();
   const target = await harness.mount({
-    text: cardText,
-    format: cardFormat,
+    text: keyedCardText,
+    format: keyedCardFormat,
     systemLabel: 'Alchemy',
     essenceDraft: DRAFT,
     essenceNote: { tone: 'warning', state: 'overridden', icon: 'fas fa-pen', text: 'Overridden' },
@@ -38,8 +42,14 @@ async function mountWith(overrides = {}) {
 const tile = (target, id) => target.querySelector(`[data-component-edit-essence="${id}"]`);
 
 describe('ComponentEssencesCard', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
 
   it('offers the enabled and carried essences, and reports a stepped quantity', async () => {
     const { calls, target } = await mountWith();
@@ -47,7 +57,10 @@ describe('ComponentEssencesCard', () => {
       (node) => node.dataset.componentEditEssence
     );
     assert.deepEqual(offered, ['fire', 'water', 'void']);
-    assert.match(target.textContent, /Keyed to the 3 essences Alchemy uses/);
+    assert.equal(
+      target.querySelector('.manager-component-rules-card-sub').textContent.trim(),
+      rendered(`${EDIT}.Hint`, { count: String(offered.length), system: 'Alchemy' })
+    );
 
     tile(target, 'water').querySelector('[data-stepper-increment]').click();
     tile(target, 'fire').querySelector('[data-stepper-decrement]').click();
@@ -93,11 +106,11 @@ describe('ComponentEssencesCard', () => {
   it('withholds the switch where the world authored no map, and forks its two empty states', async () => {
     const { target } = await mountWith({ essenceDraft: [] });
     assert.ok(!target.querySelector('[data-scoped-inherit-toggle]'), 'no switch is offered');
-    assert.match(target.textContent, /No essences are defined for this system yet\./);
+    assert.equal(muted(target), rendered(`${EDIT}.NoEssences`));
     harness.remount();
 
     const disabledOnly = await mountWith({ essenceDraft: [DRAFT[3]] });
-    assert.match(disabledOnly.target.textContent, /No essences are enabled for this system yet/);
+    assert.equal(muted(disabledOnly.target), rendered(`${EDIT}.NoEnabledEssences`));
     harness.remount();
   });
 });
