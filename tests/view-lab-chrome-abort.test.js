@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import {
+  CHROME_CACHE_CODES,
   CHROME_CACHE_DIRNAME,
   PROVENANCE_PATH,
   assertProvenanceWritable,
@@ -130,7 +131,7 @@ test('provenance is refused for a local-install harvest, and says why', () => {
       }),
     (error) => {
       const flowed = error.message.replaceAll(/\s+/g, ' ');
-      assert.match(flowed, /refusing to write/);
+      assert.equal(error.code, CHROME_CACHE_CODES.PROVENANCE_UNREPRODUCIBLE);
       assert.ok(flowed.includes(PROVENANCE_PATH), 'names the file it refused to write');
       assert.match(flowed, /line endings/, 'explains WHY, not just that it refused');
       assert.match(flowed, /--force --write-provenance/, 'names the command that would work');

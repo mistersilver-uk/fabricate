@@ -367,7 +367,7 @@
 </BulkEditPanelShell>
 
 <!--
-  The DELETE card rides the shell's dock under Apply (maintainer ruling 2026-10-14), so both sit at
+  The DELETE card rides the shell's dock under Apply, so both sit at
   the inspector's foot; it stays its own card so it does not read as a second way of applying.
 
   The `components` row is a DISTINCT-carrier union: a component carrying two selected essences is

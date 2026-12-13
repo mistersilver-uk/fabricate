@@ -84,7 +84,7 @@ assert.ok(REGISTRY_PATH, `no case file declares ${FALLBACK_CASE_ID} inline`);
 
 /**
  * The 1-based line on which that file declares the fallback case's id, asserted present so a
- * rename fails loudly instead of quietly turning the patch below into an assertion about line 0.
+ * rename fails loudly instead of quietly turning the patch below into an assertion about a missing line.
  *
  * @returns {number} The line number.
  */

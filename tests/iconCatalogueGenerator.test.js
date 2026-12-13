@@ -15,16 +15,18 @@ import {
   renderCatalogueJson,
   resolveFreeStylesheetPath,
 } from '../scripts/generate-icon-catalogue.mjs';
+import { parseIconGlyphRules } from '../scripts/lib/fontAwesomeBundle.js';
 import {
   assertClassicFaceParity,
   buildIconCatalogueFromRules,
 } from '../scripts/lib/fontAwesomeCompatibility.js';
-import { parseIconGlyphRules } from '../scripts/lib/fontAwesomeBundle.js';
 import {
   FOUNDRY_ICON_BUNDLE_RELEASE,
   FOUNDRY_ICON_DEFINITIONS,
   FOUNDRY_ICON_FREE_INTERSECTION,
 } from '../src/ui/svelte/util/foundryIconCatalogue.js';
+
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
 
 const BACKSLASH = '\\';
 
@@ -163,7 +165,7 @@ describe('icon catalogue JSON rendering', () => {
 
     assert.throws(
       () => renderFixtureJson([{ iconCode: 'empty', label: '', aliases: [] }]),
-      /Icon "empty" has an empty or non-string label/
+      plainErrorNaming('"empty"', 'label')
     );
   });
 

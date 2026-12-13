@@ -2,7 +2,10 @@
  * The roll-prompt surface and `game.i18n` stubs the prompt suites drive, plus the whole interactive
  * ROLL environment the engine suites drive (`tests/crafting-engine-modifier-choice.test.js`).
  */
+import { promptJournalStageCheck } from '../../src/bootstrap/journalOperations.js';
 import { overrideRollPromptSurface } from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
+
+import { installKeyedI18n } from './localizedCopy.js';
 
 /**
  * A dependency-free `foundry.utils.getProperty`: the engine's roll runners walk dotted paths
@@ -35,6 +38,19 @@ export function stubPromptSurface(respond = () => ({ confirmed: true })) {
     },
     restore,
   };
+}
+
+/** Prompt a Journal check under slot-mode keyed copy, returning the prepared view. */
+export async function promptViewUnderKeyedCopy(publicPrompt) {
+  const surface = stubPromptSurface(() => null);
+  const restoreI18n = installKeyedI18n({ fillSlots: true });
+  try {
+    await promptJournalStageCheck(publicPrompt);
+    return surface.view;
+  } finally {
+    restoreI18n();
+    surface.restore();
+  }
 }
 
 /**

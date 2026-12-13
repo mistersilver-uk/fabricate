@@ -1696,7 +1696,7 @@
   }
 }
 
-/* === ISSUE 1371 · PARTS C AND D — THE SYSTEM COMPONENT RULES LIST AND ITS EDITOR === */
+/* === THE SYSTEM COMPONENT RULES LIST AND ITS EDITOR === */
 
 /* ── C3. The toolbar's second row ── The prototype puts the selection register, the two view controls and the count on one row. */
 .fabricate-manager .manager-component-filter-row.is-secondary {
@@ -2297,7 +2297,7 @@
   flex: 0 0 auto;
 }
 
-/* A collapsed body stays in the DOM (maintainer ruling, 2026-09-09) and is hidden here; `display: none` is declared explicitly because Foundry's own reset sets `display` on generic elements and the UA `[hidden]` rule loses to it. */
+/* A collapsed body stays in the DOM by design and is hidden here; `display: none` is declared explicitly because Foundry's own reset sets `display` on generic elements and the UA `[hidden]` rule loses to it. */
 .fabricate-sortable-list-body {
   flex: 1 1 auto;
   min-width: 0;

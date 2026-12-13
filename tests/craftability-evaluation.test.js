@@ -1652,7 +1652,7 @@ test('a currency requirement the world cannot resolve carries the reason, not a 
   assert.equal(result.canCraft, false);
   assert.equal(state.isCurrency, true);
   assert.match(state.issue, /Currency configuration is invalid/);
-  assert.match(state.issue, /actor data path/, 'and it names what is unavailable');
+  assert.ok(state.issue.includes(UNSPENDABLE_GOLD_UNITS[0].label), 'it names the unit');
 });
 
 test('the shopping requirement carries the same currency cost and reason', () => {

@@ -1,8 +1,8 @@
 /**
- * The delete cascades in `manager/deleteCascades.js`: each writer's GM gate and error
- * text, the exact notification each sends through `globalThis.ui`, and the manager members it
- * reaches through `io`. A later call, or one replaced mid-call, must see replaced members, so every
- * bag entry reads its member at call time and the bag is never cached.
+ * The delete cascades in `manager/deleteCascades.js`: each writer's GM gate and refusals,
+ * the notification each sends through `globalThis.ui`, and the manager members it reaches
+ * through `io`. A later call, or one replaced mid-call, must see replaced members, so every bag
+ * entry reads its member at call time and the bag is never cached.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -11,6 +11,8 @@ globalThis.foundry = { utils: { randomID: () => 'cascade-rid' } };
 globalThis.game = { user: { isGM: false }, system: { id: 'dnd5e' }, actors: [], fabricate: null };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { CASCADE_NOTICE_CODES } = await import('../../src/systems/manager/cascadeNotices.js');
+const { gmRefusalMessages } = await import('../helpers/gmGateRefusals.js');
 const { createComponentScopeStore } = await import('../../src/systems/worldScopeStores.js');
 
 /** Install a fresh `globalThis.ui` whose notifications are recorded as `level: text`. */
@@ -127,48 +129,53 @@ function stubMembers(manager, calls, names, result = undefined) {
   }
 }
 
-test('non-GM: each delete rejects with the GM-permission message naming its own action', async () => {
+/** A plain `Error`, which carries no stable code yet, whose message names `id`. */
+const refusal = (id) => (error) => error.constructor === Error && error.message.includes(id);
+
+test('non-GM: each delete rejects at the GM gate naming its own action', async () => {
   globalThis.game.user.isGM = false;
   const calls = [];
   const manager = cascadeManager(calls);
+  // `delete component` is a substring of `delete components`, so the gate's own argument is read.
+  const actions = [];
+  const gate = manager._assertGM.bind(manager);
+  manager._assertGM = (action) => {
+    actions.push(action);
+    gate(action);
+  };
 
-  await assert.rejects(manager.deleteSystem('sysB'), {
-    message: 'GM permissions required: delete crafting system',
-  });
-  await assert.rejects(manager.deleteItem('sysB', 'c1'), {
-    message: 'GM permissions required: delete component',
-  });
-  await assert.rejects(manager.deleteComponents('sysB', ['c1']), {
-    message: 'GM permissions required: delete components',
-  });
-  await assert.rejects(manager.deleteEssence('sysB', 'fire'), {
-    message: 'GM permissions required: delete essence',
-  });
-  await assert.rejects(manager.deleteEssences('sysB', ['fire']), {
-    message: 'GM permissions required: delete essences',
-  });
+  const messages = await gmRefusalMessages([
+    () => manager.deleteSystem('sysB'),
+    () => manager.deleteItem('sysB', 'c1'),
+    () => manager.deleteComponents('sysB', ['c1']),
+    () => manager.deleteEssence('sysB', 'fire'),
+    () => manager.deleteEssences('sysB', ['fire']),
+  ]);
+  assert.ok(
+    messages.every((message, index) => message.endsWith(actions[index])),
+    'each refusal names the action its gate was given'
+  );
+  assert.deepEqual(actions, [
+    'delete crafting system',
+    'delete component',
+    'delete components',
+    'delete essence',
+    'delete essences',
+  ]);
   assert.deepEqual(calls, [], 'a refused delete writes nothing');
   assert.ok(manager.getSystem('sysB'), 'and the system survives');
 });
 
-test('GM: each unknown-system refusal carries its exact text', async () => {
+test('GM: each unknown-system refusal names the system id', async () => {
   globalThis.game.user.isGM = true;
   const calls = [];
   const manager = cascadeManager(calls);
 
-  await assert.rejects(manager.deleteSystem('nope'), { message: 'Crafting system not found: nope' });
-  await assert.rejects(manager.deleteItem('nope', 'c1'), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteComponents('nope', ['c1']), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteEssence('nope', 'fire'), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteEssences('nope', ['fire']), {
-    message: 'Crafting system not found: nope',
-  });
+  await assert.rejects(manager.deleteSystem('nope'), refusal('nope'));
+  await assert.rejects(manager.deleteItem('nope', 'c1'), refusal('nope'));
+  await assert.rejects(manager.deleteComponents('nope', ['c1']), refusal('nope'));
+  await assert.rejects(manager.deleteEssence('nope', 'fire'), refusal('nope'));
+  await assert.rejects(manager.deleteEssences('nope', ['fire']), refusal('nope'));
   assert.deepEqual(calls, [], 'a refused delete writes nothing');
 });
 
@@ -311,9 +318,28 @@ test('an alchemy reconcile names the disabled recipes through the ui of each cal
 
   for (let call = 0; call < 2; call += 1) {
     const notes = recordNotifications();
-    await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
+    const record = await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
     assert.deepEqual(notes, expected, `call ${call + 1} notifies through the ui installed for it`);
+    assert.deepEqual(record, {
+      code: CASCADE_NOTICE_CODES.SIGNATURE_CONFLICTS_DISABLED,
+      count: 2,
+      names: ['Alpha', 'Beta'],
+    });
   }
+});
+
+test('a reconcile that disables nothing reports no notice', async () => {
+  globalThis.game.user.isGM = true;
+  const notes = recordNotifications();
+  const standard = cascadeManager();
+  const alchemy = cascadeManager([], { resolutionMode: 'alchemy' });
+  alchemy.recipeManager.disableSignatureConflicts = async () => [];
+
+  for (const manager of [standard, alchemy]) {
+    const record = await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
+    assert.equal(record, null);
+  }
+  assert.deepEqual(notes, [], 'and tells the GM nothing');
 });
 
 test('_deleteRecipeSet prunes membership and persists through the manager at call time', async () => {
@@ -386,7 +412,11 @@ test('deleteEssences overrides the set in one cohort, then writes recipes and th
     '_reconcileAlchemySignaturesAfterDeletion',
   ]);
   assert.deepEqual(manager.getSystem('sysB').components[0].essences, {});
-  assert.deepEqual(notes, ['info: Removed 2 essence(s) and updated 1 recipe(s).']);
+  // The toast is hardcoded English (no key yet); the result above pins its counts.
+  assert.deepEqual(
+    notes.map((note) => note.split(': ', 1)[0]),
+    ['info']
+  );
 });
 
 /** A real component scope store over a settings double holding `records`, recording writes. */

@@ -1147,7 +1147,7 @@ export const CASES = Object.freeze([
         target: '[data-recipe-group].has-alternatives [data-recipe-option]',
       },
     ],
-    // The dashed `Button` at its 28px rung, the stepper's height (ruled 2026-10-18).
+    // The dashed `Button` at its 28px rung, the stepper's height.
     expectLayout: {
       controls: [
         {

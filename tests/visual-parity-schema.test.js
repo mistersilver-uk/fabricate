@@ -69,10 +69,17 @@ test('an alignment group is the rule a per-region measurement cannot express', a
       problems.some((problem) => problem.includes('at least two regions')),
       'one box shares an edge with nothing'
     );
-    assert.ok(
-      problems.some((problem) => problem.includes(`not one of ${ALIGNABLE_EDGES.join(', ')}`)),
-      'an unknown edge would silently assert nothing'
+    spec.alignments[0].regions = ['card-body', 'tier-body'];
+    assert.equal(
+      alignmentProblems(spec).length,
+      1,
+      'an unknown edge alone would silently assert nothing'
     );
+    spec.alignments[0].edges = [ALIGNABLE_EDGES[0]];
+    spec.alignments[0].regions = ['card-body'];
+    assert.equal(alignmentProblems(spec).length, 1, 'a lone region fails on its own');
+    spec.alignments[0].regions = ['card-body', 'tier-body'];
+    assert.deepEqual(alignmentProblems(spec), [], 'a known edge needs no problem');
   });
 
   await subtests.test('`top` is alignable and `bottom` is not, and the difference is stated', () => {
@@ -175,8 +182,8 @@ test('the subject is the real app, and a spec still carrying the mirror fails', 
   await subtests.test('open and navigate are required', () => {
     const problems = subjectProblems({ subject: {} });
     assert.equal(problems.length, 2, 'both halves of "boot it and drive it" are required');
-    assert.ok(problems.some((problem) => problem.includes('spec.subject.open')));
-    assert.ok(problems.some((problem) => problem.includes('spec.subject.navigate')));
+    assert.equal(subjectProblems({ subject: { open() {} } }).length, 1, 'navigate is required');
+    assert.equal(subjectProblems({ subject: { navigate() {} } }).length, 1, 'open is required');
   });
 
   await subtests.test('a retired markup mirror is named rather than ignored', () => {

@@ -105,7 +105,7 @@ test('normalizeRespawn preserves a legacy raw intervalSeconds when no unit is pr
   assert.ok(!('intervalUnit' in out), 'no unit is fabricated for a legacy node');
 });
 
-// --- depletedBehavior normalization (Phase 6) -------------------------------
+// --- depletedBehavior normalization -------------------------------
 
 test('normalizeDepletedBehavior defaults missing/empty to null (no visual change)', () => {
   assert.equal(normalizeDepletedBehavior(null), null);

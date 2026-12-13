@@ -29,3 +29,14 @@ test('versionedErrorFailure drops a code that is not declared, keeping the reaso
   assert.equal(failure.message, 'It broke');
   assert.equal(failure.success, false);
 });
+
+test('the versioned refusal codes keep their stable values', () => {
+  assert.deepEqual(
+    { ...VERSIONED_REFUSAL_CODES },
+    {
+      ALCHEMY_SYSTEM_UNAVAILABLE: 'ALCHEMY_SYSTEM_UNAVAILABLE',
+      RESTORE_SOURCE_OUT_OF_REACH: 'RESTORE_SOURCE_OUT_OF_REACH',
+      STALE_ALCHEMY_SUBMISSION: 'STALE_ALCHEMY_SUBMISSION',
+    }
+  );
+});

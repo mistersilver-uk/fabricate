@@ -23,8 +23,8 @@ after(() => harness.teardown());
 afterEach(() => harness.remount());
 
 const ITEMS = [
-  { icon: 'fas fa-cubes', lead: 'Something an item has.', text: 'Tags say what it is.' },
-  { icon: 'fas fa-code', lead: 'Can rewrite the result.', text: '' },
+  { icon: 'fas fa-cubes', lead: 'Lead one.', text: 'Text one.' },
+  { icon: 'fas fa-code', lead: 'Lead two.', text: '' },
 ];
 
 describe('Callout items', () => {
@@ -57,7 +57,7 @@ describe('Callout items', () => {
     }
     assert.equal(
       rows[0].querySelector(':scope > span').textContent,
-      'Something an item has. Tags say what it is.',
+      'Lead one. Text one.',
       'the lead and its text read as one sentence pair, one space apart'
     );
     assert.ok(

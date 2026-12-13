@@ -5,6 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const { SignatureValidator } = await import('../src/systems/SignatureValidator.js');
 const { RecipeActivationError } = await import('../src/systems/RecipeActivationError.js');
 const {
@@ -240,23 +242,18 @@ test('localizeRecipeActivationParts splits the refusal into a title and its reas
   const issues = conflicts.map((c) => ({ code: c.code, params: c.params, message: c.message }));
   const error = new RecipeActivationError('Mana Potion', issues);
 
-  const localizeFn = (key, data) => {
-    const templates = {
-      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle': 'Cannot enable recipe "{name}"',
-      'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision':
-        'Recipe "{recipeA}" and recipe "{recipeB}" share components ({components}).',
-    };
-    const t = templates[key];
-    if (!t) return key;
-    return t.replace(/\{(\w+)\}/g, (m, k) => (data && data[k] != null ? String(data[k]) : m));
-  };
+  const localizeFn = createKeyedI18n({ fillSlots: true }).format;
 
   const parts = localizeRecipeActivationParts(error, localizeFn);
-  assert.equal(parts.title, 'Cannot enable recipe "Mana Potion"');
+  assert.equal(
+    parts.title,
+    rendered('FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle', { name: 'Mana Potion' })
+  );
   assert.ok(!parts.title.includes('share components'), 'no reason text rides the title');
   assert.ok(parts.detail.includes('Ember Essence'), 'the detail carries the reasons');
   assert.ok(!parts.detail.includes('Cannot enable'), 'and does not restate the title clause');
-  assert.doesNotMatch(parts.detail, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
+  const data = parts.detail.replace(/⟦[^\s⟦⟧]+/g, '');
+  assert.doesNotMatch(data, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
 });
 
 test('localizeRecipeActivationParts returns null for a plain (non-activation) error', () => {
@@ -274,8 +271,12 @@ test('RecipeActivationError.message stays a headless English aggregate for conso
       message: 'Overlapping signatures between "Healing Potion" and "Mana Potion"',
     },
   ]);
-  assert.match(err.message, /Cannot enable recipe "Mana Potion"/);
-  assert.match(err.message, /Overlapping signatures/);
+  assert.ok(err.message.includes('Mana Potion'), 'the aggregate names the recipe');
+  assert.ok(
+    err.message.includes(err.activationIssues[0].message),
+    'and carries each issue message'
+  );
+  assert.equal(err.activationIssues[0].code, 'signatureCollision');
   assert.ok(Array.isArray(err.activationIssues));
   assert.equal(err.recipeName, 'Mana Potion');
 });

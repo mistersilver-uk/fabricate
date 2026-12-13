@@ -960,7 +960,7 @@ test("A7: a parent's blob that cannot be read is unverifiable, not a source of i
   const resolution = resolvedVerbatim(harness, {
     main: null,
     release,
-    // Line 6 repeats release's line 7, so HEAD's blob is a distinct object that losing release's leaves readable.
+    // The sixth line repeats release's seventh, so HEAD's blob is a distinct object that losing release's leaves readable.
     resolved: fileWith({ 5: 'release took line 5', 6: 'line 7' }),
   });
   harness.stub('gh', answering(associationPayload()));

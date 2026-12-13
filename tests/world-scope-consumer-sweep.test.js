@@ -13,6 +13,7 @@ import { reportWorldIdentityDrift } from '../src/systems/worldIdentityDrift.js';
 import { MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE } from '../src/migration/migrationNoticeDetail.js';
 import { ASSISTANT_GM, asLabUser, recordNoticeOutput } from './helpers/bootContractProbes.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
+import { localized, localizedIn } from './helpers/localizedCopy.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 
 import {
@@ -597,11 +598,10 @@ describe('the world identity drift report', () => {
     }
 
     const message = buildWorldIdentityDriftNotice(drift, null);
-
-    assert.match(message, /out of date for 12 record\(s\) across 12 field\(s\)/, 'counts stay EXACT');
-    assert.match(message, /\.\.\.and 7 more/, 'and the remainder is stated rather than dropped');
-    assert.equal(message.includes('comp-4'), true, 'the first five records are NAMED');
-    assert.equal(message.includes('comp-5'), false, 'the sixth is not');
+    const [{ data }] = localizedIn(buildWorldIdentityDriftNotice(drift, localized));
+    assert.deepEqual([data.records, data.fields], [12, 12], 'counts stay EXACT');
+    assert.deepEqual(localizedIn(data.entities).map((t) => t.data), [{ count: 7 }], 'and the rest');
+    assert.deepEqual(['comp-4', 'comp-5'].map((id) => message.includes(id)), [true, false], 'five named');
     assert.ok(message.length < 1000, `the toast stays bounded; got ${message.length} characters`);
   });
 

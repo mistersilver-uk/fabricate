@@ -32,6 +32,7 @@ import {
   runOutcome,
 } from '../scripts/lib/primitiveLabCapture.js';
 import { CATALOGUE_DIRECTORY, parseCatalogueRows } from '../scripts/lib/primitiveLabCatalogue.js';
+import { PRIMITIVE_LAB_ERROR_CODES } from '../scripts/lib/primitiveLabErrors.js';
 import { selectLibraryTargets } from '../scripts/lib/primitiveLabSelection.js';
 import { LIBRARY_PATH, addressKey, scanLibraryRegions } from '../scripts/lib/primitiveLabUnits.js';
 
@@ -151,7 +152,7 @@ test('a lab that draws another heading at a unit records a failure, not a frame'
   assert.deepEqual(run.written.frames, []);
   assert.equal(run.state.failures.length, 3);
   assert.ok(
-    run.state.failures.every(({ reason }) => reason.startsWith('the Primitive Lab draws')),
+    run.state.failures.every(({ code }) => code === PRIMITIVE_LAB_ERROR_CODES.LAB_DRAWS_OTHER_UNIT),
     reasonsOf(run.state).join('\n')
   );
 });
@@ -223,7 +224,9 @@ test('the arguments name a base, an output directory and the targets', () => {
     output: '/tmp/x',
     keys: [],
   });
-  assert.throws(() => parseCaptureArgs(['--base']), /--base needs a value/);
+  assert.throws(() => parseCaptureArgs(['--base']), {
+    code: PRIMITIVE_LAB_ERROR_CODES.FLAG_VALUE_MISSING,
+  });
   assert.equal(exitCodeOf({ frames: [{}], failures: [] }, 1), 0);
   assert.equal(exitCodeOf({ frames: [{}], failures: [{}] }, 2), 1);
   assert.equal(exitCodeOf({ frames: [], failures: [] }, 1), 1);

@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+const { CHECK_REFUSAL_CODES } = await import('../src/systems/checkFormulaRefusal.js');
 const {
   installRoutedCheckEnv,
   stubRoll,
@@ -228,7 +229,7 @@ test('routed + check provider with no rollFormula fails loudly (no legacy macro 
   const r = await runRoutedCheck(engine);
   assert.equal(r.success, false, 'a required routed check with no formula fails');
   assert.equal(r.outcome, null);
-  assert.match(r.message, /requires a configured crafting check roll formula/);
+  assert.equal(r.code, CHECK_REFUSAL_CODES.FORMULA_REQUIRED);
 });
 
 // ── engineEvaluated marker + breakTools gating ────────────────────────────────

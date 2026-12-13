@@ -7,7 +7,8 @@ import { diceEngine } from '../utils/rollFormulaRollability.js';
 import { arrayOrEmpty as list } from '../utils/scalars.js';
 
 import {
-  awardPickRefusal,
+  AWARD_PICK_CODES,
+  awardPickRefusalRecord,
   groupEvidenceFields,
   isUnsettledChoice,
   memberResultRow,
@@ -60,11 +61,12 @@ const PRE_PLAN_CODES = new Set([
   'STALE_RUN_REVISION',
   'LEGACY_RUN',
   'RUN_NOT_FOUND',
+  ...Object.values(AWARD_PICK_CODES),
 ]);
 
-function refusal(message) {
+function refusal(message, code = REFUSED) {
   const error = new Error(message);
-  error.code = REFUSED;
+  error.code = code;
   return error;
 }
 
@@ -217,7 +219,7 @@ export class AwardChoiceSettler {
     } catch (error) {
       if (error?.code === 'AUTHORITY_UNAVAILABLE') return authorityUnavailableResult();
       if (error?.code === REFUSED || PRE_PLAN_CODES.has(error?.code)) {
-        return versionedFailure(error.message);
+        return { ...versionedFailure(error.message), code: error.code };
       }
       throw error;
     }
@@ -290,8 +292,8 @@ export class AwardChoiceSettler {
 
   /** The pick rules, then the craft-time pre-flight over the picks: either refuses the settle. */
   _refuseUnpreparedPicks({ actor, recipe, choice, picks, members }) {
-    const reason = awardPickRefusal(choice, picks, this._claimable(actor, recipe));
-    if (reason) throw refusal(reason);
+    const refused = awardPickRefusalRecord(choice, picks, this._claimable(actor, recipe));
+    if (refused) throw refusal(refused.message, refused.code);
     const groups = [{ results: members }];
     const errors = [
       ...rewardRefusals(this.seams)(groups, { actor, recipe }),

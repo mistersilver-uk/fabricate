@@ -1,4 +1,4 @@
-/** Workpiece Statuses in the Iterative Attempt resolver: phase 4, the countdown and `@status`. */
+/** Workpiece Statuses in the Iterative Attempt resolver: applying and removing statuses, the countdown and `@status`. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -78,7 +78,7 @@ function resolved(options) {
   return { ...result, die };
 }
 
-describe('phase 4 applies a status', () => {
+describe('the apply step applies a status', () => {
   it('starts an inactive status at its duration and one stack, and records the change', () => {
     const { next, entry } = resolved({ effects: [apply('a', 'molten', '3')] });
     assert.deepEqual(next.statuses, [held('molten', 3)]);
@@ -195,7 +195,7 @@ describe('phase 4 applies a status', () => {
   });
 });
 
-describe('phase 4 removes a status', () => {
+describe('the remove step removes a status', () => {
   it('clears every stack, recording the values the status held', () => {
     const { next, entry } = resolved({
       effects: [remove('r', 'molten')],
@@ -212,7 +212,7 @@ describe('phase 4 removes a status', () => {
   });
 });
 
-describe('phase 9 counts statuses down', () => {
+describe('the countdown step counts statuses down', () => {
   it('is frozen, the status countdown first', () => {
     assert.equal(COUNTDOWN_STEPS[0].name, 'countDownStatuses', 'the status countdown runs first');
     assert.ok(Object.isFrozen(COUNTDOWN_STEPS));

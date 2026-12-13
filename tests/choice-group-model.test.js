@@ -11,7 +11,8 @@ import { byCodePoint } from './helpers/codePointOrder.js';
 Object.assign(globalThis, { foundry: { utils: { randomID: () => 'minted' } } });
 Object.assign(globalThis, { game: { time: { worldTime: 0 } } });
 
-const { Result } = await import('../src/models/Result.js');
+const { Result, RESULT_ISSUE_CODES: CODES } = await import('../src/models/Result.js');
+const { RECIPE_MODE_ISSUE_CODES } = await import('../src/systems/resolutionModeIssueCodes.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
 const { versionedResultPlan } = await import('../src/systems/resultKindAward.js');
@@ -20,6 +21,9 @@ const { REFERENCE_KINDS, rebindCopyRecipeIds, resolveImportReferences } =
   await import('../src/systems/importReferenceResolver.js');
 const { recipeReferencesComponent, stripComponentsFromRecipeJson } =
   await import('../src/utils/recipeComponentReferences.js');
+
+/** Each issue's `code` and `params`, its rendered message set aside. */
+const codedOnly = (issues) => issues.map(({ code, params }) => ({ code, params }));
 
 /** Serialisations captured at the base commit (280ccbd05) for the inputs below. */
 const BASE = JSON.parse(
@@ -138,26 +142,43 @@ test('a group unwrapped to a plain result keeps none of its settings', () => {
 });
 
 test('Result.validate refuses every malformed group', () => {
-  const errors = (payload) => new Result(payload).validate().errors.join(' | ');
-  assert.match(errors({ id: 'g', alternatives: [member('a')] }), /two or more/);
-  assert.match(errors({ id: 'g', alternatives: [member('a'), member('a')] }), /distinct ids/);
-  assert.match(
-    errors({ id: 'g', alternatives: [member('a'), { id: 'b', alternatives: [] }] }),
-    /Alternative 2: cannot be a choice group/
+  const issues = (payload) => new Result(payload).validate().issues;
+  const codes = (payload) => issues(payload).map((issue) => issue.code);
+  assert.deepEqual(codes({ id: 'g', alternatives: [member('a')] }), [CODES.GROUP_TOO_FEW]);
+  assert.ok(
+    codes({ id: 'g', alternatives: [member('a'), member('a')] }).includes(CODES.GROUP_DUPLICATE_IDS)
   );
-  assert.match(errors({ ...CELLS.rolledAnyOne, selectionFormula: '' }), /needs a selection/);
-  assert.match(errors({ ...CELLS.playerUpTo, awardCount: null }), /exactly one of/);
-  assert.match(errors({ ...CELLS.playerUpTo, awardCountFormula: '1d3' }), /exactly one of/);
-  assert.match(errors({ ...CELLS.playerUpTo, awardCount: 0 }), /positive whole/);
-  const rolled = (alternatives) => errors({ ...CELLS.rolledAnyOne, alternatives });
-  assert.match(rolled([ranged('a', 1, 3), member('b')]), /needs a selecting range/);
-  assert.match(rolled([ranged('a', 1, 4), ranged('b', 4, 6)]), /cannot overlap/);
-  assert.match(rolled([ranged('a', 3, 1), ranged('b', 4, 6)]), /cannot start above its end/);
-  assert.match(rolled([ranged('a', 1, 3.5), ranged('b', 4, 6)]), /between whole numbers/);
-  assert.match(errors({ ...CELLS.playerAnyOne, chooser: 'gm' }), /Chooser "gm"/);
-  assert.match(
-    errors({ ...CELLS.playerAnyOne, alternatives: [member('a'), { id: 'b', quantity: 1 }] }),
-    /Alternative 2: Result must have componentId/
+  const nestedGroup = { id: 'g', alternatives: [member('a'), { id: 'b', alternatives: [] }] };
+  assert.deepEqual(codedOnly(issues(nestedGroup)), [
+    { code: CODES.ALTERNATIVE_NESTED, params: { alternative: 2 } },
+  ]);
+  assert.deepEqual(codes({ ...CELLS.rolledAnyOne, selectionFormula: '' }), [
+    CODES.SELECTION_FORMULA_MISSING,
+  ]);
+  assert.deepEqual(codes({ ...CELLS.playerUpTo, awardCount: null }), [CODES.COUNT_AMBIGUOUS]);
+  assert.deepEqual(codes({ ...CELLS.playerUpTo, awardCountFormula: '1d3' }), [
+    CODES.COUNT_AMBIGUOUS,
+  ]);
+  assert.deepEqual(codes({ ...CELLS.playerUpTo, awardCount: 0 }), [CODES.COUNT_NOT_WHOLE]);
+  const rolled = (alternatives) => codes({ ...CELLS.rolledAnyOne, alternatives });
+  assert.deepEqual(rolled([ranged('a', 1, 3), member('b')]), [CODES.LADDER_UNRANGED]);
+  assert.deepEqual(rolled([ranged('a', 1, 4), ranged('b', 4, 6)]), [CODES.LADDER_OVERLAP]);
+  assert.deepEqual(rolled([ranged('a', 3, 1), ranged('b', 4, 6)]), [CODES.LADDER_INVERTED]);
+  assert.deepEqual(rolled([ranged('a', 1, 3.5), ranged('b', 4, 6)]), [CODES.LADDER_FRACTION]);
+  assert.deepEqual(codedOnly(issues({ ...CELLS.playerAnyOne, chooser: 'gm' })), [
+    { code: CODES.CHOOSER_UNKNOWN, params: { chooser: 'gm' } },
+  ]);
+  const nested = new Result({
+    ...CELLS.playerAnyOne,
+    alternatives: [member('a'), { id: 'b', quantity: 1 }],
+  }).validate();
+  assert.deepEqual(
+    nested.issues.map(({ code, params }) => [code, params.alternative]),
+    [[CODES.COMPONENT_MISSING, 2]]
+  );
+  assert.deepEqual(
+    nested.errors,
+    nested.issues.map((issue) => issue.message)
   );
   assert.deepEqual(
     new Result(CELLS.playerAnyOne).validate().errors,
@@ -187,8 +208,8 @@ test('a progressive result set refuses a choice group', () => {
   });
   const ore = { id: 'r', componentId: 'ore' };
   assert.equal(service.validateRecipe(recipe([ore])).valid, true);
-  assert.deepEqual(service.validateRecipe(recipe([ore, CELLS.playerAnyOne])).errors, [
-    'Progressive result 2 cannot be a choice group',
+  assert.deepEqual(codedOnly(service.validateRecipe(recipe([ore, CELLS.playerAnyOne])).issues), [
+    { code: RECIPE_MODE_ISSUE_CODES.PROGRESSIVE_RESULT_CHOICE_GROUP, params: { result: 2 } },
   ]);
 });
 

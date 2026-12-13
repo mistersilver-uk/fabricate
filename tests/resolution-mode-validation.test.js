@@ -6,6 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RECIPE_MODE_ISSUE_CODES: MODE } =
+  await import('../src/systems/resolutionModeIssueCodes.js');
 
 // Helper builders
 
@@ -387,8 +389,8 @@ test('progressive mode — no progressive roll formula → invalid', () => {
 
   assert.equal(result.valid, false);
   assert.ok(
-    result.errors.some((e) => /progressive.*roll formula|roll formula.*progressive/i.test(e)),
-    `expected error about the missing progressive roll formula, got: ${JSON.stringify(result.errors)}`
+    result.issues.some((issue) => issue.code === MODE.PROGRESSIVE_NO_CHECK),
+    `expected the missing progressive check, got: ${JSON.stringify(result.errors)}`
   );
 });
 
@@ -408,8 +410,8 @@ test('progressive mode — missing progressive config → invalid', () => {
 
   assert.equal(result.valid, false);
   assert.ok(
-    result.errors.some((e) => /progressive/i.test(e)),
-    `expected error mentioning progressive config, got: ${JSON.stringify(result.errors)}`
+    result.issues.some((issue) => issue.code === MODE.PROGRESSIVE_NO_CHECK),
+    `expected the missing progressive check, got: ${JSON.stringify(result.errors)}`
   );
 });
 
@@ -646,7 +648,7 @@ test('alchemy mode — completeness (sets/groups) waived when incomplete, requir
   const strict = service.validateRecipe(recipe);
   assert.equal(strict.valid, false);
   assert.ok(
-    strict.errors.some((e) => /at least 1 ingredient set/.test(e)),
+    strict.issues.some((issue) => issue.code === MODE.ALCHEMY_SET_COUNT_MIN),
     `expected an alchemy completeness error, got: ${JSON.stringify(strict.errors)}`
   );
 });
@@ -704,7 +706,7 @@ test('alchemy mode — multiple top-level ingredient sets are INVALID (alchemy r
 
   assert.equal(result.valid, false);
   assert.ok(
-    result.errors.some((e) => /exactly 1 ingredient set/i.test(e)),
+    result.issues.some((issue) => issue.code === MODE.ALCHEMY_SET_COUNT_EXACT),
     `expected the exactly-1-set error, got: ${JSON.stringify(result.errors)}`
   );
 });
@@ -724,7 +726,7 @@ test('alchemy mode — explicit (non-implicit) steps fail alchemy own check, not
 
   assert.equal(result.valid, false);
   assert.ok(
-    result.errors.some((e) => /Alchemy recipe must not have explicit steps/.test(e)),
+    result.issues.some((issue) => issue.code === MODE.ALCHEMY_EXPLICIT_STEPS),
     `expected the alchemy explicit-steps error, got: ${JSON.stringify(result.errors)}`
   );
   assert.ok(

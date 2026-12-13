@@ -23,7 +23,7 @@ import {
   localize,
   materialPreview,
   oneStep,
-  preview,
+  preview as worldPreview,
   press,
   pressUntil,
   requiring,
@@ -31,8 +31,14 @@ import {
   system,
   twoSteps,
 } from './helpers/iterativePreviewWorld.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
+
+const KEYED = createKeyedI18n();
+const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const preview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 
 /** The facade's keys as they stood before the split, each present on every face even when null. */
 const sorted = (list) => [...list].sort((a, b) => (a < b ? -1 : 1));
@@ -83,10 +89,18 @@ describe('the end', () => {
     assert.deepEqual(
       [one.title, one.detail, one.produce, one.finish],
       [
-        'Crafting failed',
-        'Failure rule met: Fuel ≤ 0. The session that ended it: No check.',
-        'Produces Slag:',
-        'Crafting failed. Restart to try again.',
+        localized(`${PREVIEW}.CraftingFailed`),
+        localized(`${PREVIEW}.EndFailure`, {
+          rules: localized('FABRICATE.App.Journal.Iterative.Rule.Counter', {
+            counter: 'Fuel',
+            op: '≤',
+            value: 0,
+          }),
+          ender: localized(`${PREVIEW}.EnderSession`),
+          outcome: localized('FABRICATE.App.Journal.Iterative.Card.NoCheck'),
+        }),
+        localized(`${PREVIEW}.ProducesSet`, { set: 'Slag' }),
+        localized(`${PREVIEW}.FinishFailedSingle`),
       ]
     );
     const first = preview(
@@ -98,9 +112,9 @@ describe('the end', () => {
     assert.deepEqual(
       [early.title, early.produce, early.finish, early.next],
       [
-        'Step 1 failed',
-        'Produces nothing.',
-        'Step 1 failed, so step 2 doesn’t start. Restart to try again.',
+        localized(`${PREVIEW}.StepFailed`, { index: 1 }),
+        localized(`${PREVIEW}.ProducesNothing`),
+        localized(`${PREVIEW}.FinishFailedNext`, { index: 1, next: 2 }),
         null,
       ]
     );
@@ -111,7 +125,7 @@ describe('the end', () => {
       pressUntil(press(startDryRunStep(last.dryRun), 'blast'), 'stoke')
     );
     const late = last.model(pressUntil(startDryRunStep(second), 'stoke')).end;
-    assert.equal(late.finish, 'Step 2 failed. Restart to try again.');
+    assert.equal(late.finish, localized(`${PREVIEW}.FinishFailedLast`, { index: 2 }));
   });
 });
 

@@ -53,6 +53,11 @@ const SMOKE_ARMS = Object.freeze({
 /** Every arm id, in declaration order. */
 export const SMOKE_ARM_IDS = Object.freeze(Object.keys(SMOKE_ARMS));
 
+/** Stable identity for the refusal of an arm name the harness does not know. */
+export const SMOKE_ARM_CODES = Object.freeze({
+  ARM_UNKNOWN: 'ARM_UNKNOWN',
+});
+
 /** Canonicalize an arm name. Accepts `v13`, `13`, `V13` and empty/absent (the default). */
 export function normalizeSmokeArmName(name) {
   const raw = String(name ?? '')
@@ -61,8 +66,9 @@ export function normalizeSmokeArmName(name) {
   if (raw.length === 0) return DEFAULT_SMOKE_ARM;
   const candidate = raw.startsWith('v') ? raw : `v${raw}`;
   if (!Object.hasOwn(SMOKE_ARMS, candidate)) {
-    throw new Error(
-      `unknown Foundry smoke arm "${name}"; expected one of ${SMOKE_ARM_IDS.join(', ')}`
+    throw Object.assign(
+      new Error(`unknown Foundry smoke arm "${name}"; expected one of ${SMOKE_ARM_IDS.join(', ')}`),
+      { code: SMOKE_ARM_CODES.ARM_UNKNOWN }
     );
   }
   return candidate;

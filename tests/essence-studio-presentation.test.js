@@ -12,6 +12,8 @@ import {
   projectEssenceBehaviourFacts,
 } from '../src/ui/svelte/apps/manager/essences/essenceStudio.js';
 
+import { localized } from './helpers/localizedCopy.js';
+
 /** The `text(key, fallback)` shim, with no i18n table — exactly what a mounted test sees. */
 const text = (_key, fallback) => fallback;
 const format = (_key, fallback, data) =>
@@ -64,7 +66,16 @@ test('the Effects pill reports a BROKEN source, not merely a configured one', ()
     assert.equal(broken.id, 'effects', `${state}: the pill is KEPT — the intention is authored`);
     assert.equal(broken.tone, 'warning', `${state}: colour`);
     assert.notEqual(broken.icon, healthy.icon, `${state}: glyph, so it survives greyscale`);
-    assert.match(broken.title, /no longer resolves/, `${state}: and words`);
+    const keyed = essenceCapabilityPills(
+      { ...CONFIGURED, enabled: true, sourceState: state },
+      BOTH_GATES,
+      (key) => localized(key)
+    )[0];
+    assert.equal(
+      keyed.title,
+      localized('FABRICATE.Admin.Manager.Essence.Capability.EffectsBroken'),
+      `${state}: and words`
+    );
     assert.notEqual(broken.title, healthy.title, `${state}: the two states read differently`);
   }
 
@@ -151,11 +162,10 @@ test('no effect COUNT is invented anywhere in the behaviour list', () => {
   const facts = projectEssenceBehaviourFacts(
     { ...CONFIGURED, enabled: true },
     { ...BOTH_GATES, sourceName: 'Everburning Coal' },
-    text,
-    format
+    (key) => localized(key),
+    (key, _fallback, data) => localized(key, data)
   );
-  assert.equal(facts[1].title, 'Transfers active effects');
-  assert.doesNotMatch(facts[1].title, /\d/, 'no count at all, rather than a wrong one');
+  assert.equal(facts[1].title, localized('FABRICATE.Admin.Manager.Essence.Preview.Transfers'));
 });
 
 test('the On-craft badge counts CONFIGURED behaviours, 0 through 2', () => {

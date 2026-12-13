@@ -12,6 +12,7 @@ import d0Iterative, {
   assertStudioGone,
   removeStudio,
   STUDIO,
+  STUDIO_CHECK_CODES,
 } from '../scripts/foundry-smoke/scenarios/d0-iterative.mjs';
 import phaseB, {
   STALE_SMOKE_SYSTEM_NAMES,
@@ -442,6 +443,8 @@ const LEFTOVERS = Object.freeze({
 for (const [what, left] of Object.entries(LEFTOVERS)) {
   test(`the studio check refuses ${what} left behind`, async () => {
     const { page } = studioWorld(left);
-    await assert.rejects(assertStudioGone(page, STUDIO_SEED), /outlived its section/);
+    await assert.rejects(assertStudioGone(page, STUDIO_SEED), {
+      code: STUDIO_CHECK_CODES.OUTLIVED_SECTION,
+    });
   });
 }

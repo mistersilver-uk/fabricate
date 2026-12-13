@@ -128,37 +128,11 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
     });
   }
 
-  // Mount the manager and open the tabbed System Overview page for Alchemy with an injected
-  // validation report.
-  async function mountSystemOverviewPage(systemValidation) {
-    const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(component(), {
-      target,
-      props: {
-        // experimentalFeaturesEnabled keeps the recipe route available so a recipe
-        // deep link from the Validation tab resolves to the recipe editor.
-        store: createStore(calls, { systemValidation, experimentalFeaturesEnabled: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    adopt(mounted, target);
-    flushSync();
-    target.querySelector('[aria-label="Edit Alchemy"]').click();
-    await Promise.resolve();
-    await Promise.resolve();
-    await tick();
-    flushSync();
-    return { calls };
-  }
-
   return {
       mountCurrencyEditor,
       mountDowntimeManager,
       mountManager,
       mountManagerRoute,
-      mountSystemOverviewPage,
       mountSystemSettings,
       mountWorldRulesDestination,
       openRecipeEditor,

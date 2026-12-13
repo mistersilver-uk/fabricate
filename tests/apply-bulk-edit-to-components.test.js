@@ -5,6 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
+
 let idCounter = 0;
 globalThis.foundry = {
   utils: {
@@ -156,7 +158,7 @@ test('requires a GM and a real system', async () => {
   const manager = seededManager();
   await assert.rejects(
     () => manager.applyBulkEditToComponents('missing', ['c1'], { category: 'Reagent' }),
-    /Crafting system not found/
+    plainErrorNaming('missing')
   );
 
   globalThis.game.user.isGM = false;

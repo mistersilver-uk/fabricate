@@ -85,6 +85,7 @@ import { importedModules } from './helpers/svelteStructureContract.js';
 import { buildLabContent } from './view-lab/world/labContent.js';
 import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
 import { LAB_JOURNAL_CASE_STATE_RUN_IDS } from './view-lab/world/labRunStates.js';
+import * as lab from './view-lab/world/labWorld.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -4537,7 +4538,6 @@ test('system Travel Map evidence is populated and long-label focus cannot duplic
   const contentSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labContent.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
   const runnerSource = readFileSync(resolve(ROOT, 'scripts/view-lab-screenshots.mjs'), 'utf8');
-
   for (const viewCase of [normal, stacked]) {
     assert.match(viewCase.expectSelector, /Scene\.lab-map\.Region\.deep-gate/);
     assert.match(viewCase.expectSelector, /manager-map-link-name/);
@@ -4550,7 +4550,8 @@ test('system Travel Map evidence is populated and long-label focus cannot duplic
   assert.deepEqual(longLabel.smokeLabels, []);
   assert.equal(longLabel.distinctEvidenceGroup, stacked.distinctEvidenceGroup);
   assert.match(mountSource, /longTravelLabels: params\.get\('longTravelLabels'\) === '1'/);
-  assert.match(worldSource, /Map Region Links Across the Active Scene/);
+  const label = (long) => lab.labLocalizer((key) => key, long)(lab.LONG_TRAVEL_LABEL_KEY);
+  assert.deepEqual([label(true), label(false)], [lab.LONG_TRAVEL_LABEL, lab.LONG_TRAVEL_LABEL_KEY]);
   // The check itself is exercised in `tests/view-lab-render-pool.test.js`; this pins that it runs.
   assert.match(runnerSource, /rejectDuplicateEvidence\(cases, outcomes\)/);
 });
@@ -4559,7 +4560,6 @@ test('system Travel Map no-regions evidence reaches its world through the lab fl
   const empty = getCaseById('manager-world-travel-map-empty');
   const mountSource = readFileSync(resolve(ROOT, 'tests/view-lab/mount.js'), 'utf8');
   const worldSource = readFileSync(resolve(ROOT, 'tests/view-lab/world/labWorld.js'), 'utf8');
-
   assert.equal(empty.query?.noSceneRegions, '1');
   assert.deepEqual(empty.smokeLabels, []);
   // The no-regions icon; the no-scene empty state draws a different one.
@@ -5391,7 +5391,7 @@ const labMountSource = sourceOf(LAB_MOUNT_PATH);
 const selectedIds = (files, options) =>
   mapChangedFilesToCases(files, options).map((viewCase) => viewCase.id);
 
-/** The 1-based line holding an exact piece of text, asserted so a rename fails loudly, not as line 0. */
+/** The 1-based line holding an exact piece of text, asserted so a rename fails loudly, not as a missing line. */
 function lineOf(source, text, where) {
   const index = source.indexOf(text);
   assert.notEqual(index, -1, `${where} no longer contains the line: ${text}`);
@@ -6462,7 +6462,7 @@ function shiftHunkHeaders(patch, delta) {
 
 /**
  * Shifts that keep every header a positive line number, including the most extreme negative one
- * available — which moves the first hunk to line 1.
+ * available — which moves the first hunk to the first line.
  *
  * @param {string} patch A unified diff.
  * @returns {number[]} Deltas to apply.

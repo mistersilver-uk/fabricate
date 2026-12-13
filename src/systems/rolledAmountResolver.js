@@ -49,6 +49,11 @@ export const SALVAGE_AMOUNT_CODES = Object.freeze({
   UNROLLABLE_FOR_CHARACTER: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
 });
 
+/** The stable `code` of a craft refusal raised before anything is consumed. */
+export const CRAFT_REFUSAL_CODES = Object.freeze({
+  PLAYER_CHOICE_UNVERSIONED: 'CRAFT_PLAYER_CHOICE_UNVERSIONED',
+});
+
 const actorData = (actor) => actor?.getRollData?.() ?? {};
 
 /** Whether `formula` totals finitely against `rollData` with every die at its maximum and at its
@@ -100,11 +105,12 @@ const playerChooserRefusal = () =>
 
 /** A group whose chooser is the player is settled by the Journal's `chooseAward`, which only a
  *  versioned run has. */
-const playerChooserRefusals = (groups) =>
+const playerChooserGroups = (groups) =>
   groups
     .flatMap((group) => group?.results ?? [])
-    .filter((result) => isChoiceGroup(result) && result.chooser !== 'rolled')
-    .map(() => playerChooserRefusal());
+    .filter((result) => isChoiceGroup(result) && result.chooser !== 'rolled');
+
+const playerChooserRefusals = (groups) => playerChooserGroups(groups).map(playerChooserRefusal);
 
 /**
  * Every refusal `groups` raise for `actor` before anything is consumed or awarded: a formula that
@@ -162,8 +168,19 @@ export function validateCraft(recipe, actor, modeService, refusals = {}) {
   ];
   const errors = resultGroupRefusals(groups, { actor, recipe, progressive, ...refusals });
   if (progressive && errors.length === 0) return validation;
-  return { valid: errors.length === 0, errors };
+  const playerChoice =
+    refusals.refusePlayerChoices === true && playerChooserGroups(groups).length > 0;
+  const code = CRAFT_REFUSAL_CODES.PLAYER_CHOICE_UNVERSIONED;
+  return { valid: errors.length === 0, errors, ...(playerChoice && { code }) };
 }
+
+/** An unversioned craft's refusal of a failed `validateCraft`, keeping its `code`. */
+export const invalidCraftRefusal = (validation) => ({
+  success: false,
+  results: null,
+  message: `Invalid recipe: ${validation.errors.join(', ')}`,
+  ...(validation.code && { code: validation.code }),
+});
 
 /** The `quantityFormulaErrors` floor over every result `salvage` authors; no `Roll` reports none. */
 export function salvageResultAmountErrors(salvage, Roll) {

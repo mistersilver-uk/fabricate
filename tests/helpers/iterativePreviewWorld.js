@@ -26,6 +26,21 @@ import { repoRoot } from './sourceScan.js';
 const LANG = createLangBackedI18n(repoRoot);
 export const localize = (key, data) => (data ? LANG.format(key, data) : LANG.localize(key));
 
+const ASK_GM = 'FABRICATE.App.Journal.Iterative.Refusal.AskGm';
+const GM_FIX = 'FABRICATE.App.Journal.Iterative.Refusal.GmFix';
+export const ASK_MARK = '⟪ask-marker⟫';
+export const FIX_MARK = '⟪fix-marker⟫';
+
+/**
+ * `base` with the two GM-voice sentences as distinctive markers, and every other line ending in
+ * the ask marker, so a refusal read in the GM's voice swaps the ask marker for the fix marker.
+ */
+export const gmVoiceWords = (base) => (key, data) => {
+  if (key === ASK_GM) return ASK_MARK;
+  if (key === GM_FIX) return FIX_MARK;
+  return `${base(key, data)} ${ASK_MARK}`;
+};
+
 export const FUEL_OUT = Object.freeze({ source: 'counter', counterId: 'fuel', op: '<=', value: 0 });
 export const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 10 });
 export const IDRIN = Object.freeze({ id: 'idrin', name: 'Idrin', getRollData: () => ({}) });
@@ -262,7 +277,8 @@ export function materialSystem() {
   ];
   return { ...system(lib), components };
 }
-export const materialPreview = (draft = oneStep()) => preview(draft, { sys: materialSystem() });
+export const materialPreview = (draft = oneStep(), options = {}) =>
+  preview(draft, { ...options, sys: materialSystem() });
 
 export const REWARDS = [
   { kind: 'currency', unit: 'gp', quantity: 10 },
@@ -314,8 +330,8 @@ class Half {
     return 0.5;
   }
 }
-export const circumstanceRun = (sys) => {
-  const { dryRun, ...models } = preview(oneStep(), { sys });
+export const circumstanceRun = (sys, options = {}) => {
+  const { dryRun, ...models } = preview(oneStep(), { ...options, sys });
   return {
     ...models,
     dryRun: startDryRunStep({ ...dryRun, rollDie: createPreviewRollDie(7, Half) }),

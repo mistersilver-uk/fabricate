@@ -1,7 +1,9 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { createNavTabBadgeStore, resolveNavTabBadge } from '../src/ui/navTabBadgeStore.js';
+
+import { errorNaming } from './helpers/plainErrorNaming.js';
 
 // This file exists for the reason `tests/extension-registry.test.js` does for its sibling:
 // `tests/manager-extensions.test.js` never constructs `createNavTabBadgeStore` directly, only
@@ -36,15 +38,15 @@ function storeUnder({ providers = {}, ...overrides } = {}) {
 test('the constructor requires both collaborators as functions', () => {
   assert.throws(
     () => createNavTabBadgeStore({ findProvider: () => null }),
-    /requires normalizeBadge and findProvider functions/
+    errorNaming(TypeError, 'normalizeBadge', 'findProvider')
   );
   assert.throws(
     () => createNavTabBadgeStore({ normalizeBadge: () => null }),
-    /requires normalizeBadge and findProvider functions/
+    errorNaming(TypeError, 'normalizeBadge', 'findProvider')
   );
   assert.throws(
     () => createNavTabBadgeStore(),
-    /requires normalizeBadge and findProvider functions/
+    errorNaming(TypeError, 'normalizeBadge', 'findProvider')
   );
 });
 
@@ -144,10 +146,10 @@ test('subscribe validates its surface id and its listener before storing either'
     () => store.subscribe('', () => {}),
     /subscription requires a non-empty surface id/
   );
-  assert.throws(() => store.subscribe('downtime', null), /subscriber must be a function/);
+  assert.throws(() => store.subscribe('downtime', null), errorNaming(TypeError, 'subscriber'));
   assert.throws(
     () => store.subscribe('downtime', 'not-a-function'),
-    /subscriber must be a function/
+    errorNaming(TypeError, 'subscriber')
   );
 });
 

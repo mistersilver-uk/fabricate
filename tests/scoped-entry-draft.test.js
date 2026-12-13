@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+
 import {
   SCOPED_ENTRY_IDENTITY_STEP,
   finishScopedEntryExit,
@@ -21,6 +22,9 @@ import {
   reportRefusedScopedEntrySave,
 } from '../src/ui/svelte/apps/manager/scoped/scopedStudio.js';
 import { WORLD_SCOPE_DESCRIPTORS } from '../src/ui/svelte/stores/worldScopeProjection.js';
+
+import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import { localized } from './helpers/localizedCopy.js';
 
 /** The essence entry editor's own shape, which is what the shipped caller passes. */
 const SHAPE = Object.freeze({
@@ -449,14 +453,18 @@ describe('the exit finisher the three world-entry rows share', () => {
 // All three entry editors read the shared section table, so a rejection on any of them reports
 // the composed sentence rather than Foundry's raw message.
 describe('the refused-save sentence', () => {
-  /** A localizer with NO translations, so every assertion reads the English floor. */
-  const format = (key, fallback, data) => {
-    let result = fallback;
-    for (const [token, value] of Object.entries(data ?? {})) {
-      result = result.replaceAll(`{${token}}`, String(value));
-    }
-    return result;
-  };
+  const SAVE = 'FABRICATE.Admin.Manager.Scoped.Save';
+  /** A keyed localizer: each call renders the key it was given with the data that filled it. */
+  const format = (key, _fallback, data) => localized(key, data);
+  const step = (name) => localized(`${SAVE}.${name}`);
+  const landedList = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+  /** The sentence for a refused `section` after `landed` steps, whose `error` message is `error`. */
+  const refused = (section, error, landed = []) =>
+    localized(`${SAVE}.${landed.length > 0 ? 'FailedAfter' : 'Failed'}`, {
+      section,
+      landed: landedList.format(landed),
+      error,
+    });
 
   const sentenceFor = (refusal, entityType) => {
     const said = [];
@@ -483,7 +491,9 @@ describe('the refused-save sentence', () => {
         'component'
       ),
       [
-        'Saving the world tags did not complete; the world category had already been saved. The requested Setting update was refused',
+        refused(step('StepTags'), 'The requested Setting update was refused', [
+          step('StepCategory'),
+        ]),
       ]
     );
   });
@@ -491,7 +501,7 @@ describe('the refused-save sentence', () => {
   it('says only what stopped when NOTHING had landed, rather than an empty landed clause', () => {
     assert.deepEqual(
       sentenceFor({ step: 'category', error: new Error('refused'), landed: [] }, 'component'),
-      ['Saving the world category did not complete. refused']
+      [refused(step('StepCategory'), 'refused')]
     );
   });
 
@@ -501,18 +511,16 @@ describe('the refused-save sentence', () => {
     // entity type rather than one sentence for all three.
     const identity = { step: SCOPED_ENTRY_IDENTITY_STEP, error: new Error('refused'), landed: [] };
     assert.deepEqual(sentenceFor(identity, 'component'), [
-      'Saving the shared identity fields did not complete. refused',
+      refused(step('StepComponentIdentity'), 'refused'),
     ]);
     assert.deepEqual(sentenceFor(identity, 'essence'), [
-      'Saving the shared identity fields did not complete. refused',
+      refused(step('StepEssenceIdentity'), 'refused'),
     ]);
-    assert.deepEqual(sentenceFor(identity, 'tool'), [
-      'Saving the name did not complete. refused',
-    ]);
-    for (const entityType of ['component', 'essence', 'tool']) {
+    assert.deepEqual(sentenceFor(identity, 'tool'), [refused(step('StepToolIdentity'), 'refused')]);
+    for (const name of ['StepComponentIdentity', 'StepEssenceIdentity', 'StepToolIdentity']) {
       assert.ok(
-        !sentenceFor(identity, entityType)[0].split(' did not complete')[0].includes(','),
-        `the ${entityType} identity fragment carries no comma of its own`
+        !shippedLocalize(`${SAVE}.${name}`).includes(','),
+        `the ${name} fragment carries no comma of its own`
       );
     }
   });
@@ -531,7 +539,11 @@ describe('the refused-save sentence', () => {
         'component'
       ),
       [
-        'Saving the import aliases did not complete; the shared identity fields, the world category, and the world tags had already been saved. refused',
+        refused(step('StepAliases'), 'refused', [
+          step('StepComponentIdentity'),
+          step('StepCategory'),
+          step('StepTags'),
+        ]),
       ]
     );
   });

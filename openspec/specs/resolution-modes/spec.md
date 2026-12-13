@@ -1230,7 +1230,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 ### Workpiece Statuses and Every-session Effects
 
-- Phase 4 applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
+- The status step applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
   A locked counter never affects a status effect, and an Action Adjustment never applies to a Status Duration.
 - An apply evaluates its Status Duration under the `duration` profile and rounds it to the nearest integer, a half rounding up; a blank duration lasts until removed, and a duration below 1 applies nothing and adds no stack.
   An inactive status starts with one stack.
@@ -1238,13 +1238,13 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A remove deletes an active status, clearing every stack, and does nothing to an inactive one.
 - Each apply, a re-apply at the stack cap included, and each remove or end appends a `statusChanges` row: an `applied` row carries the remaining and stacks after the change, and `removed` and `ended` rows the values the status held before it.
   The state's `statuses` keep their first-application order, and a re-apply keeps its position.
-- Phase 7 runs only on a Crafting Session that did not end the step.
+- The Every-session step runs only on a Crafting Session that did not end the step.
   It takes one snapshot of the post-effect, post-clamp draft as it begins, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active, and every entry reads that snapshot, never a value an earlier entry wrote.
   Each entry in authored order is skipped, drawing nothing, when the step locks its counter or the recipe does not track it; otherwise its `when` rules are judged, its amount is evaluated under the `everySession` profile, and it is applied, `add` and `subtract` accumulating and `set` replacing.
   Each entry that runs appends `{ everySessionId, counterId, delta, rolled }`, with `rolled` the dice total or `null`, even when its delta is 0.
   An amount that fails at evaluation refuses the attempt as an effect's does, naming the Every-session Effect, with nothing spent.
-- Phase 8 reclamps and judges the end again after the Every-session Effects.
-- Phase 9 counts statuses down, by one, on every Crafting Session including the one that ends the step: each status with a numeric remaining that was not applied in this attempt loses one, and ends at 0.
+- After the Every-session Effects, the attempt reclamps and judges the end again.
+- The countdown step counts statuses down, by one, on every Crafting Session including the one that ends the step: each status with a numeric remaining that was not applied in this attempt loses one, and ends at 0.
   A free action counts nothing down.
 - Routing reads the statuses the end was judged on, before the countdown.
 - A later step starts with the statuses the previous step ended with, as its counters carry, and a first step starts with none.

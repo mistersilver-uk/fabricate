@@ -424,7 +424,7 @@ describe('IconPicker copy', () => {
     });
   });
 
-  it('draws the English and no placeholder under no context, and asks game.i18n for nothing', async () => {
+  it('draws readable fallbacks and no placeholder under no context, and asks game.i18n for nothing', async () => {
     const { game } = globalThis;
     const saved = game.i18n;
     const calls = [];
@@ -435,15 +435,14 @@ describe('IconPicker copy', () => {
     game.i18n = { localize: record, format: record, has: () => true };
     try {
       const root = await openWith({});
-      assert.deepEqual(drawnCopy(root), {
-        trigger: 'Choose icon, Gear',
-        title: 'Choose icon, Gear',
-        dialog: 'Essence icon picker',
-        list: 'Essence icon picker',
-        search: 'Search essence icons',
-        placeholder: '',
-      });
-      assert.equal(await noMatchLine(root), 'No icons match that search.');
+      const copy = drawnCopy(root);
+      const fallbacks = [copy.trigger, copy.dialog, copy.search, await noMatchLine(root)];
+      assert.ok(
+        fallbacks.every((text) => text?.trim() && !text.includes('FABRICATE.')),
+        `each is copy, never a raw key: ${fallbacks.join(' | ')}`
+      );
+      assert.ok(copy.trigger.endsWith(', Gear'), 'the trigger names the held glyph');
+      assert.deepEqual([copy.title, copy.list, copy.placeholder], [copy.trigger, copy.dialog, '']);
       assert.deepEqual(calls, []);
     } finally {
       game.i18n = saved;

@@ -2,13 +2,14 @@
  * `CraftingSystemManager.applyBulkEditToRecipes` — the recipe set-apply write primitive behind the
  * Recipe Studio's multi-select bulk edit.
  */
-import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it, beforeEach } from 'node:test';
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 let idSeq = 0;
 const hookCalls = [];
 const consoleWarnings = [];
-
 let craftingSystemManagerRef = null;
 
 globalThis.foundry = {
@@ -237,7 +238,7 @@ describe('applyBulkEditToRecipes — guards', () => {
 
     await assert.rejects(
       () => fixture.manager.applyBulkEditToRecipes(SYSTEM_ID, ['r1'], { category: 'Potions' }),
-      /GM permissions required/
+      { code: PERMISSION_CODES.GM_REQUIRED }
     );
     assert.equal(fixture.recipeManager.saveCount, 0);
     assert.equal(fixture.manager.saveCount, 0);
@@ -245,10 +246,9 @@ describe('applyBulkEditToRecipes — guards', () => {
 
   it('throws for an unknown system', async () => {
     const fixture = makeFixture({ recipes: [completeRecipe('r1')] });
-
     await assert.rejects(
       () => fixture.manager.applyBulkEditToRecipes('nope', ['r1'], { category: 'Potions' }),
-      /Crafting system not found/
+      plainErrorNaming('nope')
     );
   });
 
@@ -461,7 +461,7 @@ describe('applyBulkEditToRecipes — the check tier axis', () => {
           category: 'Potions',
           addBookIds: ['book-a'],
         }),
-      /Check tier not authored/
+      plainErrorNaming(SYSTEM_ID, 'tier-from-another-system')
     );
 
     assert.equal(fixture.recipeManager.saveCount, 0);
@@ -510,7 +510,7 @@ describe('applyBulkEditToRecipes — which tiers a resolution mode offers', () =
           fixture.manager.applyBulkEditToRecipes(SYSTEM_ID, ['r1'], {
             checkTierId: mode.refuses,
           }),
-        /Check tier not authored/
+        plainErrorNaming(SYSTEM_ID, mode.refuses)
       );
 
       // Default DC stays legal in every mode: clearing a tier is never mode-specific.
@@ -558,7 +558,7 @@ describe('applyBulkEditToRecipes — which tiers a resolution mode offers', () =
             `${label} must accept the offered tier ${tierId}`
           );
         } else {
-          await assert.rejects(apply, /Check tier not authored/, `${label} must refuse ${tierId}`);
+          await assert.rejects(apply, plainErrorNaming(SYSTEM_ID, tierId), `${label} ${tierId}`);
         }
       }
     }

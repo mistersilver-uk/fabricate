@@ -30,8 +30,25 @@ import {
 } from '../src/ui/svelte/apps/manager/checks/checkTargetStatus.js';
 
 import { CHIP_TONES } from './helpers/chipTone.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
-const fallback = (_key, text) => text;
+const i18n = createKeyedI18n({ fillSlots: true });
+const keyed = (key) => i18n.localize(key);
+const EVALUATION = 'FABRICATE.Admin.Manager.Checks.Evaluation.';
+const BANDS = 'FABRICATE.Admin.Manager.Checks.Count.Bands.';
+const evaluationCopy = (name, data = null) => rendered(`${EVALUATION}${name}`, data);
+const bandCopy = (name, data) => rendered(`${BANDS}${name}`, data);
+const under = (value) => evaluationCopy('RangeOrUnder', { value });
+const over = (value) => evaluationCopy('RangeOrOver', { value });
+const between = (from, to) => evaluationCopy('RangeBetween', { from, to });
+const below = (value) => bandCopy('RangeBelow', { value });
+const atLeast = (value) => bandCopy('RangeOrMore', { value });
+const idrinValue = (value = '55') =>
+  evaluationCopy('ScaleSourceValue', { actor: 'Idrin', expression: '@skills.craft.value', value });
+const modifiersPart = (total) => evaluationCopy('ScaleSourceModifiers', { total });
+const rows = (...pairs) => pairs.map(([name, range]) => `${name}: ${range}`).join('; ');
+const refusalCopy = (name) =>
+  rendered(`FABRICATE.Check.TargetRefusal.${name}`, { label: evaluationCopy('RefusalSubject') });
 const NAMES = { success: 'Success', failure: 'Failure' };
 const UNDER_FIXED = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
 const attribute = (direction, adjustmentKind = 'add', baseAdjustment = null) => ({
@@ -52,7 +69,7 @@ const LADDER = [
 ];
 
 const summary = (bands) =>
-  bands.map((band) => `${band.name}: ${describeBandRange(band, fallback)}`).join('; ');
+  bands.map((band) => `${band.name}: ${describeBandRange(band, keyed)}`).join('; ');
 
 describe('BAND_CHIP_TONES', () => {
   it('maps every band tone to a tone Chip paints, so a ramp rename cannot fall back silently', () => {
@@ -82,14 +99,14 @@ describe('buildPassFailBands', () => {
       target: 12,
       names: NAMES,
     });
-    assert.equal(summary(meet), 'Success: 12 or under; Failure: 13 or over');
+    assert.equal(summary(meet), rows(['Success', under(12)], ['Failure', over(13)]));
     const exceed = buildPassFailBands({
       evaluation: UNDER_FIXED,
       comparison: 'exceed',
       target: 12,
       names: NAMES,
     });
-    assert.equal(summary(exceed), 'Success: 11 or under; Failure: 12 or over');
+    assert.equal(summary(exceed), rows(['Success', under(11)], ['Failure', over(12)]));
   });
 
   it('puts an over success at the high end', () => {
@@ -99,7 +116,7 @@ describe('buildPassFailBands', () => {
       target: 14,
       names: NAMES,
     });
-    assert.equal(summary(bands), 'Failure: 13 or under; Success: 14 or over');
+    assert.equal(summary(bands), rows(['Failure', under(13)], ['Success', over(14)]));
     assert.ok(bands[0].from < bands[1].from, 'value order');
   });
 
@@ -127,7 +144,12 @@ describe('buildRoutedBands', () => {
     });
     assert.equal(
       summary(bands),
-      'Extreme: 11 or under; Hard: 12–27; Regular: 28–55; Otherwise: 56 or over'
+      rows(
+        ['Extreme', under(11)],
+        ['Hard', between(12, 27)],
+        ['Regular', between(28, 55)],
+        ['Otherwise', over(56)]
+      )
     );
     assert.deepEqual(
       bands.map((band) => band.index),
@@ -146,7 +168,12 @@ describe('buildRoutedBands', () => {
     });
     assert.equal(
       summary(bands),
-      'Extreme: 10 or under; Hard: 11–26; Regular: 27–54; Otherwise: 55 or over'
+      rows(
+        ['Extreme', under(10)],
+        ['Hard', between(11, 26)],
+        ['Regular', between(27, 54)],
+        ['Otherwise', over(55)]
+      )
     );
   });
 
@@ -158,7 +185,7 @@ describe('buildRoutedBands', () => {
       type: 'relative',
       outcomes: [LADDER[1], LADDER[3]],
     });
-    assert.equal(summary(bands), 'Hard: 4 or under; Otherwise: 5 or over');
+    assert.equal(summary(bands), rows(['Hard', under(4)], ['Otherwise', over(5)]));
   });
 
   it('subtracts a benefit-signed offset under and clamps into the least demanding tier', () => {
@@ -173,7 +200,10 @@ describe('buildRoutedBands', () => {
         { id: 'poor', name: 'Poor', success: false, dc: -20 },
       ],
     });
-    assert.equal(summary(bands), 'Superb: 7 or under; Fine: 8–12; Poor: 13 or over');
+    assert.equal(
+      summary(bands),
+      rows(['Superb', under(7)], ['Fine', between(8, 12)], ['Poor', over(13)])
+    );
   });
 
   it('draws a fixed-range check as authored', () => {
@@ -187,7 +217,7 @@ describe('buildRoutedBands', () => {
         { id: 'a', name: 'A', start: 1, end: 5 },
       ],
     });
-    assert.equal(summary(bands), 'A: 5 or under; B: 6 or over');
+    assert.equal(summary(bands), rows(['A', under(5)], ['B', over(6)]));
     assert.deepEqual(
       bands.map((band) => band.index),
       [1, 0]
@@ -205,7 +235,7 @@ describe('buildRoutedBands', () => {
         character: idrin,
         modifiers: 6,
       },
-      fallback
+      keyed
     );
     assert.deepEqual([previewed.anchor, previewed.delta, previewed.target], [55, 6, 61]);
     const bands = buildRoutedBands({
@@ -216,9 +246,14 @@ describe('buildRoutedBands', () => {
       type: 'relative',
       outcomes: LADDER,
     });
-    assert.deepEqual(
-      bands.map((band) => `${band.name}: ${describeBandRange(band, fallback)}`),
-      ['Extreme: 17 or under', 'Hard: 18–33', 'Regular: 34–61', 'Otherwise: 62 or over']
+    assert.equal(
+      summary(bands),
+      rows(
+        ['Extreme', under(17)],
+        ['Hard', between(18, 33)],
+        ['Regular', between(34, 61)],
+        ['Otherwise', over(62)]
+      )
     );
     for (let total = bands[0].from; total <= bands.at(-1).to; total += 1) {
       const { matched } = classifyCheckTotal({
@@ -298,9 +333,9 @@ describe('the read-only strip copy', () => {
     assert.equal(
       describeBandScale(
         { direction: 'under', comparison: 'exceed', target: 12, cmp: 'under' },
-        fallback
+        keyed
       ),
-      'Target 12. Success sits at the low end: a total under 12 succeeds.'
+      evaluationCopy('ScaleUnder', { target: 12, cmp: 'under' })
     );
     assert.equal(
       describeBandScale(
@@ -311,35 +346,39 @@ describe('the read-only strip copy', () => {
           source: 'Idrin 55, Hard ×½',
           cmp: 'at or under',
         },
-        fallback
+        keyed
       ),
-      'Target 27 (Idrin 55, Hard ×½). Success sits at the low end: a total at or under 27 succeeds.'
+      evaluationCopy('ScaleUnderSourced', {
+        target: 27,
+        source: 'Idrin 55, Hard ×½',
+        cmp: 'at or under',
+      })
     );
     assert.equal(
       describeBandScale(
         { direction: 'over', comparison: 'meet', target: 14, source: 'Idrin 14' },
-        fallback
+        keyed
       ),
-      'Target 14 (Idrin 14). Success sits at the high end: a total of 14 or more succeeds.'
+      evaluationCopy('ScaleOverMeetSourced', { target: 14, source: 'Idrin 14' })
     );
     assert.equal(
-      describeBandScale({ direction: 'over', comparison: 'exceed', target: 14 }, fallback),
-      'Target 14. Success sits at the high end: a total above 14 succeeds.'
+      describeBandScale({ direction: 'over', comparison: 'exceed', target: 14 }, keyed),
+      evaluationCopy('ScaleOverExceed', { target: 14 })
     );
   });
 
   it('names the missing actor or value instead of charting a zero', () => {
-    assert.match(
-      describeBandsUnavailable({ state: 'needs-actor' }, {}, fallback),
-      /Choose a character/
+    assert.equal(
+      describeBandsUnavailable({ state: 'needs-actor' }, {}, keyed),
+      evaluationCopy('BandsNeedActor')
     );
     assert.equal(
       describeBandsUnavailable(
         { state: 'unresolved', reason: 'unresolved-path' },
         { character: { name: 'Vosk' }, expression: '@skills.craft.value' },
-        fallback
+        keyed
       ),
-      'Vosk is missing a value this check reads (@skills.craft.value), so it cannot resolve for them.'
+      evaluationCopy('BandsUnresolved', { actor: 'Vosk', path: '@skills.craft.value' })
     );
   });
 
@@ -351,34 +390,26 @@ describe('the read-only strip copy', () => {
           character: { name: 'Idrin', rollData: { skills: { craft: { value: 55 } } } },
           expression: '@skills.craft.value + @skills.nope.mod + @skills.nope.mod',
         },
-        fallback
+        keyed
       ),
-      'Idrin is missing a value this check reads (@skills.nope.mod), so it cannot resolve for them.'
+      evaluationCopy('BandsUnresolved', { actor: 'Idrin', path: '@skills.nope.mod' })
     );
   });
 
   it('gives every other refusal its own sentence, with or without a character', () => {
     const vosk = { name: 'Vosk', rollData: {} };
     const cases = [
-      ['expression-missing', null, 'This check cannot roll: no target formula is set.'],
-      ['expression-missing', vosk, 'This check cannot roll: no target formula is set.'],
-      [
-        'dice',
-        null,
-        'This check cannot roll: its target formula rolls dice, but a target must be a fixed number.',
-      ],
-      [
-        'adjustment-invalid',
-        vosk,
-        'This check cannot roll: its difficulty adjustment is invalid; a multiplier must be above zero.',
-      ],
+      ['expression-missing', null, refusalCopy('ExpressionMissing')],
+      ['expression-missing', vosk, refusalCopy('ExpressionMissing')],
+      ['dice', null, refusalCopy('Dice')],
+      ['adjustment-invalid', vosk, refusalCopy('AdjustmentInvalid')],
     ];
     for (const [reason, character, sentence] of cases) {
       assert.equal(
         describeBandsUnavailable(
           { state: 'unresolved', reason },
           { character, expression: '' },
-          fallback
+          keyed
         ),
         sentence,
         reason
@@ -390,16 +421,13 @@ describe('the read-only strip copy', () => {
     const idrin = { name: 'Idrin', rollData: { skills: { craft: { value: 55 } } } };
     const blank = { ...attribute('under'), target: { source: 'attribute', expression: '' } };
     const dice = { ...attribute('under'), target: { source: 'attribute', expression: '1d4 + 10' } };
-    for (const [evaluation, character, pattern] of [
-      [blank, null, /no target formula is set/],
-      [blank, idrin, /no target formula is set/],
-      [dice, null, /rolls dice/],
+    for (const [evaluation, character, expected] of [
+      [blank, null, refusalCopy('ExpressionMissing')],
+      [blank, idrin, refusalCopy('ExpressionMissing')],
+      [dice, null, refusalCopy('Dice')],
     ]) {
       const state = resolvePreviewTarget({ evaluation, anchor: 12, character });
-      assert.match(
-        describeBandsUnavailable(state, { character, expression: '' }, fallback),
-        pattern
-      );
+      assert.equal(describeBandsUnavailable(state, { character, expression: '' }, keyed), expected);
     }
   });
 });
@@ -410,25 +438,25 @@ describe('previewBandTarget', () => {
   it('names the base adjustment when the previewed tier sets none', () => {
     const evaluation = attribute('over', 'add', -5);
     assert.equal(
-      previewBandTarget({ evaluation, anchor: 0, character: idrin }, fallback).source,
-      'Idrin @skills.craft.value 55, base −5'
+      previewBandTarget({ evaluation, anchor: 0, character: idrin }, keyed).source,
+      `${idrinValue()}, ${evaluationCopy('ScaleSourceBase', { adjustment: '−5' })}`
     );
     assert.equal(
       previewBandTarget(
         { evaluation, anchor: 0, tier: { name: 'Hard', adjustment: -2 }, character: idrin },
-        fallback
+        keyed
       ).source,
-      'Idrin @skills.craft.value 55, Hard −2'
+      `${idrinValue()}, Hard −2`
     );
   });
 
   it('raises a roll-under target by the modifiers and names them, and leaves roll-over alone', () => {
     const under = previewBandTarget(
       { evaluation: attribute('under'), anchor: 0, character: idrin, modifiers: 1 },
-      fallback
+      keyed
     );
     assert.equal(under.target, 56);
-    assert.equal(under.source, 'Idrin @skills.craft.value 55, modifiers +1');
+    assert.equal(under.source, `${idrinValue()}, ${modifiersPart('+1')}`);
     const fixedUnder = previewBandTarget(
       {
         evaluation: { product: 'sum', direction: 'under' },
@@ -436,19 +464,22 @@ describe('previewBandTarget', () => {
         character: idrin,
         modifiers: 1,
       },
-      fallback
+      keyed
     );
-    assert.deepEqual([fixedUnder.target, fixedUnder.source], [11, 'includes modifiers +1']);
+    assert.deepEqual(
+      [fixedUnder.target, fixedUnder.source],
+      [11, evaluationCopy('ScaleSourceIncludes', { part: modifiersPart('+1') })]
+    );
     const over = previewBandTarget(
       { evaluation: attribute('over'), anchor: 0, character: idrin, modifiers: 1 },
-      fallback
+      keyed
     );
-    assert.deepEqual([over.target, over.source], [55, 'Idrin @skills.craft.value 55']);
+    assert.deepEqual([over.target, over.source], [55, idrinValue()]);
   });
 
   it('leaves an actor-free literal unsourced', () => {
     const evaluation = { ...attribute('under'), target: { source: 'attribute', expression: '14' } };
-    assert.deepEqual(previewBandTarget({ evaluation, anchor: 0 }, fallback), {
+    assert.deepEqual(previewBandTarget({ evaluation, anchor: 0 }, keyed), {
       state: 'ok',
       anchor: 14,
       delta: 0,
@@ -463,28 +494,24 @@ describe('targetValueStatus', () => {
   const idrin = { name: 'Idrin', rollData: { skills: { craft: { value: 55 } } } };
 
   it('says nothing until an expression is written', () => {
-    assert.equal(targetValueStatus('  ', idrin, fallback), null);
+    assert.equal(targetValueStatus('  ', idrin, keyed), null);
   });
 
   it('asks for a character before reading a path, and says nothing where the actor resolves it', () => {
-    assert.equal(targetValueStatus('@skills.craft.value', null, fallback).tone, 'muted');
-    assert.equal(targetValueStatus('@skills.craft.value - 2', idrin, fallback), null);
-    assert.equal(targetValueStatus('14', idrin, fallback), null);
-    assert.equal(
-      targetValueStatus('14', null, fallback).tone,
-      'muted',
-      'no actor still asks for one'
-    );
+    assert.equal(targetValueStatus('@skills.craft.value', null, keyed).tone, 'muted');
+    assert.equal(targetValueStatus('@skills.craft.value - 2', idrin, keyed), null);
+    assert.equal(targetValueStatus('14', idrin, keyed), null);
+    assert.equal(targetValueStatus('14', null, keyed).tone, 'muted', 'no actor still asks for one');
   });
 
   it('names only the missing paths, and states any other refusal as the runtime does', () => {
     assert.equal(
-      targetValueStatus('@skills.nope.mod + 40', idrin, fallback).text,
-      'Idrin has no value at @skills.nope.mod. The check cannot resolve for them.'
+      targetValueStatus('@skills.nope.mod + 40', idrin, keyed).text,
+      evaluationCopy('ValueUnresolved', { actor: 'Idrin', path: '@skills.nope.mod' })
     );
-    assert.deepEqual(targetValueStatus('1d4 + 10', null, fallback), {
+    assert.deepEqual(targetValueStatus('1d4 + 10', null, keyed), {
       tone: 'unresolved',
-      text: 'This check cannot roll: its target formula rolls dice, but a target must be a fixed number.',
+      text: refusalCopy('Dice'),
     });
     assert.deepEqual(missingTargetPaths('@a + @{b.c} + @a', { a: 1 }), ['@{b.c}']);
   });
@@ -521,8 +548,14 @@ describe('count bands', () => {
     { id: 'success', name: 'Success', success: true, dc: 0 },
     { id: 'ruined', name: 'Ruined', success: false, dc: -2 },
   ];
+  const FORGE_ROWS = [
+    ['Ruined', between(0, 1)],
+    ['Success', '2'],
+    ['Fine', between(3, 4)],
+    ['Masterwork', atLeast(5)],
+  ];
   const countSummary = (bands) =>
-    bands.map((band) => `${band.name}: ${describeCountBandRange(band, fallback)}`).join('; ');
+    bands.map((band) => `${band.name}: ${describeCountBandRange(band, keyed)}`).join('; ');
 
   it('states the ladder in net successes at required + dc, a Botch first while cancelling', () => {
     const bands = buildCountBands({
@@ -531,10 +564,7 @@ describe('count bands', () => {
       outcomes: FORGE,
       names: COUNT_NAMES,
     });
-    assert.equal(
-      countSummary(bands),
-      'Botch: below 0; Ruined: 0–1; Success: 2; Fine: 3–4; Masterwork: 5 or more'
-    );
+    assert.equal(countSummary(bands), rows(['Botch', below(0)], ...FORGE_ROWS));
     assert.deepEqual(
       bands.map((band) => band.tone),
       ['danger', 'danger', 'warning', 'info', 'accent'],
@@ -549,7 +579,7 @@ describe('count bands', () => {
       outcomes: FORGE,
       names: COUNT_NAMES,
     });
-    assert.equal(countSummary(bands), 'Ruined: 0–1; Success: 2; Fine: 3–4; Masterwork: 5 or more');
+    assert.equal(countSummary(bands), rows(...FORGE_ROWS));
   });
 
   it('agrees with the routed grading the runner uses at every net it draws', () => {
@@ -582,15 +612,15 @@ describe('count bands', () => {
       outcomes: FORGE,
       names: COUNT_NAMES,
     });
-    assert.equal(
-      countSummary(under),
-      'Botch: below 0; Ruined: 0–1; Success: 2; Fine: 3–4; Masterwork: 5 or more'
-    );
+    assert.equal(countSummary(under), rows(['Botch', below(0)], ...FORGE_ROWS));
   });
 
   it('draws a simple check as Failure and Success at its successes needed', () => {
     const bands = buildCountBands({ evaluation: counting(), required: 3, names: COUNT_NAMES });
-    assert.equal(countSummary(bands), 'Botch: below 0; Failure: 0–2; Success: 3 or more');
+    assert.equal(
+      countSummary(bands),
+      rows(['Botch', below(0)], ['Failure', between(0, 2)], ['Success', atLeast(3)])
+    );
   });
 
   it('draws fixed ranges as authored, with a Botch only where the lowest range starts at 0', () => {
@@ -605,7 +635,10 @@ describe('count bands', () => {
       outcomes: ranges,
       names,
     });
-    assert.equal(countSummary(fixed), 'Botch: below 0; Bad: 0–1; Good: 2–6');
+    assert.equal(
+      countSummary(fixed),
+      rows(['Botch', below(0)], ['Bad', between(0, 1)], ['Good', between(2, 6)])
+    );
     const shifted = ranges.map((range) => ({
       ...range,
       start: range.start + 1,
@@ -617,7 +650,7 @@ describe('count bands', () => {
       outcomes: shifted,
       names,
     });
-    assert.equal(countSummary(noBotch), 'Bad: 1–2; Good: 3–7');
+    assert.equal(countSummary(noBotch), rows(['Bad', between(1, 2)], ['Good', between(3, 7)]));
   });
 
   it('draws nothing for a routed check with no tiers', () => {
@@ -632,12 +665,12 @@ describe('count bands', () => {
 
   it('states the scale in successes, with the zero-pool and botch clauses', () => {
     assert.equal(
-      countBandScale({ required: 2 }, fallback),
-      'Measured in successes. The count must reach 2.'
+      countBandScale({ required: 2 }, keyed),
+      rendered(`${BANDS}Scale`, { required: 2 })
     );
     assert.equal(
-      countBandScale({ required: 2, zeroPool: true, cancels: true }, fallback),
-      'Measured in successes. The count must reach 2; this pool is reduced to zero, so the check fails automatically. A net below zero is a botch.'
+      countBandScale({ required: 2, zeroPool: true, cancels: true }, keyed),
+      `${rendered(`${BANDS}ScaleZero`, { required: 2 })} ${rendered(`${BANDS}ScaleBotch`)}`
     );
   });
 
