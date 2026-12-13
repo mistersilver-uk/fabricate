@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { byCode } from './helpers/codedJournal.js';
 import { stubRoll } from './helpers/routedCheckEngine.js';
 import { failRollEngine, salvageRunProbe } from './helpers/salvagePipelineProbe.js';
 
@@ -596,9 +597,7 @@ const SCENARIOS = [
         .then((result) => world.journal.push('returned', result));
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Actor not found","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_ACTOR_NOT_FOUND"}]],
   },
   {
     name: "refusal: crafting system not found",
@@ -609,9 +608,7 @@ const SCENARIOS = [
         .then((result) => world.journal.push('returned', result));
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Crafting system \"sys-absent\" not found","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_SYSTEM_NOT_FOUND"}]],
   },
   {
     name: "refusal: component not found in system",
@@ -620,9 +617,7 @@ const SCENARIOS = [
       await world.salvage({}, 'absent');
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Component \"absent\" not found in system","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_COMPONENT_NOT_FOUND"}]],
   },
   {
     name: "refusal: the salvage feature is off",
@@ -631,9 +626,7 @@ const SCENARIOS = [
       await world.salvage();
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Salvage feature is not enabled on this crafting system","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_FEATURE_DISABLED"}]],
   },
   {
     name: "refusal: salvage is disabled on the component",
@@ -642,9 +635,7 @@ const SCENARIOS = [
       await world.salvage();
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Salvage is not enabled for component \"Iron Ore\"","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_COMPONENT_DISABLED"}]],
   },
   {
     name: "refusal: invalid salvage configuration carries the misconfigured discriminator",
@@ -672,7 +663,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.getActiveRun","Actor:Salvager","rid-absent"],
-      ["returned",{"success":false,"results":null,"message":"Active salvage run not found","salvageRun":null}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_RUN_NOT_FOUND"}],
     ],
   },
   {
@@ -687,7 +678,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["returned",{"success":false,"results":null,"message":"Not enough \"Iron Ore\" to salvage. Need 2, have 1","salvageRun":null}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_INSUFFICIENT_STOCK"}],
     ],
   },
   {
@@ -704,7 +695,7 @@ const SCENARIOS = [
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":"Not enough \"Iron Ore\" to salvage. Need 2, have 1"}],
-      ["returned",{"success":false,"results":null,"message":"Not enough \"Iron Ore\" to salvage. Need 2, have 1","salvageRun":"Run:rid-1 ore failed 0c/0t/0r"}],
+      ["returned",{"success":false,"results":null,"salvageRun":"Run:rid-1 ore failed 0c/0t/0r","code":"SALVAGE_INSUFFICIENT_STOCK"}],
     ],
   },
   {
@@ -720,7 +711,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["returned",{"success":false,"results":null,"message":"Missing required tool (Hammer)","salvageRun":null}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_TOOLS_UNAVAILABLE"}],
     ],
   },
   {
@@ -738,7 +729,7 @@ const SCENARIOS = [
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":"Missing required tool (Hammer)"}],
-      ["returned",{"success":false,"results":null,"message":"Missing required tool (Hammer)","salvageRun":"Run:rid-1 ore failed 0c/0t/0r"}],
+      ["returned",{"success":false,"results":null,"salvageRun":"Run:rid-1 ore failed 0c/0t/0r","code":"SALVAGE_TOOLS_UNAVAILABLE"}],
     ],
   },
   {
@@ -1160,7 +1151,7 @@ const SCENARIOS = [
 
 for (const scenario of SCENARIOS) {
   test(`salvage pipeline effect journal: ${scenario.name}`, async () => {
-    assert.deepEqual(await scenario.run(), scenario.journal);
+    assert.deepEqual(byCode(await scenario.run()), scenario.journal);
   });
 }
 
