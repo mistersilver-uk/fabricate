@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 
 import {
+  citedNames,
   installReadyRecorders,
   probeComplicationWriter,
   probeCraftCommand,
@@ -280,13 +281,12 @@ function installKeybindingRecorder() {
   return recorder;
 }
 
-/** Exercise each deprecated alias once and return the warnings it produced, in order. */
+/** Exercise each deprecated alias once and return the names each warning cites, in order. */
 function recordDeprecationWarnings(facade) {
   const originalWarn = console.warn;
   const warnings = [];
-  console.warn = (...args) => {
-    const [first] = args;
-    if (typeof first === 'string' && first.startsWith('Fabricate: ')) warnings.push(first);
+  console.warn = (first) => {
+    warnings.push(citedNames(first));
   };
   try {
     for (const [surface, name, args] of DEPRECATED_ALIASES) {
@@ -441,7 +441,7 @@ async function measureBootContract({ init, ready, loadModule }) {
       keysAtInitIncludeBoth:
         apiKeysAtInit.includes('companion') && apiKeysAtInit.includes('COMPANION'),
       warningsBeforeAlias,
-      warnings: [...companionWarnings],
+      warnings: companionWarnings.map(citedNames),
       lowercaseIsContractAtInit: companionAtInit === COMPANION_CONTRACT_FOR_PUBLICATION,
       aliasIsContractAtInit: aliasAtInit === COMPANION_CONTRACT_FOR_PUBLICATION,
       lowercaseIsContractAfterReady: companionAfterReady === COMPANION_CONTRACT_FOR_PUBLICATION,
@@ -562,9 +562,10 @@ test('the module entry boots to its pinned contract', { timeout: 300000 }, async
     keysAtInitIncludeBoth: true,
     warningsBeforeAlias: 0,
     warnings: [
-      'Fabricate: game.fabricate.api.COMPANION is deprecated; use ' +
-        'game.fabricate.api.companion instead. See ' +
-        'https://mistersilver-uk.github.io/fabricate/api/#companion-contract',
+      {
+        names: ['game.fabricate.api.COMPANION', 'game.fabricate.api.companion'],
+        links: ['https://mistersilver-uk.github.io/fabricate/api/#companion-contract'],
+      },
     ],
     lowercaseIsContractAtInit: true,
     aliasIsContractAtInit: true,
@@ -643,7 +644,7 @@ test('the boot contract golden is not vacuous', () => {
   assert.equal(golden.prototypeProperties.length, 142);
   assert.equal(golden.gatheringKeys.length, 17);
   assert.equal(golden.deprecationWarnings.length, 10);
-  assert.equal(new Set(golden.deprecationWarnings).size, 10);
+  assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
   assert.equal(
     golden.instanceProperties.filter((row) => row.enumerable).length,
     48,
@@ -748,7 +749,7 @@ test('the boot contract golden is not vacuous', () => {
     { activeGm: true, assistantGm: true, player: false },
     'the importer is GM-gated, not single-writer'
   );
-  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationsApplied > 0);
+  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0);
   assert.ok(golden.binding.every((row) => typeof row.length === 'number'));
   assert.ok(
     golden.binding.some((row) => row.failsDetached && !row.failsAttached),

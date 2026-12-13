@@ -28,17 +28,14 @@ import {
 } from './helpers/companionContractOutcomes.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
+import { rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import { installTermBearingRoll } from './helpers/termBearingRoll.js';
 
 // Stubs
 
-const ACTOR = {
-  id: 'actor-1',
-  name: 'Idrin',
-  getRollData: () => ({ prof: 2 }),
-};
+const ACTOR = { id: 'actor-1', name: 'Idrin', getRollData: () => ({ prof: 2 }) };
 
 /**
  * Install a `globalThis.Roll` that COUNTS ITS CONSTRUCTIONS.
@@ -1111,10 +1108,7 @@ describe('attribute dispatch and roll-under', () => {
           const { seams } = makeSeams({ real: true });
           const evaluation = countEvaluation({ direction: mode.direction, required: 1 });
           evaluation.target = { source };
-          const result = await rollActorCheck(
-            request({ actor: SKILLED_ACTOR, evaluation }),
-            seams
-          );
+          const result = await rollActorCheck(request({ actor: SKILLED_ACTOR, evaluation }), seams);
           const expected = EXPECTED[mode.direction];
           assert.equal(result.outcome, expected.outcome, JSON.stringify({ mode, source }));
           assert.equal(result.total, expected.total, JSON.stringify({ mode, source }));
@@ -1950,11 +1944,13 @@ describe('the call-site rule refuses both a missing and an unrecognised declarat
 
 describe('interactive summed rows compose with the shared prompt and a forwarded decision', () => {
   /** Each published interactive summed row and source, with the chip its prompt must show. */
+  const label = (name, data = {}) => rendered(`FABRICATE.App.RollPrompt.${name}`, data);
+  const chip = (target, data, comparison) => `${label(target, data)} · ${label(comparison)}`;
   const CHIPS = {
-    'over/fixed': 'DC 15 · meet or beat',
-    'over/attribute': 'Target 55 · meet or beat',
-    'under/fixed': 'Target 15 · stay at or under',
-    'under/attribute': 'Target 55 · stay at or under',
+    'over/fixed': chip('DcValue', { dc: 15 }, 'MeetOrBeat'),
+    'over/attribute': chip('TargetValue', { target: 55 }, 'MeetOrBeat'),
+    'under/fixed': chip('TargetValue', { target: 15 }, 'StayAtOrUnder'),
+    'under/attribute': chip('TargetValue', { target: 55 }, 'StayAtOrUnder'),
   };
   const cells = CHECK_EVALUATION_CAPABILITIES.modes
     .filter((mode) => mode.product === 'sum')
@@ -1978,7 +1974,8 @@ describe('interactive summed rows compose with the shared prompt and a forwarded
       assert.equal(cell.mode.interactive, true, key);
       installChat();
       installRoll({ total: 10 });
-      const surface = stubPromptSurface(() => ({ confirmed: true, rollMode: 'gmroll', advantage: 'normal' }));
+      const answer = { confirmed: true, rollMode: 'gmroll', advantage: 'normal' };
+      const surface = stubPromptSurface(() => answer, { keyedCopy: true });
       try {
         const { seams } = makeSeams({ real: true, prompt: promptCheckRoll });
         const result = await roll(cell, { interactive: true, seams });

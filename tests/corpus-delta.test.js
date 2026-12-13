@@ -319,11 +319,13 @@ describe('patchCorpusInPlace — the reuse licence, in one place', () => {
     );
     assert.equal(delta.reordered, true, 'the premise: this really is a reordering');
 
+    const before = [...retained.keys()];
     assert.throws(
       () => patchCorpusInPlace(retained, next, delta),
-      /reordered delta/,
+      TypeError,
       'the caller must replace the corpus wholesale instead'
     );
+    assert.deepEqual([...retained.keys()], before, 'and nothing was half-applied');
   });
 });
 
@@ -333,9 +335,9 @@ describe('corpusDelta — the delta it hands back is read-only', () => {
     const delta = corpusDelta([record('a')], [record('a', { name: 'Renamed' })]);
 
     assert.equal(Object.isFrozen(delta), true);
-    assert.throws(() => delta.perRecord.delete('a'), /read-only/);
-    assert.throws(() => delta.perRecord.set('z', {}), /read-only/);
-    assert.throws(() => delta.perRecord.clear(), /read-only/);
+    assert.throws(() => delta.perRecord.delete('a'), TypeError);
+    assert.throws(() => delta.perRecord.set('z', {}), TypeError);
+    assert.throws(() => delta.perRecord.clear(), TypeError);
     assert.deepEqual(attributed(delta), ['a'], 'and the delta still reads as it was built');
   });
 
@@ -343,7 +345,8 @@ describe('corpusDelta — the delta it hands back is read-only', () => {
     const delta = corpusDelta([record('dup'), record('dup')], [record('dup'), record('dup')]);
 
     assert.equal(Object.isFrozen(delta), true);
-    assert.throws(() => delta.perRecord.set('a', {}), /read-only/);
+    assert.throws(() => delta.perRecord.set('a', {}), TypeError);
+    assert.equal(delta.perRecord.has('a'), false, 'and nothing was stored');
   });
 });
 

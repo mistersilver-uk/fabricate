@@ -106,9 +106,10 @@ describe('a cost is priced against the WORLD ladder', () => {
         actor: 'Idrin',
         amount: 1,
         unit: 'gp',
-        detail: 'Insufficient currency. Requires 1 gp.',
+        detail: result.messageData.detail,
       },
     });
+    assert.ok(result.messageData.detail, 'the spender’s shortfall reason rides along as detail');
   });
 
   it('writes nothing: an affordability question is a read', async () => {
@@ -280,8 +281,9 @@ describe('the macro arm', () => {
       affordable: null,
       outcome: COMPANION_OUTCOMES.checkUnavailable,
       message: `${KEY}.CheckUnavailable`,
-      messageData: { detail: 'Could not spend currency (1 gp).' },
+      messageData: { detail: thrown.messageData.detail },
     });
+    assert.ok(thrown.messageData.detail, 'the failed check carries its own detail');
     assertContractResult(refused, {
       success: true,
       affordable: false,

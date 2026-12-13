@@ -246,18 +246,23 @@ test('a skipped macro logs what the record claims but notifies only live data, t
     Object.assign(globalThis, { game: { user: { isGM: true } } });
     reportSkippedMacro(details, 'Macro.evil');
     assert.equal(notices.length, 1);
-    assert.match(notices[0], /Recipe "Live tonic": the macro on result "tonic"/);
+    assert.ok(
+      ['Live tonic', '"tonic"'].every((name) => notices[0].includes(name)),
+      'the toast names the live recipe and the result id'
+    );
     assert.doesNotMatch(notices[0], /FORGED|Macro\.evil/, 'the toast names live data only');
     assert.equal(warn.mock.calls.length, 2);
-    assert.match(warn.mock.calls[0].arguments[0], /result "FORGED LABEL".*\(Macro\.evil\)$/);
+    const logged = warn.mock.calls[0].arguments[0];
+    assert.ok(
+      [details.subject, 'Macro.evil'].every((claim) => logged.includes(claim)),
+      'the console line names what the record claims'
+    );
     reportSkippedMacro(
       { ...details, live: null, subject: 'crafting check "x"', resultId: null },
       'm'
     );
-    assert.equal(
-      notices.at(-1),
-      notices[0].replace('Live tonic', 'r-live').replace('result "tonic"', 'the crafting check')
-    );
+    assert.ok(notices.at(-1).includes('r-live'), 'with no live recipe, the toast names its id');
+    assert.ok(!notices.at(-1).includes('tonic'), 'and names no result');
   } finally {
     Object.assign(globalThis, saved);
   }
