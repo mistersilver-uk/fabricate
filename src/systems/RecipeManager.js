@@ -28,6 +28,7 @@ import {
 } from './currencyAffordance.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidationDomains.js';
+import { assertGameMaster } from './manager/gmGate.js';
 import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { RecipeActivationError } from './RecipeActivationError.js';
 import {
@@ -250,9 +251,7 @@ export class RecipeManager {
 
   /** Ensure only GMs can mutate recipe state. */
   _assertGM(action) {
-    if (!game.user?.isGM) {
-      throw new Error(`GM permissions required: ${action}`);
-    }
+    assertGameMaster(action);
   }
 
   /** Reject a recipe id that cannot serve as a durable-flag map key:
@@ -783,7 +782,7 @@ export class RecipeManager {
 
   /**
    * Evaluate whether a recipe can be crafted, returning one unified result that is the sole
-   * source of truth for both the craftability boolean and the display states (T-082).
+   * source of truth for both the craftability boolean and the display states.
    * `options.presentTools` is a canvas Tool station's virtual-present payload, satisfied only
    * when the recipe's system matches its `systemId`; `optionOverrides` threads the player's
    * per-group choice so display and consumption resolve the SAME option.

@@ -68,7 +68,7 @@ function press(root, id, key) {
   return event;
 }
 
-const lockedReason = 'This section stays open while you are on one of its pages.';
+const lockedReason = 'Locked open by the probe.';
 
 /** One model row, as `managerNavItems.js` builds it. */
 const leaf = (id, label, fields = {}) => ({
@@ -109,7 +109,7 @@ function sections() {
           expanded: true,
           locked: true,
           toggle: { label: 'Collapse crafting menu' },
-          submenuLabel: 'Crafting sections',
+          submenuLabel: 'Probe sub-list',
           parent: leaf('crafting', 'Crafting', {
             current: 'page',
             markers: [{ kind: 'count', value: 4 }],
@@ -118,7 +118,7 @@ function sections() {
         }),
         leaf('validation', 'Validation', {
           active: false,
-          markers: [{ kind: 'count', value: 9, label: 'Open validation issues' }],
+          markers: [{ kind: 'count', value: 9, label: 'Probe issues' }],
         }),
         leaf('graph', 'Graph', {
           disabled: true,
@@ -272,14 +272,14 @@ describe('NavSidebar, labelled variant', () => {
   after(() => labelledHarness.teardown());
   afterEach(() => labelledHarness.remount());
 
-  const mountLabelled = () => labelledHarness.mount({ sections: sections() });
+  const mountLabelled = () => labelledHarness.mount({ label: 'Probe nav', sections: sections() });
 
   it('is one named nav holding every section, its rows marked current by aria-current', async () => {
     const root = await mountLabelled();
     const navs = root.querySelectorAll('nav');
     assert.equal(navs.length, 1, 'the sections share one nav');
     assert.deepEqual([...navs[0].classList], ['fabricate-nav', 'manager-nav']);
-    assert.equal(navs[0].getAttribute('aria-label'), 'Manager sections');
+    assert.equal(navs[0].getAttribute('aria-label'), 'Probe nav');
     const current = [...root.querySelectorAll('[aria-current]')].map((node) => [
       node.id,
       node.getAttribute('aria-current'),
@@ -294,7 +294,7 @@ describe('NavSidebar, labelled variant', () => {
         list.getAttribute('role'),
         list.getAttribute('aria-label'),
       ]),
-      [['group', 'Crafting sections']],
+      [['group', 'Probe sub-list']],
       'an open sub-list is a group, which is what lets its name be announced'
     );
   });
@@ -306,12 +306,12 @@ describe('NavSidebar, labelled variant', () => {
       counts.map((count) => [count.textContent, count.hasAttribute('aria-label')]),
       [
         ['4', false],
-        ['9 Open validation issues', false],
+        ['9 Probe issues', false],
       ],
       'an unnamed count adds nothing'
     );
     const named = counts[1].querySelector('.visually-hidden');
-    assert.equal(named?.textContent, ' Open validation issues', 'the unit is read, not drawn');
+    assert.equal(named?.textContent, ' Probe issues', 'the unit is read, not drawn');
   });
 
   it('declares every row and chevron focused, so Foundry keybindings stay quiet', async () => {
@@ -563,7 +563,7 @@ function boxSection() {
         expanded: id !== 'shut',
         locked: false,
         toggle: { label: 'Toggle crafting' },
-        submenuLabel: 'Crafting sections',
+        submenuLabel: 'Probe sub-list',
         hooks: { 'data-probe-group': id },
         parent: leaf(id, 'Crafting', {
           markers: [{ kind: 'count', value: 4, label: 'Recipes in this system' }],

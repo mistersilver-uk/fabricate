@@ -4,28 +4,40 @@ import { after, before, describe, it } from 'node:test';
 
 import {
   callRecorder,
-  cardFormat,
-  cardText,
   componentCardHarness,
+  keyedCardFormat,
+  keyedCardText,
 } from '../helpers/componentEditViewModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
 const harness = componentCardHarness('ComponentCategoryTagsCards');
+const TAGS = 'FABRICATE.Admin.Manager.Component.TagsEdit';
+const tagSubtitle = (target) =>
+  target
+    .querySelector(':scope [data-component-edit-section="tags"] .manager-component-rules-card-sub')
+    .textContent.trim();
+let restoreI18n;
 
 function props(overrides = {}) {
   const { calls, record } = callRecorder();
   return {
     calls,
     props: {
-      text: cardText,
-      format: cardFormat,
+      text: keyedCardText,
+      format: keyedCardFormat,
       systemLabel: 'Smithing',
       categorySelectValue: 'material',
       categorySelectOptions: [
         { value: 'material', label: 'Material' },
         { value: 'reagent', label: 'Reagent' },
       ],
-      categoryNote: { tone: 'subtle', state: 'own', icon: 'fas fa-circle', text: 'Own category' },
+      categoryNote: {
+        tone: 'subtle',
+        state: 'own',
+        icon: 'fas fa-circle',
+        text: 'Note set by the test',
+      },
       hasWorldEntry: true,
       worldTags: ['metal', 'heavy'],
       worldMutedTags: ['heavy'],
@@ -41,8 +53,14 @@ function props(overrides = {}) {
 }
 
 describe('ComponentCategoryTagsCards', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
 
   it('reports a category choice and each tag toggle with its next state', async () => {
     const { calls, props: mounted } = props();
@@ -80,15 +98,19 @@ describe('ComponentCategoryTagsCards', () => {
     assert.ok(Boolean(target.querySelector('[data-component-edit-category-locked]')));
     assert.equal(
       target.querySelector('[data-component-edit-category-note="own"]').textContent.trim(),
-      'Own category'
+      'Note set by the test'
     );
     assert.equal(
       target.querySelector('[data-component-own-tags-label]').textContent,
-      'Smithing’s tags'
+      rendered(`${TAGS}.OwnGroup`, { system: 'Smithing' })
     );
-    assert.match(
-      target.querySelector('[data-component-edit-section="tags"]').textContent,
-      /Smithing’s own are the ones in effect/
+    assert.equal(tagSubtitle(target), rendered(`${TAGS}.SubtitleWorld`, { system: 'Smithing' }));
+    const one = (kind) =>
+      rendered(`FABRICATE.Admin.Manager.Component.TagCount${kind}One`, { count: '1' });
+    assert.equal(
+      target.querySelector('[data-component-edit-world-tags-note]').textContent.trim(),
+      `${one('Effective')} · ${one('Muted')}`,
+      'one tag in effect, one world tag muted'
     );
     harness.remount();
   });
@@ -108,16 +130,12 @@ describe('ComponentCategoryTagsCards', () => {
 
   it('re-derives the tag subtitle and own-group label when the world run and system change', async () => {
     const target = await harness.mount(props({ worldTags: [], hasWorldEntry: false }).props);
-    const subtitle = () =>
-      target.querySelector(
-        ':scope [data-component-edit-section="tags"] .manager-component-rules-card-sub'
-      ).textContent;
-    assert.match(subtitle(), /Smithing’s item tags/);
+    assert.equal(tagSubtitle(target), rendered(`${TAGS}.SubtitleOwn`, { system: 'Smithing' }));
     await harness.setProps({ worldTags: ['metal'], hasWorldEntry: true, systemLabel: 'Alchemy' });
-    assert.match(subtitle(), /Alchemy’s own are the ones in effect/);
+    assert.equal(tagSubtitle(target), rendered(`${TAGS}.SubtitleWorld`, { system: 'Alchemy' }));
     assert.equal(
       target.querySelector('[data-component-own-tags-label]').textContent,
-      'Alchemy’s tags'
+      rendered(`${TAGS}.OwnGroup`, { system: 'Alchemy' })
     );
     harness.remount();
   });

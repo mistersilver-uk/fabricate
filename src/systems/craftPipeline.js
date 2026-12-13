@@ -35,6 +35,7 @@ export function misconfiguredCheckResult(checkResult) {
     results: null,
     message: checkResult?.message,
     misconfigured: true,
+    ...(checkResult?.code && { code: checkResult.code }),
     ...(data && { data }),
   };
   return carryAdditionalDice(result, checkResult);

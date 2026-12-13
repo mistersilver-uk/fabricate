@@ -21,6 +21,7 @@ import { promptCheckRoll } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { createCoreDice, renderCoreTemplate, TOOLTIP_TEMPLATE } from './helpers/coreDice.js';
 import { countEvaluation, deepFreeze } from './helpers/countFixtures.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { repoRoot } from './helpers/sourceScan.js';
 
@@ -45,12 +46,12 @@ function settledPolicy({
   return result.policy;
 }
 
-function countDice({ faces = [] } = {}) {
+function countDice({ faces = [], keyed = false } = {}) {
   const core = createCoreDice({ faces });
   const CountRoll = registerCountRoll({
     config: core.config,
     BaseRoll: core.Roll,
-    i18n: () => i18n,
+    i18n: () => (keyed ? createKeyedI18n() : i18n),
     renderTemplate: async (path, data) => renderCoreTemplate(path, data),
   });
   return { ...core, CountRoll };
@@ -283,7 +284,7 @@ test('eight d10 explode tens and cancel ones, and a negative net stays negative'
 });
 
 test('an overlapping face counts zero with both marks and is not styled as a failure', async () => {
-  const dice = countDice({ faces: [1, 4] });
+  const dice = countDice({ faces: [1, 4], keyed: true });
   const policy = settledPolicy({ die: 6, base: '2', threshold: '1', cancel: cancelRule(WORST) });
   const roll = await dice.CountRoll.fromPolicy(policy).evaluate();
   const [overlap, plain] = roll.dice[0].results;
@@ -297,10 +298,8 @@ test('an overlapping face counts zero with both marks and is not styled as a fai
   const [[, overlapClasses, overlapLabel], [, plainClasses]] = rollItems(await roll.getTooltip());
   assert.doesNotMatch(overlapClasses, /\b(success|failure)\b/, 'no conflicting class pair');
   assert.match(overlapClasses, /fabricate-count-overlap/);
-  assert.match(
-    overlapLabel,
-    /aria-label="1, qualified and cancelled, so it adds nothing to the net"/
-  );
+  const label = localized('FABRICATE.Check.CountRoll.Overlap', { face: 1 });
+  assert.ok(overlapLabel.includes(`aria-label="${label.replaceAll('"', '&#34;')}"`), overlapLabel);
   assert.match(plainClasses, /\bsuccess\b/);
 });
 

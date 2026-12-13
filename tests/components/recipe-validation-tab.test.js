@@ -1120,8 +1120,8 @@ describe('EditorValidationSurface row action (mounted)', () => {
     const target = await surfaceHarness.mount({
       groups: [
         groupOf('checks', [
-          { id: 'noResultGroup', status: 'block', title: 'Add a result group', target: 'results' },
-          { id: 'noName', status: 'warn', title: 'Name this recipe', target: 'overview' },
+          { id: 'noResultGroup', status: 'block', title: 'Probe result row', target: 'results' },
+          { id: 'noName', status: 'warn', title: 'Probe name row', target: 'overview' },
           {
             id: 'task',
             status: 'warn',
@@ -1136,13 +1136,13 @@ describe('EditorValidationSurface row action (mounted)', () => {
       target.querySelector(`[data-check="${check}"] .manager-recipe-val-view`);
     assert.equal(
       action('noResultGroup').getAttribute('aria-label'),
-      'Ver: Add a result group',
+      'Ver: Probe result row',
       'the name is the row TITLE composed into a translated pattern, so two buttons on one tab ' +
         'are told apart by what they lead to rather than by their position in the list'
     );
     assert.equal(
       action('noName').getAttribute('aria-label'),
-      'Ver: Name this recipe',
+      'Ver: Probe name row',
       'every row that draws the action gets one, not just the blocking ones'
     );
     assert.equal(

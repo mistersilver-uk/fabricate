@@ -206,8 +206,8 @@ for (const [label, update] of [
     const item = liveItem(actor, 'ore', 3);
     item.update = update;
     const error = await rejectsWith(confirmItemConsumption(item, 1), REFUSED);
-    assert.match(error.message, /^Could not consume "Item ore": the write left the item unchanged/);
-    assert.match(error.message, /Nothing was changed\.$/);
+    assert.equal(error.code, REFUSED);
+    assert.ok(error.message.includes('Item ore'), 'the refusal names the item');
     assert.equal(quantityOf(item), 3);
   });
 }

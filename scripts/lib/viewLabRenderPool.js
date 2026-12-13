@@ -4,6 +4,11 @@
  * selection order, and the distinct-evidence check runs over them afterwards, in that order.
  */
 
+/** Stable identity for the refusal of a malformed render concurrency. */
+export const RENDER_POOL_CODES = Object.freeze({
+  CONCURRENCY_MALFORMED: 'CONCURRENCY_MALFORMED',
+});
+
 /** Above this, pages contend for the same cores and a capture gets slower rather than faster. */
 export const MAX_RENDER_CONCURRENCY = 8;
 
@@ -16,7 +21,10 @@ export function resolveRenderConcurrency(raw, cores) {
   const text = String(raw ?? '').trim();
   if (text === '') return Math.min(Math.max(1, cores), MAX_RENDER_CONCURRENCY);
   if (!/^\d+$/.test(text) || Number(text) < 1) {
-    throw new Error(`VIEW_LAB_CONCURRENCY must be a positive whole number, got "${raw}"`);
+    throw Object.assign(
+      new Error(`VIEW_LAB_CONCURRENCY must be a positive whole number, got "${raw}"`),
+      { code: RENDER_POOL_CODES.CONCURRENCY_MALFORMED }
+    );
   }
   return Math.min(Number(text), MAX_RENDER_CONCURRENCY);
 }

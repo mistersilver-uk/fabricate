@@ -45,6 +45,7 @@ export function serializedOperationResult(result, { secret = false, runId = '' }
     ...base,
     reason: source.reason ?? null,
     message: source.message ?? null,
+    ...(validText(source.code) && { code: source.code }),
     disposition: source.disposition ?? null,
     waiting: source.waiting === true,
     terminal: source.terminal === true || terminalRun(run),

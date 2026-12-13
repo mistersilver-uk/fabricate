@@ -11,7 +11,8 @@ import { describeCheckTarget } from '../src/ui/presenters/checkDescriptor.js';
 import { underTargetPromptFields } from '../src/systems/checkRollDecision.js';
 import { promptJournalStageCheck } from '../src/bootstrap/journalOperations.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import * as T from './helpers/checkTargetCopy.js';
+import { localized } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
@@ -1486,10 +1487,7 @@ describe('CraftingListingBuilder — progressive complication forecast', () => {
 });
 
 describe('CraftingListingBuilder — the check card names a roll-under or character-value target', () => {
-  const format = (key, data = {}) =>
-    String(shippedLocalize(key)).replace(/\{(\w+)\}/g, (whole, token) =>
-      Object.hasOwn(data, token) ? String(data[token]) : whole
-    );
+  const format = (key, data) => localized(key, data);
   const skill = { source: 'attribute', expression: '@skills.smith.level' };
   const SERA = { id: 'actor-1', name: 'Sera Vane', items: [], getRollData: () => ({ skills: { smith: { level: 12 } } }) };
   const checkOf = (simple, { actor = SERA, recipe = makeRecipe(), ...options } = {}) => {
@@ -1504,9 +1502,10 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
 
   it('states a fixed roll-under target with its comparison, and a sum/over card keeps its DC chip alone', () => {
     const under = checkOf({ evaluation: { direction: 'under' } });
-    assert.deepEqual(under.target, { direction: 'under', text: 'Target 12 · stay at or under', source: '' });
+    assert.deepEqual(under.target, { direction: 'under', text: T.line(12), source: '' });
     assert.equal(under.dc, null);
-    assert.equal(checkOf({ evaluation: { direction: 'under' }, thresholdMode: 'exceed' }).target.text, 'Target 12 · stay under');
+    const exceed = checkOf({ evaluation: { direction: 'under' }, thresholdMode: 'exceed' });
+    assert.equal(exceed.target.text, T.line(12, 'StayUnder'));
     const over = checkOf({});
     assert.equal(over.dc, 12);
     assert.ok(!Object.hasOwn(over, 'target'), 'a sum/over fixed card is unchanged');
@@ -1517,14 +1516,14 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     const tiers = [{ id: 'hard', name: 'Hard Work', adjustment: -2 }];
     assert.deepEqual(checkOf({ evaluation: { direction: 'under', target: skill }, tiers }, { recipe }).target, {
       direction: 'under',
-      text: 'Target 10 · stay at or under',
-      source: 'Sera Vane @skills.smith.level 12 · Hard Work −2',
+      text: T.line(10),
+      source: T.facts(T.sera(12), T.adjustment('Hard Work', '−2')),
     });
     const multiplied = { ...skill, adjustmentKind: 'multiply', baseAdjustment: 0.5 };
     assert.deepEqual(checkOf({ evaluation: { direction: 'over', target: multiplied } }).target, {
       direction: 'over',
-      text: 'Target 6 · meet or beat',
-      source: 'Sera Vane @skills.smith.level 12 · difficulty ×½',
+      text: T.line(6, 'MeetOrBeat'),
+      source: T.facts(T.sera(12), T.difficulty('×½')),
     });
   });
 
@@ -1580,11 +1579,11 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
       contributionInput: { tool: { id: `t-${expression}`, bonus: { enabled: true, expression } }, primaryActor: SERA },
       ...extra,
     });
-    const cardWith = (statesBySet, sets = [{ id: 'set-1' }]) => {
+    const cardWith = (statesBySet, sets = [{ id: 'set-1' }], localize = format) => {
       const builder = makeBuilder({
         system: makeSystem({ craftingCheck: { simple: { rollFormula: '1d20', dc: 11, evaluation: { direction: 'under' } }, routed: {}, progressive: {} } }),
         entries: [{ recipe: makeRecipe({ ingredientSets: sets }), access: { reason: 'ok' } }],
-        localize: format,
+        localize,
       });
       // The per-set evaluation the detail already runs answers each set's tool states.
       builder.recipeManager.evaluateCraftability = (_sources, view) =>
@@ -1593,8 +1592,10 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     };
 
     it('adds a held flat Tool bonus exactly as the prompt chip does', async () => {
-      const card = cardWith({ 'set-1': [toolState('2')] });
-      assert.deepEqual(card, { direction: 'under', text: 'Target 13 · stay at or under', source: 'Base 11 · tools +2' });
+      const held = cardWith({ 'set-1': [toolState('2')] });
+      const facts = T.facts(T.base(11), T.tools('+2'));
+      assert.deepEqual(held, { direction: 'under', text: T.line(13), source: facts });
+      const card = cardWith({ 'set-1': [toolState('2')] }, undefined, T.english);
       const surface = stubPromptSurface(() => null);
       try {
         await promptJournalStageCheck({
@@ -1609,22 +1610,23 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     });
 
     it('names a rolled Tool bonus as pending, and omits an unheld, ineligible or absent one', () => {
-      assert.equal(cardWith({ 'set-1': [toolState('1d4')] }).text, 'Target 11 + 1d4 · stay at or under');
+      assert.equal(cardWith({ 'set-1': [toolState('1d4')] }).text, T.line(T.pending(11, '1d4')));
       for (const states of [[], [toolState('2', { available: false })], [toolState('2', { bonusEligible: false })]]) {
-        assert.equal(cardWith({ 'set-1': states }).text, 'Target 11 · stay at or under');
+        assert.equal(cardWith({ 'set-1': states }).text, T.line(11));
       }
     });
 
     it('treats an unresolvable non-dice bonus as absent, not pending', () => {
-      assert.equal(cardWith({ 'set-1': [toolState('@skills.missing + 2')] }).text, 'Target 11 · stay at or under');
+      assert.equal(cardWith({ 'set-1': [toolState('@skills.missing + 2')] }).text, T.line(11));
     });
 
     it('omits the bonus when it depends on which set the prompt is given (an ambiguous choice)', () => {
       const sets = [{ id: 'set-1' }, { id: 'set-2' }];
-      assert.equal(cardWith({ 'set-1': [toolState('2')], 'set-2': [toolState('3')] }, sets).text, 'Target 11 · stay at or under');
+      const differing = cardWith({ 'set-1': [toolState('2')], 'set-2': [toolState('3')] }, sets);
+      assert.equal(differing.text, T.line(11));
       assert.equal(
         cardWith({ 'set-1': [toolState('2')], 'set-2': [toolState('2')] }, sets).text,
-        'Target 13 · stay at or under',
+        T.line(13),
         'the same bonus whichever set is used is no choice at all'
       );
     });
@@ -1633,20 +1635,18 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
       const sets = [{ id: 'set-1' }, { id: 'set-2' }];
       assert.equal(
         cardWith({ 'set-1': [toolState('1d4')], 'set-2': [toolState('1d6')] }, sets).text,
-        'Target 11 · stay at or under'
+        T.line(11)
       );
     });
 
     it('reads the whole-recipe tool states when the recipe has no ingredient sets', () => {
-      assert.equal(cardWith({ undefined: [toolState('2')] }, []).text, 'Target 13 · stay at or under');
+      assert.equal(cardWith({ undefined: [toolState('2')] }, []).text, T.line(13));
     });
   });
 
   it('says a character value cannot be read rather than invent one, and names none with no character', () => {
     const missing = checkOf({ evaluation: { direction: 'under', target: { ...skill, expression: '@skills.gone' } } });
-    assert.deepEqual(missing.target, {
-      unresolved: 'Crafting check could not read a number for its target from this character.',
-    });
+    assert.deepEqual(missing.target, { unresolved: T.unresolved() });
     assert.ok(!Object.hasOwn(checkOf({ evaluation: { target: skill } }, { actor: null }), 'target'));
   });
 
@@ -1672,7 +1672,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     assert.equal(under.resolvedFormula, '1d20', 'under, the benefit raises the target instead');
     assert.deepEqual(
       under.target,
-      { direction: 'under', text: 'Target 14 · stay at or under', source: 'Base 12 · modifiers +2' },
+      { direction: 'under', text: T.line(14), source: T.facts(T.base(12), T.modifiers('+2')) },
       'the card target includes the applied modifier, as the prompt chip does'
     );
   });

@@ -115,7 +115,7 @@ describe('the route-exit guard table', () => {
   it('refuses to build a table a context has left a hole in', () => {
     const context = contextOf();
     delete context['tool-edit'];
-    assert.throws(() => buildRouteExitGuards(context), /no route-exit guard is wired for/);
+    assert.throws(() => buildRouteExitGuards(context), /tool-edit/);
   });
 
   it('answers a raw `true` while every row is inactive, never a promise', () => {

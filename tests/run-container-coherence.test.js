@@ -145,7 +145,7 @@ test('assertNoStaleRunWrite refuses an archive that does not advance the stored 
 test('assertNoStaleRunWrite refuses an equal-revision stale increment and a stale removal', () => {
   const baseline = runContainerBaseline({ active: { a: v1('a', 0) }, history: [v1('h', 0)] });
   const current = { active: { a: v1('a', 1) }, history: [v1('h', 1)] };
-  // Both writers advanced revision 0 to 1, so only the baseline shows this one is stale.
+  // Both writers advanced the baseline revision by one, so only the baseline shows this one is stale.
   assert.throws(
     () =>
       assertNoStaleRunWrite(

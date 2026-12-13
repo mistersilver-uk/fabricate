@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
+
+/** A plain `Error` naming `app` and not the `other` app, whose own refusal is worded alike. */
+const unregistered = (app, other) => (error) =>
+  plainErrorNaming(app)(error) && !error.message.includes(other);
+
 // Minimal foundry globals for module loading
 globalThis.foundry = {
   applications: {
@@ -26,7 +32,10 @@ const {
 
 test('getFabricateAppClass throws when no Svelte class registered', () => {
   registerFabricateApp(null);
-  assert.throws(() => getFabricateAppClass(), /SvelteFabricateApp not registered/);
+  assert.throws(
+    () => getFabricateAppClass(),
+    unregistered('SvelteFabricateApp', 'CraftingSystemManagerApp')
+  );
 });
 
 test('getFabricateAppClass returns registered Svelte class', () => {
@@ -40,7 +49,10 @@ test('getFabricateAppClass returns registered Svelte class', () => {
 
 test('getCraftingSystemManagerAppClass throws when no v2 manager class registered', () => {
   registerCraftingSystemManagerApp(null);
-  assert.throws(() => getCraftingSystemManagerAppClass(), /CraftingSystemManagerApp not registered/);
+  assert.throws(
+    () => getCraftingSystemManagerAppClass(),
+    unregistered('CraftingSystemManagerApp', 'SvelteFabricateApp')
+  );
 });
 
 test('getCraftingSystemManagerAppClass returns registered v2 manager class', () => {

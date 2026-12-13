@@ -38,6 +38,7 @@ import { automaticStageBlocker, stageIngredientSet } from './automaticStageBlock
 import { AWARD_CHOICE_PENDING, AwardChoiceSettler } from './awardChoiceSettle.js';
 import { evaluatePrerequisite } from './characterPrerequisites.js';
 import { authoredOfferOptions } from './checkAdvantage.js';
+import { misconfiguredCheckRefusal } from './checkFormulaRefusal.js';
 import {
   buildCheckModifierChoice,
   buildCheckModifierContext,
@@ -5334,14 +5335,9 @@ export class CraftingEngine {
       }
       if (alchemyCheckMode === 'simple') {
         if (!activeCheck.checkUsable) {
-          return {
-            success: false,
-            misconfigured: true,
-            outcome: null,
-            value: null,
-            data: {},
-            message: 'alchemy simple check mode requires a configured crafting check roll formula',
-          };
+          return misconfiguredCheckRefusal(
+            'alchemy simple check mode requires a configured crafting check roll formula'
+          );
         }
         return this._runSimpleCheck(system, recipe, ingredientSet, craftingActor, {
           interactive,
@@ -5349,15 +5345,9 @@ export class CraftingEngine {
         });
       }
       if (!activeCheck.checkUsable) {
-        return {
-          success: false,
-          misconfigured: true,
-          outcome: null,
-          value: null,
-          data: {},
-          message:
-            'alchemy tiered check mode requires a configured routed crafting check roll formula',
-        };
+        return misconfiguredCheckRefusal(
+          'alchemy tiered check mode requires a configured routed crafting check roll formula'
+        );
       }
       // `minSuccessOutcomeId` is `routedByCheck`-only, and its control hides for alchemy, so a
       // carried id would be unclearable; `applyMinSuccessOutcome: false` keeps it inert.
@@ -5420,14 +5410,9 @@ export class CraftingEngine {
     // No usable formula applied: a required check (progressive, routedByCheck) fails loudly,
     // and an optional one is a no-op success.
     if (checkRequired) {
-      return {
-        success: false,
-        misconfigured: true,
-        outcome: null,
-        value: null,
-        data: {},
-        message: `${mode} mode requires a configured crafting check roll formula`,
-      };
+      return misconfiguredCheckRefusal(
+        `${mode} mode requires a configured crafting check roll formula`
+      );
     }
     return { success: true, outcome: null, value: null, data: {} };
   }

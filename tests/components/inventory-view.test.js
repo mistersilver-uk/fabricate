@@ -2887,6 +2887,7 @@ describe('InventoryView (mounted) — the per-stage complication band', () => {
     outcomeId: null,
   };
 
+  const FORECAST = 'FABRICATE.App.Complications.Forecast';
   const bandOf = (target) =>
     target.querySelector('[data-progressive-stage="s2"] [data-progressive-stage-complications]');
 
@@ -2903,7 +2904,7 @@ describe('InventoryView (mounted) — the per-stage complication band', () => {
     const { services } = bandServices(false);
     const target = await openBand(services);
     const band = bandOf(target);
-    assert.ok(band, 'the salvage body opts the shared list in');
+    assert.ok(mentions(band?.textContent, FORECAST), 'the salvage band opts in, forecast-led');
     assert.equal(band.getAttribute('data-progressive-stage-complication-tense'), 'forecast');
     assert.ok(
       band.querySelector('[data-progressive-stage-complication="x-dust"]'),
@@ -2922,9 +2923,8 @@ describe('InventoryView (mounted) — the per-stage complication band', () => {
       bandOf(target).getAttribute('data-progressive-stage-complication-tense'),
       'resolved'
     );
-    assert.doesNotMatch(
-      bandOf(target).textContent,
-      /This can go wrong/,
+    assert.ok(
+      !mentions(bandOf(target).textContent, FORECAST),
       'a row that still forecasts beneath a spent roll asserts something no longer true'
     );
   });

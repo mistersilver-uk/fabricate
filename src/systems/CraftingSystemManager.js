@@ -54,6 +54,7 @@ import {
   stripComponentsFromRecipes,
   stripEssenceFromSets,
 } from './manager/deleteCascades.js';
+import { assertGameMaster } from './manager/gmGate.js';
 import { sourceAlreadyClaimedError, sourceClaimedByBothError } from './manager/itemSourceCodes.js';
 import {
   addItemFromUuid,
@@ -346,9 +347,7 @@ export class CraftingSystemManager {
   }
 
   _assertGM(action) {
-    if (!game.user?.isGM) {
-      throw new Error(`GM permissions required: ${action}`);
-    }
+    assertGameMaster(action);
   }
 
   /** Reject a system id that cannot key a durable flag map: `roles.<systemId>.componentId` is
