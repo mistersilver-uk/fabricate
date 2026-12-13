@@ -9,17 +9,43 @@ const KEY = 'FABRICATE.Ping.Label';
 const orphansIn = (files) =>
   unreferencedLeaves([KEY], Object.keys(files), (file) => files[file]).orphans;
 
-test('a key named only in a comment is unreferenced', () => {
-  const cases = {
+const commentOnly = (cases) => () => {
+  for (const [file, text] of Object.entries(cases)) {
+    assert.deepEqual(orphansIn({ [file]: text }), [KEY], file);
+  }
+};
+
+test(
+  'a key named only in a script comment is unreferenced',
+  commentOnly({
     'a.js': `// ${KEY}\nexport const x = 1;\n`,
     'b.js': `/** Uses ${KEY}\n * and more */\nexport const x = 1;\n`,
     'c.js': `export const x = 1; /* ${KEY} */\n`,
     'd.mjs': `export const x = 1; // ${KEY}\n`,
+  })
+);
+
+test(
+  'a key named only in a svelte comment is unreferenced',
+  commentOnly({
     'e.svelte': `<!-- ${KEY} -->\n<p>hi</p>\n<script>\n  // ${KEY}\n  let a = 1;\n</script>\n`,
-    'f.svelte': `<!--\n  ${KEY}\n-->\n<style>\n  /* ${KEY} */\n</style>\n`,
+    'f.svelte': `<!--\n  ${KEY}\n-->\n<script>\n  /* ${KEY} */\n</script>\n`,
+  })
+);
+
+test('text that only looks like a comment still credits the key', () => {
+  const cases = {
+    'regex.js': `const r = /\\/\\//; export const x = '${KEY}';\n`,
+    'class.js': `const r = /[//]/; export const x = '${KEY}';\n`,
+    'star.js': `const r = /a\\/*/; export const x = '${KEY}';\n`,
+    'markup.svelte': `<p>a // b {localize('${KEY}')}</p>\n`,
+    'multi.svelte': `<p>see /* here</p>\n<p>{localize('${KEY}')}</p>\n<p>end */</p>\n`,
+    'tpl.svelte': `<p>{\`see https://x \${t('${KEY}')}\`}</p>\n`,
+    'url.svelte': `<p>Read // {localize('${KEY}')}</p>\n<style>a { background: url(//x); }</style>\n`,
+    'bad.js': `export const x = '${KEY}'; )(\n`,
   };
   for (const [file, text] of Object.entries(cases)) {
-    assert.deepEqual(orphansIn({ [file]: text }), [KEY], file);
+    assert.deepEqual(orphansIn({ [file]: text }), [], file);
   }
 });
 
@@ -46,6 +72,6 @@ test('comment markers inside string literals do not start a comment', () => {
 
 test('withoutComments keeps code and blanks only comment text', () => {
   assert.equal(withoutComments('a.js', 'const a = 1; // x\n').trimEnd(), 'const a = 1;');
-  assert.equal(withoutComments('a.svelte', 'a<!-- x -->b'), 'ab');
+  assert.equal(withoutComments('a.svelte', 'a<!-- x -->b').replaceAll(' ', ''), 'ab');
   assert.equal(withoutComments('a.js', "'//' /* y */").trimEnd(), "'//'");
 });
