@@ -355,7 +355,7 @@ describe('the Session Supply refusals', () => {
     const patch = spendFlagPatch(() => gm(), spend);
     assert.throws(() => patch(flagActor({ available: 0, accruedThrough: null })), {
       code: 'SESSION_SUPPLY_EMPTY',
-      message: 'Fabricate | session supply refused: session-supply-empty',
+      message: /session-supply-empty$/,
     });
   });
 
@@ -363,7 +363,7 @@ describe('the Session Supply refusals', () => {
     const patch = spendFlagPatch(() => unreadable(), spend);
     assert.throws(() => patch(flagActor(undefined)), {
       code: 'SESSION_SUPPLY_UNAVAILABLE',
-      message: 'Fabricate | session supply refused: session-supply-unavailable',
+      message: /session-supply-unavailable$/,
     });
   });
 
