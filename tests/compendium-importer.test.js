@@ -494,66 +494,66 @@ test('batch import suppresses per-recipe update notifications when overwriting r
   );
 });
 
+// The spies record every write made before `createSystem`, so a refusal can prove none landed.
+function makeDropRejectionFixture(dropRow) {
+  const writes = [];
+  const rosterStore = {
+    isSeeded: () => true,
+    get: () => ({ entities: [], defaults: {}, membership: {} }),
+    save() { writes.push('world-scope roster'); },
+  };
+  const createdSystems = [];
+  const importer = new CompendiumImporter(
+    makeMockSystemManager({ createdSystems }),
+    makeMockRecipeManager(),
+    {
+      getSetting: () => undefined,
+      setSetting(key) { writes.push(`setting ${key}`); },
+      componentScopeStore: rosterStore,
+      essenceScopeStore: rosterStore,
+      toolScopeStore: rosterStore,
+    }
+  );
+  const tasks = [{ id: 'task-ore', name: 'Mine Ore', dropRows: [dropRow] }];
+  const packData = makePackData({
+    characterLibraries: { modifiers: [{ id: 'mod-1', name: 'Stamina' }] },
+    componentScope: { entities: [{ id: 'comp-world', name: 'World Ore' }] },
+    system: {
+      ...makePackData().system, gatheringConfig: { systems: { 'test-system': { tasks } } } },
+  });
+  return { importer, packData, writes, createdSystems };
+}
+
+function assertNothingPersisted({ writes, createdSystems }) {
+  assert.deepEqual(createdSystems, [], 'no system created');
+  assert.deepEqual(writes, [], 'no setting or world-scope roster written');
+}
+
 test('import rejects gathering task drops with unknown component ids before persisting the system', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { documentName: 'Item' } : null;
-  const createdSystems = [];
-  const systemManager = makeMockSystemManager({ createdSystems });
-  const recipeManager = makeMockRecipeManager();
-  const importer = new CompendiumImporter(systemManager, recipeManager);
-  const packData = makePackData({
-    recipes: [],
-    system: {
-      ...makePackData({ recipes: [] }).system,
-      gatheringConfig: {
-        systems: {
-          'test-system': {
-            tasks: [{
-              id: 'task-ore',
-              name: 'Mine Ore',
-              dropRows: [{ id: 'drop-stale', name: 'Missing Reward', componentId: 'missing-component', quantity: 1, dropRate: 50 }]
-            }]
-          }
-        }
-      }
-    }
+  const fixture = makeDropRejectionFixture({
+    id: 'drop-stale', name: 'Missing Reward', componentId: 'missing-component',
+    quantity: 1, dropRate: 50,
   });
-
-  await assert.rejects(() => importer.importFromPackData(packData), {
+  await assert.rejects(() => fixture.importer.importFromPackData(fixture.packData), {
     code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
     issues: [{ code: 'UNKNOWN_COMPONENT', systemId: 'test-system', task: 'Mine Ore',
       row: 'Missing Reward', componentId: 'missing-component' }]
   });
-  assert.equal(createdSystems.length, 0);
+  assertNothingPersisted(fixture);
 });
 
 test('import rejects gathering task drops with unresolved item UUIDs', async () => {
   globalThis.fromUuid = async (uuid) => uuid === 'Compendium.source.items.iron-ore' ? { documentName: 'Item' } : null;
-  const systemManager = makeMockSystemManager();
-  const recipeManager = makeMockRecipeManager();
-  const importer = new CompendiumImporter(systemManager, recipeManager);
-  const packData = makePackData({
-    recipes: [],
-    system: {
-      ...makePackData({ recipes: [] }).system,
-      gatheringConfig: {
-        systems: {
-          'test-system': {
-            tasks: [{
-              id: 'task-ore',
-              name: 'Mine Ore',
-              dropRows: [{ id: 'drop-item', name: 'Lost Reward', itemUuid: 'Item.missing', quantity: 1, dropRate: 50 }]
-            }]
-          }
-        }
-      }
-    }
+  const fixture = makeDropRejectionFixture({
+    id: 'drop-item', name: 'Lost Reward', itemUuid: 'Item.missing', quantity: 1, dropRate: 50,
   });
-
-  await assert.rejects(() => importer.importFromPackData(packData), {
+  await assert.rejects(() => fixture.importer.importFromPackData(fixture.packData), {
     code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
     issues: [{ code: 'ITEM_UUID_NOT_AN_ITEM', systemId: 'test-system', task: 'Mine Ore',
       row: 'Lost Reward', itemUuid: 'Item.missing' }]
   });
+  assertNothingPersisted(fixture);
 });
 
 test('import accepts gathering task drops with valid component or item UUID targets', async () => {

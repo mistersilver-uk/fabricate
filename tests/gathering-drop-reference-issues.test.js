@@ -6,6 +6,7 @@ const {
   gatheringDropReferenceIssues,
   gatheringDropReferenceIssuesSync,
   renderGatheringDropIssue,
+  assertGatheringConfigDropReferences,
   validateGatheringDropReferences,
   validateGatheringDropReferencesSync,
 } = await import('../src/systems/GatheringDropReferenceValidator.js');
@@ -17,6 +18,8 @@ const resolveNothing = () => null;
 const resolveItem = () => ({ documentName: 'Item' });
 const resolveActor = () => ({ documentName: 'Actor' });
 const where = { systemId: 'sys', task: 'Mine', row: 'Reward' };
+const codesOf = (issues) => issues.map((issue) => issue.code);
+const ironRow = (extra) => row({ componentId: 'iron', ...extra });
 
 const cases = [
   {
@@ -102,4 +105,134 @@ test('sync variant skips uuid rows when no resolver is available', () => {
 test('records omit the system id when none is given', () => {
   const [issue] = gatheringDropReferenceIssuesSync({ tasks: [task([row({})])], system });
   assert.equal(issue.systemId, '');
+});
+
+async function asyncAndSyncCodes(options) {
+  const asyncCodes = codesOf(await gatheringDropReferenceIssues(options));
+  assert.deepEqual(codesOf(gatheringDropReferenceIssuesSync(options)), asyncCodes);
+  return asyncCodes;
+}
+
+const dropRateCases = [
+  { dropRate: 0, codes: [] },
+  { dropRate: 100, codes: [] },
+  { dropRate: -1, codes: [CODES.DROP_RATE_OUT_OF_RANGE] },
+  { dropRate: 101, codes: [CODES.DROP_RATE_OUT_OF_RANGE] },
+  { dropRate: 50.5, codes: [CODES.DROP_RATE_OUT_OF_RANGE] },
+];
+
+for (const { dropRate, codes } of dropRateCases) {
+  test(`drop rate ${dropRate} yields codes ${JSON.stringify(codes)}`, async () => {
+    const options = { tasks: [task([ironRow({ dropRate })])], system };
+    assert.deepEqual(await asyncAndSyncCodes(options), codes);
+  });
+}
+
+for (const quantity of [0, 0.5]) {
+  const expected = quantity > 0 ? [] : [CODES.QUANTITY_NOT_POSITIVE];
+  test(`quantity ${quantity} yields codes ${JSON.stringify(expected)}`, async () => {
+    const options = { tasks: [task([ironRow({ quantity })])], system };
+    assert.deepEqual(await asyncAndSyncCodes(options), expected);
+  });
+}
+
+const disabledTask = task([
+  row({ componentId: 'iron' }),
+  row({ id: 'r2', name: 'Disabled', componentId: 'nope', quantity: 0, enabled: false }),
+]);
+const disabledIssues = [
+  { code: CODES.QUANTITY_NOT_POSITIVE, systemId: 'sys', task: 'Mine', row: 'Disabled' },
+  {
+    code: CODES.UNKNOWN_COMPONENT,
+    systemId: 'sys',
+    task: 'Mine',
+    row: 'Disabled',
+    componentId: 'nope',
+  },
+];
+
+for (const [label, extra, expected] of [
+  ['default', {}, disabledIssues],
+  ['true', { validateDisabledRows: true }, disabledIssues],
+  ['false', { validateDisabledRows: false }, []],
+]) {
+  test(`disabled row with bad data, validateDisabledRows ${label}`, async () => {
+    const options = { tasks: [disabledTask], system, systemId: 'sys', ...extra };
+    assert.deepEqual(await gatheringDropReferenceIssues(options), expected);
+    assert.deepEqual(gatheringDropReferenceIssuesSync(options), expected);
+  });
+}
+
+test('sync default resolver without fromUuidSync leaves item uuid rows unflagged', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'fromUuidSync');
+  delete globalThis.fromUuidSync;
+  try {
+    const options = { tasks: [task([row({ itemUuid: 'Item.x' })])], system };
+    assert.deepEqual(gatheringDropReferenceIssuesSync(options), []);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'fromUuidSync', previous);
+  }
+});
+
+test('a throwing async resolver rejects with its own error', async () => {
+  const failure = new Error('resolver failed');
+  const options = {
+    tasks: [task([row({ itemUuid: 'Item.x' })])],
+    resolveUuid: async () => {
+      throw failure;
+    },
+  };
+  await assert.rejects(gatheringDropReferenceIssues(options), (error) => error === failure);
+});
+
+test('a throwing sync resolver throws its own error', () => {
+  const failure = new Error('resolver failed');
+  const options = {
+    tasks: [task([row({ itemUuid: 'Item.x' })])],
+    resolveUuid: () => {
+      throw failure;
+    },
+  };
+  assert.throws(
+    () => gatheringDropReferenceIssuesSync(options),
+    (error) => error === failure
+  );
+});
+
+test('assertGatheringConfigDropReferences keeps issues from each system in order', async () => {
+  const gatheringConfig = {
+    systems: {
+      alpha: { tasks: [task([row({ componentId: 'nope-a' })])] },
+      beta: { tasks: [task([row({ componentId: 'nope-b', quantity: 0 })])] },
+    },
+  };
+  const expected = [
+    {
+      code: CODES.UNKNOWN_COMPONENT,
+      systemId: 'alpha',
+      task: 'Mine',
+      row: 'Reward',
+      componentId: 'nope-a',
+    },
+    { code: CODES.QUANTITY_NOT_POSITIVE, systemId: 'beta', task: 'Mine', row: 'Reward' },
+    {
+      code: CODES.UNKNOWN_COMPONENT,
+      systemId: 'beta',
+      task: 'Mine',
+      row: 'Reward',
+      componentId: 'nope-b',
+    },
+  ];
+  await assert.rejects(
+    assertGatheringConfigDropReferences({
+      gatheringConfig,
+      components: system.components,
+      code: 'TEST_CODE',
+    }),
+    (error) => {
+      assert.equal(error.code, 'TEST_CODE');
+      assert.deepEqual(error.issues, expected);
+      return true;
+    }
+  );
 });
