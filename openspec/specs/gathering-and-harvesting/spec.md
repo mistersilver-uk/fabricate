@@ -300,7 +300,7 @@ Realm ids are STABLE and must never be re-keyed by a merge or a migration: envir
 7. Stale realm ids in environments, party overrides, or discovery flags are ignored at runtime and surfaced to GMs as repair evidence.
 8. `sceneMappings` normalize, validate (unique ids, known enums, finite values), and round-trip; they are authored via World > Realms & travel > Map Region Links (single-valued per scene region, `adminStore.setMapRegionLink`) and are **applied at runtime** by shipped live token-derived sensing.
 Because one Foundry Scene Region maps to at most one realm, pointing a region at a realm both attaches it there and detaches it from wherever it was, and the store performs that as a SINGLE write: a read-modify-write loop over the realm list would lose every iteration but the last against a setting-backed store.
-`modifiers` normalize, validate, and round-trip but are **not yet applied at runtime** — realm modifier application (Phase 4) is not shipped.
+`modifiers` normalize, validate, and round-trip but are **not yet applied at runtime** — realm modifier application is not shipped.
 The `sceneMappings[].sceneRegionUuid`/`sceneUuid` fields name Foundry `RegionDocument` objects and are **not** renamed.
 
 ### Travel Configuration
@@ -472,7 +472,7 @@ GatheringRealmModifier = {
 ```
 
 These records normalize, validate (unique ids, known enums, finite values, stale uuids stay readable for repair), and round-trip through realm persistence and import/export.
-Fabricate resolves Scene Region mappings through shipped live token sensing, but does not yet apply realm modifiers to listing/attempt calculations (Phase 4).
+Fabricate resolves Scene Region mappings through shipped live token sensing, but does not yet apply realm modifiers to listing/attempt calculations.
 When implemented, modifiers must adjust gathering behavior only and must not rewrite source environment, task, event, drop, or component records.
 
 ## System Gathering Rules
