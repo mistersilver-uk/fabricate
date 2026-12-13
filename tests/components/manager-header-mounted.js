@@ -2632,7 +2632,7 @@ function registerPremiumIconsAdCases() {
       assert.ok(!advert(), 'the refused write brought the advert back');
       assert.equal(rejections.length, 0, 'the refusal escaped as an unhandled rejection');
       assert.ok(
-        warnings.some((args) => args.at(-1) instanceof Error),
+        warnings.some((args) => args.at(-1)?.message.includes('premiumIconsAdDismissed')),
         'the refusal was swallowed silently'
       );
     } finally {

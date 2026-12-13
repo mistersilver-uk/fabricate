@@ -63,7 +63,7 @@ test('the ledger names an adjusted delta "{delta} ({adjustments})" with exactly 
     Object.keys(adjusted[0][1]).toSorted((a, b) => a.localeCompare(b)),
     placeholders(ADJUSTED)
   );
-  assert.equal(row.changed[0].ledgerLabel, 'Heat +25 (Bellows)');
+  assert.equal(row.changed[0].ledgerLabel, format(shippedString(ADJUSTED), adjusted[0][1]));
   assert.equal(row.changed[0].adjustments, 'Bellows');
 });
 

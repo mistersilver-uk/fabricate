@@ -79,7 +79,6 @@ const titleBarOf = (root) => root.querySelector('.manager-titlebar[data-manager-
 const statusOf = (root) => root.querySelector('[data-manager-titlebar-status]');
 const TITLEBAR = 'FABRICATE.Admin.Manager.Titlebar';
 const titlebar = (key) => rendered(`${TITLEBAR}.${key}`);
-/** The caption the bar draws: the supplied mode, then the count and name in the plural-picked key. */
 const caption = (mode, count, system) =>
   `${mode} · ${rendered(`${TITLEBAR}.RecipesInSystem${count === 1 ? 'One' : 'Other'}`, { count: String(count), system })}`;
 

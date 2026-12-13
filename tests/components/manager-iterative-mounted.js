@@ -48,10 +48,10 @@ const { mountManager } = createManagerMounts({
 // Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 const MANAGER = 'FABRICATE.Admin.Manager';
+const blocking = (count) => rendered(`${MANAGER}.Nav.BlockingIssueCountOther`, { count });
 /** A Crafting sub-entry by its route, named as the cases name it; the rail id is the name lowercased. */
 const craftingSubitem = (route) =>
   target.querySelector(`#manager-crafting-nav-${route.toLowerCase()}`);
-/** The keys, relative to the manager prefix, of each copy token in the breadcrumb trail. */
 const trailKeys = () =>
   localizedIn(target.querySelector('.manager-breadcrumbs').textContent).map(({ key }) =>
     key.replace(`${MANAGER}.`, '')
@@ -247,13 +247,14 @@ export function registerIterativeCases() {
         blocksSystem,
       },
     });
+    useKeyedCopy();
     await openCrafting(iterative(LIBRARY, validation(2, 1)));
     const badge = target.querySelector(
       ':scope #manager-crafting-nav-validation [data-crafting-nav-issues]'
     );
     assert.ok(Boolean(badge), 'the Validation row wears an issue marker');
     assert.equal(badge.textContent.trim(), '2');
-    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
+    assert.equal(badge.getAttribute('aria-label'), blocking('2'));
     const overview = target.querySelector(':scope #manager-nav-system-overview .manager-nav-count');
     assert.equal(overview?.firstChild.textContent.trim(), '3', 'System Overview counts both');
     assert.equal(
@@ -291,10 +292,11 @@ export function registerIterativeCases() {
       ]
     );
     assert.equal(report.counts.critical, 2);
+    useKeyedCopy();
     await openCrafting(iterative(LIBRARY, { systemValidation: report }));
     const badge = target.querySelector('[data-crafting-nav-issues="validation"]');
     assert.equal(badge.textContent.trim(), '2');
-    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
+    assert.equal(badge.getAttribute('aria-label'), blocking('2'));
   });
 
   it('opens Validation full width with its trail, the blocker note and the group locked', async () => {
@@ -422,6 +424,7 @@ export function registerIterativeCases() {
 
   it('deletes a counter only when the GM confirms, listing its uses', async () => {
     const answers = [false, true];
+    useKeyedCopy();
     const dialogs = [];
     const calls = await openIterativeRoute('Counters', iterative(), {
       confirmDialog: async (config) => {
@@ -442,7 +445,9 @@ export function registerIterativeCases() {
     );
     assert.equal(countOf('counters'), '1');
     assert.ok(
-      target.querySelector('[data-iterative-counters-status]').textContent.includes('Heat deleted.')
+      target
+        .querySelector('[data-iterative-counters-status]')
+        .textContent.includes(rendered(`${MANAGER}.Iterative.CounterDeleted`, { name: 'Heat' }))
     );
   });
 
@@ -457,6 +462,7 @@ export function registerIterativeCases() {
       code: 'iterativeBoundsInverted',
       message: 'Min is above max.',
     };
+    useKeyedCopy();
     mountManager([], {
       ...iterative(),
       systemValidation: {
@@ -465,7 +471,10 @@ export function registerIterativeCases() {
         blocksSystem: false,
       },
     });
-    target.querySelector('[aria-label="Edit Alchemy"]').click();
+    const editAlchemy = rendered(`${MANAGER}.EditNamed`, { name: 'Alchemy' });
+    [...target.querySelectorAll('[aria-label]')]
+      .find((node) => node.getAttribute('aria-label') === editAlchemy)
+      .click();
     await settle();
     target.querySelector('[data-system-tab="validation"]').click();
     await settle();
@@ -482,7 +491,7 @@ export function registerIterativeCases() {
 
   it('shows the routed crafting check editor for an iterative system', async () => {
     mountManager([], iterative());
-    queries.navButton('Checks').click();
+    target.querySelector('#manager-nav-checks').click();
     await tick();
     flushSync();
     const panel = target.querySelector('[data-checks-panel="crafting"]');

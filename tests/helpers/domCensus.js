@@ -107,7 +107,6 @@ export function writeCensus(file, name, observed) {
   const open = source.indexOf(censusMark(name, 'start'));
   const close = source.indexOf(censusMark(name, 'end'));
   assert.ok(open >= 0 && close > open, 'the census literal lost its sentinels');
-  // A row carrying a backslash, as a keyed token's JSON data does, is written raw, as lint asks.
   const raw = (line) => /\\/.test(line) && !/`|\$\{|\\$/.test(line);
   const literal = (line) => (raw(line) ? `String.raw\`${line}\`` : JSON.stringify(line));
   const rowsOf = (lines, indent) => lines.map((line) => `${indent}${literal(line)},`).join('\n');

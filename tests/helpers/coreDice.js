@@ -19,7 +19,6 @@ function compareResult(result, comparison = '=', target) {
   return false;
 }
 
-/** Text as the core templates escape it. */
 export const escapeText = (value) =>
   String(value ?? '').replace(
     /[&<>"'`=]/g,

@@ -927,9 +927,9 @@ export function registerDowntimeCases() {
         !target.querySelector('[data-world-downtime-lock]'),
         'a companion cannot opt into Core-only fallback behavior with coreFallback'
       );
-      assert.equal(errors.length, 2);
-      assert.equal(errors[0][1], PROVIDER_FAULT, 'the throwing mount is reported with its error');
-      assert.ok(errors[1][1] instanceof TypeError, 'the invalid cleanup return is refused by type');
+      const [[mountPath, fault], [refusalPath, refusal], ...rest] = errors;
+      assert.deepEqual([fault, refusalPath, rest], [PROVIDER_FAULT, mountPath, []], 'one path');
+      assert.ok(refusal instanceof TypeError, 'the invalid cleanup return is refused by type');
     } finally {
       console.error = originalError;
     }
@@ -2487,6 +2487,7 @@ export function registerDowntimeCases() {
     });
 
     it('cell 3 — collapsing the rail brings the rollup back even with the group open', async () => {
+      useKeyedCopy();
       await mountBadgedDowntimeManager();
       target.querySelector('[data-world-downtime-toggle]').click();
       await settleDowntimeProvider();
@@ -2506,11 +2507,10 @@ export function registerDowntimeCases() {
       );
       // The collapsed rail hides the label and the mark with `display: none`, which happy-dom
       // does not apply, so the name is proved by reference: both ids resolve, hidden or not.
-      const parent = worldNavItem('downtime');
-      const [labelId, markId] = parent.getAttribute('aria-labelledby').split(' ');
-      assert.equal(target.querySelector(`#${labelId}`).textContent.trim(), 'Downtime');
+      const [labelId, markId] = worldNavItem('downtime').getAttribute('aria-labelledby').split(' ');
+      assert.equal(target.querySelector(`#${labelId}`).textContent.trim(), keyed('Nav'));
       assert.ok(target.querySelector(`#${markId}`) === downtimeRollup(), 'the mark that shows');
-      assert.equal(downtimeParentName(), 'Downtime 5 updates');
+      assert.equal(downtimeParentName(), parentName('BadgeTotalOther', { count: '5' }));
       // Deliberately nothing about the sub-item badges: happy-dom applies no stylesheet.
     });
 

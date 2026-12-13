@@ -12,7 +12,6 @@ import { pf2eCharacter, pf2eRollData, TRAINED } from './helpers/pf2eRollData.js'
 /** Keyed copy whose `{slot}`s the builder fills, so a goal reads as its rule and list keys. */
 const { format: localize } = createKeyedI18n({ fillSlots: true });
 const ITERATIVE = 'FABRICATE.App.Journal.Iterative';
-/** A counter rule as the goal words it: the label, the op's glyph and the value. */
 const counterRule = (counter, op, value) =>
   rendered(`${ITERATIVE}.Rule.Counter`, { counter, op, value: String(value) });
 const both = (first, last) => rendered(`${ITERATIVE}.List.And`, { first, last });

@@ -685,11 +685,7 @@ export function registerRailCases() {
     );
 
     // The unimplemented Graph placeholder is hidden while experimental features are off.
-    assert.equal(
-      navButton('Graph'),
-      undefined,
-      'Graph placeholder is hidden with experimental features off'
-    );
+    assert.equal(railRow('manager-nav-graph'), null, 'Graph placeholder is hidden with experimental features off');
 
     // Routing to Recipes works end to end without the experimental toggle.
     crafting.click();
@@ -925,6 +921,7 @@ export function registerRailCases() {
 
   it('keeps a gathering task filter, not just its search, across the editor round-trip', async () => {
     // The search box is the axis every surface in the table shares.
+    useKeyedCopy();
     mountManager([]);
     await tick();
     flushSync();
@@ -942,9 +939,10 @@ export function registerRailCases() {
     chooseSelectOption(target, statusFilter, 'active');
     await tick();
     flushSync();
-    assert.equal(selectTriggerText(target, statusFilter), 'Active', 'the filter took the value');
+    const chosen = selectTriggerText(target, statusFilter);
+    assert.equal(chosen, manager('StatusActive'), 'the filter took the value');
 
-    target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click();
+    editNamed('Environment.Tasks.', 'Gather Moon Herbs')();
     await tick();
     flushSync();
     assert.equal(
@@ -957,7 +955,7 @@ export function registerRailCases() {
 
     assert.equal(
       selectTriggerText(target, statusFilter),
-      'Active',
+      chosen,
       'the status filter survived the editor round-trip'
     );
   });
@@ -1041,17 +1039,14 @@ export function registerRailCases() {
       },
     });
     flushSync();
-    assert.ok(
-      target.querySelector('#manager-nav-crafting'),
-      'Crafting group renders when experimental off'
-    );
     assert.ok(craftingParent(), 'Crafting parent button present when experimental off');
-    assert.equal(navButton('Graph'), undefined, 'Graph placeholder hidden when experimental off');
+    assert.equal(railRow('manager-nav-graph'), null, 'Graph placeholder hidden when experimental off');
 
     // Experimental ON: the Crafting group is unchanged and the Graph placeholder
     // appears as a disabled "Soon" item.
     unmount(mounted);
     target.remove();
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -1066,10 +1061,10 @@ export function registerRailCases() {
       target.querySelector('#manager-nav-crafting'),
       'Crafting group still renders when experimental on'
     );
-    const graph = navButton('Graph');
+    const graph = railRow('manager-nav-graph');
     assert.ok(graph, 'Graph placeholder advertised when experimental on');
     assert.equal(graph.disabled, true, 'Graph is a disabled placeholder');
-    assert.equal(graph.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
+    assert.equal(graph.querySelector('.manager-nav-planned')?.textContent.trim(), manager('Soon'));
     assert.ok(
       !graph.querySelector('.manager-nav-count'),
       'and the placeholder word is not drawn through the record-count vehicle'
@@ -1202,6 +1197,7 @@ export function registerRailCases() {
 
   it('names the Gathering sub-tab in the trail, and the group above it navigates', async () => {
     // Four screens under one name: Gathering is Environments, Tasks.
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -1217,17 +1213,18 @@ export function registerRailCases() {
       Array.from(target.querySelectorAll('.manager-breadcrumbs > *'))
         .filter((node) => node.tagName.toLowerCase() !== 'i')
         .map((node) => node.textContent.trim());
+    const trail = (tab) => [manager(nav('Systems')), 'Alchemy', manager(nav('Environments')), manager(`Environment.GatheringTabs.${tab}`)];
 
     railRow('manager-nav-gathering').click();
     await tick();
     flushSync();
-    assert.deepEqual(crumbs(), ['Crafting Systems', 'Alchemy', 'Gathering', 'Environments']);
+    assert.deepEqual(crumbs(), trail('Environments'));
 
     // A SECOND TAB IS A DIFFERENT TRAIL, which is the whole claim.
     target.querySelector('#manager-gathering-nav-tasks').click();
     await tick();
     flushSync();
-    assert.deepEqual(crumbs(), ['Crafting Systems', 'Alchemy', 'Gathering', 'Tasks']);
+    assert.deepEqual(crumbs(), trail('Tasks'));
     assert.equal(
       target.querySelector('[data-breadcrumb-gathering-tab]').dataset.breadcrumbGatheringTab,
       'tasks'
@@ -1236,7 +1233,7 @@ export function registerRailCases() {
     // AND THE GROUP CRUMB IS A LABEL HERE, not a control. One rule decides it.
     assert.equal(
       Array.from(target.querySelectorAll('.manager-breadcrumbs button')).some(
-        (button) => button.textContent.trim() === 'Gathering'
+        (button) => button.textContent.trim() === crumbs()[2]
       ),
       false,
       'the Gathering crumb offers a press that would go nowhere'
