@@ -7,11 +7,8 @@ import { resolve } from 'node:path';
 import { flushSync, tick, unmount } from 'svelte';
 
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
-import { localized } from '../helpers/localizedCopy.js';
-import {
-  useKeyedLocalization,
-  useShippedLocalization,
-} from '../helpers/manager/managerLocalization.js';
+import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { downtimeProvider } from '../helpers/manager/managerStoreFake.js';
 import {
   createManagerQueries,
@@ -2409,11 +2406,13 @@ const headerActions = () => target.querySelector('.manager-header-actions');
 
 /** Mount with the advert's gates open over `services`, on Component Rules. */
 async function mountComponentRulesAdvert(services = {}, rootProps = {}) {
-  useShippedLocalization();
+  useKeyedCopy();
   mountManager([], ADVERT_SETTING_OFF, services, rootProps);
-  navButton('Component Rules').click();
+  target.querySelector('#manager-nav-component-rules').click();
   await settleHeader();
 }
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const ad = (key) => rendered(`FABRICATE.Admin.Manager.PremiumIconsAd.${key}`);
 
 /** A settings seam that records each write and answers it with `answer()`. */
 function recordingSettings(answer = async () => {}) {
@@ -2531,7 +2530,7 @@ function registerPremiumIconsAdCases() {
       'Add from catalogue does not follow the advert'
     );
     assert.equal(strip.getAttribute('role'), 'group');
-    assert.equal(strip.getAttribute('aria-label'), 'Crafting icons');
+    assert.equal(strip.getAttribute('aria-label'), ad('Title'));
     assert.equal(
       strip.querySelector('.manager-premium-icons-ad-icons').getAttribute('aria-hidden'),
       'true'
@@ -2539,7 +2538,7 @@ function registerPremiumIconsAdCases() {
     assert.equal(strip.querySelectorAll('.manager-premium-icons-ad-icon').length, 6);
     assert.equal(
       strip.querySelector('.manager-premium-icons-ad-subline').textContent.trim(),
-      'For components and essences, with Downtime'
+      ad('Subline')
     );
   });
 
@@ -2550,20 +2549,20 @@ function registerPremiumIconsAdCases() {
     assert.equal(link.getAttribute('href'), 'https://www.patreon.com/c/mistersilver');
     assert.equal(link.getAttribute('target'), '_blank');
     assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
-    assert.equal(link.getAttribute('title'), 'Opens Fabricate Premium on Patreon in a new tab');
-    assert.equal(link.textContent.trim(), 'Get Premium');
+    assert.equal(link.getAttribute('title'), ad('GetPremiumHint'));
+    assert.equal(link.textContent.trim(), ad('GetPremium'));
     assert.equal(link.querySelector('i').getAttribute('aria-hidden'), 'true');
     assert.ok(!link.hasAttribute('data-action'), 'Get Premium is a link, not an action');
   });
 
   it('holds the world Component catalogue group alone, without the systems actions', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     mountManager([], ADVERT_SETTING_OFF);
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
     const group = headerActions();
     assert.ok(Boolean(group), 'the advert did not open the group');
-    assert.equal(group.getAttribute('aria-label'), 'Component catalogue actions');
+    assert.equal(group.getAttribute('aria-label'), rendered('FABRICATE.Admin.Manager.Scoped.ComponentCatalogueActions'));
     assert.equal(group.children.length, 1, 'the group holds more than the advert');
     assert.ok(Boolean(advert()), 'the advert did not render');
     assert.ok(!target.querySelector('[data-manager-import-system]'), 'Import fell through');
@@ -2633,7 +2632,7 @@ function registerPremiumIconsAdCases() {
       assert.ok(!advert(), 'the refused write brought the advert back');
       assert.equal(rejections.length, 0, 'the refusal escaped as an unhandled rejection');
       assert.ok(
-        warnings.some(([message]) => String(message).startsWith('Fabricate |')),
+        warnings.some((args) => args.at(-1)?.message.includes('premiumIconsAdDismissed')),
         'the refusal was swallowed silently'
       );
     } finally {
@@ -2643,9 +2642,9 @@ function registerPremiumIconsAdCases() {
   });
 
   it('shows the advert on both routes with the experimental setting off', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     mountManager([], { experimentalFeaturesEnabled: false });
-    navButton('Component Rules').click();
+    target.querySelector('#manager-nav-component-rules').click();
     await settleHeader();
     assert.equal(managerView(), 'components');
     assert.ok(Boolean(advert()), 'Component Rules hid the advert with the setting off');

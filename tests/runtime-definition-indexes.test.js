@@ -637,10 +637,8 @@ describe('name-match precedence and case semantics are unchanged', () => {
     }
 
     assert.equal(warnings.length, 2, 'warn-once per (system, definition, item name)');
-    assert.ok(
-      warnings.every((message) => message.includes('name-only match')),
-      'the deprecation telemetry that justifies removing name matching must still be emitted'
-    );
+    const quoted = (message) => ['Iron Ingot', SYSTEM_ID, 'sys-other'].filter((id) => message.includes(`"${id}"`));
+    assert.deepEqual(warnings.map(quoted), [['Iron Ingot', SYSTEM_ID], ['Iron Ingot', 'sys-other']], 'item and system');
     assert.ok(
       warnings.every((message) => message.includes('(id "first")')),
       'the telemetry names the component the index resolved, not the folded key'

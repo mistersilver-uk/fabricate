@@ -6,6 +6,7 @@ import {
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
+import { CRAFT_REFUSAL_CODES, craftRefusal } from './craftRefusalCodes.js';
 import { iterativeCraftRefusal } from './iterative/iterativeCraftGate.js';
 import { modeValidationFlags } from './recipeValidation.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
@@ -47,11 +48,6 @@ export async function resolveRolledAmount(
 export const SALVAGE_AMOUNT_CODES = Object.freeze({
   UNROLLABLE_FOR_SYSTEM: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_SYSTEM',
   UNROLLABLE_FOR_CHARACTER: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
-});
-
-/** The stable `code` of a craft refusal raised before anything is consumed. */
-export const CRAFT_REFUSAL_CODES = Object.freeze({
-  PLAYER_CHOICE_UNVERSIONED: 'CRAFT_PLAYER_CHOICE_UNVERSIONED',
 });
 
 const actorData = (actor) => actor?.getRollData?.() ?? {};
@@ -174,13 +170,12 @@ export function validateCraft(recipe, actor, modeService, refusals = {}) {
   return { valid: errors.length === 0, errors, ...(playerChoice && { code }) };
 }
 
-/** An unversioned craft's refusal of a failed `validateCraft`, keeping its `code`. */
-export const invalidCraftRefusal = (validation) => ({
-  success: false,
-  results: null,
-  message: `Invalid recipe: ${validation.errors.join(', ')}`,
-  ...(validation.code && { code: validation.code }),
-});
+/** An unversioned craft's refusal of a failed `validateCraft`, keeping any narrower `code`. */
+export const invalidCraftRefusal = (validation) =>
+  craftRefusal(
+    validation.code || CRAFT_REFUSAL_CODES.INVALID_RECIPE,
+    `Invalid recipe: ${validation.errors.join(', ')}`
+  );
 
 /** The `quantityFormulaErrors` floor over every result `salvage` authors; no `Roll` reports none. */
 export function salvageResultAmountErrors(salvage, Roll) {

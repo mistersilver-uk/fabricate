@@ -8,9 +8,7 @@ import {
   salvageDisplayDc,
   withSalvageBands,
 } from '../src/ui/presenters/salvageCheckNeed.js';
-import { fill } from '../src/utils/fillPlaceholders.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import { localized } from './helpers/localizedCopy.js';
 
@@ -110,7 +108,7 @@ test('a routed FIXED tier bands its authored [start, end] through the shared net
 });
 
 test('a count check names its successes needed and the salvager\'s per-die test', () => {
-  const localize = (key, data) => fill(shippedLocalize(key), data ?? {});
+  const localize = localized;
   const actor = { getRollData: () => ({ skills: { craft: { value: 7 } } }) };
   const target = (pool, { mode = 'simple', component = null, thresholdMode = 'meet' } = {}) =>
     salvageCheckTarget({
@@ -120,11 +118,11 @@ test('a count check names its successes needed and the salvager\'s per-die test'
       actor,
       localize,
     });
-  const rule = 'Roll to break this down. The count must reach the successes needed to recover the materials below.';
+  const rule = localized('FABRICATE.App.Inventory.Salvage.Count.BannerSimpleRule');
   assert.deepEqual(target({ threshold: '@skills.craft.value', required: 2 }), {
     rule,
     direction: 'over',
-    text: 'Salvage check · 2 successes needed · d10s, success on ≥ 7',
+    text: localized('FABRICATE.Check.CountEvidence.SalvageLine', { count: 2, die: 10, symbol: '≥', threshold: 7 }),
   });
   const single = salvageCheckTarget({
     mode: 'simple',
@@ -140,7 +138,7 @@ test('a count check names its successes needed and the salvager\'s per-die test'
   );
   assert.deepEqual(target({ threshold: '@skills.none.value' }), {
     rule,
-    unresolved: 'Salvage check could not read a number for its target from this character.',
+    unresolved: localized('FABRICATE.Check.Roll.TargetUnresolved', { label: localized('FABRICATE.App.Inventory.Detail.KindSalvage') }),
   });
   assert.equal(target({}, { mode: 'progressive' }), null, 'a budget has no count to reach');
 });

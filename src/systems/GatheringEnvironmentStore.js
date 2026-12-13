@@ -12,6 +12,13 @@ import {
 } from './gatheringComposition.js';
 import { validateGatheringDropReferencesSync } from './GatheringDropReferenceValidator.js';
 import {
+  GATHERING_ENVIRONMENT_ISSUE_CODES,
+  validateEventDropRateAdjustmentsEnabled,
+  validateDropRateAdjustmentMap,
+  validateTaskDropRateAdjustments,
+  validateTaskDropRateAdjustmentsEnabled,
+} from './gatheringEnvironmentIssues.js';
+import {
   DANGER_LEVELS,
   evaluateEnvironmentMatch,
   resolveEnvironmentDangerLevel,
@@ -19,6 +26,11 @@ import {
 import { normalizeNodeRuntime } from './gatheringNodeConfig.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
 import { SettingsBackedStore } from './SettingsBackedStore.js';
+import { validationIssue } from './validationIssue.js';
+
+export { GATHERING_ENVIRONMENT_ISSUE_CODES } from './gatheringEnvironmentIssues.js';
+
+const CODES = GATHERING_ENVIRONMENT_ISSUE_CODES;
 
 const VALID_SELECTION_MODES = new Set(['targeted', 'blind']);
 const VALID_COMPOSITION_MODES = new Set(['automatic', 'manual']);
@@ -64,9 +76,11 @@ function normalizeEventPolicy(value) {
 }
 
 export class GatheringEnvironmentValidationError extends Error {
-  constructor(errors = []) {
+  constructor(issues = []) {
+    const errors = issues.map((issue) => issue.message);
     super(`Gathering environment validation failed: ${errors.join('; ')}`);
     this.name = 'GatheringEnvironmentValidationError';
+    this.issues = issues;
     this.errors = errors;
   }
 }
@@ -154,9 +168,9 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     const original = Array.isArray(environments) ? cloneJson(environments) : [];
     const normalized = this._normalizeEnvironmentList(original);
     this._realmMembership.prune(normalized, { baselineById });
-    const errors = this._validateAll(normalized, original);
-    if (errors.length > 0) {
-      throw new GatheringEnvironmentValidationError(errors);
+    const issues = this._validateAll(normalized, original);
+    if (issues.length > 0) {
+      throw new GatheringEnvironmentValidationError(issues);
     }
 
     const payload = cloneJson(normalized);
@@ -165,19 +179,20 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
   }
 
   validate(environment) {
-    const errors = this._validateEnvironment(environment);
+    const issues = this._validateEnvironment(environment);
     return {
-      valid: errors.length === 0,
-      errors,
+      valid: issues.length === 0,
+      errors: issues.map((issue) => issue.message),
+      issues,
     };
   }
 
   async create(data = {}) {
     this._ensureLoaded();
     const environment = this._normalizeEnvironment(data, { freshEnvironmentId: !data?.id });
-    const errors = this._validateEnvironment(environment, data);
-    if (errors.length > 0) {
-      throw new GatheringEnvironmentValidationError(errors);
+    const issues = this._validateEnvironment(environment, data);
+    if (issues.length > 0) {
+      throw new GatheringEnvironmentValidationError(issues);
     }
     await this._persistEnvironmentList([...this.environments, environment]);
     return cloneJson(environment);
@@ -197,9 +212,9 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     // Validate a copy with the persisted record's own stale realm ids already pruned: a manager
     // patch re-sends the whole record, so the patch mentioning an id cannot be what marks it as
     // newly introduced. The persist below re-prunes and reports across the whole list.
-    const errors = this._validateEnvironment(this._realmMembership.prunedCopy(environment), merged);
-    if (errors.length > 0) {
-      throw new GatheringEnvironmentValidationError(errors);
+    const issues = this._validateEnvironment(this._realmMembership.prunedCopy(environment), merged);
+    if (issues.length > 0) {
+      throw new GatheringEnvironmentValidationError(issues);
     }
     // Return what was PERSISTED, not what was submitted: the persist may have pruned realm ids
     // off this record, and a caller handed the submitted copy would re-send them.
@@ -223,11 +238,11 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     // A copy has no persisted counterpart under its own id, so its baseline is the record it
     // was copied FROM: it inherits that record's stale ids, and owns anything `overrides` names.
     const baselineById = new Map([[duplicate.id, source]]);
-    const errors = this._validateEnvironment(
+    const issues = this._validateEnvironment(
       this._realmMembership.prunedCopy(duplicate, { baselineById })
     );
-    if (errors.length > 0) {
-      throw new GatheringEnvironmentValidationError(errors);
+    if (issues.length > 0) {
+      throw new GatheringEnvironmentValidationError(issues);
     }
     const persisted = await this._persistEnvironmentList([...this.environments, duplicate], {
       baselineById,
@@ -374,16 +389,25 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
 
   _validateEnvironment(environment, original = environment) {
     const normalized = this._normalizeEnvironment(environment);
-    const errors = [];
     const label = normalized.name || normalized.id;
+    const issues = [];
+    const record = (code, params, message) => {
+      issues.push(validationIssue(code, { environment: label, ...params }, message));
+    };
 
     const system = normalized.craftingSystemId
       ? this._getSystem(normalized.craftingSystemId)
       : null;
     if (!normalized.craftingSystemId) {
-      errors.push(`Environment "${label}" is missing craftingSystemId`);
+      record(
+        CODES.MISSING_CRAFTING_SYSTEM_ID,
+        {},
+        `Environment "${label}" is missing craftingSystemId`
+      );
     } else if (!system) {
-      errors.push(
+      record(
+        CODES.UNRESOLVED_CRAFTING_SYSTEM_ID,
+        { craftingSystemId: normalized.craftingSystemId },
         `Environment "${label}" references unresolved craftingSystemId "${normalized.craftingSystemId}"`
       );
     }
@@ -396,52 +420,68 @@ export class GatheringEnvironmentStore extends SettingsBackedStore {
     // Realms are world scope, so this resolves against the world library rather than the
     // owning system's copy: an environment citing a realm another system happened to author
     // is valid.
-    errors.push(...this._realmMembership.unknownRealmErrors(normalized, label));
+    for (const { field, realmId } of this._realmMembership.unknownRealmRefs(normalized)) {
+      record(
+        field === 'includedRealmIds' ? CODES.UNKNOWN_INCLUDED_REALM : CODES.UNKNOWN_EXCLUDED_REALM,
+        { realmId },
+        `Environment "${label}" ${field} references unknown realm "${realmId}"`
+      );
+    }
 
     if (!VALID_SELECTION_MODES.has(original?.selectionMode)) {
-      errors.push(`Environment "${label}" selectionMode must be targeted or blind`);
+      record(
+        CODES.INVALID_SELECTION_MODE,
+        {},
+        `Environment "${label}" selectionMode must be targeted or blind`
+      );
     }
 
     if (
       original?.compositionMode !== undefined &&
       !VALID_COMPOSITION_MODES.has(original.compositionMode)
     ) {
-      errors.push(`Environment "${label}" compositionMode must be automatic or manual`);
+      record(
+        CODES.INVALID_COMPOSITION_MODE,
+        {},
+        `Environment "${label}" compositionMode must be automatic or manual`
+      );
     }
 
     if (original?.dangerLevel !== undefined && !DANGER_LEVELS.includes(original.dangerLevel)) {
-      errors.push(`Environment "${label}" dangerLevel must be one of: ${DANGER_LEVELS.join(', ')}`);
+      record(
+        CODES.INVALID_DANGER_LEVEL,
+        { allowed: [...DANGER_LEVELS] },
+        `Environment "${label}" dangerLevel must be one of: ${DANGER_LEVELS.join(', ')}`
+      );
     }
 
-    errors.push(
-      ...validateTaskDropRateAdjustments(
-        original?.taskDropRateAdjustments,
-        `Environment "${label}" taskDropRateAdjustments`
-      ),
-      ...validateTaskDropRateAdjustmentsEnabled(
-        original?.taskDropRateAdjustmentsEnabled,
-        `Environment "${label}" taskDropRateAdjustmentsEnabled`
-      ),
-      ...validateDropRateAdjustmentMap(
-        original?.eventDropRateAdjustments,
-        `Environment "${label}" eventDropRateAdjustments`
-      ),
-      ...validateEventDropRateAdjustmentsEnabled(
-        original?.eventDropRateAdjustmentsEnabled,
-        `Environment "${label}" eventDropRateAdjustmentsEnabled`
-      )
+    issues.push(
+      ...validateTaskDropRateAdjustments(original?.taskDropRateAdjustments, label),
+      ...validateTaskDropRateAdjustmentsEnabled(original?.taskDropRateAdjustmentsEnabled, label),
+      ...validateDropRateAdjustmentMap(original?.eventDropRateAdjustments, {
+        environment: label,
+        field: 'eventDropRateAdjustments',
+      }),
+      ...validateEventDropRateAdjustmentsEnabled(original?.eventDropRateAdjustmentsEnabled, label)
     );
 
     const hasTaskSource = this._environmentHasTaskSource(normalized);
     if (normalized.enabled !== false && !hasTaskSource) {
-      errors.push(`Environment "${label}" must have at least one task before it can be enabled`);
+      record(
+        CODES.NO_TASK_SOURCE,
+        {},
+        `Environment "${label}" must have at least one task before it can be enabled`
+      );
     }
     if (!VALID_RISK_LEVELS.has(original?.risk ?? normalized.risk)) {
-      errors.push(`Environment "${label}" risk must be safe, hazardous, unsafe, or extreme`);
+      record(
+        CODES.INVALID_RISK,
+        {},
+        `Environment "${label}" risk must be safe, hazardous, unsafe, or extreme`
+      );
     }
-    errors.push(...validateConditions(normalized.conditions, `Environment "${label}" conditions`));
 
-    return errors;
+    return issues;
   }
 
   _getSystem(systemId) {
@@ -591,11 +631,6 @@ function normalizeConditions(data = null) {
   };
 }
 
-function validateConditions(conditions, _label) {
-  if (!conditions || typeof conditions !== 'object') return [];
-  return [];
-}
-
 function normalizeChatMessages(data = null) {
   if (!data || typeof data !== 'object') return null;
   const events = {};
@@ -676,68 +711,6 @@ function normalizeEventDropRateAdjustmentsEnabled(value) {
       .map(([eventId, enabled]) => [stringOrEmpty(eventId), enabled])
       .filter(([eventId, enabled]) => eventId && enabled === false)
   );
-}
-
-function validateDropRateAdjustmentMap(value, label) {
-  if (value === undefined || value === null) return [];
-  if (typeof value !== 'object' || Array.isArray(value)) return [`${label} must be an object`];
-  const errors = [];
-  for (const [id, adjustment] of Object.entries(value)) {
-    const key = stringOrEmpty(id);
-    const number = Number(adjustment);
-    if (!key) {
-      errors.push(`${label} keys must be non-empty ids`);
-      continue;
-    }
-    if (!Number.isInteger(number) || number < -100 || number > 100) {
-      errors.push(`${label}.${key} must be an integer from -100 to 100`);
-    }
-  }
-  return errors;
-}
-
-function validateTaskDropRateAdjustments(value, label) {
-  if (value === undefined || value === null) return [];
-  if (typeof value !== 'object' || Array.isArray(value)) return [`${label} must be an object`];
-  return Object.entries(value).flatMap(([taskId, rowAdjustments]) => {
-    const key = stringOrEmpty(taskId);
-    if (!key) return [`${label} keys must be non-empty task ids`];
-    return validateDropRateAdjustmentMap(rowAdjustments, `${label}.${key}`);
-  });
-}
-
-function validateTaskDropRateAdjustmentsEnabled(value, label) {
-  if (value === undefined || value === null) return [];
-  if (typeof value !== 'object' || Array.isArray(value)) return [`${label} must be an object`];
-  const errors = [];
-  for (const [taskId, enabled] of Object.entries(value)) {
-    const key = stringOrEmpty(taskId);
-    if (!key) {
-      errors.push(`${label} keys must be non-empty task ids`);
-      continue;
-    }
-    if (typeof enabled !== 'boolean') {
-      errors.push(`${label}.${key} must be a boolean`);
-    }
-  }
-  return errors;
-}
-
-function validateEventDropRateAdjustmentsEnabled(value, label) {
-  if (value === undefined || value === null) return [];
-  if (typeof value !== 'object' || Array.isArray(value)) return [`${label} must be an object`];
-  const errors = [];
-  for (const [eventId, enabled] of Object.entries(value)) {
-    const key = stringOrEmpty(eventId);
-    if (!key) {
-      errors.push(`${label} keys must be non-empty event ids`);
-      continue;
-    }
-    if (typeof enabled !== 'boolean') {
-      errors.push(`${label}.${key} must be a boolean`);
-    }
-  }
-  return errors;
 }
 
 function trimmedOrDefault(value, fallback) {

@@ -81,10 +81,11 @@ function stubRoll(total, dice = []) {
   };
 }
 
+const THROWN = 'bad formula';
 function stubThrowingRoll() {
   globalThis.Roll = class {
     async evaluate() {
-      throw new Error('bad formula');
+      throw new Error(THROWN);
     }
   };
 }
@@ -378,7 +379,7 @@ test('a roll that throws fails the check with a message', async () => {
   const result = await run(engine);
   assert.equal(result.success, false);
   assert.equal(result.outcome, 'fail');
-  assert.match(result.message, /roll failed/i);
+  assert.ok(result.message.includes(THROWN), 'the message carries the thrown error');
 });
 
 test('dice-group sums (not single die faces) drive a multi-die total trigger', async () => {

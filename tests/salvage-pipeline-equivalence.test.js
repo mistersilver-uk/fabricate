@@ -1,9 +1,8 @@
-/** The effect-journal pin over `CraftingEngine.salvage()` and its salvage-run lifecycle:
- * one flat, ordered journal per scenario, committed against the unchanged engine and
- * byte-frozen through the pipeline split. */
+/** The effect-journal pin over `CraftingEngine.salvage()` and its run lifecycle: one ordered journal per scenario. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { withoutProse } from './helpers/journalProse.js';
 import { stubRoll } from './helpers/routedCheckEngine.js';
 import { failRollEngine, salvageRunProbe } from './helpers/salvagePipelineProbe.js';
 
@@ -81,6 +80,7 @@ const target = (extra = {}) => ({
 const BULK_DECISION = { confirmed: true, bonus: 0, rollMode: 'publicroll', advantage: null };
 
 const SHARD_AWARD = [{ id: 'shard', name: 'Shard' }];
+const FLAG_WRITE_REJECTED = 'salvage run flag write rejected';
 
 /** The `markRunInProgress` rebind: a resumed waiting run that vanishes at that call. */
 async function resumeOfARunThatVanishesAtMarkInProgress() {
@@ -136,7 +136,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":2,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":"pass","value":17,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":17,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":17,"results":[17]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:simple complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:simple complete/complete"}],
     ],
   },
   {
@@ -159,9 +159,9 @@ const SCENARIOS = [
       ["item.update","Item:ore",{"system.quantity":2}],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
-      ["returned",{"success":false,"results":null,"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:simple complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:simple complete/complete"}],
     ],
   },
   {
@@ -185,9 +185,9 @@ const SCENARIOS = [
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r check:simple notApplicable/pending"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r check:simple notApplicable/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r check:simple notApplicable/pending","failed",{"consumedComponents":[],"historySettlement":{"consumption":"notApplicable","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed"}],
-      ["returned",{"success":false,"results":null,"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 0c/0t/0r check:simple notApplicable/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r check:simple notApplicable/pending","failed",{"consumedComponents":[],"historySettlement":{"consumption":"notApplicable","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1›"}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 0c/0t/0r check:simple notApplicable/complete"}],
     ],
   },
   {
@@ -216,9 +216,9 @@ const SCENARIOS = [
       ["item.setFlag","Item:tool-hammer","fabricate.fabricate.toolUsage",{"timesUsed":1}],
       ["item.delete","Item:tool-hammer"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.tool-hammer","quantity":1,"componentId":"hammer","toolId":"t-hammer","broken":true}],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ConsumedOnFailure Iron Ore Hammer"}],
-      ["returned",{"success":false,"results":null,"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 1c/1t/0r check:simple complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.tool-hammer","quantity":1,"componentId":"hammer","toolId":"t-hammer","broken":true}],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure Iron Ore Hammer"}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/1t/0r check:simple complete/complete"}],
     ],
   },
   {
@@ -245,9 +245,9 @@ const SCENARIOS = [
       ["item.update","Item:ore",{"system.quantity":2}],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
-      ["returned",{"success":false,"results":null,"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:simple complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:simple complete/complete"}],
     ],
   },
   {
@@ -276,7 +276,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.tool-hammer","quantity":1,"componentId":"hammer","toolId":"t-hammer","broken":true}],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":2,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":"pass","value":17,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":17,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":17,"results":[17]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore FABRICATE.Chat.SalvageTools Hammer"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/1t/1r check:simple complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/1t/1r check:simple complete/complete"}],
     ],
   },
   {
@@ -303,7 +303,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:routed complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:routed complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":2,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":"Fine","value":17,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":17,"type":"relative","outcomeId":"t-fine","success":true,"breakTools":false,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":17,"results":[17]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:routed complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:routed complete/complete"}],
     ],
   },
   {
@@ -336,9 +336,9 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:routed complete/pending"],
       ["actor.createEmbedded","Actor:Salvager","Item",[{"name":"Slag","quantity":1}]],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:routed complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:routed complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Slag","img":"icons/src-slag.png","quantity":1,"componentId":"slag","resultRowId":"sg-fail:sf-1:0","sourceItemUuid":"Item.src-slag"}],"checkResult":{"success":false,"outcome":"Botch","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"type":"relative","outcomeId":"t-botch","success":false,"breakTools":false,"product":"sum","direction":"over","comparison":"meet","target":0,"margin":3,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +3 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ProducedOnFailure Slag FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
-      ["returned",{"success":false,"results":["Item:made-1"],"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 1c/0t/1r check:routed complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:routed complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Slag","img":"icons/src-slag.png","quantity":1,"componentId":"slag","resultRowId":"sg-fail:sf-1:0","sourceItemUuid":"Item.src-slag"}],"checkResult":{"success":false,"outcome":"Botch","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"type":"relative","outcomeId":"t-botch","success":false,"breakTools":false,"product":"sum","direction":"over","comparison":"meet","target":0,"margin":3,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +3 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ProducedOnFailure Slag FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
+      ["returned",{"success":false,"results":["Item:made-1"],"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/0t/1r check:routed complete/complete"}],
     ],
   },
   {
@@ -368,7 +368,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:progressive complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:progressive complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":1,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":null,"value":7,"data":{"formula":"1d20","resolvedFormula":null,"total":7,"value":7,"product":"sum","direction":"over","comparison":null,"target":null,"margin":null,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":7,"results":[7]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 7 FABRICATE.Chat.SalvageRecovered Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":7,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:progressive complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":7,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:progressive complete/complete"}],
     ],
   },
   {
@@ -397,7 +397,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:progressive complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:progressive complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":true,"outcome":null,"value":0,"data":{"formula":"1d20","resolvedFormula":null,"total":0,"value":0,"product":"sum","direction":"over","comparison":null,"target":null,"margin":null,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":0,"results":[0]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 0 FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":[],"message":"Successfully salvaged Iron Ore","value":0,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/0r check:progressive complete/complete"}],
+      ["returned",{"success":true,"results":[],"message":'‹prose:1›',"value":0,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/0r check:progressive complete/complete"}],
     ],
   },
   {
@@ -427,9 +427,9 @@ const SCENARIOS = [
       ["item.update","Item:ore",{"system.quantity":2}],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:progressive complete/pending"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:progressive complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:progressive complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":null,"value":null,"data":{"formula":"1d20"}},"failureReason":"Salvage check roll failed: dice engine unavailable"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.FailureReason: Salvage check roll failed: dice engine unavailable FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
-      ["returned",{"success":false,"results":null,"message":"Salvage check roll failed: dice engine unavailable","salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:progressive complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:progressive complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":null,"value":null,"data":{"formula":"1d20"}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:progressive complete/complete"}],
     ],
   },
   {
@@ -456,9 +456,9 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
       ["actor.createEmbedded","Actor:Salvager","Item",[{"name":"Slag","quantity":1}]],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Slag","img":"icons/src-slag.png","quantity":1,"componentId":"slag","resultRowId":"sg-fail:sf-1:0","sourceItemUuid":"Item.src-slag"}],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ProducedOnFailure Slag FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
-      ["returned",{"success":false,"results":["Item:made-1"],"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 1c/0t/1r check:simple complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Slag","img":"icons/src-slag.png","quantity":1,"componentId":"slag","resultRowId":"sg-fail:sf-1:0","sourceItemUuid":"Item.src-slag"}],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ProducedOnFailure Slag FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
+      ["returned",{"success":false,"results":["Item:made-1"],"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/0t/1r check:simple complete/complete"}],
     ],
   },
   {
@@ -484,9 +484,9 @@ const SCENARIOS = [
       ["item.update","Item:ore",{"system.quantity":2}],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":"Salvage check failed"}],
-      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
-      ["returned",{"success":false,"results":null,"message":"Salvage check failed","salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:simple complete/complete"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending","failed",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[],"checkResult":{"success":false,"outcome":"fail","value":3,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":3,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":-7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":3,"results":[3]}]}},"failureReason":'‹prose:1›'}],
+      ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure Iron Ore"}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore failed 1c/0t/0r check:simple complete/complete"}],
     ],
   },
   {
@@ -506,7 +506,7 @@ const SCENARIOS = [
       ["run.createRun","Actor:Salvager",{"actorUuid":"Actor.Salvager","craftingSystemId":"sys-salvage","componentId":"ore","componentName":"Iron Ore","status":"inProgress","startedAt":0,"usedTools":[],"resultOrder":null}],
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
       ["run.discardRun","Actor:Salvager","rid-1"],
-      ["returned",{"success":false,"misconfigured":true,"results":null,"message":"routed salvage mode requires a configured salvage check roll formula","salvageRun":null}],
+      ["returned",{"success":false,"misconfigured":true,"results":null,"message":'‹prose:1›',"salvageRun":null}],
     ],
   },
   {
@@ -525,7 +525,7 @@ const SCENARIOS = [
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
-      ["returned",{"success":false,"misconfigured":true,"results":null,"message":"routed salvage mode requires a configured salvage check roll formula","salvageRun":"Run:rid-1 ore inProgress 0c/0t/0r"}],
+      ["returned",{"success":false,"misconfigured":true,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore inProgress 0c/0t/0r"}],
     ],
   },
   {
@@ -545,7 +545,7 @@ const SCENARIOS = [
       ["run.createRun","Actor:Salvager",{"actorUuid":"Actor.Salvager","craftingSystemId":"sys-salvage","componentId":"ore","componentName":"Iron Ore","status":"inProgress","startedAt":0,"usedTools":[],"resultOrder":null}],
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
       ["run.discardRun","Actor:Salvager","rid-1"],
-      ["returned",{"success":false,"cancelled":true,"results":null,"message":"Salvage cancelled","salvageRun":null}],
+      ["returned",{"success":false,"cancelled":true,"results":null,"message":'‹prose:1›',"salvageRun":null}],
     ],
   },
   {
@@ -564,7 +564,7 @@ const SCENARIOS = [
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
-      ["returned",{"success":false,"cancelled":true,"results":null,"message":"Salvage cancelled","salvageRun":"Run:rid-1 ore inProgress 0c/0t/0r"}],
+      ["returned",{"success":false,"cancelled":true,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore inProgress 0c/0t/0r"}],
     ],
   },
   {
@@ -584,7 +584,7 @@ const SCENARIOS = [
       ["run.createRun","Actor:Salvager",{"actorUuid":"Actor.Salvager","craftingSystemId":"sys-salvage","componentId":"ore","componentName":"Iron Ore","status":"inProgress","startedAt":0,"usedTools":[],"resultOrder":null}],
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
       ["run.discardRun","Actor:Salvager","rid-1"],
-      ["returned",{"success":false,"misconfigured":true,"results":null,"message":"Unsupported salvage resolution mode: tiered","salvageRun":null}],
+      ["returned",{"success":false,"misconfigured":true,"results":null,"message":'‹prose:1›',"salvageRun":null}],
     ],
   },
   {
@@ -596,9 +596,7 @@ const SCENARIOS = [
         .then((result) => world.journal.push('returned', result));
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Actor not found","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_ACTOR_NOT_FOUND"}]],
   },
   {
     name: "refusal: crafting system not found",
@@ -609,9 +607,7 @@ const SCENARIOS = [
         .then((result) => world.journal.push('returned', result));
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Crafting system \"sys-absent\" not found","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_SYSTEM_NOT_FOUND"}]],
   },
   {
     name: "refusal: component not found in system",
@@ -620,9 +616,7 @@ const SCENARIOS = [
       await world.salvage({}, 'absent');
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Component \"absent\" not found in system","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_COMPONENT_NOT_FOUND"}]],
   },
   {
     name: "refusal: the salvage feature is off",
@@ -631,9 +625,7 @@ const SCENARIOS = [
       await world.salvage();
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Salvage feature is not enabled on this crafting system","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_FEATURE_DISABLED"}]],
   },
   {
     name: "refusal: salvage is disabled on the component",
@@ -642,9 +634,7 @@ const SCENARIOS = [
       await world.salvage();
       return world.journal.entries;
     },
-    journal: [
-      ["returned",{"success":false,"results":null,"message":"Salvage is not enabled for component \"Iron Ore\"","salvageRun":null}],
-    ],
+    journal: [["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_COMPONENT_DISABLED"}]],
   },
   {
     name: "refusal: invalid salvage configuration carries the misconfigured discriminator",
@@ -657,7 +647,7 @@ const SCENARIOS = [
       return world.journal.entries;
     },
     journal: [
-      ["returned",{"success":false,"misconfigured":true,"results":null,"message":"Invalid salvage configuration: no result groups","salvageRun":null}],
+      ["returned",{"success":false,"misconfigured":true,"results":null,"message":'‹prose:1›',"salvageRun":null}],
     ],
   },
   {
@@ -672,7 +662,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.getActiveRun","Actor:Salvager","rid-absent"],
-      ["returned",{"success":false,"results":null,"message":"Active salvage run not found","salvageRun":null}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_RUN_NOT_FOUND"}],
     ],
   },
   {
@@ -687,7 +677,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["returned",{"success":false,"results":null,"message":"Not enough \"Iron Ore\" to salvage. Need 2, have 1","salvageRun":null}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_INSUFFICIENT_QUANTITY"}],
     ],
   },
   {
@@ -703,8 +693,8 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":"Not enough \"Iron Ore\" to salvage. Need 2, have 1"}],
-      ["returned",{"success":false,"results":null,"message":"Not enough \"Iron Ore\" to salvage. Need 2, have 1","salvageRun":"Run:rid-1 ore failed 0c/0t/0r"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":'‹prose:1›'}],
+      ["returned",{"success":false,"results":null,"salvageRun":"Run:rid-1 ore failed 0c/0t/0r","code":"SALVAGE_INSUFFICIENT_QUANTITY"}],
     ],
   },
   {
@@ -720,7 +710,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["returned",{"success":false,"results":null,"message":"Missing required tool (Hammer)","salvageRun":null}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_TOOLS_UNAVAILABLE"}],
     ],
   },
   {
@@ -737,8 +727,8 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":"Missing required tool (Hammer)"}],
-      ["returned",{"success":false,"results":null,"message":"Missing required tool (Hammer)","salvageRun":"Run:rid-1 ore failed 0c/0t/0r"}],
+      ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":'‹prose:1›'}],
+      ["returned",{"success":false,"results":null,"salvageRun":"Run:rid-1 ore failed 0c/0t/0r","code":"SALVAGE_TOOLS_UNAVAILABLE"}],
     ],
   },
   {
@@ -761,7 +751,7 @@ const SCENARIOS = [
       ["clock.advance",10],
       ["run.markRunWaitingForTime","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r",{"hours":1}],
       ["run.canProceedTimeGate","Run:rid-1 ore waitingTime 0c/0t/0r gate@3610",0],
-      ["returned",{"success":true,"waiting":true,"results":null,"message":"Salvage started for Iron Ore (3610s remaining)","salvageRun":"Run:rid-1 ore waitingTime 0c/0t/0r gate@3610"}],
+      ["returned",{"success":true,"waiting":true,"results":null,"message":'‹prose:1›',"salvageRun":"Run:rid-1 ore waitingTime 0c/0t/0r gate@3610"}],
       ["clock.advance",3600],
       ["run.processWorldTime",3610,"fn"],
       ["run.getActiveRun","Actor:Salvager","rid-1"],
@@ -801,7 +791,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r gate@3600 check:simple complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r gate@3600 check:simple complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":2,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":"pass","value":17,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":17,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":17,"results":[17]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r gate@3600 check:simple complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r gate@3600 check:simple complete/complete"}],
     ],
   },
   {
@@ -813,7 +803,7 @@ const SCENARIOS = [
       ["item.update","Item:ore",{"system.quantity":2}],
       ["actor.createEmbedded","Actor:Salvager","Item",[{"name":"Shard","quantity":2}]],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":null}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":null}],
     ],
   },
   {
@@ -829,7 +819,7 @@ const SCENARIOS = [
       ["item.update","Item:ore",{"system.quantity":2}],
       ["actor.createEmbedded","Actor:Salvager","Item",[{"name":"Shard","quantity":2}]],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":null}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":null}],
     ],
   },
   {
@@ -862,7 +852,7 @@ const SCENARIOS = [
       ["complication.deliver",{"complications":["x-dust"]}],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:progressive complete/pending order[sr-2,sr-1]","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Dust","img":"icons/src-dust.png","quantity":1,"componentId":"dust","resultRowId":"sg-1:sr-2:1","sourceItemUuid":"Item.src-dust"}],"checkResult":{"success":true,"outcome":null,"value":7,"data":{"formula":"1d20","resolvedFormula":null,"total":7,"value":7,"product":"sum","direction":"over","comparison":null,"target":null,"margin":null,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":7,"results":[7]}]}},"failureReason":null,"firedComplications":[{"resultId":"sr-2","componentId":"dust","complicationId":"x-dust","buckets":["full"]}]}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 7 FABRICATE.Chat.SalvageRecovered Dust FABRICATE.Chat.SalvageConsumed Iron Ore FABRICATE.Chat.Complications Complication x-dust — Dust — It goes wrong."}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","complications":[{"resultId":"sr-2","componentId":"dust","complicationId":"x-dust","position":1,"buckets":["full"],"name":"Complication x-dust","description":"It goes wrong.","severity":"minor"}],"value":7,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:progressive complete/complete order[sr-2,sr-1] fired[sr-2:x-dust]"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"complications":[{"resultId":"sr-2","componentId":"dust","complicationId":"x-dust","position":1,"buckets":["full"],"name":"Complication x-dust","description":"It goes wrong.","severity":"minor"}],"value":7,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:progressive complete/complete order[sr-2,sr-1] fired[sr-2:x-dust]"}],
     ],
   },
   {
@@ -895,7 +885,7 @@ const SCENARIOS = [
       ["complication.deliver",{"complications":["x-open","x-secret"]}],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/2r check:progressive complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":1,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"},{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-2","name":"Dust","img":"icons/src-dust.png","quantity":1,"componentId":"dust","resultRowId":"sg-1:sr-2:1","sourceItemUuid":"Item.src-dust"}],"checkResult":{"success":true,"outcome":null,"value":10,"data":{"formula":"1d20","resolvedFormula":null,"total":10,"value":10,"product":"sum","direction":"over","comparison":null,"target":null,"margin":null,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":10,"results":[10]}]}},"failureReason":null,"firedComplications":[{"resultId":"sr-1","componentId":"shard","complicationId":"x-open","buckets":["full"]}]}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 10 FABRICATE.Chat.SalvageRecovered Shard Dust FABRICATE.Chat.SalvageConsumed Iron Ore FABRICATE.Chat.Complications Complication x-open — Shard — It goes wrong."}],
-      ["returned",{"success":true,"results":["Item:made-1","Item:made-2"],"message":"Successfully salvaged Iron Ore","complications":[{"resultId":"sr-1","componentId":"shard","complicationId":"x-open","position":1,"buckets":["full"],"name":"Complication x-open","description":"It goes wrong.","severity":"minor"}],"value":10,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/2r check:progressive complete/complete fired[sr-1:x-open]"}],
+      ["returned",{"success":true,"results":["Item:made-1","Item:made-2"],"message":'‹prose:1›',"complications":[{"resultId":"sr-1","componentId":"shard","complicationId":"x-open","position":1,"buckets":["full"],"name":"Complication x-open","description":"It goes wrong.","severity":"minor"}],"value":10,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/2r check:progressive complete/complete fired[sr-1:x-open]"}],
     ],
   },
   {
@@ -927,7 +917,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/2r check:progressive complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/2r check:progressive complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":1,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"},{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-2","name":"Dust","img":"icons/src-dust.png","quantity":1,"componentId":"dust","resultRowId":"sg-1:sr-2:1","sourceItemUuid":"Item.src-dust"}],"checkResult":{"success":true,"outcome":null,"value":10,"data":{"formula":"1d20","resolvedFormula":null,"total":10,"value":10,"product":"sum","direction":"over","comparison":null,"target":null,"margin":null,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":10,"results":[10]}]}},"failureReason":null,"firedComplications":[{"resultId":"sr-1","componentId":"shard","complicationId":"x-open","buckets":["full"]}]}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 10 FABRICATE.Chat.SalvageRecovered Shard Dust FABRICATE.Chat.SalvageConsumed Iron Ore FABRICATE.Chat.Complications Complication x-open — Shard — It goes wrong."}],
-      ["returned",{"success":true,"results":["Item:made-1","Item:made-2"],"message":"Successfully salvaged Iron Ore","complicationRequests":[{"craftingSystemId":"sys-salvage","componentId":"shard","complicationId":"x-open","resultId":"sr-1","activity":"salvage","bucket":"full","actorUuid":"Actor.Salvager","resolutionId":null,"effectRollTotal":null},{"craftingSystemId":"sys-salvage","componentId":"dust","complicationId":"x-secret","resultId":"sr-2","activity":"salvage","bucket":"full","actorUuid":"Actor.Salvager","resolutionId":null,"effectRollTotal":null}],"complications":[{"resultId":"sr-1","componentId":"shard","complicationId":"x-open","position":1,"buckets":["full"],"name":"Complication x-open","description":"It goes wrong.","severity":"minor"}],"value":10,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/2r check:progressive complete/complete fired[sr-1:x-open]"}],
+      ["returned",{"success":true,"results":["Item:made-1","Item:made-2"],"message":'‹prose:1›',"complicationRequests":[{"craftingSystemId":"sys-salvage","componentId":"shard","complicationId":"x-open","resultId":"sr-1","activity":"salvage","bucket":"full","actorUuid":"Actor.Salvager","resolutionId":null,"effectRollTotal":null},{"craftingSystemId":"sys-salvage","componentId":"dust","complicationId":"x-secret","resultId":"sr-2","activity":"salvage","bucket":"full","actorUuid":"Actor.Salvager","resolutionId":null,"effectRollTotal":null}],"complications":[{"resultId":"sr-1","componentId":"shard","complicationId":"x-open","position":1,"buckets":["full"],"name":"Complication x-open","description":"It goes wrong.","severity":"minor"}],"value":10,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/2r check:progressive complete/complete fired[sr-1:x-open]"}],
     ],
   },
   {
@@ -953,7 +943,7 @@ const SCENARIOS = [
       ["actor.createEmbedded","Actor:Salvager","Item",[{"name":"Shard","quantity":2}]],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":2,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":"pass","value":17,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":17,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":17,"results":[17]}]}},"failureReason":null}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:simple complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:simple complete/complete"}],
     ],
   },
   {
@@ -970,7 +960,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["threw",{"code":"HISTORY_EFFECT_UNCERTAIN","historyField":null,"message":"This run has invoked effects and cannot be replayed"}],
+      ["threw",{"code":"HISTORY_EFFECT_UNCERTAIN","historyField":null,"message":'‹prose:1›'}],
     ],
   },
   {
@@ -993,7 +983,7 @@ const SCENARIOS = [
       ["item.delete","Item:ore"],
       ["run.getActiveRun","Actor:Salvager","rid-1"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple uncertain/pending"],
-      ["threw",{"code":"HISTORY_EFFECT_UNCERTAIN","historyField":"consumption","message":"Partial salvage consumption"}],
+      ["threw",{"code":"HISTORY_EFFECT_UNCERTAIN","historyField":"consumption","message":'‹prose:1›'}],
     ],
   },
   {
@@ -1020,7 +1010,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/pending"],
       ["run.getActiveRun","Actor:Salvager","rid-1"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/0r check:simple complete/uncertain"],
-      ["threw",{"code":"HISTORY_EFFECT_UNCERTAIN","historyField":null,"message":"Item effects require reconciliation"}],
+      ["threw",{"code":"HISTORY_EFFECT_UNCERTAIN","historyField":null,"message":'‹prose:1›'}],
     ],
   },
   {
@@ -1032,7 +1022,7 @@ const SCENARIOS = [
         awards: [{ id: 'shard', name: 'Shard' }],
       });
       stubRoll(17, [{ number: 1, faces: 20, total: 17 }]);
-      world.armCallFailure('updateRun', 'salvage run flag write rejected');
+      world.armCallFailure('updateRun', FLAG_WRITE_REJECTED);
       await world.salvage();
       return world.journal.entries;
     },
@@ -1041,7 +1031,7 @@ const SCENARIOS = [
       ["run.createRun","Actor:Salvager",{"actorUuid":"Actor.Salvager","craftingSystemId":"sys-salvage","componentId":"ore","componentName":"Iron Ore","status":"inProgress","startedAt":0,"usedTools":[],"resultOrder":null}],
       ["run.markRunInProgress","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r"],
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r check:simple pending/pending"],
-      ["threw",{"code":null,"historyField":null,"message":"salvage run flag write rejected"}],
+      ["threw",{"code":null,"historyField":null,"message":FLAG_WRITE_REJECTED}],
     ],
   },
   {
@@ -1118,7 +1108,7 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 1c/0t/1r check:simple complete/pending","succeeded",{"consumedComponents":[{"actorUuid":"Actor.Salvager","itemUuid":"Item.ore","name":"Iron Ore","img":"icons/ore.png","quantity":1}],"historySettlement":{"consumption":"complete","awards":"complete"},"usedTools":[],"createdResults":[{"actorUuid":"Actor.Salvager","itemUuid":"Actor.Salvager.Item.made-1","name":"Shard","img":"icons/src-shard.png","quantity":2,"componentId":"shard","resultRowId":"sg-1:sr-1:0","sourceItemUuid":"Item.src-shard"}],"checkResult":{"success":true,"outcome":"pass","value":17,"data":{"dc":10,"formula":"1d20","resolvedFormula":null,"total":17,"product":"sum","direction":"over","comparison":"meet","target":10,"margin":7,"successes":null,"cancelled":null,"diceGroups":[{"groupId":0,"group":"1d20","sum":17,"results":[17]}]}},"failureReason":null}],
       ["chat.create",{"alias":"Salvager","rolls":0,"text":"FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore"}],
-      ["returned",{"success":true,"results":["Item:made-1"],"message":"Successfully salvaged Iron Ore","value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:simple complete/complete"}],
+      ["returned",{"success":true,"results":["Item:made-1"],"message":'‹prose:1›',"value":17,"salvageRun":"Run:rid-1 ore succeeded 1c/0t/1r check:simple complete/complete"}],
     ],
   },
   {
@@ -1153,14 +1143,14 @@ const SCENARIOS = [
       ["run.updateRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r check:simple pending/pending"],
       ["item.update","Item:ore",{"system.quantity":2}],
       ["run.discardRun","Actor:Salvager","rid-1"],
-      ["returned",{"success":false,"results":null,"message":"Could not consume \"Iron Ore\": the write left the item unchanged (a module veto, permissions, or a stack-quantity path the item's schema discards). Nothing was changed.","salvageRun":null,"refused":true}],
+      ["returned",{"success":false,"results":null,"message":'‹prose:1›',"salvageRun":null,"refused":true}],
     ],
   },
 ];
 
 for (const scenario of SCENARIOS) {
   test(`salvage pipeline effect journal: ${scenario.name}`, async () => {
-    assert.deepEqual(await scenario.run(), scenario.journal);
+    assert.deepEqual(withoutProse(await scenario.run(), [FLAG_WRITE_REJECTED]), scenario.journal);
   });
 }
 
