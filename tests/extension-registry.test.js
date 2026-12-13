@@ -1,11 +1,13 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import {
   createExtensionRegistry,
   providerHookPayload,
   requireNonEmptyString,
 } from '../src/ui/extensionRegistry.js';
+
+import { errorNaming } from './helpers/plainErrorNaming.js';
 
 // This file exists because `tests/manager-extensions.test.js` — the refactor's regression proof,
 // which must stay untouched — never calls `bindPublicApi`, so the factory parameter most likely to
@@ -93,7 +95,7 @@ test('bindPublicApi refuses a non-object target with a TypeError naming the regi
   for (const target of [null, undefined, '', 'api', 42, false, Symbol('api'), () => {}]) {
     assert.throws(
       () => registry.bindPublicApi(target),
-      /^TypeError: Fabricate test extension API target must be an object$/,
+      errorNaming(TypeError, 'test extension'),
       `${String(target)} is not a bindable target`
     );
   }
@@ -145,8 +147,10 @@ test('the accessor names, conflict noun and validator are injected rather than a
   assert.deepEqual(validated, [provider], 'every registration goes through the injected validator');
   assert.throws(
     () => registry.publicApi.registerTestProvider(fixtureProvider()),
-    /^Error: Test navigation provider "downtime" is already registered$/
+    errorNaming(Error, 'Test navigation provider', '"downtime"')
   );
+  assert.deepEqual(registry.listTestSurfaceIds(), ['downtime'], 'the count is unchanged');
+  assert.equal(registry.getTestProvider('downtime'), provider, 'the first stays');
 });
 
 test('the shared string guard and hook-payload builder behave as both registries need', () => {

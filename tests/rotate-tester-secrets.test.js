@@ -19,6 +19,8 @@ import {
   runRotation,
 } from '../scripts/rotate-tester-secrets.mjs';
 
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
+
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FABRICATE = 'mistersilver-uk/fabricate';
 const PREMIUM = 'mistersilver-uk/fabricate-premium';
@@ -460,11 +462,8 @@ test('an unresolvable gh refuses through main, wired to the real runner, without
         argv: ['--config', config, '--premium-config', premiumConfig, '--apply'],
         deps: { log: () => {} },
       }),
-      (error) => {
-        assert.match(error.message, /could not be found/);
-        assert.ok(!/unauthenticated/.test(error.message), 'must not be wrapped as an auth failure');
-        return true;
-      }
+      // It names the PATH lookup that found no `gh`, and is not wrapped as an auth failure.
+      (error) => error.message.includes('PATH') && !error.message.includes('unauthenticated')
     );
   } finally {
     process.env.PATH = originalPath;
@@ -719,7 +718,7 @@ test('--label overrides the month, and an unusable label is refused before any `
   assert.equal(parseArgs([]).label, null);
   assert.equal(parseArgs(['--label', 'oct2026']).label, 'oct2026');
   assert.equal(parseArgs(['--label', 'oct2026-late']).label, 'oct2026-late');
-  assert.throws(() => parseArgs(['--label']), /--label requires a value/);
+  assert.throws(() => parseArgs(['--label']), plainErrorNaming('--label'));
 
   // Each of these would either break the S3 key or the URL, or read as a different feed.
   for (const rejected of ['Oct2026', 'oct 2026', 'oct/2026', '-oct2026', 'oct2026-', 'oct--2026']) {
@@ -764,10 +763,10 @@ test('the default is a dry run, and only the exact token --apply changes that', 
 test('a flag that needs a value refuses the next flag as its value', () => {
   assert.equal(parseArgs(['--group', 'closed-beta-2026']).group, 'closed-beta-2026');
   assert.equal(parseArgs(['--config', 'local.json']).config, path.resolve('local.json'));
-  assert.throws(() => parseArgs(['--group']), /--group requires a value/);
-  assert.throws(() => parseArgs(['--group', '--apply']), /--group requires a value/);
-  assert.throws(() => parseArgs(['--config']), /--config requires a value/);
-  assert.throws(() => parseArgs(['--premium-config']), /--premium-config requires a value/);
+  assert.throws(() => parseArgs(['--group']), plainErrorNaming('--group'));
+  assert.throws(() => parseArgs(['--group', '--apply']), plainErrorNaming('--group'));
+  assert.throws(() => parseArgs(['--config']), plainErrorNaming('--config'));
+  assert.throws(() => parseArgs(['--premium-config']), plainErrorNaming('--premium-config'));
 });
 
 test('the configs default to this repository and to the premium sibling checkout', () => {

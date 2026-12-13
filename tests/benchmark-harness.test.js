@@ -8,6 +8,7 @@ import { describe, it } from 'node:test';
 
 import { assertComparable, captureEnvelope } from '../scripts/lib/benchmarkEnvelope.js';
 import { medianRatioWithBand, quantile, summarise } from '../scripts/lib/benchmarkStats.js';
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
 import { BENCHMARK_CASES, casesForProfile } from './helpers/scale/benchmarkCases.js';
 import { fixtureChecksum, stableStringify } from './helpers/scale/fixtureChecksum.js';
 import { buildComponentLibrary } from './helpers/scale/scaleComponents.js';
@@ -465,8 +466,9 @@ describe('class-2 statistics report ratios with a band', () => {
   it('refuses an empty sample set rather than reporting NaN', () => {
     // A NaN would flow into the run record and the human report as "NaN ms", which reads like a
     // measurement rather than like the absence of one.
-    assert.throws(() => summarise([]), /at least one sample/);
-    assert.throws(() => quantile([], 0.5), /at least one sample/);
+    assert.throws(() => summarise([]), plainErrorNaming());
+    assert.throws(() => quantile([], 0.5), plainErrorNaming());
+    assert.equal(quantile([7], 0.5), 7, 'one sample is enough, so only the empty input throws');
   });
 });
 

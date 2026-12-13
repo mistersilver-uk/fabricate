@@ -270,7 +270,11 @@ test('any other change skips the base run, naming why', () => {
     neverCalled
   );
   assert.equal(plan.skipped, 'corpus-unchanged');
-  assert.match(plan.reason, /none of the 3 changed path\(s\)/u);
+  assert.equal(plan.changedCount, 3);
+  assert.ok(
+    plan.reason.includes(plan.corpusRoot),
+    'the reason names the corpus it found untouched'
+  );
 });
 
 /** The gate over injected collaborators: `src/a.js` changed, and these payloads measured. */

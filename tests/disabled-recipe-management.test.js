@@ -6,8 +6,8 @@
  * preserves enabled=false.
  */
 
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 // Foundry globals
