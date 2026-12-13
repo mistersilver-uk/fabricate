@@ -63,6 +63,24 @@ const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: tru
 const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
 const openCrafting = () => target.querySelector('#manager-nav-crafting');
 
+// Mount with per-system modes, open the Crafting group.
+async function openCraftingEntry(calls, systemCraftingModes, tab, storeOptions = {}) {
+  mountManager(calls, {
+    experimentalFeaturesEnabled: true,
+    systemCraftingModes,
+    ...storeOptions,
+  });
+  openCrafting().click();
+  await tick();
+  flushSync();
+  const entry = target.querySelector(`#manager-crafting-nav-${tab}`);
+  assert.ok(entry, `the Crafting submenu offers "${tab}" for the selected system`);
+  entry.click();
+  await tick();
+  flushSync();
+  return target.querySelector('.fabricate-manager').dataset.managerView;
+}
+
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerRecipesCases() {
   before(async () => {
@@ -267,7 +285,7 @@ export function registerRecipesCases() {
     const { visibilitySummary } = get(mountedStore.viewState).recipes.find(({ id }) => id === 'r2');
     assert.equal(
       target.querySelector(':scope [data-recipe-inspector] p.manager-muted')?.textContent.trim(),
-      `${rendered(`${RECIPE}.PlayerVisibility`)}: ${visibilitySummary}`
+      [rendered(`${RECIPE}.PlayerVisibility`), visibilitySummary].join(': ')
     );
     // r2 is incomplete AND off, so enabling it would be REFUSED.
     const r2Blocked = target.querySelector('[data-recipe-id="r2"] .manager-chip.is-danger');
@@ -1660,24 +1678,6 @@ export function registerRecipesCases() {
   const GLOBAL_ALCHEMY = { visibilityMode: 'global', resolutionMode: 'alchemy' };
   const KNOWLEDGE_SIMPLE_ALCHEMY = { alchemy: KNOWLEDGE_SIMPLE };
   const KNOWLEDGE_TO_RESTRICTED = { alchemy: KNOWLEDGE_SIMPLE, smithing: RESTRICTED_SIMPLE };
-
-  // Mount with per-system modes, open the Crafting group.
-  async function openCraftingEntry(calls, systemCraftingModes, tab, storeOptions = {}) {
-    mountManager(calls, {
-      experimentalFeaturesEnabled: true,
-      systemCraftingModes,
-      ...storeOptions,
-    });
-    openCrafting().click();
-    await tick();
-    flushSync();
-    const entry = target.querySelector(`#manager-crafting-nav-${tab}`);
-    assert.ok(entry, `the Crafting submenu offers "${tab}" for the selected system`);
-    entry.click();
-    await tick();
-    flushSync();
-    return target.querySelector('.fabricate-manager').dataset.managerView;
-  }
 
   // The shared arrangement for the three `recipe-item-edit` cases.
   async function openRecipeItemEditorForSwitch(calls, storeOptions = {}) {

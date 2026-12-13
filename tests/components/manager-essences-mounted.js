@@ -57,6 +57,21 @@ const essenceToolbarNames = () => [
   rendered(`${MANAGER}.BulkEdit.SelectAll`),
 ];
 
+/** Mount the manager in keyed copy over `createStore(calls, options)` and open Essence Rules. */
+async function openEssenceRules(calls, options, services = {}) {
+  useKeyedCopy();
+  target = document.createElement('div');
+  document.body.appendChild(target);
+  mounted = mount(Component, {
+    target,
+    props: { store: createStore(calls, options), services: { openCurrentAdmin() {}, ...services } },
+  });
+  flushSync();
+  target.querySelector('#manager-nav-essence-rules').click();
+  await tick();
+  flushSync();
+}
+
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerEssencesCases() {
   before(async () => {
@@ -74,21 +89,6 @@ export function registerEssencesCases() {
     await settleBetweenTests();
     assertNoTitledIconButton(titled);
   });
-
-  /** Mount the manager in keyed copy over `createStore(calls, options)` and open Essence Rules. */
-  async function openEssenceRules(calls, options, services = {}) {
-    useKeyedCopy();
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls, options), services: { openCurrentAdmin() {}, ...services } },
-    });
-    flushSync();
-    target.querySelector('#manager-nav-essence-rules').click();
-    await tick();
-    flushSync();
-  }
 
 
   it('opens on the first sorted essence and preserves an explicit editor selection', async () => {
@@ -549,7 +549,7 @@ export function registerEssencesCases() {
     const iconCaption = iconTrigger.querySelector('.essence-icon-picker-trigger-label').textContent;
     assert.equal(
       iconTrigger.title,
-      `${rendered(`${ESSENCE}.ChangeIcon`)}, ${iconCaption.trim()}`,
+      [rendered(`${ESSENCE}.ChangeIcon`), iconCaption.trim()].join(', '),
       'named by its caption'
     );
     // The icon RESET is an icon-only overlay control on the tile itself, not a control

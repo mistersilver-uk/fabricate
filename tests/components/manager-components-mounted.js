@@ -64,6 +64,21 @@ const labelled = (name) =>
     (node) => node.getAttribute('aria-label') === name
   );
 
+// Mount the manager and open c1's component-edit route. Hoisted so the
+// difficulty-inspector tests stay DRY (Sonar new-code gate).
+async function openComponentEditor(calls, storeOptions = {}, services = {}) {
+  mountManager(calls, storeOptions, { onDropItem: () => {}, ...services });
+  target.querySelector('#manager-nav-component-rules').click();
+  await tick();
+  flushSync();
+
+  target.querySelector('[data-component-edit="c1"]').click();
+  flushSync();
+  await tick();
+  flushSync();
+  return target;
+}
+
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerComponentsCases() {
   before(async () => {
@@ -587,21 +602,6 @@ export function registerComponentsCases() {
       'successful save should return to the components browser'
     );
   });
-
-  // Mount the manager and open c1's component-edit route. Hoisted so the
-  // difficulty-inspector tests stay DRY (Sonar new-code gate).
-  async function openComponentEditor(calls, storeOptions = {}, services = {}) {
-    mountManager(calls, storeOptions, { onDropItem: () => {}, ...services });
-    target.querySelector('#manager-nav-component-rules').click();
-    await tick();
-    flushSync();
-
-    target.querySelector('[data-component-edit="c1"]').click();
-    flushSync();
-    await tick();
-    flushSync();
-    return target;
-  }
 
   // `component.difficulty` is ONE scalar consumed by several progressive surfaces
   // (recipes via ResolutionModeService, salvage via CraftingEngine, gathering via
