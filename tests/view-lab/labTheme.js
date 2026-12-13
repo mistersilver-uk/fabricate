@@ -8,6 +8,7 @@ import {
   applyFabricateTheme,
   normalizeFabricateTheme,
 } from '../../src/ui/theme.js';
+import { VIEW_LAB_THEME_CODES } from '../../scripts/lib/viewLabThemeCodes.js';
 
 /**
  * @param {URLSearchParams} params The page's query.
@@ -19,7 +20,9 @@ export function readLabTheme(params) {
   const themeId = params.get('theme');
   if (themeId === null) return null;
   if (normalizeFabricateTheme(themeId) !== themeId) {
-    throw new Error(`view lab: unknown Fabricate theme "${themeId}"`);
+    throw Object.assign(new Error(`view lab: unknown Fabricate theme "${themeId}"`), {
+      code: VIEW_LAB_THEME_CODES.THEME_UNKNOWN,
+    });
   }
   return themeId;
 }

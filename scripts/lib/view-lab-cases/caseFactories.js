@@ -4,6 +4,7 @@
  */
 
 import { FABRICATE_THEME_CHOICES, normalizeFabricateTheme } from '../../../src/ui/theme.js';
+import { VIEW_LAB_THEME_CODES } from '../viewLabThemeCodes.js';
 
 import {
   CANVAS_BROWSER,
@@ -92,7 +93,10 @@ export function withThemeVariants(cases) {
 
 function themeVariant({ themeVariants, ...base }, theme) {
   if (normalizeFabricateTheme(theme) !== theme) {
-    throw new Error(`view lab case "${base.id}": unknown Fabricate theme "${theme}"`);
+    throw Object.assign(
+      new Error(`view lab case "${base.id}": unknown Fabricate theme "${theme}"`),
+      { code: VIEW_LAB_THEME_CODES.THEME_UNKNOWN }
+    );
   }
   return {
     ...base,
