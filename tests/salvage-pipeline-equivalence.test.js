@@ -678,7 +678,7 @@ const SCENARIOS = [
     },
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
-      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_INSUFFICIENT_STOCK"}],
+      ["returned",{"success":false,"results":null,"salvageRun":null,"code":"SALVAGE_INSUFFICIENT_QUANTITY"}],
     ],
   },
   {
@@ -695,7 +695,7 @@ const SCENARIOS = [
     journal: [
       ["run.findActiveRunForComponent","Actor:Salvager","sys-salvage","ore"],
       ["run.completeRun","Actor:Salvager","Run:rid-1 ore inProgress 0c/0t/0r","failed",{"failureReason":"Not enough \"Iron Ore\" to salvage. Need 2, have 1"}],
-      ["returned",{"success":false,"results":null,"salvageRun":"Run:rid-1 ore failed 0c/0t/0r","code":"SALVAGE_INSUFFICIENT_STOCK"}],
+      ["returned",{"success":false,"results":null,"salvageRun":"Run:rid-1 ore failed 0c/0t/0r","code":"SALVAGE_INSUFFICIENT_QUANTITY"}],
     ],
   },
   {

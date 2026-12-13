@@ -212,7 +212,7 @@ export async function resolveCraftInputs(engine, ctx) {
   });
   if (!canCraftCheck.canCraft) {
     const missingMsg = engine._formatMissingItems(canCraftCheck.missing, executionRecipe);
-    return refuse(CODES.MISSING_REQUIREMENTS, `Missing required items:\n${missingMsg}`);
+    return refuse(CODES.MISSING_ITEMS, `Missing required items:\n${missingMsg}`);
   }
 
   // Determine which ingredient set to use

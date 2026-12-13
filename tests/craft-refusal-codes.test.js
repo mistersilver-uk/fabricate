@@ -16,7 +16,7 @@ test('the craft refusal codes keep their stable values', () => {
     {
       PLAYER_CHOICE_UNVERSIONED: 'CRAFT_PLAYER_CHOICE_UNVERSIONED',
       NO_CRAFTING_ACTOR: 'CRAFT_NO_CRAFTING_ACTOR',
-      NO_SOURCE_ACTORS: 'CRAFT_NO_SOURCE_ACTORS',
+      NO_COMPONENT_SOURCE_ACTORS: 'CRAFT_NO_COMPONENT_SOURCE_ACTORS',
       INVALID_RECIPE: 'CRAFT_INVALID_RECIPE',
       ACCESS_MISSING_SYSTEM: 'CRAFT_ACCESS_MISSING_SYSTEM',
       ACCESS_SYSTEM_INVALID: 'CRAFT_ACCESS_SYSTEM_INVALID',
@@ -26,7 +26,7 @@ test('the craft refusal codes keep their stable values', () => {
       ACCESS_BLOCKED: 'CRAFT_ACCESS_BLOCKED',
       NO_ACTIVE_STEP: 'CRAFT_NO_ACTIVE_STEP',
       MODE_VALIDATION_FAILED: 'CRAFT_MODE_VALIDATION_FAILED',
-      MISSING_REQUIREMENTS: 'CRAFT_MISSING_REQUIREMENTS',
+      MISSING_ITEMS: 'CRAFT_MISSING_ITEMS',
       INVALID_INGREDIENT_SET: 'CRAFT_INVALID_INGREDIENT_SET',
       ESSENCE_ALLOCATION_SHORT: 'CRAFT_ESSENCE_ALLOCATION_SHORT',
       TOOLS_UNAVAILABLE: 'CRAFT_TOOLS_UNAVAILABLE',
@@ -47,7 +47,7 @@ test('the salvage refusal codes keep their stable values', () => {
       FEATURE_DISABLED: 'SALVAGE_FEATURE_DISABLED',
       COMPONENT_DISABLED: 'SALVAGE_COMPONENT_DISABLED',
       RUN_NOT_FOUND: 'SALVAGE_RUN_NOT_FOUND',
-      INSUFFICIENT_STOCK: 'SALVAGE_INSUFFICIENT_STOCK',
+      INSUFFICIENT_QUANTITY: 'SALVAGE_INSUFFICIENT_QUANTITY',
       TOOLS_UNAVAILABLE: 'SALVAGE_TOOLS_UNAVAILABLE',
     }
   );
@@ -62,4 +62,40 @@ test('an unmapped or inherited access reason is the generic access block', () =>
 
 test('a craft with both actors has no input refusal', () => {
   assert.equal(craftInputRefusal({ id: 'crafter' }, [{ id: 'source' }]), null);
+});
+
+test('every refusal builder words each code apart, and a gate names the ids it was given', async () => {
+  const { salvageGateRefusal } = await import('../src/systems/salvagePipeline.js');
+  const access = [
+    'missing-system',
+    'system-invalid',
+    'visibility',
+    'knowledge',
+    'locked',
+    'teaser',
+  ];
+  const refusals = [
+    craftInputRefusal(null, []),
+    craftInputRefusal({}, []),
+    ...access.map((reason) => recipeAccessRefusal(reason)),
+  ];
+  const ctx = {
+    craftingSystemId: 'system-sample',
+    componentId: 'component-sample',
+    component: { name: 'name-sample' },
+  };
+  const gates = [
+    SALVAGE_REFUSAL_CODES.ACTOR_NOT_FOUND,
+    SALVAGE_REFUSAL_CODES.SYSTEM_NOT_FOUND,
+    SALVAGE_REFUSAL_CODES.COMPONENT_NOT_FOUND,
+    SALVAGE_REFUSAL_CODES.FEATURE_DISABLED,
+    SALVAGE_REFUSAL_CODES.COMPONENT_DISABLED,
+  ].map((code) => salvageGateRefusal(code, ctx));
+  const all = [...refusals, ...gates];
+  for (const refusal of all) assert.ok(refusal.message.trim(), refusal.code);
+  assert.equal(new Set(all.map((refusal) => refusal.code)).size, all.length);
+  assert.equal(new Set(all.map((refusal) => refusal.message)).size, all.length);
+  assert.ok(gates[1].message.includes('system-sample'));
+  assert.ok(gates[2].message.includes('component-sample'));
+  assert.ok(gates[4].message.includes('name-sample'));
 });

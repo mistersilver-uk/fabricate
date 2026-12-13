@@ -129,7 +129,7 @@ export async function resolveSalvageRunRecord(engine, ctx) {
         failureReason: message,
       });
     }
-    return refuse(message, { salvageRun: ctx.salvageRun, code: CODES.INSUFFICIENT_STOCK });
+    return refuse(message, { salvageRun: ctx.salvageRun, code: CODES.INSUFFICIENT_QUANTITY });
   }
   return null;
 }

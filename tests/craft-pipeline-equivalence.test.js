@@ -109,7 +109,7 @@ const REFUSALS = [
       await world.craftWith(world.craftingActor, []);
       return world.journal.entries;
     },
-    journal: [['returned', { success: false, results: null, code: 'CRAFT_NO_SOURCE_ACTORS' }]],
+    journal: [['returned', { success: false, results: null, code: 'CRAFT_NO_COMPONENT_SOURCE_ACTORS' }]],
   },
   {
     name: 'invalid recipe',
@@ -181,7 +181,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('CRAFT_MISSING_REQUIREMENTS'),
+    journal: refused('CRAFT_MISSING_ITEMS'),
   },
   {
     name: 'invalid ingredient set id',
@@ -305,7 +305,7 @@ const SCENARIOS = [
       await world.craft(null, { ingredientOptionOverrides: { 'group-1': 'option-b' } });
       return world.journal.entries;
     },
-    journal: refused('CRAFT_MISSING_REQUIREMENTS'),
+    journal: refused('CRAFT_MISSING_ITEMS'),
   },
   {
     name: 'simple failure with consumeIngredientsOnFail off',
