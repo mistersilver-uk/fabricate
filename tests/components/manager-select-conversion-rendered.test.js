@@ -328,16 +328,16 @@ const CONVERTED_SITES = Object.freeze([
       values: ['all', 'limited'],
     },
     // The environments toolbar's four, which carry no hook of their own and
-    // are addressed by the `aria-label` each trigger keeps.
+    // are addressed by the `aria-label` each trigger keeps, read from its shipped key.
     ...[
-      ['status', ['all', 'active']],
-      ['selection mode', ['all', 'targeted']],
-      ['risk', ['all', 'hazardous']],
-      ['biome', ['all', 'forest']],
-    ].map(([axis, values]) => ({
+      ['status', 'Status', ['all', 'active']],
+      ['selection mode', 'Selection', ['all', 'targeted']],
+      ['risk', 'Risk', ['all', 'hazardous']],
+      ['biome', 'Biome', ['all', 'forest']],
+    ].map(([axis, key, values]) => ({
       subject: 'environments-browser',
       name: `the environments ${axis} filter`,
-      hook: `.fabricate-select-trigger[aria-label="Filter environments by ${axis}"]`,
+      hook: `.fabricate-select-trigger[aria-label=${JSON.stringify(en.FABRICATE.Admin.Manager.Environment[`${key}FilterLabel`])}]`,
       values,
     })),
     // The gathering task and event toolbars' three each. None carries an

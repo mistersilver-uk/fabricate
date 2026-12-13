@@ -42,6 +42,7 @@ const TAB_KEYS = ['Tracking', 'Activities', 'Factions', 'Settings'];
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 /** How far the stubbed rows sit below the stubbed nav's bottom edge. */
 const NAV_BELOW_FOLD_PX = 80;
+const PROVIDER_FAULT = new Error('provider exploded');
 
 /**
  * happy-dom has no layout, so give the nav a 0..100 box and the named rows 150..180, below its
@@ -884,7 +885,7 @@ export function registerDowntimeCases() {
           prefix: 'Broken',
           mount({ target: mountTarget }) {
             mountTarget.textContent = 'partial broken content';
-            throw new Error('mount exploded');
+            throw PROVIDER_FAULT;
           },
         })
       );
@@ -926,9 +927,9 @@ export function registerDowntimeCases() {
         !target.querySelector('[data-world-downtime-lock]'),
         'a companion cannot opt into Core-only fallback behavior with coreFallback'
       );
-      assert.equal(errors.length, 2);
-      assert.match(errors[0][0], /provider mount failed/);
-      assert.match(errors[1][0], /provider mount failed/);
+      const [[mountPath, fault], [refusalPath, refusal], ...rest] = errors;
+      assert.deepEqual([fault, refusalPath, rest], [PROVIDER_FAULT, mountPath, []], 'one path');
+      assert.ok(refusal instanceof TypeError, 'the invalid cleanup return is refused by type');
     } finally {
       console.error = originalError;
     }
@@ -946,7 +947,7 @@ export function registerDowntimeCases() {
       const unregister = registry.publicApi.registerWorldNavProvider(
         downtimeProvider({
           mount: () => () => {
-            throw new Error('cleanup exploded');
+            throw PROVIDER_FAULT;
           },
         })
       );
@@ -955,8 +956,7 @@ export function registerDowntimeCases() {
       unregister();
       await settleDowntimeProvider();
       assert.ok(target.querySelector('[data-downtime-panel="tracking"]'));
-      assert.equal(errors.length, 1, 'cleanup is attempted and reported exactly once');
-      assert.match(errors[0][0], /provider cleanup failed/);
+      assert.deepEqual(errors, [[errors[0][0], PROVIDER_FAULT]], 'reported once, as itself');
     } finally {
       console.error = originalError;
     }
@@ -1480,7 +1480,7 @@ export function registerDowntimeCases() {
     worldNavItem('downtime').click();
     await settleRouteExit();
     mounts[0].onRouteReselect(() => {
-      throw new Error('companion exploded');
+      throw PROVIDER_FAULT;
     });
 
     const errors = [];
@@ -1492,8 +1492,7 @@ export function registerDowntimeCases() {
     } finally {
       console.error = originalError;
     }
-    assert.equal(errors.length, 1);
-    assert.match(errors[0][0], /Downtime route re-activation handler failed/);
+    assert.deepEqual(errors, [[errors[0][0], PROVIDER_FAULT]], 'reported once, as itself');
     assert.equal(
       activeCompanionPanel().dataset.downtimeExtensionPanel,
       'ledger',
@@ -1680,7 +1679,7 @@ export function registerDowntimeCases() {
   it('contains a throwing navigation guard and lets the GM leave', async () => {
     const mounts = await mountGuardedCompanion();
     mounts[0].onBeforeNavigate(() => {
-      throw new Error('companion exploded');
+      throw PROVIDER_FAULT;
     });
 
     const errors = [];
@@ -1692,8 +1691,7 @@ export function registerDowntimeCases() {
     } finally {
       console.error = originalError;
     }
-    assert.equal(errors.length, 1);
-    assert.match(errors[0][0], /Downtime navigation guard failed/);
+    assert.deepEqual(errors, [[errors[0][0], PROVIDER_FAULT]], 'reported once, as itself');
     assert.equal(managerRoute(), 'world', 'the GM is not stranded by a companion’s bug');
   });
 
@@ -1930,7 +1928,7 @@ export function registerDowntimeCases() {
     for (const malformed of [undefined, null, '', '   ', 7, ['crew']]) {
       assert.throws(
         () => mounts[0].navigateToTab(malformed),
-        /navigateToTab requires a non-empty tab id/,
+        TypeError,
         `expected ${String(malformed)} to throw rather than answer`
       );
     }
@@ -2186,6 +2184,8 @@ export function registerDowntimeCases() {
     return parts.join(' ').replaceAll(/\s+/g, ' ').trim();
   }
   const downtimeParentName = () => accessibleName(worldNavItem('downtime'));
+  const keyed = (key, data = null) => rendered(`${DOWNTIME}.${key}`, data);
+  const parentName = (key, data = null) => `${keyed('Nav')} ${keyed(key, data)}`;
   const downtimePremiumState = () =>
     target.querySelector('[data-world-nav-premium]')?.dataset.worldNavPremiumState;
 
@@ -2435,7 +2435,7 @@ export function registerDowntimeCases() {
   // folded into "the rollup shows when it should".
   describe('the Downtime parent rollup summarises what a closed disclosure hides', () => {
     it('cell 1 — renders the total on a fresh Manager, in place of the muted PREMIUM chip', async () => {
-      useShippedLocalization();
+      useKeyedCopy();
       await mountBadgedDowntimeManager();
 
       const parent = worldNavItem('downtime');
@@ -2450,7 +2450,7 @@ export function registerDowntimeCases() {
       assert.equal(rollup.getAttribute('role'), 'img');
       assert.equal(
         rollup.getAttribute('aria-label'),
-        '5 updates',
+        keyed('BadgeTotalOther', { count: '5' }),
         'Core names the unit itself, generically: it cannot know whether a companion counts ' +
           'records or demands, and the summed value is heterogeneous across tabs'
       );
@@ -2465,11 +2465,11 @@ export function registerDowntimeCases() {
 
       // An `aria-label` on the parent would replace its subtree and silence the rollup.
       assert.ok(!parent.hasAttribute('aria-label'), 'the name is computed, not overridden');
-      assert.equal(downtimeParentName(), 'Downtime 5 updates');
+      assert.equal(downtimeParentName(), parentName('BadgeTotalOther', { count: '5' }));
     });
 
     it('cell 2 — opening the group removes the rollup, restores the chip, and reverts the name', async () => {
-      useShippedLocalization();
+      useKeyedCopy();
       await mountBadgedDowntimeManager();
       target.querySelector('[data-world-downtime-toggle]').click();
       await settleDowntimeProvider();
@@ -2481,12 +2481,13 @@ export function registerDowntimeCases() {
       assert.equal(downtimePremiumState(), 'installed', 'and the muted chip has its track back');
       assert.equal(
         downtimeParentName(),
-        'Downtime PREMIUM',
+        parentName('Premium'),
         'the route name and the chip word, with no rollup count in it'
       );
     });
 
     it('cell 3 — collapsing the rail brings the rollup back even with the group open', async () => {
+      useKeyedCopy();
       await mountBadgedDowntimeManager();
       target.querySelector('[data-world-downtime-toggle]').click();
       await settleDowntimeProvider();
@@ -2506,16 +2507,15 @@ export function registerDowntimeCases() {
       );
       // The collapsed rail hides the label and the mark with `display: none`, which happy-dom
       // does not apply, so the name is proved by reference: both ids resolve, hidden or not.
-      const parent = worldNavItem('downtime');
-      const [labelId, markId] = parent.getAttribute('aria-labelledby').split(' ');
-      assert.equal(target.querySelector(`#${labelId}`).textContent.trim(), 'Downtime');
+      const [labelId, markId] = worldNavItem('downtime').getAttribute('aria-labelledby').split(' ');
+      assert.equal(target.querySelector(`#${labelId}`).textContent.trim(), keyed('Nav'));
       assert.ok(target.querySelector(`#${markId}`) === downtimeRollup(), 'the mark that shows');
-      assert.equal(downtimeParentName(), 'Downtime 5 updates');
+      assert.equal(downtimeParentName(), parentName('BadgeTotalOther', { count: '5' }));
       // Deliberately nothing about the sub-item badges: happy-dom applies no stylesheet.
     });
 
     it('cell 4 — a provider with no badges renders no rollup and keeps its chip', async () => {
-      useShippedLocalization();
+      useKeyedCopy();
       await mountBadgedDowntimeManager({ badges: {} });
 
       assert.ok(
@@ -2526,14 +2526,14 @@ export function registerDowntimeCases() {
       assert.equal(downtimePremiumState(), 'installed');
       assert.equal(
         downtimeParentName(),
-        'Downtime PREMIUM',
+        parentName('Premium'),
         'the installed chip is muted, not silent: its word is part of the row’s name'
       );
       assert.ok(!worldNavItem('downtime').hasAttribute('aria-label'));
     });
 
     it('cell 5 — the runtime layer OVERRIDES the registered one: 5 → 7 → 5, and never 10', async () => {
-      useShippedLocalization();
+      useKeyedCopy();
       const mounts = [];
       const { registry } = await mountBadgedDowntimeManager({ mounts });
       assert.equal(downtimeRollup().textContent.trim(), '5');
@@ -2552,7 +2552,7 @@ export function registerDowntimeCases() {
         'ledger’s runtime 5 REPLACES its registered 3; `sum(registered) + sum(runtime)` would ' +
           'render 10, and "changes the total" would accept it'
       );
-      assert.equal(downtimeParentName(), 'Downtime 7 updates');
+      assert.equal(downtimeParentName(), parentName('BadgeTotalOther', { count: '7' }));
       assert.ok(!worldNavItem('downtime').hasAttribute('aria-label'));
       assert.equal(mounts.length, 0, 'with no mount live anywhere');
 
@@ -2616,7 +2616,7 @@ export function registerDowntimeCases() {
 
     const censuses = {};
     for (const [state, open] of Object.entries(states)) {
-      useShippedLocalization();
+      useKeyedCopy();
       await open();
       const group = target.querySelector('[data-world-downtime-section]');
       assert.ok(Boolean(group), `the Downtime group renders in "${state}"`);
