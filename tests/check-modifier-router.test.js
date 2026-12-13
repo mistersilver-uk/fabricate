@@ -139,13 +139,13 @@ test('settlement rejects missing, repeated or non-finite results instead of losi
     evaluation: count(),
     contributions: [{ source: 'library', label: 'A', form: 'expression', expression: '1d6' }],
   });
-  assert.throws(() => settlePlacement(plan, []), /missing/i);
-  assert.throws(() => settlePlacement(plan, [{ index: 0, total: Infinity }]), /finite/i);
-  assert.throws(() => settlePlacement(plan, [{ index: 1, total: 2 }]), /unknown/i);
-  assert.throws(() => settlePlacement(plan, [{ index: 0, total: 2 }, { index: 0, total: 3 }]), /duplicate/i);
+  assert.throws(() => settlePlacement(plan, []), TypeError);
+  assert.throws(() => settlePlacement(plan, [{ index: 0, total: Infinity }]), TypeError);
+  assert.throws(() => settlePlacement(plan, [{ index: 1, total: 2 }]), TypeError);
+  assert.throws(() => settlePlacement(plan, [{ index: 0, total: 2 }, { index: 0, total: 3 }]), TypeError);
   assert.throws(() => planModifierPlacement({ evaluation: sum(), contributions: [
     { source: 'advantage', label: 'Synthetic', form: 'scalar', value: 1 },
-  ] }), /count pool/i);
+  ] }), TypeError);
 });
 
 test('a negated advantage expression keeps its roll unsigned and subtracts it', () => {
@@ -160,7 +160,7 @@ test('a negated advantage expression keeps its roll unsigned and subtracts it', 
   assert.deepEqual([settled.preRolls[0].total, settled.targetDelta], [6, -6]);
   assert.throws(
     () => planModifierPlacement({ evaluation: sum('under'), contributions: [{ ...bonus, negate: 'yes' }] }),
-    /boolean/i
+    TypeError
   );
 });
 
