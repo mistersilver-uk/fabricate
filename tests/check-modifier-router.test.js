@@ -139,6 +139,7 @@ test('settlement rejects missing, repeated or non-finite results instead of losi
     evaluation: count(),
     contributions: [{ source: 'library', label: 'A', form: 'expression', expression: '1d6' }],
   });
+  assert.doesNotThrow(() => settlePlacement(plan, [{ index: 0, total: 2 }]));
   assert.throws(() => settlePlacement(plan, []), TypeError);
   assert.throws(() => settlePlacement(plan, [{ index: 0, total: Infinity }]), TypeError);
   assert.throws(() => settlePlacement(plan, [{ index: 1, total: 2 }]), TypeError);

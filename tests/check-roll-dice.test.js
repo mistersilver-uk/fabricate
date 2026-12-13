@@ -192,7 +192,7 @@ test('evaluateCheckRoll: an invalid situational bonus is ignored and the base fo
     assert.ok(lastRoll, 'a Roll was constructed');
     assert.equal(lastRoll.formula, '1d20 + 5', 'the BASE formula was rolled, not the bad combined one');
     assert.equal(warnings.length, 1, 'the ignored bonus is warned once');
-    assert.ok(warnings[0].includes('oops)'), 'the warning carries the rejected bonus');
+    assert.equal(warnings[0][1], 'oops)', 'the warning carries the rejected bonus');
   } finally {
     console.warn = originalWarn;
     clearStubs();
