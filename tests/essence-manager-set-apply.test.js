@@ -812,8 +812,8 @@ test('a bulk essence edit is BLOCKED while the alchemy system carries a signatur
 
   await assert.rejects(
     () => manager.applyBulkEditToEssences(SYSTEM_ID, ['fire'], { enabled: false }),
-    /alchemy ingredient signature collision/,
-    'the edit is refused, not silently applied'
+    (error) => [manager.getSystem(SYSTEM_ID).name, 'Recipe r1', 'Recipe r2'].every((n) => error.message.includes(`"${n}"`)),
+    'the edit is refused, quoting the system and both colliding recipes, not silently applied'
   );
 
   assert.deepEqual(

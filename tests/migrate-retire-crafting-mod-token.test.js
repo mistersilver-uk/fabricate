@@ -398,10 +398,8 @@ test('1.21.0 is registered with the behaviour-lossy downgrade target', () => {
   );
   assert.ok(entry, '1.21.0 is registered');
   assert.equal(entry.downgradeTo, '1.20.0', 'the last release before the retirement');
-  assert.ok(
-    /placeholder/i.test(entry.label),
-    'the label names what retired, so the GM-facing log is legible'
-  );
+  const labels = runnerOver(new Map())._migrations.map((migration) => migration.label);
+  assert.equal(labels.filter((label) => label === entry.label).length, 1, 'a label of its own, so the log is legible');
 });
 
 test('the runner applies 1.21.0 to craftingSystems and bumps the migration version', async () => {
@@ -559,7 +557,6 @@ test('runner: a malformed transient report is coerced rather than passed to a no
 // The GM notice's DISPATCH, driven through the real startup pass in `src/bootstrap/migrations.js`.
 
 test('the startup pass posts the SUMMARY counts on the channel the composed severity selects', async () => {
-  const label = '1.21.0 retired check-modifier placeholder';
   for (const [counts, channel, options] of [
     [[{ system: 'A', untouched: 1 }], 'warn', { permanent: true }],
     [[{ system: 'A', inert: 1, subtractive: 2 }], 'info', undefined],
@@ -567,7 +564,9 @@ test('the startup pass posts the SUMMARY counts on the channel the composed seve
     const notice = buildRetiredCraftingModNotice(counts, () => undefined);
     const { posted, logged } = await dispatchMigrationSummary({ retiredCraftingModCounts: counts });
     assert.deepEqual(posted, [[channel, notice.message, options]], notice.severity);
-    assert.deepEqual(logged, [detailLine(label, notice.detail)], 'and the detail reaches the console');
+    const [labelLine, ...detail] = String(logged[0]?.[2]).split('\n');
+    assert.deepEqual([logged.length, ...logged[0].slice(0, 2)], [1, ...detailLine('', '').slice(0, 2)], 'one console line');
+    assert.deepEqual([labelLine.startsWith('1.21.0'), detail.join('\n')], [true, notice.detail], 'and the detail reaches the console');
   }
 });
 

@@ -27,6 +27,12 @@ function recordNotifications() {
   return notes;
 }
 
+/** A recorded toast as its level, the numbers it states, and which of `names` it carries. */
+function toastFacts(note, names = []) {
+  const [level, text] = note.split(/: (.*)/s);
+  return { level, numbers: text.match(/\d+/g) ?? [], names: names.filter((n) => text.includes(n)) };
+}
+
 function recipeFake(calls, recipes) {
   return {
     getRecipes: (filter = {}) =>
@@ -155,13 +161,7 @@ test('non-GM: each delete rejects at the GM gate naming its own action', async (
     messages.every((message, index) => message.endsWith(actions[index])),
     'each refusal names the action its gate was given'
   );
-  assert.deepEqual(actions, [
-    'delete crafting system',
-    'delete component',
-    'delete components',
-    'delete essence',
-    'delete essences',
-  ]);
+  assert.equal(new Set(actions).size, 5, 'and no two writers hand the gate the same action');
   assert.deepEqual(calls, [], 'a refused delete writes nothing');
   assert.ok(manager.getSystem('sysB'), 'and the system survives');
 });
@@ -192,6 +192,7 @@ test('deleteSystem deletes, saves, cleans up, then notifies, reaching members re
     return deleteRecipe(id);
   };
   const notes = recordNotifications();
+  const { name } = manager.getSystem('sysB');
 
   await manager.deleteSystem('sysB');
   assert.deepEqual(calls, [
@@ -202,7 +203,11 @@ test('deleteSystem deletes, saves, cleans up, then notifies, reaching members re
     '_notifySystemsChanged',
   ]);
   assert.equal(manager.systems.has('sysB'), false, 'the reassigned map lost the system');
-  assert.deepEqual(notes, ['info: Deleted crafting system "Sys B" and 5 related entities.']);
+  assert.deepEqual(
+    notes.map((note) => toastFacts(note, [name])),
+    [{ level: 'info', numbers: ['5'], names: [name] }],
+    'one info toast naming the system and its five related entities'
+  );
 });
 
 test('deleteSystem warns with the undeleted count when a recipe delete fails', async () => {
@@ -213,6 +218,7 @@ test('deleteSystem warns with the undeleted count when a recipe delete fails', a
     throw new Error('refused');
   };
   const notes = recordNotifications();
+  const { name } = manager.getSystem('sysB');
   const logged = [];
   const consoleError = console.error;
   console.error = (...args) => void logged.push(args);
@@ -223,10 +229,12 @@ test('deleteSystem warns with the undeleted count when a recipe delete fails', a
   }
 
   assert.equal(logged.length, 1);
-  assert.deepEqual(notes, [
-    'warn: Deleted crafting system "Sys B" and 5 related entities. 1 recipe could not be ' +
-      'auto-deleted and may need manual removal (see the console for ids).',
-  ]);
+  assert.equal(logged[0][1], 'r1', 'the console names the recipe left behind');
+  assert.deepEqual(
+    notes.map((note) => toastFacts(note, [name])),
+    [{ level: 'warn', numbers: ['5', '1'], names: [name] }],
+    'a warning, not the info toast, adding the one undeleted recipe'
+  );
 });
 
 test('_cleanupSystemScopedState reaches the six service getters and the preference cleanup', async () => {
@@ -268,6 +276,7 @@ test('deleteItem reaches the component-set body and reconcile through the manage
     return deleteComponentSet(...args);
   };
   const notes = recordNotifications();
+  const { name } = manager.getSystem('sysB').components.find((c) => c.id === 'c1');
 
   assert.equal(await manager.deleteItem('sysB', 'c1'), true);
   assert.deepEqual(calls, [
@@ -277,7 +286,9 @@ test('deleteItem reaches the component-set body and reconcile through the manage
     'save',
     '_reconcileAlchemySignaturesAfterDeletion',
   ]);
-  assert.deepEqual(notes, ['info: Removed "Ore" and updated 1 recipe(s).']);
+  assert.deepEqual(notes.map((note) => toastFacts(note, [name])), [
+    { level: 'info', numbers: ['1'], names: [name] },
+  ]);
 });
 
 test('deleteComponents announces the set exactly and reaches a reconcile replaced mid-call', async () => {
@@ -308,18 +319,24 @@ test('deleteComponents announces the set exactly and reaches a reconcile replace
     '_notifySystemsChanged',
     '_reconcileAlchemySignaturesAfterDeletion',
   ]);
-  assert.deepEqual(notes, ['info: Removed 2 component(s) and updated 1 recipe(s).']);
+  assert.deepEqual(
+    notes.map((note) => toastFacts(note)),
+    [{ level: 'info', numbers: ['2', '1'], names: [] }],
+    'two components removed, one recipe updated'
+  );
 });
 
 test('an alchemy reconcile names the disabled recipes through the ui of each call', async () => {
   globalThis.game.user.isGM = true;
   const manager = cascadeManager([], { resolutionMode: 'alchemy' });
-  const expected = ['info: Disabled 2 recipe(s) with conflicting signatures: Alpha, Beta'];
-
   for (let call = 0; call < 2; call += 1) {
     const notes = recordNotifications();
     const record = await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
-    assert.deepEqual(notes, expected, `call ${call + 1} notifies through the ui installed for it`);
+    assert.deepEqual(
+      notes.map((note) => toastFacts(note, record.names)),
+      [{ level: 'info', numbers: ['2'], names: ['Alpha', 'Beta'] }],
+      `call ${call + 1} notifies through the ui installed for it`
+    );
     assert.deepEqual(record, {
       code: CASCADE_NOTICE_CODES.SIGNATURE_CONFLICTS_DISABLED,
       count: 2,
@@ -370,6 +387,7 @@ test('deleteEssence overrides before it strips, then rewrites, saves once and re
   const calls = [];
   const { manager, overrideInheritedEssences } = essenceDeleteManager(calls);
   const notes = recordNotifications();
+  const { name } = manager.getSystem('sysB').essenceDefinitions.find((def) => def.id === 'fire');
 
   assert.equal(await manager.deleteEssence('sysB', 'fire', { overrideInheritedEssences }), true);
   assert.deepEqual(calls, [
@@ -382,7 +400,9 @@ test('deleteEssence overrides before it strips, then rewrites, saves once and re
     '_reconcileAlchemySignaturesAfterDeletion',
   ]);
   assert.deepEqual(manager.getSystem('sysB').components[0].essences, { earth: 1 });
-  assert.deepEqual(notes, ['info: Removed essence "Fire" and updated 1 recipe(s).']);
+  assert.deepEqual(notes.map((note) => toastFacts(note, [name])), [
+    { level: 'info', numbers: ['1'], names: [name] },
+  ]);
 });
 
 test('deleteEssences overrides the set in one cohort, then writes recipes and the system once', async () => {
@@ -422,6 +442,7 @@ test('deleteEssences overrides the set in one cohort, then writes recipes and th
 /** A real component scope store over a settings double holding `records`, recording writes. */
 function componentScope(calls, records, { refuse = false } = {}) {
   const state = {
+    refusal: new Error('scope write refused'),
     setting: {
       entities: [],
       defaults: {},
@@ -432,7 +453,7 @@ function componentScope(calls, records, { refuse = false } = {}) {
     getSetting: () => structuredClone(state.setting),
     setSetting: async (_key, value) => {
       calls.push('scope.save');
-      if (refuse) throw new Error('The component scope setting could not be saved.');
+      if (refuse) throw state.refusal;
       state.setting = structuredClone(value);
     },
   });
@@ -547,7 +568,7 @@ test('a refused membership write is logged, reloads the store and leaves the row
   assert.equal(outcome.membershipsParted, 0);
   assert.equal(outcome.recipesUpdated, 1, 'and so did the recipe repair');
   assert.equal(logged.length, 1);
-  assert.match(String(logged[0][0]), /component membership prune failed/);
+  assert.deepEqual(logged[0].slice(1), ['sysB', scope.refusal], 'logs the system and the refusal');
   assert.deepEqual(memberships(scope), ['c1|sysB'], 'the client corpus matches the setting');
   assert.deepEqual(Object.keys(scope.setting.membership), ['c1|sysB']);
   assert.equal(

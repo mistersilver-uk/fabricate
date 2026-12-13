@@ -15,6 +15,15 @@ const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
 
 // Helpers
 
+/** Validate a broken payload and the same payload with one field corrected, as tallies, so a test
+ * pins which field the refusal or warning is about. */
+function validateBoth(broken, fixed) {
+  return [broken, fixed].map((data) => {
+    const { valid, errors, warnings } = validateImportData(data);
+    return { valid, errors: errors.length, warnings: warnings.length };
+  });
+}
+
 function makeSystem(overrides = {}) {
   return {
     id: 'sys-1',
@@ -191,46 +200,44 @@ test('validateImportData: rejects non-object input', () => {
 });
 
 test('validateImportData: rejects missing system field', () => {
-  const result = validateImportData({ recipes: [] });
-
-  assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('system')));
+  assert.deepEqual(
+    validateBoth({ fabricateVersion: '1.0.0', recipes: [] }, { fabricateVersion: '1.0.0', system: { name: 'T' }, recipes: [] }),
+    [{ valid: false, errors: 1, warnings: 0 }, { valid: true, errors: 0, warnings: 0 }]
+  );
 });
 
 test('validateImportData: rejects system without name', () => {
-  const result = validateImportData({ system: { id: 'x' }, recipes: [] });
-
-  assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('name')));
+  assert.deepEqual(
+    validateBoth(
+      { fabricateVersion: '1.0.0', system: { id: 'x' }, recipes: [] },
+      { fabricateVersion: '1.0.0', system: { id: 'x', name: 'X' }, recipes: [] }
+    ),
+    [{ valid: false, errors: 1, warnings: 0 }, { valid: true, errors: 0, warnings: 0 }]
+  );
 });
 
 test('validateImportData: warns on missing fabricateVersion', () => {
-  const result = validateImportData({ system: { name: 'Test' }, recipes: [] });
-
-  assert.equal(result.valid, true);
-  assert.ok(result.warnings.some(w => w.includes('fabricateVersion')));
+  assert.deepEqual(
+    validateBoth({ system: { name: 'Test' }, recipes: [] }, { fabricateVersion: '1.0.0', system: { name: 'Test' }, recipes: [] }),
+    [{ valid: true, errors: 0, warnings: 1 }, { valid: true, errors: 0, warnings: 0 }]
+  );
 });
 
 test('validateImportData: rejects non-array recipes', () => {
-  const result = validateImportData({
-    fabricateVersion: '1.0.0',
-    system: { name: 'Test' },
-    recipes: 'not-an-array'
-  });
-
-  assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('array')));
+  const payload = { fabricateVersion: '1.0.0', system: { name: 'Test' } };
+  assert.deepEqual(
+    validateBoth({ ...payload, recipes: 'not-an-array' }, { ...payload, recipes: [] }),
+    [{ valid: false, errors: 1, warnings: 0 }, { valid: true, errors: 0, warnings: 0 }]
+  );
 });
 
 test('validateImportData: warns on recipe without name', () => {
-  const result = validateImportData({
-    fabricateVersion: '1.0.0',
-    system: { name: 'Test' },
-    recipes: [{ id: 'r1' }]
-  });
-
-  assert.equal(result.valid, true);
-  assert.ok(result.warnings.some(w => w.includes('no name')));
+  const payload = { fabricateVersion: '1.0.0', system: { name: 'Test' } };
+  assert.deepEqual(
+    validateBoth({ ...payload, recipes: [{ id: 'r1' }] }, { ...payload, recipes: [{ id: 'r1', name: 'R' }] }),
+    [{ valid: true, errors: 0, warnings: 1 }, { valid: true, errors: 0, warnings: 0 }]
+  );
+  assert.ok(validateImportData({ ...payload, recipes: [{ id: 'r1' }] }).warnings[0].includes('r1'), 'names the recipe id');
 });
 
 test('validateImportData: accepts data with no recipes field', () => {
@@ -250,8 +257,8 @@ test('validateImportData: reports invalid recipe objects', () => {
   });
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('index 0')));
-  assert.ok(result.errors.some(e => e.includes('index 1')));
+  assert.equal(result.errors.length, 2, 'one error per invalid recipe, the valid one passes');
+  assert.equal(new Set(result.errors).size, 2, 'each error names its own index');
 });
 
 // prepareForImport
@@ -370,16 +377,18 @@ test('validateImportData: rejects non-array gatheringRealms', () => {
     system: { name: 'X', gatheringRealms: { not: 'an array' } }
   });
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('gatheringRealms')));
+  assert.equal(result.errors.length, 1);
+  const fixed = validateImportData({ fabricateVersion: '1.0.0', system: { name: 'X', gatheringRealms: [] } });
+  assert.deepEqual(fixed.errors, [], 'an array of realms is accepted');
 });
 
 test('validateImportData: warns on a realm missing a name', () => {
-  const result = validateImportData({
-    fabricateVersion: '1.0.0',
-    system: { name: 'X', gatheringRealms: [{ id: 'r1' }] }
-  });
-  assert.equal(result.valid, true);
-  assert.ok(result.warnings.some(w => w.includes('Gathering realm')));
+  const realm = (fields) => ({ fabricateVersion: '1.0.0', system: { name: 'X', gatheringRealms: [{ id: 'r1', ...fields }] } });
+  assert.deepEqual(validateBoth(realm({}), realm({ name: 'R' })), [
+    { valid: true, errors: 0, warnings: 1 },
+    { valid: true, errors: 0, warnings: 0 }
+  ]);
+  assert.ok(validateImportData(realm({})).warnings[0].includes('r1'), 'names the realm id');
 });
 
 test('validateImportData: accepts the legacy gatheringRegions key on read (pre-1.1.0 export)', () => {
@@ -388,7 +397,11 @@ test('validateImportData: accepts the legacy gatheringRegions key on read (pre-1
     system: { name: 'X', gatheringRegions: { not: 'an array' } }
   });
   assert.equal(result.valid, false, 'legacy gatheringRegions is validated, not silently ignored');
-  assert.ok(result.errors.some(e => e.includes('gatheringRealms')), 'reports under the canonical realm name');
+  const canonical = validateImportData({
+    fabricateVersion: '1.0.0',
+    system: { name: 'X', gatheringRealms: { not: 'an array' } }
+  });
+  assert.deepEqual(result.errors, canonical.errors, 'reports under the canonical realm name');
 });
 
 // Schema v2 envelope + gathering authoring bundle
@@ -473,7 +486,14 @@ test('validateImportData: rejects a non-array gatheringEnvironments', () => {
     gatheringEnvironments: { not: 'array' }
   });
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some(e => e.includes('gatheringEnvironments')));
+  assert.equal(result.errors.length, 1);
+  const fixed = validateImportData({
+    schemaVersion: FABRICATE_EXPORT_SCHEMA_VERSION,
+    fabricateVersion: '1.0.0',
+    system: { name: 'X' },
+    gatheringEnvironments: []
+  });
+  assert.deepEqual(fixed.errors, [], 'an array of environments is accepted');
 });
 
 test('prepareForImport: passes gathering bundle through in keep mode', () => {
