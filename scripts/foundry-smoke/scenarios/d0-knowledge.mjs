@@ -127,8 +127,11 @@ export async function setupKnowledgeFixture(
       // rather than several hundred lines later as an opaque row-count mismatch.
       for (const [key, granted] of Object.entries(ownedByKey)) {
         if (!game.actors.get(granted.actorId)?.items?.get(granted.itemId)) {
-          throw new Error(
-            `Knowledge fixture lost the ${key} copy during seeding — a createItem consumer (auto-learn consumeOnLearn) destroyed it`
+          throw Object.assign(
+            new Error(
+              `Knowledge fixture lost the ${key} copy during seeding — a createItem consumer (auto-learn consumeOnLearn) destroyed it`
+            ),
+            { code: 'KNOWLEDGE_FIXTURE_COPY_LOST' }
           );
         }
       }
