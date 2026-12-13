@@ -126,13 +126,14 @@ test('an interrupted award-rewards requires recovery and is never re-credited', 
     around: async ({ execute, manager }) => {
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
+      const lost = new Error('receipt lost');
       runs.updateExecutionJournal = async (...args) => {
         if (hasJournalStep(args[2], 'effectApplied', 'award-rewards')) {
-          throw new Error('receipt lost');
+          throw lost;
         }
         return update(...args);
       };
-      await assert.rejects(execute(), /receipt could not be persisted|receipt lost/);
+      await assert.rejects(execute(), { code: 'RECOVERY_REQUIRED', cause: lost });
       runs.updateExecutionJournal = update;
       runs.invalidateCache?.();
       return execute().catch((error) => ({ refused: error.code ?? error.message }));

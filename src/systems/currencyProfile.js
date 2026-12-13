@@ -216,20 +216,80 @@ function integerLcm(a, b) {
   return Math.abs(Math.trunc(a * b)) / integerGcd(a, b);
 }
 
+/** The stable `code` of each currency profile validation issue. */
+export const CURRENCY_PROFILE_CODES = Object.freeze({
+  NO_UNITS: 'CURRENCY_NO_UNITS',
+  DUPLICATE_UNIT_ID: 'CURRENCY_UNIT_ID_DUPLICATE',
+  INVALID_SUB_UNIT_AMOUNT: 'CURRENCY_SUB_UNIT_AMOUNT_INVALID',
+  MISSING_ABBREVIATION: 'CURRENCY_UNIT_ABBREVIATION_MISSING',
+  INVALID_DENOMINATION: 'CURRENCY_UNIT_DENOMINATION_INVALID',
+  MISSING_ACTOR_PATH: 'CURRENCY_UNIT_ACTOR_PATH_MISSING',
+  SELF_CONTAINED: 'CURRENCY_UNIT_CONTAINS_ITSELF',
+  UNKNOWN_SUB_UNIT: 'CURRENCY_SUB_UNIT_UNKNOWN',
+  CONFLICTING_PATHS: 'CURRENCY_CONVERSION_PATHS_CONFLICT',
+  MIXED_BASE_UNITS: 'CURRENCY_BASE_UNITS_MIXED',
+  UNRESOLVED_BASE_UNIT: 'CURRENCY_BASE_UNIT_UNRESOLVED',
+  CIRCULAR_REFERENCE: 'CURRENCY_CIRCULAR_REFERENCE',
+  CAN_AFFORD_MACRO_REQUIRED: 'CURRENCY_CAN_AFFORD_MACRO_REQUIRED',
+  DECREMENT_MACRO_REQUIRED: 'CURRENCY_DECREMENT_MACRO_REQUIRED',
+});
+
+const CODES = CURRENCY_PROFILE_CODES;
+
+/** Each issue's English rendering from its params; the one place its wording lives. */
+const CURRENCY_PROFILE_MESSAGES = Object.freeze({
+  [CODES.NO_UNITS]: () => 'No currency units are configured.',
+  [CODES.DUPLICATE_UNIT_ID]: () => 'Currency unit IDs must be unique.',
+  [CODES.INVALID_SUB_UNIT_AMOUNT]: ({ label }) =>
+    `Currency unit "${label}" has an invalid sub-unit amount.`,
+  [CODES.MISSING_ABBREVIATION]: ({ label }) =>
+    `Currency unit "${label}" is missing an abbreviation.`,
+  [CODES.INVALID_DENOMINATION]: ({ label }) =>
+    `Currency unit "${label}" must map to a pf2e denomination (pp, gp, sp, or cp).`,
+  [CODES.MISSING_ACTOR_PATH]: ({ label }) =>
+    `Currency unit "${label}" is missing an actor data path.`,
+  [CODES.SELF_CONTAINED]: ({ label }) => `Currency unit "${label}" cannot contain itself.`,
+  [CODES.UNKNOWN_SUB_UNIT]: ({ label, unitId }) =>
+    `Currency unit "${label}" contains unknown unit "${unitId}".`,
+  [CODES.CONFLICTING_PATHS]: ({ label, unitId }) =>
+    `Currency unit "${label}" has conflicting conversion paths to "${unitId}".`,
+  [CODES.MIXED_BASE_UNITS]: ({ label }) =>
+    `Currency unit "${label}" mixes incompatible base units.`,
+  [CODES.UNRESOLVED_BASE_UNIT]: ({ label }) =>
+    `Currency unit "${label}" cannot resolve to a base unit.`,
+  [CODES.CIRCULAR_REFERENCE]: ({ path }) =>
+    `Currency units contain a circular reference: ${path.join(' -> ')}.`,
+  [CODES.CAN_AFFORD_MACRO_REQUIRED]: () =>
+    'A "can afford" currency macro is required for macro spending.',
+  [CODES.DECREMENT_MACRO_REQUIRED]: () =>
+    'A "decrement" currency macro is required for macro spending.',
+});
+
+/** Records one `{ code, params, message }` issue on `issues`. */
+function recordIssue(issues, code, params = {}) {
+  issues.push({ code, params, message: CURRENCY_PROFILE_MESSAGES[code](params) });
+}
+
+/** The first issue for each distinct message, in order. */
+function distinctIssues(issues) {
+  const seen = new Set();
+  return issues.filter(({ message }) => !seen.has(message) && seen.add(message));
+}
+
 function buildUnitMap(units) {
   return new Map((Array.isArray(units) ? units : []).map((unit) => [unit.id, unit]));
 }
 
 // Validate the raw, pre-sanitization sub-unit amounts so non-integer/non-positive
 // values surface as configuration errors rather than being silently truncated.
-function collectRawSubUnitErrors(rawUnits, errors) {
+function collectRawSubUnitErrors(rawUnits, issues) {
   for (const rawUnit of rawUnits) {
     if (!rawUnit || typeof rawUnit !== 'object' || !Array.isArray(rawUnit.contains)) continue;
     const label = String(rawUnit.label || rawUnit.name || rawUnit.id || '').trim() || rawUnit.id;
     for (const contained of rawUnit.contains) {
       const rawAmount = Number(contained?.amount);
       if (!Number.isInteger(rawAmount) || rawAmount <= 0) {
-        errors.push(`Currency unit "${label}" has an invalid sub-unit amount.`);
+        recordIssue(issues, CODES.INVALID_SUB_UNIT_AMOUNT, { label });
       }
     }
   }
@@ -237,35 +297,33 @@ function collectRawSubUnitErrors(rawUnits, errors) {
 
 // Per-unit strategy requirement: `macro` needs an abbreviation, `actorInventory` a pf2e
 // denomination and `actorProperty` an actor data path.
-function collectUnitStrategyErrors(unit, { spendStrategy, errors }) {
+function collectUnitStrategyErrors(unit, { spendStrategy, issues }) {
   if (spendStrategy === 'macro') {
     if (!unit.abbreviation) {
-      errors.push(`Currency unit "${unit.label}" is missing an abbreviation.`);
+      recordIssue(issues, CODES.MISSING_ABBREVIATION, { label: unit.label });
     }
     return;
   }
   if (spendStrategy === 'actorInventory') {
     const denomination = unit.denomination || unit.id;
     if (!PF2E_DENOMINATIONS.has(denomination)) {
-      errors.push(
-        `Currency unit "${unit.label}" must map to a pf2e denomination (pp, gp, sp, or cp).`
-      );
+      recordIssue(issues, CODES.INVALID_DENOMINATION, { label: unit.label });
     }
     return;
   }
   if (!unit.actorPath) {
-    errors.push(`Currency unit "${unit.label}" is missing an actor data path.`);
+    recordIssue(issues, CODES.MISSING_ACTOR_PATH, { label: unit.label });
   }
 }
 
-function collectUnitErrors(unit, { spendStrategy, byId, errors }) {
-  collectUnitStrategyErrors(unit, { spendStrategy, errors });
+function collectUnitErrors(unit, { spendStrategy, byId, issues }) {
+  collectUnitStrategyErrors(unit, { spendStrategy, issues });
   for (const contained of unit.contains) {
     if (contained.unitId === unit.id) {
-      errors.push(`Currency unit "${unit.label}" cannot contain itself.`);
+      recordIssue(issues, CODES.SELF_CONTAINED, { label: unit.label });
     }
     if (!byId.has(contained.unitId)) {
-      errors.push(`Currency unit "${unit.label}" contains unknown unit "${contained.unitId}".`);
+      recordIssue(issues, CODES.UNKNOWN_SUB_UNIT, { label: unit.label, unitId: contained.unitId });
     }
   }
 }
@@ -289,13 +347,13 @@ function collectReachableUnitIds(byId, startId) {
 // One unit's decomposition must reach each descendant by exactly one path, or the resolver sums a
 // node twice (a P->sp + P->ep->sp diamond). Scoped to one unit's subtree, so a node shared by two
 // different parents is fine; cycles are reported by the resolver.
-function collectConflictingPathErrors(byId, unit, errors) {
+function collectConflictingPathErrors(byId, unit, issues) {
   const visited = new Set();
   const onPath = new Set();
   function walk(unitId) {
     if (onPath.has(unitId)) return;
     if (visited.has(unitId)) {
-      errors.push(`Currency unit "${unit.label}" has conflicting conversion paths to "${unitId}".`);
+      recordIssue(issues, CODES.CONFLICTING_PATHS, { label: unit.label, unitId });
       return;
     }
     visited.add(unitId);
@@ -312,21 +370,21 @@ function collectConflictingPathErrors(byId, unit, errors) {
   }
 }
 
-function resolveUnitContents(unit, ancestry, { errors, resolveUnit }) {
+function resolveUnitContents(unit, ancestry, { issues, resolveUnit }) {
   let baseUnitId = null;
   let baseValue = 0;
   for (const contained of unit.contains) {
     const child = resolveUnit(contained.unitId, [...ancestry, unit.id]);
     if (!child) continue;
     if (baseUnitId && child.baseUnitId !== baseUnitId) {
-      errors.push(`Currency unit "${unit.label}" mixes incompatible base units.`);
+      recordIssue(issues, CODES.MIXED_BASE_UNITS, { label: unit.label });
       continue;
     }
     baseUnitId = child.baseUnitId;
     baseValue += contained.amount * child.baseValue;
   }
   if (!baseUnitId || baseValue <= 0) {
-    errors.push(`Currency unit "${unit.label}" cannot resolve to a base unit.`);
+    recordIssue(issues, CODES.UNRESOLVED_BASE_UNIT, { label: unit.label });
   }
   return { baseUnitId, baseValue };
 }
@@ -336,7 +394,7 @@ function resolveUnitContents(unit, ancestry, { errors, resolveUnit }) {
  * base unit (`baseValue: 1`) and a parent sums amount times child base value (cp=1, sp=10,
  * gp=100). A unit on a cycle records an error and resolves `null`.
  */
-function buildUnitResolver(byId, errors) {
+function buildUnitResolver(byId, issues) {
   const resolving = new Set();
   const resolved = new Map();
   function resolveUnit(unitId, ancestry = []) {
@@ -344,16 +402,14 @@ function buildUnitResolver(byId, errors) {
     const unit = byId.get(unitId);
     if (!unit) return null;
     if (resolving.has(unitId)) {
-      errors.push(
-        `Currency units contain a circular reference: ${[...ancestry, unitId].join(' -> ')}.`
-      );
+      recordIssue(issues, CODES.CIRCULAR_REFERENCE, { path: [...ancestry, unitId] });
       return null;
     }
     resolving.add(unitId);
     const result =
       unit.contains.length === 0
         ? { baseUnitId: unit.id, baseValue: 1 }
-        : resolveUnitContents(unit, ancestry, { errors, resolveUnit });
+        : resolveUnitContents(unit, ancestry, { issues, resolveUnit });
     resolving.delete(unitId);
     resolved.set(unitId, result);
     return result;
@@ -365,13 +421,13 @@ function buildUnitResolver(byId, errors) {
 // world cannot refund a cancel, which reports the failure), and so does `balance`:
 // requiring it would invalidate every existing macro ladder at craft time, while its absence only
 // makes the pooled read answer "cannot see".
-function collectMacroConfigErrors(macros, errors) {
+function collectMacroConfigErrors(macros, issues) {
   const safeMacros = macros && typeof macros === 'object' ? macros : {};
   if (!String(safeMacros.canAfford || '').trim()) {
-    errors.push('A "can afford" currency macro is required for macro spending.');
+    recordIssue(issues, CODES.CAN_AFFORD_MACRO_REQUIRED);
   }
   if (!String(safeMacros.decrement || '').trim()) {
-    errors.push('A "decrement" currency macro is required for macro spending.');
+    recordIssue(issues, CODES.DECREMENT_MACRO_REQUIRED);
   }
 }
 
@@ -380,7 +436,8 @@ function collectMacroConfigErrors(macros, errors) {
  * unique ids, positive-integer sub-unit amounts, no self-containment, resolvable references, an
  * acyclic graph and one terminal base unit per branch. Per strategy: `actorProperty` needs an
  * `actorPath`, `actorInventory` a pf2e denomination (defaulting to the id), and `macro` an
- * abbreviation plus the `canAfford` and `decrement` macros.
+ * abbreviation plus the `canAfford` and `decrement` macros. Each distinct issue is recorded once
+ * as `{ code, params, message }`, and `errors` renders their messages in order.
  */
 export function validateCurrencyProfile(units = [], options = {}) {
   const spendStrategy = SPEND_STRATEGIES.has(options?.spendStrategy)
@@ -389,30 +446,32 @@ export function validateCurrencyProfile(units = [], options = {}) {
   const rawUnits = Array.isArray(units) ? units : [];
   const normalizedUnits = rawUnits.map((entry) => normalizeCurrencyUnit(entry)).filter(Boolean);
   const byId = buildUnitMap(normalizedUnits);
-  const errors = [];
+  const issues = [];
   if (normalizedUnits.length === 0) {
-    errors.push('No currency units are configured.');
+    recordIssue(issues, CODES.NO_UNITS);
   }
   if (byId.size !== normalizedUnits.length) {
-    errors.push('Currency unit IDs must be unique.');
+    recordIssue(issues, CODES.DUPLICATE_UNIT_ID);
   }
-  collectRawSubUnitErrors(rawUnits, errors);
+  collectRawSubUnitErrors(rawUnits, issues);
   for (const unit of normalizedUnits) {
-    collectUnitErrors(unit, { spendStrategy, byId, errors });
-    collectConflictingPathErrors(byId, unit, errors);
+    collectUnitErrors(unit, { spendStrategy, byId, issues });
+    collectConflictingPathErrors(byId, unit, issues);
   }
   if (spendStrategy === 'macro') {
-    collectMacroConfigErrors(options?.macros, errors);
+    collectMacroConfigErrors(options?.macros, issues);
   }
 
-  const { resolveUnit, resolved } = buildUnitResolver(byId, errors);
+  const { resolveUnit, resolved } = buildUnitResolver(byId, issues);
   for (const unit of normalizedUnits) {
     resolveUnit(unit.id);
   }
 
+  const distinct = distinctIssues(issues);
   return {
-    valid: errors.length === 0,
-    errors: [...new Set(errors)],
+    valid: distinct.length === 0,
+    errors: distinct.map((issue) => issue.message),
+    issues: distinct,
     units: normalizedUnits,
     metadata: resolved,
   };

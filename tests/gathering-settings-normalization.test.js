@@ -294,10 +294,14 @@ test('admin gathering task validation reads only the selected result source', as
   assert.equal(store.validateGatheringLibraryTask(withFailure).valid, true);
   const duplicateFailure = store.validateGatheringLibraryTask({
     ...withFailure,
-    resultGroups: [...withFailure.resultGroups, { ...withFailure.resultGroups[1], id: 'miss-copy' }]
+    resultGroups: [
+      ...withFailure.resultGroups,
+      { id: 'miss-copy', name: 'Miss', results: [{ id: 'dust-2', componentId: 'dust', quantity: 1 }] }
+    ]
   });
   assert.equal(duplicateFailure.valid, false);
-  assert.ok(duplicateFailure.resultErrors.some(error => error.includes('failure tier "Miss"')));
+  assert.equal(duplicateFailure.resultErrors.length, 1);
+  assert.ok(duplicateFailure.resultErrors[0].includes('"Miss"'));
 });
 
 test('the store files a blank name apart from the result errors, and the editor routes on that field', async () => {
@@ -314,14 +318,14 @@ test('the store files a blank name apart from the result errors, and the editor 
   });
   const store = createAdminStore(createServices(system));
   await store.selectSystem('sys1');
-  const NAME = 'Task name is required';
   const cases = {
     d100: { id: 'd', name: ' ', resolutionMode: 'd100', dropRows: [{ id: 'drop', quantity: 1, dropRate: 100 }] },
     routed: { id: 'r', name: '', resolutionMode: 'routed', dropRows: [], resultGroups: [] }
   };
   for (const [mode, task] of Object.entries(cases)) {
     const validation = store.validateGatheringLibraryTask(task);
-    assert.deepEqual(validation.nameErrors, [NAME], `${mode}: the name error has its own field`);
+    assert.equal(validation.nameErrors.length, 1, `${mode}: the name error has its own field`);
+    const [NAME] = validation.nameErrors;
     const others = validation.errors.filter(error => error !== NAME);
     assert.ok(others.length > 0, `${mode}: precondition, the task has result errors too`);
     assert.deepEqual(validation.errors, [NAME, ...others], `${mode}: errors stays the union`);
@@ -342,7 +346,7 @@ test('the store files a blank name apart from the result errors, and the editor 
     assert.equal(counts.blocking, validation.errors.length);
   }
   const routedError = store.validateGatheringLibraryTask(cases.routed).errors[1];
-  assert.match(routedError, /check tier "Rich Vein" requires exactly one matching result group/);
+  assert.ok(routedError.includes('"Rich Vein"'), 'the unrouted check tier is named');
 });
 
 test('the editor blocks exactly when the store refuses Save', async () => {
@@ -401,7 +405,10 @@ test('admin gathering task validation rejects invalid active results before pers
 
   const validation = store.validateGatheringLibraryTask(normalized);
   assert.equal(validation.valid, false);
-  assert.ok(validation.resultErrors.some(error => error.includes('positive finite number')));
+  assert.equal(validation.resultErrors.length, 1, 'the zero quantity is the one result error');
+  const positive = structuredClone(normalized);
+  positive.resultGroups[0].results[0].quantity = 1;
+  assert.equal(store.validateGatheringLibraryTask(positive).valid, true, 'a positive quantity is valid');
   assert.equal(
     await store.updateGatheringLibraryTask('sys1', 'task-straight', { name: 'Still invalid' }),
     false
@@ -430,7 +437,7 @@ test('an imported rolled gathering amount is validated against the same rollabil
     assert.equal(store.validateGatheringLibraryTask(task('1d4+1')).valid, true, 'a rollable amount');
     const never = store.validateGatheringLibraryTask(task('1d4 - 10'));
     assert.equal(never.valid, false, 'an amount that can never award anything');
-    assert.ok(never.resultErrors.some(error => error.includes('positive amount')));
+    assert.equal(never.resultErrors.length, 1, 'the formula is the one result error');
     assert.equal(store.validateGatheringLibraryTask(task('1d4]')).valid, false, 'an unrollable one');
   } finally {
     if (previous === undefined) delete globalThis.Roll;

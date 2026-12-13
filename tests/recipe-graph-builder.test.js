@@ -9,7 +9,8 @@ import {
   layoutGraph,
   filterGraph,
   DEFAULT_GRAPH_MAX_NODES,
-  DEFAULT_GRAPH_MAX_EDGES
+  DEFAULT_GRAPH_MAX_EDGES,
+  RECIPE_GRAPH_CODES,
 } from '../src/ui/svelte/util/recipeGraphBuilder.js';
 import { createOperationCounters } from './helpers/scale/scaleProbes.js';
 
@@ -567,8 +568,12 @@ describe('buildBoundedRecipeGraph — bounds and scopes', () => {
   it('34. An unknown scope is rejected rather than silently treated as "all"', () => {
     assert.throws(
       () => buildBoundedRecipeGraph(makeChainIndex(3), { scope: { type: 'everything' } }),
-      /Unknown recipe graph scope "everything"/
+      { code: RECIPE_GRAPH_CODES.UNKNOWN_SCOPE }
     );
+  });
+
+  it('34a. The graph refusal codes keep their stable values', () => {
+    assert.deepEqual({ ...RECIPE_GRAPH_CODES }, { UNKNOWN_SCOPE: 'RECIPE_GRAPH_SCOPE_UNKNOWN' });
   });
 });
 

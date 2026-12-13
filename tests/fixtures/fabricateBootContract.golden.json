@@ -1656,7 +1656,15 @@
     "keysAtInitIncludeBoth": true,
     "warningsBeforeAlias": 0,
     "warnings": [
-      "Fabricate: game.fabricate.api.COMPANION is deprecated; use game.fabricate.api.companion instead. See https://mistersilver-uk.github.io/fabricate/api/#companion-contract"
+      {
+        "names": [
+          "game.fabricate.api.COMPANION",
+          "game.fabricate.api.companion"
+        ],
+        "links": [
+          "https://mistersilver-uk.github.io/fabricate/api/#companion-contract"
+        ]
+      }
     ],
     "lowercaseIsContractAtInit": true,
     "aliasIsContractAtInit": true,
@@ -1779,16 +1787,46 @@
     }
   ],
   "deprecationWarnings": [
-    "Fabricate: getGatheringRegionStore is deprecated; use getGatheringRealmStore instead.",
-    "Fabricate: setGatheringPartyRegionOverride is deprecated; use setGatheringPartyRealmOverride instead.",
-    "Fabricate: clearGatheringPartyRegionOverride is deprecated; use clearGatheringPartyRealmOverride instead.",
-    "Fabricate: revealGatheringRegionForActor is deprecated; use revealGatheringRealmForActor instead.",
-    "Fabricate: hideGatheringRegionForActor is deprecated; use hideGatheringRealmForActor instead.",
-    "Fabricate: gathering.getRegionStore is deprecated; use gathering.getRealmStore instead.",
-    "Fabricate: gathering.setPartyRegionOverride is deprecated; use gathering.setPartyRealmOverride instead.",
-    "Fabricate: gathering.clearPartyRegionOverride is deprecated; use gathering.clearPartyRealmOverride instead.",
-    "Fabricate: gathering.revealRegionForActor is deprecated; use gathering.revealRealmForActor instead.",
-    "Fabricate: gathering.hideRegionForActor is deprecated; use gathering.hideRealmForActor instead."
+    [
+      "getGatheringRegionStore",
+      "getGatheringRealmStore"
+    ],
+    [
+      "setGatheringPartyRegionOverride",
+      "setGatheringPartyRealmOverride"
+    ],
+    [
+      "clearGatheringPartyRegionOverride",
+      "clearGatheringPartyRealmOverride"
+    ],
+    [
+      "revealGatheringRegionForActor",
+      "revealGatheringRealmForActor"
+    ],
+    [
+      "hideGatheringRegionForActor",
+      "hideGatheringRealmForActor"
+    ],
+    [
+      "gathering.getRegionStore",
+      "gathering.getRealmStore"
+    ],
+    [
+      "gathering.setPartyRegionOverride",
+      "gathering.setPartyRealmOverride"
+    ],
+    [
+      "gathering.clearPartyRegionOverride",
+      "gathering.clearPartyRealmOverride"
+    ],
+    [
+      "gathering.revealRegionForActor",
+      "gathering.revealRealmForActor"
+    ],
+    [
+      "gathering.hideRegionForActor",
+      "gathering.hideRealmForActor"
+    ]
   ],
   "binding": [
     {
@@ -2015,7 +2053,7 @@
     "depletionsApplied": 30,
     "depletionRateLimitRefusals": 1,
     "complicationDuplicateDropped": true,
-    "complicationsApplied": 99,
+    "complicationActorRefusals": 99,
     "complicationRateLimitRefusals": 2,
     "companionOperationKindsRouted": [
       "fabricate.companionOperation.request",

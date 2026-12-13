@@ -41,6 +41,7 @@ export function versionedFailure(message, blocker = null) {
 export const VERSIONED_REFUSAL_CODES = Object.freeze({
   ALCHEMY_SYSTEM_UNAVAILABLE: 'ALCHEMY_SYSTEM_UNAVAILABLE',
   RESTORE_SOURCE_OUT_OF_REACH: 'RESTORE_SOURCE_OUT_OF_REACH',
+  STALE_ALCHEMY_SUBMISSION: 'STALE_ALCHEMY_SUBMISSION',
 });
 
 /** The refusal of an alchemy craft whose system is absent or not in alchemy mode. */

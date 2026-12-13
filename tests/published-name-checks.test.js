@@ -9,7 +9,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
-import { PREFIX, copyProps } from '../src/ui/publishedComponentProps.js';
+import {
+  PREFIX,
+  PUBLISHED_PROP_REFUSAL_CODES,
+  copyProps,
+} from '../src/ui/publishedComponentProps.js';
 
 const named = (entry) =>
   Object.entries(entry.props).filter(([, spec]) => spec.contains !== undefined);
@@ -168,10 +172,20 @@ describe('the required name keys with no contains partner', () => {
           );
           const without = required(entry);
           delete without[key];
-          assert.throws(() => copyProps(entry, without), /requires a non-empty/);
+          assert.throws(() => copyProps(entry, without), {
+            name: 'TypeError',
+            code: PUBLISHED_PROP_REFUSAL_CODES.REQUIRED_EMPTY,
+          });
           assert.equal(copyProps(entry, { ...required(entry), [key]: 'Reward' })[key], 'Reward');
         });
       });
     }
   }
+});
+
+it('pins the published prop refusal codes', () => {
+  assert.deepEqual(PUBLISHED_PROP_REFUSAL_CODES, {
+    REQUIRED_EMPTY: 'PUBLISHED_PROP_REQUIRED_EMPTY',
+  });
+  assert.ok(Object.isFrozen(PUBLISHED_PROP_REFUSAL_CODES));
 });

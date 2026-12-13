@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  AWARD_DRAW_CODES,
   AWARD_PICK_CODES,
   awardPickRefusalRecord,
   awardRoutedResults,
@@ -204,7 +205,7 @@ test('a draw without a selection formula refuses rather than awarding nothing', 
       Roll: roll.Roll,
       count: 1,
     }),
-    /needs a selection formula/
+    { name: 'TypeError', code: AWARD_DRAW_CODES.SELECTION_FORMULA_REQUIRED }
   );
 });
 
@@ -253,6 +254,13 @@ test('the pick rules refuse what a settle cannot honour', () => {
     awardPickRefusalRecord(choice({ count: 1 }), ['a', 'b'], claimable).code,
     CODES.TOO_MANY,
     'the ceiling is min(N, members)'
+  );
+});
+
+test('the draw refusal codes keep their stable values', () => {
+  assert.deepEqual(
+    { ...AWARD_DRAW_CODES },
+    { SELECTION_FORMULA_REQUIRED: 'AWARD_DRAW_SELECTION_FORMULA_REQUIRED' }
   );
 });
 

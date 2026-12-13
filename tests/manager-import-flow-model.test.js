@@ -144,7 +144,6 @@ describe('importFlowModel', () => {
 
   describe('a drop import that throws', () => {
     const FAILED_KEY = 'FABRICATE.Admin.Items.DropImportFailed';
-    const PREFIX = 'Fabricate | Component drop import failed:';
     let savedUi;
     let savedError;
     let warnings;
@@ -169,11 +168,10 @@ describe('importFlowModel', () => {
       console.error = savedError;
     });
 
-    function assertWarnedOnce(label) {
+    function assertWarnedOnce(label, thrown) {
       assert.deepEqual(warnings, [FAILED_KEY], `${label}: one import-failed warning`);
       assert.equal(errors.length, 1, `${label}: one console error`);
-      assert.equal(errors[0][0], PREFIX, `${label}: under the drop-import prefix`);
-      assert.ok(errors[0][1] instanceof Error, `${label}: carrying the error`);
+      assert.equal(errors[0][1], thrown, `${label}: carrying the thrown error`);
     }
 
     /** A model whose named service throws the way `fail` says. */
@@ -195,27 +193,30 @@ describe('importFlowModel', () => {
     }
 
     it('warns once when onDropItem rejects or throws synchronously', async () => {
+      const packFailure = new Error('pack import failed');
       const rejecting = failingModel('onDropItem', async () => {
-        throw new Error('pack import failed');
+        throw packFailure;
       });
       await rejecting.model.dropComponent({ type: 'Compendium', id: 'world.items' });
-      assertWarnedOnce('a rejecting onDropItem');
+      assertWarnedOnce('a rejecting onDropItem', packFailure);
 
       warnings.length = 0;
       errors.length = 0;
+      const folderFailure = new Error('folder import failed');
       const throwing = failingModel('onDropItem', () => {
-        throw new Error('folder import failed');
+        throw folderFailure;
       });
       await throwing.model.dropComponent({ type: 'Folder', uuid: 'Folder.f1' });
-      assertWarnedOnce('a throwing onDropItem');
+      assertWarnedOnce('a throwing onDropItem', folderFailure);
     });
 
     it('warns once and imports nothing when the folder collector rejects', async () => {
+      const lookupFailure = new Error('folder lookup failed');
       const { model, calls } = failingModel('collectImportFolderGroups', async () => {
-        throw new Error('folder lookup failed');
+        throw lookupFailure;
       });
       await model.dropComponent({ type: 'Folder', uuid: 'Folder.f1' });
-      assertWarnedOnce('a rejecting collector');
+      assertWarnedOnce('a rejecting collector', lookupFailure);
       assert.ok(
         calls.every(([name]) => name !== 'onDropItem'),
         'and onDropItem is never called'
@@ -223,11 +224,12 @@ describe('importFlowModel', () => {
     });
 
     it('warns once when the folder-mapping commit rejects', async () => {
+      const commitFailure = new Error('mapping commit failed');
       const { model } = failingModel('commitImportFolderMapping', async () => {
-        throw new Error('mapping commit failed');
+        throw commitFailure;
       });
       await model.commitImportFolderMapping([{ folderId: 'f1', category: 'Reagent' }]);
-      assertWarnedOnce('a rejecting commit');
+      assertWarnedOnce('a rejecting commit', commitFailure);
       assert.equal(model.importMappingOpen, false, 'the modal is still closed');
     });
 

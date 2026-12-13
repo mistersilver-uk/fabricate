@@ -385,10 +385,14 @@ describe('destroyComponents: the same gate, the same refusal', () => {
       bulkDestroyService: { run: async () => ({ items: [] }) },
     });
 
-    await assert.rejects(
-      () => facade.destroyComponents({ targets: [target('a-owned')] }),
-      /not initialized/
-    );
+    // The ready gate's own refusal, so the assertion names the gate rather than its wording.
+    const gate = await Promise.resolve()
+      .then(() => facade._requireReady())
+      .catch((error) => error);
+    assert.ok(gate instanceof Error, 'the harness facade is not ready');
+    await assert.rejects(() => facade.destroyComponents({ targets: [target('a-owned')] }), {
+      message: gate.message,
+    });
     assert.deepEqual(owned.deletedIds, []);
   });
 });

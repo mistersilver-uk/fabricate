@@ -46,13 +46,15 @@ test('an actor still cannot be a member of two enabled travel-actor-less parties
   const a = await store.create({ name: 'A', memberActorUuids: ['Actor.alice'] });
   await store.setEnabled(a.id, true);
   const b = await store.create({ name: 'B', memberActorUuids: ['Actor.alice'] });
-  // The MESSAGE too, not just the class: every validation failure throws this one error
-  // type, so a class-only assertion would keep passing if some future rule rejected the
-  // save first and the uniqueness branch stopped running.
-  await assert.rejects(() => store.setEnabled(b.id, true), {
-    name: 'GatheringPartyValidationError',
-    message: /associated with more than one enabled party/,
+  // Not just the class: every validation failure throws this one error type, so the shared
+  // member is named and the same save lands once the other party is disabled.
+  await assert.rejects(() => store.setEnabled(b.id, true), (error) => {
+    assert.equal(error.name, 'GatheringPartyValidationError');
+    assert.equal(error.errors.length, 1);
+    return error.errors[0].includes('"Actor.alice"');
   });
+  await store.setEnabled(a.id, false);
+  assert.equal((await store.setEnabled(b.id, true)).enabled, true);
 });
 
 test('composite invariant: travel actor may also be a member of its own party', async () => {
