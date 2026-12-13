@@ -283,7 +283,7 @@ test('a settle the executor refuses before planning answers a refusal, not recov
     },
   });
   assert.equal(outcome.refused.success, false);
-  assert.match(outcome.refused.message, /execution in progress/);
+  assert.equal(outcome.refused.code, 'EXECUTION_IN_PROGRESS');
   assert.equal(outcome.availability.available, true);
   assert.ok(!outcome.record.awardChoiceJournal, 'nothing was planned');
 });

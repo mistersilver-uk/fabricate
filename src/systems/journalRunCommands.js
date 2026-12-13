@@ -83,7 +83,7 @@ export function createManagerMutation(consumeGrant) {
     });
     if (!trusted) return failure('execution-grant-invalid');
     const outcome = await applyGuardedRunMutation(mutate);
-    if (outcome.refused) return failure('lifecycle-refused', { message: outcome.refused.message });
+    if (outcome.refused) return failure('lifecycle-refused', outcome.refused);
     return outcome.run ? { success: true, run: outcome.run } : failure('run-not-found');
   };
 }
