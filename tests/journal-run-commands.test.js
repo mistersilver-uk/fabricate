@@ -3119,7 +3119,7 @@ describe('journal run pause lifecycle at the real command boundary', () => {
 
       assert.equal(refused.success, false);
       assert.equal(refused.reason, 'lifecycle-refused');
-      assert.equal(refused.message, 'The run is already paused');
+      assert.equal(refused.code, 'RUN_ALREADY_PAUSED');
       assert.equal(ledger.claim, null, 'a refusal that wrote nothing releases its claim');
       assert.deepEqual(authority.availability(), { available: true, reason: null });
       assert.equal(
