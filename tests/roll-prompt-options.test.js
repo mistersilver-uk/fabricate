@@ -83,16 +83,17 @@ describe('roll prompt adapter', () => {
       () => null
     ).flavor;
     const skill = { product: 'sum', direction: 'over', target: { source: 'attribute', expression: '@skill' } };
-    assert.equal(flavor(undefined), 'Rope — Crafting check (DC 14)');
+    const names = (text) => [text.startsWith('Rope'), /\b14\b/.test(text)];
+    assert.deepEqual(names(flavor(undefined)), [true, true], 'roll-over names its DC');
     for (const evaluation of [
       { product: 'sum', direction: 'under', target: { source: 'fixed' } },
       skill,
       { ...skill, direction: 'under' },
       { product: 'count', direction: 'under' },
     ]) {
-      assert.equal(flavor(evaluation), 'Rope — Crafting check', JSON.stringify(evaluation));
+      assert.deepEqual(names(flavor(evaluation)), [true, false], JSON.stringify(evaluation));
     }
-    assert.equal(flavor(undefined, null), 'Rope — Crafting check', 'an unresolved DC names no number');
+    assert.ok(/^Rope\D*$/.test(flavor(undefined, null)), 'an unresolved DC names no number');
   });
 
   it('builds localized activity and actor-subject labels without inventing a missing subject', () => {

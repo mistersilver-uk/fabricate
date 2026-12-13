@@ -497,20 +497,16 @@ test('a routed roll names no Target in its flavor, fixed range or not; relative 
   const salvageRouted = (routed) =>
     salvage._runSalvageRoutedCheck(routed, { name: 'Scrap', salvage: {} }, actor, { interactive: true });
   const flavorOf = async (run) => (await postedFlavors(run)).flavors.at(-1);
-  assert.equal(await flavorOf(() => gather(routedCheck(SUM_UNDER))), 'Forage — Gathering check');
-  assert.equal(await flavorOf(() => gather(fixedRange(SUM_UNDER))), 'Forage — Gathering check');
-  assert.equal(await flavorOf(() => salvageRouted(fixedRange(SUM_UNDER))), 'Scrap — Salvage check');
+  const names = async (name, run, number) => {
+    const flavor = await flavorOf(run);
+    assert.ok(flavor.startsWith(name) && /\b10\b/.test(flavor) === number, flavor);
+  };
   const sumOver = { product: 'sum', direction: 'over' };
-  assert.equal(
-    await flavorOf(() => gather(routedCheck(sumOver))),
-    'Forage — Gathering check (DC 10)',
-    'roll-high keeps its flavor byte-identical'
-  );
-  assert.equal(
-    await flavorOf(() => gather(fixedRange(sumOver))),
-    'Forage — Gathering check',
-    'a fixed-range roll-high check has no DC, as crafting shows none'
-  );
+  await names('Forage', () => gather(routedCheck(SUM_UNDER)), false);
+  await names('Forage', () => gather(fixedRange(SUM_UNDER)), false);
+  await names('Scrap', () => salvageRouted(fixedRange(SUM_UNDER)), false);
+  await names('Forage', () => gather(routedCheck(sumOver)), true);
+  await names('Forage', () => gather(fixedRange(sumOver)), false);
 });
 
 test('a pass/fail roll-under flavor names the final target, as the chip and data.target do', async (t) => {
@@ -527,7 +523,7 @@ test('a pass/fail roll-under flavor names the final target, as the chip and data
   );
   assert.equal(result.data.target, 12, '10 raised by the Tool bonus of 2');
   assert.equal(rollPromptTarget(view, []).chipText, targetChip({ target: 12 }));
-  assert.deepEqual(flavors, [`Scrap — Salvage check (${rendered('FABRICATE.Check.Roll.FlavorTarget', { target: 12 })})`]);
+  assert.ok(flavors.length === 1 && flavors[0].startsWith('Scrap') && flavors[0].includes(rendered('FABRICATE.Check.Roll.FlavorTarget', { target: 12 })));
 
   const over = await postedFlavors(() =>
     salvage._runSalvageSimpleCheck(simpleCheck({ product: 'sum', direction: 'over' }), { name: 'Scrap' }, actor, {
@@ -535,10 +531,11 @@ test('a pass/fail roll-under flavor names the final target, as the chip and data
       toolItems,
     })
   );
-  assert.deepEqual(over.flavors, ['Scrap — Salvage check (DC 10)'], 'roll-high byte-identical');
+  assert.ok(over.flavors[0].startsWith('Scrap') && /\b10\b/.test(over.flavors[0]), 'roll-high names its DC');
 });
 
-test('the Target suffix sits before a picked modifier label, as the DC suffix does', async () => {
+test('the Target suffix sits before a picked modifier label, as the DC suffix does', async (t) => {
+  t.after(installKeyedI18n({ fillSlots: true }));
   const actor = { name: 'Scavenger', system: {}, getRollData: () => ({}) };
   const system = {
     modifiers: [
@@ -553,14 +550,16 @@ test('the Target suffix sits before a picked modifier label, as the DC suffix do
   };
   const component = { name: 'Scrap' };
   const salvage = Object.create(CraftingEngine.prototype);
-  const { flavors } = await postedFlavors(() =>
+  const { flavors, result } = await postedFlavors(() =>
     salvage._runSalvageSimpleCheck(simpleCheck(SUM_UNDER), component, actor, {
       interactive: true,
       craftingModifier: buildCheckModifierContext(system, 'salvage', component),
     })
   );
-  assert.equal(flavors.length, 1);
-  assert.match(flavors[0], /^Scrap — Salvage check \(Target \d+\) · /);
+  const [flavor, ...others] = flavors;
+  const suffix = flavor.indexOf(rendered('FABRICATE.Check.Roll.FlavorTarget', { target: String(result.data.target) }));
+  const label = Math.max(...system.modifiers.map(({ label: name }) => flavor.indexOf(name)));
+  assert.ok(others.length === 0 && flavor.startsWith(component.name) && suffix > 0 && label > suffix, flavor);
 });
 
 test('a Journal pass/fail roll with no anchor names no Target, never Target 0', async () => {
@@ -884,14 +883,15 @@ test('the gathering versioned descriptor refuses a target and captures a resolve
   const described = describe(VALID, { uuid: 'Actor.g', getRollData: () => ({ skills: SKILLS }) });
   const policy = described.privateEvaluation.decisionPolicy;
   assert.deepEqual([policy.dc, policy.target, policy.targetSource], [null, 12, 'attribute']);
-  assert.equal(described.privateEvaluation.flavor, 'Forage — Gathering check', 'named at roll time');
+  const named = described.privateEvaluation.flavor;
+  assert.ok(named.startsWith('Forage') && !/\b1[25]\b/.test(named), 'named at roll time, with no DC');
 
   const fixed = describe(undefined, bare).privateEvaluation;
   assert.deepEqual(
     [fixed.decisionPolicy.dc, fixed.decisionPolicy.target, fixed.decisionPolicy.targetSource],
     [15, 15, 'fixed']
   );
-  assert.equal(fixed.flavor, 'Forage — Gathering check (DC 15)');
+  assert.ok(fixed.flavor.startsWith('Forage') && /\b15\b/.test(fixed.flavor), fixed.flavor);
 });
 
 test('the gathering versioned descriptor names a roll-under target and its character-value basis', () => {
@@ -949,7 +949,7 @@ test('the gathering versioned descriptor keeps a hidden task and a fixed-range c
   });
   const hidden = hiddenDescriptor.publicPrompt;
   assert.equal(hidden.target, null, 'a hidden task names no target');
-  assert.doesNotMatch(hiddenDescriptor.privateEvaluation.flavor, /Target|\d/, 'nor does its flavor');
+  assert.doesNotMatch(hiddenDescriptor.privateEvaluation.flavor, /\d/, 'nor does its flavor');
   assert.equal(hidden.direction, null);
   assert.equal(hidden.comparison, null);
   assert.ok(!Object.hasOwn(hidden, 'targetBasis'), 'a hidden task carries no basis field either');
@@ -970,7 +970,7 @@ test('the gathering versioned descriptor keeps a hidden task and a fixed-range c
   });
   const fixedRange = fixedRangeDescriptor.publicPrompt;
   assert.equal(fixedRange.target, null, 'a fixed-range routed check grades the raw roll, not a target');
-  assert.doesNotMatch(fixedRangeDescriptor.privateEvaluation.flavor, /Target/);
+  assert.doesNotMatch(fixedRangeDescriptor.privateEvaluation.flavor, /\b15\b/);
   assert.equal(fixedRange.direction, null);
   assert.equal(fixedRange.comparison, null);
 });

@@ -6,9 +6,17 @@ import {
   evaluateCheckReadiness,
   sectionForIssue,
 } from '../src/ui/svelte/apps/manager/checks/checksReadiness.js';
-import { checkIssueText, checkTickCopy } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
+import {
+  CHECK_ISSUE_LABELS,
+  CHECK_ISSUE_TITLES,
+  CHECK_TICK_LABELS,
+  checkIssueText,
+  checkTickCopy,
+} from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+import { repoRoot } from './helpers/sourceScan.js';
 
 const attribute = (expression, extra = {}) => ({
   product: 'sum',
@@ -363,5 +371,17 @@ describe('the new issues render a title over their sentence', () => {
       title: 'notAnIssue',
       detail: 'notAnIssue',
     });
+  });
+});
+
+describe('the checks copy tables', () => {
+  it('hold each English fallback as lang/en.json words it', () => {
+    const { lookup } = createLangBackedI18n(repoRoot);
+    const tables = { CHECK_TICK_LABELS, CHECK_ISSUE_LABELS, CHECK_ISSUE_TITLES };
+    for (const [name, table] of Object.entries(tables)) {
+      for (const [id, [suffix, fallback]] of Object.entries(table)) {
+        assert.equal(lookup(`${VALIDATION}${suffix}`), fallback, `${name}.${id}`);
+      }
+    }
   });
 });

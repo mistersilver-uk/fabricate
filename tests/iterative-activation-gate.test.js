@@ -317,6 +317,10 @@ describe('an import stores a not-ready recipe disabled', () => {
     const both = await hydratedShieldWorld();
     const broken = structuredClone(both.shield);
     broken.steps[1].ingredientSets = [];
+    const codes = both.recipeManager.canActivateRecipe(broken).issues.map(({ code }) => code);
+    for (const code of ['iterativeNotReady', 'stepMissingIngredientSet']) {
+      assert.ok(codes.includes(code), `the premise: ${code} among ${codes}`);
+    }
     const report = await both.recipeManager.importRecipes([broken]);
     assert.deepEqual(
       report.conflicts.map((conflict) => conflict.reason),

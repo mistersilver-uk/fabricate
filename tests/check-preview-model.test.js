@@ -24,8 +24,10 @@ import {
 } from '../src/ui/svelte/apps/manager/checks/checkPreviewModel.js';
 import { SUM_OVER_EVALUATION } from '../src/systems/checkModifierRouter.js';
 import { installCountDice } from './helpers/countEngineDice.js';
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
+import { repoRoot } from './helpers/sourceScan.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
 const REAL = recordedRollDouble();
@@ -80,9 +82,9 @@ function oddsOf(previewPlan) {
 }
 
 /** The odds model the route builds, through the same enumeration it reads. */
-function previewEnumerated(previewPlan) {
+function previewEnumerated(previewPlan, text = keyedText) {
   const enumeration = previewEnumeration(previewPlan, null, { Roll: LAB_ROLL });
-  return buildOddsModel({ plan: previewPlan, enumeration, sandbox: {} }, keyedText);
+  return buildOddsModel({ plan: previewPlan, enumeration, sandbox: {} }, text);
 }
 
 const percentOf = (odds, id) => odds.rows.find((row) => row.id === id)?.percent ?? 0;
@@ -231,7 +233,7 @@ describe('previewAbstention', () => {
       { plan: dynamic, result: null, rolling: false, resolved: true },
       text
     );
-    assert.notEqual(readout.dynamicNote, 'dynamic-target', 'a range check reads no target');
+    assert.equal(readout.dynamicNote, 'dynamic-dc', 'a range check reads no target');
   });
 
   it('names the actor and the missing path, or the unreadable value', () => {
@@ -370,6 +372,19 @@ describe('roll-under odds place the modifiers on the target', () => {
     assert.equal(over.caption, '', 'roll-over against a fixed DC counts its faces');
   });
 
+  it('words each odds caption fallback as lang/en.json does', () => {
+    const { lookup } = createLangBackedI18n(repoRoot);
+    const read = [];
+    const parity = (key, fallback) => {
+      read.push(key);
+      assert.equal(lookup(key), fallback, key);
+      return fallback;
+    };
+    previewEnumerated(plan({ draft: SIMPLE_UNDER }), parity);
+    previewEnumerated(plan({ draft: SIMPLE_UNDER, system: systemWith('1d4') }), parity);
+    assert.ok([EXACT, `${EXACT}Joint`].every((key) => read.includes(key)), read.join(', '));
+  });
+
   it('abstains for a pre-roll outside the whitelist and for a joint space above the cap', () => {
     const knack = plan({ draft: SIMPLE_UNDER, system: systemWith('2d4') });
     assert.equal(oddsOf(knack).reason, ODDS_REASONS.preRollNotEnumerable);
@@ -457,9 +472,10 @@ describe('the simulator readout reads the executed target', () => {
         rolling: false,
         resolved: true,
       },
-      text
+      keyedText
     );
-    assert.deepEqual([readout.target, readout.margin, readout.targetLine], [12, 3, 'vs DC 12']);
+    const vsDc = rendered(`${SIMULATOR}.VsDc`, { dc: '12' });
+    assert.deepEqual([readout.target, readout.margin, readout.targetLine], [12, 3, vsDc]);
   });
 
   it('states the dynamic target, not the dynamic DC, for a character value', () => {

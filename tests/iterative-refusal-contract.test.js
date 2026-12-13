@@ -52,6 +52,11 @@ const SUPPLY_FLAG_PATH = 'flags.fabricate.fabricate.sessionSupply.forge';
 /** A reply with its message reduced to its type, so the shape is pinned and not the wording. */
 const withMessage = (reply) => ({ ...reply, message: typeof reply.message });
 const INACTIVE = { success: false, reason: 'lifecycle-refused', message: 'string' };
+/** The claim leg's own inactive refusal, which the executor must answer unchanged. */
+const INACTIVE_REFUSAL = claimedRun(
+  { runs: { invalidate() {}, active: () => null } },
+  { actor: { id: 'a' }, runId: 'r' }
+).refusal;
 const thrower = (error) => async () => {
   throw error;
 };
@@ -180,7 +185,7 @@ describe('the executor leg', () => {
   it('answers a run that is not active as lifecycle-refused with its message', async () => {
     const world = await worldOf();
     const reply = await executorLeg(world, { runId: 'gone' });
-    assert.deepStrictEqual(withMessage(reply), INACTIVE);
+    assert.deepStrictEqual(reply, INACTIVE_REFUSAL);
   });
 
   it('answers a take on a completed run as lifecycle-refused with its message', async () => {
@@ -189,7 +194,7 @@ describe('the executor leg', () => {
     assert.equal((await world.take('stoke')).success, true);
     assert.equal(world.historyRun().status, 'succeeded');
     const reply = await executorLeg(world);
-    assert.deepStrictEqual(withMessage(reply), INACTIVE);
+    assert.deepStrictEqual(reply, INACTIVE_REFUSAL);
   });
 
   it('answers a run with an open execution journal as recoveryRequired', async () => {
@@ -956,7 +961,8 @@ describe('the settling leg', () => {
       },
     ];
     const world = await worldOf({ library, stocks: { coal: 3 } });
-    world.vetoWrites(world.actor.items.find((item) => item.componentId === 'coal'));
+    const coal = world.actor.items.find((item) => item.componentId === 'coal');
+    world.vetoWrites(coal);
     grantAs(world, { operationId: 'direct-1' });
     const reply = await takeIterativeAttempt(
       world.port(world.engine),
@@ -971,6 +977,7 @@ describe('the settling leg', () => {
     );
     assert.deepStrictEqual(Object.keys(reply.detail), ['message', 'code']);
     assert.equal(reply.detail.code, 'HISTORY_EFFECT_REFUSED');
+    assert.ok(reply.detail.message.includes(coal.name), 'the message names the vetoed item');
   });
 });
 

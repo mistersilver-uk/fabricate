@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { seededRollClass, withRoll } from './helpers/seededRoll.js';
-import { hasRollDataPath, maximisedTotal } from '../src/utils/rollFormulaRollability.js';
+import {
+  hasRollDataPath,
+  maximisedTotal,
+  QUANTITY_FORMULA_PROBLEMS,
+} from '../src/utils/rollFormulaRollability.js';
 
 globalThis.foundry = { utils: { randomID: () => 'rid' } };
 
@@ -94,6 +98,10 @@ test('validate({ Roll }) refuses a path-free formula that can never award anythi
   const broken = fixed({ quantityFormula: '1d4]' }).validate({ Roll });
   assert.equal(broken.valid, false);
   assert.deepEqual(codesOf(broken), ['RESULT_FORMULA_UNROLLABLE']);
+  const [never, unrollable] = [negative, broken].map(({ issues }) => issues[0].message);
+  assert.notEqual(never, unrollable, 'each problem reads as its own sentence');
+  assert.ok(never.includes(QUANTITY_FORMULA_PROBLEMS.neverPositive), never);
+  assert.ok(unrollable.includes(QUANTITY_FORMULA_PROBLEMS.unrollable), unrollable);
 });
 
 test('validate() with no Roll injected reports nothing about the formula', () => {

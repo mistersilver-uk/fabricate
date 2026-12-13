@@ -284,9 +284,11 @@ const SCENARIOS = {
   async 'a material write the module vetoes is a definite material-short'() {
     const library = materialLibrary([{ id: 'fuel', options: [coal] }]);
     const world = await started(iterativeCommandWorld({ library, stocks: { coal: 3 } }));
-    world.vetoWrites(world.actor.items.find((item) => item.componentId === 'coal'));
+    const vetoed = world.actor.items.find((item) => item.componentId === 'coal');
+    world.vetoWrites(vetoed);
     const replies = [await world.take('idle', { attemptId: 'vetoed' })];
     assert.equal(replies[0].reason, 'material-short', JSON.stringify(replies[0]));
+    assert.ok(replies[0].detail.message.includes(vetoed.name), 'the refusal names the item');
     return { world, replies };
   },
 

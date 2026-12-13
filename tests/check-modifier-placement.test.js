@@ -15,7 +15,7 @@ import {
 } from '../src/systems/checkRoll.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { normalizeCheckEvaluation } from '../src/systems/normalize/checkEvaluation.js';
-import { ToolCheckEvidenceError } from '../src/systems/toolCheckBonus.js';
+import { evaluateToolCheckContribution, ToolCheckEvidenceError } from '../src/systems/toolCheckBonus.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import { installTermBearingRoll } from './helpers/termBearingRoll.js';
@@ -174,10 +174,18 @@ test('Tool roll serialization failure aborts collection while expression failure
   try {
     const invalid = await engine._prepareToolCheckBonuses('1d20', [item('bad')]);
     assert.deepEqual(invalid.contributions.map(({ value }) => value), [0]);
+    let unserialized;
     await assert.rejects(engine._prepareToolCheckBonuses('1d20', [item('1d4')]),
-      (error) => error instanceof ToolCheckEvidenceError &&
+      (error) => (unserialized = error) instanceof ToolCheckEvidenceError &&
         error.cause?.message === 'tool serialization failed');
     assert.equal(evaluations, 2);
+    const mismatched = await evaluateToolCheckContribution({
+      tool: { id: 'hammer', bonus: { enabled: true, expression: '1d4' } },
+      primaryActor: { getRollData: () => ({}) },
+      evaluateExpression: async () => ({ value: 4, preRoll: { expression: '1d4', total: 3 } }),
+    }).catch((error) => error);
+    assert.ok(mismatched instanceof ToolCheckEvidenceError, 'evidence that disagrees refuses too');
+    assert.notEqual(mismatched.message, unserialized.message, 'each evidence fault reads as its own');
   } finally {
     if (previousRoll === undefined) delete globalThis.Roll;
     else globalThis.Roll = previousRoll;

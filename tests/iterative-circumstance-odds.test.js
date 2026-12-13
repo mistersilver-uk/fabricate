@@ -12,7 +12,9 @@ import {
   rollReadingText,
 } from '../src/ui/svelte/apps/manager/iterative/circumstanceOdds.js';
 
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+import { repoRoot } from './helpers/sourceScan.js';
 
 const { localize: text } = createKeyedI18n({ fillSlots: true });
 const copy = (key, data = {}) =>
@@ -78,4 +80,22 @@ test('a constant roll reads exactly and a non-exact dice roll is sampled, the co
   assert.equal(rollReadingText('3 + 4', text), copy('RollReading', { lo: '7', hi: '7' }));
   assert.deepEqual(counts, { built: 0, draws: 0 });
   assert.equal(read('max(1d6, 2)').kind, 'sampled');
+});
+
+test('every odds and reading fallback is the English lang/en.json words', () => {
+  const { lookup } = createLangBackedI18n(repoRoot);
+  const seen = [];
+  const parity = (key, fallback) => {
+    seen.push(key);
+    assert.equal(lookup(key), fallback, key);
+    return fallback;
+  };
+  const read = createOddsReader(countingTwister().Twister);
+  rangeOddsText(read('2d6'), null, parity);
+  rangeOddsText(read('1d100 + @counter.heat'), { min: 1, max: 5 }, parity);
+  rangeOddsText(read('2d6'), { min: 7, max: 7 }, parity);
+  rangeOddsText(read('100d100'), { min: 1, max: 5 }, parity);
+  rollReadingText('3 + 4', parity);
+  rollReadingText('1d6 + @skill', parity);
+  assert.equal(new Set(seen).size, 6, 'each fallback path was read');
 });
