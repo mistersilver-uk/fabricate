@@ -801,10 +801,9 @@ describe('adminStore travel section', () => {
     fallbackStore.destroy();
   });
 
-  // The delete has already succeeded by the time the post-delete re-read runs, so a failing
-  // re-read is logged and not reported as a failed delete. Armed as a ONE-SHOT on
-  // the next `getSystems()` after the delete resolves, so the refresh is the only thing that
-  // rejects: arming the whole run would prove nothing about WHERE the rejection is tolerated.
+  // The delete has already succeeded when the post-delete re-read runs, so a failing re-read is
+  // logged, not reported as a failed delete. Armed ONE-SHOT on the next `getSystems()` after the
+  // delete, so only the refresh rejects: arming the whole run proves nothing about WHERE.
   it('deleteRealm reports success when the post-delete refresh rejects, and warns', async () => {
     const { services, calls, realmRecords } = createServices({
       realms: [{ id: 'r1', name: 'Verdant', enabled: true, secret: false, biomes: [] }],
@@ -813,12 +812,13 @@ describe('adminStore travel section', () => {
     const systemManager = services.getCraftingSystemManager();
     const realmStore = services.getGatheringRealmStore();
     const originalDelete = realmStore.delete;
+    const boom = new Error('boom');
     realmStore.delete = async (...args) => {
       const result = await originalDelete(...args);
       const listSystems = systemManager.getSystems;
       systemManager.getSystems = () => {
         systemManager.getSystems = listSystems;
-        throw new Error('boom');
+        throw boom;
       };
       return result;
     };
@@ -835,7 +835,7 @@ describe('adminStore travel section', () => {
       assert.equal(calls.realmDelete.length, 1, 'the delete ran once and was not retried');
       assert.ok(!realmRecords.some(realm => realm.id === 'r1'), 'the realm left the world library');
       assert.equal(warnings.length, 1, 'the failed re-read is logged, not surfaced to the GM');
-      assert.match(String(warnings[0][0]), /Failed to refresh after deleting a realm/);
+      assert.equal(warnings[0][1], boom, 'the warning carries the re-read failure');
     } finally {
       console.warn = originalWarn;
       store.destroy();

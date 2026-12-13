@@ -499,6 +499,11 @@ function tokenFor(scene, { x, y }) {
   return { x, y, width: 1, height: 1, parent: { uuid: scene.uuid, grid: { size: 100 } } };
 }
 
+/** A prompt's form field names, its identity independent of its copy. */
+const formFieldNames = (content) => [
+  ...new Set([...String(content ?? '').matchAll(/name="([\w-]+)"/g)].map(([, name]) => name)),
+];
+
 /**
  * Build one arrangement of the fake world.
  * @param {object} [options] `fabricate: false` removes the facade; `players: false` removes
@@ -512,7 +517,6 @@ export function buildManagerWorld(options = {}) {
     actors: actorCollection,
     saveDataToFile = true,
     importFile = null,
-    dialogResults = {},
     filePicker = true,
   } = options;
 
@@ -698,10 +702,9 @@ export function buildManagerWorld(options = {}) {
       return true;
     };
     static prompt = async (config) => {
-      record('DialogV2.prompt', config.window?.title, config.rejectClose);
-      const title = config.window?.title ?? '';
-      if (Object.hasOwn(dialogResults, title)) return dialogResults[title];
-      if (title === 'Import Recipes') return { raw: '[{"id":"r1"}]', overwrite: true };
+      const fields = formFieldNames(config.content);
+      record('DialogV2.prompt', fields, config.rejectClose);
+      if (fields.includes('importJson')) return { raw: '[{"id":"r1"}]', overwrite: true };
       return { file: importFile, conflictMode: 'skip' };
     };
   };

@@ -73,10 +73,11 @@ function stubRoll(total, dice = []) {
   };
 }
 
+const THROWN = 'bad formula';
 function stubThrowingRoll() {
   globalThis.Roll = class {
     async evaluate() {
-      throw new Error('bad formula');
+      throw new Error(THROWN);
     }
   };
 }
@@ -165,7 +166,7 @@ test('a roll that throws fails the check with a message', async () => {
   stubThrowingRoll();
   const result = await run(engine);
   assert.equal(result.success, false);
-  assert.match(result.message, /roll failed/i);
+  assert.ok(result.message.includes(THROWN), 'the message carries the thrown error');
 });
 
 // ── Formula-less progressive fails loudly (no legacy macro path) ─────────────

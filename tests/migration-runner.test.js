@@ -861,7 +861,7 @@ test('fatal abort emits GM recovery guidance: header, downgrade target, per-docu
   const out = lines.error.join('\n');
 
   assert.ok(lines.error.length > 0, 'the abort is reported on the error channel');
-  assert.ok(lines.error.every((line) => line.startsWith('Fabricate | ')));
+  assert.ok(lines.error.every((l) => l.startsWith(`${lines.error[0].split(' | ', 1)[0]} | `)), 'one prefix');
   assert.ok(lines.error.length >= 2, 'the header and the reason are on separate lines');
   assert.ok(lines.error.some((line) => line.includes('1.2.0')), 'a line names the downgrade target');
   assert.ok(out.includes('1.2.0'), 'recommended downgrade target present');
@@ -955,7 +955,7 @@ test('non-fatal migration error still warns, continues, persists later results, 
   // Warned about the non-fatal failure, naming the migration and its error.
   assert.ok(
     lines.warn.some(
-      l => l.startsWith('Fabricate | ') && l.includes('Non-fatal flaky migration') && l.includes('soft failure')
+      l => l.includes(throwsNonFatal.label) && l.includes('soft failure')
     ),
     'non-fatal failure is warned, not aborted'
   );

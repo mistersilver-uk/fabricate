@@ -304,7 +304,8 @@ test('a failure-only recipe migrated into progressive keeps no result group', ()
   );
   assert.equal(result.outcome, 'cleared');
   assert.deepEqual(result.recipe.resultGroups, []);
-  assert.deepEqual(result.reasons, ['dropped the failure result set for progressive mode']);
+  const selectionOnly = migrateRecipeForModeChange(oneByOne({ resultSelection: { provider: 'check' } }), 'alchemy', 'progressive', SYSTEM_NO_CHECK);
+  assert.ok(result.reasons.length === 1 && selectionOnly.reasons.length === 1 && result.reasons[0] !== selectionOnly.reasons[0], 'one reason: the failure set');
 });
 
 test('into progressive, a resultSelection and a failure group are both cleared and both reported', () => {
@@ -317,10 +318,9 @@ test('into progressive, a resultSelection and a failure group are both cleared a
   assert.equal(result.outcome, 'cleared');
   assert.equal(result.recipe.resultSelection, null);
   assert.equal(hasFailure(result.recipe), false);
-  assert.deepEqual(result.reasons, [
-    'cleared resultSelection for progressive mode',
-    'dropped the failure result set for progressive mode',
-  ]);
+  const alone = (fields) => migrateRecipeForModeChange(oneByOne(fields), 'alchemy', 'progressive', SYSTEM_NO_CHECK).reasons;
+  const reasons = [...alone({ resultSelection: { provider: 'check' } }), ...alone({ resultGroups: [{ ...FAILURE }] })];
+  assert.deepEqual([result.reasons, new Set(reasons).size], [reasons, 2], 'two distinct causes, each reporting the reason it reports alone, in order');
 });
 
 for (const from of ROUTED_MODES) {

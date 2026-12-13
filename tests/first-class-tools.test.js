@@ -185,9 +185,12 @@ test('addToolFromUuid rejects null, index-like, and non-Item resolutions without
   _registry.set('Index.tool', { uuid: 'Index.tool', name: 'Index entry' });
   _registry.set('Actor.not-item', { uuid: 'Actor.not-item', documentName: 'Actor' });
 
-  await assert.rejects(() => mgr.addToolFromUuid('sysA', 'Item.missing'), /Item/);
-  await assert.rejects(() => mgr.addToolFromUuid('sysA', 'Index.tool'), /Item/);
-  await assert.rejects(() => mgr.addToolFromUuid('sysA', 'Actor.not-item'), /Item/);
+  for (const uuid of ['Item.missing', 'Index.tool', 'Actor.not-item']) {
+    await assert.rejects(
+      () => mgr.addToolFromUuid('sysA', uuid),
+      (error) => error.message.includes(uuid)
+    );
+  }
   assert.deepEqual(system.tools, []);
 });
 

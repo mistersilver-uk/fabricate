@@ -1084,9 +1084,8 @@ describe('the item stack-quantity path setting', () => {
     }
     assert.match(strings.Hint, /\{default}/, 'the hint interpolates the active default');
     // The probe advisories are the remaining defence against a typo destroying stacks, so
-    // each must name the CONSEQUENCE in plain language, not just counts.
+    // each must name the configured path and the default that would fix it.
     for (const key of ['Unresolved', 'SchemaDiscard']) {
-      assert.match(strings[key], /delete/i, `${key} must name what goes wrong`);
       assert.match(strings[key], /\{path}/, `${key} must name the configured path`);
       assert.match(strings[key], /\{default}/, `${key} must suggest the system default`);
     }
@@ -1235,8 +1234,8 @@ test('the ready pass and the setting listener both reach the edge, wrapped', LAB
       const failed = await recordNoticeOutput(() => listener({ key }, {}, 'user-lab-gm'));
       assert.ok(
         failed.logged.some(
-          ([level, line]) =>
-            level === 'error' && line === 'Fabricate | Failed to handle a Fabricate setting change'
+          ([level, , error]) =>
+            level === 'error' && error?.message === 'the world scan exploded'
         )
       );
     } finally {

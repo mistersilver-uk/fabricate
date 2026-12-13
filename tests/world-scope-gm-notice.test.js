@@ -51,6 +51,8 @@ const toast = (...clauses) => [...clauses, POINTER].join(' ');
 const filling = createKeyedI18n({ fillSlots: true });
 const filled = (key, data) => filling.format(key, data);
 const keysOf = (text) => localizedIn(text).map(({ key }) => key);
+/** Logged lines with each detail label cut to the migration version it opens with, which is not copy. */
+const byVersion = (logged) => logged.map(([level, message, text]) => [level, message, String(text).replace(/^(\d+\.\d+\.\d+)[^\n]*/, '$1')]);
 
 /** `game.i18n.format` over `lang/en.json`, so a composition reads the shipped strings. */
 function localizeLang(key, data) {
@@ -541,13 +543,11 @@ test('the toast CAPS its enumeration and the console keeps every name and id', (
     detail.includes(merge('MergedDetail', { count: 8, names: names(8) })),
     'the detail names every group'
   );
-  assert.ok(detail.includes('merged loser-7 into survivor-7'), 'and ends with every id');
-
-  const enumeration = describeWorldEssenceMerge(mergeReport());
-  assert.match(enumeration, /merged b1c2d3e4-f5a6 into iron across sys-a, sys-b/);
-  assert.match(enumeration, /refused 99887766-5544 -> ash \(outputIdCollision\)/);
-  assert.match(enumeration, /declined water \(macro\)/);
-  assert.match(enumeration, /orphaned ghost/);
+  // Each `; `-joined enumeration entry as the ids it carries, in the order it states them.
+  const idsIn = (text, ids) => text.split('; ').map((entry) => ids.filter((id) => entry.includes(id)).sort((a, b) => entry.indexOf(a) - entry.indexOf(b)));
+  assert.deepEqual(idsIn(detail.split('\n').at(-1), ['survivor-7', 'loser-7']).at(-1), ['loser-7', 'survivor-7'], 'and ends with every id');
+  const IDS = ['b1c2d3e4-f5a6', 'iron', 'sys-a', 'sys-b', '99887766-5544', 'ash', 'outputIdCollision', 'water', 'macro', 'ghost'];
+  assert.deepEqual(idsIn(describeWorldEssenceMerge(mergeReport()), IDS), [IDS.slice(0, 4), IDS.slice(4, 7), IDS.slice(7, 9), ['ghost']]);
   assert.equal(describeWorldEssenceMerge(null), '');
 });
 
@@ -717,8 +717,8 @@ test('the 1.30.0 world-scope notice takes the channel its composed severity sele
     const notice = buildWorldScopeEntityNotice(report, noLocalizer);
     const { posted, logged } = await dispatchMigrationSummary({ worldScopeEntityReport: report });
     assert.deepEqual(posted, [[channel, notice.message, options]], `a ${notice.severity} notice`);
-    const detail = notice.detail ? [detailLine('1.30.0 world-scope entities', notice.detail)] : [];
-    assert.deepEqual(logged, detail, 'the names the toast only counts reach the console');
+    const detail = notice.detail ? [detailLine('1.30.0', notice.detail)] : [];
+    assert.deepEqual(byVersion(logged), detail, 'the names the toast only counts reach the console, under a 1.30.0 label');
   }
 });
 
@@ -729,8 +729,8 @@ test('the 1.34.0 merge notice is ALWAYS a permanent warning, off a key the runne
   });
   assert.deepEqual(posted, [['warn', notice.message, { permanent: true }]]);
   assert.deepEqual(
-    logged,
-    [detailLine('1.34.0 equivalent essence merge', notice.detail)],
+    byVersion(logged),
+    [detailLine('1.34.0', notice.detail)],
     'one info line through the helper the release build keeps, and no bare console statement'
   );
 
@@ -767,13 +767,13 @@ test('both remap repairs post their notice to a GM, permanent, with the detail l
       [
         'applyWorldScopeIdentityFlagRemap',
         { 'sys-a': { components: { a: 'b' } } },
-        '1.30.0 world-scope identity flag remap',
+        '1.30.0',
         buildWorldScopeIdentityRemapNotice,
       ],
       [
         'applyWorldEssenceMergeFlagRemap',
         { systems: { 'sys-a': { essences: { 'fire.dotted': 'fire' } } } },
-        '1.34.0 essence flag remap',
+        '1.34.0',
         buildWorldEssenceMergeRemapNotice,
       ],
     ];
@@ -786,7 +786,7 @@ test('both remap repairs post their notice to a GM, permanent, with the detail l
         assert.ok(notice.message, `the premise: ${repair} reports something the GM must act on`);
         assert.deepEqual(posted.posted, [['warn', notice.message, { permanent: true }]]);
         assert.deepEqual(
-          posted.logged.filter(([level]) => level === 'info'),
+          byVersion(posted.logged.filter(([level]) => level === 'info')),
           [detailLine(label, notice.detail)]
         );
         assert.deepEqual((await run(player)).posted, [], `${repair} tells a player nothing`);

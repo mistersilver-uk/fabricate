@@ -28,6 +28,7 @@ import {
   TOOL_STUDIO_MODULES,
   managedItems,
   OVERRIDES_EVERYTHING,
+  failedValidation,
   props,
   tool,
   toolScope,
@@ -1888,10 +1889,7 @@ describe('Tool Studio editor (mounted)', () => {
       props({
         activeTab: 'validation',
         tool: invalidTool,
-        validation: {
-          valid: false,
-          errors: ['breakage.breakageChance must be an integer between 0 and 100'],
-        },
+        validation: failedValidation('BREAKAGE_CHANCE_INVALID'),
         focusValidationNonce: 1,
       })
     );
@@ -1972,10 +1970,7 @@ describe('Tool Studio editor (mounted)', () => {
       props({
         activeTab: 'validation',
         tool: tool({ bonus: { enabled: true, expression: '' } }),
-        validation: {
-          valid: false,
-          errors: ['bonus.expression is required when bonus is enabled'],
-        },
+        validation: failedValidation('BONUS_EXPRESSION_REQUIRED'),
       })
     );
 
@@ -2205,7 +2200,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     const root = await mountAsRoot(
       routed({
         tool: tool({ bonus: { enabled: true, expression: '' } }),
-        validation: { valid: false, errors: ['bonus.expression is required'] },
+        validation: failedValidation('BONUS_EXPRESSION_REQUIRED'),
       })
     );
 
@@ -2252,7 +2247,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     const root = await mountAsRoot(
       routed({
         tool: tool({ breakage: { mode: 'diceExpression', formula: '', threshold: 3 } }),
-        validation: { valid: false, errors: ['breakage.formula must be a dice expression'] },
+        validation: failedValidation('BREAKAGE_FORMULA_REQUIRED'),
       })
     );
 
@@ -2271,7 +2266,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
     const root = await mountAsRoot(
       routed({
         tool: tool({ breakage: { mode: 'diceExpression', formula: '', threshold: 3 } }),
-        validation: { valid: false, errors: ['breakage.formula must be a dice expression'] },
+        validation: failedValidation('BREAKAGE_FORMULA_REQUIRED'),
       })
     );
     await activateIssueView(root, 'breakage');
@@ -2291,7 +2286,7 @@ describe('ToolEditView — the validation row action reaches the control', () =>
   it('changes route and moves NO focus for a ROUTE-ONLY row', async () => {
     // ROUTE-ONLY IS A STATED OUTCOME.
     const root = await mountAsRoot(
-      routed({ validation: { valid: false, errors: ['breakage.mode is not recognised'] } })
+      routed({ validation: failedValidation('BREAKAGE_MODE_INVALID') })
     );
 
     const button = await activateIssueView(root, 'breakage');

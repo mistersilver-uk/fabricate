@@ -30,10 +30,11 @@ import { createPersistedCraftingHistory, mergeHistoryFlag } from './helpers/jour
 import { hasJournalStep, journalSteps } from './helpers/journal-transitions.js';
 import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { gatheringFixture } from './helpers/real-gathering-attempt.js';
-import { promptViewUnderKeyedCopy, stubPromptSurface } from './helpers/rollPromptDialogStub.js';
+import { promptViewUnderKeyedCopy } from './helpers/rollPromptDialogStub.js';
 import { installCoreDie } from './helpers/termBearingRoll.js';
 
 const RP = 'FABRICATE.App.RollPrompt.';
+const toolsStep = (value) => rendered(`${RP}TargetTools`, { value: `+${value}` });
 
 test('both history allowlists retain only executed check evaluation metadata', () => {
   const executed = {
@@ -925,7 +926,8 @@ test('CraftingEngine allows supplied choices to continue into a manual check pro
 });
 
 test('CraftingEngine refuses inaccessible normal starts before persistence without revealing why', async () => {
-  for (const reason of ['visibility', 'knowledge', 'locked']) {
+  const messages = new Set();
+  for (const reason of ['visibility', 'knowledge', 'locked', 'undecided']) {
     const { engine, recipe, runManager } = setupEngineFixture();
     const actor = new FakeActor(`guarded-${reason}`);
     const source = new FakeActor(`source-${reason}`);
@@ -939,7 +941,7 @@ test('CraftingEngine refuses inaccessible normal starts before persistence witho
     game.fabricate.getRecipeVisibilityService = () => ({
       guardCraftStart(args) {
         guardedViewer = args.viewer;
-        return { craftable: false, reason };
+        return reason === 'undecided' ? { reason } : { craftable: false, reason };
       },
     });
     engine.installVersionedRunAuthority({
@@ -957,16 +959,14 @@ test('CraftingEngine refuses inaccessible normal starts before persistence witho
     });
 
     assert.equal(guardedViewer, viewer);
-    assert.deepEqual(result, {
-      success: false,
-      results: null,
-      message: 'Crafting is unavailable.',
-    });
-    assert.equal(Object.hasOwn(result, 'reason'), false);
+    assert.deepEqual(Object.keys(result).sort((a, b) => a.localeCompare(b)), ['message', 'results', 'success']);
+    assert.deepEqual([result.success, result.results], [false, null]);
+    messages.add(result.message);
     assert.equal(writes, 0);
     assert.deepEqual(runManager.getActiveRuns(actor), []);
     assert.deepEqual(runManager.getRunHistory(actor), []);
   }
+  assert.equal(messages.size, 1, 'every guard reason reads the same refusal');
 });
 
 test('CraftingEngine preserves blind alchemy starts only for the grant-bound matched recipe', async () => {
@@ -2151,7 +2151,7 @@ test('CraftingEngine check preflight is read-only and a missing trusted result w
     assert.equal(descriptor.privateEvaluation.actorUuid, actor.uuid);
     assert.equal(descriptor.privateEvaluation.decisionPolicy.dc, 12);
     assert.deepEqual(descriptor.privateEvaluation.speaker, expectedSpeaker);
-    assert.equal(descriptor.privateEvaluation.flavor, 'Sun Tea — Crafting check (DC 12)');
+    assert.match(descriptor.privateEvaluation.flavor, /^Sun Tea\b.*\b12\b/, 'the recipe, then the DC');
     assert.deepEqual(descriptor.privateEvaluation.checkConfig.evaluation, {
       product: 'sum', direction: 'over', pool: { required: 3 },
     });
@@ -2196,7 +2196,7 @@ test('CraftingEngine check preflight is read-only and a missing trusted result w
       const posted = await postCheckRollHandoff(handoff, { Roll: ReconstructedRoll });
       assert.equal(posted.success, true);
       assert.deepEqual(posts[0].messageData.speaker, expectedSpeaker);
-      assert.equal(posts[0].messageData.flavor, 'Sun Tea — Crafting check (DC 12)');
+      assert.match(posts[0].messageData.flavor, /^Sun Tea\b.*\b12\b/, 'the recipe, then the DC');
     } finally {
       if (originalRoll === undefined) delete globalThis.Roll;
       else globalThis.Roll = originalRoll;
@@ -2381,20 +2381,18 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
   const { restore } = installPreparedRolls(evaluations, []);
   try {
     for (const [options, reason] of [
-      [{ check: { rollFormula: '1d20', dc: 12, evaluation: skill } },
-        'the character value its target reads was not found'],
+      [{ check: { rollFormula: '1d20', dc: 12, evaluation: skill } }, 'UnresolvedPath'],
       [{
         resolutionMode: 'progressive',
         slot: 'progressive',
         check: { rollFormula: '1d20', evaluation: { product: 'sum', direction: 'under' } },
-      }, 'a progressive check cannot roll under a target'],
+      }, 'ProgressiveUnder'],
     ]) {
       const { describe, revision } = await startToolSuppliedRun(tool, options);
       const before = revision();
-      await assert.rejects(describe, {
-        code: 'CHECK_TARGET_INVALID',
-        message: `Crafting check cannot roll: ${reason}.`,
-      });
+      const restoreI18n = installKeyedI18n();
+      const message = localized(`FABRICATE.Check.TargetRefusal.${reason}`, { label: 'Crafting' });
+      await assert.rejects(describe, { code: 'CHECK_TARGET_INVALID', message }).finally(restoreI18n);
       assert.equal(revision(), before, `${reason}: the run is untouched`);
     }
     assert.deepEqual(evaluations, [], 'no Tool die rolls before a refusal');
@@ -2407,7 +2405,7 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
     assert.deepEqual(evaluations.map(({ formula }) => formula), ['1d4+@bonus']);
     const { dc, target, targetSource } = privateEvaluation.decisionPolicy;
     assert.deepEqual({ dc, target, targetSource }, { dc: null, target: 16, targetSource: 'attribute' });
-    assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'the Target is named at roll time');
+    assert.ok(/^Sun Tea(?!.*16)/.test(privateEvaluation.flavor), 'the Target is named at roll time');
     assert.deepEqual([publicPrompt.target, publicPrompt.direction], [16, 'over']);
     assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC');
     const view = await promptViewUnderKeyedCopy(publicPrompt);
@@ -2437,7 +2435,7 @@ test('a fixed-range roll-under Journal descriptor names no Target in its flavor'
   try {
     const { publicPrompt, privateEvaluation } = await describe();
     assert.equal(publicPrompt.target, null, 'a fixed range grades no target');
-    assert.doesNotMatch(privateEvaluation.flavor, /Target/);
+    assert.ok(/^Sun Tea(?!.*(12|20))/.test(privateEvaluation.flavor), 'no target or range named');
   } finally {
     restore();
   }
@@ -2461,14 +2459,10 @@ test('a roll-under versioned prompt names its pre-modifier target through the Jo
     const view = buildSinglePromptData(received);
     assert.deepEqual([view.dc, view.direction, view.comparison], [12, 'under', 'exceed']);
     assert.deepEqual([publicPrompt.targetBasis, publicPrompt.toolBonus], [null, 2]);
-    const surface = stubPromptSurface(() => null);
-    try {
-      await promptJournalStageCheck(publicPrompt);
-    } finally {
-      surface.restore();
-    }
-    assert.deepEqual(rollPromptTarget(surface.view, []), {
-      chipText: 'Target 14 · stay under', source: 'Base 12 · tools +2',
+    const keyed = await promptViewUnderKeyedCopy(publicPrompt);
+    assert.deepEqual(rollPromptTarget(keyed, []), {
+      chipText: `${rendered(`${RP}TargetValue`, { target: 14 })} · ${rendered(`${RP}StayUnder`)}`,
+      source: [rendered(`${RP}TargetBase`, { value: 12 }), toolsStep(2)].join(' · '),
     }, 'the chip names the target the rolled Tool bonus already raised');
   } finally {
     restore();
@@ -2482,19 +2476,19 @@ test('a roll-under versioned prompt explains a character-value target through th
     check: { rollFormula: '1d20', dc: 12, evaluation: { product: 'sum', direction: 'under', target } },
   });
   const { restore } = installPreparedRolls([], []);
-  const surface = stubPromptSurface(() => null);
   try {
     const { publicPrompt } = await describe();
     assert.equal(publicPrompt.target, 9);
     assert.deepEqual(publicPrompt.targetBasis, {
       expression: '@bonus', value: 99, adjustment: { kind: 'add', value: -90, label: '' },
     });
-    await promptJournalStageCheck(publicPrompt);
-    assert.deepEqual(rollPromptTarget(surface.view, []), {
-      chipText: 'Target 11 · stay at or under', source: '@bonus 99 · difficulty −90 · tools +2',
+    const view = await promptViewUnderKeyedCopy(publicPrompt);
+    const basis = rendered(`${RP}TargetValueOf`, { actor: '', source: '@bonus', value: 99 });
+    assert.deepEqual(rollPromptTarget(view, []), {
+      chipText: `${rendered(`${RP}TargetValue`, { target: 11 })} · ${rendered(`${RP}StayAtOrUnder`)}`,
+      source: [basis, rendered(`${RP}TargetDifficulty`, { value: '−90' }), toolsStep(2)].join(' · '),
     });
   } finally {
-    surface.restore();
     restore();
   }
 });
@@ -2580,7 +2574,7 @@ test('the versioned count descriptor refuses before the Tool roll and captures i
     const { dc, target, targetSource, count } = privateEvaluation.decisionPolicy;
     assert.deepEqual([dc, target, targetSource], [null, null, null]);
     assert.deepEqual([count.base, count.threshold, count.required, count.die], [2, 8, 1, 10]);
-    assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'no DC suffix');
+    assert.ok(/^Sun Tea(?!.*12)/.test(privateEvaluation.flavor), 'no DC suffix');
     assert.deepEqual(
       [publicPrompt.target, publicPrompt.allowAdvantage, publicPrompt.allowsSituationalModifier],
       [null, true, true],

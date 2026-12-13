@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { ITEM_SOURCE_ERROR_CODES } from '../src/systems/manager/itemSourceCodes.js';
 import { getItemMatchUuids, resolveComponentForItem } from '../src/utils/sourceUuid.js';
 
 import { createHarness, makeDocument, makePack } from './helpers/sourceIdentityCorpus.js';
@@ -374,20 +375,18 @@ describe('replacing a component source', () => {
     const scroll = worldScroll('fire');
     const { manager } = world({ documents: [scroll], components: COMPONENTS });
 
-    await assert.rejects(
-      () => manager.replaceItemSource('sys1', 'comp-other', scroll.uuid),
-      /already belongs to "Blank Scroll"/
-    );
+    await assert.rejects(() => manager.replaceItemSource('sys1', 'comp-other', scroll.uuid), {
+      code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED,
+    });
   });
 
   it('still refuses a copy that keeps the entry name', async () => {
     const copy = worldScroll('copy', { name: ENTRY_NAME });
     const { manager } = world({ documents: [entry(), copy], components: COMPONENTS });
 
-    await assert.rejects(
-      () => manager.replaceItemSource('sys1', 'comp-other', copy.uuid),
-      /already belongs to "Blank Scroll"/
-    );
+    await assert.rejects(() => manager.replaceItemSource('sys1', 'comp-other', copy.uuid), {
+      code: ITEM_SOURCE_ERROR_CODES.SOURCE_ALREADY_CLAIMED,
+    });
   });
 });
 

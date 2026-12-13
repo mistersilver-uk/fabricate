@@ -294,8 +294,9 @@ describe('createSalvageExecution', () => {
     flushSync();
 
     assert.deepEqual(
-      logged.mock.calls.map((call) => call.arguments),
-      [['Fabricate | Salvage failed:', thrown]]
+      logged.mock.calls.map(({ arguments: args }) => [args.length, args.at(-1)]),
+      [[2, thrown]],
+      'one log line, a label then the cause'
     );
     assert.deepEqual(returned, { success: false, message: thrown.message });
     assert.deepEqual(log.at(-1), ['notify', thrown.message], 'the toast is unchanged');

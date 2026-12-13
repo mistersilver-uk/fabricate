@@ -12,7 +12,7 @@ import * as faultCopy from '../src/ui/svelte/apps/manager/iterative/iterativeFau
 import * as fieldFaults from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
 import { overviewIssueGroup } from '../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 
-import { FIELD_GOLDEN, NAME_GOLDEN } from './helpers/faultCopyGolden.js';
+import { FIELD_GOLDEN, NAME_GOLDEN, materialSlots, slotNames } from './helpers/faultCopyGolden.js';
 import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 const { ITERATIVE_ISSUE_KEYS, ITERATIVE_ISSUE_NAMED_KEYS, iterativeIssueSentence } = faultCopy;
@@ -203,34 +203,35 @@ test('a named key that resolves to a non-string reads the unnamed message', () =
   );
 });
 
+/** The shell's localizer in slots mode; each fallback must carry the slots its lang sentence has. */
+const fieldText = (key, fallback) => {
+  assert.deepEqual(slotNames(fallback), slotNames(slotted(key)), `${key} fallback slots`);
+  return slotted(key);
+};
+const UNREADABLE_KEY = 'FABRICATE.Admin.Manager.Iterative.FaultInvalidEntry';
+const MATERIAL_KEY = 'FABRICATE.Admin.Manager.Iterative.FaultMaterial';
+
 test('each material mark reads its lang sentence, its place and its subject', () => {
-  const { faultSentence } = faultCopy;
-  const shipped = (key, fallback) => {
-    assert.equal(lookup(key), fallback, `${key} reads differently in lang/en.json`);
-    return lookup(key);
-  };
   const MARKS = [
-    [{ code: 'iterativeInvalidEntry', reason: 'componentId' }, 'Material 2: choose a component.'],
-    [{ code: 'iterativeInvalidEntry', reason: 'unit' }, 'Material 2: choose a currency.'],
+    [{ code: 'iterativeInvalidEntry', reason: 'componentId' }, `${MATERIAL_KEY}ChooseComponent`],
+    [{ code: 'iterativeInvalidEntry', reason: 'unit' }, `${MATERIAL_KEY}ChooseCurrency`],
     [
       { code: 'iterativeUnknownMaterial', reason: 'component', name: 'iw-gone' },
-      'Material 2: “iw-gone” isn’t in the component catalogue.',
+      `${MATERIAL_KEY}UnknownComponent`,
     ],
     [
       { code: 'iterativeUnknownMaterial', reason: 'currency', name: 'zz' },
-      'Material 2: “zz” isn’t one of this system’s currencies.',
+      `${MATERIAL_KEY}UnknownCurrency`,
     ],
-    [
-      { code: 'iterativeMaterialCurrencyOff' },
-      'Material 2: currency is turned off for this system.',
-    ],
+    [{ code: 'iterativeMaterialCurrencyOff' }, `${MATERIAL_KEY}CurrencyOff`],
   ];
-  for (const [mark, sentence] of MARKS) {
-    assert.equal(faultSentence({ ...mark, material: 2 }, shipped), sentence);
+  for (const [mark, key] of MARKS) {
+    const sentence = faultCopy.faultSentence({ ...mark, material: 2 }, fieldText);
+    assert.equal(sentence, rendered(key, { n: '2', name: mark.name }), key);
   }
   assert.equal(
-    faultSentence({ code: 'iterativeInvalidEntry', reason: 'componentId' }, shipped),
-    'This setting cannot be read. Choose it again.',
+    faultCopy.faultSentence({ code: 'iterativeInvalidEntry', reason: 'componentId' }, fieldText),
+    rendered(UNREADABLE_KEY),
     'a mark on no material keeps the shared sentence'
   );
 });
@@ -241,8 +242,7 @@ test('overviewIssueGroup reads only its own table, so an inherited name is a pla
   }
 });
 
-const UNREADABLE = 'This setting cannot be read. Choose it again.';
-const read = (fault) => faultCopy.faultSentence(fault, (_key, fallback) => fallback);
+const read = (fault) => faultCopy.faultSentence(fault, fieldText);
 
 test('the field faults module re-exports no fault copy', () => {
   assert.ok(!Object.hasOwn(fieldFaults, 'faultSentence'));
@@ -251,10 +251,10 @@ test('the field faults module re-exports no fault copy', () => {
 const UNREADABLE_CODES = new Set(['iterativeInvalidEntry', 'iterativeNoCounters', 'nonsense']);
 
 test('every field code words its own golden sentence, never the unreadable fallback', () => {
-  for (const { fault, output } of FIELD_GOLDEN) {
-    assert.equal(read(fault), output, JSON.stringify(fault));
+  for (const { fault, key } of FIELD_GOLDEN) {
+    assert.equal(read(fault), rendered(key, materialSlots(fault)), JSON.stringify(fault));
     const unreadable = UNREADABLE_CODES.has(fault.code) && fault.material === undefined;
-    assert.equal(output === UNREADABLE, unreadable, JSON.stringify(fault));
+    assert.equal(key === UNREADABLE_KEY, unreadable, JSON.stringify(fault));
   }
 });
 
@@ -266,7 +266,7 @@ test('every issue code words a non-empty sentence in the issue register', () => 
 });
 
 test('an issue-only code reads as unreadable in the field register, a code outside the issue table as empty in the issue register', () => {
-  assert.equal(read({ code: 'iterativeNoCounters' }), UNREADABLE);
+  assert.equal(read({ code: 'iterativeNoCounters' }), rendered(UNREADABLE_KEY));
   const fieldOnly = FIELD_GOLDEN.map(({ fault }) => fault.code).filter(
     (code) => !Object.hasOwn(ITERATIVE_ISSUE_KEYS, code)
   );
@@ -275,21 +275,21 @@ test('an issue-only code reads as unreadable in the field register, a code outsi
 });
 
 test('the two registers keep their own wording for one code', () => {
-  const issue = iterativeIssueSentence({ code: 'iterativeUnknownCounter' }, english);
+  const issue = iterativeIssueSentence({ code: 'iterativeUnknownCounter' }, slotted);
+  assert.equal(issue, rendered(ITERATIVE_ISSUE_KEYS.iterativeUnknownCounter));
   assert.notEqual(issue, read({ code: 'iterativeUnknownCounter' }));
 });
 
 test('each library-name fault words its golden sentence, and none words nothing', () => {
   const names = { systemName: 'Ironworks', label: 'Heat' };
-  for (const { kind, fault, key, fallback, output } of NAME_GOLDEN) {
+  for (const { kind, fault, key } of NAME_GOLDEN) {
     let asked = null;
     const sentence = faultCopy.libraryNameFaultSentence(kind, fault, names, (askedKey, askedFb) => {
-      asked = { key: askedKey, fallback: askedFb };
-      return askedFb;
+      asked = askedKey;
+      return fieldText(askedKey, askedFb);
     });
-    assert.deepEqual(asked, { key, fallback }, `${kind} ${fault}`);
-    assert.equal(typeof lookup(key), 'string', `${key} is missing from lang/en.json`);
-    assert.equal(sentence, output, `${kind} ${fault}`);
+    assert.equal(asked, key, `${kind} ${fault}`);
+    assert.equal(sentence, rendered(key, { system: names.systemName, label: names.label }));
   }
   assert.equal(faultCopy.libraryNameFaultSentence('counter', null, names, english), '');
   assert.equal(faultCopy.libraryNameFaultSentence('mystery', 'empty', names, english), '');
