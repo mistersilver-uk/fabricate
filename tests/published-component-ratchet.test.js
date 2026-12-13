@@ -28,8 +28,7 @@ import {
   REMEDY,
   contextAt,
   contextOf,
-  exclusionIdentity,
-  exclusionIssues,
+  exclusionOutcome,
   itemSpreadIds,
   publishableFaults,
   ratchetReport,
@@ -88,7 +87,7 @@ function runRatchet({ cwd = REPO_ROOT, base } = {}) {
   });
   const head = contextAt(cwd);
   const report = ratchetReport(head);
-  return { result, head, report, identities: exclusionIssues(head, report).map(exclusionIdentity) };
+  return { result, head, report, ...exclusionOutcome(head, report) };
 }
 
 describe('the publishable subset', () => {
@@ -96,7 +95,7 @@ describe('the publishable subset', () => {
   const ratchet = () => (ran ??= runRatchet());
 
   it('holds every publishable candidate published or listed, and no stale row', () => {
-    assert.deepEqual(ratchet().identities, [], REMEDY);
+    assert.deepEqual(ratchet().identities, [], ratchet().failures.join('\n') || REMEDY);
   });
 
   it('prints the report, and holds its invariants rather than its totals', (t) => {
@@ -348,7 +347,7 @@ describe('the ratchet against a base commit', () => {
     const { identities } = ratchetOf(state);
     assert.deepEqual(identities, [
       [ISSUE.REASON_MALFORMED, path('Alpha')],
-      [ISSUE.PART_OF_NOT_A_ROW, path('Beta')],
+      [ISSUE.PART_OF_NOT_A_ROW, path('Beta'), 'src/Nowhere.svelte'],
       [ISSUE.REASON_MALFORMED, path('Gamma')],
     ]);
   });

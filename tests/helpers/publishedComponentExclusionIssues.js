@@ -38,7 +38,7 @@ export const renderExclusionIssue = (issue) => RENDERERS[issue.code](issue);
 
 /** A row's reason: a code from the closed set, then free text. */
 const REASON =
-  /^(?<code>no-consumer|domain-coupled|event-argument|item-spread|part-of:(?<part>\S+?)|pending:#\d+): (?<text>\S.*)$/u;
+  /^(?:no-consumer|domain-coupled|event-argument|item-spread|part-of:(?<part>\S+?)|pending:#\d+): \S.*$/u;
 
 /** The issue record of a row's `reason`, or `null` when it holds a code and its text. */
 function reasonIssue({ path, reason }, paths) {
@@ -96,5 +96,6 @@ export function issuesOf(context, report, exclusionsPath) {
   ];
 }
 
-/** An issue's identity: its code, then the path it names. */
-export const exclusionIdentity = ({ code, path }) => [code, path];
+/** An issue's identity: its code, the path it names, then the part it names, if any. */
+export const exclusionIdentity = ({ code, path, part }) =>
+  part ? [code, path, part] : [code, path];

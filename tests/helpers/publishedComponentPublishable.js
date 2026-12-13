@@ -10,7 +10,11 @@ import { byCodePoint } from './codePointOrder.js';
 import { manifestRows } from './designSystemRatchet.js';
 import { readHeadFile } from './mergeBaseRatchet.js';
 import { parseModule, walkNodes, walkWithAncestors } from './moduleAst.js';
-import { issuesOf, renderExclusionIssue } from './publishedComponentExclusionIssues.js';
+import {
+  exclusionIdentity,
+  issuesOf,
+  renderExclusionIssue,
+} from './publishedComponentExclusionIssues.js';
 import {
   DYNAMIC_ELEMENTS,
   closureFocusables,
@@ -750,7 +754,8 @@ export function exclusionIssues(context, report = ratchetReport(context)) {
   return issuesOf(context, report, EXCLUSIONS_PATH);
 }
 
-/** `exclusionIssues`, rendered as the failure strings a reader sees. */
-export function exclusionFailures(context, report = ratchetReport(context)) {
-  return exclusionIssues(context, report).map(renderExclusionIssue);
+/** `exclusionIssues` as identities to assert on, and as the failure strings a reader sees. */
+export function exclusionOutcome(context, report = ratchetReport(context)) {
+  const issues = exclusionIssues(context, report);
+  return { identities: issues.map(exclusionIdentity), failures: issues.map(renderExclusionIssue) };
 }

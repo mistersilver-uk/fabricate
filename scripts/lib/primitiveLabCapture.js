@@ -513,6 +513,11 @@ async function fontsReady(page, deadline) {
   }
 }
 
+/** The Primitive Lab code an error carries, or `''` for any other error's code. */
+function labCode(error) {
+  return Object.values(PRIMITIVE_LAB_ERROR_CODES).includes(error?.code) ? error.code : '';
+}
+
 /** One failure per selected key the unit carries, since publish reconciles by key. */
 function failUnit(state, unit, reason, code = '') {
   for (const key of unit.keys) state.failures.push({ id: key, reason, ...(code && { code }) });
@@ -621,7 +626,7 @@ async function captureUnits(units, pages, state, io) {
       try {
         await captureUnit(unit, pages, state, io);
       } catch (error) {
-        failUnit(state, unit, String(error?.message ?? error), error?.code);
+        failUnit(state, unit, String(error?.message ?? error), labCode(error));
       }
       state.timings.perUnitMs[id] = io.now() - started;
     }

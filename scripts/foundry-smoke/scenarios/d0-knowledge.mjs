@@ -131,6 +131,7 @@ export async function setupKnowledgeFixture(
             new Error(
               `Knowledge fixture lost the ${key} copy during seeding — a createItem consumer (auto-learn consumeOnLearn) destroyed it`
             ),
+            // Inside the page, so the code anchors the refusal in source; it does not cross to Node.
             { code: 'KNOWLEDGE_FIXTURE_COPY_LOST' }
           );
         }
