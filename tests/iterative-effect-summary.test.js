@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
-import { interpolate } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 import { effectSummary } from '../src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js';
 import {
   createDryRun,
@@ -20,12 +19,22 @@ import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import { action, effect, IDRIN, system } from './helpers/iterativePreviewWorld.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { shippedString } from './helpers/manager/managerLocalization.js';
 
 const text = (key, fallback) => {
   const shipped = shippedString(key);
   return shipped === key ? fallback : shipped;
 };
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const SUMMARY = 'FABRICATE.Admin.Manager.Iterative';
+/** The counted summary: the add line, then how many conditions hold. */
+const counted = (count, amount = '2') =>
+  `${rendered(`${SUMMARY}.EffectSummaryAdd`, { counter: 'Heat', amount })} · ${
+    count === 1 ? rendered(`${SUMMARY}.WhenOne`) : rendered(`${SUMMARY}.WhenMany`, { count })
+  }`;
 const NAMES = { fail: 'Failure', ok: 'Success', great: 'Great Success' };
 const names = (extra = {}) => ({
   counterLabel: 'Heat',
@@ -90,12 +99,13 @@ describe('an effect summary naming its conditions', () => {
 
   test('keeps the counted form with no outcome lookup', () => {
     const plain = (when) =>
-      effectSummary({ op: 'add', amount: '2', target: {}, when }, { counterLabel: 'Heat' }, text);
-    assert.equal(plain({ success: true }), 'Increment Heat by 2 · when 1 condition holds');
-    assert.equal(
-      plain({ success: true, checkOutcomeIds: ['ok'] }),
-      'Increment Heat by 2 · when 2 conditions hold'
-    );
+      effectSummary(
+        { op: 'add', amount: '2', target: {}, when },
+        { counterLabel: 'Heat' },
+        slotted
+      );
+    assert.equal(plain({ success: true }), counted(1));
+    assert.equal(plain({ success: true, checkOutcomeIds: ['ok'] }), counted(2));
   });
 
   test('reads each check-value comparison through its own symbol', () => {
@@ -111,10 +121,17 @@ describe('an effect summary naming its conditions', () => {
 
   test('keeps the counted form when a rule names nothing it can read', () => {
     const unknown = { source: 'counter', counterId: 'nope', op: '>=', value: 3 };
-    assert.equal(
-      summaryOf({ rules: [unknown], success: true }),
-      'Increment Heat by 2 · when 2 conditions hold'
+    const summary = effectSummary(
+      {
+        op: 'add',
+        amount: '2',
+        target: { counterId: 'heat' },
+        when: { rules: [unknown], success: true },
+      },
+      names(),
+      slotted
     );
+    assert.equal(summary, counted(2));
   });
 
   test('joins several workpiece rules as sentences under Any', () => {
@@ -159,10 +176,15 @@ describe('the Recipe Preview’s effect line (previewCardModel)', () => {
       planFor: planOf,
       names: new Map(),
       terms,
-      localize: (key, data) => interpolate(shippedString(key), data),
+      localize: slotted,
     });
     const detail = preview.cards.find((entry) => entry.actionId === 'gated').effect.detail;
-    assert.match(detail, /when 2 conditions hold/, detail);
-    assert.ok(!detail.includes('Succeeded'), 'the Preview never names the conditions');
+    const outcome = (name, changes) =>
+      rendered(`${PREVIEW}.EffectOutcome`, { outcome: name, changes });
+    assert.equal(
+      detail,
+      `${outcome('Miss', rendered(`${PREVIEW}.NoChange`))}\n${outcome('Hit', counted(2, '1'))}`,
+      'the Preview never names the conditions'
+    );
   });
 });
