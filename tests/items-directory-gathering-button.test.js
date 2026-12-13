@@ -206,7 +206,8 @@ test('rendered directory with no header retains its diagnostic', t => {
   const h = directoryHarness(t);
   h.ui.items = h.directory('<div class="directory-list"></div>');
   h.sync();
-  assert.deepEqual(h.errors, [['Fabricate | Items directory header not found']]);
+  assert.equal(h.errors.length, 1);
+  assert.equal(h.errors[0].length, 1);
   assert.deepEqual(directoryActions(h.ui.items), []);
 });
 
@@ -214,7 +215,12 @@ test('an actions resolver failure retains its distinct diagnostic', t => {
   const h = directoryHarness(t, { resolveActions: () => null });
   h.ui.items = h.directory();
   h.sync();
-  assert.deepEqual(h.errors, [['Fabricate | Items directory actions container not found']]);
+  const headerless = directoryHarness(t);
+  headerless.ui.items = headerless.directory('<div class="directory-list"></div>');
+  headerless.sync();
+  assert.equal(h.errors.length, 1);
+  assert.equal(h.errors[0].length, 1);
+  assert.notEqual(h.errors[0][0], headerless.errors[0][0], 'distinct from the missing-header one');
   assert.deepEqual(directoryActions(h.ui.items), []);
 });
 

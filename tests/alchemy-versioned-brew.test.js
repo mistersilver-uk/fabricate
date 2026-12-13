@@ -12,6 +12,7 @@ import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { RecipeManager } from '../src/systems/RecipeManager.js';
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { stageSelectionInputsComplete } from '../src/systems/stageReadiness.js';
+import { VERSIONED_REFUSAL_CODES } from '../src/systems/versionedCommandResults.js';
 import { resolveAlchemySubmissions } from '../src/utils/alchemySubmissions.js';
 
 import { expandObject } from './helpers/foundryExpandObject.js';
@@ -672,7 +673,7 @@ for (const [label, quantity] of [
     const { started } = await startBrew(world, { crafter, source, records });
 
     assert.equal(started.success, false);
-    assert.equal(started.message, 'The submitted alchemy ingredients are stale.');
+    assert.equal(started.code, VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION);
     assert.equal(herbs.system.quantity, quantity, 'nothing is spent');
     assert.deepEqual(world.runManager.getActiveRuns(crafter), []);
   });

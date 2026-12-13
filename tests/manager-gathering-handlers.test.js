@@ -12,11 +12,16 @@ import { SvelteMap } from 'svelte/reactivity';
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
 import { randomBase36 } from '../src/utils/randomId.js';
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 const MODIFIERS_PATH = 'src/ui/svelte/apps/manager/gatheringModifierHandlers.svelte.js';
 const DRAFTS_PATH = 'src/ui/svelte/apps/manager/gatheringDraftHandlers.svelte.js';
 const ROUTE_MODEL_PATH = 'src/ui/svelte/apps/manager/gatheringRouteModel.svelte.js';
-const SAVE_FAILED = 'Save failed. Try again.';
+const SAVE_FAILED = {
+  task: localized('FABRICATE.Admin.Manager.Environment.Tasks.SaveFailed'),
+  event: localized('FABRICATE.Admin.Manager.Environment.Events.SaveFailed'),
+};
+const keyed = createKeyedI18n();
 
 const TASKS = Object.freeze([
   {
@@ -141,7 +146,7 @@ describe('gathering draft and modifier handlers', () => {
       afterTruthyResult,
       confirmRouteExit: log('confirmRouteExit', () => exit),
       setActiveView: (view) => views.push(view),
-      text: (_key, fallback) => fallback,
+      text: (key) => keyed.localize(key),
     });
     const modifiers = createGatheringModifierHandlers({
       gathering,
@@ -220,7 +225,7 @@ describe('gathering draft and modifier handlers', () => {
     drafts.updateSelectedGatheringTask({ name: 'Sun herbs' });
 
     assert.equal(await drafts.saveGatheringTaskDraft(), false);
-    assert.equal(gathering.gatheringTaskSaveError, SAVE_FAILED);
+    assert.equal(gathering.gatheringTaskSaveError, SAVE_FAILED.task);
     assert.equal(gathering.gatheringTaskDraftDirty, true);
     assert.equal(gathering.gatheringTaskSaving, false);
   });
@@ -249,7 +254,7 @@ describe('gathering draft and modifier handlers', () => {
       } finally {
         console.error = original;
       }
-      assert.equal(gathering.gatheringEventSaveError, SAVE_FAILED);
+      assert.equal(gathering.gatheringEventSaveError, SAVE_FAILED.event);
       assert.equal(gathering.gatheringEventDraftDirty, true);
     }
   });

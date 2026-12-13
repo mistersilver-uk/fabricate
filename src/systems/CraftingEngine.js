@@ -140,6 +140,7 @@ import {
 import { resultMacroRuns, trustedSystem } from './resultMacroTrust.js';
 import { applyResultMacro, runResultPropertyMacro } from './resultPropertyMacro.js';
 import {
+  invalidCraftRefusal,
   resolveRolledAmount,
   rolledAwardRecord,
   stageResultRefusal,
@@ -2514,7 +2515,7 @@ export class CraftingEngine {
     if (!actor || !Array.isArray(sourceActors) || sourceActors.length === 0) {
       throw new CraftingLifecycleExecutionError(
         'The crafting actor and component sources are required',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
     const sourceUuids = new Set(sourceActors.map((source) => source?.uuid).filter(Boolean));
@@ -2528,7 +2529,7 @@ export class CraftingEngine {
     ) {
       throw new CraftingLifecycleExecutionError(
         'The submitted alchemy ingredients are stale',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
   }
@@ -2570,7 +2571,7 @@ export class CraftingEngine {
       if (!sourceItems.has(entry.item)) {
         throw new CraftingLifecycleExecutionError(
           'The submitted alchemy ingredients are stale',
-          'STALE_ALCHEMY_SUBMISSION'
+          VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
         );
       }
       counts.set(entry.item, (counts.get(entry.item) || 0) + 1);
@@ -2579,7 +2580,7 @@ export class CraftingEngine {
       if (readStoredStackQuantity(item, { absentDefault: 1 }) < count) {
         throw new CraftingLifecycleExecutionError(
           'The submitted alchemy quantity is no longer available',
-          'STALE_ALCHEMY_SUBMISSION'
+          VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
         );
       }
     }
@@ -2881,11 +2882,7 @@ export class CraftingEngine {
     const refusals = { ...this._refusals(), refusePlayerChoices: true };
     const validation = validateCraft(recipe, craftingActor, ctx.resolutionService, refusals);
     if (!validation.valid) {
-      ctx.refusal = {
-        success: false,
-        results: null,
-        message: `Invalid recipe: ${validation.errors.join(', ')}`,
-      };
+      ctx.refusal = invalidCraftRefusal(validation);
       return ctx;
     }
 

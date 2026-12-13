@@ -16,6 +16,7 @@ globalThis.game = { user: { isGM: true, id: 'gm-user' }, actors: [], items: [], 
 globalThis.fromUuid = async () => null;
 
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+const { SYSTEM_ID_CODES } = await import('../src/systems/manager/systemIdGuard.js');
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { InventoryListingBuilder } = await import('../src/ui/presenters/InventoryListingBuilder.js');
@@ -197,13 +198,18 @@ test('repair writes roles[sysB].componentId for a source owned by system B only,
 // a dotted system id is rejected LOUDLY at creation/import, never accepted as a
 // booby-trapped durable-flag map key that silently degrades matching.
 
+test('the system id codes keep their stable values', () => {
+  assert.deepEqual({ ...SYSTEM_ID_CODES }, { INVALID_SYSTEM_ID: 'CRAFTING_SYSTEM_ID_INVALID' });
+});
+
 test('createSystem rejects a dotted system id with a clear error and accepts a randomID-shaped id', async () => {
   const mgr = buildManager({});
   globalThis.game = { user: { isGM: true, id: 'gm-user' }, actors: [], items: [], packs: [] };
 
   await assert.rejects(
     () => mgr.createSystem({ id: 'my.system', name: 'Dotted' }),
-    /Invalid crafting system id "my\.system"/,
+    (error) =>
+      error.code === SYSTEM_ID_CODES.INVALID_SYSTEM_ID && error.message.includes('"my.system"'),
     'a dotted id is rejected, naming the offending id'
   );
 
