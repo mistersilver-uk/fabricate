@@ -12,11 +12,21 @@ import { executedCheckDisplay, foldTargetTerms } from '../src/ui/presenters/chec
 import { checkEvidenceRows } from '../src/ui/presenters/checkEvidenceRows.js';
 import { countEvidenceRows, countSummaryText } from '../src/ui/presenters/countEvidenceRows.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { installTermBearingRoll } from './helpers/termBearingRoll.js';
 
+const keyedLocalize = createKeyedI18n({ fillSlots: true }).localize;
+
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+const COUNT = 'FABRICATE.Check.CountEvidence';
+const SOURCE_DISADVANTAGE = rendered('FABRICATE.Check.Advantage.SourceDisadvantage');
+const targetRow = (target, value) =>
+  rendered(`${EVIDENCE}.TargetTerms`, {
+    target,
+    terms: `${rendered(`${EVIDENCE}.Fixed`)}, ${rendered(`${EVIDENCE}.Modifiers`, { value })}`,
+  });
 const ACTOR = { name: 'Sera Vane', items: [], getRollData: () => ({}) };
 const UNDER = Object.freeze({ product: 'sum', direction: 'under', target: { source: 'fixed' } });
 
@@ -40,7 +50,7 @@ async function rollUnder(choice, bonusExpression) {
   });
 }
 
-const rows = (display, build) => build(display, shippedLocalize).map(({ id, text }) => [id, text]);
+const rows = (display, build) => build(display, keyedLocalize).map(({ id, text }) => [id, text]);
 
 describe('a roll-under bonus die', () => {
   it('Disadvantage names the unsigned pre-roll and the target it lowered', async () => {
@@ -48,8 +58,15 @@ describe('a roll-under bonus die', () => {
     assert.equal(result.data.target, 6);
     assert.equal(foldTargetTerms(result.data.targetTerms, result.data.preRolls), 6);
     assert.deepEqual(rows(executedCheckDisplay(result), checkEvidenceRows).slice(0, 2), [
-      ['target', '6 · fixed, modifiers −6'],
-      ['preRolled', 'Disadvantage 1d8 + 1 rolled 6, lowering the target'],
+      ['target', targetRow('6', '−6')],
+      [
+        'preRolled',
+        rendered('FABRICATE.Check.Advantage.PreRollLowering', {
+          label: result.data.preRolls[0].label,
+          formula: '1d8 + 1',
+          total: '6',
+        }),
+      ],
     ]);
   });
 
@@ -57,8 +74,15 @@ describe('a roll-under bonus die', () => {
     const result = await rollUnder('advantage', '1d6');
     assert.equal(result.data.target, 16);
     assert.deepEqual(rows(executedCheckDisplay(result), checkEvidenceRows).slice(0, 2), [
-      ['target', '16 · fixed, modifiers +4'],
-      ['preRolled', 'Advantage 1d6 rolled 4, raising the target'],
+      ['target', targetRow('16', '+4')],
+      [
+        'preRolled',
+        rendered(`${EVIDENCE}.PreRoll`, {
+          label: result.data.preRolls[0].label,
+          formula: '1d6',
+          total: '4',
+        }),
+      ],
     ]);
   });
 });
@@ -91,18 +115,32 @@ describe('a counting pool change', () => {
     });
     const display = executedCheckDisplay(result);
     assert.equal(
-      countSummaryText(display, shippedLocalize),
-      '5d10, each ≥ 8 (pool grown +3 by modifiers)'
+      countSummaryText(display, keyedLocalize),
+      rendered(`${COUNT}.SummaryGrown`, {
+        pool: '5',
+        die: '10',
+        symbol: '≥',
+        threshold: '8',
+        grown: '+3',
+      })
     );
   });
 
   it('a pool that Disadvantage empties names disadvantage, not advantage', async () => {
     const result = await rollCount({ countDice: 3 }, 'disadvantage', []);
     const display = executedCheckDisplay(result);
-    assert.equal(countSummaryText(display, shippedLocalize), '2d10 − 3 disadvantage = 0 dice');
+    assert.equal(
+      countSummaryText(display, keyedLocalize),
+      rendered(`${COUNT}.SummaryZero`, {
+        base: '2',
+        die: '10',
+        change: '− 3',
+        source: SOURCE_DISADVANTAGE,
+      })
+    );
     assert.deepEqual(rows(display, countEvidenceRows), [
-      ['pool', 'Reduced to zero by a disadvantage penalty of −3'],
-      ['result', 'A pool reduced to zero fails automatically. Nothing was rolled.'],
+      ['pool', rendered(`${COUNT}.PoolReduced`, { change: '−3', source: SOURCE_DISADVANTAGE })],
+      ['result', rendered(`${COUNT}.ZeroPoolResult`)],
     ]);
   });
 });
