@@ -4,18 +4,10 @@ import { describe, it } from 'node:test';
 
 import { faultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
 
-import { FIELD_GOLDEN } from './helpers/faultCopyGolden.js';
+import { FIELD_GOLDEN, materialSlots, slotNames } from './helpers/faultCopyGolden.js';
 import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
 const { localize } = createKeyedI18n({ fillSlots: true });
-const slotNames = (text) =>
-  [...new Set(String(text).match(/\{\w+\}/g))].sort((a, b) => a.localeCompare(b));
-
-/** The slots a material mark fills: its place in the list and the subject it names. */
-const materialSlots = ({ material, name }) =>
-  Object.fromEntries(
-    Object.entries({ n: material, name }).filter(([, value]) => value !== undefined)
-  );
 
 describe('the field register golden table', () => {
   for (const { fault, key } of FIELD_GOLDEN) {

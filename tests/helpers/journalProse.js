@@ -1,42 +1,52 @@
 /**
- * An effect journal with the engine's unkeyed English replaced by `PROSE`, so a trace pins where a
- * message, reason or card failure reason sits and never its wording.
+ * An effect journal with the engine's unkeyed English replaced by numbered `‹prose:n›` tokens, so a
+ * trace pins where a message, reason or card failure reason sits, and which of them are the same
+ * string, but never their wording. Tokens are numbered in first-seen order.
  */
-export const PROSE = '‹prose›';
-
 const PROSE_KEYS = new Set(['message', 'reason', 'failureReason']);
-const CARD_REASON = /(FABRICATE\.Chat\.FailureReason:) .*?(?= FABRICATE\.|$)/g;
+const CARD_REASON = /(FABRICATE\.Chat\.FailureReason:) (.*?)(?= FABRICATE\.|$)/g;
+const isProse = (text) => /\s/.test(text) && !text.startsWith('FABRICATE.');
 
 function collectProse(value, found) {
   if (Array.isArray(value)) {
     for (const item of value) collectProse(item, found);
   } else if (value !== null && typeof value === 'object') {
     for (const [key, inner] of Object.entries(value)) {
-      if (PROSE_KEYS.has(key) && typeof inner === 'string' && inner !== '') found.add(inner);
+      if (PROSE_KEYS.has(key) && typeof inner === 'string' && isProse(inner)) found.add(inner);
       else collectProse(inner, found);
     }
   }
   return found;
 }
 
-function redact(value, prose) {
-  if (typeof value === 'string') {
-    return prose.has(value) ? PROSE : value.replaceAll(CARD_REASON, `$1 ${PROSE}`);
-  }
-  if (Array.isArray(value)) return value.map((item) => redact(item, prose));
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, inner]) => [key, redact(inner, prose)])
-  );
+function redactor(prose, kept) {
+  const numbers = new Map();
+  const token = (text) => {
+    if (!numbers.has(text)) numbers.set(text, numbers.size + 1);
+    return `‹prose:${numbers.get(text)}›`;
+  };
+  const redact = (value) => {
+    if (typeof value === 'string') {
+      if (prose.has(value)) return token(value);
+      return value.replaceAll(CARD_REASON, (whole, label, reason) =>
+        kept.has(reason) || reason.startsWith('FABRICATE.') ? whole : `${label} ${token(reason)}`
+      );
+    }
+    if (Array.isArray(value)) return value.map(redact);
+    if (value === null || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, redact(inner)]));
+  };
+  return redact;
 }
 
 /**
- * Every non-empty string under a `message`, `reason` or `failureReason` key, wherever else it
- * recurs whole, and each card's failure reason read as `PROSE`; `kept` names test-supplied strings
- * that stay as written.
+ * Every whitespace-bearing string under a `message`, `reason` or `failureReason` key, wherever else
+ * it recurs whole, and each card's failure reason read as a numbered token; single tokens, lang keys
+ * and the test-supplied `kept` strings stay as written.
  */
 export function withoutProse(entries, kept = []) {
+  const keptSet = new Set(kept);
   const prose = collectProse(entries, new Set());
-  for (const value of kept) prose.delete(value);
-  return redact(entries, prose);
+  for (const value of keptSet) prose.delete(value);
+  return redactor(prose, keptSet)(entries);
 }

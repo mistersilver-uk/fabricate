@@ -63,14 +63,27 @@ function decode(value) {
 
 const roundTrip = (value) => decode(JSON.parse(JSON.stringify(encode(value))));
 
-/** The name the chokepoint gives a nameless system is copy, so the golden records it as this token. */
-const DEFAULT_NAME = '__system-normalize-default-name__';
-let defaultName;
+/** Each default name the normalizers give a nameless entity is copy, so the golden records a token. */
+const DEFAULT_NAMES = {
+  system: (manager) => manager._normalizeSystem({ id: 'nameless' }).name,
+  component: (manager) => manager._normalizeComponent({ id: 'nameless' }).name,
+  resultGroup: (manager) => manager._normalizeSalvageResultGroup({ id: 'nameless' }).name,
+  recipeItem: (manager) =>
+    manager._normalizeRecipeItemDefinition({ id: 'nameless' }, new Set()).name,
+};
+const tokenFor = (kind) => `__system-normalize-default-${kind}-name__`;
+let defaultTokens;
 
-const keyedName = (system) =>
-  system?.name === defaultName ? { ...system, name: DEFAULT_NAME } : system;
-const keyedNames = (systems) =>
-  Object.fromEntries(Object.entries(systems).map(([name, system]) => [name, keyedName(system)]));
+function keyedDefaults(value) {
+  if (Array.isArray(value)) return value.map(keyedDefaults);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, inner]) => [
+      key,
+      key === 'name' && defaultTokens.has(inner) ? defaultTokens.get(inner) : keyedDefaults(inner),
+    ])
+  );
+}
 
 /** A manager with no injected stores, so every Valid Id Basis is UNKNOWN unless a row passes one. */
 function freshManager() {
@@ -123,7 +136,10 @@ let actual;
 let golden;
 
 before(() => {
-  defaultName = freshManager()._normalizeSystem({ id: 'nameless' }).name;
+  const manager = freshManager();
+  defaultTokens = new Map(
+    Object.entries(DEFAULT_NAMES).map(([kind, sample]) => [sample(manager), tokenFor(kind)])
+  );
   actual = runCorpus();
   if (process.env[RECORD_ENV] === '1') {
     assert.deepStrictEqual(
@@ -133,8 +149,8 @@ before(() => {
         'the manager never emitted; fix the corpus or the normalizer before recording'
     );
     const recorded = {
-      members: encode(actual.members),
-      systems: encode(keyedNames(actual.systems)),
+      members: encode(keyedDefaults(actual.members)),
+      systems: encode(keyedDefaults(actual.systems)),
     };
     writeFileSync(GOLDEN_URL, `${JSON.stringify(recorded, null, 2)}\n`);
   }
@@ -181,7 +197,7 @@ test('every cluster still carries the scenarios the floors name', () => {
 for (const scenario of memberScenarios()) {
   test(`${scenario.member} emits the golden shape for ${scenario.name}`, () => {
     assert.deepStrictEqual(
-      actual.members[scenario.name],
+      keyedDefaults(actual.members[scenario.name]),
       decode(golden.members[scenario.name]),
       `${scenario.member} changed shape for ${scenario.name}`
     );
@@ -191,7 +207,7 @@ for (const scenario of memberScenarios()) {
 for (const scenario of systemScenarios()) {
   test(`_normalizeSystem emits the golden shape for ${scenario.name}`, () => {
     assert.deepStrictEqual(
-      keyedName(actual.systems[scenario.name]),
+      keyedDefaults(actual.systems[scenario.name]),
       decode(golden.systems[scenario.name]),
       `the chokepoint's wiring of the moved normalizers changed for ${scenario.name}`
     );
@@ -220,9 +236,10 @@ for (const scenario of systemScenarios()) {
   });
 }
 
-test('a nameless system is given a non-empty default name', () => {
-  assert.equal(typeof defaultName, 'string');
-  assert.notEqual(defaultName.trim(), '');
+test('each nameless entity is given its own non-empty default name', () => {
+  const defaults = [...defaultTokens.keys()];
+  assert.equal(defaults.length, Object.keys(DEFAULT_NAMES).length, 'two defaults share a name');
+  for (const name of defaults) assert.ok(typeof name === 'string' && name.trim() !== '', name);
 });
 
 test('the re-feed discipline is not vacuous: some scenario mints ids on its first pass', () => {

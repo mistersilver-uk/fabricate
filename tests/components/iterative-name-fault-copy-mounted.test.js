@@ -7,7 +7,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
-import { NAME_GOLDEN } from '../helpers/faultCopyGolden.js';
+import { NAME_GOLDEN, slotNames } from '../helpers/faultCopyGolden.js';
 import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
@@ -32,8 +32,6 @@ const ENTRIES = {
 };
 
 const { localize } = createKeyedI18n({ fillSlots: true });
-const slotNames = (text) =>
-  [...new Set(String(text).match(/\{\w+\}/g))].sort((a, b) => a.localeCompare(b));
 
 const components = {};
 let mounted = null;
