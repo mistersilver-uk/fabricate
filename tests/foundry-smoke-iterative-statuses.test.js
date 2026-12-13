@@ -16,6 +16,7 @@ import { pickCreatedByName } from '../scripts/foundry-smoke/pageOps/createdByNam
 import { patchSystem, restoreSystem } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import {
   STATUS_PATCH,
+  STATUS_PROBE_CODES,
   STATUS_WALK,
   judgePatchedTerms,
   judgeSameState,
@@ -170,7 +171,7 @@ test('a second client reading other statuses, or nothing, fails the comparison',
   judgeSameState('the player', gm, clone(gm));
   assert.throws(
     () => judgeSameState('the player', gm, { ...gm, statuses: STATUS_WALK[0].statuses }),
-    /the player reads/
+    { code: STATUS_PROBE_CODES.STATE_DIFFERS }
   );
   assert.throws(() => judgeSameState('the player', gm, { ...gm, found: false }));
   assert.throws(() =>
@@ -375,7 +376,7 @@ test('must fail: statuses differing on the second client', async () => {
       return run;
     },
   });
-  await assert.rejects(probe.run(), /the player reads/);
+  await assert.rejects(probe.run(), { code: STATUS_PROBE_CODES.STATE_DIFFERS });
   assert.deepEqual(probe.forge.system, probe.before);
 });
 
@@ -396,13 +397,13 @@ test('must fail: the patch leaking into the main run terms', async () => {
       return run;
     },
   });
-  await assert.rejects(probe.run(), /the run begun before the patch/);
+  await assert.rejects(probe.run(), { code: STATUS_PROBE_CODES.STATE_READ_WRONG });
   assert.deepEqual(probe.forge.system, probe.before);
 });
 
 test('must fail: a restore whose read-back still shows the patch', async () => {
   const probe = await probeWith({ dropRestore: true });
-  await assert.rejects(probe.run(), /reads the forge library unrestored/);
+  await assert.rejects(probe.run(), { code: STATUS_PROBE_CODES.LIBRARY_UNRESTORED });
 });
 
 test('a write that fails after landing is still restored', async () => {
