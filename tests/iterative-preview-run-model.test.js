@@ -21,6 +21,7 @@ import { previewCheckControls } from '../src/ui/svelte/apps/manager/recipe/itera
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import { ASK_MARK, FIX_MARK, gmVoiceWords } from './helpers/iterativePreviewWorld.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { repoRoot } from './helpers/sourceScan.js';
@@ -88,12 +89,12 @@ function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check, wo
 
 describe('the check controls', () => {
   it('offer Roll for the character and Choose, and no outcome control', () => {
-    const { running, model } = world();
+    const { running, model } = world({ words: keyed });
     assert.deepEqual(model(running).checks, {
-      modeLabel: 'How the check is decided',
+      modeLabel: localized(`${PREVIEW}.ModeLabel`),
       modes: [
-        { value: 'roll', label: 'Roll for Idrin' },
-        { value: 'choose', label: 'Choose the outcome' },
+        { value: 'roll', label: localized(`${PREVIEW}.ModeRoll`, { name: 'Idrin' }) },
+        { value: 'choose', label: localized(`${PREVIEW}.ModeChoose`) },
       ],
     });
   });
@@ -124,11 +125,12 @@ describe('the check controls', () => {
     );
   });
 
-  it('read "Roll the check" with No actor or an unnamed one, and are absent with no usable check', () => {
-    const none = world({ actor: null });
-    assert.equal(none.model(none.running).checks.modes[0].label, 'Roll the check');
-    const unnamed = world({ actorName: '' });
-    assert.equal(unnamed.model(unnamed.running).checks.modes[0].label, 'Roll the check');
+  it('read the nameless Roll with No actor or no name, and are absent with no usable check', () => {
+    const rollLabel = localized(`${PREVIEW}.ModeRollNoActor`);
+    const none = world({ actor: null, words: keyed });
+    assert.equal(none.model(none.running).checks.modes[0].label, rollLabel);
+    const unnamed = world({ actorName: '', words: keyed });
+    assert.equal(unnamed.model(unnamed.running).checks.modes[0].label, rollLabel);
     const unusable = world({ routed: { ...ROUTED_CHECK, rollFormula: '' } });
     assert.equal(unusable.model(unusable.running).checks, null);
   });
@@ -141,12 +143,12 @@ describe('the check controls', () => {
 
 describe('the latest press', () => {
   it('reads nothing before a step starts, idle after it starts, and so only on the running face', () => {
-    const { ready, running, model } = world();
+    const { ready, running, model } = world({ words: keyed });
     assert.equal(model(ready).last, null);
     assert.deepEqual(model(running).last, {
       state: 'idle',
       check: 'none',
-      text: 'Take an action to see its result here.',
+      text: localized(`${PREVIEW}.LastIdle`),
     });
     const ended = takeDryRunAction(takeDryRunAction(running, 'blast', null), 'blast', null);
     assert.equal(ended.phase, 'ended');
@@ -154,7 +156,7 @@ describe('the latest press', () => {
   });
 
   it('states a no-check press as an info Result carrying its ledger row', () => {
-    const { running, model } = world();
+    const { running, model } = world({ words: keyed });
     const built = model(takeDryRunAction(running, 'stoke', null));
     assert.deepEqual(
       { ...built.last, ledger: null },
@@ -163,8 +165,8 @@ describe('the latest press', () => {
         check: 'none',
         tone: 'info',
         icon: 'fas fa-hand-back-fist',
-        title: 'Session 1 · Stoke',
-        detail: 'Stoke rolls no check, so its effects apply every session.',
+        title: localized(`${PREVIEW}.ResultTitle`, { action: 'Stoke', session: 1 }),
+        detail: localized(`${PREVIEW}.ResultNoCheck`, { action: 'Stoke' }),
         raw: null,
         chosen: '',
         against: '',
@@ -257,6 +259,13 @@ describe('the latest press', () => {
     );
   });
 
+  it('words a roll-under check with no adjustment by its target alone', () => {
+    const { running, model } = world({ words: keyed });
+    const checkResult = { mode: 'rolled', raw: {}, against: { kind: 'under', target: 14 } };
+    const { last } = model(takeDryRunAction(running, 'hammer', HIT, { checkResult }));
+    assert.equal(last.against, localized(`${PREVIEW}.AgainstUnderPlain`, { target: 14 }));
+  });
+
   it('states a landed press as a check-off Result with no value and the check-off sentence', () => {
     const { running, model } = world({ words: keyed, check: { enabled: false } });
     const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
@@ -277,15 +286,18 @@ describe('the latest press', () => {
   });
 
   it('titles a free action by its name alone, and a later session by its number', () => {
-    const { running, model } = world();
+    const { running, model } = world({ words: keyed });
     const free = model(takeDryRunAction(running, 'free', null)).last;
-    assert.equal(free.title, 'Free swing');
+    assert.equal(free.title, localized(`${PREVIEW}.ResultTitleFree`, { action: 'Free swing' }));
     const second = model(takeDryRunAction(takeDryRunAction(running, 'stoke', null), 'stoke', null));
-    assert.equal(second.last.title, 'Session 2 · Stoke');
+    assert.equal(
+      second.last.title,
+      localized(`${PREVIEW}.ResultTitle`, { action: 'Stoke', session: 2 })
+    );
     assert.equal(second.last.ledger.attempt, 2, 'the ledger is the newest row, not the first');
   });
 
-  it('states a refusal in the GM’s words, as a danger Notice that changes no session', () => {
+  it('states a refusal as a danger Notice that changes no session', () => {
     const { running, model } = world({ words: keyed });
     const refused = model(
       refuseDryRun(running, dryRunRefusal('expression-invalid', { counterId: 'heat' }))
@@ -300,6 +312,14 @@ describe('the latest press', () => {
       localized('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid')
     );
     assert.deepEqual(refused.attempts.rows, []);
+  });
+
+  it('reads a refusal in the GM voice, fixing it rather than asking the GM', () => {
+    const { running, model } = world({ words: gmVoiceWords(keyed) });
+    const refusal = dryRunRefusal('expression-invalid', { counterId: 'heat' });
+    const { detail } = model(refuseDryRun(running, refusal)).last;
+    assert.ok(detail.includes(FIX_MARK));
+    assert.ok(!detail.includes(ASK_MARK));
   });
 });
 

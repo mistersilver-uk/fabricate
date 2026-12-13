@@ -19,12 +19,19 @@ import {
   preview,
   system,
 } from './helpers/iterativePreviewWorld.js';
-import { createKeyedI18n, localized, localizedIn } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized, localizedIn, rendered } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
 
 const KEYED = createKeyedI18n();
 const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const CARD = 'FABRICATE.App.Journal.Iterative.Card';
+const CHIP = 'FABRICATE.App.Journal.Iterative.Chip';
+const EFFECT = 'FABRICATE.Admin.Manager.Iterative';
+const LIST = 'FABRICATE.App.Journal.Iterative.List';
 
 const relative = (extra = {}) => ({ ...structuredClone(RELATIVE_ROUTED_CHECK), ...extra });
 const UNDER = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
@@ -37,42 +44,60 @@ const COUNT = {
 const cardOf = (actions, routed = relative(), options = {}) => {
   const lib = library();
   lib.actions = actions;
-  const world = preview(oneStep(), { sys: system(lib, routed), ...options });
+  const world = preview(oneStep(), { localize: slotted, sys: system(lib, routed), ...options });
   return card(world.startModel(startDryRunStep(world.dryRun)), actions[0].id);
 };
 const rolls = (extra = {}) => action('only', { check: 'roll', ...extra });
 const cost = (amount) => [{ id: 'burn', counterId: 'fuel', amount }];
+const costNote = (...pairs) => {
+  const items = pairs.map(([counter, amount]) =>
+    rendered(`${PREVIEW}.CardCost`, { counter, amount })
+  );
+  return rendered(`${PREVIEW}.CardCosts`, {
+    costs: items.reduce((first, next) => rendered(`${LIST}.Comma`, { first, next })),
+  });
+};
+const outcome = (name, changes) => rendered(`${PREVIEW}.EffectOutcome`, { outcome: name, changes });
+const single = (values) => rendered(`${PREVIEW}.EffectSingle`, { counter: 'Heat', values });
+const noCost = rendered(`${CARD}.NoCost`);
+const rollsDc = (dc) => rendered(`${PREVIEW}.CardRollsDc`, { dc });
+const rollsCheck = (check) => rendered(`${CARD}.Rolls`, { check });
+const crafting = rendered(`${CARD}.CheckName`);
+const sub = (cost, check) => `${cost} · ${check}`;
 
 describe('the sub-line', () => {
   it('names the costs paid and the difficulty the action rolls', () => {
-    assert.equal(cardOf([rolls({ costs: cost('3') })]).note, 'Costs Fuel 3 · Rolls DC 10');
-    assert.equal(cardOf([rolls()]).note, 'No cost · Rolls DC 10');
+    assert.equal(
+      cardOf([rolls({ costs: cost('3') })]).note,
+      sub(costNote(['Fuel', '3']), rollsDc('10'))
+    );
+    assert.equal(cardOf([rolls()]).note, sub(noCost, rollsDc('10')));
   });
 
   it('reads the difficulty of the action’s own plan, not the check’s default', () => {
     const hard = rolls({ difficulty: { tierId: 'tier-hard' } });
-    assert.equal(cardOf([hard]).note, 'No cost · Rolls DC 18');
+    assert.equal(cardOf([hard]).note, sub(noCost, rollsDc('18')));
   });
 
   it('reads a roll-under check as "Rolls under", never a DC', () => {
     const note = cardOf([rolls()], relative({ evaluation: UNDER })).note;
-    assert.equal(note, 'No cost · Rolls under 10');
+    assert.equal(note, sub(noCost, rendered(`${PREVIEW}.CardRollsUnder`, { dc: '10' })));
   });
 
   it('keeps "Rolls the {check}" for a count pool, named when the check has a name', () => {
     const counted = relative({ evaluation: COUNT });
-    assert.equal(cardOf([rolls()], counted).note, 'No cost · Rolls the crafting check');
+    assert.equal(cardOf([rolls()], counted).note, sub(noCost, rollsCheck(crafting)));
     const named = relative({ evaluation: COUNT, name: 'Smithing check' });
-    assert.equal(cardOf([rolls()], named).note, 'No cost · Rolls the Smithing check');
+    assert.equal(cardOf([rolls()], named).note, sub(noCost, rollsCheck('Smithing check')));
   });
 
   it('falls back to the check’s name where the plan reads no difficulty', () => {
     const routed = { ...ROUTED_CHECK, name: 'Smithing check' };
     const note = cardOf([rolls()], routed, { unusable: ['only'] }).note;
-    assert.equal(note, 'No cost · Rolls the Smithing check');
+    assert.equal(note, sub(noCost, rollsCheck('Smithing check')));
     assert.equal(
       cardOf([rolls()], structuredClone(ROUTED_CHECK), { unusable: ['only'] }).note,
-      'No cost · Rolls the crafting check',
+      sub(noCost, rollsCheck(crafting)),
       'the default name while the routed check has none'
     );
   });
@@ -82,7 +107,6 @@ describe('the sub-line', () => {
     const read = cardOf([rolls({ costs: cost('3'), effects: [holds] })], relative(), {
       localize: keyed,
     });
-    const card = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
     const hazard = localized('FABRICATE.App.Journal.Iterative.Card.HazardAtLeast', {
       counter: 'Heat',
       value: 0,
@@ -92,12 +116,12 @@ describe('the sub-line', () => {
         amount: '1',
       }),
     });
-    const costs = localized(`${card}.CardCosts`, {
-      costs: localized(`${card}.CardCost`, { counter: 'Fuel', amount: 3 }),
+    const costs = localized(`${PREVIEW}.CardCosts`, {
+      costs: localized(`${PREVIEW}.CardCost`, { counter: 'Fuel', amount: 3 }),
     });
     assert.equal(
       read.note,
-      [hazard, costs, localized(`${card}.CardRollsDc`, { dc: 10 })].join(' · ')
+      [hazard, costs, localized(`${PREVIEW}.CardRollsDc`, { dc: 10 })].join(' · ')
     );
     assert.equal(read.card.noteTone, 'danger');
   });
@@ -107,13 +131,16 @@ describe('the sub-line', () => {
       { id: 'warm', counterId: 'heat', amount: '5', needsEnough: false },
       { id: 'burn', counterId: 'fuel', amount: '3' },
     ];
-    assert.equal(cardOf([rolls({ costs })]).note, 'Costs Heat 5, Fuel 3 · Rolls DC 10');
+    assert.equal(
+      cardOf([rolls({ costs })]).note,
+      sub(costNote(['Heat', '5'], ['Fuel', '3']), rollsDc('10'))
+    );
   });
 
   it('does not lead with a hazard that does not hold, and stays muted', () => {
     const hazard = effect('hiss', 'heat', '1', { combine: 'all', rules: [atLeast('heat', 99)] });
     const read = cardOf([rolls({ costs: cost('3'), effects: [hazard] })]);
-    assert.equal(read.note, 'Costs Fuel 3 · Rolls DC 10');
+    assert.equal(read.note, sub(costNote(['Fuel', '3']), rollsDc('10')));
     assert.equal(read.card.noteTone, 'muted');
   });
 
@@ -136,7 +163,8 @@ describe('the keyed effect line', () => {
       effect('grow', 'heat', '5', success('hit', 'great')),
       effect('wear', 'fuel', '1', { combine: 'all' }, 'subtract'),
     ]);
-    assert.equal(line, 'Heat 0 / +5 / +5, Fuel −1');
+    const wear = rendered(`${CHIP}.Subtract`, { counter: 'Fuel', amount: '1' });
+    assert.equal(line, rendered(`${LIST}.Comma`, { first: single('0 / +5 / +5'), next: wear }));
   });
 
   it('keys the amounts with a zero reading where an outcome changes nothing', () => {
@@ -144,7 +172,7 @@ describe('the keyed effect line', () => {
       effect('small', 'heat', '5', success('hit')),
       effect('big', 'heat', '10', success('great')),
     ]);
-    assert.equal(line, 'Heat 0 / +5 / +10');
+    assert.equal(line, single('0 / +5 / +10'));
   });
 
   it('names every outcome when two counters vary', () => {
@@ -152,7 +180,15 @@ describe('the keyed effect line', () => {
       effect('grow', 'heat', '5', success('hit', 'great')),
       effect('wear', 'fuel', '1', { combine: 'all', success: false }, 'subtract'),
     ]);
-    assert.equal(line, 'Miss: Fuel −1 · Hit: Heat +5 · Great: Heat +5');
+    const chip = (op, counter, amount) => rendered(`${CHIP}.${op}`, { counter, amount });
+    assert.equal(
+      line,
+      [
+        outcome('Miss', chip('Subtract', 'Fuel', '1')),
+        outcome('Hit', chip('Add', 'Heat', '5')),
+        outcome('Great', chip('Add', 'Heat', '5')),
+      ].join(' · ')
+    );
   });
 
   it('keeps the counted form of a refused action', () => {
@@ -160,7 +196,15 @@ describe('the keyed effect line', () => {
       availability: { combine: 'all', rules: [atLeast('heat', 99)] },
       effects: [effect('grow', 'heat', '5', success('hit', 'great'))],
     });
-    const line = cardOf([gated]).effect.line;
-    assert.ok(!line.includes(' / '), line);
+    const addFive = rendered(`${EFFECT}.EffectSummaryAdd`, { counter: 'Heat', amount: '5' });
+    const grows = `${addFive} · ${rendered(`${EFFECT}.WhenMany`, { count: '2' })}`;
+    assert.equal(
+      cardOf([gated]).effect.line,
+      [
+        outcome('Miss', rendered(`${PREVIEW}.NoChange`)),
+        outcome('Hit', grows),
+        outcome('Great', grows),
+      ].join(' · ')
+    );
   });
 });

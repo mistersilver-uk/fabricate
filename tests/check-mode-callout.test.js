@@ -15,6 +15,9 @@ import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 const ROUTE_MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 
+const MODE = 'FABRICATE.Admin.Manager.Checks.Mode';
+const factKey = (described, id) => described.facts.find((entry) => entry.id === id).value.key;
+
 /** Every (activity, mode) pair the Checks Studio can render. */
 const REACHABLE = [
   ['crafting', 'simple', ''],
@@ -91,20 +94,16 @@ test('the two alchemy check shapes state OPPOSITE check facts', () => {
     alchemyCheckMode: 'tiered',
   });
   assert.equal(
-    simple.facts.find((entry) => entry.id === 'check').value.fallback,
-    'Optional',
+    factKey(simple, 'check'),
+    `${MODE}.StateOptional`,
     'alchemy simple can be switched off, so its callout must not claim the mode requires it'
   );
   assert.equal(
-    tiered.facts.find((entry) => entry.id === 'check').value.fallback,
-    'Required',
+    factKey(tiered, 'check'),
+    `${MODE}.StateRequired`,
     'alchemy tiered routes result groups by outcome tier and cannot resolve without a roll'
   );
-  assert.doesNotMatch(
-    simple.body.fallback,
-    /mandator/i,
-    'and its explanation must not either'
-  );
+  assert.equal(simple.body.key, `${MODE}.AlchemySimpleBody`, 'and so must its explanation');
 });
 
 test('the alchemy OFF state is not a callout at all', () => {
@@ -122,7 +121,7 @@ test('the outcome-tier fact carries the authored count, not a literal placeholde
     outcomeCount: 5,
   });
   const outcomes = described.facts.find((entry) => entry.id === 'outcomes');
-  assert.equal(outcomes.value.fallback, '{count} tiers');
+  assert.equal(outcomes.value.fallback, lookup(outcomes.value.key));
   assert.equal(outcomes.data.count, '5');
 });
 
@@ -130,18 +129,12 @@ test("gathering's routed and progressive modes are live and state their own beha
   for (const mode of ['routed', 'progressive']) {
     const described = describeCheckMode({ activity: 'gathering', mode });
     assert.match(described.body.key, /\.Checks\.Mode\.Gathering(Routed|Progressive)Body$/);
-    assert.doesNotMatch(
-      described.body.fallback,
-      /not available yet|ship|these modifiers|\bissues?\s+\d+/i,
-      'the body stands alone and names no internal issue'
-    );
     assert.notEqual(described.icon, 'fas fa-clock', `${described.key} is not presented as pending`);
-    const check = described.facts.find((entry) => entry.id === 'check');
-    assert.equal(check.value.fallback, 'Required');
+    assert.equal(factKey(described, 'check'), `${MODE}.StateRequired`);
   }
-  assert.match(
-    describeCheckMode({ activity: 'gathering', mode: 'progressive' }).body.fallback,
-    /Progressive is a legacy mode/
+  assert.equal(
+    describeCheckMode({ activity: 'gathering', mode: 'progressive' }).body.key,
+    `${MODE}.GatheringProgressiveBody`
   );
 });
 
@@ -154,8 +147,7 @@ test('no mode reports a dormant state', () => {
 
 test('gathering d100 is live, and says the roll is not authored here', () => {
   const described = describeCheckMode({ activity: 'gathering', mode: 'd100' });
-  const check = described.facts.find((entry) => entry.id === 'check');
-  assert.equal(check.value.fallback, 'Fixed d100');
+  assert.equal(factKey(described, 'check'), `${MODE}.StateFixedD100`);
 });
 
 for (const outcomeCount of [0, 1, 2]) {
@@ -174,13 +166,29 @@ for (const outcomeCount of [0, 1, 2]) {
   });
 }
 
+test('every fallback the callout carries is the wording lang/en.json holds under its key', () => {
+  for (const outcomeCount of [0, 1, 2]) {
+    for (const [activity, mode, alchemyCheckMode] of REACHABLE) {
+      const described = describeCheckMode({ activity, mode, alchemyCheckMode, outcomeCount });
+      const lines = [
+        described.title,
+        described.body,
+        ...described.facts.flatMap((entry) => [entry.label, entry.value]),
+      ];
+      for (const { key, fallback } of lines) {
+        assert.equal(fallback, lookup(key), `${key} has drifted from lang/en.json`);
+      }
+    }
+  }
+});
+
 test('the outcome-tier fact reads singular at exactly one tier and plural at 0 and 2', () => {
   const expected = [
-    [0, 'OutcomesTiers', '{count} tiers', '0'],
-    [1, 'OutcomesTier', '{count} tier', '1'],
-    [2, 'OutcomesTiers', '{count} tiers', '2'],
+    [0, 'OutcomesTiers', '0'],
+    [1, 'OutcomesTier', '1'],
+    [2, 'OutcomesTiers', '2'],
   ];
-  for (const [outcomeCount, keyName, fallback, count] of expected) {
+  for (const [outcomeCount, keyName, count] of expected) {
     const described = describeCheckMode({
       activity: 'crafting',
       mode: 'routedByCheck',
@@ -189,7 +197,6 @@ test('the outcome-tier fact reads singular at exactly one tier and plural at 0 a
     const outcomes = described.facts.filter((entry) => entry.id === 'outcomes');
     assert.equal(outcomes.length, 1, 'the fact id stays outcomes');
     assert.ok(outcomes[0].value.key.endsWith(`.Checks.Mode.${keyName}`), outcomes[0].value.key);
-    assert.equal(outcomes[0].value.fallback, fallback);
     assert.equal(outcomes[0].data.count, count);
   }
 });
@@ -216,17 +223,16 @@ test('every crafting and salvage callout reads Optional exactly where its activa
       const described = describeCheckMode({ activity, mode, alchemyCheckMode });
       const check = described.facts.find((entry) => entry.id === 'check').value;
       assert.equal(
-        check.fallback === 'Optional',
+        check.key === `${MODE}.StateOptional`,
         checkActivation[activity].optional,
-        `${described.key} reads ${check.fallback} beside an activation that is ` +
+        `${described.key} reads ${check.key} beside an activation that is ` +
           `${checkActivation[activity].optional ? '' : 'not '}optional`
       );
     }
     const iterative = describeCheckMode({ activity: 'crafting', mode: 'iterative' });
     const difficulty = iterative.facts.find((entry) => entry.id === 'difficulty');
-    assert.equal(difficulty.value.fallback, 'Per action');
-    assert.equal(lookup(difficulty.label.key), 'Difficulty');
-    assert.equal(lookup(difficulty.value.key), difficulty.value.fallback);
+    assert.equal(difficulty.value.key, `${MODE}.StatePerAction`);
+    assert.equal(difficulty.label.key, `${MODE}.FactDifficulty`);
   } finally {
     compiler.cleanup();
   }
