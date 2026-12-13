@@ -777,7 +777,7 @@ function gmApplyWorld({
 async function deliverAsSender(overrides = {}) {
   const warnings = [];
   const originalWarn = console.warn;
-  console.warn = (...args) => warnings.push(args);
+  console.warn = (_text, detail) => warnings.push(detail?.senderId);
   try {
     const applied = await applyComplicationDelivery({ ...message(overrides), senderId: SENDER.id });
     return { applied, warnings };
@@ -900,8 +900,7 @@ test('a GM-side apply refuses a sender who owns nothing, whatever the running us
     [['permission', SENDER.id, 'OWNER']],
     'asked of the attested sender, then nothing ran'
   );
-  assert.equal(warnings.length, 1, 'the refusal is reported once');
-  assert.equal(warnings[0][1].senderId, SENDER.id);
+  assert.deepEqual(warnings, [SENDER.id], 'reported once, naming the sender');
 });
 
 test('a delivery dropped because the actor is not permission-testable is REPORTED', async () => {
@@ -910,8 +909,7 @@ test('a delivery dropped because the actor is not permission-testable is REPORTE
 
   assert.equal(applied, null);
   assert.deepEqual(log, [], 'nothing runs against an actor whose permissions cannot be asked');
-  assert.equal(warnings.length, 1, 'the drop is reported once');
-  assert.equal(warnings[0][1].senderId, SENDER.id);
+  assert.deepEqual(warnings, [SENDER.id], 'reported once, naming the sender');
 });
 
 test('bulk salvage relays through the writer it reads at call time', () => {
