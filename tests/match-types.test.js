@@ -192,28 +192,31 @@ test('normalizeMatch folds legacy systemItem/componentId/systemItemId into compo
   assert.equal(normalizeMatch({}), null);
 });
 
-// Plan-review case 1: stacked validate via Ingredient
-const INCOMPLETE = { tags: { type: 'tags', tags: [] }, currency: { type: 'currency', unit: '', amount: 0 } };
-const strictErrors = (match) => {
-  const { valid, errors } = new Ingredient({ quantity: 1, match }).validate({ requireComplete: true });
+// Stacked validate via Ingredient
+const INCOMPLETE = {
+  tags: { type: 'tags', tags: [] },
+  currency: { type: 'currency', unit: '', amount: 0 },
+  essence: { type: 'essence', essenceId: '', amount: 0 },
+};
+const strictErrors = (fields) => {
+  const { valid, errors } = new Ingredient({ quantity: 1, ...fields }).validate({
+    requireComplete: true,
+  });
   assert.equal(valid, false);
   return errors;
 };
 
-for (const [type, match] of Object.entries(INCOMPLETE)) {
-  test(`plan-review 1: an incomplete ${type} match stacks both the shared and ${type} errors`, () => {
-    const [shared, ...own] = strictErrors(match);
-    const handlerOwn = getMatchHandler(match).validate(match, { requireComplete: true });
-    assert.equal(handlerOwn.length, 1, 'the handler reports its own incompleteness');
-    assert.deepEqual(own, handlerOwn, 'the type error stacks after the shared one');
-    const other = type === 'tags' ? INCOMPLETE.currency : INCOMPLETE.tags;
-    const [otherShared, ...otherOwn] = strictErrors(other);
-    assert.equal(shared, otherShared, 'the shared error is the same for every match type');
-    assert.notDeepEqual(own, otherOwn, 'and each type adds its own');
-  });
-}
+test('an incomplete match of any type stacks the shared error and its own', () => {
+  const stacked = Object.values(INCOMPLETE).map((match) => strictErrors({ match }));
+  for (const errors of stacked) assert.equal(errors.length, 2, errors.join(', '));
+  const shared = [...new Set(stacked.map(([first]) => first))];
+  assert.equal(shared.length, 1, 'the shared error is the same for every match type');
+  const [quantity] = strictErrors({ itemUuid: 'Item.x', quantity: -1 });
+  const distinct = [shared[0], ...stacked.map(([, own]) => own), quantity];
+  assert.equal(new Set(distinct).size, 5, 'each type, and a bad quantity, reads as its own');
+});
 
-test('plan-review 1: requireComplete:false waives both completeness errors', () => {
+test('requireComplete:false waives both completeness errors', () => {
   for (const match of [{ type: 'tags', tags: [] }, { type: 'currency', unit: '', amount: 0 }]) {
     const ingredient = new Ingredient({ quantity: 1, match });
     const { valid, errors } = ingredient.validate({ requireComplete: false });
@@ -222,15 +225,15 @@ test('plan-review 1: requireComplete:false waives both completeness errors', () 
   }
 });
 
-// Plan-review case 2: terminal-vs-fall-through dispatch
-test('plan-review 2: component is not terminal — only tags/currency dispatch through the handler', () => {
+// Terminal-vs-fall-through dispatch
+test('component is not terminal — only tags/currency dispatch through the handler', () => {
   assert.equal(getMatchHandler({ type: 'component', componentId: 'x' }).type, 'component');
   // tags and currency are the terminal types RecipeManager dispatches to.
   assert.equal(getMatchHandler({ type: 'tags', tags: ['a'] }).type, 'tags');
   assert.equal(getMatchHandler({ type: 'currency', unit: 'gp', amount: 1 }).type, 'currency');
 });
 
-test('plan-review 2: _matchesIngredient — a {type:component} ingredient with alternatives still recurses', () => {
+test('_matchesIngredient — a {type:component} ingredient with alternatives still recurses', () => {
   const manager = new RecipeManager();
   const features = { enableTags: true };
   const item = fakeItem({ uuid: 'Item.match', tags: [] });
@@ -252,7 +255,7 @@ test('plan-review 2: _matchesIngredient — a {type:component} ingredient with a
   assert.equal(manager._matchesIngredient(noMatch, item, features), false);
 });
 
-test('plan-review 2: _matchesIngredient — currency is terminal false; tags gated on enableTags', () => {
+test('_matchesIngredient — currency is terminal false; tags gated on enableTags', () => {
   const manager = new RecipeManager();
   const item = fakeItem({ tags: ['metal'] });
 
@@ -270,7 +273,7 @@ test('plan-review 2: _matchesIngredient — currency is terminal false; tags gat
   );
 });
 
-test('plan-review 2: currency terminal matchesItem is always false; tags with enableTags:false is false', () => {
+test('currency terminal matchesItem is always false; tags with enableTags:false is false', () => {
   assert.equal(
     HANDLERS.currency.matchesItem({ type: 'currency', unit: 'gp', amount: 1 }, fakeItem(), { features: { enableTags: true } }),
     false
@@ -333,8 +336,8 @@ test('getIngredientComponentId: null, undefined, and unknown refs/matches resolv
   assert.equal(getIngredientComponentId({ match: { type: 'bogus' } }), null);
 });
 
-// Plan-review case 4: safe fallback (also covered above; explicit assertions)
-test('plan-review 4: null and bogus matches resolve a no-op handler', () => {
+// Safe fallback (also covered above; explicit assertions)
+test('null and bogus matches resolve a no-op handler', () => {
   for (const match of [null, { type: 'bogus' }]) {
     const handler = getMatchHandler(match);
     assert.equal(handler.isComplete(match), false);

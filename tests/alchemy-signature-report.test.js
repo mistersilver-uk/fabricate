@@ -189,7 +189,8 @@ describe('the cached alchemy signature gate agrees with the full-audit oracle', 
     const expected = audit.map((c) => c.message);
     assert.equal(expected.length, 3, 'r-new collides with r-a, r-b and r-d’s second set');
     assert.deepEqual(manager._validateSignatures(candidate).errors, expected);
-    const sides = audit.map(({ params }) => params.recipeB);
+    const sides = audit.map(({ params: p, message: m }) =>
+      m.indexOf(p.recipeA) < m.indexOf(p.recipeB) ? p.recipeB : `reversed: ${m}`);
     assert.deepEqual(sides, [candidate.name, candidate.name, candidate.name], 'appended second');
     assert.ok(!manager.recipes.has('r-new'), 'the gate stores nothing');
   });

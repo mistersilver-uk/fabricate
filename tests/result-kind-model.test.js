@@ -140,7 +140,10 @@ test('Result.validate requires each kind its own subject and refuses misplaced f
   assert.deepEqual(codes(knowledge({ label: 'x' })), [CODES.LABEL_NOT_CURRENCY]);
   assert.deepEqual(codes(currency({ propertyMacroUuid: 'Macro.m' })), [CODES.MACRO_NOT_COMPONENT]);
   const unknown = new Result({ id: 'a', kind: 'activity', quantity: 1 }).validate();
-  assert.deepEqual(unknown.issues[0].params, { kind: 'activity' });
+  assert.deepEqual(
+    unknown.issues.map(({ code, params }) => ({ code, params })),
+    [{ code: CODES.KIND_UNKNOWN, params: { kind: 'activity' } }]
+  );
   assert.deepEqual(codes({ id: 'a', quantity: 1 }), [CODES.COMPONENT_MISSING]);
   const several = new Result(knowledge({ recipeId: null, label: 'x', quantity: -1 })).validate();
   assert.deepEqual(

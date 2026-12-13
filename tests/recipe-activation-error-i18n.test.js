@@ -83,6 +83,7 @@ test('default (headless) collision message names both colliding recipes', () => 
   const msg = result.conflicts[0].message;
   assert.equal(result.conflicts[0].code, 'signatureCollision');
   assert.ok(msg.includes('Healing Potion') && msg.includes('Mana Potion'));
+  assert.match(msg, /\([^()]*:\s*Ember Essence\)/, 'a named component fills the clause');
 });
 
 test('localizeActivationIssue maps a coded issue through the localize fn with params', () => {
@@ -252,7 +253,9 @@ test('localizeRecipeActivationParts splits the refusal into a title and its reas
   const REASON = 'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision';
   assert.ok(mentions(parts.detail, REASON) && !mentions(parts.title, REASON), 'reason in detail');
   assert.ok(parts.detail.includes('Ember Essence'), 'the detail carries the reasons');
-  assert.ok(!parts.detail.includes(parts.title), 'and does not restate the title clause');
+  for (const key of ['CannotEnableTitle', 'CannotEnable']) {
+    assert.ok(!mentions(parts.detail, `FABRICATE.Admin.Manager.RecipeActivation.${key}`), key);
+  }
   const data = parts.detail.replace(/⟦[^\s⟦⟧]+/g, '');
   assert.doesNotMatch(data, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
 });

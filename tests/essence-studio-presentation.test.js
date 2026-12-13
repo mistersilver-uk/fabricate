@@ -94,6 +94,21 @@ test('the Effects pill reports a BROKEN source, not merely a configured one', ()
   );
 });
 
+test('the Macro pill and the broken-link validation rows read their own keys', () => {
+  const keyed = (key) => localized(key);
+  const [, macro] = essenceCapabilityPills({ ...CONFIGURED, enabled: true }, BOTH_GATES, keyed);
+  assert.equal(macro.label, localized('FABRICATE.Admin.Manager.Essence.Capability.Macro'));
+  const { groups } = essenceValidationPresentation(
+    { name: 'Fire', icon: 'fas fa-fire', propertyMacroUuid: 'Macro.m' },
+    { ...BOTH_GATES, macroResolved: false, sourceState: 'stale' },
+    keyed
+  );
+  const rows = new Map(groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
+  const V = 'FABRICATE.Admin.Manager.Essence.Validation';
+  assert.equal(rows.get('macro').detail, localized(`${V}.MacroUnresolved`));
+  assert.equal(rows.get('source').detail, localized(`${V}.SourceBroken`));
+});
+
 test('a gated-off capability shows no pill even though the essence carries it', () => {
   assert.deepEqual(
     essenceCapabilityPills(
@@ -151,13 +166,29 @@ test('both behaviour rows state the SUPPRESSION in the same words, and neither m
   assert.equal(effects.subtitle, macro.subtitle, 'one sentence, one reason, both behaviours');
   assert.deepEqual([effects.suppressed, macro.suppressed], [true, true]);
 
-  for (const fact of [...suppressed, ...live]) {
-    assert.doesNotMatch(
-      `${fact.title} ${fact.subtitle}`,
-      /stack/i,
-      'the two suppressions differ on stacking, so this panel deliberately says nothing about it'
-    );
-  }
+  // The two suppressions differ on stacking, so this panel says nothing about it: every row
+  // reads exactly these keys, and none of them is about stacking.
+  const P = 'FABRICATE.Admin.Manager.Essence.Preview';
+  const keyedFacts = (enabled) =>
+    projectEssenceBehaviourFacts(
+      { ...CONFIGURED, enabled },
+      { ...BOTH_GATES, sourceName: 'Everburning Coal', macroName: 'Ember Infusion' },
+      (key) => localized(key),
+      (key, _fallback, data) => localized(key, data)
+    ).map((fact) => [fact.title, fact.subtitle]);
+  const coal = { name: 'Everburning Coal' };
+  const ember = { name: 'Ember Infusion' };
+  const counted = [localized(`${P}.Counted`), localized(`${P}.CountedHint`)];
+  assert.deepEqual(keyedFacts(false), [
+    counted,
+    [localized(`${P}.Transfers`), localized(`${P}.Suppressed`)],
+    [localized(`${P}.RunsMacro`, ember), localized(`${P}.Suppressed`)],
+  ]);
+  assert.deepEqual(keyedFacts(true), [
+    counted,
+    [localized(`${P}.Transfers`), localized(`${P}.TransfersFrom`, coal)],
+    [localized(`${P}.RunsMacro`, ember), localized(`${P}.RunsMacroHint`, ember)],
+  ]);
   assert.notEqual(
     live[1].subtitle,
     suppressed[1].subtitle,

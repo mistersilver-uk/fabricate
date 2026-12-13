@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
+  CHOOSE,
   EXECUTE,
   coin,
   craftWithGroup,
@@ -200,8 +201,8 @@ test('a grant issued for execute is refused for the award choice', async () => {
 });
 
 test('a crash between the award and the settle never awards twice', async () => {
-  const { gp, record, fresh, retried, cards } = await craftWithGroup(pickGroup(), {
-    act: async ({ execute, settle, manager, system, cards: posted }) => {
+  const { gp, record, fresh, retried, unknown, cards } = await craftWithGroup(pickGroup(), {
+    act: async ({ execute, settle, manager, system, cards: posted, engine, actor, runId, run }) => {
       await execute();
       posted.length = 0;
       const release = interrupt(manager, (transition) =>
@@ -213,11 +214,22 @@ test('a crash between the award and the settle never awards twice', async () => 
       const fresh = await settle(['coin'], 'choose-fresh');
       // The resume runs its persisted plan: a coin unclaimable now is not judged again.
       system.requirements.currency.enabled = false;
-      return { fresh, retried: await settle(['coin']) };
+      const retried = await settle(['coin']);
+      const unknown = await engine.settleAwardChoice({
+        actor,
+        runId,
+        expectedRevision: run().runRevision,
+        requestId: 'choose-unknown',
+        executionGrant: CHOOSE,
+        choiceId: 'no-such-choice',
+        picks: ['coin'],
+      });
+      return { fresh, retried, unknown };
     },
   });
   assert.equal(fresh.success, false);
-  assert.equal(fresh.code, 'AWARD_CHOICE_REFUSED');
+  assert.deepEqual([fresh.code, unknown.code], ['AWARD_CHOICE_REFUSED', 'AWARD_CHOICE_REFUSED']);
+  assert.notEqual(fresh.message, unknown.message, 'an open settle is not an unknown choice');
   assert.equal(retried.success, true, retried.message);
   assert.equal(gp, 4, 'the coin was credited once across all three requests');
   const [step] = record.steps;

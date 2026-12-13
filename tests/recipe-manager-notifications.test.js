@@ -88,8 +88,12 @@ describe('RecipeManager notification controls', () => {
     assert.deepEqual(rest, [], 'one notice per write');
     assert.ok(created.includes('Default Notice'), created);
     assert.ok(updated.includes('Updated Notice') && deleted.includes('Updated Notice'));
-    assert.notEqual(created.replace('Default Notice', 'Updated Notice'), updated, 'create != update');
-    assert.notEqual(updated, deleted, 'an update and a delete read differently');
+    const unnamed = [
+      created.replaceAll('Default Notice', '{name}'),
+      updated.replaceAll('Updated Notice', '{name}'),
+      deleted.replaceAll('Updated Notice', '{name}')
+    ];
+    assert.equal(new Set(unnamed).size, 3, 'a create, an update and a delete each read as their own');
   });
 
   it('suppresses recipe create, update, and delete notifications when notify is false', async () => {
@@ -247,16 +251,17 @@ describe('RecipeManager notification controls', () => {
           }],
           essences: {}
         }]
-      })
+      }),
+      makeRecipeData({ id: 'third-recipe', name: 'Third Import' })
     ]);
 
-    assert.equal(result.imported, 1);
+    assert.equal(result.imported, 2);
     assert.equal(result.skipped, 1);
-    assert.equal(result.total, 2);
+    assert.equal(result.total, 3);
     // The counts notification (spec item 4) stays distinct and unchanged.
     const counts = notifications.filter(entry => entry.level === 'info').map(entry => entry.message);
     assert.equal(counts.length, 1);
-    assert.deepEqual(counts[0].match(/\d+/g), ['1', '1'], 'imported, then skipped');
+    assert.deepEqual(counts[0].match(/\d+/g), ['2', '1'], 'imported, then skipped');
     assert.equal(manager.getRecipe('new-recipe')?.name, 'New Import');
 
     // The return value additively carries per-recipe conflict reasons (spec item 3).
@@ -269,6 +274,7 @@ describe('RecipeManager notification controls', () => {
     const warnings = notifications.filter(entry => entry.level === 'warn').map(entry => entry.message);
     assert.equal(warnings.length, 1, 'exactly one aggregated conflict report');
     assert.ok(warnings[0].includes('Existing Import'), warnings[0]);
+    assert.deepEqual(warnings[0].match(/\d+/g), ['1'], 'the report counts its one conflict');
   });
 
   it('importRecipes aggregates invalid-recipe conflicts into the report instead of console.warn', async () => {

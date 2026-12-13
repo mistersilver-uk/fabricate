@@ -238,7 +238,7 @@ function makeRecipe({
       return [
         {
           id: 'implicit-step',
-          name: 'Step 1',
+          name: 'Steep',
           ingredientSets: this.ingredientSets,
           resultGroups: this.resultGroups,
           toolIds: [],
@@ -375,6 +375,9 @@ test('time-gated: a purely-tier-4 submission starts, prepares an essence snapsho
   });
   assert.equal(startResult.success, false, 'START returns "in progress" while the gate matures');
   assert.equal(startResult.disposition, 'timed-start');
+  for (const named of ['Steep', '3600']) {
+    assert.ok(startResult.message.includes(named), `the wait names ${named}: ${startResult.message}`);
+  }
   assert.equal(tier4._deleted, true, 'the tier-4 ingredient is consumed at START');
 
   const run = runManager.getActiveRuns(crafter)[0];
@@ -453,7 +456,8 @@ test('standard (non-alchemy) craft of the same tier-4 item stays unrecognized', 
   // A STANDARD craft — no isAlchemyAttempt, so no injected resolver.
   const result = await engine.craft(crafter, [source], recipe, null, {});
   assert.equal(result.success, false, 'the tier-4-only item is not recognized by standard crafting');
-  assert.ok(result.message.includes(components()[0].name), 'the shortfall names Xenon Root');
+  const line = result.message.split('\n').find((row) => row.includes(components()[0].name));
+  assert.deepEqual(line?.match(/\d+/g), ['1', '0', '1'], `need, have and need: ${result.message}`);
   assert.equal(tier4._deleted, false, 'nothing is consumed');
 });
 

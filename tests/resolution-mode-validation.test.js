@@ -305,12 +305,12 @@ test('routedByCheck — reserved ResultGroup.name (hazard family) → invalid', 
 
 test('routedByCheck — duplicate ResultGroup.name (case-insensitive) → invalid', () => {
   const result = validateRoutedCheckNamedGroups([
-    { id: 'rg-1', name: 'Fine', results: [] },
-    { id: 'rg-2', name: 'fine', results: [] },
+    { id: 'rg-1', name: 'fine', results: [] },
+    { id: 'rg-2', name: 'FINE', results: [] },
   ]);
   assert.equal(result.valid, false);
   assert.deepEqual(coded(result), [
-    { code: 'routedGroupNameDuplicate', params: { groupName: 'fine', step: STEP } },
+    { code: 'routedGroupNameDuplicate', params: { groupName: 'FINE', step: STEP } },
   ]);
 });
 

@@ -261,15 +261,24 @@ for (const { name, world: build, names } of REFUSALS) {
   });
 }
 
-test('currency off and an unconfigured unit refuse the same unit for different reasons', async () => {
+/** One REFUSALS row per refusal branch, with the data or reason its template fills. */
+const BRANCH_TOKENS = Object.freeze({
+  'a selection formula resolving to text': '@details.name',
+  'an unconfigured unit': 'mark',
+  'currency off': COIN.unit,
+  'a missing taught recipe': 'gone',
+  'a synthetic-token crafter': 'actorNotFound',
+  knowledgeNotObservable: 'knowledgeNotObservable',
+});
+
+test('every refusal branch reads as its own sentence once its data is set aside', async () => {
   await withRoll(Roll, async () => {
-    const refusalFor = async (enabled) => {
-      const world = rewardWorld({ results: [{ ...COIN, unit: 'mark' }], enabled });
-      const result = await world.craftWith(world.crafter, [world.sourceActor]);
-      assert.equal(result.success, false);
-      assert.ok(result.message.includes('mark'), result.message);
-      return result.message;
-    };
-    assert.notEqual(await refusalFor(false), await refusalFor(true));
+    const templates = [];
+    for (const [name, token] of Object.entries(BRANCH_TOKENS)) {
+      const world = REFUSALS.find((row) => row.name === name).world();
+      const { message } = await world.craftWith(world.crafter, [world.sourceActor]);
+      templates.push(message.replaceAll(token, '{n}'));
+    }
+    assert.equal(new Set(templates).size, templates.length, templates.join(' | '));
   });
 });

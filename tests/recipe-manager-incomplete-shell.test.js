@@ -211,10 +211,13 @@ describe('RecipeManager incomplete recipe shells', () => {
     );
     assert.equal(updated.name, 'Renamed Shell');
 
-    await assert.rejects(
-      () => manager.updateRecipe(created.id, { name: 'Strict Rename' }),
-      refusedSave('update', SHELL_GAPS)
-    );
+    const refusal = (save) => save.catch((error) => error);
+    const update = await refusal(manager.updateRecipe(created.id, { name: 'Strict Rename' }));
+    const create = await refusal(manager.createRecipe({ craftingSystemId: 'sys-1' }));
+    refusedSave('update', SHELL_GAPS)(update);
+    refusedSave('create', SHELL_GAPS)(create);
+    const unnamed = (error) => error.message.replaceAll(error.recipeName, '{name}');
+    assert.notEqual(unnamed(update), unnamed(create), 'an update reads apart from a create');
   });
 
   it('CraftingEngine.craft() rejects a persisted shell with the completeness message', async () => {

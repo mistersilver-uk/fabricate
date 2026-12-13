@@ -102,7 +102,7 @@ describe('findComponentByName — list form preserves case-sensitivity', () => {
 
 describe('name-only telemetry — warn-once + fires only on a name match', () => {
   it('warns exactly once for a repeated name-only match (dedup guard)', () => {
-    const item = { name: 'Iron Ingot' };
+    const item = { name: 'iron ingot' };
     const component = { id: 'c1', name: 'Iron Ingot' };
 
     matchComponentByName(item, component, { caseSensitive: false, systemId: 'sys-a' });
@@ -110,7 +110,7 @@ describe('name-only telemetry — warn-once + fires only on a name match', () =>
     matchComponentByName(item, component, { caseSensitive: false, systemId: 'sys-a' });
 
     assert.equal(warnCalls.length, 1, 'the warn-once guard collapses repeats to one line');
-    for (const named of ['Iron Ingot', component.id, 'sys-a']) {
+    for (const named of [item.name, component.name, component.id, 'sys-a']) {
       assert.ok(warnCalls[0].includes(named), `the notice names ${named}: ${warnCalls[0]}`);
     }
   });

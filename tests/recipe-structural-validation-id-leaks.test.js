@@ -9,6 +9,14 @@ import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 const PREFIX = 'FABRICATE.Admin.Manager.RecipeActivation';
 const echo = createKeyedI18n().format;
+/**
+ * A keyed token's data, with its key names removed: a key segment is as long as an id, and only
+ * the params can carry a leaked one.
+ */
+const withoutKeys = (text) => String(text).replaceAll(/FABRICATE(?:\.\w+)+/g, '');
+/** The save toast for one issue, read under its own issue key with the issue's params. */
+const savedAs = (issueKey, issue) =>
+  localized(`${PREFIX}.CannotSave`, { errors: localized(`${PREFIX}.${issueKey}`, issue.params) });
 
 // A Foundry-shaped random id (16 alphanumerics) — the shape a leaked id takes.
 const FOUNDRY_ID_RE = /\b[A-Za-z0-9]{16}\b/;
@@ -237,15 +245,6 @@ test('localizeRecipePersistenceError returns null for a plain (non-persistence) 
 
 // Base MODEL structural strings: these ride the same save path +
 // RecipePersistenceError toast as the resolution-mode strings, so they must be id-free too.
-
-/**
- * A keyed token's data, with its key names removed: a key segment is as long as an id, and only
- * the params can carry a leaked one.
- */
-const withoutKeys = (text) => String(text).replaceAll(/FABRICATE(?:\.\w+)+/g, '');
-/** The save toast for one issue, read under its own issue key with the issue's params. */
-const savedAs = (issueKey, issue) =>
-  localized(`${PREFIX}.CannotSave`, { errors: localized(`${PREFIX}.${issueKey}`, issue.params) });
 
 function makeManagerWithSystem(system) {
   const csm = { getSystem: (id) => (id === system.id ? system : null) };

@@ -260,12 +260,12 @@ test('the pre-flight refuses each reward its world cannot honour', () => {
   assert.deepEqual(refusals(recipeWith([currencyResult(), knowledgeResult])), []);
   const token = Object.assign(hero(), { isToken: true });
   const progressive = { getMode: () => 'progressive' };
+  const pick = { id: 'pick', alternatives: [{ id: 'm', componentId: 'ore', quantity: 1 }] };
+  const mark = [currencyResult({ unit: 'mark' })];
+  // [the data or reason the refusal names, the refusals]; the two writer refusals share a branch.
   const cases = [
-    ['mark', refusals(recipeWith([currencyResult({ unit: 'mark' })]))],
-    [
-      'mark',
-      refusals(recipeWith([currencyResult({ unit: 'mark' })]), seamsFor({ enabled: false })),
-    ],
+    ['mark', refusals(recipeWith(mark))],
+    ['mark', refusals(recipeWith(mark), seamsFor({ enabled: false }))],
     ['actorNotFound', refusals(recipeWith([currencyResult()]), seamsFor(), token)],
     [
       'creditNotConfigured',
@@ -277,14 +277,17 @@ test('the pre-flight refuses each reward its world cannot honour', () => {
       refusals(recipeWith([knowledgeResult]), seamsFor({ observable: false })),
     ],
     ['gp', refusals(recipeWith([currencyResult({ quantity: 2.5 })]))],
-    ['', refusals(recipeWith([currencyResult()]), seamsFor(), hero(), progressive)],
+    [null, refusals(recipeWith([currencyResult()]), seamsFor(), hero(), progressive)],
+    [null, refusals(recipeWith([pick]), seamsFor(), hero(), progressive)],
   ];
-  for (const [named, refused] of cases) {
+  const templates = cases.map(([named, refused]) => {
     assert.equal(refused.length, 1, `one refusal naming "${named}": ${refused}`);
+    if (named === null) return refused[0];
     assert.ok(refused[0].includes(named), refused[0]);
-  }
-  const messages = cases.map(([, [message]]) => message);
-  assert.equal(new Set(messages).size, messages.length, 'each blocker reads as its own refusal');
+    return refused[0].replaceAll(named, '{n}');
+  });
+  assert.equal(templates[2], templates[3], 'both writer refusals are one branch');
+  assert.equal(new Set(templates).size, cases.length - 1, 'every other blocker reads as its own');
 });
 
 test('a credit formula resolving to text is refused before consumption', async () => {
