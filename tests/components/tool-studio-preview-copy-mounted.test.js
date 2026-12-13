@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { Tool } from '../../src/models/Tool.js';
 import {
   installKeyedI18n,
   localized,
@@ -218,13 +219,25 @@ describe('Tool Studio preview: the gate and the required-for region', () => {
   });
 });
 
+/** The domain's own failures for a Tool with no source and an empty third repair group. */
+function domainErrors() {
+  const repair = {
+    id: 'g',
+    options: [{ match: { type: 'component', componentId: 'b' }, quantity: 1 }],
+  };
+  const { errors } = new Tool({
+    ...tool(),
+    registeredItemUuid: null,
+    originItemUuid: null,
+    repairRequirements: [repair, repair, { id: 'empty', options: [] }],
+  }).validate();
+  assert.equal(errors.length, 2, 'the identity failure and the third repair group');
+  return errors;
+}
+
 describe('Tool Studio validation: failures read as safe copy', () => {
   it('projects domain validation and save failures to localized safe copy', async () => {
-    const rawErrors = [
-      'a tool requires either a componentId or its own source references',
-      'repairRequirements[2]: Tag-based ingredient match requires at least one tag',
-      'unexpected internal validation detail',
-    ];
+    const rawErrors = [...domainErrors(), 'unexpected internal validation detail'];
     const saveError = 'database adapter exploded';
     const root = await mountEditor({
       activeTab: 'validation',
@@ -291,10 +304,7 @@ describe('Tool Studio validation: failures read as safe copy', () => {
     const routed = [];
     const root = await mountEditor({
       activeTab: 'validation',
-      validation: {
-        valid: false,
-        errors: ['a tool requires either a componentId or its own source references'],
-      },
+      validation: { valid: false, errors: domainErrors().slice(0, 1) },
       scope: { entries: [{ id: tool().id }] },
       onEditWorldTool: (id) => {
         routed.push(id);

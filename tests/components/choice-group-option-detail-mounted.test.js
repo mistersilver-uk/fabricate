@@ -9,6 +9,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n } from '../helpers/localizedCopy.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   CHOICE_GROUP_COMPILED_MODULES,
@@ -85,7 +86,8 @@ describe('ChoiceGroup without optionDetail', () => {
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
-  it('draws the bare and box forms as it drew before optionDetail existed', async () => {
+  it('draws the bare and box forms as it drew before optionDetail existed', async (t) => {
+    t.after(installKeyedI18n({ fillSlots: true }));
     const found = {};
     for (const [form, props] of Object.entries(FORMS)) {
       found[form] = normalizedMarkup(await harness.mount(props));

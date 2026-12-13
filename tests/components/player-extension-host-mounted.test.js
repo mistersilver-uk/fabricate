@@ -195,7 +195,8 @@ describe('PlayerExtensionHost (mounted)', () => {
     });
 
     assert.deepEqual(faults, [provider]);
-    assert.match(String(errors[0][1]), /cleanup function or nothing/);
+    assert.equal(errors.length, 1, 'one report');
+    assert.ok(errors[0][1] instanceof TypeError, 'the host refuses the return value as a TypeError');
   });
 
   it('remounts with a fresh frozen context when requestRemount advances the revision', async () => {

@@ -2,46 +2,75 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const { projectToolBehaviorFacts, toolBreakageLabel, toolBreakageSummary } =
   await import('../src/ui/svelte/apps/manager/tools/toolStudio.js');
 
-const text = (_key, fallback) => fallback;
+const keyed = createKeyedI18n({ fillSlots: true });
+const text = (key) => keyed.localize(key);
 
 const CASES = [
-  ['immune', 'checkDriven', { checkBreakable: false }, 'Immune'],
-  ['breakable', 'checkDriven', { checkBreakable: true }, 'Roll to break'],
+  ['immune', 'checkDriven', { checkBreakable: false }, 'SummaryImmune'],
+  ['breakable', 'checkDriven', { checkBreakable: true }, 'SummaryCheckDriven'],
   [
     'breakageChance',
     'toolSpecific',
     { breakage: { mode: 'breakageChance', breakageChance: 8 } },
-    '8% break',
+    'SummaryChanceValue',
+    { count: '8' },
   ],
   [
     'diceExpression',
     'toolSpecific',
     { breakage: { mode: 'diceExpression', formula: '1d6' } },
-    '1d6 roll',
+    'SummaryDiceValue',
+    { formula: '1d6' },
   ],
-  ['dice with no formula', 'toolSpecific', { breakage: { mode: 'diceExpression' } }, '— roll'],
-  ['one use', 'toolSpecific', { breakage: { mode: 'limitedUses', maxUses: 1 } }, '1 use'],
-  ['N uses', 'toolSpecific', { breakage: { mode: 'limitedUses', maxUses: 3 } }, '3 uses'],
+  [
+    'dice with no formula',
+    'toolSpecific',
+    { breakage: { mode: 'diceExpression' } },
+    'SummaryDiceValue',
+    { formula: '—' },
+  ],
+  [
+    'one use',
+    'toolSpecific',
+    { breakage: { mode: 'limitedUses', maxUses: 1 } },
+    'SummaryUseCountOne',
+    { count: '1' },
+  ],
+  [
+    'N uses',
+    'toolSpecific',
+    { breakage: { mode: 'limitedUses', maxUses: 3 } },
+    'SummaryUseCount',
+    { count: '3' },
+  ],
   [
     'unlimited',
     'toolSpecific',
     { breakage: { mode: 'limitedUses', maxUses: null } },
-    'Unlimited uses',
+    'SummaryUnlimitedUses',
   ],
 ];
 
-for (const [name, authority, tool, expected] of CASES) {
-  test(`toolBreakageLabel reads "${expected}" for ${name}`, () => {
+for (const [name, authority, tool, key, data] of CASES) {
+  test(`toolBreakageLabel reads ${key} for ${name}`, () => {
     const kind = toolBreakageSummary(tool, authority);
-    assert.equal(toolBreakageLabel(tool, kind, text), expected);
+    assert.equal(
+      toolBreakageLabel(tool, kind, text),
+      rendered(`FABRICATE.Admin.Manager.Tools.${key}`, data)
+    );
   });
 
   test(`the behaviour facts title agrees with the row badge for ${name}`, () => {
     const kind = toolBreakageSummary(tool, authority);
-    const fact = projectToolBehaviorFacts(tool, authority).find((entry) => entry.id === 'breakage');
-    assert.equal(fact?.title, toolBreakageLabel(tool, kind, text));
+    const fact = projectToolBehaviorFacts(tool, authority, text).find(
+      (entry) => entry.id === 'breakage'
+    );
+    assert.ok(fact, 'the facts carry a breakage entry');
+    assert.equal(fact.title, toolBreakageLabel(tool, kind, text));
   });
 }

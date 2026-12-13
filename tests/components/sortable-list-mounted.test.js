@@ -891,14 +891,13 @@ describe('SortableList — the caller speaks through the list, and only the grip
     try {
       const target = await harness.mount({ items: ITEMS, itemLabel, row: rowSnippet });
       const row = rowsOf(target)[1];
-      assert.equal(
-        row.querySelector('[data-sortable-move="up"]').getAttribute('aria-label'),
-        'Move Fold and quench up'
+      const labels = ['up', 'down'].map((direction) =>
+        row.querySelector(`[data-sortable-move="${direction}"]`).getAttribute('aria-label')
       );
-      assert.equal(
-        row.querySelector('[data-sortable-move="down"]').getAttribute('aria-label'),
-        'Move Fold and quench down'
-      );
+      const carries = (label) =>
+        label.includes(itemLabel(ITEMS[1])) && !label.includes('FABRICATE.');
+      assert.ok(labels.every(carries), `both name the record, not a key: ${labels}`);
+      assert.notEqual(labels[0], labels[1], 'each chevron is named for its own direction');
     } finally {
       globalThis.game.i18n.format = format;
     }

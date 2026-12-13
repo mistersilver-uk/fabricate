@@ -32,6 +32,7 @@ const HOUR = 3600;
 const NOW = 100 * HOUR;
 const BOTH = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
 const SESSIONS = 'FABRICATE.Admin.Manager.Iterative.Sessions';
+const PAGINATION = 'FABRICATE.Admin.Manager.Pagination';
 const text = (key) => game.i18n.localize(key);
 
 /** Brenna and Idrin hold entries, Wren none (so `start`), and Idrin is played by Ana. */
@@ -52,6 +53,7 @@ const nameOf = (actorId) => ACTORS().get(actorId).name;
 
 let View;
 let createRoute;
+let APP_LOCALIZER;
 let mounted = null;
 let target = null;
 let ctx = null;
@@ -149,7 +151,8 @@ async function open(options = {}) {
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(View, { target, props: { route: ctx.route, text } });
+  const context = new Map([[APP_LOCALIZER, text]]);
+  mounted = mount(View, { target, props: { route: ctx.route, text }, context });
   await settle();
   return ctx;
 }
@@ -196,6 +199,7 @@ describe('the Sessions screen', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+    ({ APP_LOCALIZER } = await managerModule('src/ui/svelte/util/appLocalizer.js'));
     restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
@@ -737,11 +741,12 @@ describe('the Sessions screen', () => {
     await settle();
     await press('[data-iterative-supply-table] [data-pagination-next]');
     await press('[data-iterative-supply-table] [data-pagination-next]');
-    assert.equal($('[data-pagination-page]').textContent.trim(), 'Page 3 of 3');
+    const pageOf = (page, total) => rendered(`${PAGINATION}.PageOf`, { page, total });
+    assert.equal($('[data-pagination-page]').textContent.trim(), pageOf('3', '3'));
     for (let n = 5; n <= 10; n += 1) actors.delete(`extra-${n}`);
     section.refreshSessionRoster();
     await settle();
-    assert.equal($('[data-pagination-page]').textContent.trim(), 'Page 2 of 2');
+    assert.equal($('[data-pagination-page]').textContent.trim(), pageOf('2', '2'));
     assert.deepEqual(shown(), ['extra-4'], 'the last page holds the seventh row');
     for (let n = 2; n <= 4; n += 1) actors.delete(`extra-${n}`);
     section.refreshSessionRoster();

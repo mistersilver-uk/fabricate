@@ -879,17 +879,12 @@ describe('InteractableConfigRoot body', () => {
     ],
   });
 
-  it('rewords the prompt placeholder away from "toast" jargon', () => {
-    const subject = claimsForComponent(componentAstOf(ROOT));
-    assert.equal(
-      subject.spellsExactly('Shown to players in the interaction prompt'),
-      true,
-      'plain-language prompt placeholder fallback'
-    );
-    assert.equal(
-      subject.spells('toast'),
-      false,
-      'no "toast" jargon anywhere the component can render it'
+  it('reads the prompt placeholder from its own key', () => {
+    assert.ok(
+      claimsForComponent(componentAstOf(ROOT)).spellsExactly(
+        'FABRICATE.Canvas.Interactable.Config.PromptPlaceholder'
+      ),
+      'the prompt field names its placeholder key'
     );
   });
 });

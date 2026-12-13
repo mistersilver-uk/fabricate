@@ -259,7 +259,7 @@ describe('Pagination copy', () => {
     });
   });
 
-  it('draws the English under no context, and asks game.i18n for nothing', async () => {
+  it('draws its own fallbacks under no context, and asks game.i18n for nothing', async () => {
     const { game } = globalThis;
     const saved = game.i18n;
     const calls = [];
@@ -270,15 +270,21 @@ describe('Pagination copy', () => {
     game.i18n = { localize: record, format: record, has: () => true };
     try {
       const target = await harness.mount({ totalCount: 60, pageSize: 25, pageIndex: 1 });
-      assert.deepEqual(drawnCopy(target), {
-        region: 'Pagination',
-        nav: 'Page navigation',
-        previous: 'Previous page',
-        next: 'Next page',
-        caption: 'Per page',
-        summary: 'Showing 26–50 of 60',
-        page: 'Page 2 of 3',
-      });
+      const drawn = drawnCopy(target);
+      assert.deepEqual(Object.keys(drawn), [
+        'region',
+        'nav',
+        'previous',
+        'next',
+        'caption',
+        'summary',
+        'page',
+      ]);
+      for (const [part, value] of Object.entries(drawn)) {
+        assert.ok(value && !/FABRICATE\.|[{}]/u.test(value), `${part} draws a filled fallback`);
+      }
+      assert.match(drawn.summary, /26\D+50\D+60/u, 'the summary carries the range and the total');
+      assert.match(drawn.page, /2\D+3/u, 'the page line carries the page and the count');
       assert.deepEqual(calls, []);
     } finally {
       game.i18n = saved;

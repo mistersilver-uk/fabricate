@@ -788,7 +788,7 @@ describe('ExprInput: the reading', () => {
       await harness.setProps({ value: '3' });
     });
     assert.equal(errors.length, 1, `one line across three expressions: ${errors.join(' | ')}`);
-    assert.match(errors[0], /`resolve` threw/u);
+    assert.ok(errors[0].includes('`resolve`') && errors[0].includes('no roll data'), errors[0]);
     assert.equal(readingOf(target).textContent, 'Unresolved');
     assert.equal(target.querySelector('input').value, '3', 'the field still follows its value');
   });

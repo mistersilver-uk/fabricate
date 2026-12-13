@@ -6,6 +6,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -369,10 +370,13 @@ describe('DataTable', () => {
       .replaceAll('<!---->', '')
       .replaceAll(/>\s+</g, '><');
 
-  it('renders every caller that passes no hint, footer or rowTone as it rendered before', async () => {
+  it('renders every caller that passes no hint, footer or rowTone as it rendered before', async (t) => {
+    t.after(installKeyedI18n({ fillSlots: true }));
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const context = new Map([[APP_LOCALIZER, (key) => globalThis.game.i18n.localize(key)]]);
     const found = {};
     for (const [caller, props] of Object.entries(CALLERS)) {
-      const root = await harness.mount(props);
+      const root = await harness.mount(props, { context });
       found[caller] = drawnHtml(root);
       harness.remount();
     }

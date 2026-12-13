@@ -671,6 +671,7 @@ export function registerChecksCases() {
   });
 
   it('points each Checks help card at the matching documentation page', () => {
+    useKeyedCopy();
     const cases = [
       {
         activeTab: 'crafting',
@@ -719,9 +720,8 @@ export function registerChecksCases() {
         !activeCard.previousElementSibling?.classList.contains('manager-kicker'),
         'the activation card carries no heading: it states its own subject'
       );
-      assert.match(
-        activeCard.textContent,
-        /Check is (on|off)/,
+      assert.ok(
+        mentions(activeCard.textContent, 'FABRICATE.Admin.Manager.Checks.Active.LockedOn'),
         'and it reads the sentence the prototype gives the card, not a bare On/Off'
       );
 

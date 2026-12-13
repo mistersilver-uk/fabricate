@@ -6,6 +6,7 @@ import {
   captureUserHookHandlers,
   withFabricateLifecycleReplay,
 } from '../helpers/extension-composition-harness.js';
+import { plainErrorNaming } from '../helpers/plainErrorNaming.js';
 
 // Deliberately NOT Core's four tab ids, and deliberately not four of them.
 function provider(id = 'downtime') {
@@ -54,7 +55,7 @@ test('the production init/ready replay preserves a provider registered through g
       );
       assert.throws(
         () => readyApi.registerWorldNavProvider(provider()),
-        /already registered/,
+        plainErrorNaming('"downtime"'),
         'the provider registered between the actual lifecycle callbacks must survive ready'
       );
       // A second surface is a second slot, not a conflict.

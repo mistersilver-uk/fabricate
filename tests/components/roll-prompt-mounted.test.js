@@ -218,14 +218,14 @@ describe('mounted roll prompt', () => {
   });
 
   it('rolls normally when the form submits from the bonus field, in the client default mode', async () => {
-    const restore = stubI18n({}, { rollMode: 'gmroll' });
+    const privateMode = 'FABRICATE.App.RollPrompt.RollModePrivate';
+    const restore = stubI18n({ [privateMode]: render(privateMode) }, { rollMode: 'gmroll' });
     try {
       const { dialog, pending } = await openThroughHost(base, true, noChoice);
       const form = dialog.querySelector('form');
       assert.equal(form.querySelector('button[type="submit"]').dataset.action, 'normal');
-      const bonus = form.elements.namedItem('situationalBonus');
-      assert.equal(modeTrigger(dialog).textContent.trim(), modes[1].label, 'the default mode reaches the Select');
-      bonus.value = '2';
+      assert.equal(modeTrigger(dialog).textContent.trim(), render(privateMode), 'the default mode reaches the Select');
+      form.elements.namedItem('situationalBonus').value = '2';
       form.requestSubmit();
       assert.deepEqual(await pending, { confirmed: true, bonus: '2', rollMode: 'gmroll', advantage: 'normal' });
     } finally {

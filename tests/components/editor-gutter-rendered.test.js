@@ -10,6 +10,8 @@ import { flushSync, tick, unmount } from 'svelte';
 
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { borrowBrowser } from '../helpers/layout-harness.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { managerShellPage, managerTreeScopedCss } from '../helpers/renderedManagerShell.js';
@@ -32,7 +34,11 @@ let mounted;
 let target;
 
 const queries = createManagerQueries(() => target);
-const { craftingParent, craftingSubitem, gatheringSubitem, navButton } = queries;
+const byId = (id) => target.querySelector(`#${id}`);
+const byLabel = (label) =>
+  [...target.querySelectorAll('[aria-label]')].find(
+    (node) => node.getAttribute('aria-label') === label
+  );
 const { mountManager, openRecipeEditor } = createManagerMounts({
   queries,
   component: () => Component,
@@ -83,8 +89,8 @@ const EDITORS = [
         recipeItemDefinitions: booksScrollsFixtures,
         saveRecipeItemResult: false,
       });
-      await press(craftingParent(), 'the Crafting parent');
-      await press(craftingSubitem('Books & Scrolls'), 'Books & Scrolls');
+      await press(byId('manager-nav-crafting'), 'the Crafting parent');
+      await press(byId('manager-crafting-nav-books-scrolls'), 'the Books & Scrolls row');
       await press(target.querySelector('[data-books-scrolls-edit="ri1"]'), 'the ri1 edit');
       await press(target.querySelector('[data-recipe-item-enabled]'), 'the enabled toggle');
       await pressSave();
@@ -101,9 +107,16 @@ const EDITORS = [
         taskResolutionMode: 'straight',
         gatheringTaskValidation: () => ({ valid: false, errors: ['x'], resultErrors: ['x'] }),
       });
-      await press(navButton('Gathering'), 'Gathering');
-      await press(gatheringSubitem('Tasks'), 'Tasks');
-      await press(target.querySelector('[aria-label="Edit Gather Moon Herbs"]'), 'the editor');
+      // The task list's edit control carries no hook, so it is found by its keyed name.
+      const restore = useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+      try {
+        await press(byId('manager-nav-gathering'), 'the Gathering parent');
+        await press(byId('manager-gathering-nav-tasks'), 'the Tasks row');
+        const edit = 'FABRICATE.Admin.Manager.Environment.Tasks.EditNamed';
+        await press(byLabel(rendered(edit, { name: 'Gather Moon Herbs' })), 'the task editor');
+      } finally {
+        restore();
+      }
       await press(target.querySelector('[data-gathering-task-tab="results"]'), 'Results');
     },
   },

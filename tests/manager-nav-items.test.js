@@ -26,8 +26,26 @@ const MODEL_PATH = 'src/ui/svelte/apps/manager/managerNavItems.js';
 
 const keyed = createKeyedI18n({ fillSlots: true });
 const text = (key) => keyed.localize(key);
-// The rail entries the smoke harness addresses carry the shipped labels, which the fallbacks match.
-const fallbackText = (_key, fallback) => fallback;
+/** The rail table's rows beside the key each row's label is read from, in table order. */
+const railRows = (entries, keys) =>
+  entries.map(({ id }, index) => ({ id, label: rendered(`${NAV}.${keys[index]}`) }));
+const SYSTEM_RAIL_KEYS = [
+  'SystemEdit.Nav',
+  'Nav.Crafting',
+  'Nav.ComponentRules',
+  'Nav.TagsCategories',
+  'Nav.EssenceRules',
+  'Nav.ToolRules',
+  'Nav.Checks',
+  'Nav.Environments',
+  'Nav.Graph',
+];
+const WORLD_RAIL_KEYS = [
+  'Scoped.ComponentCatalogueTitle',
+  'Scoped.VocabularyTitle',
+  'Scoped.EssenceCatalogueTitle',
+  'Scoped.ToolCatalogueTitle',
+];
 const LOCKED_REASON = localized('FABRICATE.Admin.Manager.Nav.LockedOpen');
 const NAV = 'FABRICATE.Admin.Manager';
 
@@ -170,11 +188,11 @@ function systemProps(overrides = {}) {
 
 describe('the crafting-system section', () => {
   it('lists its rows in rail order, as the smoke harness addresses them by id and label', () => {
-    const entries = managerSystemNavItems(systemProps(), fallbackText);
+    const entries = managerSystemNavItems(systemProps(), text);
     const rows = entries.map((entry) => (entry.kind === 'group' ? entry.parent : entry));
     assert.deepEqual(
       rows.map((row) => ({ id: row.domId, label: row.label })),
-      MANAGER_SYSTEM_RAIL_ENTRIES.map(({ id, label }) => ({ id, label }))
+      railRows(MANAGER_SYSTEM_RAIL_ENTRIES, SYSTEM_RAIL_KEYS)
     );
     assert.deepEqual(
       entries.map((entry) => entry.kind ?? 'leaf'),
@@ -450,10 +468,10 @@ describe('the world section', () => {
   });
 
   it('lists the catalogue leaves the harness addresses, then Parties, Travel and Rules', () => {
-    const entries = managerWorldNavItems(worldProps(), fallbackText);
+    const entries = managerWorldNavItems(worldProps(), text);
     assert.deepEqual(
       entries.slice(0, 4).map((leaf) => ({ id: leaf.domId, label: leaf.label })),
-      MANAGER_WORLD_SCOPED_RAIL_ENTRIES.map(({ id, label }) => ({ id, label }))
+      railRows(MANAGER_WORLD_SCOPED_RAIL_ENTRIES, WORLD_RAIL_KEYS)
     );
     assert.deepEqual(
       entries.map((entry) => entry.id),

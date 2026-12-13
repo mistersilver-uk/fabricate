@@ -5,6 +5,7 @@ import {
   captureCloseOrdering,
   withFabricateLifecycleReplay,
 } from '../helpers/extension-composition-harness.js';
+import { plainErrorNaming } from '../helpers/plainErrorNaming.js';
 
 // The provider declares its OWN tab ids, and three of them rather than a copy of Core's five.
 function provider(id = 'downtime') {
@@ -48,7 +49,7 @@ test('the production init/ready replay preserves a provider registered through g
       );
       assert.throws(
         () => readyApi.registerPlayerNavProvider(provider()),
-        /already registered/,
+        plainErrorNaming('"downtime"'),
         'the provider registered between the actual lifecycle callbacks must survive ready'
       );
       // The two registries hold SEPARATE surface-id namespaces.

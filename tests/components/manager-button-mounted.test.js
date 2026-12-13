@@ -287,23 +287,24 @@ describe('Button emits the element and classes its call sites are styled against
   });
 
   it('forwards disabled on a button, and ignores it with a warning on an anchor', async () => {
-    await harness.mount({ disabled: true });
-    assert.ok(button().disabled, 'a button must carry its disabled state');
-    harness.remount();
-
     const warnings = [];
     const original = console.warn;
     console.warn = (...args) => {
       warnings.push(args.join(' '));
     };
     try {
+      await harness.mount({ disabled: true });
+      assert.ok(button().disabled, 'a button must carry its disabled state');
+      assert.deepEqual(warnings, [], 'and says nothing about it');
+      harness.remount();
+
       await harness.mount({ tag: 'a', href: '/x', disabled: true });
       assert.equal(button().tagName, 'A');
       assert.ok(!button().hasAttribute('disabled'), 'an anchor must not carry disabled');
       // Silently dropping it would leave a call site believing it had disabled the control.
       assert.ok(
-        warnings.some((warning) => warning.includes('Fabricate | Button:')),
-        `expected a named warning, got ${JSON.stringify(warnings)}`
+        warnings.length === 1 && warnings[0].includes('`disabled`'),
+        `expected one warning naming \`disabled\`, got ${JSON.stringify(warnings)}`
       );
     } finally {
       console.warn = original;

@@ -9,8 +9,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
-import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
-import { swapI18n } from '../helpers/manager/managerLocalization.js';
+import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { swapI18n, useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { sourceAstEntriesUnder } from '../helpers/parsedSource.js';
@@ -38,7 +38,9 @@ let target;
 let store;
 
 const queries = createManagerQueries(() => target);
-const { craftingParent, craftingSubitem, gatheringSubitem, navButton, worldNavItem } = queries;
+const { worldNavItem } = queries;
+/** A rail row by its stable id: `manager-nav-<row>`, or `<group>-nav-<child>` for a group child. */
+const rail = (id) => target.querySelector(`#manager-${id.includes('-nav-') ? id : `nav-${id}`}`);
 const { mountManager, openRecipeEditor } = createManagerMounts({
   queries,
   component: () => Component,
@@ -132,13 +134,13 @@ async function openScopedEntry(leg, record, leaf) {
 
 async function openComponentEditor(storeOptions = {}) {
   mountManager([], storeOptions);
-  await press(navButton('Component Rules'), 'Component Rules');
+  await press(rail('component-rules'), 'the Component Rules row');
   await press(target.querySelector('[data-component-edit="c1"]'), 'the c1 edit action');
 }
 
 async function openEssenceEditor(storeOptions = {}) {
   mountManager([], storeOptions);
-  await press(navButton('Essence Rules'), 'Essence Rules');
+  await press(rail('essence-rules'), 'the Essence Rules row');
   await press(
     target.querySelector(':scope [data-essence-id="water"] [data-essence-edit="water"]'),
     'the water edit action'
@@ -151,14 +153,14 @@ async function openRecipeItemEditor(storeOptions = {}) {
     recipeItemDefinitions: booksScrollsFixtures,
     ...storeOptions,
   });
-  await press(craftingParent(), 'the Crafting parent');
-  await press(craftingSubitem('Books & Scrolls'), 'Books & Scrolls');
+  await press(rail('crafting'), 'the Crafting parent');
+  await press(rail('crafting-nav-books-scrolls'), 'the Books & Scrolls row');
   await press(target.querySelector('[data-books-scrolls-edit="ri1"]'), 'the ri1 edit action');
 }
 
 async function openChecks() {
   mountManager([], { alchemyConfig: { checkMode: 'simple' } });
-  await press(navButton('Checks'), 'Checks');
+  await press(rail('checks'), 'the Checks row');
 }
 
 async function openToolEditor(storeOptions = {}) {
@@ -177,8 +179,8 @@ async function openToolEditor(storeOptions = {}) {
     toolDraftValidation: { valid: true, errors: [] },
     ...storeOptions,
   });
-  await press(navButton('Gathering'), 'Gathering');
-  await press(navButton('Tool Rules'), 'Tool Rules');
+  await press(rail('gathering'), 'the Gathering row');
+  await press(rail('tool-rules'), 'the Tool Rules row');
   await press(
     target.querySelector(':scope [data-manager-tool-id="tool-catalyst"] [data-tool-edit-rules]'),
     'the tool edit action'
@@ -187,9 +189,22 @@ async function openToolEditor(storeOptions = {}) {
 
 async function openTaskEditor(storeOptions = {}) {
   mountManager([], storeOptions);
-  await press(navButton('Gathering'), 'Gathering');
-  await press(gatheringSubitem('Tasks'), 'Tasks');
-  await press(target.querySelector('[aria-label="Edit Gather Moon Herbs"]'), 'the herbs editor');
+  await editGatheringRow('tasks', 'Tasks.EditNamed', 'Gather Moon Herbs');
+}
+
+/** Open a Gathering list under keyed copy and edit `name`'s row; its edit control has no hook. */
+async function editGatheringRow(list, editKey, name) {
+  const restore = useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+  try {
+    await press(rail('gathering'), 'the Gathering row');
+    await press(rail(`gathering-nav-${list}`), `the ${list} row`);
+    const label = rendered(`FABRICATE.Admin.Manager.Environment.${editKey}`, { name });
+    const named = [...target.querySelectorAll('[aria-label]')];
+    const edit = named.find((node) => node.getAttribute('aria-label') === label);
+    await press(edit, `${name}'s edit`);
+  } finally {
+    restore();
+  }
 }
 
 /** Press the header's primary, which submits the editor's form or saves the root's draft. */
@@ -271,7 +286,7 @@ const EDITORS = {
   [`${MANAGER}/SystemEditView.svelte`]: {
     open: async () => {
       mountManager();
-      await press(navButton('System Overview'), 'System Overview');
+      await press(rail('system-overview'), 'the System Overview row');
     },
     cards: '.manager-edit-card, [data-system-overview]',
     raise: async () => {
@@ -282,7 +297,7 @@ const EDITORS = {
           blocksSystem: true,
         },
       });
-      await press(navButton('System Overview'), 'System Overview');
+      await press(rail('system-overview'), 'the System Overview row');
     },
     notice: '[data-system-edit-blocker][role="status"]',
     position: 'stack',
@@ -309,11 +324,7 @@ const EDITORS = {
     raise: async () => {
       await openTaskEditor({
         taskResolutionMode: 'straight',
-        gatheringTaskValidation: () => ({
-          valid: false,
-          errors: ['Direct mode requires exactly one result group'],
-          resultErrors: ['Direct mode requires exactly one result group'],
-        }),
+        gatheringTaskValidation: () => ({ valid: false, errors: ['x'], resultErrors: ['x'] }),
       });
       await press(target.querySelector('[data-gathering-task-tab="results"]'), 'Results');
     },
@@ -323,9 +334,7 @@ const EDITORS = {
   [`${MANAGER}/EnvironmentEditView.svelte`]: {
     open: async () => {
       mountManager();
-      await press(navButton('Gathering'), 'Gathering');
-      await press(gatheringSubitem('Environments'), 'Environments');
-      await press(target.querySelector('[aria-label="Edit Quiet Cavern"]'), 'the cavern editor');
+      await editGatheringRow('environments', 'EditNamed', 'Quiet Cavern');
     },
     cards: `[data-overview-section], .manager-environment-comp, ${VALIDATION}`,
   },
@@ -611,7 +620,7 @@ describe('the EDITOR recipe', () => {
       worldScope: { ...state.worldScope, essence: worldScopeLeg([{ id: 'water', name: 'Water' }]) },
     }));
     await settle();
-    await press(navButton('Essence Rules'), 'Essence Rules');
+    await press(rail('essence-rules'), 'the Essence Rules row');
     await press(
       target.querySelector(':scope [data-essence-id="water"] [data-essence-edit="water"]'),
       'the water edit action'

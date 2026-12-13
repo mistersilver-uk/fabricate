@@ -286,7 +286,7 @@ describe('a portaled overlay is positioned against the host it was portaled into
       'the panel stayed in its trigger container rather than falling back to a real host'
     );
     assert.ok(
-      measured.consoleErrors.some((line) => line.includes('outside every Fabricate application')),
+      measured.consoleErrors.some((line) => line.includes('`OVERLAY_HOST_ROOT_CLASSES`')),
       'nothing was reported when the overlay was mounted outside every application root. That ' +
         'is a silent degradation: the panel still draws, merely ' +
         `unclipped, so without a report nobody finds out. Logged: ${JSON.stringify(measured.consoleErrors)}`

@@ -86,8 +86,8 @@ function focus(input, kind = 'focus') {
 const listbox = (root) => root.querySelector('[role="listbox"]');
 const options = (root) => [...root.querySelectorAll('[role="option"]')];
 
-/** Every `console.warn` naming `Typeahead` raised while `run` mounts. */
-async function typeaheadWarningsDuring(run) {
+/** Every `console.warn` raised while `run` mounts, its arguments joined. */
+async function warningsDuring(run) {
   const original = console.warn;
   const seen = [];
   console.warn = (...args) => {
@@ -99,7 +99,7 @@ async function typeaheadWarningsDuring(run) {
   } finally {
     console.warn = original;
   }
-  return seen.filter((message) => message.includes('Typeahead'));
+  return seen;
 }
 
 describe('Typeahead mounted as the Primitive Lab mounts it', () => {
@@ -387,13 +387,16 @@ describe('Typeahead carries its caller’s hooks to the part each names', () => 
   });
 
   it('warns when inputProps carries a handler the holder replaces, and only then', async () => {
-    const warned = await typeaheadWarningsDuring(() =>
+    const warned = await warningsDuring(() =>
       mountTypeahead({ inputProps: { oninput: () => {}, onkeydown: () => {} } })
     );
     assert.equal(warned.length, 1, warned.join('\n'));
-    assert.match(warned[0], /oninput, onkeydown in `inputProps` never runs/);
+    assert.ok(
+      ['oninput', 'onkeydown', '`inputProps`'].every((name) => warned[0].includes(name)),
+      'the warning names each replaced handler and the prop that carried it'
+    );
     harness.remount();
-    const quiet = await typeaheadWarningsDuring(() =>
+    const quiet = await warningsDuring(() =>
       mountTypeahead({ inputProps: { 'data-input-hook': '' } })
     );
     assert.deepEqual(quiet, []);

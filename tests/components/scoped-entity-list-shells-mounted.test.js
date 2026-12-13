@@ -4,7 +4,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
-import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
+import { createKeyedHarness } from '../helpers/keyedLocalizerHarness.js';
+import { installKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 // A converted control is a shared `<Select>`.
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
@@ -907,31 +908,31 @@ describe('the shells own the list state machine', () => {
 // ── the clamp, and what the footer reads ────────────────────────────────────────────
 
 describe('the page index is clamped and the footer reads the clamped value', () => {
-  before(() => catalogueHarness.setup());
-  after(() => catalogueHarness.teardown());
+  const keyed = createKeyedHarness(catalogueHarness);
+  const footer = (root, part) => root.querySelector(`[data-pagination-${part}]`).textContent.trim();
+  const copy = (part, data) => rendered(`FABRICATE.Admin.Manager.Pagination.${part}`, data);
+  before(() => keyed.setup());
+  after(() => keyed.teardown());
   afterEach(() => catalogueHarness.remount());
 
   it('clamps when the CORPUS shrinks under a GM sitting on a later page', async () => {
     // THE FILTER PATH DOES NOT REACH THE CLAMP, and finding that out is what this test is for.
-    const root = await catalogueHarness.mount(
+    const root = await keyed.mount(
       catalogueProps('component', { scope: scopeOf('component', { count: 60 }) })
     );
     root.querySelector('[data-pagination-next]').click();
     await catalogueHarness.setProps({});
     root.querySelector('[data-pagination-next]').click();
     await catalogueHarness.setProps({});
-    assert.match(
-      root.querySelector('[data-pagination-page]').textContent,
-      /Page 3 of 6/,
+    assert.equal(
+      footer(root, 'page'),
+      copy('PageOf', { page: '3', total: '6' }),
       'the fixture never reached page three, so nothing below has a stale index to clamp'
     );
 
-    // ── (1) CLAMPED INTO A CORPUS THAT IS STILL MULTI-PAGE, where the FOOTER is the observation.
-    // 15 rows at the ten-row default page size is two pages, so the bar renders and states the
-    // clamped index directly. This half is here because the foot pager is `multiPageOnly`:
-    // the shorter-corpus case below draws none, and a clamp gate that only ever measured the
-    // no-footer case would not cover the footer-reads-the-clamped-value half of the
-    // `## Scoped entity list shells` page-clamp requirement in `ui-world-scope/spec.md`.
+    // ── (1) CLAMPED INTO A STILL MULTI-PAGE CORPUS (15 rows, two pages), where the FOOTER is the
+    // observation: the foot pager is `multiPageOnly`, so only this half covers the footer half of
+    // the `## Scoped entity list shells` page-clamp requirement in `ui-world-scope/spec.md`.
     await catalogueHarness.setProps({ scope: scopeOf('component', { count: 15 }) });
     assert.equal(
       rows(root).length,
@@ -939,10 +940,10 @@ describe('the page index is clamped and the footer reads the clamped value', () 
       'an unclamped index slices past the end of the shorter corpus and renders ZERO rows — ' +
         'under a set that is not empty, and therefore with no empty state to explain it'
     );
-    assert.match(root.querySelector('[data-pagination-page]').textContent, /Page 2 of 2/);
-    assert.match(
-      root.querySelector('[data-pagination-summary]').textContent,
-      /Showing 11–15 of 15/,
+    assert.equal(footer(root, 'page'), copy('PageOf', { page: '2', total: '2' }));
+    assert.equal(
+      footer(root, 'summary'),
+      copy('Range', { first: '11', last: '15', total: '15' }),
       'the footer states a range the list does not show'
     );
 
@@ -967,13 +968,12 @@ describe('the page index is clamped and the footer reads the clamped value', () 
   });
 
   it('resets the page itself on a filter change, which is why the case above shrinks the corpus', async () => {
-    // Stated as its own assertion rather than left as a comment.
-    const root = await catalogueHarness.mount(
+    const root = await keyed.mount(
       catalogueProps('component', { scope: scopeOf('component', { count: 60 }) })
     );
     root.querySelector('[data-pagination-next]').click();
     await catalogueHarness.setProps({});
-    assert.match(root.querySelector('[data-pagination-page]').textContent, /Page 2 of 6/);
+    assert.equal(footer(root, 'page'), copy('PageOf', { page: '2', total: '6' }));
     const search = root.querySelector('[data-scoped-list-search]');
     search.value = 'Ash 0';
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
@@ -995,7 +995,7 @@ describe('the page index is clamped and the footer reads the clamped value', () 
     // foot pager: a `Showing 1–6 of 6 · Page 1 of 1 · Per page 25` band there would be a
     // control with no reachable second state. `design-system/spec.md`'s browse recipe permits
     // exactly that suppression and requires the bar back the moment a second page exists.
-    const root = await catalogueHarness.mount(catalogueProps('component'));
+    const root = await keyed.mount(catalogueProps('component'));
     assert.equal(
       rows(root).length,
       3,

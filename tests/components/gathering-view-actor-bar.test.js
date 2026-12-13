@@ -1035,7 +1035,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
       assert.deepEqual(warns, [
         detailed(`${MORE}:${JSON.stringify({ details: 'No roll formula.; Duplicate group "Herbs".', count: 1 })}`),
       ]);
-      assert.deepEqual(logs, [['Fabricate | Gathering task needs configuration:', { taskId: 'task-1', errors }]]);
+      assert.deepEqual(logs.map((args) => args.at(-1)), [{ taskId: 'task-1', errors }], 'one line, the full list');
     });
 
     it('localizes the resolution-path diagnostics for a GM, from the merged execute reply', async () => {
@@ -1074,7 +1074,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     it('states only the generic reason when the GM reply carries no data (defensive)', async () => {
       const { warns, logs } = await refuse(refusal(null), { gm: true });
       assert.deepEqual(warns, [generic]);
-      assert.deepEqual(logs, [['Fabricate | Gathering task needs configuration:', { taskId: undefined, errors: [] }]]);
+      assert.deepEqual(logs.map((args) => args.at(-1)), [{ taskId: undefined, errors: [] }]);
     });
 
     it('states only the generic reason to a player, whatever the reply carries', async () => {

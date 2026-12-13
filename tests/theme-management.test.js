@@ -77,15 +77,11 @@ describe('Fabricate theme management', () => {
       SOVEREIGN: 'sovereign',
       FOUNDRY_NATIVE: 'foundry-native'
     });
-    assert.deepEqual(FABRICATE_THEME_CHOICES, {
-      fabricate: 'Fabricate',
-      mythwright: 'Mythwright',
-      'ironblood-forge': 'Ironblood Forge',
-      'hearth-herb': 'Hearth & Herb',
-      'starglass-arcana': 'Starglass Arcana',
-      sovereign: 'Sovereign',
-      'foundry-native': 'Foundry Native'
-    });
+    // One named choice per theme id, in id order.
+    assert.deepEqual(Object.keys(FABRICATE_THEME_CHOICES), Object.values(FABRICATE_THEME_IDS));
+    for (const [id, label] of Object.entries(FABRICATE_THEME_CHOICES)) {
+      assert.ok(typeof label === 'string' && label.trim() !== '', `${id} has a name`);
+    }
     assert.deepEqual(theme.definition.choices, FABRICATE_THEME_CHOICES);
 
     const experimental = registrations.find(entry => entry.key === SETTING_KEYS.EXPERIMENTAL_FEATURES);

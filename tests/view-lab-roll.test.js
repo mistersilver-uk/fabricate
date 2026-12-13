@@ -26,6 +26,7 @@ import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarge
 import { hasPlainD20 } from '../src/utils/craftingCheckExpression.js';
 
 import { installCountDice } from './helpers/countEngineDice.js';
+import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubInteractiveRollEnvironment, stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { installFoundryPropertyUtils } from './helpers/storedResourceActor.js';
 import { ADDITIONAL_DICE_PROMPT_STATES } from './view-lab/additionalDiceFixtures.js';
@@ -37,7 +38,10 @@ import { buildLabActors } from './view-lab/world/labActors.js';
 import { buildLabContent } from './view-lab/world/labContent.js';
 import { registerLabMacros } from './view-lab/world/labMacros.js';
 
-test('roll-prompt View Lab variants project valid checks and long world modifier labels', async () => {
+const promptCopy = (name, data = {}) => rendered(`FABRICATE.App.RollPrompt.${name}`, data);
+
+test('roll-prompt View Lab variants project valid checks and long world modifier labels', async (t) => {
+  t.after(installKeyedI18n({ fillSlots: true }));
   const content = buildLabContent();
   const systems = new Map(content.systems.map((system) => [system.id, {
     ...system,
@@ -95,28 +99,29 @@ async function underPromptView(world) {
   assert.deepEqual([crafter.name, recipe.name], ['Sera Vane', 'Hard Work'], 'the subtitle');
   const stub = stubInteractiveRollEnvironment();
   const previousGame = globalThis.game;
-  globalThis.game = { fabricate: { getCharacterLibrariesStore: () => store } };
+  globalThis.game = { ...previousGame, fabricate: { getCharacterLibrariesStore: () => store } };
   try {
     const engine = new CraftingEngine(null);
     await engine._runPassFailCheck(system, system.craftingCheck.simple, recipe, null, crafter, {
       interactive: true,
     });
     const view = stub.surface.view;
-    assert.deepEqual([view.formula, view.direction, view.dc, view.subtitle], ['1d20', 'under', 10, 'Sera Vane · Hard Work']);
+    assert.deepEqual([view.formula, view.direction, view.dc, view.subtitle], ['1d20', 'under', 10, promptCopy('ActorSubject', { actor: crafter.name, subject: recipe.name })]);
+    const chip = (target) => `${promptCopy('TargetValue', { target })} · ${promptCopy('StayAtOrUnder')}`;
+    const basis = promptCopy('TargetValueOf', { actor: crafter.name, source: '@skills.smith.level', value: '12' });
     assert.deepEqual(rollPromptTarget(view, []), {
-      chipText: 'Target 11 · stay at or under',
-      source: 'Sera Vane @skills.smith.level 12 · Hard Work −2 · modifiers +1',
+      chipText: chip('11'),
+      source: [basis, promptCopy('TargetAdjustment', { label: recipe.name, value: '−2' }), promptCopy('TargetModifiers', { value: '+1' })].join(' · '),
     });
     engine._resolveSimpleCheckDc = async () => 14;
     await engine._runPassFailCheck(system, system.craftingCheck.simple, recipe, null, crafter, {
       interactive: true,
     });
     assert.deepEqual(rollPromptTarget(stub.surface.view, []), {
-      chipText: 'Target 15 · stay at or under', source: 'Base 14 · modifiers +1',
+      chipText: chip('15'), source: `${promptCopy('TargetBase', { value: '14' })} · ${promptCopy('TargetModifiers', { value: '+1' })}`,
     }, 'a DC macro that moved the target leaves no character value to explain it');
   } finally {
-    if (previousGame === undefined) delete globalThis.game;
-    else globalThis.game = previousGame;
+    globalThis.game = previousGame;
     stub.restore();
   }
 }
@@ -124,11 +129,11 @@ async function underPromptView(world) {
 /** The `count` and `count-threshold` states: the horseshoe's real engine prompt. */
 async function countPromptView(world) {
   const manager = world.fabricate.craftingSystemManager;
+  const pool = (count, die, comparison, threshold) => rendered('FABRICATE.Check.CountRoll.Pool', { pool: count, die, comparison, threshold });
+  const inset = (name, faces) => rendered(`FABRICATE.Admin.Manager.Checks.Count.${name}`, { faces });
   const frames = {
-    count: ['5d10 · each ≥ 8', 'Success on ≥ 8 · explodes on 10 · 1 cancels a success', 'Each adds dice.', 'Fine Craft'],
-    'count-threshold': [
-      '2d20 · each ≤ 13', 'Success on ≤ 13 (character value 13)', 'Each moves the threshold.', 'Complex Work',
-    ],
+    count: [pool('5', '10', '≥', '8'), [promptCopy('CountRule', { comparison: '≥', threshold: '8' }), inset('InsetExplodes', '10'), inset('InsetCancels', '1')].join(' · '), 'EachAddsDice', 'Fine Craft'],
+    'count-threshold': [pool('2', '20', '≤', '13'), promptCopy('CountRuleCharacter', { comparison: '≤', threshold: '13', value: '13' }), 'EachMovesThreshold', 'Complex Work'],
   };
   for (const [state, [formula, rules, eachAdds, recipeName]] of Object.entries(frames)) {
     await seedRollPromptFixture(world, state);
@@ -141,16 +146,14 @@ async function countPromptView(world) {
     const surface = stubPromptSurface(() => null);
     try {
       await new CraftingEngine(null)._runPassFailCheck(
-        system, system.craftingCheck.simple, recipe, null,
-        crafter,
-        { interactive: true }
+        system, system.craftingCheck.simple, recipe, null, crafter, { interactive: true }
       );
       const { view } = surface;
-      assert.equal(view.subtitle, `Sera Vane · ${recipeName}`);
+      assert.equal(view.subtitle, promptCopy('ActorSubject', { actor: crafter.name, subject: recipeName }));
       assert.equal(view.formula, formula, `${state}: the pool line, not the retained formula`);
       assert.equal(view.labels.formulaNote, rules);
-      assert.equal(view.neededText, '2 successes needed');
-      assert.equal(view.labels.eachAdds, eachAdds);
+      assert.equal(view.neededText, promptCopy('CountNeeded', { count: '2' }));
+      assert.equal(view.labels.eachAdds, promptCopy(eachAdds));
       // The count rule offers by default.
       assert.deepEqual([view.dc, view.allowAdvantage], [null, true]);
       assert.deepEqual(dice.constructed, [], 'a dismissed prompt rolls nothing');
@@ -225,7 +228,7 @@ async function additionalDicePromptView(world) {
   const previous = { game: globalThis.game, fromUuid: globalThis.fromUuid };
   const store = world.fabricate.characterLibrariesStore;
   Object.assign(globalThis, {
-    game: { fabricate: { getCharacterLibrariesStore: () => store } },
+    game: { ...previous.game, fabricate: { getCharacterLibrariesStore: () => store } },
     fromUuid: async (uuid) => documents.get(uuid) ?? null,
   });
   const restoreFoundry = installFoundryPropertyUtils();
@@ -255,7 +258,6 @@ async function additionalDicePromptView(world) {
   } finally {
     restoreFoundry();
     Object.assign(globalThis, previous);
-    if (previous.game === undefined) delete globalThis.game;
   }
 }
 
@@ -932,7 +934,7 @@ test('the lab roll-prompt answerer stops answering once disconnected', async () 
 });
 
 test('evaluateSync reads dice at an extreme and skips modifiers, as core does', async () => {
-  const { quantityFormulaErrors } = await import('../src/models/Result.js');
+  const { quantityFormulaErrors, quantityFormulaProblem } = await import('../src/utils/rollFormulaRollability.js');
   const Roll = makeRoll();
   const maximum = (formula) => new Roll(formula).evaluateSync({ maximize: true }).total;
   assert.equal(maximum('1d4+1'), 5);
@@ -945,12 +947,9 @@ test('evaluateSync reads dice at an extreme and skips modifiers, as core does', 
   assert.equal(new Roll('2 + 3').evaluateSync().total, 5, 'a dice-free formula needs none');
 
   // The floor the amount field's error and the save path both read.
-  assert.deepEqual(quantityFormulaErrors('1d4+1', Roll), []);
-  assert.deepEqual(quantityFormulaErrors('0', Roll), [
-    'quantity formula can never award a positive amount',
-  ]);
-  assert.deepEqual(quantityFormulaErrors('max(, 2)', Roll), ['quantity formula cannot be rolled']);
-  assert.deepEqual(quantityFormulaErrors('1d4 / @x', Roll), ['quantity formula cannot be rolled']);
+  const floor = ['1d4+1', '0', 'max(, 2)', '1d4 / @x'];
+  assert.deepEqual(floor.map((formula) => quantityFormulaProblem(formula, Roll)), [null, 'neverPositive', 'unrollable', 'unrollable']);
+  assert.deepEqual(floor.map((formula) => quantityFormulaErrors(formula, Roll).length), [0, 1, 1, 1]);
   const divided = await new Roll('1d4 / @x').evaluate();
   assert.equal(Number.isFinite(divided.total), false, 'and the async total is left as computed');
 });

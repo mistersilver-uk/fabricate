@@ -336,21 +336,28 @@ describe('InheritRow (mounted)', () => {
     }
   });
 
-  it('names the switch by what turning it ON does, and never says "discard"', async () => {
-    const root = await inheritHarness.mount({ entityType: 'component' });
-    // THE ACCESSIBLE NAME, not a visible caption. The caption span was removed because
-    // `.manager-status-toggle-label` is `overflow: hidden` inside a compact switch, so the
-    // sentence truncated to a meaningless first word — and the row already states the section,
-    // the state and the inherited value.
-    // It names the override, not the fallback, because ON is overridden. The reassurance that
-    // the override is retained is in the section note — "Turn off to fall back to {name}." —
-    // which is where the corpus states it, and this asserts that nothing anywhere says
-    // the override is thrown away.
-    const toggle = root.querySelector('[data-scoped-inherit-toggle]');
-    const label = toggle.getAttribute('aria-label').toLowerCase();
-    assert.match(label, /override/);
-    assert.equal(label.includes('discard'), false);
-    assert.equal(label.includes('fall back'), false, 'it does not name the OFF position');
+  it('names every switch by the one override key, whatever its position', async (t) => {
+    t.after(installKeyedI18n());
+    const root = await inheritHarness.mount({
+      entityType: 'tool',
+      inherited: { breakage: true, onBreak: false },
+    });
+    // THE ACCESSIBLE NAME, not a visible caption: a compact switch truncates its caption, and the
+    // row already states the section, the state and the inherited value. One name for both
+    // positions, so the switch is never announced as two controls.
+    const toggles = [...root.querySelectorAll('[data-scoped-inherit-toggle]')];
+    assert.deepEqual(
+      toggles.map((toggle) => toggle.getAttribute('aria-pressed')),
+      ['false', 'true', 'false', 'false'],
+      'both positions are drawn'
+    );
+    const name = localized('FABRICATE.Admin.Manager.Scoped.Inherit.ToggleLabel');
+    for (const toggle of toggles) {
+      assert.deepEqual(
+        [toggle.getAttribute('aria-label'), toggle.getAttribute('title')],
+        [name, name]
+      );
+    }
   });
 
   it('reports the NEXT inherit value rather than a toggle of unknown state', async () => {

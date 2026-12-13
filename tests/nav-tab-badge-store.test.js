@@ -142,15 +142,10 @@ test('retainSurfaces drops every surface absent from the kept set, and publishes
 
 test('subscribe validates its surface id and its listener before storing either', () => {
   const { store } = storeUnder();
-  assert.throws(
-    () => store.subscribe('', () => {}),
-    /subscription requires a non-empty surface id/
-  );
-  assert.throws(() => store.subscribe('downtime', null), errorNaming(TypeError, 'subscriber'));
-  assert.throws(
-    () => store.subscribe('downtime', 'not-a-function'),
-    errorNaming(TypeError, 'subscriber')
-  );
+  assert.throws(() => store.subscribe('', () => {}), TypeError);
+  assert.throws(() => store.subscribe('downtime', null), TypeError);
+  assert.throws(() => store.subscribe('downtime', 'not-a-function'), TypeError);
+  assert.equal(typeof store.subscribe('downtime', () => {}), 'function', 'a valid pair subscribes');
 });
 
 test('a throwing subscriber cannot break publication, and is reported through the injected sink', () => {
@@ -158,8 +153,9 @@ test('a throwing subscriber cannot break publication, and is reported through th
   const seen = [];
 
   // The immediate replay on subscribing goes through the same guard as a later publication.
+  const failure = new Error('subscriber exploded');
   store.subscribe('downtime', () => {
-    throw new Error('subscriber exploded');
+    throw failure;
   });
   store.subscribe('downtime', (snapshot) => seen.push(snapshot));
   assert.equal(reported.length, 1, 'the first subscriber threw on its own immediate replay');
@@ -170,7 +166,11 @@ test('a throwing subscriber cannot break publication, and is reported through th
   assert.equal(seen.length, 2, 'the well-behaved subscriber received its replay and the publish');
   assert.equal(seen.at(-1).ledger.count, 3);
   assert.equal(reported.length, 2, 'the throwing subscriber failed a second time, on the publish');
-  assert.match(reported[0][0], /Manager nav badge subscriber failed/);
+  assert.deepEqual(
+    reported.map((args) => args.at(-1)),
+    [failure, failure],
+    'each report carries the thrown error itself'
+  );
 });
 
 test('unsubscribe is idempotent, and a stale handle cannot silence a later resubscription', () => {

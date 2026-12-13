@@ -4,7 +4,6 @@
  * passes no `formula` renders the HTML it rendered before (`pickerRowAmountBaseline.json`).
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -13,6 +12,7 @@ import {
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -35,9 +35,7 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/components/PickerRowAmount.svelte',
 });
 
-const BASELINE = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../fixtures/pickerRowAmountBaseline.json'), 'utf8')
-);
+const BASELINE = resolve(import.meta.dirname, '../fixtures/pickerRowAmountBaseline.json');
 
 /** The props each existing caller passes, rendered before the extension and kept as `BASELINE`. */
 const CALLERS = {
@@ -133,23 +131,22 @@ describe('PickerRowAmount formula mode', () => {
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
-  it('renders every caller that passes no formula as it rendered before', async () => {
+  it('renders every caller that passes no formula as it rendered before', async (t) => {
+    t.after(installKeyedI18n({ fillSlots: true }));
+    const found = {};
     for (const [caller, props] of Object.entries(CALLERS)) {
       const target = await harness.mount(props);
-      const html = target.innerHTML.replaceAll(/(picker-row-amount-(?:error-)?)\d+/g, '$1#');
-      assert.equal(html, BASELINE[caller], `${caller}: the HTML is unchanged`);
+      found[caller] = normalizedMarkup(target).replaceAll(
+        /(picker-row-amount-(?:error-)?)\d+/g,
+        '$1#'
+      );
       harness.remount();
     }
-    assert.equal(
-      Object.keys(BASELINE).length,
-      Object.keys(CALLERS).length,
-      'every caller is pinned'
-    );
+    assertMatchesBaseline(BASELINE, found);
   });
 
   it('draws Fixed | Formula for a kind rollable never offered, one wrapper deep', async () => {
-    // The pinned-markup baseline above keeps the shipped fallback wording; this case alone reads
-    // the keyed copy, and puts the plain stub back.
+    // Plain keyed tokens here, where the baseline above fills slots; the plain stub goes back after.
     const restoreI18n = installKeyedI18n();
     let labels;
     let target;
