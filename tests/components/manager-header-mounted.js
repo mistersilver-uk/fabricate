@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { flushSync, tick, unmount } from 'svelte';
 
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
-import { localized } from '../helpers/localizedCopy.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   useKeyedLocalization,
   useShippedLocalization,
@@ -15,12 +15,23 @@ import {
 import { downtimeProvider } from '../helpers/manager/managerStoreFake.js';
 import {
   createManagerQueries,
-  headerSaveButton,
+  headerSaveControl,
   setInputValue,
 } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { makeSettingsSeam } from '../helpers/settings.js';
 import { censusDelta, censusOf, writeCensus } from '../helpers/domCensus.js';
+import {
+  GATHERING_EVENTS,
+  ITERATIVE_SYSTEM,
+  WORLD_COMPONENTS,
+  WORLD_ESSENCES,
+  WORLD_HUB_PARTIES,
+  WORLD_MODIFIERS,
+  WORLD_PREREQUISITES,
+  WORLD_TOOLS,
+  worldScopeLeg,
+} from './manager-header-fixtures.js';
 import {
   booksScrollsFixtures,
   managerComponents,
@@ -36,8 +47,7 @@ let store;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const { craftingParent, craftingSubitem, gatheringSubitem, navButton, worldNavItem, worldTravelItem } =
-  queries;
+const { labelledControl, navButton, railItem, worldNavItem, worldTravelItem } = queries;
 const { mountDowntimeManager, mountManager, openRecipeEditor } = createManagerMounts({
   queries,
   component: () => Component,
@@ -108,79 +118,6 @@ function assertHeaderFrame(host, state) {
   return { buttons: buttons.length, chips: chips.length };
 }
 
-// Named world records, one corpus per leg: a heading is about a name, so an id-only corpus is
-// mute. `water` matches the in-system essence the store double publishes, which is what puts the
-// essence rules editor into its world-backed branch.
-const WORLD_ESSENCES = Object.freeze([
-  Object.freeze({ id: 'water', name: 'Water', icon: 'fas fa-droplet', colorToken: 'azure' }),
-  Object.freeze({ id: 'earth', name: 'Earth' }),
-]);
-const WORLD_TOOLS = Object.freeze([Object.freeze({ id: 'pick', name: 'Mining Pick' })]);
-const WORLD_COMPONENTS = Object.freeze([Object.freeze({ id: 'vial', name: 'Glass Vial' })]);
-// The store double publishes an empty event library by default, and an empty library offers no
-// row to open the event editor by.
-const GATHERING_EVENTS = Object.freeze([
-  Object.freeze({ id: 'event-thorns', name: 'Thorn Snare', enabled: true, dropRate: 10 }),
-]);
-// The two world rules libraries, non-empty and of DIFFERENT sizes, because each page's lede is a
-// count of its own library and an equal pair would agree with the other's derivation.
-const WORLD_PREREQUISITES = Object.freeze([
-  Object.freeze({ id: 'pre-trained', name: 'Trained', path: 'skills.cra.rank', op: 'gte', value: 2 }),
-  Object.freeze({ id: 'pre-expert', name: 'Expert', path: 'skills.cra.rank', op: 'gte', value: 4 }),
-]);
-const WORLD_MODIFIERS = Object.freeze([
-  Object.freeze({ id: 'mod-herbalism', label: 'Herbalism', expression: '@skills.nature.value' }),
-  Object.freeze({ id: 'mod-forge', label: 'Forge', expression: '@skills.smithing.value' }),
-  Object.freeze({ id: 'mod-lore', label: 'Lore', expression: '@skills.arcana.value' }),
-]);
-// FOUR counts, all different: the hub's lede reads party total, enabled, assigned and the world's
-// player characters in one sentence, so equal readings let a swapped thunk pass.
-const WORLD_HUB_PARTIES = Object.freeze([
-  Object.freeze({
-    id: 'party-one',
-    name: 'Wayfarers',
-    enabled: true,
-    memberCount: 1,
-    memberActorUuids: Object.freeze(['Actor.member']),
-    memberCards: Object.freeze([{ uuid: 'Actor.member', name: 'Mira', img: '', stale: false }]),
-    travelActorUuid: 'Actor.marker',
-    travelActor: Object.freeze({ uuid: 'Actor.marker', name: 'Mira', img: '' }),
-  }),
-  ...['party-two', 'party-three', 'party-four'].map((id, index) =>
-    Object.freeze({
-      id,
-      name: `Watch ${index + 1}`,
-      // Three more parties, two of them enabled: four parties, three enabled, one character
-      // assigned, two player characters in the world.
-      enabled: index < 2,
-      memberCount: 0,
-      memberActorUuids: Object.freeze([]),
-      memberCards: Object.freeze([]),
-      travelActorUuid: null,
-      travelActor: null,
-    })
-  ),
-]);
-
-/**
- * A world-scope leg, in the shape `adminStore` publishes and the root reads: the corpus under
- * `entities`, and one projected `entry` per record carrying the record itself under `entity`.
- */
-function worldScopeLeg(records) {
-  return {
-    available: true,
-    seeded: { entities: true, defaults: true, membership: true },
-    entities: records.map((record) => ({ ...record })),
-    entries: records.map((record) => ({
-      id: record.id,
-      entity: { ...record },
-      defaults: null,
-      membershipCount: 1,
-      systems: [{ systemId: 'alchemy', member: true, enabled: true }],
-    })),
-  };
-}
-
 /** Publish a world-scope corpus onto the mounted store, which is how the entry routes get rows. */
 async function seedWorldScope(legs) {
   store.viewState.update((state) => ({
@@ -204,7 +141,7 @@ async function openScopedEntry(leaf, rowId) {
 
 /** Open the fixture component's editor from the Component Rules catalogue. */
 async function openComponentEditor() {
-  navButton('Component Rules').click();
+  railItem('manager-nav-component-rules').click();
   await settleHeader();
   target.querySelector('[data-component-edit="c1"]').click();
   await settleHeader();
@@ -220,26 +157,24 @@ async function openWorldRulesPage(destination) {
 
 /** Open the selected system's essence rules editor on `water`, from the rail. */
 async function openSystemEssenceEditor() {
-  navButton('Essence Rules').click();
+  railItem('manager-nav-essence-rules').click();
   await settleHeader();
   target.querySelector('[data-essence-id="water"] [data-essence-edit="water"]').click();
   await settleHeader();
 }
 
 /** Land on the Gathering route and switch to one of its rail tabs. */
-async function openGatheringTab(label) {
-  navButton('Gathering').click();
+async function openGatheringTab(id) {
+  railItem('manager-nav-gathering').click();
   await settleHeader();
-  gatheringSubitem(label).click();
+  railItem(`manager-gathering-nav-${id}`).click();
   await settleHeader();
 }
 
 /** Open the fixture gathering task's editor and dirty its name, which is what enables Save. */
 async function openGatheringTaskEditor() {
-  await openGatheringTab('Tasks');
-  target
-    .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-    .click();
+  await openGatheringTab('tasks');
+  editPen('[data-gathering-task-id="task-herbs"]', 'Tasks.EditNamed', 'Gather Moon Herbs').click();
   await settleHeader();
   setInputValue(target.querySelector('[data-gathering-task-field="name"]'), 'Gather Sun Herbs');
   await settleHeader();
@@ -313,35 +248,32 @@ const TASK_INVALID = () => ({
 
 const hook = (selector, why) => assert.ok(Boolean(target.querySelector(selector)), why);
 
-const ITERATIVE_SYSTEM = Object.freeze({
-  systemCraftingModes: {
-    alchemy: {
-      resolutionMode: 'iterative',
-      visibilityMode: 'global',
-      iterative: {
-        version: 2,
-        counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
-        actions: [],
-      },
-    },
-  },
-});
+/** A row's edit pen, named by its `Environment.<key>` label over `name` in the active copy. */
+const editPen = (scope, key, name) => {
+  const template = globalThis.game.i18n.localize(`FABRICATE.Admin.Manager.Environment.${key}`);
+  return labelledControl(scope, template.replace('{name}', name));
+};
 
 /** Mount an iterative system and open one of its Crafting entries. */
 async function openIterativeRoute(entry) {
   mountManager([], ITERATIVE_SYSTEM);
-  craftingParent().click();
+  railItem('manager-nav-crafting').click();
   await settleHeader();
-  craftingSubitem(entry).click();
+  railItem(`manager-crafting-nav-${entry}`).click();
   await settleHeader();
 }
 
-/** The heading is what distinguishes the states one route reaches through its own tab strip. */
-const titled = (expected, why) =>
-  assert.equal(target.querySelector('.manager-title').textContent.trim(), expected, why);
+/** The heading's `Manager.<key>`, in the active copy, tells apart one route's tab-strip states. */
+const titled = (key, why) =>
+  assert.equal(
+    target.querySelector('.manager-title').textContent.trim(),
+    globalThis.game.i18n.localize(`FABRICATE.Admin.Manager.${key}`),
+    why
+  );
 
 /** And the Save tooltip is what distinguishes a valid draft from a refused one. */
-const saveTitled = (expected, why) => assert.equal(headerSaveButton(target).title, expected, why);
+const saveTitled = (expected, why) =>
+  assert.equal(headerSaveControl(target).title, expected, why);
 
 /**
  * Every state the header draws, as `{ view, open, prove }`. `view` is asserted against the
@@ -361,7 +293,7 @@ const CENSUS_STATES = {
     view: 'recipes',
     open: async () => {
       mountManager();
-      craftingParent().click();
+      railItem('manager-nav-crafting').click();
       await settleHeader();
     },
   },
@@ -386,7 +318,7 @@ const CENSUS_STATES = {
       await openRecipeEditor([], { updateRecipeResult: NEVER_SETTLES() });
       setInputValue(target.querySelector('.manager-main [data-recipe-field="name"]'), 'Elixir');
       await settleHeader();
-      headerSaveButton(target).click();
+      headerSaveControl(target).click();
       await settleHeader();
     },
     prove: () => hook('.manager-header-actions .fa-spinner', 'the save resolved, so nothing spins'),
@@ -399,9 +331,9 @@ const CENSUS_STATES = {
         recipeItemDefinitions: booksScrollsFixtures,
         saveRecipeItemReject: true,
       });
-      craftingParent().click();
+      railItem('manager-nav-crafting').click();
       await settleHeader();
-      craftingSubitem('Books & Scrolls').click();
+      railItem('manager-crafting-nav-books-scrolls').click();
       await settleHeader();
       target.querySelector('[data-books-scrolls-edit="ri1"]').click();
       await settleHeader();
@@ -416,7 +348,7 @@ const CENSUS_STATES = {
     view: 'components',
     open: async () => {
       mountManager();
-      navButton('Component Rules').click();
+      railItem('manager-nav-component-rules').click();
       await settleHeader();
     },
   },
@@ -445,9 +377,9 @@ const CENSUS_STATES = {
     view: 'knowledge',
     open: async () => {
       mountManager([], { experimentalFeaturesEnabled: true });
-      craftingParent().click();
+      railItem('manager-nav-crafting').click();
       await settleHeader();
-      craftingSubitem('Knowledge').click();
+      railItem('manager-crafting-nav-knowledge').click();
       await settleHeader();
     },
   },
@@ -455,7 +387,7 @@ const CENSUS_STATES = {
     view: 'tags',
     open: async () => {
       mountManager();
-      navButton('Tags & Categories').click();
+      railItem('manager-nav-tags').click();
       await settleHeader();
     },
   },
@@ -463,7 +395,7 @@ const CENSUS_STATES = {
     view: 'essences',
     open: async () => {
       mountManager();
-      navButton('Essence Rules').click();
+      railItem('manager-nav-essence-rules').click();
       await settleHeader();
     },
   },
@@ -497,7 +429,7 @@ const CENSUS_STATES = {
     view: 'checks-crafting',
     open: async () => {
       mountManager([], { alchemyConfig: { checkMode: 'simple' } });
-      navButton('Checks').click();
+      railItem('manager-nav-checks').click();
       await settleHeader();
     },
   },
@@ -505,45 +437,50 @@ const CENSUS_STATES = {
     view: 'checks-crafting',
     open: async () => {
       mountManager([], { alchemyConfig: { checkMode: 'simple' } });
-      navButton('Checks').click();
+      railItem('manager-nav-checks').click();
       await settleHeader();
       target.querySelector('[data-checks-active-toggle]').click();
       await settleHeader();
     },
     prove: () => hook('[data-checks-save]:not([disabled])', 'the toggle staged nothing'),
   },
+};
+
+/** The states pinned under the shipped copy, against the same baseline state. */
+const SHIPPED_CENSUS_STATES = {
+  [CENSUS_BASE_STATE]: CENSUS_STATES[CENSUS_BASE_STATE],
   'Gathering > Environments, the tab the page titles itself after': {
     view: 'environments',
     open: async () => {
       mountManager();
-      navButton('Gathering').click();
+      railItem('manager-nav-gathering').click();
       await settleHeader();
     },
-    prove: () => titled('Gathering environments', 'the Environments tab never came up'),
+    prove: () => titled('Environment.Library', 'the Environments tab never came up'),
   },
   'Gathering > Tasks, the same route under the tab with its own create action': {
     view: 'environments',
     open: async () => {
       mountManager();
-      await openGatheringTab('Tasks');
+      await openGatheringTab('tasks');
     },
-    prove: () => titled('Gathering Tasks', 'the Tasks tab never came up'),
+    prove: () => titled('Environment.GatheringTabs.TasksTitle', 'the Tasks tab never came up'),
   },
   'Gathering > Events, the encounters tab, whose create action is a different one': {
     view: 'environments',
     open: async () => {
       mountManager([], { gatheringLibraryEvents: [...GATHERING_EVENTS] });
-      await openGatheringTab('Events');
+      await openGatheringTab('encounters');
     },
-    prove: () => titled('Gathering events', 'the Events tab never came up'),
+    prove: () => titled('Environment.GatheringTabs.EncountersTitle', 'the Events tab never opened'),
   },
   'the environment editor with a dirty draft, which is where the status pills render': {
     view: 'environment-edit',
     open: async () => {
       mountManager([], { environmentDraftDirty: true });
-      navButton('Gathering').click();
+      railItem('manager-nav-gathering').click();
       await settleHeader();
-      target.querySelector('[aria-label="Edit Quiet Cavern"]').click();
+      editPen('[data-environment-id="env-cavern"]', 'EditNamed', 'Quiet Cavern').click();
       await settleHeader();
     },
     prove: () => hook('[data-environment-status-chips]', 'the editor drew no status chips'),
@@ -572,10 +509,9 @@ const CENSUS_STATES = {
     view: 'gathering-event-edit',
     open: async () => {
       mountManager([], { gatheringLibraryEvents: [...GATHERING_EVENTS] });
-      await openGatheringTab('Events');
-      target
-        .querySelector('[data-gathering-event-id="event-thorns"] [aria-label="Edit Thorn Snare"]')
-        .click();
+      await openGatheringTab('encounters');
+      const row = '[data-gathering-event-id="event-thorns"]';
+      editPen(row, 'Events.EditNamed', 'Thorn Snare').click();
       await settleHeader();
       setInputValue(target.querySelector('[data-gathering-event-field="name"]'), 'Bramble Snare');
       await settleHeader();
@@ -586,9 +522,9 @@ const CENSUS_STATES = {
     view: 'tools',
     open: async () => {
       mountManager();
-      navButton('Gathering').click();
+      railItem('manager-nav-gathering').click();
       await settleHeader();
-      navButton('Tool Rules').click();
+      railItem('manager-nav-tool-rules').click();
       await settleHeader();
     },
     prove: () => hook('[data-tool-library-context]', 'the Tool Studio drew the ordinary header'),
@@ -597,7 +533,7 @@ const CENSUS_STATES = {
     view: 'system-edit',
     open: async () => {
       mountManager();
-      navButton('System Overview').click();
+      railItem('manager-nav-system-overview').click();
       await settleHeader();
     },
     prove: () => hook('[data-system-edit-back]', 'the route drew no Back to library'),
@@ -610,7 +546,7 @@ const CENSUS_STATES = {
       await settleHeader();
     },
     prove: () =>
-      titled('World Parties', 'the rail did not land on the hub the subtitle counts for'),
+      titled('World.PartiesTitle', 'the rail did not land on the hub the subtitle counts for'),
   },
   'World > Travel on its realms tab': {
     view: 'world-travel',
@@ -619,7 +555,7 @@ const CENSUS_STATES = {
       worldTravelItem('travel').click();
       await settleHeader();
     },
-    prove: () => titled('Realms', 'the realms tab never came up'),
+    prove: () => titled('Travel.RealmsTitle', 'the realms tab never came up'),
   },
   'World > Travel on its map tab, whose action group renders empty': {
     view: 'world-travel',
@@ -630,7 +566,7 @@ const CENSUS_STATES = {
       worldTravelItem('map').click();
       await settleHeader();
     },
-    prove: () => titled('Map Region Links', 'the map tab never came up'),
+    prove: () => titled('Travel.MapLinksTitle', 'the map tab never came up'),
   },
   'World > Rules & Resources on its currency page, which is outside the actions gate': {
     view: 'world-currency',
@@ -646,7 +582,7 @@ const CENSUS_STATES = {
       mountManager([], { characterPrerequisites: WORLD_PREREQUISITES });
       await openWorldRulesPage('prerequisites');
     },
-    prove: () => titled('Character prerequisites', 'the rules rail never reached prerequisites'),
+    prove: () => titled('CharacterPrerequisites.Title', 'the rules rail missed prerequisites'),
   },
   'World > Rules & Resources on its modifiers page': {
     view: 'world-modifiers',
@@ -654,7 +590,7 @@ const CENSUS_STATES = {
       mountManager([], { modifiers: WORLD_MODIFIERS });
       await openWorldRulesPage('modifiers');
     },
-    prove: () => titled('Modifiers', 'the rules rail never reached modifiers'),
+    prove: () => titled('Modifiers.Title', 'the rules rail never reached modifiers'),
   },
   'the world essence catalogue, the one world scoped route back inside the actions gate': {
     view: 'world-essences',
@@ -716,7 +652,7 @@ const CENSUS_STATES = {
     view: 'components',
     open: async () => {
       mountManager([], ADVERT_SETTING_OFF);
-      navButton('Component Rules').click();
+      railItem('manager-nav-component-rules').click();
       await settleHeader();
     },
     prove: () => hook('[data-premium-icons-ad]', 'the advert did not render'),
@@ -741,21 +677,21 @@ const CENSUS_STATES = {
   'Crafting > Counters, an iterative system whose header creates a counter': {
     view: 'iterative-counters',
     open: async () => {
-      await openIterativeRoute('Counters');
+      await openIterativeRoute('counters');
     },
     prove: () => hook('[data-iterative-new-counter]', 'the New counter action did not render'),
   },
   'Crafting > Actions, an iterative system whose header creates an action': {
     view: 'iterative-actions',
     open: async () => {
-      await openIterativeRoute('Actions');
+      await openIterativeRoute('actions');
     },
     prove: () => hook('[data-iterative-new-action]', 'the New action action did not render'),
   },
   'the Crafting Action editor, a new draft with the unsaved chip and a ready pill': {
     view: 'iterative-action-edit',
     open: async () => {
-      await openIterativeRoute('Actions');
+      await openIterativeRoute('actions');
       target.querySelector('[data-iterative-new-action]').click();
       await settleHeader();
     },
@@ -764,7 +700,7 @@ const CENSUS_STATES = {
   'Crafting > Sessions, an iterative system whose header has no buttons': {
     view: 'iterative-sessions',
     open: async () => {
-      await openIterativeRoute('Sessions');
+      await openIterativeRoute('sessions');
     },
     prove: () => {
       hook('[data-iterative-sessions]', 'the Sessions screen did not render');
@@ -777,7 +713,7 @@ const CENSUS_STATES = {
   'Crafting > Validation, an iterative system whose header has no buttons': {
     view: 'iterative-validation',
     open: async () => {
-      await openIterativeRoute('Validation');
+      await openIterativeRoute('validation');
     },
     prove: () => {
       hook('[data-system-overview]', 'the Validation report did not render');
@@ -791,6 +727,614 @@ const CENSUS_STATES = {
 
 const HEADER_CENSUS = Object.freeze({
   /* header-census:start */
+  base: [
+    "0 header class=\"fabricate-page-header manager-header\"",
+    "1 nav aria-label=\"⟦FABRICATE.Admin.Manager.Breadcrumbs⟧\" class=\"manager-breadcrumbs\"",
+    "2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+    "1 div class=\"manager-heading\"",
+    "2 div class=\"manager-page-kicker\"",
+    "3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+    "2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+    "2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+    "1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+    "2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+    "3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+    "3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+    "2 div class=\"fabricate-action-menu\"",
+    "3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+    "4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+    "4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+    "4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+    "2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+    "3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+    "3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+  ],
+  deltas: {
+    "Crafting > Recipes, the browse route with its create action": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Nav.Recipes⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Recipe.Title⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Recipe.Subtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Recipe.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Create⟧",
+    ],
+    "the recipe editor, clean, whose heading names the record rather than the route": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Recipes⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Healing Draught",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-recipe-edit-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
+      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/consumables/potions/potion-bottle-corked-red.webp\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"Healing Draught\" | Healing Draught",
+      "+ 4 p class=\"manager-subtitle\" data-recipe-edit-subline=\"\" | potions · ⟦FABRICATE.Admin.SystemSettings.ResolutionAlchemy⟧",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.BackToBrowse⟧",
+      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" title=\"⟦FABRICATE.Admin.Manager.Recipe.Delete⟧\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Delete⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Save⟧",
+    ],
+    "the recipe editor with a dirty draft, which adds the unsaved chip": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Recipes⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Elixir",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-recipe-edit-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
+      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/consumables/potions/potion-bottle-corked-red.webp\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"Elixir\" | Elixir",
+      "+ 4 p class=\"manager-subtitle\" data-recipe-edit-subline=\"\" | potions · ⟦FABRICATE.Admin.SystemSettings.ResolutionAlchemy⟧",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"⟦FABRICATE.Admin.Manager.Recipe.Dirty⟧\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | ⟦FABRICATE.Admin.Manager.Recipe.Dirty⟧",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.BackToBrowse⟧",
+      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" title=\"⟦FABRICATE.Admin.Manager.Recipe.Delete⟧\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Delete⟧",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Save⟧",
+    ],
+    "the recipe editor mid-save, which spins its Save glyph": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Recipes⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Elixir",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-recipe-edit-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
+      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/consumables/potions/potion-bottle-corked-red.webp\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"Elixir\" | Elixir",
+      "+ 4 p class=\"manager-subtitle\" data-recipe-edit-subline=\"\" | potions · ⟦FABRICATE.Admin.SystemSettings.ResolutionAlchemy⟧",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"⟦FABRICATE.Admin.Manager.Recipe.Dirty⟧\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | ⟦FABRICATE.Admin.Manager.Recipe.Dirty⟧",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.BackToBrowse⟧",
+      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.Recipe.Delete⟧\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Delete⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-spinner fa-spin\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Recipe.Saving⟧",
+    ],
+    "the recipe item editor, dirty, after a save the store refused": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.BooksScrolls⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" title=\"Alchemist Cook Book\" | Alchemist Cook Book",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.RecipeItem.EditTitle⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.RecipeItem.EditSubtitle⟧",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" data-recipe-item-dirty=\"true\" title=\"⟦FABRICATE.Admin.Manager.RecipeItem.Dirty⟧\"",
+      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | ⟦FABRICATE.Admin.Manager.RecipeItem.Dirty⟧",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-back=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.RecipeItem.BackToBrowse⟧",
+      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-delete=\"true\" title=\"⟦FABRICATE.Admin.Manager.RecipeItem.Delete⟧\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.RecipeItem.Delete⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-save=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.RecipeItem.Save⟧",
+    ],
+    "Component Rules, whose catalogue action is the 38px icon button": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Nav.ComponentRules⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Nav.ComponentRules⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Component.ListSubtitle {\"mode\":\"⟦FABRICATE.Admin.SystemSettings.SalvageResolutionSimple⟧\",\"system\":\"Alchemy\"}⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Component.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 div aria-label=\"⟦FABRICATE.Admin.Manager.PremiumIconsAd.Title⟧\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
+      "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-entropy svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-verdant svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-catalyst svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
+      "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
+      "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
+      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | ⟦FABRICATE.Admin.Manager.PremiumIconsAd.Title⟧",
+      "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | ⟦FABRICATE.Admin.Manager.PremiumIconsAd.Badge⟧",
+      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | ⟦FABRICATE.Admin.Manager.PremiumIconsAd.Subline⟧",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/c/mistersilver\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"⟦FABRICATE.Admin.Manager.PremiumIconsAd.GetPremiumHint⟧\"",
+      "+ 4 span | ⟦FABRICATE.Admin.Manager.PremiumIconsAd.GetPremium⟧",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
+      "+ 3 button aria-label=\"⟦FABRICATE.Admin.Manager.PremiumIconsAd.Hide⟧\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"⟦FABRICATE.Admin.Manager.PremiumIconsAd.Hide⟧\" type=\"button\"",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-add-from-catalogue=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Component.AddFromCatalogue⟧",
+    ],
+    "the component editor, which draws the shared editor header actions": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.ComponentRules⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Iron Ore",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-component-edit-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
+      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/commodities/metal/ore-chunk-grey.webp\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"Iron Ore\" | Iron Ore",
+      "+ 4 p class=\"manager-subtitle\" data-component-edit-subline=\"\" | ⟦FABRICATE.Admin.Manager.Component.RulesSubtitle {\"category\":\"Reagent\",\"mode\":\"⟦FABRICATE.Admin.SystemSettings.SalvageResolutionSimple⟧\",\"system\":\"Alchemy\"}⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Component.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-component-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Component.Back⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-edit-save=\"\" data-keyboard-focus=\"true\" disabled=\"\" form=\"manager-component-edit-form\" type=\"submit\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Component.SaveRules⟧",
+    ],
+    "the component editor with a dirty draft, which adds the unsaved chip and enables Save": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.ComponentRules⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Iron Ore",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-component-edit-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
+      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/commodities/metal/ore-chunk-grey.webp\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"Iron Ore\" | Iron Ore",
+      "+ 4 p class=\"manager-subtitle\" data-component-edit-subline=\"\" | ⟦FABRICATE.Admin.Manager.Component.RulesSubtitle {\"category\":\"Reagent\",\"mode\":\"⟦FABRICATE.Admin.SystemSettings.SalvageResolutionSimple⟧\",\"system\":\"Alchemy\"}⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Component.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" data-component-edit-dirty=\"\" | ⟦FABRICATE.Admin.Manager.Component.Dirty⟧",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-component-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Component.Back⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-edit-save=\"\" data-keyboard-focus=\"true\" form=\"manager-component-edit-form\" type=\"submit\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Component.SaveRules⟧",
+    ],
+    "Knowledge, the first of the routes whose action group renders empty": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Nav.Knowledge⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Knowledge.Title⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Knowledge.Subtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Knowledge.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+    ],
+    "Tags & Categories, the second empty action group": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Nav.TagsCategories⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.TagsCategories.Title⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.TagsCategories.Subtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.TagsCategories.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+    ],
+    "Essence Rules, the third empty action group": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Essence.Subtitle {\"system\":\"Alchemy\"}⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Essence.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+    ],
+    "the essence editor on the system rules route, with no world record behind it": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" title=\"Water\" | Water",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Essence.EditTitle⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Essence.EditSubtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Essence.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Essence.Back⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-essence-edit-save=\"\" data-keyboard-focus=\"true\" disabled=\"\" form=\"manager-essence-edit-form\" type=\"submit\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Essence.Save⟧",
+    ],
+    "the essence editor with a dirty draft, which adds the unsaved chip and enables Save": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" title=\"Rain\" | Rain",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Essence.EditTitle⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Essence.EditSubtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Essence.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" data-essence-edit-dirty=\"\" | ⟦FABRICATE.Admin.Manager.Essence.Dirty⟧",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Essence.Back⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-essence-edit-save=\"\" data-keyboard-focus=\"true\" form=\"manager-essence-edit-form\" type=\"submit\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Essence.Save⟧",
+    ],
+    "the essence editor in world rules mode, which heads the screen with the world record": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" title=\"Water\" | Water",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 div class=\"manager-recipe-edit-heading\" data-essence-edit-heading=\"\"",
+      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"glyph\" style=\"width: 38px; height: 38px; --fab-medallion-glyph: 15px;\"",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-droplet svelte-1jh7cl8\"",
+      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
+      "+ 4 h1 class=\"manager-title\" title=\"Water\" | Water",
+      "+ 4 p class=\"manager-subtitle\" data-essence-edit-subline=\"\" | ⟦FABRICATE.Admin.Manager.Essence.RulesSubtitle {\"state\":\"⟦FABRICATE.Admin.Manager.Essence.RulesDisabled⟧\",\"system\":\"Alchemy\"}⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Essence.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Essence.Back⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-essence-edit-save=\"\" data-keyboard-focus=\"true\" disabled=\"\" form=\"manager-essence-edit-form\" type=\"submit\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Essence.SaveRules⟧",
+    ],
+    "Checks, whose Save is disabled until the draft is dirty": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span | ⟦FABRICATE.Admin.Manager.Nav.Checks⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Checks.Tabs.Crafting⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Checks.Crafting.PageTitle⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Checks.Subtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Checks.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-checks-save=\"true\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Checks.Save⟧",
+    ],
+    "Checks with a staged edit, which adds the unsaved chip and enables Save": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span | ⟦FABRICATE.Admin.Manager.Nav.Checks⟧",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | ⟦FABRICATE.Admin.Manager.Checks.Tabs.Crafting⟧",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | ⟦FABRICATE.Admin.Manager.Browse⟧",
+      "- 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Title⟧",
+      "- 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.SystemLibraryHint⟧",
+      "- 1 div aria-label=\"⟦FABRICATE.Admin.Manager.SystemActions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Import⟧",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.Export⟧",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | ⟦FABRICATE.Admin.Manager.Create⟧",
+      "+ 2 h1 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Checks.Crafting.PageTitle⟧",
+      "+ 2 p class=\"manager-subtitle\" | ⟦FABRICATE.Admin.Manager.Checks.Subtitle⟧",
+      "+ 1 div aria-label=\"⟦FABRICATE.Admin.Manager.Checks.Actions⟧\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | ⟦FABRICATE.Admin.Manager.Checks.Dirty⟧",
+      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-checks-save=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
+      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
+      "+ 3 span | ⟦FABRICATE.Admin.Manager.Checks.Save⟧",
+    ],
+  },
+  /* header-census:end */
+});
+
+const SHIPPED_HEADER_CENSUS = Object.freeze({
+  /* header-shipped-census:start */
   base: [
     "0 header class=\"fabricate-page-header manager-header\"",
     "1 nav aria-label=\"Breadcrumbs\" class=\"manager-breadcrumbs\"",
@@ -814,585 +1358,6 @@ const HEADER_CENSUS = Object.freeze({
     "3 span | Create",
   ],
   deltas: {
-    "Crafting > Recipes, the browse route with its create action": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Recipes",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 2 h1 class=\"manager-title\" | Recipes",
-      "+ 2 p class=\"manager-subtitle\" | Manage recipes for the selected crafting system.",
-      "+ 1 div aria-label=\"Recipe actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 3 span | Create",
-      "+ 3 span | New recipe",
-    ],
-    "the recipe editor, clean, whose heading names the record rather than the route": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Recipes",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Healing Draught",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "+ 2 div class=\"manager-recipe-edit-heading\" data-recipe-edit-heading=\"\"",
-      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
-      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/consumables/potions/potion-bottle-corked-red.webp\"",
-      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
-      "+ 4 h1 class=\"manager-title\" title=\"Healing Draught\" | Healing Draught",
-      "+ 4 p class=\"manager-subtitle\" data-recipe-edit-subline=\"\" | potions · Alchemy",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back to recipes",
-      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" title=\"Delete recipe\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
-      "+ 3 span | Delete recipe",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save recipe",
-    ],
-    "the recipe editor with a dirty draft, which adds the unsaved chip": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Recipes",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Elixir",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "+ 2 div class=\"manager-recipe-edit-heading\" data-recipe-edit-heading=\"\"",
-      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
-      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/consumables/potions/potion-bottle-corked-red.webp\"",
-      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
-      "+ 4 h1 class=\"manager-title\" title=\"Elixir\" | Elixir",
-      "+ 4 p class=\"manager-subtitle\" data-recipe-edit-subline=\"\" | potions · Alchemy",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"Unsaved\"",
-      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back to recipes",
-      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" title=\"Delete recipe\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
-      "+ 3 span | Delete recipe",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save recipe",
-    ],
-    "the recipe editor mid-save, which spins its Save glyph": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Recipes",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Elixir",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "+ 2 div class=\"manager-recipe-edit-heading\" data-recipe-edit-heading=\"\"",
-      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
-      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/consumables/potions/potion-bottle-corked-red.webp\"",
-      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
-      "+ 4 h1 class=\"manager-title\" title=\"Elixir\" | Elixir",
-      "+ 4 p class=\"manager-subtitle\" data-recipe-edit-subline=\"\" | potions · Alchemy",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"Unsaved\"",
-      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back to recipes",
-      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" title=\"Delete recipe\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
-      "+ 3 span | Delete recipe",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-spinner fa-spin\"",
-      "+ 3 span | Saving...",
-    ],
-    "the recipe item editor, dirty, after a save the store refused": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Books & Scrolls",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" title=\"Alchemist Cook Book\" | Alchemist Cook Book",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "+ 2 h1 class=\"manager-title\" | Edit recipe item",
-      "+ 2 p class=\"manager-subtitle\" | Link a world item and recipes, then set its use and learn caps.",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" data-recipe-item-dirty=\"true\" title=\"Unsaved\"",
-      "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-back=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back to Books & Scrolls",
-      "+ 2 button class=\"fabricate-button is-danger is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-delete=\"true\" title=\"Delete recipe item\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-trash\"",
-      "+ 3 span | Delete recipe item",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" data-recipe-item-save=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save recipe item",
-    ],
-    "Component Rules, whose catalogue action is the 38px icon button": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Component Rules",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 2 h1 class=\"manager-title\" | Component Rules",
-      "+ 2 p class=\"manager-subtitle\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
-      "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 div aria-label=\"Crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
-      "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
-      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
-      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
-      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-entropy svelte-1h1bhxu\"",
-      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-verdant svelte-1h1bhxu\"",
-      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-catalyst svelte-1h1bhxu\"",
-      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
-      "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
-      "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
-      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
-      "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
-      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/c/mistersilver\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
-      "+ 4 span | Get Premium",
-      "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
-      "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
-      "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-add-from-catalogue=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 span | Create",
-      "+ 3 span | Add from catalogue",
-    ],
-    "the component editor, which draws the shared editor header actions": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Component Rules",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Iron Ore",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 div class=\"manager-recipe-edit-heading\" data-component-edit-heading=\"\"",
-      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
-      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/commodities/metal/ore-chunk-grey.webp\"",
-      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
-      "+ 4 h1 class=\"manager-title\" title=\"Iron Ore\" | Iron Ore",
-      "+ 4 p class=\"manager-subtitle\" data-component-edit-subline=\"\" | Alchemy rules · Reagent · Simple",
-      "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-component-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-edit-save=\"\" data-keyboard-focus=\"true\" disabled=\"\" form=\"manager-component-edit-form\" type=\"submit\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save rules",
-    ],
-    "the component editor with a dirty draft, which adds the unsaved chip and enables Save": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Component Rules",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Iron Ore",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 div class=\"manager-recipe-edit-heading\" data-component-edit-heading=\"\"",
-      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"image\" style=\"width: 38px; height: 38px;\"",
-      "+ 4 img alt=\"\" class=\"fab-medallion-img svelte-1jh7cl8\" src=\"icons/commodities/metal/ore-chunk-grey.webp\"",
-      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
-      "+ 4 h1 class=\"manager-title\" title=\"Iron Ore\" | Iron Ore",
-      "+ 4 p class=\"manager-subtitle\" data-component-edit-subline=\"\" | Alchemy rules · Reagent · Simple",
-      "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" data-component-edit-dirty=\"\" | Unsaved",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-component-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-edit-save=\"\" data-keyboard-focus=\"true\" form=\"manager-component-edit-form\" type=\"submit\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save rules",
-    ],
-    "Knowledge, the first of the routes whose action group renders empty": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Knowledge",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Knowledge",
-      "+ 2 p class=\"manager-subtitle\" | Audit and correct what each character carries and has learned in the selected crafting system.",
-      "+ 1 div aria-label=\"Knowledge actions\" class=\"manager-header-actions\" role=\"group\"",
-    ],
-    "Tags & Categories, the second empty action group": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Tags & Categories",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Tags & Categories",
-      "+ 2 p class=\"manager-subtitle\" | Manage recipe category and item tag vocabulary for the selected crafting system.",
-      "+ 1 div aria-label=\"Tags and categories actions\" class=\"manager-header-actions\" role=\"group\"",
-    ],
-    "Essence Rules, the third empty action group": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Essence Rules",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Essence Rules",
-      "+ 2 p class=\"manager-subtitle\" | What each essence does on craft in Alchemy. Disabling stops the crafting effect — ingredient matching still sees the value. Names, icons and colours come from the Essence Catalogue.",
-      "+ 1 div aria-label=\"Essence actions\" class=\"manager-header-actions\" role=\"group\"",
-    ],
-    "the essence editor on the system rules route, with no world record behind it": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Essence Rules",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" title=\"Water\" | Water",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Edit essence",
-      "+ 2 p class=\"manager-subtitle\" | Update identity, icon, and source linkage for this essence.",
-      "+ 1 div aria-label=\"Essence actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-essence-edit-save=\"\" data-keyboard-focus=\"true\" disabled=\"\" form=\"manager-essence-edit-form\" type=\"submit\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save essence",
-    ],
-    "the essence editor with a dirty draft, which adds the unsaved chip and enables Save": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Essence Rules",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" title=\"Rain\" | Rain",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Edit essence",
-      "+ 2 p class=\"manager-subtitle\" | Update identity, icon, and source linkage for this essence.",
-      "+ 1 div aria-label=\"Essence actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" data-essence-edit-dirty=\"\" | Unsaved",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-essence-edit-save=\"\" data-keyboard-focus=\"true\" form=\"manager-essence-edit-form\" type=\"submit\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save essence",
-    ],
-    "the essence editor in world rules mode, which heads the screen with the world record": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Essence Rules",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" title=\"Water\" | Water",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 div class=\"manager-recipe-edit-heading\" data-essence-edit-heading=\"\"",
-      "+ 3 span class=\"fab-medallion svelte-1jh7cl8\" data-medallion=\"glyph\" style=\"width: 38px; height: 38px; --fab-medallion-glyph: 15px;\"",
-      "+ 4 i aria-hidden=\"true\" class=\"fas fa-droplet svelte-1jh7cl8\"",
-      "+ 3 div class=\"manager-recipe-edit-heading-copy\"",
-      "+ 4 h1 class=\"manager-title\" title=\"Water\" | Water",
-      "+ 4 p class=\"manager-subtitle\" data-essence-edit-subline=\"\" | Alchemy rules · disabled",
-      "+ 1 div aria-label=\"Essence actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-essence-edit-back=\"\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-arrow-left\"",
-      "+ 3 span | Back",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-essence-edit-save=\"\" data-keyboard-focus=\"true\" disabled=\"\" form=\"manager-essence-edit-form\" type=\"submit\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save rules",
-    ],
-    "Checks, whose Save is disabled until the draft is dirty": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span | Checks",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Crafting",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Crafting check",
-      "+ 2 p class=\"manager-subtitle\" | Configure how crafting, salvage, and gathering attempts are checked for the selected crafting system.",
-      "+ 1 div aria-label=\"Checks actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-checks-save=\"true\" data-keyboard-focus=\"true\" disabled=\"\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save checks",
-    ],
-    "Checks with a staged edit, which adds the unsaved chip and enables Save": [
-      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span | Checks",
-      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
-      "+ 2 span aria-current=\"page\" | Crafting",
-      "- 2 div class=\"manager-page-kicker\"",
-      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
-      "- 2 h1 class=\"manager-title\" | Crafting systems",
-      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
-      "- 1 div aria-label=\"System actions\" class=\"manager-header-actions\" role=\"group\"",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
-      "- 3 span | Import",
-      "- 2 div class=\"fabricate-action-menu\"",
-      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 4 span | Export",
-      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
-      "- 3 span | Create",
-      "+ 2 h1 class=\"manager-title\" | Crafting check",
-      "+ 2 p class=\"manager-subtitle\" | Configure how crafting, salvage, and gathering attempts are checked for the selected crafting system.",
-      "+ 1 div aria-label=\"Checks actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 span class=\"manager-chip is-warning is-header svelte-13kzmru\" | Unsaved",
-      "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-checks-save=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
-      "+ 3 i aria-hidden=\"true\" class=\"fas fa-save\"",
-      "+ 3 span | Save checks",
-    ],
     "Gathering > Environments, the tab the page titles itself after": [
       "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
       "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
@@ -2332,8 +2297,53 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 span | Create",
     ],
   },
-  /* header-census:end */
+  /* header-shipped-census:end */
 });
+
+/** Each census, the states it pins and the copy they mount under. */
+const CENSUSES = () => [
+  {
+    name: CENSUS_NAME,
+    states: CENSUS_STATES,
+    pinned: HEADER_CENSUS,
+    localize: () => useKeyedLocalization(createKeyedI18n({ fillSlots: true })),
+  },
+  {
+    name: 'header-shipped',
+    states: SHIPPED_CENSUS_STATES,
+    pinned: SHIPPED_HEADER_CENSUS,
+    localize: useShippedLocalization,
+  },
+];
+
+/** Mount each state in turn and take its census, counting the controls on the 38 rung. */
+async function takeCensus({ states, localize }, onRung) {
+  const censuses = {};
+  for (const [state, { view, open, prove }] of Object.entries(states)) {
+    localize();
+    await open();
+    assert.equal(managerView(), view, `"${state}" landed on the wrong route`);
+    prove?.();
+    const frame = assertHeaderFrame(target, state);
+    onRung.buttons += frame.buttons;
+    onRung.chips += frame.chips;
+    censuses[state] = headerCensus(target);
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    target = null;
+    store = null;
+  }
+  const base = censuses[CENSUS_BASE_STATE];
+  return {
+    base,
+    deltas: Object.fromEntries(
+      Object.entries(censuses)
+        .filter(([state]) => state !== CENSUS_BASE_STATE)
+        .map(([state, census]) => [state, censusDelta(base, census)])
+    ),
+  };
+}
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerHeaderCases() {
@@ -2355,47 +2365,21 @@ export function registerHeaderCases() {
   });
 
   it('emits the same page-header DOM, attribute for attribute, in each of its states', async () => {
-    const censuses = {};
     const onRung = { buttons: 0, chips: 0 };
-    for (const [state, { view, open, prove }] of Object.entries(CENSUS_STATES)) {
-      useShippedLocalization();
-      await open();
-      assert.equal(managerView(), view, `"${state}" landed on the wrong route`);
-      prove?.();
-      const frame = assertHeaderFrame(target, state);
-      onRung.buttons += frame.buttons;
-      onRung.chips += frame.chips;
-      censuses[state] = headerCensus(target);
-      unmount(mounted);
-      mounted = null;
-      target.remove();
-      target = null;
-      store = null;
+    for (const census of CENSUSES()) {
+      const observed = await takeCensus(census, onRung);
+      if (process.env.UPDATE_HEADER_CENSUS) writeCensus(CENSUS_FILE, census.name, observed);
+      else
+        assert.deepEqual(
+          observed,
+          census.pinned,
+          'the page header’s emitted DOM moved. The expected answer is that nothing did. If it ' +
+            'moved deliberately, re-derive the literal with ' +
+            `${CENSUS_REGENERATE} and say in the commit what moved and why.`
+        );
     }
-
     assert.ok(onRung.buttons > 0, 'no state put a header action on the 38 rung');
     assert.ok(onRung.chips > 0, 'no state put a state chip beside the header actions');
-    const base = censuses[CENSUS_BASE_STATE];
-    const observed = {
-      base,
-      deltas: Object.fromEntries(
-        Object.entries(censuses)
-          .filter(([state]) => state !== CENSUS_BASE_STATE)
-          .map(([state, census]) => [state, censusDelta(base, census)])
-      ),
-    };
-
-    if (process.env.UPDATE_HEADER_CENSUS) {
-      writeCensus(CENSUS_FILE, CENSUS_NAME, observed);
-      return;
-    }
-    assert.deepEqual(
-      observed,
-      HEADER_CENSUS,
-      'the page header’s emitted DOM moved. The expected answer is that nothing did. If it ' +
-        'moved deliberately, re-derive the literal with ' +
-        `${CENSUS_REGENERATE} and say in the commit what moved and why.`
-    );
   });
 
   registerPremiumIconsAdCases();

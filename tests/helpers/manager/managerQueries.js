@@ -53,6 +53,16 @@ function headerSaveButton(target) {
   );
 }
 
+/** The header's one Save, found by its glyph rather than its wording. */
+function headerSaveControl(target) {
+  const buttons = target.querySelectorAll(':scope .manager-header-actions .fabricate-button');
+  const saves = [...buttons].filter(
+    (button) => button.querySelector('.fa-save')
+  );
+  assert.equal(saves.length, 1, `the header drew ${saves.length} Save buttons`);
+  return saves[0];
+}
+
 function editRecipeName(target, value) {
   const nameInput = target.querySelector('.manager-main [data-recipe-field="name"]');
   nameInput.value = value;
@@ -87,6 +97,7 @@ export {
   callsWithoutRouteScopedClear,
   editRecipeName,
   headerSaveButton,
+  headerSaveControl,
   setInputValue,
   settleDowntimeProvider,
   waitForQueuedAnnouncement,
@@ -148,6 +159,22 @@ export function createManagerQueries(getTarget) {
     // Target the Gathering group's toggle specifically: the Crafting group also renders a
     // `.manager-nav-toggle`, ahead of Gathering in the rail.
     return getTarget().querySelector('#manager-nav-gathering + .manager-nav-toggle');
+  }
+
+  /** A rail entry by its DOM id, failing here rather than as a click on nothing. */
+  function railItem(id) {
+    const item = getTarget().querySelector(`#${id}`);
+    assert.ok(Boolean(item), `the rail drew no #${id}`);
+    return item;
+  }
+
+  /** The one control under `scope` whose accessible name is exactly `label`. */
+  function labelledControl(scope, label) {
+    const found = [...getTarget().querySelectorAll(`${scope} [aria-label]`)].filter(
+      (control) => control.getAttribute('aria-label') === label
+    );
+    assert.equal(found.length, 1, `${scope} holds ${found.length} controls named ${label}`);
+    return found[0];
   }
 
   function worldNavItem(id) {
@@ -284,7 +311,7 @@ export function createManagerQueries(getTarget) {
 
   // The gated Crafting nav group nests Recipes as a sub-route.
   function craftingParent() {
-    return navButton('Crafting');
+    return getTarget().querySelector('#manager-nav-crafting');
   }
 
   function craftingSubitem(labelText) {
@@ -362,6 +389,7 @@ export function createManagerQueries(getTarget) {
       downtimeTabIds,
       gatheringSubitem,
       gatheringToggle,
+      labelledControl,
       managerSubtitle,
       managerTitle,
       navButton,
@@ -370,6 +398,7 @@ export function createManagerQueries(getTarget) {
       openRowMenu,
       railBodyCollapsed,
       railButton,
+      railItem,
       railToggleControl,
       rowMenuCommands,
       runRowMenuCommand,
