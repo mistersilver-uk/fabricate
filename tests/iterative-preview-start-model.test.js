@@ -52,6 +52,7 @@ const NO_SUCCESS_ISSUE = 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeN
 const tab = (name) => localized(`FABRICATE.Admin.Manager.Recipe.Tabs.${name}`);
 const SLOTTED = createKeyedI18n({ fillSlots: true });
 const EFFECT = 'FABRICATE.Admin.Manager.Iterative';
+const JOURNAL_CARD = 'FABRICATE.App.Journal.Iterative.Card';
 const line = (key, data, when) =>
   `${rendered(`${EFFECT}.${key}`, data)} · ${rendered(`${EFFECT}.${when}`)}`;
 const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
@@ -185,35 +186,56 @@ const EXPECTED_REFUSAL_NOTES = {
 };
 
 describe('the cards', () => {
-  const running = () => {
-    const { dryRun, startModel } = preview(oneStep());
-    return { dry: startDryRunStep(dryRun), startModel };
-  };
-
   it('reads each sub-line', () => {
-    const { dry, startModel } = running();
+    const world = slottedPreview(oneStep());
+    const { startModel } = world;
+    const dry = startDryRunStep(world.dryRun);
     const ready = startModel(dry);
     const notes = Object.fromEntries(
       ready.cards.map((entry) => [entry.actionId, [entry.note, entry.card.noteTone]])
     );
+    const costs = (amount) =>
+      rendered(`${PREVIEW}.CardCosts`, {
+        costs: rendered(`${PREVIEW}.CardCost`, { counter: 'Fuel', amount: String(amount) }),
+      });
+    const sub = (cost, check) => `${cost} · ${check}`;
+    const noCost = rendered(`${JOURNAL_CARD}.NoCost`);
+    const noCheck = rendered(`${JOURNAL_CARD}.NoCheck`);
+    const rolls = rendered(`${PREVIEW}.CardRollsDc`, { dc: '0' });
+    const needsHeat = rendered(`${JOURNAL_CARD}.Needs`, {
+      needs: rendered('FABRICATE.App.Journal.Iterative.Rule.Counter', {
+        counter: 'Heat',
+        op: '≥',
+        value: '2',
+      }),
+    });
+    const hazard = rendered(`${JOURNAL_CARD}.HazardAtLeast`, {
+      counter: 'Heat',
+      effects: rendered('FABRICATE.App.Journal.Iterative.Chip.Add', {
+        counter: 'Heat',
+        amount: '1',
+      }),
+      threshold: '0',
+      value: '0',
+    });
     assert.deepEqual(notes, {
-      stoke: ['Costs Fuel 1 · No check', 'muted'],
-      hammer: ['No cost · Rolls DC 0', 'muted'],
-      idle: ['No cost · No check', 'muted'],
-      blast: ['No cost · No check', 'muted'],
-      heave: ['Costs Fuel 5 · No check', 'muted'],
-      grind: ['No cost · No check', 'muted'],
-      warp: ['No cost · No check', 'muted'],
-      temper: ['Needs Heat ≥ 2', 'muted'],
-      quench: ['Heat 0 is at or above 0: also Heat +1 · No check', 'danger'],
-      chase: ['No cost · Rolls DC 0', 'muted'],
-      polish: ['No cost · Rolls DC 0', 'muted'],
-      flare: ['No cost · Rolls DC 0', 'muted'],
+      stoke: [sub(costs(1), noCheck), 'muted'],
+      hammer: [sub(noCost, rolls), 'muted'],
+      idle: [sub(noCost, noCheck), 'muted'],
+      blast: [sub(noCost, noCheck), 'muted'],
+      heave: [sub(costs(5), noCheck), 'muted'],
+      grind: [sub(noCost, noCheck), 'muted'],
+      warp: [sub(noCost, noCheck), 'muted'],
+      temper: [needsHeat, 'muted'],
+      quench: [sub(hazard, noCheck), 'danger'],
+      chase: [sub(noCost, rolls), 'muted'],
+      polish: [sub(noCost, rolls), 'muted'],
+      flare: [sub(noCost, rolls), 'muted'],
     });
     const short = startModel(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
       [card(short, 'heave').note, card(short, 'heave').card.noteTone],
-      ['Needs 5 Fuel; the piece has 4', 'danger']
+      [rendered(`${JOURNAL_CARD}.Short`, { amount: '5', counter: 'Fuel', value: '4' }), 'danger']
     );
     assert.equal(card(short, 'heave').card.enabled, false);
     assert.equal(
@@ -224,33 +246,45 @@ describe('the cards', () => {
   });
 
   it('reads each effect line from the dry resolutions', () => {
-    const ready = running().startModel(running().dry);
+    const world = slottedPreview(oneStep());
+    const ready = world.startModel(startDryRunStep(world.dryRun));
     const effects = Object.fromEntries(ready.cards.map((entry) => [entry.actionId, entry.effect]));
-    assert.deepEqual(effects.stoke, { line: 'Heat +1', detail: 'Heat +1' });
-    assert.deepEqual(effects.idle, { line: 'No change', detail: 'No change' });
+    const add = (amount) =>
+      rendered('FABRICATE.App.Journal.Iterative.Chip.Add', { counter: 'Heat', amount });
+    const fuelDown = rendered('FABRICATE.App.Journal.Iterative.Chip.Subtract', {
+      counter: 'Fuel',
+      amount: '1',
+    });
+    const none = rendered(`${PREVIEW}.NoChange`);
+    const outcome = (name, changes) =>
+      rendered(`${PREVIEW}.EffectOutcome`, { outcome: name, changes });
+    const summary = (amount, when = 'WhenEvery') =>
+      line('EffectSummaryAdd', { counter: 'Heat', amount }, when);
+    assert.deepEqual(effects.stoke, { line: add('1'), detail: add('1') });
+    assert.deepEqual(effects.idle, { line: none, detail: none });
     assert.deepEqual(effects.hammer, {
-      line: 'Heat 0 / +1',
-      detail: 'Miss: No change\nHit: Heat +1',
+      line: rendered(`${PREVIEW}.EffectSingle`, { counter: 'Heat', values: '0 / +1' }),
+      detail: `${outcome('Miss', none)}\n${outcome('Hit', add('1'))}`,
     });
-    assert.deepEqual(effects.polish, { line: 'Heat +2', detail: 'Miss: Heat +2\nHit: Heat +2' });
+    assert.deepEqual(effects.polish, {
+      line: add('2'),
+      detail: `${outcome('Miss', add('2'))}\n${outcome('Hit', add('2'))}`,
+    });
     assert.deepEqual(effects.chase, {
-      line: 'Miss: Fuel −1 · Hit: Heat +1',
-      detail: 'Miss: Fuel −1\nHit: Heat +1',
+      line: `${outcome('Miss', fuelDown)} · ${outcome('Hit', add('1'))}`,
+      detail: `${outcome('Miss', fuelDown)}\n${outcome('Hit', add('1'))}`,
     });
+    const flareHit = outcome('Hit', summary('1d4', 'WhenOne'));
     assert.deepEqual(effects.flare, {
-      line: 'Miss: Heat +1 · Hit: Increment Heat by 1d4 · when 1 condition holds',
-      detail: 'Miss: Heat +1\nHit: Increment Heat by 1d4 · when 1 condition holds',
+      line: `${outcome('Miss', add('1'))} · ${flareHit}`,
+      detail: `${outcome('Miss', add('1'))}\n${flareHit}`,
     });
-    assert.equal(effects.grind.line, 'Increment Heat by 1d4 · every session');
-    assert.equal(effects.warp.line, 'Increment Heat by 1 / 0 · every session');
-    const world = keyedPreview(oneStep());
-    assert.equal(
-      world.startModel(startDryRunStep(world.dryRun)).fxKey,
-      localized(`${PREVIEW}.FxKey`, { outcomes: 'Miss / Hit' })
-    );
+    assert.equal(effects.grind.line, summary('1d4'));
+    assert.equal(effects.warp.line, summary('1 / 0'));
+    assert.equal(ready.fxKey, rendered(`${PREVIEW}.FxKey`, { outcomes: 'Miss / Hit' }));
     assert.deepEqual(card(ready, 'stoke').ariaLabel, {
-      ready: 'Take Stoke',
-      busy: 'Take Stoke, working…',
+      ready: rendered(`${PREVIEW}.Take`, { action: 'Stoke' }),
+      busy: rendered(`${PREVIEW}.TakeBusy`, { action: 'Stoke' }),
     });
   });
 

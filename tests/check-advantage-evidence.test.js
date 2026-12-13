@@ -14,7 +14,7 @@ import { countEvidenceRows, countSummaryText } from '../src/ui/presenters/countE
 
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
-import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+import { createKeyedI18n, installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { installTermBearingRoll } from './helpers/termBearingRoll.js';
 
 const keyedLocalize = createKeyedI18n({ fillSlots: true }).localize;
@@ -35,7 +35,12 @@ afterEach(() => restore());
 
 /** A roll-under `1d20 + 3` against 12 under a bonus-die rule; the double's d8 rolls 5. */
 async function rollUnder(choice, bonusExpression) {
-  restore = installTermBearingRoll().restore;
+  const undoRoll = installTermBearingRoll().restore;
+  const undoI18n = installKeyedI18n();
+  restore = () => {
+    undoI18n();
+    undoRoll();
+  };
   return runFormulaPassFail({
     formula: '1d20 + 3',
     dc: 12,
@@ -56,13 +61,15 @@ describe('a roll-under bonus die', () => {
   it('Disadvantage names the unsigned pre-roll and the target it lowered', async () => {
     const result = await rollUnder('disadvantage', '1d8 + 1');
     assert.equal(result.data.target, 6);
+    const label = localized('FABRICATE.Check.Advantage.Disadvantage');
+    assert.equal(result.data.preRolls[0].label, label);
     assert.equal(foldTargetTerms(result.data.targetTerms, result.data.preRolls), 6);
     assert.deepEqual(rows(executedCheckDisplay(result), checkEvidenceRows).slice(0, 2), [
       ['target', targetRow('6', '−6')],
       [
         'preRolled',
         rendered('FABRICATE.Check.Advantage.PreRollLowering', {
-          label: result.data.preRolls[0].label,
+          label,
           formula: '1d8 + 1',
           total: '6',
         }),
@@ -73,12 +80,14 @@ describe('a roll-under bonus die', () => {
   it('Advantage names the pre-roll and the target it raised', async () => {
     const result = await rollUnder('advantage', '1d6');
     assert.equal(result.data.target, 16);
+    const label = localized('FABRICATE.Check.Advantage.Advantage');
+    assert.equal(result.data.preRolls[0].label, label);
     assert.deepEqual(rows(executedCheckDisplay(result), checkEvidenceRows).slice(0, 2), [
       ['target', targetRow('16', '+4')],
       [
         'preRolled',
         rendered(`${EVIDENCE}.PreRoll`, {
-          label: result.data.preRolls[0].label,
+          label,
           formula: '1d6',
           total: '4',
         }),
