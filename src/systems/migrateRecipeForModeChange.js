@@ -96,32 +96,7 @@ export function migrateRecipeForModeChange(recipeJSON, fromMode, toMode, _system
   // Migrating INTO alchemy clears any stale `resultSelection` and collapses a multi-INGREDIENT-SET
   // recipe to its first set; multi-STEP was already deleted above. The system-level `checkMode` is
   // seeded separately, and this per-recipe pass never seeds a provider.
-  if (toMode === 'alchemy') {
-    const issues = [];
-    let changed = false;
-    if (Array.isArray(recipeJSON.ingredientSets) && recipeJSON.ingredientSets.length > 1) {
-      recipeJSON.ingredientSets = recipeJSON.ingredientSets.slice(0, 1);
-      changed = true;
-      issues.push(
-        _issue(
-          MODE_CHANGE_REASON_CODES.INGREDIENT_SETS_COLLAPSED,
-          'collapsed multiple ingredient sets to the first set for alchemy mode',
-          { toMode }
-        )
-      );
-    }
-    if (recipeJSON.resultSelection != null) {
-      recipeJSON.resultSelection = null;
-      changed = true;
-      issues.push(_clearedIssue('alchemy'));
-    }
-    return _result(
-      { outcome: changed ? 'cleared' : 'lossless', recipe: recipeJSON },
-      issues.length > 0
-        ? issues
-        : [_issue(MODE_CHANGE_REASON_CODES.NO_ALCHEMY_RESHAPING, 'no alchemy reshaping required')]
-    );
-  }
+  if (toMode === 'alchemy') return _migrateIntoAlchemy(recipeJSON, toMode);
 
   // A routed target derives its basis from the system mode and never carries a `resultSelection`.
   // RI↔RC is carried verbatim; every other source has its selection dropped. Stale routing data is
@@ -185,6 +160,33 @@ export function migrateRecipeForModeChange(recipeJSON, fromMode, toMode, _system
  * keeps its first ingredient set, and each reserved failure group with no `producedWhen` gains the
  * failure line; `checkOutcomeIds`, `outcomeRouting` and `resultGroupId` stay, unread.
  */
+function _migrateIntoAlchemy(recipeJSON, toMode) {
+  const issues = [];
+  let changed = false;
+  if (Array.isArray(recipeJSON.ingredientSets) && recipeJSON.ingredientSets.length > 1) {
+    recipeJSON.ingredientSets = recipeJSON.ingredientSets.slice(0, 1);
+    changed = true;
+    issues.push(
+      _issue(
+        MODE_CHANGE_REASON_CODES.INGREDIENT_SETS_COLLAPSED,
+        'collapsed multiple ingredient sets to the first set for alchemy mode',
+        { toMode }
+      )
+    );
+  }
+  if (recipeJSON.resultSelection != null) {
+    recipeJSON.resultSelection = null;
+    changed = true;
+    issues.push(_clearedIssue('alchemy'));
+  }
+  return _result(
+    { outcome: changed ? 'cleared' : 'lossless', recipe: recipeJSON },
+    issues.length > 0
+      ? issues
+      : [_issue(MODE_CHANGE_REASON_CODES.NO_ALCHEMY_RESHAPING, 'no alchemy reshaping required')]
+  );
+}
+
 function _migrateIntoIterative(recipeJSON) {
   const issues = [];
   for (const scope of [recipeJSON, ...arrayOrEmpty(recipeJSON.steps)]) {
