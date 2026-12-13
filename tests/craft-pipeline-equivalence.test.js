@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { byCode } from './helpers/codedJournal.js';
 import {
   craftProbe,
   probeResolutionService,
@@ -82,12 +83,12 @@ const PHANTOM_DISCARDED = [
   ['run.discardRun', 'Actor:Crafter', 'rid-1'],
 ];
 
-/** A refusal journal: the run lifecycle, any gate it reached, the discard, and the message. */
-const refused = (message, ...gates) => [
+/** A refusal journal: the run lifecycle, any gate it reached, the discard, and the code. */
+const refused = (code, ...gates) => [
   ...RUN_OPENED,
   ...gates,
   ...PHANTOM_DISCARDED,
-  ['returned', { success: false, results: null, message }],
+  ['returned', { success: false, results: null, code }],
 ];
 
 /** Each refusal return inside the pipeline spans, with the world that reaches it. */
@@ -99,9 +100,7 @@ const REFUSALS = [
       await world.craftWith(null, [world.sourceActor]);
       return world.journal.entries;
     },
-    journal: [
-      ['returned', { success: false, results: null, message: 'No crafting actor selected' }],
-    ],
+    journal: [['returned', { success: false, results: null, code: 'CRAFT_NO_CRAFTING_ACTOR' }]],
   },
   {
     name: 'no component source actors',
@@ -110,9 +109,7 @@ const REFUSALS = [
       await world.craftWith(world.craftingActor, []);
       return world.journal.entries;
     },
-    journal: [
-      ['returned', { success: false, results: null, message: 'No component source actors selected' }],
-    ],
+    journal: [['returned', { success: false, results: null, code: 'CRAFT_NO_COMPONENT_SOURCE_ACTORS' }]],
   },
   {
     name: 'invalid recipe',
@@ -121,25 +118,23 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: [
-      ['returned', { success: false, results: null, message: 'Invalid recipe: no result groups' }],
-    ],
+    journal: [['returned', { success: false, results: null, code: 'CRAFT_INVALID_RECIPE' }]],
   },
   ...[
-    ['missing-system', 'Crafting system not found'],
-    ['system-invalid', 'Crafting system is invalid'],
-    ['visibility', 'Recipe is not visible to this user'],
-    ['knowledge', 'Missing recipe knowledge'],
-    ['locked', 'Recipe is locked'],
-    ['unmapped', 'Crafting is blocked by recipe access rules'],
-  ].map(([reason, message]) => ({
+    ['missing-system', 'CRAFT_ACCESS_MISSING_SYSTEM'],
+    ['system-invalid', 'CRAFT_ACCESS_SYSTEM_INVALID'],
+    ['visibility', 'CRAFT_ACCESS_NOT_VISIBLE'],
+    ['knowledge', 'CRAFT_ACCESS_NO_KNOWLEDGE'],
+    ['locked', 'CRAFT_ACCESS_LOCKED'],
+    ['unmapped', 'CRAFT_ACCESS_BLOCKED'],
+  ].map(([reason, code]) => ({
     name: `recipe access guard: ${reason}`,
     async run() {
       const world = craftProbe({ visibilityGuard: { craftable: false, reason } });
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused(message),
+    journal: refused(code),
   })),
   {
     name: 'no active crafting step',
@@ -148,7 +143,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('No active crafting step available'),
+    journal: refused('CRAFT_NO_ACTIVE_STEP'),
   },
   {
     name: 'mode validation refuses the recipe',
@@ -161,7 +156,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('Mode validation failed: no results'),
+    journal: refused('CRAFT_MODE_VALIDATION_FAILED'),
   },
   {
     name: 'missing required items',
@@ -186,7 +181,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('Missing required items:\n2x wood: have 0, need 2'),
+    journal: refused('CRAFT_MISSING_ITEMS'),
   },
   {
     name: 'invalid ingredient set id',
@@ -195,7 +190,7 @@ const REFUSALS = [
       await world.craft('set-nope');
       return world.journal.entries;
     },
-    journal: refused('Invalid ingredient set ID: set-nope'),
+    journal: refused('CRAFT_INVALID_INGREDIENT_SET'),
   },
   {
     name: 'tool validation failure',
@@ -207,7 +202,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('Missing required tool (Hammer)'),
+    journal: refused('CRAFT_TOOLS_UNAVAILABLE'),
   },
   {
     name: 'currency afford failure',
@@ -222,7 +217,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('Not enough coin.', ['currency.check', { unit: 'gp', amount: 9 }]),
+    journal: refused('CRAFT_CURRENCY_UNAFFORDABLE', ['currency.check', { unit: 'gp', amount: 9 }]),
   },
 ];
 
@@ -254,7 +249,7 @@ const MODE_VALIDATION_JOURNAL = [
   ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
   ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, 'Crafting check result does not satisfy current resolution mode requirements', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check result does not satisfy current resolution mode requirements', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [] }, {}],
   ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.FailureReason: Crafting check result does not satisfy current resolution mode requirements FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
-  ['returned', { success: false, results: null, message: 'Crafting check result does not satisfy current resolution mode requirements' }],
+  ['returned', { success: false, results: null, code: 'CRAFT_CHECK_RESULT_REJECTED' }],
 ];
 
 const SCENARIOS = [
@@ -310,7 +305,7 @@ const SCENARIOS = [
       await world.craft(null, { ingredientOptionOverrides: { 'group-1': 'option-b' } });
       return world.journal.entries;
     },
-    journal: refused('Missing required items:\n1x birch: have 0, need 1'),
+    journal: refused('CRAFT_MISSING_ITEMS'),
   },
   {
     name: 'simple failure with consumeIngredientsOnFail off',
@@ -693,14 +688,7 @@ const SCENARIOS = [
       });
       return world.journal.entries;
     },
-    journal: [
-      ['run.findActiveRunForRecipe', 'Actor:Crafter', 'recipe-probe'],
-      ['run.createRun', 'Actor:Crafter', 'Recipe:recipe-probe', ['Actor:Source'], 'user-probe'],
-      ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
-      ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
-      ['run.discardRun', 'Actor:Crafter', 'rid-1'],
-      ['returned', { success: false, results: null, message: 'Missing required items:\n2x wood: have 0, need 2' }],
-    ],
+    journal: refused('CRAFT_ESSENCE_ALLOCATION_SHORT'),
   },
   {
     name: 'time-gated step across START, WAIT and FINISH',
@@ -995,6 +983,6 @@ const SCENARIOS = [
 
 for (const scenario of SCENARIOS) {
   test(`craft pipeline effect journal: ${scenario.name}`, async () => {
-    assert.deepEqual(await scenario.run(), scenario.journal);
+    assert.deepEqual(byCode(await scenario.run()), scenario.journal);
   });
 }
