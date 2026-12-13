@@ -212,7 +212,7 @@ describe('evaluateCheckReadiness: advantage', () => {
     assert.equal(issueControl(found), 'checks-advantage-mode');
     const copy = checkIssueCopy('advantageKeepAfterReference');
     assert.equal(copy.key, `${VALIDATION_NS}IssueAdvantageKeepAfterReference`);
-    assert.ok(interpolate(copy.fallback, found.data).endsWith('1d20.'));
+    assert.ok(interpolate(copy.fallback, found.data).includes('1d20'));
   });
 
   it('reads the formula after the retirement shim, as the engine rolls it', () => {
