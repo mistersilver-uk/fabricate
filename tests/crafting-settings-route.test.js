@@ -13,9 +13,15 @@ import { writable } from 'svelte/store';
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
-import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
+const TITLE = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Title';
+/** The shell's `(key, fallback)` localizer in slots mode, so copy is compared by key and slots. */
+const keyedText = (key) => rendered(key);
+/** A mode's label by its key, e.g. `Progressive` for `FABRICATE…ResolutionProgressive`. */
+const modeLabel = (name) => rendered(`FABRICATE.Admin.SystemSettings.Resolution${name}`);
+const titleFor = (system, mode) => rendered(TITLE, { system, mode: modeLabel(mode) });
 
 const SUMMARY = Object.freeze({
   migrated: 2,
@@ -55,6 +61,7 @@ describe('createCraftingSettingsRoute', () => {
     lands = (_mode, answer) => answer === true,
     gate = null,
     counts = {},
+    text = keyedText,
   } = {}) {
     const live = new SvelteMap([
       ['system', { id: 'sys1', name: 'Forge', resolutionMode: mode }],
@@ -111,7 +118,7 @@ describe('createCraftingSettingsRoute', () => {
       setView: (view) => {
         views.push(view);
       },
-      text: (key, fallback) => fallback,
+      text,
     });
     const writes = () =>
       calls.filter(([name]) => name === 'setResolutionMode' || name === 'updateSystem');
@@ -137,7 +144,7 @@ describe('createCraftingSettingsRoute', () => {
     model.stage('simple');
     flushSync();
     assert.deepEqual([model.mode, model.saved, model.isDirty], ['simple', 'routedByCheck', true]);
-    assert.equal(model.warning.title, 'Switch Forge to Simple?');
+    assert.equal(model.warning.title, titleFor('Forge', 'Simple'));
     assert.deepEqual(writes(), []);
     model.stage('routedByCheck');
     assert.deepEqual([model.staged, model.warning, model.isDirty], [null, null, false]);
@@ -301,13 +308,13 @@ describe('createCraftingSettingsRoute', () => {
     const { model, live, calls } = open();
     model.stage('iterative');
     flushSync();
-    assert.equal(model.warning.title, 'Switch Forge to Iterative?');
+    assert.equal(model.warning.title, titleFor('Forge', 'Iterative'));
     const previews = () => calls.filter(([name]) => name === 'previewResolutionModeChange').length;
     const before = previews();
     live.set('system', { ...live.get('system'), name: 'Forge II' });
     live.set('republish', live.get('republish') + 1);
     flushSync();
-    assert.equal(model.warning.title, 'Switch Forge II to Iterative?');
+    assert.equal(model.warning.title, titleFor('Forge II', 'Iterative'));
     assert.ok(previews() > before, 'asked again');
     assert.deepEqual([model.isDirty, model.mode], [true, 'iterative']);
   });
@@ -336,7 +343,8 @@ describe('createCraftingSettingsRoute', () => {
       const { model, calls } = open();
       model.stage('progressive');
       assert.equal(model.exitGuard.confirm(), 'cancel');
-      assert.deepEqual(calls.at(-1), ['confirmDiscardDirtyResolutionModeDraft', 'Progressive']);
+      const label = modeLabel('Progressive');
+      assert.deepEqual(calls.at(-1), ['confirmDiscardDirtyResolutionModeDraft', label]);
     });
 
     it('discards on discard, stays on cancel or no answer, and saves on save', async () => {

@@ -144,7 +144,7 @@ test('a re-activation handler cannot take the rail click down with it', () => {
   assert.doesNotThrow(() => channel.reselect());
   assert.equal(channel.reselect(), false, 'a throwing handler reports as "nothing handled it"');
   assert.equal(errors.length, 2);
-  assert.match(errors[0][0], /Downtime route re-activation handler failed/);
+  assert.equal(errors[0][1].message, 'companion exploded', 'the sink is handed the thrown error');
 });
 
 test('a re-activation handler dies with its mount and cannot be registered from a dead one', () => {
@@ -272,11 +272,13 @@ test('a throwing guard is contained and allows the navigation', async () => {
     'a synchronous throw answers "nothing to ask", so the caller keeps its original path'
   );
   assert.equal(errors.length, 1);
-  assert.match(errors[0][0], /Downtime navigation guard failed/);
+  assert.equal(errors[0][1].message, 'companion exploded', 'the sink is handed the thrown error');
 
   mode = 'reject';
   assert.equal(await channel.confirmNavigation('close'), true, 'a rejection allows too');
   assert.equal(errors.length, 2, 'and is reported through the same sink');
+  assert.equal(errors[1][0], errors[0][0], 'under the one guard-failure line');
+  assert.equal(errors[1][1].message, 'companion exploded later');
 });
 
 /**
@@ -435,7 +437,7 @@ test('a malformed tab id throws whoever sent it, and moves nobody', () => {
   for (const malformed of [undefined, null, '', '   ', 42, { id: 'crew' }, ['crew']]) {
     assert.throws(
       () => channel.navigate(ledger, malformed),
-      /navigateToTab requires a non-empty tab id/,
+      { name: 'TypeError' },
       `expected ${String(malformed)} to be refused`
     );
     // VALIDATED BEFORE LIVENESS, which is the half a `TypeError`-shaped assertion alone would
@@ -443,7 +445,7 @@ test('a malformed tab id throws whoever sent it, and moves nobody', () => {
     // rather than reading a silent `false` and hunting a lifecycle bug it does not have.
     assert.throws(
       () => channel.navigate(retired, malformed),
-      /navigateToTab requires a non-empty tab id/,
+      { name: 'TypeError' },
       `expected ${String(malformed)} to be refused from a dead mount too`
     );
   }

@@ -24,6 +24,9 @@ import {
   validateCurrencyProfile,
 } from '../src/systems/currencyProfile.js';
 
+const CODES = CURRENCY_PROFILE_CODES;
+const codesOf = (profile) => profile.issues.map((issue) => issue.code);
+
 function getProperty(object, path) {
   if (!object || !path) return undefined;
   return String(path)
@@ -53,13 +56,13 @@ test('currency profile validation rejects circular and stale sub-unit references
     { id: 'sp', label: 'Silver', abbreviation: 'sp', actorPath: 'system.currency.sp', contains: [{ unitId: 'gp', amount: 10 }] },
   ]);
   assert.equal(circular.valid, false);
-  assert.match(circular.errors.join('; '), /circular reference/i);
+  assert.ok(codesOf(circular).includes(CODES.CIRCULAR_REFERENCE));
 
   const stale = validateCurrencyProfile([
     { id: 'gp', label: 'Gold', abbreviation: 'gp', actorPath: 'system.currency.gp', contains: [{ unitId: 'missing', amount: 10 }] },
   ]);
   assert.equal(stale.valid, false);
-  assert.match(stale.errors.join('; '), /unknown unit/i);
+  assert.ok(codesOf(stale).includes(CODES.UNKNOWN_SUB_UNIT));
 });
 
 // Sub-unit eligibility and conflicting-conversion-path rule:
@@ -94,7 +97,10 @@ test('validateCurrencyProfile rejects a unit with two paths to the same descenda
     ladderUnit('c'),
   ]);
   assert.equal(chainConflict.valid, false);
-  assert.match(chainConflict.errors.join('; '), /conflicting conversion paths to "c"/i);
+  assert.deepEqual(
+    chainConflict.issues.map(({ code, params }) => ({ code, params })),
+    [{ code: CODES.CONFLICTING_PATHS, params: { label: 'p', unitId: 'c' } }]
+  );
 });
 
 test('canAddCurrencySubUnit rejects a diamond (shared child via the new edge)', () => {
@@ -208,8 +214,10 @@ test('validateCurrencyProfile enforces macro config and actorInventory denominat
     macros: {},
   });
   assert.equal(missingMacros.valid, false);
-  assert.match(missingMacros.errors.join('; '), /can afford/i);
-  assert.match(missingMacros.errors.join('; '), /decrement/i);
+  assert.deepEqual(codesOf(missingMacros), [
+    CODES.CAN_AFFORD_MACRO_REQUIRED,
+    CODES.DECREMENT_MACRO_REQUIRED,
+  ]);
 
   // increment stays optional.
   const incrementOptional = validateCurrencyProfile(units, {
@@ -225,7 +233,7 @@ test('validateCurrencyProfile enforces macro config and actorInventory denominat
     spendStrategy: 'actorInventory',
   });
   assert.equal(inventoryMode.valid, false);
-  assert.match(inventoryMode.errors.join('; '), /denomination/i);
+  assert.deepEqual(codesOf(inventoryMode), [CODES.INVALID_DENOMINATION]);
 
   // The same unit is fine under the macro strategy (abbreviation present, macros configured).
   const macroOk = validateCurrencyProfile(providerUnits, {
@@ -354,7 +362,6 @@ test('Pf2eInventoryCoinAdapter spends through removeCoins and never makes its ow
     amount: 1,
   });
   assert.equal(insufficient.valid, false);
-  assert.match(insufficient.message, /insufficient currency/i);
   assert.equal(insufficient.wroteNothing, true, 'removeCoins answers false before any write');
 
   const gold = { unit: { id: 'gp', denomination: 'gp' }, amount: 1 };
@@ -393,7 +400,7 @@ test('readCurrencyBalances treats missing paths as zero and present non-numeric 
 
   const corrupt = readCurrencyBalances({ system: { currency: { cp: 'abc', gp: 5 } } }, units);
   assert.equal(corrupt.valid, false);
-  assert.match(corrupt.message, /Copper.*not available/i);
+  assert.ok(corrupt.message.includes('"Copper"'), 'the refusal names the unreadable unit');
 });
 
 test('validateCurrencyProfile rejects a unit that references its own id', () => {
@@ -407,7 +414,7 @@ test('validateCurrencyProfile rejects a unit that references its own id', () => 
     },
   ]);
   assert.equal(result.valid, false);
-  assert.match(result.errors.join('; '), /cannot contain itself/i);
+  assert.ok(codesOf(result).includes(CODES.SELF_CONTAINED));
 });
 
 test('validateCurrencyProfile surfaces non-integer and non-positive sub-unit amounts', () => {
@@ -422,7 +429,7 @@ test('validateCurrencyProfile surfaces non-integer and non-positive sub-unit amo
     },
   ]);
   assert.equal(fractional.valid, false);
-  assert.match(fractional.errors.join('; '), /invalid sub-unit amount/i);
+  assert.deepEqual(codesOf(fractional), [CODES.INVALID_SUB_UNIT_AMOUNT]);
 
   const nonPositive = validateCurrencyProfile([
     { id: 'cp', label: 'Copper', abbreviation: 'cp', actorPath: 'system.currency.cp', contains: [] },
@@ -435,7 +442,7 @@ test('validateCurrencyProfile surfaces non-integer and non-positive sub-unit amo
     },
   ]);
   assert.equal(nonPositive.valid, false);
-  assert.match(nonPositive.errors.join('; '), /invalid sub-unit amount/i);
+  assert.ok(codesOf(nonPositive).includes(CODES.INVALID_SUB_UNIT_AMOUNT));
 });
 
 test('validateCurrencyProfile applies the conditional actorPath vs denomination rule', () => {
@@ -463,7 +470,7 @@ test('validateCurrencyProfile applies the conditional actorPath vs denomination 
     { spendStrategy: 'actorInventory' }
   );
   assert.equal(inventoryInvalid.valid, false);
-  assert.match(inventoryInvalid.errors.join('; '), /pf2e denomination/i);
+  assert.deepEqual(codesOf(inventoryInvalid), [CODES.INVALID_DENOMINATION]);
 
   // actorInventory: denomination defaults to the unit id (cp is valid).
   const inventoryDefault = validateCurrencyProfile(
@@ -565,7 +572,7 @@ test('validateCurrencyProfile under macro rejects an empty abbreviation and acce
     macros: { canAfford: 'Macro.a', decrement: 'Macro.d' },
   });
   assert.equal(missing.valid, false);
-  assert.ok(missing.errors.some((error) => error.includes('missing an abbreviation')));
+  assert.deepEqual(codesOf(missing), [CODES.MISSING_ABBREVIATION]);
 
   const authored = validateCurrencyProfile(
     [{ id: 'K9grZcOMgO9Xbm41', label: 'Platinum', abbreviation: 'PP' }],

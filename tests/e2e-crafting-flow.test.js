@@ -292,7 +292,7 @@ test('simple mode: returns failure when ingredient is missing', async () => {
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false, 'craft should fail when ingredient is missing');
-  assert.match(result.message, /Missing required items/i);
+  assert.ok(result.message.split('\n', 2)[1]?.startsWith('1x Herb'), 'the refusal lists the item');
   assert.equal(craftingActor.createdItems.length, 0, 'no items should be created on failure');
   assert.equal(herb.deleteCalled, false, 'ingredient should not be consumed when missing');
 });
@@ -588,7 +588,7 @@ test('multi-step: craft() returns failure when step ingredient is insufficient',
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false, 'craft should fail when step ingredient is insufficient');
-  assert.match(result.message, /Missing required items/i);
+  assert.ok(result.message.split('\n', 2)[1]?.startsWith('2x Herb'), 'the refusal lists the item');
 });
 
 // Group 3: Routed check — check macro returns outcome, name-matched to a result group
