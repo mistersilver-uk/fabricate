@@ -265,9 +265,9 @@ export function captureManifest({
     frames,
     failures: [
       ...new Map(
-        failures.map(({ id, reason }) => [
-          JSON.stringify([id, reason]),
-          { id, reason: clip(collapse(reason)) },
+        failures.map(({ id, reason, code }) => [
+          JSON.stringify([id, reason, code]),
+          { id, reason: clip(collapse(reason)), ...(code && { code }) },
         ])
       ).values(),
     ],
@@ -513,9 +513,14 @@ async function fontsReady(page, deadline) {
   }
 }
 
+/** The Primitive Lab code an error carries, or `''` for any other error's code. */
+function labCode(error) {
+  return Object.values(PRIMITIVE_LAB_ERROR_CODES).includes(error?.code) ? error.code : '';
+}
+
 /** One failure per selected key the unit carries, since publish reconciles by key. */
-function failUnit(state, unit, reason) {
-  for (const key of unit.keys) state.failures.push({ id: key, reason });
+function failUnit(state, unit, reason, code = '') {
+  for (const key of unit.keys) state.failures.push({ id: key, reason, ...(code && { code }) });
 }
 
 /** Fail every requested key no frame, failure or note accounts for yet, so none goes unreported. */
@@ -591,7 +596,10 @@ async function captureUnit(unit, { reference, lab }, state, io) {
   const id = frameId(unit);
   const drawn = await bounded(lab.evaluate(readLabels, unit.element), io.deadline);
   if (drawn?.heading !== unit.heading || drawn?.caption !== unit.caption) {
-    throw new Error(`the Primitive Lab draws ${JSON.stringify(drawn)} at this unit's ordinals`);
+    throw Object.assign(
+      new Error(`the Primitive Lab draws ${JSON.stringify(drawn)} at this unit's ordinals`),
+      { code: PRIMITIVE_LAB_ERROR_CODES.LAB_DRAWS_OTHER_UNIT }
+    );
   }
   const left = await shoot(reference, unit.element, io.deadline);
   const right = await shoot(lab, unit.element, io.deadline);
@@ -618,7 +626,7 @@ async function captureUnits(units, pages, state, io) {
       try {
         await captureUnit(unit, pages, state, io);
       } catch (error) {
-        failUnit(state, unit, String(error?.message ?? error));
+        failUnit(state, unit, String(error?.message ?? error), labCode(error));
       }
       state.timings.perUnitMs[id] = io.now() - started;
     }

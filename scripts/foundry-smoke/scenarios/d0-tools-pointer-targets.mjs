@@ -28,7 +28,7 @@ import {
   withSingleToolDraftTransition,
   withSingleToolStoreMutation,
 } from '../pageOps/toolStudio.mjs';
-import { enabledStateUnsettled } from '../pageOps/toolStudioCodes.mjs';
+import { TOOL_STUDIO_REFUSAL_CODES, enabledStateUnsettled } from '../pageOps/toolStudioCodes.mjs';
 
 async function waitForToolBreakageAuthority(page, systemId, expected = 'checkDriven') {
   try {
@@ -128,7 +128,12 @@ async function assertToolLibraryPagination(
   const footer = slot.locator('.fabricate-pagination');
   // The selection invariant is an identity, NOT A row position.
   if (expectedPage === 1 && !selectedToolId) {
-    throw new Error('Tool pagination page-1 checks need the Tool ID the walk selected');
+    throw Object.assign(
+      new Error('Tool pagination page-1 checks need the Tool ID the walk selected'),
+      {
+        code: TOOL_STUDIO_REFUSAL_CODES.PAGINATION_SELECTION_ID_MISSING,
+      }
+    );
   }
   const selectionRows = browser.locator('.manager-tools-row');
   const assertSelectionRetained = async () => {
@@ -230,8 +235,11 @@ async function assertToolLibraryPagination(
     Math.abs(before.y - after.y) > 1 ||
     Math.abs(before.height - after.height) > 1
   ) {
-    throw new Error(
-      `Tool footer moved when only the result list scrolled: ${JSON.stringify({ before, after })}`
+    throw Object.assign(
+      new Error(
+        `Tool footer moved when only the result list scrolled: ${JSON.stringify({ before, after })}`
+      ),
+      { code: TOOL_STUDIO_REFUSAL_CODES.FOOTER_MOVED_ON_LIST_SCROLL }
     );
   }
   return after;
@@ -952,7 +960,10 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     () => componentOption.click(),
     async () => {
       if (!((await componentTarget.textContent()) || '').includes(componentLabel)) {
-        throw new Error('Component replacement selection did not update the draft control');
+        throw Object.assign(
+          new Error('Component replacement selection did not update the draft control'),
+          { code: TOOL_STUDIO_REFUSAL_CODES.REPLACEMENT_SELECTION_NOT_APPLIED }
+        );
       }
     }
   );
@@ -1097,8 +1108,11 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     .locator('[data-tool-prerequisite-row] .manager-modifier-readonly-label')
     .allTextContents();
   if (JSON.stringify(visiblePrerequisiteNames) !== JSON.stringify(expectedPrerequisiteNames)) {
-    throw new Error(
-      `Tool Studio parity prerequisite order drifted: ${JSON.stringify(visiblePrerequisiteNames)}`
+    throw Object.assign(
+      new Error(
+        `Tool Studio parity prerequisite order drifted: ${JSON.stringify(visiblePrerequisiteNames)}`
+      ),
+      { code: TOOL_STUDIO_REFUSAL_CODES.PREREQUISITE_ORDER_DRIFTED }
     );
   }
   await assertPointerTarget(
@@ -1262,8 +1276,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   const recipeToolRow = page.locator(`[data-recipe-group-id="single:${fixture.toolId}"]`).first();
   await recipeToolRow.waitFor({ state: 'visible', timeout: 5000 });
   if ((await recipeToolRow.locator('select, [data-recipe-tool-bonus-mode]').count()) > 0) {
-    throw new Error(
-      'Recipe Tools tab must not expose Tool breakage or check-bonus policy controls'
+    throw Object.assign(
+      new Error('Recipe Tools tab must not expose Tool breakage or check-bonus policy controls'),
+      { code: TOOL_STUDIO_REFUSAL_CODES.RECIPE_TOOL_POLICY_CONTROLS_EXPOSED }
     );
   }
   await assertPointerTarget(
