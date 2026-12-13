@@ -585,7 +585,8 @@ export function registerBulkCases() {
       added: rendered(`${RECIPE}.AppliedBookAdditions`, { count: result.bookAdditions }),
       removed: rendered(`${RECIPE}.AppliedBookRemovals`, { count: result.bookRemovals }),
     });
-    assert.deepEqual(messages, [`${rendered(`${RECIPE}.Applied`, { count: result.updated })} ${books}`]);
+    const applied = rendered(`${RECIPE}.Applied`, { count: result.updated });
+    assert.deepEqual(messages, [`${applied} ${books}`]);
   });
 
   it('composes the books sentence WITH the blocked one rather than replacing it', async () => {
