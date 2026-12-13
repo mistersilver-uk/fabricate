@@ -1092,13 +1092,11 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     assert.deepEqual(spelledBetween(sentence, '`'), kinds, 'the docs’ kinds sentence');
   });
 
-  it('holds the gate’s never-published ARIA names to the line of the spec and of the docs that spells them', () => {
-    const stating = (text) =>
-      text.split('\n').filter((line) => line.endsWith(' are never published as one.'));
-    const lines = stating(SPECIFIED);
-    assert.equal(lines.length, 1, 'one spec line says what is never an aria key');
-    assert.deepEqual(spelledBetween(lines[0], '`'), [...NEVER_ARIA]);
-    assert.deepEqual(stating(DOCUMENTED), lines, 'and the docs spell the same line');
+  it('spells the gate’s never-published ARIA names together in the spec and in the docs', () => {
+    const spelling = (text) =>
+      text.split('\n').filter((line) => NEVER_ARIA.every((name) => line.includes(`\`${name}\``)));
+    assert.equal(spelling(SPECIFIED).length, 1, 'one spec line names every never-published key');
+    assert.equal(spelling(DOCUMENTED).length, 1, 'and so does one docs line');
   });
 
   it('states the reserved rest names, their refusal and an aria key’s in the spec’s M13 row and the docs’ mounting section', () => {

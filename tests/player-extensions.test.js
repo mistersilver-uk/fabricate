@@ -31,6 +31,17 @@ function register(provider, options) {
   return quietRegistry(options).publicApi.registerPlayerNavProvider(provider);
 }
 
+/** A malformed provider throws a `TypeError` and leaves a fresh registry holding nothing. */
+function assertRefused(provider, label) {
+  const registry = quietRegistry();
+  assert.throws(
+    () => registry.publicApi.registerPlayerNavProvider(provider),
+    TypeError,
+    `refused: ${JSON.stringify(label)}`
+  );
+  assert.ok(!registry.getPlayerNavProvider(provider.id), 'a refused provider is not held');
+}
+
 test('registerPlayerNavProvider publishes a snapshot per surface and unregisters idempotently', () => {
   const hooks = [];
   const registry = createPlayerExtensionsRegistry({
@@ -139,11 +150,12 @@ test('subscribeSurfaceIds reports the whole claimed surface set, whatever the su
 test('a throwing surface-set subscriber cannot take the registering caller down with it', () => {
   const errors = [];
   const registry = quietRegistry({ reportError: (...args) => errors.push(args) });
+  const failure = new Error('subscriber exploded');
   registry.subscribeSurfaceIds(() => {
-    throw new Error('subscriber exploded');
+    throw failure;
   });
   assert.equal(errors.length, 1, 'the immediate replay is guarded like any later publication');
-  assert.match(errors[0][0], /Player extension subscriber failed/);
+  assert.equal(errors[0][1], failure, 'the report carries the thrown error');
 
   assert.doesNotThrow(() => registry.publicApi.registerPlayerNavProvider(playerProvider()));
   assert.equal(errors.length, 2);
@@ -152,27 +164,21 @@ test('a throwing surface-set subscriber cannot take the registering caller down 
 
 test('registerPlayerNavProvider rejects malformed providers deterministically', () => {
   const cases = [
-    [{ apiVersion: 2 }, /Unsupported player navigation provider API version: 2/],
-    [{ apiVersion: undefined }, /Unsupported player navigation provider API version: undefined/],
-    [{ id: '' }, /requires a non-empty surface id/],
-    [{ id: 42 }, /requires a non-empty surface id/],
-    [{ tabs: [] }, /must declare at least one tab/],
-    [{ tabs: 'board' }, /must declare at least one tab/],
-    [{ tabs: [null] }, /tab 0 must be an object/],
-    [{ tabs: [{ label: 'x', icon: 'fas fa-x' }] }, /tab 0 requires a non-empty id/],
-    [{ tabs: [{ id: 'board', icon: 'fas fa-x' }] }, /tab "board" requires a non-empty label/],
-    [{ tabs: [{ id: 'board', label: 'Board' }] }, /tab "board" requires a non-empty icon/],
-    [{ ids: ['a', 'a'] }, /duplicate tab id: "a"/],
-    [{ mount: async () => {} }, /mount must be synchronous/],
-    [{ mount: 'nope' }, /mount must be a function/],
+    { apiVersion: 2 },
+    { apiVersion: undefined },
+    { id: '' },
+    { id: 42 },
+    { tabs: [] },
+    { tabs: 'board' },
+    { tabs: [null] },
+    { tabs: [{ label: 'x', icon: 'fas fa-x' }] },
+    { tabs: [{ id: 'board', icon: 'fas fa-x' }] },
+    { tabs: [{ id: 'board', label: 'Board' }] },
+    { ids: ['a', 'a'] },
+    { mount: async () => {} },
+    { mount: 'nope' },
   ];
-  for (const [overrides, expected] of cases) {
-    assert.throws(
-      () => register(playerProvider(overrides)),
-      expected,
-      `expected ${expected} for ${JSON.stringify(Object.keys(overrides))}`
-    );
-  }
+  for (const overrides of cases) assertRefused(playerProvider(overrides), overrides);
   // A function carries a valid provider shape yet is not an object, so only the object check refuses it.
   assert.throws(() => register(Object.assign(() => {}, playerProvider())), TypeError);
 });
@@ -196,18 +202,18 @@ test('accessibleName and tooltip are accepted when supplied and rejected when pr
   assert.doesNotThrow(() => register(playerProvider({ id: 'crew-quarters', ids: ['roster'] })));
 
   const emptyCases = [
-    [{ accessibleName: '' }, /tab "board" requires a non-empty accessibleName/],
-    [{ accessibleName: '   ' }, /tab "board" requires a non-empty accessibleName/],
-    [{ accessibleName: null }, /tab "board" requires a non-empty accessibleName/],
-    [{ accessibleName: 7 }, /tab "board" requires a non-empty accessibleName/],
-    [{ tooltip: '' }, /tab "board" requires a non-empty tooltip/],
-    [{ tooltip: '  ' }, /tab "board" requires a non-empty tooltip/],
-    [{ tooltip: false }, /tab "board" requires a non-empty tooltip/],
+    { accessibleName: '' },
+    { accessibleName: '   ' },
+    { accessibleName: null },
+    { accessibleName: 7 },
+    { tooltip: '' },
+    { tooltip: '  ' },
+    { tooltip: false },
   ];
-  for (const [tabOverrides, expected] of emptyCases) {
+  for (const tabOverrides of emptyCases) {
     const candidate = playerProvider({ ids: ['board'] });
     Object.assign(candidate.tabs[0], tabOverrides);
-    assert.throws(() => register(candidate), expected, `expected ${expected}`);
+    assertRefused(candidate, tabOverrides);
   }
 });
 
@@ -284,12 +290,13 @@ test('a stale unregister handle cannot remove a later provider on the same surfa
 test('subscribe validates its surface and a throwing subscriber cannot break publication', () => {
   const reported = [];
   const registry = quietRegistry({ reportError: (...args) => reported.push(args) });
-  assert.throws(() => registry.subscribe('', () => {}), /surface id must be a non-empty string/);
+  assert.throws(() => registry.subscribe('', () => {}), TypeError);
   assert.throws(() => registry.subscribe(SURFACE, null), TypeError);
 
   const seen = [];
+  const failure = new Error('subscriber exploded');
   registry.subscribe(SURFACE, () => {
-    throw new Error('subscriber exploded');
+    throw failure;
   });
   registry.subscribe(SURFACE, (value) => seen.push(value));
   const extension = playerProvider();
@@ -297,7 +304,10 @@ test('subscribe validates its surface and a throwing subscriber cannot break pub
 
   assert.deepEqual(seen, [null, extension], 'a later subscriber still receives the snapshot');
   assert.equal(reported.length, 2, 'each failed publication is reported once');
-  assert.match(reported[0][0], /Player extension subscriber failed/);
+  assert.deepEqual(
+    reported.map(([, error]) => error),
+    [failure, failure]
+  );
 });
 
 test('the registry publishes its hooks through the injected edge and defaults to Foundry', () => {

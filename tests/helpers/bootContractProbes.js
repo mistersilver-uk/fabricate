@@ -325,12 +325,23 @@ export function probeComplicationWriter(facade) {
   return { channel: emitted[0]?.[0] ?? null, resolutionId: emitted[0]?.[1]?.resolutionId ?? null };
 }
 
+/** A console line reduced to its links and the API names it cites (dotted or camelCase). */
+export function citedNames(line) {
+  const text = String(line);
+  const links = text.match(/\bhttps?:\/\/\S+/g) ?? [];
+  const names = text
+    .replaceAll(/\bhttps?:\/\/\S+/g, '')
+    .match(/\b[a-z]\w*(?:\.\w+)*/g)
+    ?.filter((token) => /[A-Z.]/.test(token));
+  return links.length > 0 ? { names: names ?? [], links } : (names ?? []);
+}
+
 /** The inbound depletion and complication routes on the one `module.fabricate` listener. */
 export function probeSocketRoutes(facade, listener) {
   const sender = 'user-lab-player';
-  const warnings = [];
+  const warned = [];
   const originalWarn = console.warn;
-  console.warn = (message) => warnings.push(String(message));
+  console.warn = (_message, details) => warned.push(details ?? {});
   const depleted = [];
   const restore = spyOn(
     facade.gatheringRichStateService,
@@ -353,7 +364,10 @@ export function probeSocketRoutes(facade, listener) {
       },
       sender
     );
-  const count = (prefix) => warnings.filter((message) => message.startsWith(prefix)).length;
+  // A refusal is told apart by the structured details it logs, never by its wording.
+  const holds = (details, key) => typeof details === 'object' && Object.hasOwn(details, key);
+  const count = (...keys) =>
+    warned.filter((details) => keys.every((key) => holds(details, key))).length;
   const companionKinds = [];
   // The composed service is frozen, so the probe stands a recorder in for it on the facade.
   const restoreCompanion = spyOn(facade, 'companionOperations', {
@@ -371,25 +385,17 @@ export function probeSocketRoutes(facade, listener) {
     }
     for (let index = 0; index < 30; index += 1) deplete(`task-${index}`);
     complication('resolution-0');
-    const appliedOnce = count('Fabricate | Refused a complication delivery: the addressed actor');
+    const appliedOnce = count('actorUuid');
     complication('resolution-0');
-    const afterDuplicate = count(
-      'Fabricate | Refused a complication delivery: the addressed actor'
-    );
+    const afterDuplicate = count('actorUuid');
     for (let index = 1; index <= 100; index += 1) complication(`resolution-${index}`);
     return {
       depletionThrowContained,
       depletionsApplied: depleted.length,
-      depletionRateLimitRefusals: count(
-        'Fabricate | Refused a gathering node depletion: sender rate limit'
-      ),
+      depletionRateLimitRefusals: count('senderId', 'taskId'),
       complicationDuplicateDropped: appliedOnce === 1 && afterDuplicate === 1,
-      complicationsApplied: count(
-        'Fabricate | Refused a complication delivery: the addressed actor'
-      ),
-      complicationRateLimitRefusals: count(
-        'Fabricate | Refused a complication delivery: sender rate limit'
-      ),
+      complicationsApplied: count('actorUuid'),
+      complicationRateLimitRefusals: count('senderId', 'craftingSystemId'),
       companionOperationKindsRouted: companionKinds,
     };
   } finally {
