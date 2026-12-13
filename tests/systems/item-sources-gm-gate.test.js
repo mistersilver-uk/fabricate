@@ -12,6 +12,8 @@ globalThis.ui = { notifications: { warn: () => {}, error: () => {} } };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
 const { ITEM_SOURCE_ERROR_CODES } = await import('../../src/systems/manager/itemSourceCodes.js');
+const { PERMISSION_CODES } = await import('../../src/systems/manager/gmGate.js');
+const { assertGmRefusalsNameTheirActions } = await import('../helpers/gmGateRefusals.js');
 
 test('a non-GM item edit changes nothing, and a later GM edit sees replaced members', async () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -54,27 +56,16 @@ const gatedSystem = (manager) =>
     items: [{ id: 'comp-1', name: 'Comp One', registeredItemUuid: 'Item.comp-1' }],
   });
 
-/** A plain `Error`, which carries no stable code yet, whose message names `action`. */
-const gateRefusal = (action) => (error) =>
-  error.constructor === Error && error.message.includes(action);
-
 test('non-GM: each writer rejects at the GM gate naming its own action', async () => {
   globalThis.game.user.isGM = false;
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   manager.systems.set('sys-gate', gatedSystem(manager));
 
-  await assert.rejects(
-    manager.addRecipeItemFromUuid('sys-gate', 'Item.recipe-1'),
-    gateRefusal('add recipe item from uuid')
-  );
-  await assert.rejects(
-    manager.addItemFromUuid('sys-gate', 'Item.comp-2'),
-    gateRefusal('add component from uuid')
-  );
-  await assert.rejects(
-    manager.replaceItemSource('sys-gate', 'comp-1', 'Item.comp-3'),
-    gateRefusal('replace component source')
-  );
+  await assertGmRefusalsNameTheirActions([
+    () => manager.addRecipeItemFromUuid('sys-gate', 'Item.recipe-1'),
+    () => manager.addItemFromUuid('sys-gate', 'Item.comp-2'),
+    () => manager.replaceItemSource('sys-gate', 'comp-1', 'Item.comp-3'),
+  ]);
 });
 
 test('GM: a resolved non-Item document is refused by each writer with its code', async () => {
@@ -133,12 +124,11 @@ test('a non-GM flush of world registrations answers nothing registered, writes n
     await import('../../src/ui/svelte/util/importFolderGroups.js');
   await assert.rejects(
     applyFolderImportDecisions(manager, 'sys-gate', [{ itemUuids: ['Item.comp-2'] }]),
-    gateRefusal('add component from uuid')
+    { code: PERMISSION_CODES.GM_REQUIRED }
   );
-  await assert.rejects(
-    manager.addItemsFromPack('sys-gate', 'world.any'),
-    gateRefusal('bulk import from compendium')
-  );
+  await assert.rejects(manager.addItemsFromPack('sys-gate', 'world.any'), {
+    code: PERMISSION_CODES.GM_REQUIRED,
+  });
 
   globalThis.game.user.isGM = true;
   assert.deepEqual(await manager.flushWorldComponentRegistrations(registrations), {

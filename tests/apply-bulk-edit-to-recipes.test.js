@@ -5,10 +5,10 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 let idSeq = 0;
 const hookCalls = [];
 const consoleWarnings = [];
-
 let craftingSystemManagerRef = null;
 
 globalThis.foundry = {
@@ -237,7 +237,7 @@ describe('applyBulkEditToRecipes — guards', () => {
 
     await assert.rejects(
       () => fixture.manager.applyBulkEditToRecipes(SYSTEM_ID, ['r1'], { category: 'Potions' }),
-      /GM permissions required/
+      { code: PERMISSION_CODES.GM_REQUIRED }
     );
     assert.equal(fixture.recipeManager.saveCount, 0);
     assert.equal(fixture.manager.saveCount, 0);

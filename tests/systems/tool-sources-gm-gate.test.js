@@ -15,6 +15,7 @@ globalThis.game = { user: { isGM: false }, system: { id: 'dnd5e' }, actors: [], 
 globalThis.ui = { notifications: { info: () => {}, warn: () => {}, error: () => {} } };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { gmRefusalMessages } = await import('../helpers/gmGateRefusals.js');
 
 function toolManager() {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -41,9 +42,13 @@ test('non-GM: each tool writer rejects at the GM gate naming its own action', as
   globalThis.game.user.isGM = false;
   const manager = toolManager();
 
-  await assert.rejects(manager.upsertTool('sysT', { label: 'Saw' }), refusal('add tool from uuid'));
-  await assert.rejects(manager.addToolFromUuid('sysT', 'Item.saw'), refusal('add tool from uuid'));
-  await assert.rejects(manager.deleteTool('sysT', 'tool-1'), refusal('delete tool'));
+  const [upsert, fromUuid, remove] = await gmRefusalMessages([
+    () => manager.upsertTool('sysT', { label: 'Saw' }),
+    () => manager.addToolFromUuid('sysT', 'Item.saw'),
+    () => manager.deleteTool('sysT', 'tool-1'),
+  ]);
+  assert.equal(upsert, fromUuid, 'an upsert refuses as the add it routes through');
+  assert.notEqual(remove, fromUuid, 'a delete names its own action');
 });
 
 test('GM: each refusal names what it refused, and a failed rollback keeps every cause', async () => {

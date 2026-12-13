@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 // Foundry globals
 
 globalThis.foundry = {
@@ -140,7 +141,7 @@ test('non-GM cannot update recipe enabled state', async () => {
   try {
     await assert.rejects(
       () => manager.updateRecipe(recipe.id, { enabled: true }),
-      /GM permissions required/i,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'should throw a GM permissions error'
     );
   } finally {

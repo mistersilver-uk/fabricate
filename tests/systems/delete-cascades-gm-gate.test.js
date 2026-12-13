@@ -11,6 +11,8 @@ globalThis.foundry = { utils: { randomID: () => 'cascade-rid' } };
 globalThis.game = { user: { isGM: false }, system: { id: 'dnd5e' }, actors: [], fabricate: null };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { CASCADE_NOTICE_CODES } = await import('../../src/systems/manager/cascadeNotices.js');
+const { gmRefusalMessages } = await import('../helpers/gmGateRefusals.js');
 const { createComponentScopeStore } = await import('../../src/systems/worldScopeStores.js');
 
 /** Install a fresh `globalThis.ui` whose notifications are recorded as `level: text`. */
@@ -142,11 +144,17 @@ test('non-GM: each delete rejects at the GM gate naming its own action', async (
     gate(action);
   };
 
-  await assert.rejects(manager.deleteSystem('sysB'), refusal('delete crafting system'));
-  await assert.rejects(manager.deleteItem('sysB', 'c1'), refusal('delete component'));
-  await assert.rejects(manager.deleteComponents('sysB', ['c1']), refusal('delete components'));
-  await assert.rejects(manager.deleteEssence('sysB', 'fire'), refusal('delete essence'));
-  await assert.rejects(manager.deleteEssences('sysB', ['fire']), refusal('delete essences'));
+  const messages = await gmRefusalMessages([
+    () => manager.deleteSystem('sysB'),
+    () => manager.deleteItem('sysB', 'c1'),
+    () => manager.deleteComponents('sysB', ['c1']),
+    () => manager.deleteEssence('sysB', 'fire'),
+    () => manager.deleteEssences('sysB', ['fire']),
+  ]);
+  assert.ok(
+    messages.every((message, index) => message.endsWith(actions[index])),
+    'each refusal names the action its gate was given'
+  );
   assert.deepEqual(actions, [
     'delete crafting system',
     'delete component',
@@ -310,9 +318,28 @@ test('an alchemy reconcile names the disabled recipes through the ui of each cal
 
   for (let call = 0; call < 2; call += 1) {
     const notes = recordNotifications();
-    await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
+    const record = await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
     assert.deepEqual(notes, expected, `call ${call + 1} notifies through the ui installed for it`);
+    assert.deepEqual(record, {
+      code: CASCADE_NOTICE_CODES.SIGNATURE_CONFLICTS_DISABLED,
+      count: 2,
+      names: ['Alpha', 'Beta'],
+    });
   }
+});
+
+test('a reconcile that disables nothing reports no notice', async () => {
+  globalThis.game.user.isGM = true;
+  const notes = recordNotifications();
+  const standard = cascadeManager();
+  const alchemy = cascadeManager([], { resolutionMode: 'alchemy' });
+  alchemy.recipeManager.disableSignatureConflicts = async () => [];
+
+  for (const manager of [standard, alchemy]) {
+    const record = await manager._reconcileAlchemySignaturesAfterDeletion(manager.getSystem('sysB'));
+    assert.equal(record, null);
+  }
+  assert.deepEqual(notes, [], 'and tells the GM nothing');
 });
 
 test('_deleteRecipeSet prunes membership and persists through the manager at call time', async () => {
