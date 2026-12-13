@@ -4,11 +4,14 @@ import { describe, it } from 'node:test';
 
 import { previewMacroLines } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js';
 
-import { createLangBackedI18n } from './helpers/langBackedI18n.js';
-import { repoRoot } from './helpers/sourceScan.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
-const LANG = createLangBackedI18n(repoRoot);
-const localize = (key, data) => (data ? LANG.format(key, data) : LANG.localize(key));
+const KEYED = createKeyedI18n();
+const localize = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const MACRO = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const counter = (name, value) => localized(`${MACRO}.MacroCounter`, { counter: name, value });
+const comma = (first, next) =>
+  localized('FABRICATE.App.Journal.Iterative.List.Comma', { first, next });
 const NAMES = { bar: 'Iron bar', blade: 'Blade', slag: 'Slag' };
 const reader = { one: (result) => ({ name: NAMES[result.componentId] }) };
 const LABELS = { heat: 'Heat', temper: 'Temper', slag: 'Slag' };
@@ -70,10 +73,11 @@ describe('previewMacroLines', () => {
 
   it('labels the final counters, hidden ones included, with the localized join', () => {
     const [line] = lines({ results: [result('bar', 'Macro.a')] });
-    assert.equal(line.counters, 'Heat 9, Temper 2, Slag 3');
+    const joined = comma(comma(counter('Heat', 9), counter('Temper', 2)), counter('Slag', 3));
+    assert.equal(line.counters, joined);
     assert.equal(
       line.ran('Quality'),
-      'Quality runs on Iron bar with Heat 9, Temper 2, Slag 3. What it changes depends on the macro.'
+      localized(`${MACRO}.MacroRuns`, { macro: 'Quality', items: 'Iron bar', counters: joined })
     );
   });
 
@@ -89,7 +93,14 @@ describe('previewMacroLines', () => {
     });
     assert.equal(
       line.ran('Quality'),
-      'Quality runs on Iron bar and Blade with Heat 9. What it changes depends on the macro.'
+      localized(`${MACRO}.MacroRuns`, {
+        macro: 'Quality',
+        items: localized('FABRICATE.App.Journal.Iterative.List.And', {
+          first: 'Iron bar',
+          last: 'Blade',
+        }),
+        counters: counter('Heat', 9),
+      })
     );
     assert.equal(line.missing.includes('ghost'), false);
   });
@@ -98,18 +109,19 @@ describe('previewMacroLines', () => {
     const [line] = lines({ results: [result('bar', 'Macro.a')] }, { state: { counters: [] } });
     assert.equal(
       line.ran('Quality'),
-      'Quality runs on Iron bar. What it changes depends on the macro.'
+      localized(`${MACRO}.MacroRunsBare`, { macro: 'Quality', items: 'Iron bar' })
     );
   });
 
   it('words the missing form for one item or many, naming the remedy', () => {
     const one = lines({ results: [result('bar', 'Macro.a')] })[0].missing;
-    assert.equal(
-      one,
-      'The linked macro no longer resolves, so it won’t run on Iron bar. Relink it under Result macros.'
-    );
+    assert.equal(one, localized(`${MACRO}.MacroMissing`, { items: 'Iron bar' }));
     const many = lines({ results: [result('bar', 'Macro.a'), result('blade', 'Macro.a')] })[0];
-    assert.match(many.missing, /won’t run on Iron bar and Blade\./);
+    const items = localized('FABRICATE.App.Journal.Iterative.List.And', {
+      first: 'Iron bar',
+      last: 'Blade',
+    });
+    assert.equal(many.missing, localized(`${MACRO}.MacroMissing`, { items }));
   });
 
   it('answers nothing while the feature is off, and nothing with no linked item', () => {
