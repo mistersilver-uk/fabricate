@@ -406,6 +406,9 @@ test('admin gathering task validation rejects invalid active results before pers
   const validation = store.validateGatheringLibraryTask(normalized);
   assert.equal(validation.valid, false);
   assert.equal(validation.resultErrors.length, 1, 'the zero quantity is the one result error');
+  const positive = structuredClone(normalized);
+  positive.resultGroups[0].results[0].quantity = 1;
+  assert.equal(store.validateGatheringLibraryTask(positive).valid, true, 'a positive quantity is valid');
   assert.equal(
     await store.updateGatheringLibraryTask('sys1', 'task-straight', { name: 'Still invalid' }),
     false

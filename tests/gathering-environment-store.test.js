@@ -246,11 +246,10 @@ test('enabling a saved task-less environment is rejected', async () => {
   }));
   assert.equal(created.enabled, false);
 
-  await assert.rejects(
-    () => store.update('env-toggle-on', { enabled: true }),
-    rejectedNaming()
-  );
-  assert.equal(store.get('env-toggle-on').enabled, false);
+  await assert.rejects(() => store.update('env-toggle-on', { enabled: true }), rejectedNaming());
+  const kept = store.get('env-toggle-on');
+  assert.equal(kept.enabled, false);
+  assert.equal(store.validate(kept).valid, true, 'the same record is valid while disabled');
 });
 
 test('drop-rate adjustments normalize to non-zero integer deltas and validate raw ranges', async () => {
@@ -313,11 +312,10 @@ test('drop-rate adjustments normalize to non-zero integer deltas and validate ra
 test('save rejects an invalid selection mode without writing settings', async () => {
   const { store, writes } = makeMemoryStore();
 
-  await assert.rejects(
-    () => store.save([environment({ selectionMode: 'nonsense' })]),
-    rejectedNaming()
-  );
+  await assert.rejects(() => store.save([environment({ selectionMode: 'nonsense' })]), rejectedNaming());
   assert.equal(writes.length, 0);
+  await store.save([environment({ selectionMode: 'blind' })]);
+  assert.equal(writes.length, 1, 'the same record with a valid mode saves');
 });
 
 test('duplicate deep-clones with a fresh environment id and reset node pools', async () => {

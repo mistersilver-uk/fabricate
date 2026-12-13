@@ -790,19 +790,19 @@ test('startAttempt rejects timed task with missing tools before waiting run crea
 
 test('startAttempt rejects task misconfiguration after tools but before run writes', async () => {
   const calls = {};
-  const engine = makeEngine({
-    // No system routed roll formula → the routed task is misconfigured.
-    systems: [systemWithoutRoutedCheck()],
-    calls
-  });
+  // No system routed roll formula → the routed task is misconfigured.
+  const engine = makeEngine({ systems: [systemWithoutRoutedCheck()], calls });
 
   const result = await engine.startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
 
   assert.equal(result.accepted, false);
   assert.deepEqual(codes(result), ['TASK_MISCONFIGURED']);
+  assert.equal(result.blockedReasons[0].data.taskId, 'task-a');
   assert.equal(result.blockedReasons[0].data.errors.length, 1, 'the missing routed check is the one finding');
   assert.deepEqual(calls.validate, []);
   assertNoRunMutation(calls);
+  const control = makeEngine().startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
+  assert.equal((await control).accepted, true, 'the same task starts once the system has its routed check');
 });
 
 test('startAttempt rejects a rolled result amount that can never award anything', async () => {

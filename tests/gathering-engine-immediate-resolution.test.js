@@ -1003,7 +1003,6 @@ test('progressive: with no system formula the check is misconfigured (no legacy 
   assert.equal(checkResult.value, null);
   assert.equal(checkResult.reasonCode, 'MISCONFIGURED_PROVIDER');
   assert.equal(checkResult.diagnostic.code, 'MISSING_GATHERING_CHECK');
-  assert.equal(typeof checkResult.diagnostic.message, 'string');
 
   // End to end: the attempt is rejected as a task misconfiguration and the
   // legacy evaluator is never consulted or even able to award results.

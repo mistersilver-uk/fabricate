@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  GATHERING_REALM_MODIFIER_KINDS,
+  GATHERING_REALM_MODIFIER_OPERATIONS,
   normalizeGatheringRealm,
   normalizeGatheringRealmList,
   normalizeGatheringRealmModifier,
@@ -80,9 +82,19 @@ test('validateGatheringRealm rejects unknown modifier enums and non-finite value
   const valid = { id: 'm1', kind: 'yield', operation: 'add', visibility: 'visible', value: 1 };
   const errorsWith = (patch) => validateGatheringRealm({ name: 'Bad', modifiers: [{ ...valid, ...patch }] });
   assert.deepEqual(errorsWith({}), []);
-  // Each defect is refused on its own, one error apiece.
-  for (const patch of [{ kind: 'bogus' }, { operation: 'divide' }, { visibility: 'private' }, { value: Infinity }]) {
-    assert.equal(errorsWith(patch).length, 1, JSON.stringify(patch));
+  // Each defect is refused on its own, one error apiece naming the modifier; an enum's error
+  // lists that enum's own allowed ids.
+  const cases = [
+    [{ kind: 'bogus' }, GATHERING_REALM_MODIFIER_KINDS],
+    [{ operation: 'divide' }, GATHERING_REALM_MODIFIER_OPERATIONS],
+    [{ visibility: 'private' }, []],
+    [{ value: Infinity }, []],
+  ];
+  for (const [patch, allowed] of cases) {
+    const errors = errorsWith(patch);
+    assert.equal(errors.length, 1, JSON.stringify(patch));
+    assert.ok(errors[0].includes('"m1"'), JSON.stringify(patch));
+    if (allowed.length > 0) assert.ok(errors[0].includes(allowed.join(', ')), JSON.stringify(patch));
   }
 });
 

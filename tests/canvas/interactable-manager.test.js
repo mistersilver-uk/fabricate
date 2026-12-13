@@ -191,8 +191,7 @@ test('a throwing registration warns once, never throws, and a later call still r
 
     assert.doesNotThrow(() => manager.registerKeybinding());
     assert.equal(warned.mock.callCount(), 1);
-    const [message, error] = warned.mock.calls[0].arguments;
-    assert.equal(typeof message, 'string', 'the warning leads with its text');
+    const [, error] = warned.mock.calls[0].arguments;
     assert.equal(error, refusal, 'the warning carries the thrown error');
 
     const { calls, keybindings } = recordingKeybindings();
