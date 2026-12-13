@@ -3,10 +3,11 @@
 import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { flushSync, mount, tick, unmount } from 'svelte';
+import { flushSync, tick, unmount } from 'svelte';
+import { get } from 'svelte/store';
 // A converted control is a shared `<Select>`.
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
-import { createStore } from '../helpers/manager/managerStoreFake.js';
+import { createKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   createManagerQueries,
   waitForQueuedAnnouncement,
@@ -19,15 +20,29 @@ import {
   titledIconButtons,
   assertNoTitledIconButton,
   compareStrings,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 let Component;
 let mounted;
 let target;
+let store;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const { craftingParent, navButton } = queries;
+const { navButton } = queries;
+const navTo = (key) => navButton(rendered(`FABRICATE.Admin.Manager.Nav.${key}`));
+const COMPONENT = 'FABRICATE.Admin.Manager.Component.BulkEdit';
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe.BulkEdit';
+const ESSENCE = 'FABRICATE.Admin.Manager.Essence.BulkEdit';
+const NONE_DELETED = 'FABRICATE.Admin.Manager.BulkEdit.DeleteNoneDeleted';
+const CLEARED = 'FABRICATE.Admin.Manager.BulkEdit.SelectionCleared';
+/** The component or essence delete toast `key` renders over a store delete result. */
+const deletedToast = (key, { deleted, recipesUpdated, recipesDisabled }) =>
+  rendered(key, { count: deleted, recipes: recipesUpdated, disabled: recipesDisabled });
+/** The recipe delete toast `key` renders over a store delete result. */
+const recipeDeletedToast = (key, { deleted, recipeItemsAffected, learnersAffected }) =>
+  rendered(key, { count: deleted, items: recipeItemsAffected, learners: learnersAffected });
 const { mountManager } = createManagerMounts({
   queries,
   component: () => Component,
@@ -35,7 +50,12 @@ const { mountManager } = createManagerMounts({
     mounted = nextMounted;
     target = nextTarget;
   },
-  adoptStore: () => {},
+  // Every mount reads keyed copy, slots filled, swapped in before the root's first render; the
+  // `afterEach` restores the identity localizer.
+  adoptStore: (next) => {
+    store = next;
+    useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+  },
 });
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
@@ -62,17 +82,8 @@ export function registerBulkCases() {
   // place the swap between `ComponentBrowserInspector` and `ComponentBulkEditPanel` — and
   // the root-owned draft's lifecycle around it — can be proved at all.
   async function openComponentsBrowser(calls = [], options = {}) {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, options),
-        services: { openCurrentAdmin: () => {}, onDropItem: () => {}, onCopySourceUuid: () => {} },
-      },
-    });
-    flushSync();
-    navButton('Component Rules').click();
+    mountManager(calls, options, { onDropItem: () => {}, onCopySourceUuid: () => {} });
+    navTo('ComponentRules').click();
     await tick();
     flushSync();
     return target;
@@ -102,9 +113,9 @@ export function registerBulkCases() {
       !target.querySelector('[data-component-inspector]'),
       'the panel REPLACES the inspector rather than stacking beside it'
     );
-    assert.match(
-      target.querySelector('[data-component-bulk-count]').textContent,
-      /1 component selected/
+    assert.equal(
+      target.querySelector('[data-component-bulk-count]').textContent.trim(),
+      rendered(`${COMPONENT}.SelectedHeadingOne`)
     );
   });
 
@@ -156,7 +167,7 @@ export function registerBulkCases() {
     assert.ok(Boolean(foot), 'the inspector pins a foot rather than scrolling its actions');
     const actions = foot.querySelectorAll('button');
     assert.equal(actions.length, 1, 'and the foot carries exactly ONE action');
-    assert.equal(actions[0].textContent.trim(), 'Edit system rules');
+    assert.equal(actions[0].textContent.trim(), rendered('FABRICATE.Admin.Manager.Component.EditSystemRules'));
     assert.ok(
       Boolean(foot.querySelector('[data-component-edit-system-rules]')),
       'which is the act this whole screen exists to reach'
@@ -173,7 +184,7 @@ export function registerBulkCases() {
     const items = [...target.querySelectorAll('[role="menuitem"]')];
     assert.deepEqual(
       items.map((item) => item.textContent.trim()),
-      ['Copy source UUID', 'Unlink component', 'Delete component'],
+      ['CopySource', 'UnlinkAction', 'Delete'].map((key) => rendered(`FABRICATE.Admin.Manager.Component.${key}`)),
       'nothing is lost: the three commands the foot no longer carries are all here'
     );
     assert.ok(
@@ -209,9 +220,14 @@ export function registerBulkCases() {
       'the inspector — and the overflow carrying its Delete — is replaced'
     );
     assert.ok(componentDeleteButton(), 'but the panel now carries its own set delete');
-    assert.match(
-      target.querySelector('[data-component-bulk-remove-note]').textContent,
-      /2 recipes will be rewritten/,
+    const { name: system } = get(store.viewState).selectedSystem;
+    assert.equal(
+      target.querySelector('[data-component-bulk-remove-note]').textContent.trim(),
+      [
+        rendered(`${COMPONENT}.RemoveNote`, { system }),
+        rendered(`${COMPONENT}.ImpactRecipes`, { count: 2 }),
+        rendered(`${COMPONENT}.ImpactDisabledOne`, { count: 1 }),
+      ].join(' '),
       'the impact the store computed reaches the panel'
     );
   });
@@ -308,21 +324,17 @@ export function registerBulkCases() {
 
   it('reports the DISABLED recipes in the toast, the most consequential outcome', async () => {
     // Components deleted and recipes rewritten are administrative.
-    const { messages } = await deleteSelectedRows(['c1', 'c2'], {
-      deleteComponentsResult: { deleted: 2, recipesUpdated: 3, recipesDisabled: 1 },
-    });
+    const result = { deleted: 2, recipesUpdated: 3, recipesDisabled: 1 };
+    const { messages } = await deleteSelectedRows(['c1', 'c2'], { deleteComponentsResult: result });
 
-    assert.deepEqual(messages, [
-      'Deleted 2 component(s) and rewrote 3 recipe(s), disabling 1 of them.',
-    ]);
+    assert.deepEqual(messages, [deletedToast(`${COMPONENT}.DeletedWithDisabled`, result)]);
   });
 
   it('drops the disable clause entirely when nothing was disabled', async () => {
-    const { messages } = await deleteSelectedRows(['c1'], {
-      deleteComponentsResult: { deleted: 1, recipesUpdated: 2, recipesDisabled: 0 },
-    });
+    const result = { deleted: 1, recipesUpdated: 2, recipesDisabled: 0 };
+    const { messages } = await deleteSelectedRows(['c1'], { deleteComponentsResult: result });
 
-    assert.deepEqual(messages, ['Deleted 1 component(s) and rewrote 2 recipe(s).']);
+    assert.deepEqual(messages, [deletedToast(`${COMPONENT}.Deleted`, result)]);
   });
 
   it('reports NO success and keeps the selection when the write deleted nothing', async () => {
@@ -348,7 +360,7 @@ export function registerBulkCases() {
     await waitForQueuedAnnouncement();
     assert.equal(
       target.querySelector('[data-component-bulk-delete-announce]').textContent.trim(),
-      'Nothing was deleted. The selection is unchanged.'
+      rendered(NONE_DELETED)
     );
     // `assert.ok` over a boolean, never `assert.equal` over two nodes.
     assert.ok(
@@ -363,9 +375,9 @@ export function registerBulkCases() {
 
     tickComponentRow('c1');
     tickComponentRow('c2');
-    assert.match(
-      target.querySelector('[data-component-bulk-count]').textContent,
-      /2 components selected/
+    assert.equal(
+      target.querySelector('[data-component-bulk-count]').textContent.trim(),
+      rendered(`${COMPONENT}.SelectedHeading`, { count: 2 })
     );
 
     target.querySelector('[data-bulk-tag="ore"]').click();
@@ -454,12 +466,13 @@ export function registerBulkCases() {
   // singular right twice.
   it('says "1 component" in the applied toast at the panel\'s own > 0 threshold', async () => {
     const messages = await applyBulkEditOverRows(['c1']);
-    assert.deepEqual(messages, ['Applied bulk changes to 1 component.']);
+    assert.deepEqual(messages, [rendered(`${COMPONENT}.AppliedOne`)]);
   });
 
   it('and keeps the plural for a real multi-row apply', async () => {
-    const messages = await applyBulkEditOverRows(['c1', 'c2']);
-    assert.deepEqual(messages, ['Applied bulk changes to 2 components.']);
+    const rows = ['c1', 'c2'];
+    const messages = await applyBulkEditOverRows(rows);
+    assert.deepEqual(messages, [rendered(`${COMPONENT}.Applied`, { count: rows.length })]);
   });
 
   // The count the GM is told is the count that actually CHANGED, not the count they ticked.
@@ -467,7 +480,7 @@ export function registerBulkCases() {
     const messages = await applyBulkEditOverRows(['c1', 'c2'], {
       applyComponentBulkEditResult: { updated: 1, componentIds: ['c1'] },
     });
-    assert.deepEqual(messages, ['Applied bulk changes to 1 component.']);
+    assert.deepEqual(messages, [rendered(`${COMPONENT}.AppliedOne`)]);
   });
 
   // A write that legitimately changed nothing is not a failure and must not read as
@@ -476,7 +489,7 @@ export function registerBulkCases() {
     const messages = await applyBulkEditOverRows(['c1', 'c2'], {
       applyComponentBulkEditResult: { updated: 0, componentIds: [] },
     });
-    assert.deepEqual(messages, ['No components needed changing.']);
+    assert.deepEqual(messages, [rendered(`${COMPONENT}.AppliedNone`)]);
   });
 
   // `store.applyComponentBulkEdit?.(…)` resolves to `undefined` when the action is absent.
@@ -542,10 +555,7 @@ export function registerBulkCases() {
     const previousUi = globalThis.ui;
     globalThis.ui = { notifications: { info: (message) => messages.push(message) } };
     try {
-      mountManager([], options);
-      craftingParent().click();
-      await tick();
-      flushSync();
+      await openRecipesBrowser([], options);
       for (const id of ids) {
         target.querySelector(`[data-recipe-select="${id}"]`).click();
         flushSync();
@@ -568,50 +578,35 @@ export function registerBulkCases() {
   }
 
   it('reports book membership as EDGES, not as the number of books touched', async () => {
-    const messages = await applyRecipeBulkEditOverRows(['r1', 'r2'], {
-      applyRecipeBulkEditResult: {
-        updated: 2,
-        recipeIds: ['r1', 'r2'],
-        booksUpdated: 1,
-        bookAdditions: 4,
-        bookRemovals: 2,
-      },
-    });
+    const result = { updated: 2, recipeIds: ['r1', 'r2'], booksUpdated: 1, bookAdditions: 4, bookRemovals: 2 };
+    const messages = await applyRecipeBulkEditOverRows(result.recipeIds, { applyRecipeBulkEditResult: result });
 
-    assert.deepEqual(messages, [
-      'Applied bulk changes to 2 recipes. Books & scrolls updated — 4 additions and 2 removals.',
-    ]);
+    const books = rendered(`${RECIPE}.AppliedBooksBoth`, {
+      added: rendered(`${RECIPE}.AppliedBookAdditions`, { count: result.bookAdditions }),
+      removed: rendered(`${RECIPE}.AppliedBookRemovals`, { count: result.bookRemovals }),
+    });
+    assert.deepEqual(messages, [`${rendered(`${RECIPE}.Applied`, { count: result.updated })} ${books}`]);
   });
 
   it('composes the books sentence WITH the blocked one rather than replacing it', async () => {
-    const messages = await applyRecipeBulkEditOverRows(['r1', 'r2'], {
-      applyRecipeBulkEditResult: {
-        updated: 2,
-        recipeIds: ['r1', 'r2'],
-        blockedEnables: 1,
-        blockedRecipeIds: ['r2'],
-        bookAdditions: 1,
-      },
-    });
+    const result = { updated: 2, recipeIds: ['r1', 'r2'], blockedEnables: 1, blockedRecipeIds: ['r2'], bookAdditions: 1 };
+    const messages = await applyRecipeBulkEditOverRows(result.recipeIds, { applyRecipeBulkEditResult: result });
 
-    assert.deepEqual(messages, [
-      'Applied bulk changes to 2 recipes. Books & scrolls updated — 1 addition. ' +
-        "1 recipe couldn't be enabled yet.",
-    ]);
+    const sentences = [
+      rendered(`${RECIPE}.Applied`, { count: result.updated }),
+      rendered(`${RECIPE}.AppliedBooksAdded`, { added: rendered(`${RECIPE}.AppliedBookAdditionsOne`) }),
+      rendered(`${RECIPE}.AppliedBlockedOne`),
+    ];
+    assert.deepEqual(messages, [sentences.join(' ')]);
   });
 
   // `updated` counts recipes whose own FIELDS changed.
   it('drops "No recipes needed changing" when the batch moved book membership', async () => {
-    const messages = await applyRecipeBulkEditOverRows(['r1', 'r2'], {
-      applyRecipeBulkEditResult: {
-        updated: 0,
-        recipeIds: [],
-        booksUpdated: 1,
-        bookAdditions: 3,
-      },
-    });
+    const result = { updated: 0, recipeIds: [], booksUpdated: 1, bookAdditions: 3 };
+    const messages = await applyRecipeBulkEditOverRows(['r1', 'r2'], { applyRecipeBulkEditResult: result });
 
-    assert.deepEqual(messages, ['Books & scrolls updated — 3 additions.']);
+    const added = rendered(`${RECIPE}.AppliedBookAdditions`, { count: result.bookAdditions });
+    assert.deepEqual(messages, [rendered(`${RECIPE}.AppliedBooksAdded`, { added })]);
   });
 
   it('keeps "No recipes needed changing" when nothing at all moved', async () => {
@@ -619,7 +614,7 @@ export function registerBulkCases() {
       applyRecipeBulkEditResult: { updated: 0, recipeIds: [] },
     });
 
-    assert.deepEqual(messages, ['No recipes needed changing.']);
+    assert.deepEqual(messages, [rendered(`${RECIPE}.AppliedNone`)]);
   });
 
   it('says nothing about books when the axis moved no membership', async () => {
@@ -627,14 +622,14 @@ export function registerBulkCases() {
       applyRecipeBulkEditResult: { updated: 1, recipeIds: ['r1'] },
     });
 
-    assert.deepEqual(messages, ['Applied bulk changes to 1 recipe.']);
+    assert.deepEqual(messages, [rendered(`${RECIPE}.AppliedOne`)]);
   });
 
   // ── The recipe set delete.
 
   async function openRecipesBrowser(calls = [], options = {}) {
     mountManager(calls, options);
-    craftingParent().click();
+    navTo('Crafting').click();
     await tick();
     flushSync();
   }
@@ -700,15 +695,9 @@ export function registerBulkCases() {
       'the inspector — and its Delete — is replaced'
     );
     assert.ok(recipeDeleteButton(), 'but the panel now carries its own set delete');
-    assert.match(
-      target.querySelector('[data-recipe-bulk-impact-row="items"]').textContent,
-      /Will be removed from 2 books & scrolls/,
-      'the impact the store computed reaches the panel'
-    );
-    assert.match(
-      target.querySelector('[data-recipe-bulk-impact-row="learners"]').textContent,
-      /Will be forgotten by 4 characters/
-    );
+    const impact = (row) => target.querySelector(`[data-recipe-bulk-impact-row="${row}"]`).textContent.trim();
+    assert.equal(impact('items'), rendered(`${RECIPE}.ImpactItems`, { count: 2 }), 'the store impact reaches the panel');
+    assert.equal(impact('learners'), rendered(`${RECIPE}.ImpactLearners`, { count: 4 }));
   });
 
   it('takes TWO clicks, and the first writes nothing', async () => {
@@ -814,7 +803,8 @@ export function registerBulkCases() {
         row('r4', { enableBlocked: true, recipeItemIds: ['ri1', 'ri2'] }),
       ],
     });
-    for (const id of ['r1', 'r2', 'r3']) tickRecipeRow(id);
+    const ticked = ['r1', 'r2', 'r3'];
+    for (const id of ticked) tickRecipeRow(id);
     const enableOption = target.querySelector('[data-recipe-bulk-status-option="enable"]');
     enableOption.querySelector('input').dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
@@ -830,9 +820,12 @@ export function registerBulkCases() {
     target.querySelector('.fab-bulk-book-trigger').click();
     flushSync();
     const holds = (bookId) =>
-      target.querySelector(`[data-popover-option="${bookId}"]`)?.textContent ?? '';
-    assert.match(holds('ri1'), /holds 2 of 3 selected/);
-    assert.match(holds('ri2'), /holds 1 of 3 selected/);
+      target.querySelector(`[data-popover-option="${bookId}"] .manager-travel-option-meta`).textContent.trim();
+    const total = ticked.length;
+    const kind = rendered(`${RECIPE}.BookKindItem`);
+    const meta = (count) => rendered(`${RECIPE}.BookMeta`, { kind, holds: rendered(`${RECIPE}.BookHoldsSome`, { count, total }) });
+    assert.equal(holds('ri1'), meta(2));
+    assert.equal(holds('ri2'), meta(1));
   });
 
   async function deleteSelectedRecipeRows(ids, options = {}) {
@@ -856,19 +849,10 @@ export function registerBulkCases() {
   }
 
   it('clears the selection after a successful delete and reports every non-zero outcome', async () => {
-    const { messages } = await deleteSelectedRecipeRows(['r1', 'r2'], {
-      deleteRecipesResult: {
-        deleted: 2,
-        recipeIds: ['r1', 'r2'],
-        recipeItemsAffected: 1,
-        recipeItemsRewritten: 1,
-        learnersAffected: 4,
-      },
-    });
+    const result = { deleted: 2, recipeIds: ['r1', 'r2'], recipeItemsAffected: 1, recipeItemsRewritten: 1, learnersAffected: 4 };
+    const { messages } = await deleteSelectedRecipeRows(result.recipeIds, { deleteRecipesResult: result });
 
-    assert.deepEqual(messages, [
-      'Deleted 2 recipe(s), removed them from 1 of your books & scrolls, and 4 character(s) forgot them.',
-    ]);
+    assert.deepEqual(messages, [recipeDeletedToast(`${RECIPE}.DeletedWithItemsAndLearners`, result)]);
     assert.ok(
       !target.querySelector('[data-recipe-bulk-delete-card]'),
       'the rail returns to the single-recipe inspector'
@@ -876,31 +860,17 @@ export function registerBulkCases() {
   });
 
   it('drops the clauses whose outcome was zero rather than reporting a nought', async () => {
-    const { messages } = await deleteSelectedRecipeRows(['r1'], {
-      deleteRecipesResult: {
-        deleted: 1,
-        recipeIds: ['r1'],
-        recipeItemsAffected: 0,
-        recipeItemsRewritten: 0,
-        learnersAffected: 0,
-      },
-    });
+    const result = { deleted: 1, recipeIds: ['r1'], recipeItemsAffected: 0, recipeItemsRewritten: 0, learnersAffected: 0 };
+    const { messages } = await deleteSelectedRecipeRows(result.recipeIds, { deleteRecipesResult: result });
 
-    assert.deepEqual(messages, ['Deleted 1 recipe(s).']);
+    assert.deepEqual(messages, [recipeDeletedToast(`${RECIPE}.Deleted`, result)]);
   });
 
   it('names the learners alone when NO book contained them', async () => {
-    const { messages } = await deleteSelectedRecipeRows(['r1', 'r2'], {
-      deleteRecipesResult: {
-        deleted: 2,
-        recipeIds: ['r1', 'r2'],
-        recipeItemsAffected: 0,
-        recipeItemsRewritten: 0,
-        learnersAffected: 3,
-      },
-    });
+    const result = { deleted: 2, recipeIds: ['r1', 'r2'], recipeItemsAffected: 0, recipeItemsRewritten: 0, learnersAffected: 3 };
+    const { messages } = await deleteSelectedRecipeRows(result.recipeIds, { deleteRecipesResult: result });
 
-    assert.deepEqual(messages, ['Deleted 2 recipe(s); 3 character(s) forgot them.']);
+    assert.deepEqual(messages, [recipeDeletedToast(`${RECIPE}.DeletedWithLearners`, result)]);
   });
 
   // THE LEGACY-BASIS SHAPE, AND THE NUMBER THE TOAST MUST READ. Under the legacy basis
@@ -910,19 +880,10 @@ export function registerBulkCases() {
   // the toast then drop the clause entirely, making the operation look as though it had done
   // less than it promised.
   it('reports the recipe items the CARD promised, not the definitions the write rewrote', async () => {
-    const { messages } = await deleteSelectedRecipeRows(['r1', 'r2'], {
-      deleteRecipesResult: {
-        deleted: 2,
-        recipeIds: ['r1', 'r2'],
-        recipeItemsAffected: 1,
-        recipeItemsRewritten: 0,
-        learnersAffected: 0,
-      },
-    });
+    const result = { deleted: 2, recipeIds: ['r1', 'r2'], recipeItemsAffected: 1, recipeItemsRewritten: 0, learnersAffected: 0 };
+    const { messages } = await deleteSelectedRecipeRows(result.recipeIds, { deleteRecipesResult: result });
 
-    assert.deepEqual(messages, [
-      'Deleted 2 recipe(s) and removed them from 1 of your books & scrolls.',
-    ]);
+    assert.deepEqual(messages, [recipeDeletedToast(`${RECIPE}.DeletedWithItems`, result)]);
   });
 
   it('returns the card to IDLE and keeps the selection when the write is refused', async () => {
@@ -967,21 +928,12 @@ export function registerBulkCases() {
         learnerIds: [],
       },
     };
-    const store = createStore(calls, storeOptions);
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-    craftingParent().click();
-    await tick();
-    flushSync();
+    await openRecipesBrowser(calls, storeOptions);
     tickRecipeRow('r1');
 
     const itemsRow = () => target.querySelector('[data-recipe-bulk-impact-row="items"]');
-    assert.match(itemsRow().textContent, /2 books & scrolls/, 'pre-condition');
+    const { recipeItemsAffected } = storeOptions.recipeDeleteImpact;
+    assert.equal(itemsRow().textContent.trim(), rendered(`${RECIPE}.ImpactItems`, { count: recipeItemsAffected }), 'pre-condition');
 
     // The world moves under the card and the store republishes, exactly as `refresh()` does.
     storeOptions.recipeDeleteImpact = {
@@ -996,9 +948,9 @@ export function registerBulkCases() {
     await tick();
     flushSync();
 
-    assert.match(
-      itemsRow().textContent,
-      /1 book or scroll/,
+    assert.equal(
+      itemsRow().textContent.trim(),
+      rendered(`${RECIPE}.ImpactItemsOne`),
       'the card states what the write would do NOW, not what it would have done when the row was ticked'
     );
   });
@@ -1022,7 +974,7 @@ export function registerBulkCases() {
     assert.ok(Boolean(region), 'the card is still mounted, so the region is there to speak');
     // The sentence is queued behind the focus restore.
     await waitForQueuedAnnouncement();
-    assert.match(region.textContent, /Nothing was deleted\. The selection is unchanged\./);
+    assert.equal(region.textContent.trim(), rendered(NONE_DELETED));
     assert.equal(recipeDeleteButton().getAttribute('data-armed'), 'false');
   });
 
@@ -1077,15 +1029,8 @@ export function registerBulkCases() {
 
   it('states the bulk delete impact before arming, deletes every member, and needs two clicks', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-
-    navButton('Essence Rules').click();
+    mountManager(calls);
+    navTo('EssenceRules').click();
     await tick();
     flushSync();
 
@@ -1104,13 +1049,13 @@ export function registerBulkCases() {
 
     const impactRow = (row) => target.querySelector(`[data-essence-bulk-impact-row="${row}"]`);
     const impactText = (row) => impactRow(row).textContent.trim();
-    assert.ok(impactText('essences').startsWith('1'), '1 deletable essence');
+    assert.equal(impactText('essences'), rendered(`${ESSENCE}.ImpactEssencesOne`), '1 deletable essence');
     // Carried by no components, so the shared card omits the row entirely rather than stating a
     // nought. Asserted as absence: a `startsWith('0')` form would throw
     // on a null dereference rather than fail, and a throwing control is the one whose cheapest
     // repair is deletion.
     assert.ok(!impactRow('components'), 'carried by no components, so nothing is said about them');
-    assert.ok(impactText('recipes').startsWith('1'), 'and rewriting 1 recipe');
+    assert.equal(impactText('recipes'), rendered(`${ESSENCE}.ImpactRecipesOne`), 'and rewriting 1 recipe');
     assert.ok(
       !target.querySelector('[data-essence-bulk-blocked]'),
       'no member is ever blocked — deletion is warned, not blocked'
@@ -1120,17 +1065,14 @@ export function registerBulkCases() {
     target.querySelector('[data-essence-select="earth"]').click();
     await tick();
     flushSync();
-    assert.ok(impactText('essences').startsWith('2'), 'the carried member is deletable too');
-    assert.ok(impactText('recipes').startsWith('2'), 'r1 and r2, unioned rather than summed');
-    // And the row RETURNS the moment the count is non-zero.
-    assert.ok(
-      impactText('components').startsWith('1'),
-      'and its CARRIER is reported as impact, unioned over the whole selection'
-    );
-    assert.match(
+    const selected = ['water', 'earth'].length;
+    assert.equal(impactText('essences'), rendered(`${ESSENCE}.ImpactEssences`, { count: selected }), 'both deletable');
+    assert.equal(impactText('recipes'), rendered(`${ESSENCE}.ImpactRecipes`, { count: 2 }), 'r1 and r2, unioned');
+    // And the row RETURNS the moment the count is non-zero, naming the whole selection it counts.
+    assert.equal(
       impactText('components'),
-      /selected essences/,
-      'and the line says WHICH set it counts, since it counts the whole selection'
+      rendered(`${ESSENCE}.ImpactComponentsOne`),
+      'and its CARRIER is reported as impact, unioned over the whole selection'
     );
     assert.ok(
       !target.querySelector('[data-essence-bulk-blocked]'),
@@ -1169,14 +1111,8 @@ export function registerBulkCases() {
     const previousUi = globalThis.ui;
     globalThis.ui = { notifications: { info: (message) => messages.push(message) } };
     try {
-      target = document.createElement('div');
-      document.body.appendChild(target);
-      mounted = mount(Component, {
-        target,
-        props: { store: createStore(calls, options), services: { openCurrentAdmin: () => {} } },
-      });
-      flushSync();
-      navButton('Essence Rules').click();
+      mountManager(calls, options);
+      navTo('EssenceRules').click();
       await tick();
       flushSync();
       for (const id of ids) {
@@ -1204,21 +1140,17 @@ export function registerBulkCases() {
   // Mirrors 'reports the DISABLED recipes in the toast, the most consequential outcome' and
   // 'drops the disable clause entirely when nothing was disabled' from the component suite.
   it('reports the DISABLED recipes in the essence toast, the most consequential outcome', async () => {
-    const { messages } = await deleteSelectedEssenceRows(['water'], {
-      deleteEssencesResult: { deleted: 1, recipesUpdated: 3, recipesDisabled: 1 },
-    });
+    const result = { deleted: 1, recipesUpdated: 3, recipesDisabled: 1 };
+    const { messages } = await deleteSelectedEssenceRows(['water'], { deleteEssencesResult: result });
 
-    assert.deepEqual(messages, [
-      'Deleted 1 essence(s) and rewrote 3 recipe(s), disabling 1 of them.',
-    ]);
+    assert.deepEqual(messages, [deletedToast(`${ESSENCE}.DeletedWithDisabled`, result)]);
   });
 
   it('drops the disable clause entirely from the essence toast when nothing was disabled', async () => {
-    const { messages } = await deleteSelectedEssenceRows(['water'], {
-      deleteEssencesResult: { deleted: 1, recipesUpdated: 2, recipesDisabled: 0 },
-    });
+    const result = { deleted: 1, recipesUpdated: 2, recipesDisabled: 0 };
+    const { messages } = await deleteSelectedEssenceRows(['water'], { deleteEssencesResult: result });
 
-    assert.deepEqual(messages, ['Deleted 1 essence(s) and rewrote 2 recipe(s).']);
+    assert.deepEqual(messages, [deletedToast(`${ESSENCE}.Deleted`, result)]);
   });
 
   it('reports NO essence success and keeps the selection when the write deleted nothing', async () => {
@@ -1242,7 +1174,7 @@ export function registerBulkCases() {
     await waitForQueuedAnnouncement();
     assert.equal(
       target.querySelector('[data-essence-bulk-delete-announce]').textContent.trim(),
-      'Nothing was deleted. The selection is unchanged.'
+      rendered(NONE_DELETED)
     );
     assert.ok(
       document.activeElement === button(),
@@ -1264,15 +1196,8 @@ export function registerBulkCases() {
 
   it('applies a staged essence bulk edit with falsy-but-real axes', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-
-    navButton('Essence Rules').click();
+    mountManager(calls);
+    navTo('EssenceRules').click();
     await tick();
     flushSync();
     target.querySelector('[data-essence-select="water"]').click();
@@ -1310,7 +1235,7 @@ export function registerBulkCases() {
     const BULK_STUDIOS = [
       {
         name: 'Essence',
-        route: () => navButton('Essence Rules'),
+        route: () => navTo('EssenceRules'),
         rows: ['water', 'earth'],
         rowAttr: 'data-essence-select',
         toolbar: 'data-essence-toolbar',
@@ -1323,12 +1248,13 @@ export function registerBulkCases() {
         stage: () =>
           target.querySelector('[data-essence-bulk-status-option="disable"] input').click(),
         applyResultOption: 'applyEssenceBulkEditResult',
-        applied: 'Updated 2 essences.',
-        appliedNone: 'No essences needed changing.',
+        applied: rendered(`${ESSENCE}.Applied`, { count: 2 }),
+        appliedNone: rendered(`${ESSENCE}.AppliedNone`),
+        deleted: `${ESSENCE}.DeletedWithDisabled`,
       },
       {
         name: 'Component',
-        route: () => navButton('Component Rules'),
+        route: () => navTo('ComponentRules'),
         rows: ['c1', 'c2'],
         rowAttr: 'data-component-select',
         toolbar: 'data-component-toolbar',
@@ -1345,12 +1271,13 @@ export function registerBulkCases() {
           row.click();
         },
         applyResultOption: 'applyComponentBulkEditResult',
-        applied: 'Applied bulk changes to 2 components.',
-        appliedNone: 'No components needed changing.',
+        applied: rendered(`${COMPONENT}.Applied`, { count: 2 }),
+        appliedNone: rendered(`${COMPONENT}.AppliedNone`),
+        deleted: `${COMPONENT}.DeletedWithDisabled`,
       },
       {
         name: 'Recipe',
-        route: () => craftingParent(),
+        route: () => navTo('Crafting'),
         rows: ['r1', 'r2'],
         rowAttr: 'data-recipe-select',
         toolbar: 'data-recipe-toolbar',
@@ -1362,8 +1289,9 @@ export function registerBulkCases() {
         apply: 'data-recipe-bulk-apply',
         stage: () => stageFirstCategory('data-recipe-bulk-category'),
         applyResultOption: 'applyRecipeBulkEditResult',
-        applied: 'Applied bulk changes to 2 recipes.',
-        appliedNone: 'No recipes needed changing.',
+        applied: rendered(`${RECIPE}.Applied`, { count: 2 }),
+        appliedNone: rendered(`${RECIPE}.AppliedNone`),
+        deleted: `${RECIPE}.DeletedWithItemsAndLearners`,
       },
     ];
 
@@ -1509,7 +1437,7 @@ export function registerBulkCases() {
         assert.equal(announcement(), '', 'nothing is queued in front of the focus utterance');
 
         await settleAnnouncement();
-        assert.equal(announcement(), 'Selection cleared.');
+        assert.equal(announcement(), rendered(CLEARED));
         assert.ok(
           !target.querySelector(`[${studio.panel}]`),
           'and the panel really did unmount, which is what dropped the focus in the first place'
@@ -1555,7 +1483,7 @@ export function registerBulkCases() {
         target.querySelector(`[${studio.panelClear}]`).click();
         await settleAnnouncement();
 
-        assert.equal(announcement(), 'Selection cleared.');
+        assert.equal(announcement(), rendered(CLEARED));
         assert.equal(focusHolder(studio), 'studio toolbar');
       });
 
@@ -1609,11 +1537,7 @@ export function registerBulkCases() {
         await settleAnnouncement();
         // The two audiences are told the SAME thing.
         assert.equal(announcement(), messages[0]);
-        assert.match(
-          announcement(),
-          /^Deleted /,
-          'and it is the completion sentence, not "Selection cleared."'
-        );
+        assert.ok(mentions(announcement(), studio.deleted), 'it is the completion sentence, not the cleared one');
         assert.equal(focusHolder(studio), 'studio toolbar');
         assert.ok(
           !target.querySelector(`[${studio.deleteCard}]`),
@@ -1635,7 +1559,7 @@ export function registerBulkCases() {
         await settleAnnouncement();
         const second = regionNode().firstElementChild;
 
-        assert.equal(announcement(), 'Selection cleared.', 'the same sentence, twice');
+        assert.equal(announcement(), rendered(CLEARED), 'the same sentence, twice');
         assert.ok(
           Boolean(second) && second !== first,
           'and a NEW node carries it, so the region is inserted into rather than rewritten'
@@ -1656,7 +1580,7 @@ export function registerBulkCases() {
         await deleteSelection(studio);
         await settleAnnouncement();
 
-        assert.match(announcement(), /^Deleted /, 'the outcome is still announced');
+        assert.ok(mentions(announcement(), studio.deleted), 'the outcome is still announced');
         assert.equal(
           focusHolder(studio),
           'nav rail',
