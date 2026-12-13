@@ -269,7 +269,8 @@ function timedStep({ id = 'step-1', ingredientSets, resultGroups = [] } = {}) {
   };
 }
 
-// 1. _formatMissingItems renders component display names
+// 1. _formatMissingItems renders component display names, read as a name and its counts
+const missingLine = (line) => line.match(/^(.*?): \D*(\d+)\D+(\d+)$/).slice(1);
 
 test('_formatMissingItems renders component display names from the system components', () => {
   const system = {
@@ -295,7 +296,7 @@ test('_formatMissingItems renders component display names from the system compon
   };
 
   const message = engine._formatMissingItems(missing, { craftingSystemId: 'sys-fmt' });
-  assert.equal(message, '2x Iron Rivet: have 0, need 2');
+  assert.deepEqual(missingLine(message), ['2x Iron Rivet', '0', '2'], 'name, have, then need');
 });
 
 test('_formatMissingItems falls back to getDescription when no component name resolves', () => {
@@ -308,7 +309,7 @@ test('_formatMissingItems falls back to getDescription when no component name re
     tools: [],
   };
   const message = engine._formatMissingItems(missing, { craftingSystemId: 'sys-fmt2' });
-  assert.equal(message, 'Mystery Herb: have 1, need 3');
+  assert.deepEqual(missingLine(message), ['Mystery Herb', '1', '3'], 'name, have, then need');
 });
 
 // 2. Timed step consumes at START (gate-arm call), leaving a waiting run
@@ -341,7 +342,7 @@ test('timed step consumes components at START (gate arm), leaving a waitingTime 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false, 'START returns "in progress" while the gate matures');
-  assert.match(result.message, /in progress/i);
+  assert.equal(result.disposition, 'timed-start');
   // Components already reduced at START.
   assert.equal(wood.system.quantity, 3, 'wood reduced from 5 to 3 at START (consumed 2)');
 
@@ -528,7 +529,7 @@ test('a timed step still arms a gate when requirements.time is absent (default o
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false, 'an absent time flag defaults ON, so the gate arms');
-  assert.match(result.message, /in progress/i);
+  assert.equal(result.disposition, 'timed-start');
   const activeRuns = runManager.getActiveRuns(craftingActor);
   assert.equal(activeRuns.length, 1, 'the waiting run is kept active');
   assert.equal(activeRuns[0].status, 'waitingTime');
@@ -1016,8 +1017,7 @@ test('timed step with missing components at START leaves no active run and names
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.match(result.message, /Missing required items/i);
-  assert.match(result.message, /2x Iron Rivet: have 0, need 2/, 'the message names the component');
+  assert.ok(result.message.includes('\n2x Iron Rivet: '), 'the message names the component');
 
   assert.equal(runManager.getActiveRuns(craftingActor).length, 0, 'no zombie active run (gate never armed)');
   assert.equal(runManager.getRunHistory(craftingActor).length, 0, 'no history entry — the attempt never began');
@@ -1246,7 +1246,6 @@ test('collapsed chain sums step durations into ONE time gate for the single acti
   // First call ARMS the single summed gate and consumes NOTHING yet.
   const armResult = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(armResult.success, false, 'the chain waits for its summed gate to mature');
-  assert.match(armResult.message, /in progress/i);
   assert.equal(wood.system.quantity, 10, 'a collapsed chain consumes nothing when the gate is armed');
 
   const active = runManager.getActiveRuns(craftingActor);

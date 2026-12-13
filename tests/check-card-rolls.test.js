@@ -361,7 +361,7 @@ describe('withOfferedHandoff', () => {
     ]);
     assert.equal(data.serializedRoll.consumed, undefined);
     assert.equal(data.serializedPreRolls[0].consumed, undefined);
-    assert.throws(() => handoffRolls(data, { fromData: () => null }), /reconstruction failed/);
+    assert.throws(() => handoffRolls(data, { fromData: () => null }), TypeError);
     assert.deepEqual(handoffRolls(handoff, Roll), [{ rebuilt: '1d20' }]);
   });
 });

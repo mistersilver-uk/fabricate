@@ -8,8 +8,11 @@
  * the whole subtree. A leaf under a composed base is credited only when the suffix it would need
  * is spelled somewhere the composing site can see — its own file or a file it imports by relative
  * path — and every composed base is reported by name so the unverified surface stays visible.
+ * Comments never count; only code and string text is read.
  */
 import { dirname, posix } from 'node:path';
+
+import { parse } from 'acorn';
 
 /** Capture a maximal `FABRICATE.<seg>(.<seg>)*` dotted literal. */
 export const REFERENCE = /FABRICATE\.\w+(?:\.\w+)*/g;
@@ -61,6 +64,52 @@ function spelledIn(token, visibleText) {
   return false;
 }
 
+const blank = (text) => text.replaceAll(/[^\n]/g, ' ');
+
+/** Module code with every comment blanked; code that does not parse is returned whole. */
+function blankScriptComments(code) {
+  const ranges = [];
+  try {
+    parse(code, {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      allowHashBang: true,
+      onComment: (_block, _text, start, end) => {
+        ranges.push([start, end]);
+      },
+    });
+  } catch {
+    return code;
+  }
+  let out = '';
+  let at = 0;
+  for (const [start, end] of ranges) {
+    out += code.slice(at, start) + blank(code.slice(start, end));
+    at = end;
+  }
+  return out + code.slice(at);
+}
+
+const SVELTE_BLOCK = /(<script\b[^>]*>)([\s\S]*?)(<\/script>)|<style\b[^>]*>[\s\S]*?<\/style>/g;
+
+/** Markup loses only `<!-- -->`; `<script>` bodies lose their comments; `<style>` is untouched. */
+function blankSvelteComments(text) {
+  const markup = (part) => part.replaceAll(/<!--[\s\S]*?-->/g, blank);
+  let out = '';
+  let at = 0;
+  for (const match of text.matchAll(SVELTE_BLOCK)) {
+    out += markup(text.slice(at, match.index));
+    out += match[1] === undefined ? match[0] : match[1] + blankScriptComments(match[2]) + match[3];
+    at = match.index + match[0].length;
+  }
+  return out + markup(text.slice(at));
+}
+
+/** A source file's text with comments blanked, so prose naming a key is not a reference to it. */
+export function withoutComments(file, text) {
+  return file.endsWith('.svelte') ? blankSvelteComments(text) : blankScriptComments(text);
+}
+
 /** The listed `.js`/`.svelte` files a source file imports by relative path. */
 function importedFiles(file, text, fileSet) {
   const found = [];
@@ -85,8 +134,9 @@ export function scanReferences(files, readFile) {
   const composed = [];
   const texts = new Map();
   for (const file of files) {
-    const text = readFile(file);
-    if (text === undefined) continue;
+    const raw = readFile(file);
+    if (raw === undefined) continue;
+    const text = withoutComments(file, raw);
     texts.set(file, text);
     for (const match of text.matchAll(REFERENCE)) {
       const kind = composition(text, match.index + match[0].length);

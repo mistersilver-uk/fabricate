@@ -13,6 +13,7 @@ import {
   iterativeCommandWorld,
   RELATIVE_ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { createKeyedI18n, installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 const { planModifierPlacement } = await import('../src/systems/checkModifierRouter.js');
 const { CIRCUMSTANCE_TERM_LABEL } = await import('../src/systems/toolCheckBonus.js');
@@ -302,9 +303,15 @@ describe('a roll-under checked attempt in a circumstance, end to end', () => {
 
   it('names the circumstance’s bonus on the executed Target row', async () => {
     const { result } = await executed(2);
-    const [row] = checkEvidenceRows(executedCheckDisplay(result), shippedLocalize);
+    const { localize } = createKeyedI18n({ fillSlots: true });
+    const [row] = checkEvidenceRows(executedCheckDisplay(result), localize);
     assert.equal(row.id, 'target');
-    assert.match(row.text, /Circumstance \+2/u);
+    const circumstance = rendered('FABRICATE.Check.Evidence.Circumstance');
+    const named = rendered('FABRICATE.Check.Evidence.TierAdjustment', {
+      label: circumstance,
+      value: '+2',
+    });
+    assert.ok(row.text.includes(named), row.text);
   });
 });
 
@@ -359,14 +366,22 @@ describe('the roll-under prompt', () => {
 
   it('names it as Circumstance on the target line, carried from the Journal descriptor', async () => {
     const surface = stubPromptSurface(() => null);
+    const restoreI18n = installKeyedI18n({ fillSlots: true });
+    const rp = (name, data = null) => rendered(`FABRICATE.App.RollPrompt.${name}`, data);
     try {
       const descriptor = { target: 10, direction: 'under', toolBonus: 3, circumstanceBonus: 2 };
       await promptJournalStageCheck(descriptor, promptCheckRoll);
+      const circumstance = rendered('FABRICATE.Check.Evidence.Circumstance');
       assert.deepEqual(rollPromptTarget(surface.view, []), {
-        chipText: 'Target 15 · stay at or under',
-        source: 'Base 10 · tools +3 · Circumstance +2',
+        chipText: `${rp('TargetValue', { target: 15 })} · ${rp('StayAtOrUnder')}`,
+        source: [
+          rp('TargetBase', { value: 10 }),
+          rp('TargetTools', { value: '+3' }),
+          rp('TargetAdjustment', { label: circumstance, value: '+2' }),
+        ].join(' · '),
       });
     } finally {
+      restoreI18n();
       surface.restore();
     }
   });

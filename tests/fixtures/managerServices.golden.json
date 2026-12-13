@@ -536,7 +536,10 @@
     ],
     [
       "DialogV2.prompt",
-      "Import Recipes",
+      [
+        "importJson",
+        "overwrite"
+      ],
       false
     ],
     [
@@ -554,7 +557,10 @@
     ],
     [
       "DialogV2.prompt",
-      "Import Crafting System",
+      [
+        "importFile",
+        "conflictMode"
+      ],
       false
     ],
     [
