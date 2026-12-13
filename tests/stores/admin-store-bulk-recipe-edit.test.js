@@ -7,9 +7,11 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
 import { createServices, makeSystem, makeRecipe } from '../helpers/adminStoreServices.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const { createAdminStore } = await import('../../src/ui/svelte/stores/adminStore.js');
 
+const ACTIVATION = 'FABRICATE.Admin.Manager.RecipeActivation';
 let originalGame;
 
 beforeEach(() => {
@@ -40,7 +42,7 @@ function makeResult(recipeIds, overrides = {}) {
   };
 }
 
-function buildStore({ applyImpl, worldHasSystems = true } = {}) {
+function buildStore({ applyImpl, worldHasSystems = true, localize } = {}) {
   const recipes = [
     makeRecipe({ id: 'r1', name: 'Brew Antidote', craftingSystemId: 'sys1', category: 'general' }),
     makeRecipe({ id: 'r2', name: 'Forge Blade', craftingSystemId: 'sys1', category: 'general' }),
@@ -60,6 +62,7 @@ function buildStore({ applyImpl, worldHasSystems = true } = {}) {
       },
     }),
     notify: { info: () => {}, warn: () => {}, error: (message) => errors.push(message) },
+    ...(localize && { localize }),
     // `selectedSystemId` is seeded from this setting and re-resolved against the world's
     // systems on refresh, so "no system selected" needs BOTH blanked, not just this one.
     getSetting: () => '',
@@ -235,13 +238,14 @@ describe('adminStore.applyRecipeBulkEdit', () => {
   });
 
   it('surfaces a coded activation failure through the shared localizer', async () => {
-    const { store, errors } = buildStore({
+    const tag = { code: 'ingredientGroupUnknownTag', params: { group: 'Herbs', tag: 'rare' } };
+    const essence = { code: 'ingredientSetUnknownEssence', params: { set: 'Base' } };
+    const { store, errors, recipes } = buildStore({
+      localize: createKeyedI18n().format,
       applyImpl: () => {
         const err = new Error('Cannot enable recipe recipe-abc123: ingredientGroupUnknownTag');
-        err.recipeName = 'Brew Antidote';
-        err.activationIssues = [
-          { code: 'ingredientGroupUnknownTag', params: { group: 'Herbs', tag: 'rare' } },
-        ];
+        err.recipeName = recipes[0].name;
+        err.activationIssues = [tag, essence];
         throw err;
       },
     });
@@ -250,13 +254,17 @@ describe('adminStore.applyRecipeBulkEdit', () => {
     const result = await store.applyRecipeBulkEdit(['r1'], { enabled: true });
 
     assert.equal(result, null);
-    assert.equal(errors.length, 1);
     // The GM gets the coded, id-free copy the single-recipe toggle already produces —
     // NOT the error's raw English aggregate, which names the internal recipe id.
-    assert.equal(
-      errors[0],
-      'Cannot enable recipe "Brew Antidote": Ingredient group "Herbs" references unknown tag "rare"'
-    );
+    assert.deepEqual(errors, [
+      localized(`${ACTIVATION}.CannotEnable`, {
+        name: recipes[0].name,
+        errors: [
+          localized(`${ACTIVATION}.IssueIngredientGroupUnknownTag`, tag.params),
+          localized(`${ACTIVATION}.IssueIngredientSetUnknownEssence`, essence.params),
+        ].join(' '),
+      }),
+    ]);
   });
 
   it('is a no-op when there is no selection', async () => {

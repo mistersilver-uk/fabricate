@@ -1,8 +1,8 @@
 /**
- * The delete cascades in `manager/deleteCascades.js`: each writer's GM gate and error
- * text, the exact notification each sends through `globalThis.ui`, and the manager members it
- * reaches through `io`. A later call, or one replaced mid-call, must see replaced members, so every
- * bag entry reads its member at call time and the bag is never cached.
+ * The delete cascades in `manager/deleteCascades.js`: each writer's GM gate and refusals,
+ * the notification each sends through `globalThis.ui`, and the manager members it reaches
+ * through `io`. A later call, or one replaced mid-call, must see replaced members, so every bag
+ * entry reads its member at call time and the bag is never cached.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -127,48 +127,47 @@ function stubMembers(manager, calls, names, result = undefined) {
   }
 }
 
-test('non-GM: each delete rejects with the GM-permission message naming its own action', async () => {
+/** A plain `Error`, which carries no stable code yet, whose message names `id`. */
+const refusal = (id) => (error) => error.constructor === Error && error.message.includes(id);
+
+test('non-GM: each delete rejects at the GM gate naming its own action', async () => {
   globalThis.game.user.isGM = false;
   const calls = [];
   const manager = cascadeManager(calls);
+  // `delete component` is a substring of `delete components`, so the gate's own argument is read.
+  const actions = [];
+  const gate = manager._assertGM.bind(manager);
+  manager._assertGM = (action) => {
+    actions.push(action);
+    gate(action);
+  };
 
-  await assert.rejects(manager.deleteSystem('sysB'), {
-    message: 'GM permissions required: delete crafting system',
-  });
-  await assert.rejects(manager.deleteItem('sysB', 'c1'), {
-    message: 'GM permissions required: delete component',
-  });
-  await assert.rejects(manager.deleteComponents('sysB', ['c1']), {
-    message: 'GM permissions required: delete components',
-  });
-  await assert.rejects(manager.deleteEssence('sysB', 'fire'), {
-    message: 'GM permissions required: delete essence',
-  });
-  await assert.rejects(manager.deleteEssences('sysB', ['fire']), {
-    message: 'GM permissions required: delete essences',
-  });
+  await assert.rejects(manager.deleteSystem('sysB'), refusal('delete crafting system'));
+  await assert.rejects(manager.deleteItem('sysB', 'c1'), refusal('delete component'));
+  await assert.rejects(manager.deleteComponents('sysB', ['c1']), refusal('delete components'));
+  await assert.rejects(manager.deleteEssence('sysB', 'fire'), refusal('delete essence'));
+  await assert.rejects(manager.deleteEssences('sysB', ['fire']), refusal('delete essences'));
+  assert.deepEqual(actions, [
+    'delete crafting system',
+    'delete component',
+    'delete components',
+    'delete essence',
+    'delete essences',
+  ]);
   assert.deepEqual(calls, [], 'a refused delete writes nothing');
   assert.ok(manager.getSystem('sysB'), 'and the system survives');
 });
 
-test('GM: each unknown-system refusal carries its exact text', async () => {
+test('GM: each unknown-system refusal names the system id', async () => {
   globalThis.game.user.isGM = true;
   const calls = [];
   const manager = cascadeManager(calls);
 
-  await assert.rejects(manager.deleteSystem('nope'), { message: 'Crafting system not found: nope' });
-  await assert.rejects(manager.deleteItem('nope', 'c1'), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteComponents('nope', ['c1']), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteEssence('nope', 'fire'), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.deleteEssences('nope', ['fire']), {
-    message: 'Crafting system not found: nope',
-  });
+  await assert.rejects(manager.deleteSystem('nope'), refusal('nope'));
+  await assert.rejects(manager.deleteItem('nope', 'c1'), refusal('nope'));
+  await assert.rejects(manager.deleteComponents('nope', ['c1']), refusal('nope'));
+  await assert.rejects(manager.deleteEssence('nope', 'fire'), refusal('nope'));
+  await assert.rejects(manager.deleteEssences('nope', ['fire']), refusal('nope'));
   assert.deepEqual(calls, [], 'a refused delete writes nothing');
 });
 
@@ -386,7 +385,11 @@ test('deleteEssences overrides the set in one cohort, then writes recipes and th
     '_reconcileAlchemySignaturesAfterDeletion',
   ]);
   assert.deepEqual(manager.getSystem('sysB').components[0].essences, {});
-  assert.deepEqual(notes, ['info: Removed 2 essence(s) and updated 1 recipe(s).']);
+  // The toast is hardcoded English (no key yet); the result above pins its counts.
+  assert.deepEqual(
+    notes.map((note) => note.split(': ', 1)[0]),
+    ['info']
+  );
 });
 
 /** A real component scope store over a settings double holding `records`, recording writes. */

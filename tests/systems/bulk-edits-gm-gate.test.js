@@ -1,5 +1,5 @@
 /**
- * The bulk edits in `manager/bulkEdits.js`: each writer's GM gate and error text, and
+ * The bulk edits in `manager/bulkEdits.js`: each writer's GM gate and refusals, and
  * the manager members it reaches through `io`. A member replaced mid-call or before a later call
  * must be seen, so every bag entry reads its member at call time and the bag is never cached.
  */
@@ -49,38 +49,51 @@ function recordMembers(manager, calls, names) {
   }
 }
 
-test('non-GM: each bulk writer rejects with the GM-permission message naming its own action', async () => {
+/** A plain `Error`, which carries no stable code yet, whose message names every one of `ids`. */
+const refusal =
+  (...ids) =>
+  (error) =>
+    error.constructor === Error && ids.every((id) => error.message.includes(id));
+
+test('non-GM: each bulk writer rejects at the GM gate naming its own action', async () => {
   globalThis.game.user.isGM = false;
   const manager = bulkManager();
 
-  await assert.rejects(manager.applyBulkEditToComponents('sysB', ['c1'], { category: 'Ore' }), {
-    message: 'GM permissions required: apply a bulk edit to components',
-  });
-  await assert.rejects(manager.applyBulkEditToRecipes('sysB', ['r1'], { locked: true }), {
-    message: 'GM permissions required: apply a bulk edit to recipes',
-  });
-  await assert.rejects(manager.applyBulkEditToEssences('sysB', ['fire'], { enabled: false }), {
-    message: 'GM permissions required: apply a bulk edit to essences',
-  });
+  await assert.rejects(
+    manager.applyBulkEditToComponents('sysB', ['c1'], { category: 'Ore' }),
+    refusal('apply a bulk edit to components')
+  );
+  await assert.rejects(
+    manager.applyBulkEditToRecipes('sysB', ['r1'], { locked: true }),
+    refusal('apply a bulk edit to recipes')
+  );
+  await assert.rejects(
+    manager.applyBulkEditToEssences('sysB', ['fire'], { enabled: false }),
+    refusal('apply a bulk edit to essences')
+  );
 });
 
-test('GM: each refusal carries its exact text', async () => {
+test('GM: each refusal names the system or tier it could not find', async () => {
   globalThis.game.user.isGM = true;
   const calls = [];
   const manager = bulkManager(calls);
 
-  await assert.rejects(manager.applyBulkEditToComponents('nope', ['c1'], { category: 'Ore' }), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.applyBulkEditToRecipes('nope', ['r1'], { locked: true }), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.applyBulkEditToEssences('nope', ['fire'], { enabled: false }), {
-    message: 'Crafting system not found: nope',
-  });
-  await assert.rejects(manager.applyBulkEditToRecipes('sysB', ['r1'], { checkTierId: 't-x' }), {
-    message: 'Check tier not authored by crafting system sysB: t-x',
-  });
+  await assert.rejects(
+    manager.applyBulkEditToComponents('nope', ['c1'], { category: 'Ore' }),
+    refusal('nope')
+  );
+  await assert.rejects(
+    manager.applyBulkEditToRecipes('nope', ['r1'], { locked: true }),
+    refusal('nope')
+  );
+  await assert.rejects(
+    manager.applyBulkEditToEssences('nope', ['fire'], { enabled: false }),
+    refusal('nope')
+  );
+  await assert.rejects(
+    manager.applyBulkEditToRecipes('sysB', ['r1'], { checkTierId: 't-x' }),
+    refusal('sysB', 't-x')
+  );
   assert.deepEqual(calls, [], 'a refused edit writes nothing');
 });
 

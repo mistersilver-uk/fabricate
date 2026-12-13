@@ -11,6 +11,7 @@ globalThis.game = { user: { isGM: false }, system: { id: 'dnd5e' }, actors: [], 
 globalThis.ui = { notifications: { warn: () => {}, error: () => {} } };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { ITEM_SOURCE_ERROR_CODES } = await import('../../src/systems/manager/itemSourceCodes.js');
 
 test('a non-GM item edit changes nothing, and a later GM edit sees replaced members', async () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
@@ -53,43 +54,40 @@ const gatedSystem = (manager) =>
     items: [{ id: 'comp-1', name: 'Comp One', registeredItemUuid: 'Item.comp-1' }],
   });
 
-test('non-GM: each writer rejects with the GM-permission message naming its own action', async () => {
+/** A plain `Error`, which carries no stable code yet, whose message names `action`. */
+const gateRefusal = (action) => (error) =>
+  error.constructor === Error && error.message.includes(action);
+
+test('non-GM: each writer rejects at the GM gate naming its own action', async () => {
   globalThis.game.user.isGM = false;
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   manager.systems.set('sys-gate', gatedSystem(manager));
 
   await assert.rejects(
     manager.addRecipeItemFromUuid('sys-gate', 'Item.recipe-1'),
-    { message: 'GM permissions required: add recipe item from uuid' }
+    gateRefusal('add recipe item from uuid')
   );
   await assert.rejects(
     manager.addItemFromUuid('sys-gate', 'Item.comp-2'),
-    { message: 'GM permissions required: add component from uuid' }
+    gateRefusal('add component from uuid')
   );
   await assert.rejects(
     manager.replaceItemSource('sys-gate', 'comp-1', 'Item.comp-3'),
-    { message: 'GM permissions required: replace component source' }
+    gateRefusal('replace component source')
   );
 });
 
-test('GM: a resolved non-Item document is refused with each writer’s own message', async () => {
+test('GM: a resolved non-Item document is refused by each writer with its code', async () => {
   globalThis.game.user.isGM = true;
   globalThis.fromUuid = async () => ({ documentName: 'Actor' });
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
   manager.systems.set('sys-gate', gatedSystem(manager));
+  const nonItem = (error) =>
+    error.code === ITEM_SOURCE_ERROR_CODES.NON_ITEM_DOCUMENT && error.message.includes('Actor');
 
-  await assert.rejects(
-    manager.addRecipeItemFromUuid('sys-gate', 'Actor.a'),
-    { message: 'Cannot add non-Item document (Actor) as a recipe item' }
-  );
-  await assert.rejects(
-    manager.addItemFromUuid('sys-gate', 'Actor.a'),
-    { message: 'Cannot add non-Item document (Actor) as a crafting component' }
-  );
-  await assert.rejects(
-    manager.replaceItemSource('sys-gate', 'comp-1', 'Actor.a'),
-    { message: 'Cannot use non-Item document (Actor) as a component source' }
-  );
+  await assert.rejects(manager.addRecipeItemFromUuid('sys-gate', 'Actor.a'), nonItem);
+  await assert.rejects(manager.addItemFromUuid('sys-gate', 'Actor.a'), nonItem);
+  await assert.rejects(manager.replaceItemSource('sys-gate', 'comp-1', 'Actor.a'), nonItem);
 });
 
 test('addItemFromUuid reaches _resolveImportedComponentSourceData through the manager, so an instance patch is observed exactly once', async () => {
@@ -135,11 +133,12 @@ test('a non-GM flush of world registrations answers nothing registered, writes n
     await import('../../src/ui/svelte/util/importFolderGroups.js');
   await assert.rejects(
     applyFolderImportDecisions(manager, 'sys-gate', [{ itemUuids: ['Item.comp-2'] }]),
-    { message: 'GM permissions required: add component from uuid' }
+    gateRefusal('add component from uuid')
   );
-  await assert.rejects(manager.addItemsFromPack('sys-gate', 'world.any'), {
-    message: 'GM permissions required: bulk import from compendium',
-  });
+  await assert.rejects(
+    manager.addItemsFromPack('sys-gate', 'world.any'),
+    gateRefusal('bulk import from compendium')
+  );
 
   globalThis.game.user.isGM = true;
   assert.deepEqual(await manager.flushWorldComponentRegistrations(registrations), {
