@@ -2,8 +2,17 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
 
+import {
+  GATHERING_PARTY_ISSUE_CODES,
+  GatheringPartyValidationError
+} from '../../src/systems/GatheringPartyStore.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
+
+const UNIQUENESS_ISSUE = Object.freeze({
+  code: GATHERING_PARTY_ISSUE_CODES.ACTOR_IN_MULTIPLE_ENABLED_PARTIES,
+  message: 'stand-in'
+});
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -50,13 +59,6 @@ function makeSystem(overrides = {}) {
   };
 }
 
-class PartyValidationError extends Error {
-  constructor(errors) {
-    super(errors.join('; '));
-    this.name = 'GatheringPartyValidationError';
-    this.errors = errors;
-  }
-}
 
 function createServices({
   parties = [],
@@ -96,7 +98,7 @@ function createServices({
   const markerMoveHandlers = [];
 
   function maybeThrow() {
-    if (partyError) throw new PartyValidationError(partyError);
+    if (partyError) throw new GatheringPartyValidationError(partyError);
   }
 
   const partyStore = {
@@ -451,8 +453,8 @@ describe('adminStore travel section', () => {
     store.destroy();
   });
 
-  // The party store emits ONE composite uniqueness message for both member and travel-actor
-  // conflicts: `Actor "<uuid>" is associated with more than one enabled party`.
+  // The party store reports ONE composite uniqueness code for both member and travel-actor
+  // conflicts; the field is resolved from the operation, and the message plays no part.
   it('routes the composite uniqueness error to the travelActor field when setPartyTravelActor fails', async () => {
     const { services } = createServices({
       parties: [
@@ -463,8 +465,7 @@ describe('adminStore travel section', () => {
         { uuid: 'Actor.t1', id: 't1', name: 'Tam', img: '' },
         { uuid: 'Actor.t2', id: 't2', name: 'Tem', img: '' }
       ],
-      // The exact composite message the real GatheringPartyStore produces.
-      partyError: ['Actor "Actor.t2" is associated with more than one enabled party']
+      partyError: [UNIQUENESS_ISSUE]
     });
     const store = createAdminStore(services);
     await flush();
@@ -485,8 +486,7 @@ describe('adminStore travel section', () => {
         { id: 'p2', name: 'Rearguard', enabled: true, memberActorUuids: ['Actor.a'], travelActorUuid: 'Actor.t2', currentRealmOverride: { mode: 'none', realmIds: [] } }
       ],
       actors: [{ uuid: 'Actor.a', id: 'a', name: 'Aria', img: '' }],
-      // Same composite message — the field is resolved purely from operation context.
-      partyError: ['Actor "Actor.a" is associated with more than one enabled party']
+      partyError: [UNIQUENESS_ISSUE]
     });
     const store = createAdminStore(services);
     await flush();
