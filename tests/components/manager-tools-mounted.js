@@ -432,11 +432,13 @@ export function registerToolsCases() {
       },
     });
     flushSync();
-    for (const id of ['manager-nav-gathering', 'manager-nav-tool-rules']) {
+    const openRail = async (id) => {
       target.querySelector(`#${id}`).click();
       await tick();
       flushSync();
-    }
+    };
+    await openRail('manager-nav-gathering');
+    await openRail('manager-nav-tool-rules');
     return calls;
   }
 

@@ -3395,7 +3395,7 @@ export function registerChecksCases() {
     // The locked MEANING still reaches assistive tech, which is why the reading can drop it.
     assert.equal(
       locked.getAttribute('aria-label'),
-      `${on} — ${rendered(`${CHECKS}.Active.LockedSuffix`)}`
+      [on, rendered(`${CHECKS}.Active.LockedSuffix`)].join(' — ')
     );
   });
 

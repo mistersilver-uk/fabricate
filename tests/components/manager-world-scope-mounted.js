@@ -2006,7 +2006,7 @@ export function registerWorldScopeCases() {
         );
         assert.equal(
           assertSelectHasResolvedName(target, picker),
-          `${noActor}, ${rendered(`${MANAGER}.Tools.Editor.PreviewAsLabel`)}`,
+          [noActor, rendered(`${MANAGER}.Tools.Editor.PreviewAsLabel`)].join(', '),
           'the kicker above it is a paragraph, so the trigger keeps its own name string'
         );
         assert.deepEqual(
