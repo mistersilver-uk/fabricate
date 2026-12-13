@@ -263,10 +263,10 @@ export class AwardChoiceSettler {
   async _operation({ actor, run, requestId, choiceId, picks, progress }) {
     const journal = run.awardChoiceJournal;
     const planned = journal?.status === 'planned';
-    if (list(journal?.effects).some((effect) => effect?.phase === 'applied')) {
+    const resuming = planned && journal.requestId === String(requestId ?? '').trim();
+    if (resuming && list(journal.effects).some((effect) => effect?.phase === 'applied')) {
       progress.written = true;
     }
-    const resuming = planned && journal.requestId === String(requestId ?? '').trim();
     if (planned && !resuming) throw refusal(SETTLE_IN_PROGRESS);
     const located = locateChoice(run, choiceId, resuming ? journal.intent?.stepIndex : null);
     if (!located) throw refusal('There is no such award choice on this run');
