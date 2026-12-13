@@ -4,7 +4,7 @@ import { openLayoutContext } from '../helpers/layout-harness.js';
 
 import { chipCss, css, withChipHash } from './manager-layout-shared.js';
 
-// Mirrors the shipped two-line rhythm: name + type (+ quantity) on line 1.
+// Mirrors the shipped two-line rhythm: name + type (+ quantity) on the first line.
 const COPY_ROW = `<li class="manager-knowledge-copy-row"><span class="manager-knowledge-copy-identity"><span class="manager-knowledge-copy-copy"><span class="manager-knowledge-copy-heading"><strong class="manager-knowledge-copy-name">An Exceptionally Long Localized Recipe Item Name</strong><span class="manager-chip">4 Recipe Book</span><span class="manager-chip">×3</span></span><span class="manager-knowledge-copy-chips"><span class="manager-chip is-warning">2 of 5 uses spent</span><span class="manager-chip is-danger">Inert</span></span></span></span><span class="manager-knowledge-row-actions"><button class="fabricate-button">Expend use</button><button class="fabricate-button is-danger">Delete</button></span></li>`;
 
 // A nav taller than the body, so a missing cap on the stacked rail is measurable.

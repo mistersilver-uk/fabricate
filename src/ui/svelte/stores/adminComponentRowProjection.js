@@ -374,7 +374,7 @@ function _createItemCard(item, systemId, options) {
   // view-side callers swallow the rejection deliberately (a card that cannot resolve keeps
   // its un-hydrated reading, which renders correctly rather than blankly), so before this
   // line a persistently failing enricher was completely silent: the GM read a stale
-  // description and the console said nothing. Pre-1081 the same throw aborted the refresh
+  // description and the console said nothing. Previously the same throw aborted the refresh
   // loudly and tripped the smoke's console-error gate. `console.warn` rather than `error`
   // because the surface degrades rather than breaks, and because the retry above means one
   // failing card can re-report on a later render.

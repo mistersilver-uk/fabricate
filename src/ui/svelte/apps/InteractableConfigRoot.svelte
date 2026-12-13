@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   InteractableConfigRoot — the rich GM config panel body for a region-first
-  `fabricate.interactable` Region Behaviour (Phase 2).
+  `fabricate.interactable` Region Behaviour.
 
   It is a THIN VIEW over the injected `services` bag: the panel reads a single
   view model (`services.summarize()` → `{ view, ref }`) computed by the pure

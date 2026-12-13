@@ -9,6 +9,7 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import { describeRecipeDeleteImpact } from '../src/utils/recipeDeleteImpact.js';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 installFoundryEnv();
 
 const { SETTING_KEYS } = await import('../src/config/settings.js');
@@ -301,7 +302,7 @@ describe('CraftingSystemManager.deleteRecipes — the bounded write', () => {
     game.user.isGM = false;
     await assert.rejects(
       () => fixture.manager.deleteRecipes(SYSTEM_ID, ['r1']),
-      /GM permissions required/
+      { code: PERMISSION_CODES.GM_REQUIRED }
     );
     assert.equal(fixture.env.writes.length, 0);
     game.user.isGM = true;
@@ -557,7 +558,7 @@ describe('the resolution-mode migration calls the SET form once', () => {
 });
 
 describe('the routed callers', () => {
-  // The pack owns the whole definition set it just wrote in phase 3, and the prune deliberately
+  // The pack owns the whole definition set it just wrote in the earlier step, and the prune deliberately
   // batches to a single `recipes` write, which a per-delete `craftingSystems` write would break.
   it("exempts the compendium importer's ORPHAN-PRUNE PHASE, which calls the leaf", async () => {
     const deleted = [];

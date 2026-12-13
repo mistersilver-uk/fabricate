@@ -74,7 +74,7 @@ test('throws if SVELTE_COMPONENT is not set on subclass', async () => {
     (err) => {
       assert.ok(err instanceof Error);
       assert.ok(
-        err.message.includes('must define static SVELTE_COMPONENT'),
+        err.message.includes(NoComponentApp.name) && err.message.includes('SVELTE_COMPONENT'),
         `unexpected message: ${err.message}`
       );
       return true;

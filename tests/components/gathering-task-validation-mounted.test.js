@@ -5,6 +5,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { gatheringTaskValidation } from '../../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import {
   describeValidationAddressPairing,
@@ -26,7 +27,13 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskValidationTab.svelte',
 });
 
-const text = (_key, fallback) => fallback;
+/** The host's `text`: the localized string, as the editor hands it down. */
+const text = (key) => game.i18n.localize(key);
+const TASKS = 'FABRICATE.Admin.Manager.Environment.Tasks';
+const PASS = localized('FABRICATE.Admin.Manager.Validation.StatusPass');
+const BLOCKS = localized(`${TASKS}.Validation.StatusBlock`);
+const heroTitle = (root) => root.querySelector('.manager-recipe-rail-summary-title').textContent;
+let restoreI18n;
 const drop = (id, componentId) => ({ id, componentId, quantity: 1, dropRate: 10 });
 
 /** Mount the tab over one readiness reading, recording each row action. */
@@ -52,8 +59,14 @@ async function mountTab(context) {
 }
 
 describe('GatheringTaskValidationTab', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
   afterEach(() => harness.remount());
 
   it('draws a clean task as passing groups in tab order, with no View on a pass', async () => {
@@ -65,7 +78,7 @@ describe('GatheringTaskValidationTab', () => {
     assert.ok(Boolean(root.querySelector('[data-gathering-task-validation]')), 'the editor hook');
     assert.equal(
       root.querySelector('[data-gathering-task-validation]').getAttribute('aria-label'),
-      'Validation',
+      localized(`${TASKS}.Tabs.Validation`),
       'the root is a named region'
     );
     assert.deepEqual(
@@ -75,12 +88,12 @@ describe('GatheringTaskValidationTab', () => {
       ['overview', 'results']
     );
     assert.deepEqual(rows(), [
-      ['name', 'pass', 'Pass'],
-      ['results', 'pass', 'Pass'],
-      ['rewardRule', 'pass', 'Pass'],
+      ['name', 'pass', PASS],
+      ['results', 'pass', PASS],
+      ['rewardRule', 'pass', PASS],
     ]);
     assert.equal(verdict(), 'pass');
-    assert.match(root.textContent, /All clear/);
+    assert.equal(heroTitle(root), localized('FABRICATE.Admin.Manager.Validation.SummaryAllClear'));
     assert.ok(!root.querySelector('[data-gathering-task-validation-view]'), 'nothing to fix');
   });
 
@@ -90,16 +103,21 @@ describe('GatheringTaskValidationTab', () => {
       mode: 'd100',
       rewardRules: { rewardSelectionMode: 'highestRankedDrop' },
     });
-    assert.deepEqual(rows().at(-1), ['rewardRule', 'warn', 'Warning']);
+    assert.deepEqual(rows().at(-1), [
+      'rewardRule',
+      'warn',
+      localized('FABRICATE.Admin.Manager.Validation.StatusWarn'),
+    ]);
     const warned = root.querySelector('[data-gathering-task-validation-check="rewardRule"]');
-    assert.match(warned.textContent, /Each component has one drop row/, 'titled by its check name');
-    assert.match(
-      warned.textContent,
-      /Multiple drop rows use this component/,
+    const part = (name) => warned.querySelector(`.manager-recipe-val-${name}`).textContent;
+    assert.equal(part('title'), localized(`${TASKS}.Validation.RewardRulePass`), 'its check name');
+    assert.equal(
+      part('detail'),
+      localized(`${TASKS}.RewardRuleNotice`),
       'the sentence is the detail'
     );
     assert.equal(verdict(), 'warn');
-    assert.match(root.textContent, /Saves with warnings/);
+    assert.equal(heroTitle(root), localized(`${TASKS}.Validation.SummaryWarnings`));
     assert.deepEqual(railCounts(root), rowStatusTally(root), 'the counts are the rows');
   });
 
@@ -112,12 +130,12 @@ describe('GatheringTaskValidationTab', () => {
       routedOutcomeTiers: [{ id: 'rich', name: 'Rich' }],
     });
     assert.deepEqual(rows(), [
-      ['name', 'block', 'Blocks save'],
-      ['result-1', 'block', 'Blocks save'],
-      ['routedTiers', 'pass', 'Pass'],
+      ['name', 'block', BLOCKS],
+      ['result-1', 'block', BLOCKS],
+      ['routedTiers', 'pass', PASS],
     ]);
     assert.equal(verdict(), 'block');
-    assert.match(root.textContent, /Cannot be saved/);
+    assert.equal(heroTitle(root), localized(`${TASKS}.Validation.SummaryBlocked`));
     assert.match(root.textContent, /Check tier "Rich" needs one result group/, 'the Save`s reason');
     assert.doesNotMatch(root.textContent, /Task "x"/, 'the internal task id is not shown');
     assert.deepEqual(railCounts(root), { passing: 1, warnings: 0, blocking: errors.length });
@@ -143,7 +161,7 @@ describe('GatheringTaskValidationTab', () => {
       validation: { valid: false, errors: ['Task "Ore" result group "Ore" requires a result'] },
     });
     assert.equal(verdict(), 'block');
-    assert.match(root.textContent, /Cannot be saved/);
+    assert.equal(heroTitle(root), localized(`${TASKS}.Validation.SummaryBlocked`));
     assert.deepEqual(marks, [{ label: '1', tone: 'danger' }]);
     assert.deepEqual(railCounts(root), { passing: 1, warnings: 0, blocking: 1 });
   });

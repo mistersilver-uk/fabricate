@@ -23,6 +23,7 @@ import { runGatedMutationCleanup } from '../mutationCleanupComposition.js';
 import { resolvedComponentEssencesById } from '../resolvedComponentEssences.js';
 import { removeScopedMemberships } from '../scopedMembershipPrune.js';
 
+import { notifySignatureConflictsDisabled } from './cascadeNotices.js';
 import { baseCollaborators, ESSENCE_FACTS, RECIPE_ITEM_FACTS } from './collaborators.js';
 import { resolveStoreSeam } from './scopeStoreSeams.js';
 
@@ -531,14 +532,9 @@ export async function stripComponentsFromRecipes(io, systemId, removedIdSet) {
 /** After a deletion in an alchemy system, disable every recipe now in a signature conflict and
  * notify the GM of their names; no-op otherwise. */
 export async function reconcileAlchemySignaturesAfterDeletion(io, system) {
-  if (system?.resolutionMode !== 'alchemy') return;
+  if (system?.resolutionMode !== 'alchemy') return null;
   const disabled = await io.recipeManager().disableSignatureConflicts(system.id);
-  if (disabled.length > 0) {
-    const names = disabled.map((d) => d.name).join(', ');
-    globalThis.ui?.notifications?.info?.(
-      `Disabled ${disabled.length} recipe(s) with conflicting signatures: ${names}`
-    );
-  }
+  return disabled.length > 0 ? notifySignatureConflictsDisabled(disabled) : null;
 }
 
 /**

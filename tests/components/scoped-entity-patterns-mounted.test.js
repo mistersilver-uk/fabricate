@@ -8,6 +8,7 @@ import { createMountedComponentHarness } from '../helpers/svelte-component-harne
 // a NON-EMPTY filter rather than about an empty one that removes nothing.
 import { SCOPED_SEEDED_SECTIONS } from '../../src/ui/svelte/apps/manager/scoped/scopedStudio.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -99,9 +100,19 @@ function membershipProps(entityType, overrides = {}) {
   };
 }
 
+const MEMBERSHIP = 'FABRICATE.Admin.Manager.Scoped.Membership';
+const CASCADE = 'FABRICATE.Admin.Manager.Scoped.Component.RemoveConsequence';
+
 describe('MembershipActions (mounted)', () => {
-  before(() => membershipHarness.setup());
-  after(() => membershipHarness.teardown());
+  let restoreI18n;
+  before(async () => {
+    await membershipHarness.setup();
+    restoreI18n = installKeyedI18n();
+  });
+  after(() => {
+    restoreI18n?.();
+    membershipHarness.teardown();
+  });
   afterEach(() => membershipHarness.remount());
 
   it('renders exactly one enabled switch for a TOOL', async () => {
@@ -136,12 +147,28 @@ describe('MembershipActions (mounted)', () => {
     );
   });
 
+  it('fills its own remove sentence with the pair when no key resolves', async (t) => {
+    const { localize } = globalThis.game.i18n;
+    globalThis.game.i18n.localize = (key) => key;
+    t.after(() => {
+      globalThis.game.i18n.localize = localize;
+    });
+    const pair = { entityName: 'Probe entity', systemName: 'Probe system' };
+    for (const entityType of ['component', 'essence']) {
+      const root = await membershipHarness.mount(membershipProps(entityType, pair));
+      const name = root.querySelector('[data-arm-token]').getAttribute('aria-label');
+      assert.ok(name.includes(pair.entityName) && name.includes(pair.systemName), name);
+      assert.ok(!/\{(?:entity|system)\}/.test(name) && !name.includes('FABRICATE.'), name);
+      membershipHarness.remount();
+    }
+  });
+
   it('offers add with the inherit-everything sentence when there is no record', async () => {
     const root = await membershipHarness.mount(membershipProps('tool', { member: false }));
     assert.ok(Boolean(root.querySelector('[data-scoped-membership-add]')));
-    assert.match(
-      root.querySelector('[data-scoped-membership-hint]').textContent,
-      /inherits every world default/
+    assert.equal(
+      root.querySelector('[data-scoped-membership-hint]').textContent.trim(),
+      localized(`${MEMBERSHIP}.AddHint`)
     );
     assert.equal(root.querySelectorAll('[data-scoped-membership-enabled]').length, 0);
   });
@@ -156,24 +183,22 @@ describe('MembershipActions (mounted)', () => {
       return remove.getAttribute('aria-label');
     };
 
+    // The pair the sentence names is the fixture's own, from `membershipProps`.
+    const pair = { entity: 'Ash Salt', system: 'Mythwright Forge' };
+    const removeName = (key) => `${localized(`${MEMBERSHIP}.Remove`)} — ${localized(key, pair)}`;
     const component = noteFor(await membershipHarness.mount(membershipProps('component')));
-    assert.match(component, /Remove Ash Salt from Mythwright Forge/, 'it names the pair');
-    assert.match(component, /rewrites every recipe in that system that names it/);
-    assert.match(component, /disables any recipe left without a usable ingredient set or result/);
-    assert.match(component, /The world record is untouched, and no other system changes\./);
+    assert.equal(component, removeName(CASCADE), 'it names the pair and the recipe cascade');
 
     for (const entityType of ['essence', 'tool']) {
       const other = noteFor(await membershipHarness.mount(membershipProps(entityType)));
       // The POSITIVE half first, so the refusal below is measured over a sentence that rendered.
-      assert.match(other, /Remove Ash Salt from Mythwright Forge/, `${entityType} names the pair`);
-      assert.match(
-        other,
-        /Its overrides go with it; the world record and every other system are untouched\./,
-        `${entityType} states what its own store does`
-      );
       assert.equal(
-        /recipe/.test(other),
-        false,
+        other,
+        removeName(`${MEMBERSHIP}.RemoveConsequence`),
+        `${entityType} names the pair and states what its own store does`
+      );
+      assert.ok(
+        !mentions(other, CASCADE),
         `nothing on an ${entityType} row may promise a recipe repair its store never performs`
       );
     }

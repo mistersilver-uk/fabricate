@@ -2002,7 +2002,7 @@ export class RunJournalBuilder {
 
   // ---------------------------------------------------------------------------
   // Gathering / salvage passthrough (Slice A: null-step re-map; full detail is
-  // Phase 2). Re-maps native fields onto the common RunModel shape without
+  // deferred). Re-maps native fields onto the common RunModel shape without
   // surfacing step internals, and never returns raw documents (cloned primitives
   // only). Gathering uses `*WorldTime` field names; salvage uses the crafting
   // `startedAt/updatedAt/finishedAt` names.

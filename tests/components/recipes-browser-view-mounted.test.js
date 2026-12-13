@@ -41,7 +41,7 @@ import {
 } from '../../src/ui/svelte/stores/recipeIterativeStatus.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
-import { mentions, rendered } from '../helpers/localizedCopy.js';
+import { localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { managerText, recipeHas, recipeMentions, recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import { buildLabContent } from '../view-lab/world/labContent.js';
@@ -935,17 +935,17 @@ describe('RecipesBrowserView iterative status pills', () => {
     const nail = recipes.find((recipe) => recipe.id === 'iw-r-nail');
     const { issues } = activation.canActivateRecipe(new Recipe(nail));
     const error = new RecipeActivationError(nail.name, issues);
-    const localize = (key) => key;
     calls[0].options.onBlocked(
-      localizeRecipeActivationError(error, localize),
-      localizeRecipeActivationParts(error, localize)
+      localizeRecipeActivationError(error, localized),
+      localizeRecipeActivationParts(error, localized)
     );
     flushSync();
 
     const flash = root.querySelector('[data-recipe-flash]');
+    const NOT_READY = 'FABRICATE.Admin.Manager.RecipeActivation.IssueIterativeNotReadyOther';
     assert.equal(
       flash.querySelector('.fab-notice-detail').textContent.trim(),
-      "Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them."
+      localized(NOT_READY, { count: 2 })
     );
     assert.ok(
       Boolean(document.querySelector(viewCase.expectSelector.replace('.fabricate-manager', 'body'))),

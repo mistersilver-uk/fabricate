@@ -831,7 +831,7 @@ export function createCraftingStore({ services } = {}) {
     get progressiveOrders() {
       return order.orders;
     },
-    /** Live-region text for the stage list (a move, or a D7a revert). */
+    /** Live-region text for the stage list (a move, or a revert). */
     get orderAnnouncement() {
       return order.announcement;
     },

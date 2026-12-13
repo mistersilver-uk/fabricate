@@ -181,7 +181,7 @@ test('bought dice land on the pool after advantage, whatever the destination, an
   for (const evaluation of [sum('over'), sum('under')]) {
     assert.throws(
       () => planModifierPlacement({ evaluation, contributions: [bought] }),
-      /Bought dice belong only to a count pool/
+      TypeError
     );
   }
 });

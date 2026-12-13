@@ -114,14 +114,12 @@ const blockersOf = ({ system, issues }, entry) =>
 
 describe('the status readiness codes', () => {
   it('carries both new messages', () => {
-    assert.equal(
-      ITERATIVE_READINESS_MESSAGES.iterativeUnknownStatus,
-      'A status reference names a status that does not exist.'
-    );
-    assert.equal(
-      ITERATIVE_READINESS_MESSAGES.iterativeStatusNameInvalid,
-      'A status has no name, or shares its name with another.'
-    );
+    const entries = Object.entries(ITERATIVE_READINESS_MESSAGES);
+    for (const code of ['iterativeUnknownStatus', 'iterativeStatusNameInvalid']) {
+      assert.ok(Object.hasOwn(ITERATIVE_READINESS_MESSAGES, code), code);
+    }
+    assert.equal(new Set(entries.map(([, message]) => message)).size, entries.length);
+    for (const [code, message] of entries) assert.ok(message.length > 0, code);
   });
 
   it('raises nothing for a library of statuses, status effects and every-session effects', () => {
@@ -143,7 +141,9 @@ describe('the status readiness codes', () => {
       ],
     ];
     for (const [edit, where] of cases) {
-      assert.deepEqual(tags(world(edit).issues), [`iterativeUnknownStatus@${where}`]);
+      const { issues } = world(edit);
+      assert.deepEqual(tags(issues), [`iterativeUnknownStatus@${where}`]);
+      assert.equal(issues[0].message, ITERATIVE_READINESS_MESSAGES.iterativeUnknownStatus);
     }
     const stepped = world(() => {}, [recipe(['tap'], { failure: [statusRule('ghost')] })]);
     assert.deepEqual(tags(stepped.issues), ['iterativeUnknownStatus@recipe:r-tap']);
@@ -160,6 +160,9 @@ describe('the status readiness codes', () => {
       'iterativeStatusNameInvalid@status:cracked',
     ]);
     assert.ok(issues.every((issue) => issue.severity === 'warning'));
+    for (const issue of issues) {
+      assert.equal(issue.message, ITERATIVE_READINESS_MESSAGES.iterativeStatusNameInvalid);
+    }
     assert.equal(issues[1].entityName, 'Brittle');
   });
 
@@ -282,7 +285,7 @@ describe('which status and every-session issues refuse a new start', () => {
     assert.deepEqual(blockersOf(kept, TAPPER), []);
   });
 
-  it('blocks every start on an every-session issue phase 7 refuses on', () => {
+  it('blocks every start on an every-session issue the start gate refuses on', () => {
     const cases = [
       (lib) => (lib.everySession[1].amount = '@check.value'),
       (lib) => (lib.everySession[1].amount = '1d1x'),

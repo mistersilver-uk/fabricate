@@ -153,7 +153,7 @@ function tokensReadByProduct() {
 }
 
 /**
- * A parenthesised issue number `(#1066)` is a citation, not a colour: all digits, a `(` that does
+ * A parenthesised issue number `(#NNNN)` is a citation, not a colour: all digits, a `(` that does
  * not close a call such as `url(`, and a closing `)`. The repo's own citation form is `(issue N)`.
  */
 function isIssueCitation(source, index, text) {

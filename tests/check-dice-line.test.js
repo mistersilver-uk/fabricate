@@ -5,9 +5,15 @@ import test from 'node:test';
 import { checkDiceLine } from '../src/ui/presenters/checkDiceLine.js';
 import { executedCheckDisplay } from '../src/ui/presenters/checkDisplay.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
-const line = (data) => checkDiceLine(executedCheckDisplay({ data }), shippedLocalize);
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const slotted = (key) => SLOTTED.localize(key);
+const line = (data) => checkDiceLine(executedCheckDisplay({ data }), slotted);
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+const modifiers = rendered(`${EVIDENCE}.DiceModifiers`);
+/** The dice line the product words around `formula` and `total`. */
+const rolled = (formula, total) => rendered(`${EVIDENCE}.DiceLine`, { formula, total });
 const summed = (direction, formula, diceGroups, total) => ({
   product: 'sum',
   direction,
@@ -22,14 +28,14 @@ const summed = (direction, formula, diceGroups, total) => ({
 test('a roll-under line names each die and that the dice were compared as rolled', () => {
   assert.equal(
     line(summed('under', '3d6', [{ group: '3d6', results: [2, 4, 3] }], 9)),
-    '3d6 (2 + 4 + 3) = 9, compared as rolled'
+    rendered(`${EVIDENCE}.DiceLineUnder`, { formula: '3d6 (2 + 4 + 3)', total: '9' })
   );
 });
 
 test('a roll-high line names each die in formula order, then the total', () => {
   assert.equal(
     line(summed('over', '1d20 + 3 + 7', [{ group: '1d20', results: [14] }], 24)),
-    '1d20 (14) + 3 + 7 = 24'
+    rolled('1d20 (14) + 3 + 7', '24')
   );
   assert.equal(
     line(
@@ -43,16 +49,16 @@ test('a roll-high line names each die in formula order, then the total', () => {
         19
       )
     ),
-    '2d20kh1 (17) + d4 (2) = 19'
+    rolled('2d20kh1 (17) + d4 (2)', '19')
   );
 });
 
 test('a die the record cannot match, and a record without a formula, invent nothing', () => {
   assert.equal(
     line(summed('over', '1d20 + 2', [{ group: '1d12', results: [3] }], 5)),
-    '1d20 + 2 = 5'
+    rolled('1d20 + 2', '5')
   );
-  assert.equal(line(summed('over', '1d20', [], 9)), '1d20 = 9');
+  assert.equal(line(summed('over', '1d20', [], 9)), rolled('1d20', '9'));
   assert.equal(line({ ...summed('over', '', [], 9), resolvedFormula: undefined }), '');
 });
 
@@ -69,7 +75,7 @@ test('a flavor tag never splits a term, and a compound bracketed or clamped term
         17
       )
     ),
-    '1d20 (14) attack + (1d4 fire) = 17',
+    rolled('1d20 (14) attack + (1d4 fire)', '17'),
     'flavour carried inside the brackets makes the group compound, so it stays unannotated'
   );
   assert.equal(
@@ -84,12 +90,12 @@ test('a flavor tag never splits a term, and a compound bracketed or clamped term
         7
       )
     ),
-    'max(1d4, 2) + 1d6 (5) = 7',
+    rolled('max(1d4, 2) + 1d6 (5)', '7'),
     'the clamped die keeps its place in dice order, so the later die still matches'
   );
   assert.equal(
     line(summed('over', '1d20 + 2[Ring of 2d6]', [{ group: '1d20', results: [9] }], 11)),
-    '1d20 (9) + 2 Ring of 2d6 = 11',
+    rolled('1d20 (9) + 2 Ring of 2d6', '11'),
     'a die named in a flavour is never read as a term'
   );
 });
@@ -107,7 +113,7 @@ test('a bracketed term that is the lone content of its brackets is annotated lik
         26
       )
     ),
-    '1d4 (4) + 20 + (1d6) (2) = 26'
+    rolled('1d4 (4) + 20 + (1d6) (2)', '26')
   );
   assert.equal(
     line(
@@ -121,7 +127,7 @@ test('a bracketed term that is the lone content of its brackets is annotated lik
         19
       )
     ),
-    '1d4 (4) + 20 - (1d6) (5) = 19',
+    rolled('1d4 (4) + 20 - (1d6) (5)', '19'),
     'a disadvantaged bonus die, subtracted, is annotated the same way'
   );
   assert.equal(
@@ -136,7 +142,7 @@ test('a bracketed term that is the lone content of its brackets is annotated lik
         31
       )
     ),
-    '1d4 (4) + 20 + (1d8 + 1) = 31',
+    rolled('1d4 (4) + 20 + (1d8 + 1)', '31'),
     'a multi-term bonus expression stays a compound group and is never annotated'
   );
 });
@@ -144,7 +150,7 @@ test('a bracketed term that is the lone content of its brackets is annotated lik
 test('a flavoured term is named in words, never as its raw roll flavour', () => {
   assert.equal(
     line(summed('over', '1d20 + 3 + 7[Modifiers]', [{ group: '1d20', results: [14] }], 24)),
-    '1d20 (14) + 3 + 7 modifiers = 24'
+    rolled(`1d20 (14) + 3 + 7 ${modifiers}`, '24')
   );
   assert.equal(
     line(
@@ -158,7 +164,7 @@ test('a flavoured term is named in words, never as its raw roll flavour', () => 
         17
       )
     ),
-    '1d20 (11) + 2 Smith’s Hammer + 1 modifiers + (1d4) (3) modifiers = 17',
+    rolled(`1d20 (11) + 2 Smith’s Hammer + 1 ${modifiers} + (1d4) (3) ${modifiers}`, '17'),
     'a bracketed term that is the lone content of its brackets is annotated like a bare term'
   );
 });
@@ -170,26 +176,30 @@ test('a character value is labelled with its typed path, matched by position', (
   });
   assert.equal(
     line(typed('1d20 + 3 + 7[Modifiers]', '1d20 + @abilities.int.mod')),
-    '1d20 (14) + 3 @abilities.int.mod + 7 modifiers = 24',
+    rolled(`1d20 (14) + 3 @abilities.int.mod + 7 ${modifiers}`, '24'),
     'the typed formula in place of "prof"'
   );
   assert.equal(
     line(typed('1d20 + 3 - 2 + 1', '1d20 + @abilities.int.mod - @skills.smith.penalty + 1')),
-    '1d20 (14) + 3 @abilities.int.mod - 2 @skills.smith.penalty + 1 = 24',
+    rolled('1d20 (14) + 3 @abilities.int.mod - 2 @skills.smith.penalty + 1', '24'),
     'two paths, each at its own place, and an authored number left bare'
   );
   assert.equal(
     line(typed('1d20 + -2', '1d20 + @abilities.str.mod')),
-    '1d20 (14) + -2 @abilities.str.mod = 24',
+    rolled('1d20 (14) + -2 @abilities.str.mod', '24'),
     'a negative value is one operand'
   );
   assert.equal(
     line(typed('1d20 + 2[Hammer 🔨] + 3', '1d20 + 2 + @abilities.int.mod')),
-    '1d20 (14) + 2 Hammer 🔨 + 3 @abilities.int.mod = 24',
+    rolled('1d20 (14) + 2 Hammer 🔨 + 3 @abilities.int.mod', '24'),
     'a flavour spelling an astral character does not shift the later operands'
   );
   const { rollFormula: _typed, formula: _authored, ...legacy } = typed('1d20 + 3', '1d20 + @x');
-  assert.equal(line(legacy), '1d20 (14) + 3 = 24', 'a record without its typed formula stays bare');
+  assert.equal(
+    line(legacy),
+    rolled('1d20 (14) + 3', '24'),
+    'a record without its typed formula stays bare'
+  );
 });
 
 test('a path whose operand resolved to a flavoured total gets no path label', () => {
@@ -198,7 +208,7 @@ test('a path whose operand resolved to a flavoured total gets no path label', ()
       ...summed('over', '1d20 + 7[Modifiers]', [{ group: '1d20', results: [14] }], 20),
       rollFormula: '1d20 + @prof',
     }),
-    '1d20 (14) + 7 modifiers = 20'
+    rolled(`1d20 (14) + 7 ${modifiers}`, '20')
   );
 });
 
@@ -215,7 +225,7 @@ test('a die named inside a flavour does not take the next term`s faces', () => {
         20
       )
     ),
-    '1d20 (14) Smithing 1d4 bonus + 1d6 (5) = 20'
+    rolled('1d20 (14) Smithing 1d4 bonus + 1d6 (5)', '20')
   );
 });
 
@@ -226,12 +236,12 @@ test('an operand-count drift between the typed and resolved formulas labels noth
   });
   assert.equal(
     line(typed('1d20 + 2', '1d20 + @retired + 2')),
-    '1d20 (14) + 2 = 24',
+    rolled('1d20 (14) + 2', '24'),
     'a stripped mid-formula placeholder leaves the typed formula with one operand too many'
   );
   assert.equal(
     line(typed('1d20 + 3 + 4', '1d20 + @multi')),
-    '1d20 (14) + 3 + 4 = 24',
+    rolled('1d20 (14) + 3 + 4', '24'),
     'a path that resolves to more than one operand leaves the resolved formula with one too many'
   );
 });

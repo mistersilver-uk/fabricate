@@ -227,12 +227,21 @@ export async function readSpendProbe(page, { timeoutMs = 10_000, quietMs = 400 }
   );
 }
 
+/** Stable identities for the supply and rest probes' refusals, so a test tells one apart. */
+export const SUPPLY_REST_CODES = Object.freeze({
+  SPEND_MISWRITTEN: 'SPEND_MISWRITTEN',
+  REST_NOT_SETTLED: 'REST_NOT_SETTLED',
+});
+
 /** Exactly one diff spends, and it is the run write itself, leaving `before − 1`. */
 export function judgeSessionSpend(diffs, before) {
   const spends = diffs.filter((diff) => diff.supply);
   const [spend] = spends;
   if (spends.length !== 1 || !spend.runs || spend.available !== before - 1) {
-    throw new Error(`the spend from ${before} was written as ${JSON.stringify(diffs)}`);
+    throw Object.assign(
+      new Error(`the spend from ${before} was written as ${JSON.stringify(diffs)}`),
+      { code: SUPPLY_REST_CODES.SPEND_MISWRITTEN }
+    );
   }
 }
 
@@ -475,7 +484,11 @@ export function judgeRestSettled(state) {
     state.archivedStatus === 'succeeded' &&
     state.bars === 1 &&
     state.messages === 1;
-  if (!ok) throw new Error(`the rest settled as ${JSON.stringify(state)}`);
+  if (!ok) {
+    throw Object.assign(new Error(`the rest settled as ${JSON.stringify(state)}`), {
+      code: SUPPLY_REST_CODES.REST_NOT_SETTLED,
+    });
+  }
 }
 
 /**

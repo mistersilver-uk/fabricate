@@ -3236,7 +3236,7 @@ test('a legacy knowledge system with no authored flat mode keeps learned behavio
 // 705 — cap resolution anchors on each candidate item's OWN book, not the recipe's first member
 // book
 
-// A recipe (r1) living in two books of one system with DIFFERING caps. Book A is the recipe's first
+// A recipe living in two books of one system with DIFFERING caps. Book A is the recipe's first
 // member book; book B differs, so judging B's items by A's caps is the drift under test.
 function buildTwoBookSystem({ bookACaps, bookBCaps, visibilityMode = 'knowledge' } = {}) {
   return buildMockSystem({

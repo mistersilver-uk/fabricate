@@ -1,4 +1,4 @@
-// Phase 1 (salvage + gathering check parity): the salvage check now exposes the
+// Salvage and gathering check parity: the salvage check now exposes the
 // crafting simple/routed/progressive sub-object shapes, a system-level gathering
 // check exists, and salvage components carry an optional per-component DC override.
 import test from 'node:test';

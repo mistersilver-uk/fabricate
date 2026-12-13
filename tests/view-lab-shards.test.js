@@ -9,6 +9,7 @@ import test from 'node:test';
 import {
   CASES_PER_SHARD,
   MAX_CAPTURE_SHARDS,
+  SHARD_CODES,
   mergeShardManifests,
   renderMatrix,
   shardCountFor,
@@ -128,20 +129,20 @@ test('the merged manifest is the one an unsharded run writes: frames by id, fail
 
 test('a merge refuses shards that lose, repeat or invent a case, or disagree about the head', () => {
   const ids = ['a', 'b', 'c'];
-  assert.throws(() => mergeShardManifests(ids, [manifest(['a', 'b'])]), /missing \[c\]/);
-  assert.throws(
-    () => mergeShardManifests(ids, [manifest(['a', 'b']), manifest(['b', 'c'])]),
-    /duplicated \[b\]/
-  );
-  assert.throws(
-    () => mergeShardManifests(ids, [manifest(['a', 'b', 'c', 'd'])]),
-    /unselected \[d\]/
-  );
+  assert.throws(() => mergeShardManifests(ids, [manifest(['a', 'b'])]), {
+    code: SHARD_CODES.SHARDS_UNACCOUNTED,
+  });
+  assert.throws(() => mergeShardManifests(ids, [manifest(['a', 'b']), manifest(['b', 'c'])]), {
+    code: SHARD_CODES.SHARDS_UNACCOUNTED,
+  });
+  assert.throws(() => mergeShardManifests(ids, [manifest(['a', 'b', 'c', 'd'])]), {
+    code: SHARD_CODES.SHARDS_UNACCOUNTED,
+  });
   assert.throws(
     () => mergeShardManifests(ids, [manifest(['a']), manifest(['b', 'c'], [], 'other')]),
-    /disagree about head/
+    { code: SHARD_CODES.SHARDS_DISAGREE }
   );
-  assert.throws(() => mergeShardManifests(ids, []), /no shard manifest/);
+  assert.throws(() => mergeShardManifests(ids, []), { code: SHARD_CODES.MANIFESTS_NONE });
 });
 
 test('an unrendered selection has no shard, and a rendered one numbers its shards from one', () => {

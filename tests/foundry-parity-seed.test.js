@@ -1,8 +1,8 @@
 /**
  * The parity capture's seeded Ritual Circle, run through the real crafting managers with Foundry's
- * documents stubbed: G22 records its Crafting › Validation report as clean, which
+ * documents stubbed: the validation-report row records its Crafting › Validation report as clean, which
  * holds only while `evaluateSystemValidation` finds no issue of any severity there. Forgecraft's
- * relative check and its G16 variants draw a difficulty and name only tiers they have.
+ * relative check and its check variants draw a difficulty and name only tiers they have.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -210,7 +210,7 @@ test('Forgecraft registers its Tools from their Items, as the UI does, not as ha
   for (const id of used) assert.ok(tools.has(id), `${id} resolves to a registered Tool`);
 });
 
-test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts', async () => {
+test('the seeded Forgecraft check and every check variant are relative, at their tier counts', async () => {
   const { system, recipes } = await seedForgecraft();
   const rows = await import('../scripts/foundry-smoke/parity/rows.mjs');
   const { normalizeRoutedCraftingCheck } =
@@ -265,10 +265,14 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
     assert.deepEqual(unknown, [], `${id} names no outcome its check lacks`);
   }
   const smelt = rows.FAULTY_ACTIONS.find((action) => action.id === 'smelt');
-  assert.equal(smelt.check, 'roll', 'G12 opens an action that rolls the check');
+  assert.equal(
+    smelt.check,
+    'roll',
+    'the faulty-actions follow-up row opens an action that rolls the check'
+  );
 });
 
-test('G16e/f read Akra’s Strength score as their character value', async () => {
+test('the strength-roll check rows read Akra’s Strength score as their character value', async () => {
   installFoundryEnv();
   const created = [];
   Object.assign(globalThis, {

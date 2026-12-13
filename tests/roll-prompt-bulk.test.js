@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import {
   actionDeltas,
   additionalDiceCopy,
@@ -13,7 +11,21 @@ import {
   promptActions,
   promptBulkCheckRoll,
 } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
+import { createKeyedI18n, installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
+
+const RP = 'FABRICATE.App.RollPrompt.';
+const DICE = `${RP}AdditionalDice.`;
+const rp = (name, data = null) => rendered(`${RP}${name}`, data);
+const dice = (name, data = null) => rendered(`${DICE}${name}`, data);
+const i18n = createKeyedI18n({ fillSlots: true });
+const localize = (key) => i18n.localize(key);
+
+let restoreI18n;
+before(() => {
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => restoreI18n());
 
 const subjects = [
   { name: 'Ore', need: { kind: 'dc', dc: 17 } },
@@ -39,9 +51,10 @@ describe('bulk roll prompt adapter', () => {
     );
     assert.equal(view.kind, 'bulk');
     assert.equal(view.allowAdvantage, false);
+    const needTexts = [rp('DcValue', { dc: 17 }), rp('NoCheck'), rp('NoSingleTarget')];
     assert.deepEqual(
       view.subjects,
-      subjects.map((subject, index) => ({ ...subject, needText: ['DC 17', 'No check', 'No single target'][index] })),
+      subjects.map((subject, index) => ({ ...subject, needText: needTexts[index] })),
       'each need arrives formatted beside its raw shape'
     );
     assert.equal(view.dcText, '', 'a batch has no single DC');
@@ -50,19 +63,23 @@ describe('bulk roll prompt adapter', () => {
 
   it('formats a roll-under row as a target', async () => {
     const { view } = await open({ count: 1, subjects: [{ name: 'Gear', need: { kind: 'target', target: 12 } }] }, null);
-    assert.equal(view.subjects[0].needText, 'Target 12');
+    assert.equal(view.subjects[0].needText, rp('TargetValue', { target: 12 }));
   });
 
   it('counts the batch, not the rows, and names the activity and one actor when known', () => {
-    assert.equal(buildBulkPromptData({ count: 25, subjects }).subtitle, '25 items');
-    assert.equal(buildBulkPromptData({ subjects: [...subjects, subjects[0]] }).subtitle, '4 items');
+    const items = (count) => rp('BulkHeading', { count });
+    assert.equal(buildBulkPromptData({ count: 25, subjects }).subtitle, items(25));
+    assert.equal(buildBulkPromptData({ subjects: [...subjects, subjects[0]] }).subtitle, items(4));
     const fallback = buildBulkPromptData({ count: 3 });
-    assert.equal(fallback.title, 'Bulk check');
+    assert.equal(fallback.title, rp('BulkTitle'));
     assert.deepEqual(fallback.subjects, []);
     const named = buildBulkPromptData({ count: 3, subjects, activity: 'Salvage', actorName: 'Brenna' });
-    assert.equal(named.title, 'Salvage checks');
-    assert.equal(named.subtitle, 'Brenna · 3 items');
-    assert.equal(buildBulkPromptData({ count: 2, activity: '$&', actorName: '$1' }).subtitle, '$1 · 2 items');
+    assert.equal(named.title, rp('CheckTitlePlural', { activity: 'Salvage' }));
+    assert.equal(named.subtitle, rp('ActorSubject', { actor: 'Brenna', subject: items(3) }));
+    assert.equal(
+      buildBulkPromptData({ count: 2, activity: '$&', actorName: '$1' }).subtitle,
+      rp('ActorSubject', { actor: '$1', subject: items(2) })
+    );
   });
 
   it('computes direction from the rows: all-target is under, otherwise over', () => {
@@ -92,21 +109,15 @@ describe('bulk roll prompt adapter', () => {
       { name: 'Ore', need: { kind: 'dc', dc: 17 } },
     ];
     const { view: underView } = await open({ subjects: under }, null);
-    assert.equal(
-      underView.labels.bonusHelp,
-      'A bonus raises the target. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
-    );
+    assert.equal(underView.labels.bonusHelp, rp('BonusHelpUnder'));
     const { view: mixedView } = await open({ subjects: mixed }, null);
-    assert.equal(
-      mixedView.labels.bonusHelp,
-      'A bonus adds to the total. A rolled bonus such as 1d4 is rolled with the check.'
-    );
+    assert.equal(mixedView.labels.bonusHelp, rp('BonusHelp'));
   });
 
   it('keeps count-only companion calls operable without subjects', async () => {
     const { view, result } = await open({ count: 3 }, { confirmed: true, bonus: '' });
     assert.deepEqual(view.subjects, []);
-    assert.equal(view.subtitle, '3 items');
+    assert.equal(view.subtitle, rp('BulkHeading', { count: 3 }));
     assert.deepEqual(result, { confirmed: true, bonus: null, rollMode: 'publicroll', advantage: 'normal' });
   });
 
@@ -127,11 +138,6 @@ describe('bulk roll prompt adapter', () => {
     });
   });
 });
-
-const EN = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
-/** The shipped strings, so a missing or misspelt leaf reads as its fallback, never as a key. */
-const shipped = (key, fallback) =>
-  key.split('.').reduce((node, segment) => node?.[segment], EN) ?? fallback;
 
 const ACTION_LABELS = { roll: 'Roll', advantage: 'Advantage', disadvantage: 'Disadvantage' };
 const COUNT_ADVANTAGE = { advantage: true, disadvantage: true, kind: 'count', detail: { dice: 1 } };
@@ -175,7 +181,7 @@ function judgeBatch(rows, { offer = batchOffer(), deltas = THREE, chosen = 0, bo
     bonus,
     rows,
     rolls: rows.filter((row) => row.additionalDice).length,
-    labels: additionalDiceCopy(offer, shipped),
+    labels: additionalDiceCopy(offer, localize),
     actorName: 'Brenna',
   });
 }
@@ -187,35 +193,51 @@ describe('bulk additional dice', () => {
   it('states the whole batch spend and an unaffordable batch', () => {
     const four = [countRow(1), countRow(1), countRow(1), countRow(1)];
     const unaffordable = judgeBatch(four, { offer: batchOffer({ available: 2 }) });
-    assert.equal(unaffordable.resourceLine, 'Momentum 2 available');
-    assert.equal(unaffordable.spendLine, 'Spends 0 Momentum across 4 rolls (0 each)');
+    const momentum = 'Momentum';
+    assert.equal(
+      unaffordable.resourceLine,
+      dice('Available', { resource: momentum, available: 2 })
+    );
+    assert.equal(
+      unaffordable.spendLine,
+      dice('Bulk.Spends', { total: 0, resource: momentum, rolls: 4, n: 0 })
+    );
     assert.deepEqual(unaffordable.message, {
       tone: 'info',
-      text: 'Not enough Momentum to buy a die for every roll.',
+      text: dice('Bulk.Unaffordable', { resource: momentum }),
     });
     const three = four.slice(1);
     const offer = batchOffer({ available: 3, limit: 1 });
-    assert.equal(judgeBatch(three, { offer, chosen: 1 }).spendLine, 'Spends 3 Momentum across 3 rolls (1 each)');
+    assert.equal(
+      judgeBatch(three, { offer, chosen: 1 }).spendLine,
+      dice('Bulk.Spends', { total: 3, resource: momentum, rolls: 3, n: 1 })
+    );
     const bare = batchOffer({ available: 3, limit: 1, resourceLabel: '' });
-    assert.equal(judgeBatch(three, { offer: bare, chosen: 1 }).spendLine, 'Spends 3 across 3 rolls (1 each)');
-    assert.equal(judgeBatch([countRow(1)], { offer, chosen: 1 }).spendLine, 'Spends 1 Momentum');
+    assert.equal(
+      judgeBatch(three, { offer: bare, chosen: 1 }).spendLine,
+      dice('Bulk.SpendsUnlabelled', { total: 3, rolls: 3, n: 1 })
+    );
+    assert.equal(
+      judgeBatch([countRow(1)], { offer, chosen: 1 }).spendLine,
+      dice('Spends', { n: 1, resource: momentum })
+    );
   });
 
   it('disables only the actions every covered roll fails under, and marks no row Advantage reaches', () => {
     const view = judgeBatch([countRow(3), countRow(3), countRow(3)]);
     assert.deepEqual(blockedActions(view), ['disadvantage', 'normal']);
-    assert.equal(view.blockNote, 'Only Advantage can reach the successes needed.');
+    assert.equal(view.blockNote, dice('BlockedOnlyAdvantage'));
     assert.deepEqual(view.unreachableRows, [false, false, false]);
   });
 
   it('disables every action and marks every row when no roll can reach', () => {
     const view = judgeBatch([countRow(4), countRow(4)]);
     assert.deepEqual(blockedActions(view), ['disadvantage', 'normal', 'advantage']);
-    assert.equal(view.blockNote, 'Rolling is disabled: none of these rolls can reach the successes they need.');
+    assert.equal(view.blockNote, dice('Bulk.BlockedAll'));
     assert.deepEqual(view.unreachableRows, [true, true]);
     const one = judgeBatch([countRow(4)], { deltas: SINGLE });
     assert.deepEqual(blockedActions(one), ['normal']);
-    assert.equal(one.blockNote, 'Rolling is disabled: this attempt cannot reach the successes it needs.');
+    assert.equal(one.blockNote, dice('BlockedAll'));
   });
 
   it('keeps every action while some covered roll can still succeed, marking only the row that cannot', () => {
@@ -283,7 +305,7 @@ describe('bulk additional dice', () => {
       zeroPoolFails: true,
       destination: 'pool',
     });
-    assert.equal(view.labels.additionalDice.cannotReach, 'cannot reach');
+    assert.equal(view.labels.additionalDice.cannotReach, dice('Bulk.CannotReach'));
     assert.equal(result.additionalDice, 1);
     const above = await open(
       { count: 4, subjects, additionalDiceOffer },
@@ -296,10 +318,7 @@ describe('bulk additional dice', () => {
   it('notes a batch whose rows differ in actor or resource, with no control', async () => {
     const { view } = await open({ count: 2, subjects, additionalDiceMixed: true }, null);
     assert.equal(view.additionalDiceOffer, undefined);
-    assert.equal(
-      view.labels.additionalDiceMixed,
-      'Rolls in this batch use different resources, so no dice can be added.'
-    );
+    assert.equal(view.labels.additionalDiceMixed, dice('Bulk.Mixed'));
     const { view: plain } = await open({ count: 2, subjects }, null);
     assert.equal(plain.labels.additionalDiceMixed, undefined, 'and says nothing otherwise');
   });
@@ -309,12 +328,12 @@ describe('bulk additional dice', () => {
       items: [{ outcome: 'succeeded' }, { additionalDiceExhaustion: { resourceLabel, done: 2, rolls: 4 } }],
     });
     assert.equal(
-      bulkAdditionalDiceNoticeText(stopped('Momentum'), { localize: shipped }),
-      'Momentum ran out after 2 of 4 rolls. The rolls already made stand.'
+      bulkAdditionalDiceNoticeText(stopped('Momentum'), { localize }),
+      dice('Bulk.Exhausted', { resource: 'Momentum', done: 2, rolls: 4 })
     );
     assert.equal(
-      bulkAdditionalDiceNoticeText(stopped(''), { localize: shipped }),
-      'The resource ran out after 2 of 4 rolls. The rolls already made stand.'
+      bulkAdditionalDiceNoticeText(stopped(''), { localize }),
+      dice('Bulk.ExhaustedUnlabelled', { done: 2, rolls: 4 })
     );
     const refused = {
       cancelled: true,
@@ -322,8 +341,8 @@ describe('bulk additional dice', () => {
       additionalDiceNotice: { dice: 2, limit: 1 },
     };
     assert.equal(
-      bulkAdditionalDiceNoticeText(refused, { localize: shipped }),
-      '2 additional dice is more than the 1 that can be added.'
+      bulkAdditionalDiceNoticeText(refused, { localize }),
+      rendered('FABRICATE.Check.AdditionalDiceRefusal.ChoiceAboveLimit', { n: 2, limit: 1 })
     );
     assert.equal(bulkAdditionalDiceNoticeText({ items: [{ outcome: 'succeeded' }] }), null);
   });

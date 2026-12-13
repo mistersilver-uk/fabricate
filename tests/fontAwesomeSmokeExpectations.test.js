@@ -15,6 +15,8 @@ import {
 } from '../scripts/lib/fontAwesomeSmokeExpectations.js';
 import { FOUNDRY_ICON_DEFINITIONS } from '../src/ui/svelte/util/foundryIconCatalogue.js';
 
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
+
 /** Measured from Foundry 13.351: no banner in the stylesheet at all, so no edition and no version. */
 const FOUNDRY_13_PROBE = Object.freeze({
   edition: null,
@@ -208,6 +210,6 @@ describe('choosing sentinels a smoke arm can honestly assert', () => {
   });
 
   it('refuses an unsupported arm instead of silently borrowing another generation', () => {
-    assert.throws(() => fontAwesomeExpectationForArm('v15'), /No Font Awesome smoke expectation/);
+    assert.throws(() => fontAwesomeExpectationForArm('v15'), plainErrorNaming('"v15"'));
   });
 });

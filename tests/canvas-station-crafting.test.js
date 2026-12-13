@@ -709,7 +709,7 @@ test('canvas stations reach the player crafting path', async (t) => {
                 if (index !== -1) actor.items.splice(index, 1);
               },
             }),
-          /no longer available/
+          { code: 'STAGE_RECONSTRUCTION_FAILED' }
         );
       });
     });

@@ -7,10 +7,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 let idSeq = 0;
 let managerRef = null;
 const settingWrites = [];
-
 globalThis.foundry = {
   utils: {
     randomID: () => `rid-${(idSeq += 1)}`,
@@ -763,12 +763,12 @@ test('both set-apply primitives are GM-gated, and a refused call writes NOTHING'
   try {
     await assert.rejects(
       () => manager.applyBulkEditToEssences(SYSTEM_ID, ['fire'], { enabled: false }),
-      /GM permissions required: apply a bulk edit to essences/,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'applyBulkEditToEssences is gated'
     );
     await assert.rejects(
       () => manager.deleteEssences(SYSTEM_ID, ['fire']),
-      /GM permissions required: delete essences/,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'deleteEssences is gated'
     );
   } finally {

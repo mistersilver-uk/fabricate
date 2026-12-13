@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  JOINED_CLIENT_CODES,
   awaitPageResponsive,
   disableCanvasBeforeLoad,
   openJoinedClient,
@@ -65,14 +66,18 @@ describe('the joined smoke client', () => {
   ]) {
     it(`closes its context when "${failAt.split(' ', 1)[0]}" fails`, async () => {
       const { page, log } = fakeGmPage({ failAt });
-      await assert.rejects(() => openJoinedClient(page, 'Player'), /never joined/);
+      await assert.rejects(() => openJoinedClient(page, 'Player'), {
+        code: JOINED_CLIENT_CODES.JOIN_FAILED,
+      });
       assert.equal(log.at(-1), 'close', 'a failed join leaves no client loading beside the GM');
     });
   }
 
   it('refuses an unknown user before it opens anything', async () => {
     const { page, log } = fakeGmPage({ users: [] });
-    await assert.rejects(() => openJoinedClient(page, 'Player'), /no user is named "Player"/);
+    await assert.rejects(() => openJoinedClient(page, 'Player'), {
+      code: JOINED_CLIENT_CODES.USER_UNKNOWN,
+    });
     assert.deepStrictEqual(log, []);
   });
 
@@ -102,13 +107,15 @@ describe('the joined smoke client', () => {
     it('fails a GM page that answers but has lost its game or socket', async () => {
       await assert.rejects(
         () => awaitPageResponsive(gmPage([], () => ({ ready: true, connected: false }))),
-        /not playable/
+        { code: JOINED_CLIENT_CODES.GM_NOT_PLAYABLE }
       );
     });
 
     it('fails a GM page that never answers', async () => {
       const hung = gmPage([], () => new Promise(() => {}));
-      await assert.rejects(() => awaitPageResponsive(hung, 50), /did not answer in 50ms/);
+      await assert.rejects(() => awaitPageResponsive(hung, 50), {
+        code: JOINED_CLIENT_CODES.GM_UNANSWERED,
+      });
     });
   });
 });

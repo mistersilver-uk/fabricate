@@ -5,6 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+
+const PREFIX = 'FABRICATE.Admin.Manager.RecipeActivation';
+const echo = createKeyedI18n().format;
+
 // A Foundry-shaped random id (16 alphanumerics) — the shape a leaked id takes.
 const FOUNDRY_ID_RE = /\b[A-Za-z0-9]{16}\b/;
 
@@ -103,14 +108,14 @@ for (const mode of NON_ALCHEMY_MODES) {
   });
 }
 
-test('a NAMED step keeps the pre-fix English wording byte-for-byte (headless contract unchanged)', () => {
+test('a NAMED step reports the cardinality issue under its name, never its id', () => {
   const system = { id: 'sys-1', resolutionMode: 'simple' };
   const named = { id: STEP_ID, name: 'Forge Blade', ingredientSets: [], resultGroups: [] };
   const result = buildService(system).validateRecipe(buildRecipe([named]));
-  assert.ok(
-    result.errors.includes('Step "Forge Blade" must have exactly 1 ingredient set in simple mode'),
-    `named-step wording drifted: ${JSON.stringify(result.errors)}`
-  );
+  const cardinality = result.issues.filter((issue) => issue.code === 'stepIngredientSetCountExact');
+  assert.equal(cardinality.length, 1, `one cardinality issue: ${JSON.stringify(result.issues)}`);
+  assert.deepEqual(cardinality[0].params, { step: 'Forge Blade', mode: 'simple' });
+  assert.ok(!JSON.stringify(cardinality[0].params).includes(STEP_ID), 'the step id is not a param');
 });
 
 test('routedByIngredients — an UNNAMED set mapping to a missing group is coded and id-free (no set id, no group id)', () => {
@@ -130,7 +135,6 @@ test('routedByIngredients — an UNNAMED set mapping to a missing group is coded
     `expected the coded reference-integrity issue, got: ${JSON.stringify(result.issues)}`
   );
   assert.equal(coded.params.set, '1', 'the unnamed set reports its 1-based position');
-  assert.match(coded.message, /result set/i);
   // Neither the set id nor the dangling group id may appear anywhere the user sees.
   assert.doesNotMatch(coded.message, FOUNDRY_ID_RE, `message leaked an id: ${coded.message}`);
   assert.ok(!coded.message.includes(SET_ID));
@@ -161,11 +165,8 @@ test('localizeActivationIssue maps a structural code through the localize fn wit
     params: { step: '2', mode: 'simple' },
     message: 'fallback',
   };
-  const echo = (key) => key; // Foundry echoes an absent key → built-in fallback used
   const out = localizeActivationIssue(issue, echo);
-  assert.ok(!out.startsWith('FABRICATE.'), `must not surface the raw key: ${out}`);
-  assert.match(out, /Step "2"/);
-  assert.match(out, /simple mode/);
+  assert.equal(out, localized(`${PREFIX}.IssueStepIngredientSetCountExact`, issue.params));
 });
 
 // --- RecipeManager SAVE path: an ordinary update, not an enable. ----
@@ -220,11 +221,10 @@ test('RecipeManager.updateRecipe — a save-time invalid result-group reference 
   assert.ok(!thrown.message.includes(SET_ID) && !thrown.message.includes(GHOST_GROUP_ID));
 
   // The UI toast the store would show is likewise localized + id-free.
-  const echo = (key) => key;
   const toast = localizeRecipePersistenceError(thrown, echo);
   assert.ok(toast, 'a persistence error must localize to a toast');
-  assert.doesNotMatch(toast, FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
-  assert.match(toast, /result set/i);
+  assert.doesNotMatch(withoutKeys(toast), FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
+  assert.equal(toast, savedAs('IssueIngredientSetInvalidResultGroup', coded));
 });
 
 test('localizeRecipePersistenceError returns null for a plain (non-persistence) error', () => {
@@ -237,7 +237,14 @@ test('localizeRecipePersistenceError returns null for a plain (non-persistence) 
 // Base MODEL structural strings: these ride the same save path +
 // RecipePersistenceError toast as the resolution-mode strings, so they must be id-free too.
 
-const echo = (key) => key; // Foundry echoes an absent key → built-in fallback used
+/**
+ * A keyed token's data, with its key names removed: a key segment is as long as an id, and only
+ * the params can carry a leaked one.
+ */
+const withoutKeys = (text) => String(text).replaceAll(/FABRICATE(?:\.\w+)+/g, '');
+/** The save toast for one issue, read under its own issue key with the issue's params. */
+const savedAs = (issueKey, issue) =>
+  localized(`${PREFIX}.CannotSave`, { errors: localized(`${PREFIX}.${issueKey}`, issue.params) });
 
 function makeManagerWithSystem(system) {
   const csm = { getSystem: (id) => (id === system.id ? system : null) };
@@ -283,9 +290,9 @@ test('save path — duplicate result-group ids are reported by position, not the
   assert.doesNotMatch(String(coded.params.group), FOUNDRY_ID_RE, 'group label must not be an id');
   assert.ok(!String(coded.params.group).includes(DUP));
   const toast = localizeRecipePersistenceError(thrown, echo);
-  assert.doesNotMatch(toast, FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
+  assert.doesNotMatch(withoutKeys(toast), FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
   assert.ok(!toast.includes(DUP), `toast leaked the group id: ${toast}`);
-  assert.match(toast, /duplicate result set/);
+  assert.equal(toast, savedAs('IssueResultGroupDuplicate', coded));
 });
 
 test('save path — outcome routing to a deleted group is id-free (drops the dangling group id)', async () => {
@@ -307,9 +314,9 @@ test('save path — outcome routing to a deleted group is id-free (drops the dan
     `expected a coded outcome-routing issue, got: ${JSON.stringify(thrown.persistenceIssues)}`
   );
   const toast = localizeRecipePersistenceError(thrown, echo);
-  assert.doesNotMatch(toast, FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
+  assert.doesNotMatch(withoutKeys(toast), FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
   assert.ok(!toast.includes(GHOST));
-  assert.match(toast, /result set/i);
+  assert.equal(toast, savedAs('IssueOutcomeRoutingInvalidResultGroup', coded));
 });
 
 test('save path — an unknown essence reference leaks neither the set id nor the raw essence id', async () => {
@@ -336,9 +343,10 @@ test('save path — an unknown essence reference leaks neither the set id nor th
   );
   assert.equal(coded.params.set, '1', 'the unnamed set reports its 1-based position');
   const toast = localizeRecipePersistenceError(thrown, echo);
-  assert.doesNotMatch(toast, FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
+  assert.doesNotMatch(withoutKeys(toast), FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
   assert.ok(!toast.includes(UNKNOWN), `toast leaked the essence id: ${toast}`);
   assert.ok(!toast.includes('SetIdAAAAAAAAA01'));
+  assert.equal(toast, savedAs('IssueIngredientSetUnknownEssence', coded));
 });
 
 test('save path — an unknown tag placeholder names the group by position, never the group id', async () => {
@@ -372,9 +380,10 @@ test('save path — an unknown tag placeholder names the group by position, neve
     `expected a coded unknown-tag issue, got: ${JSON.stringify(thrown.persistenceIssues)}`
   );
   const toast = localizeRecipePersistenceError(thrown, echo);
-  assert.doesNotMatch(toast, FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
+  assert.doesNotMatch(withoutKeys(toast), FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
   assert.ok(!toast.includes(GROUP_ID), `toast leaked the group id: ${toast}`);
-  assert.match(toast, /ghosttag/, 'the authored tag name is preserved');
+  assert.equal(toast, savedAs('IssueIngredientGroupUnknownTag', coded));
+  assert.ok(toast.includes('ghosttag'), 'the authored tag name is preserved');
 });
 
 test('save path — a bad quantity for a KNOWN essence names the essence, never its id', async () => {
@@ -392,7 +401,7 @@ test('save path — a bad quantity for a KNOWN essence names the essence, never 
   });
 
   const toast = localizeRecipePersistenceError(thrown, echo);
-  assert.doesNotMatch(toast, FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
+  assert.doesNotMatch(withoutKeys(toast), FOUNDRY_ID_RE, `toast leaked an id: ${toast}`);
   assert.ok(!toast.includes('ess-fire'), `toast leaked the essence id: ${toast}`);
   assert.match(toast, /Fire/, 'the resolved essence name is shown');
 });
