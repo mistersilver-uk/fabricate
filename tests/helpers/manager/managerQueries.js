@@ -284,7 +284,7 @@ export function createManagerQueries(getTarget) {
 
   // The gated Crafting nav group nests Recipes as a sub-route.
   function craftingParent() {
-    return navButton('Crafting');
+    return getTarget().querySelector('#manager-nav-crafting');
   }
 
   function craftingSubitem(labelText) {

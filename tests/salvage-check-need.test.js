@@ -8,11 +8,9 @@ import {
   salvageDisplayDc,
   withSalvageBands,
 } from '../src/ui/presenters/salvageCheckNeed.js';
-import { fill } from '../src/utils/fillPlaceholders.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 import { countEvaluation } from './helpers/countFixtures.js';
-import { localized } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 test('display DC shares override and fallback arithmetic with the listing', () => {
   assert.equal(salvageDisplayDc({ mode: 'simple', config: { dc: 16 }, component: { salvage: { dcOverride: 21.8 } } }), 21);
@@ -110,7 +108,7 @@ test('a routed FIXED tier bands its authored [start, end] through the shared net
 });
 
 test('a count check names its successes needed and the salvager\'s per-die test', () => {
-  const localize = (key, data) => fill(shippedLocalize(key), data ?? {});
+  const localize = createKeyedI18n().format;
   const actor = { getRollData: () => ({ skills: { craft: { value: 7 } } }) };
   const target = (pool, { mode = 'simple', component = null, thresholdMode = 'meet' } = {}) =>
     salvageCheckTarget({
@@ -120,27 +118,23 @@ test('a count check names its successes needed and the salvager\'s per-die test'
       actor,
       localize,
     });
-  const rule = 'Roll to break this down. The count must reach the successes needed to recover the materials below.';
+  const rule = localized('FABRICATE.App.Inventory.Salvage.Count.BannerSimpleRule');
+  const line = (key, data) => localized(`FABRICATE.Check.CountEvidence.${key}`, data);
   assert.deepEqual(target({ threshold: '@skills.craft.value', required: 2 }), {
     rule,
     direction: 'over',
-    text: 'Salvage check · 2 successes needed · d10s, success on ≥ 7',
-  });
-  const single = salvageCheckTarget({
-    mode: 'simple',
-    config: { thresholdMode: 'exceed', evaluation: normalizeCheckEvaluation(countEvaluation({ direction: 'under', die: 6 })) },
-    component: { salvage: { successesOverride: 1 } },
-    actor,
-    localize: localized,
+    text: line('SalvageLine', { count: 2, die: 10, symbol: '≥', threshold: 7 }),
   });
   assert.equal(
-    single.text,
-    localized('FABRICATE.Check.CountEvidence.SalvageLineOne', { count: 1, die: 6, symbol: '<', threshold: 8 }),
+    target({ direction: 'under', die: 6 }, { component: { salvage: { successesOverride: 1 } }, thresholdMode: 'exceed' }).text,
+    line('SalvageLineOne', { count: 1, die: 6, symbol: '<', threshold: 8 }),
     "the component's override, singular, and the per-die strictness"
   );
   assert.deepEqual(target({ threshold: '@skills.none.value' }), {
     rule,
-    unresolved: 'Salvage check could not read a number for its target from this character.',
+    unresolved: localized('FABRICATE.Check.Roll.TargetUnresolved', {
+      label: localized('FABRICATE.App.Inventory.Detail.KindSalvage'),
+    }),
   });
   assert.equal(target({}, { mode: 'progressive' }), null, 'a budget has no count to reach');
 });

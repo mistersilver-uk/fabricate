@@ -31,10 +31,8 @@ let target;
 const queries = createManagerQueries(() => target);
 const {
   craftingParent,
-  craftingSubitem,
   downtimeRailIds,
   navButton,
-  worldNavButton,
   worldNavItem,
   worldTravelItem,
 } = queries;
@@ -50,6 +48,14 @@ const { mountManager, openRecipeEditor } = createManagerMounts({
 const MANAGER = 'FABRICATE.Admin.Manager';
 const manager = (key) => rendered(`${MANAGER}.${key}`);
 const nav = (key) => `Nav.${key}`;
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+/** A rail row by its element id, which no copy change moves. */
+const railRow = (id) => target.querySelector(`#${id}`);
+/** The control whose accessible name is `label`, compared whole so a keyed token needs no escaping. */
+const labelled = (label, selector = '') =>
+  [...target.querySelectorAll(`${selector}[aria-label]`)].find((node) => node.getAttribute('aria-label') === label);
+const editNamed = (prefix, name) => () => labelled(rendered(`${MANAGER}.${prefix}EditNamed`, { name })).click();
 
 // ── The rail's rendered DOM, pinned per reachable state ─────────────────────────
 // The extraction forwards about sixty bindings by hand across two component levels, so the defect
@@ -75,373 +81,373 @@ function railCensus(host) {
 const RAIL_CENSUS = Object.freeze({
   /* rail-census:start */
   base: [
-    "0 aside aria-label=\"Crafting manager navigation\" class=\"manager-rail\"",
+    "0 aside aria-label=\"⟦FABRICATE.Admin.Manager.Navigation⟧\" class=\"manager-rail\"",
     "1 div class=\"manager-rail-title\" data-manager-rail-section=\"\"",
-    "2 p class=\"fab-kicker svelte-q4je4u\" | GM management",
-    "1 section aria-label=\"Manager scope\" class=\"manager-rail-block\"",
+    "2 p class=\"fab-kicker svelte-q4je4u\" | ⟦FABRICATE.Admin.Manager.Nav.SectionLabel⟧",
+    "1 section aria-label=\"⟦FABRICATE.Admin.Manager.ManagerScope⟧\" class=\"manager-rail-block\"",
     "2 div class=\"fab-well manager-scope-card svelte-y2znd1\"",
     "3 div class=\"manager-scope-card-head\"",
-    "4 p class=\"fab-kicker svelte-q4je4u\" | Crafting system",
-    "4 button aria-disabled=\"false\" aria-label=\"Collapse navigation rail\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Collapse navigation rail\" type=\"button\"",
+    "4 p class=\"fab-kicker svelte-q4je4u\" | ⟦FABRICATE.Admin.Manager.CraftingSystem⟧",
+    "4 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.CollapseRail⟧\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"⟦FABRICATE.Admin.Manager.Nav.CollapseRail⟧\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-angles-left\"",
     "3 div class=\"fabricate-picker manager-travel-picker fabricate-select manager-scope-select\"",
-    "4 button aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Select a system\" class=\"fabricate-select-trigger fabricate-select-trigger-inline\" data-keyboard-focus=\"true\" data-manager-scope-select=\"\" data-select-size=\"inline\" role=\"combobox\" type=\"button\"",
+    "4 button aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"⟦FABRICATE.Admin.Manager.SelectSystem⟧\" class=\"fabricate-select-trigger fabricate-select-trigger-inline\" data-keyboard-focus=\"true\" data-manager-scope-select=\"\" data-select-size=\"inline\" role=\"combobox\" type=\"button\"",
     "5 span class=\"manager-travel-picker-value fabricate-select-value\" | Alchemy",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-    "3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
+    "3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-arrow-left-long\"",
-    "4 span | All crafting systems",
-    "1 nav aria-label=\"Manager sections\" class=\"fabricate-nav manager-nav\"",
+    "4 span | ⟦FABRICATE.Admin.Manager.AllCraftingSystems⟧",
+    "1 nav aria-label=\"⟦FABRICATE.Admin.Manager.ManagerSections⟧\" class=\"fabricate-nav manager-nav\"",
     "2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" data-nav-system-edit=\"\" id=\"manager-nav-system-overview\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-clipboard-check\"",
-    "3 span class=\"manager-nav-label\" | System Overview",
+    "3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.SystemEdit.Nav⟧",
     "2 div class=\"manager-nav-group \"",
     "3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-crafting\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-hammer\"",
-    "4 span class=\"manager-nav-label\" | Crafting",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
     "4 span class=\"manager-nav-count\" | 4",
-    "3 button aria-controls=\"manager-crafting-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand crafting menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+    "3 button aria-controls=\"manager-crafting-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandCrafting⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-component-rules\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-boxes\"",
-    "3 span class=\"manager-nav-label\" | Component Rules",
+    "3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.ComponentRules⟧",
     "3 span class=\"manager-nav-count\" | 4",
     "2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-tags\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-tags\"",
-    "3 span class=\"manager-nav-label\" | Tags & Categories",
+    "3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.TagsCategories⟧",
     "3 span class=\"manager-nav-count\" | 7",
     "2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-essence-rules\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-mortar-pestle\"",
-    "3 span class=\"manager-nav-label\" | Essence Rules",
+    "3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
     "3 span class=\"manager-nav-count\" | 2",
     "2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-tool-rules\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-screwdriver-wrench\"",
-    "3 span class=\"manager-nav-label\" | Tool Rules",
+    "3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.ToolRules⟧",
     "2 div class=\"manager-nav-group \"",
     "3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent \" data-keyboard-focus=\"true\" id=\"manager-nav-checks\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-dice-d20\"",
-    "4 span class=\"manager-nav-label\" | Checks",
-    "4 span aria-label=\"2 issues\" class=\"manager-nav-issue-badge\" data-checks-nav-issues=\"checks\" role=\"img\" | 2",
-    "3 button aria-controls=\"manager-checks-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand checks menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Checks⟧",
+    String.raw`4 span aria-label="⟦FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther {\"count\":\"2\"}⟧" class="manager-nav-issue-badge" data-checks-nav-issues="checks" role="img" | 2`,
+    "3 button aria-controls=\"manager-checks-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandChecks⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "2 div class=\"manager-nav-group \"",
     "3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-gathering\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-seedling\"",
-    "4 span class=\"manager-nav-label\" | Gathering",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Environments⟧",
     "4 span class=\"manager-nav-count\" | 5",
-    "3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand gathering menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+    "3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandGathering⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-    "2 button aria-describedby=\"manager-nav-graph-reason\" aria-disabled=\"true\" class=\"manager-nav-button\" data-keyboard-focus=\"true\" disabled=\"\" id=\"manager-nav-graph\" title=\"Graph is planned for a future release.\" type=\"button\"",
+    String.raw`2 button aria-describedby="manager-nav-graph-reason" aria-disabled="true" class="manager-nav-button" data-keyboard-focus="true" disabled="" id="manager-nav-graph" title="⟦FABRICATE.Admin.Manager.PlannedView {\"view\":\"⟦FABRICATE.Admin.Manager.Nav.Graph⟧\"}⟧" type="button"`,
     "3 i aria-hidden=\"true\" class=\"fas fa-project-diagram\"",
-    "3 span class=\"manager-nav-label\" | Graph",
-    "3 span class=\"manager-nav-planned\" | Soon",
-    "2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
+    "3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Graph⟧",
+    "3 span class=\"manager-nav-planned\" | ⟦FABRICATE.Admin.Manager.Soon⟧",
+    "2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | ⟦FABRICATE.Admin.Manager.PlannedView {\"view\":\"⟦FABRICATE.Admin.Manager.Nav.Graph⟧\"}⟧",
     "2 section aria-labelledby=\"manager-world-heading\" class=\"manager-world-nav\" data-world-nav-section=\"\"",
     "3 div class=\"manager-world-heading-row\"",
     "4 h2 id=\"manager-world-heading\"",
-    "5 span class=\"fab-kicker svelte-q4je4u\" | WORLD",
-    "4 span id=\"manager-world-scope\" | every system",
-    "3 button aria-label=\"Component catalogue\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
+    "5 span class=\"fab-kicker svelte-q4je4u\" | ⟦FABRICATE.Admin.Manager.World.Heading⟧",
+    "4 span id=\"manager-world-scope\" | ⟦FABRICATE.Admin.Manager.World.Scope⟧",
+    "3 button aria-label=\"⟦FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-cubes-stacked\"",
-    "4 span class=\"manager-nav-label\" | Component catalogue",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle⟧",
     "4 span class=\"manager-nav-count\" | 0",
-    "3 button aria-label=\"Tags & Categories\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"vocabulary\" id=\"manager-world-nav-vocabulary\" type=\"button\"",
+    "3 button aria-label=\"⟦FABRICATE.Admin.Manager.Scoped.VocabularyTitle⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"vocabulary\" id=\"manager-world-nav-vocabulary\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-tags\"",
-    "4 span class=\"manager-nav-label\" | Tags & Categories",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Scoped.VocabularyTitle⟧",
     "4 span class=\"manager-nav-count\" | 0",
-    "3 button aria-label=\"Essence Catalogue\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"essence-catalogue\" id=\"manager-world-nav-essence-catalogue\" type=\"button\"",
+    "3 button aria-label=\"⟦FABRICATE.Admin.Manager.Scoped.EssenceCatalogueTitle⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"essence-catalogue\" id=\"manager-world-nav-essence-catalogue\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-flask-vial\"",
-    "4 span class=\"manager-nav-label\" | Essence Catalogue",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Scoped.EssenceCatalogueTitle⟧",
     "4 span class=\"manager-nav-count\" | 0",
-    "3 button aria-label=\"Tools Catalogue\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"tool-catalogue\" id=\"manager-world-nav-tool-catalogue\" type=\"button\"",
+    "3 button aria-label=\"⟦FABRICATE.Admin.Manager.Scoped.ToolCatalogueTitle⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"tool-catalogue\" id=\"manager-world-nav-tool-catalogue\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-screwdriver-wrench\"",
-    "4 span class=\"manager-nav-label\" | Tools Catalogue",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Scoped.ToolCatalogueTitle⟧",
     "4 span class=\"manager-nav-count\" | 0",
-    "3 button aria-label=\"Parties\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"parties\" id=\"manager-world-nav-parties\" type=\"button\"",
+    "3 button aria-label=\"⟦FABRICATE.Admin.Manager.Travel.Tabs.Parties⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"parties\" id=\"manager-world-nav-parties\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-users\"",
-    "4 span class=\"manager-nav-label\" | Parties",
+    "4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Travel.Tabs.Parties⟧",
     "4 span class=\"manager-nav-count\" | 2",
     "3 div class=\"manager-nav-group manager-world-travel-group \" data-world-travel-section=\"\"",
-    "4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+    "4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-route\"",
-    "5 span class=\"manager-nav-label\" | Realms & travel",
+    "5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.World.TravelNav⟧",
     "5 span class=\"manager-nav-count\" | 1",
-    "4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+    "4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.ExpandTravel⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "3 div class=\"manager-nav-group manager-world-rules-group \" data-world-rules-section=\"\"",
-    "4 button aria-controls=\"manager-rules-submenu\" aria-expanded=\"false\" aria-label=\"Rules & Resources\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
+    "4 button aria-controls=\"manager-rules-submenu\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.RulesNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-scale-balanced\"",
-    "5 span class=\"manager-nav-label\" | Rules & Resources",
+    "5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.World.RulesNav⟧",
     "5 span class=\"manager-nav-count\" | 0",
-    "4 button aria-controls=\"manager-rules-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Rules & Resources\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" id=\"manager-rules-toggle\" type=\"button\"",
+    "4 button aria-controls=\"manager-rules-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.ExpandRules⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" id=\"manager-rules-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "3 div class=\"manager-nav-group manager-world-downtime-group \" data-world-downtime-section=\"\"",
-    "4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-labelledby=\"manager-world-nav-downtime-label manager-world-nav-downtime-mark\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"Unlock Downtime Studio with Fabricate Premium\" type=\"button\"",
+    "4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-labelledby=\"manager-world-nav-downtime-label manager-world-nav-downtime-mark\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"⟦FABRICATE.Admin.Manager.World.Downtime.PremiumTooltip⟧\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-hourglass-half\"",
-    "5 span class=\"manager-nav-label\" id=\"manager-world-nav-downtime-label\" | Downtime",
-    "5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" id=\"manager-world-nav-downtime-mark\" | PREMIUM",
-    "4 button aria-controls=\"manager-downtime-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Downtime\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-downtime-toggle=\"\" id=\"manager-downtime-toggle\" type=\"button\"",
+    "5 span class=\"manager-nav-label\" id=\"manager-world-nav-downtime-label\" | ⟦FABRICATE.Admin.Manager.World.Downtime.Nav⟧",
+    "5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" id=\"manager-world-nav-downtime-mark\" | ⟦FABRICATE.Admin.Manager.World.Downtime.Premium⟧",
+    "4 button aria-controls=\"manager-downtime-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.Downtime.ExpandNav⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-downtime-toggle=\"\" id=\"manager-downtime-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
   ],
   deltas: {
     "no crafting system selected, which is the other scope-card branch": [
-      "- 4 p class=\"fab-kicker svelte-q4je4u\" | Crafting system",
-      "+ 4 p class=\"fab-kicker svelte-q4je4u\" | Fabricate",
+      "- 4 p class=\"fab-kicker svelte-q4je4u\" | ⟦FABRICATE.Admin.Manager.CraftingSystem⟧",
+      "+ 4 p class=\"fab-kicker svelte-q4je4u\" | ⟦FABRICATE.Admin.Manager.Product⟧",
       "- 3 div class=\"fabricate-picker manager-travel-picker fabricate-select manager-scope-select\"",
-      "- 4 button aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Select a system\" class=\"fabricate-select-trigger fabricate-select-trigger-inline\" data-keyboard-focus=\"true\" data-manager-scope-select=\"\" data-select-size=\"inline\" role=\"combobox\" type=\"button\"",
+      "- 4 button aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"⟦FABRICATE.Admin.Manager.SelectSystem⟧\" class=\"fabricate-select-trigger fabricate-select-trigger-inline\" data-keyboard-focus=\"true\" data-manager-scope-select=\"\" data-select-size=\"inline\" role=\"combobox\" type=\"button\"",
       "- 5 span class=\"manager-travel-picker-value fabricate-select-value\" | Alchemy",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-arrow-left-long\"",
-      "- 4 span | All crafting systems",
-      "+ 3 h2 class=\"manager-title\" | Crafting Systems",
+      "- 4 span | ⟦FABRICATE.Admin.Manager.AllCraftingSystems⟧",
+      "+ 3 h2 class=\"manager-title\" | ⟦FABRICATE.Admin.Manager.Nav.Systems⟧",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" data-nav-system-edit=\"\" id=\"manager-nav-system-overview\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-clipboard-check\"",
-      "- 3 span class=\"manager-nav-label\" | System Overview",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.SystemEdit.Nav⟧",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-crafting\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-hammer\"",
-      "- 4 span class=\"manager-nav-label\" | Crafting",
+      "- 4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Crafting⟧",
       "- 4 span class=\"manager-nav-count\" | 4",
-      "- 3 button aria-controls=\"manager-crafting-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand crafting menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 button aria-controls=\"manager-crafting-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandCrafting⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-component-rules\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-boxes\"",
-      "- 3 span class=\"manager-nav-label\" | Component Rules",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.ComponentRules⟧",
       "- 3 span class=\"manager-nav-count\" | 4",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-tags\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-tags\"",
-      "- 3 span class=\"manager-nav-label\" | Tags & Categories",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.TagsCategories⟧",
       "- 3 span class=\"manager-nav-count\" | 7",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-essence-rules\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-mortar-pestle\"",
-      "- 3 span class=\"manager-nav-label\" | Essence Rules",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
       "- 3 span class=\"manager-nav-count\" | 2",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-tool-rules\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-screwdriver-wrench\"",
-      "- 3 span class=\"manager-nav-label\" | Tool Rules",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.ToolRules⟧",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent \" data-keyboard-focus=\"true\" id=\"manager-nav-checks\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-dice-d20\"",
-      "- 4 span class=\"manager-nav-label\" | Checks",
-      "- 4 span aria-label=\"2 issues\" class=\"manager-nav-issue-badge\" data-checks-nav-issues=\"checks\" role=\"img\" | 2",
-      "- 3 button aria-controls=\"manager-checks-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand checks menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Checks⟧",
+      String.raw`- 4 span aria-label="⟦FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther {\"count\":\"2\"}⟧" class="manager-nav-issue-badge" data-checks-nav-issues="checks" role="img" | 2`,
+      "- 3 button aria-controls=\"manager-checks-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandChecks⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-gathering\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-seedling\"",
-      "- 4 span class=\"manager-nav-label\" | Gathering",
+      "- 4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Environments⟧",
       "- 4 span class=\"manager-nav-count\" | 5",
-      "- 3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand gathering menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandGathering⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "- 2 button aria-describedby=\"manager-nav-graph-reason\" aria-disabled=\"true\" class=\"manager-nav-button\" data-keyboard-focus=\"true\" disabled=\"\" id=\"manager-nav-graph\" title=\"Graph is planned for a future release.\" type=\"button\"",
+      String.raw`- 2 button aria-describedby="manager-nav-graph-reason" aria-disabled="true" class="manager-nav-button" data-keyboard-focus="true" disabled="" id="manager-nav-graph" title="⟦FABRICATE.Admin.Manager.PlannedView {\"view\":\"⟦FABRICATE.Admin.Manager.Nav.Graph⟧\"}⟧" type="button"`,
       "- 3 i aria-hidden=\"true\" class=\"fas fa-project-diagram\"",
-      "- 3 span class=\"manager-nav-label\" | Graph",
-      "- 3 span class=\"manager-nav-planned\" | Soon",
-      "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Graph⟧",
+      "- 3 span class=\"manager-nav-planned\" | ⟦FABRICATE.Admin.Manager.Soon⟧",
+      "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | ⟦FABRICATE.Admin.Manager.PlannedView {\"view\":\"⟦FABRICATE.Admin.Manager.Nav.Graph⟧\"}⟧",
     ],
     "the rail collapsed on the stored preference": [
       "- 2 div class=\"fab-well manager-scope-card svelte-y2znd1\"",
       "+ 2 div class=\"manager-scope-card\"",
-      "- 4 button aria-disabled=\"false\" aria-label=\"Collapse navigation rail\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Collapse navigation rail\" type=\"button\"",
+      "- 4 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.CollapseRail⟧\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"⟦FABRICATE.Admin.Manager.Nav.CollapseRail⟧\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-angles-left\"",
-      "+ 4 button aria-disabled=\"false\" aria-label=\"Expand navigation rail\" aria-pressed=\"true\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Expand navigation rail\" type=\"button\"",
+      "+ 4 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandRail⟧\" aria-pressed=\"true\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"⟦FABRICATE.Admin.Manager.Nav.ExpandRail⟧\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-angles-right\"",
     ],
     "the Checks group locked open on one of its own child routes": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent \" data-keyboard-focus=\"true\" id=\"manager-nav-checks\" type=\"button\"",
       "+ 2 div class=\"manager-nav-group is-expanded\"",
       "+ 3 button aria-current=\"page\" aria-expanded=\"true\" class=\"manager-nav-button manager-nav-parent is-active\" data-keyboard-focus=\"true\" id=\"manager-nav-checks\" type=\"button\"",
-      "- 3 button aria-controls=\"manager-checks-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand checks menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 button aria-controls=\"manager-checks-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandChecks⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 3 button aria-controls=\"manager-checks-submenu\" aria-describedby=\"manager-checks-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse checks menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" disabled=\"\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
+      "+ 3 button aria-controls=\"manager-checks-submenu\" aria-describedby=\"manager-checks-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.CollapseChecks⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧\" type=\"button\"",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
-      "+ 3 span class=\"visually-hidden\" id=\"manager-checks-submenu-reason\" | This section stays open while you are on one of its pages.",
-      "+ 3 div aria-label=\"Checks sections\" class=\"manager-nav-submenu\" id=\"manager-checks-submenu\" role=\"group\"",
+      "+ 3 span class=\"visually-hidden\" id=\"manager-checks-submenu-reason\" | ⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧",
+      "+ 3 div aria-label=\"⟦FABRICATE.Admin.Manager.Checks.Tabs.Label⟧\" class=\"manager-nav-submenu\" id=\"manager-checks-submenu\" role=\"group\"",
       "+ 4 button aria-current=\"page\" class=\"manager-nav-subitem is-active\" data-checks-nav-item=\"crafting\" data-keyboard-focus=\"true\" id=\"manager-checks-nav-crafting\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-hammer\"",
-      "+ 5 span class=\"manager-nav-label\" | Crafting",
-      "+ 5 span aria-label=\"1 issue\" class=\"manager-nav-issue-badge\" data-checks-nav-issues=\"crafting\" role=\"img\" | 1",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Checks.Tabs.Crafting⟧",
+      String.raw`+ 5 span aria-label="⟦FABRICATE.Admin.Manager.Checks.Sections.IssueCountOne {\"count\":\"1\"}⟧" class="manager-nav-issue-badge" data-checks-nav-issues="crafting" role="img" | 1`,
       "+ 4 button class=\"manager-nav-subitem \" data-checks-nav-item=\"salvage\" data-keyboard-focus=\"true\" id=\"manager-checks-nav-salvage\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-recycle\"",
-      "+ 5 span class=\"manager-nav-label\" | Salvage",
-      "+ 5 span aria-label=\"1 issue\" class=\"manager-nav-issue-badge\" data-checks-nav-issues=\"salvage\" role=\"img\" | 1",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Checks.Tabs.Salvage⟧",
+      String.raw`+ 5 span aria-label="⟦FABRICATE.Admin.Manager.Checks.Sections.IssueCountOne {\"count\":\"1\"}⟧" class="manager-nav-issue-badge" data-checks-nav-issues="salvage" role="img" | 1`,
       "+ 4 button class=\"manager-nav-subitem \" data-checks-nav-item=\"gathering\" data-keyboard-focus=\"true\" id=\"manager-checks-nav-gathering\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-seedling\"",
-      "+ 5 span class=\"manager-nav-label\" | Gathering",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Checks.Tabs.Gathering⟧",
       "+ 4 button class=\"manager-nav-subitem \" data-checks-nav-item=\"validation\" data-keyboard-focus=\"true\" id=\"manager-checks-nav-validation\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-clipboard-check\"",
-      "+ 5 span class=\"manager-nav-label\" | Validation",
-      "+ 5 span aria-label=\"2 issues\" class=\"manager-nav-issue-badge\" data-checks-nav-issues=\"validation\" role=\"img\" | 2",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Checks.Tabs.Validation⟧",
+      String.raw`+ 5 span aria-label="⟦FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther {\"count\":\"2\"}⟧" class="manager-nav-issue-badge" data-checks-nav-issues="validation" role="img" | 2`,
     ],
     "the Crafting group locked open on one of its own child routes": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-crafting\" type=\"button\"",
       "+ 2 div class=\"manager-nav-group is-expanded\"",
       "+ 3 button aria-current=\"page\" aria-expanded=\"true\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-crafting\" type=\"button\"",
-      "- 3 button aria-controls=\"manager-crafting-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand crafting menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 button aria-controls=\"manager-crafting-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandCrafting⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 3 button aria-controls=\"manager-crafting-submenu\" aria-describedby=\"manager-crafting-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse crafting menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" disabled=\"\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
+      "+ 3 button aria-controls=\"manager-crafting-submenu\" aria-describedby=\"manager-crafting-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.CollapseCrafting⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧\" type=\"button\"",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
-      "+ 3 span class=\"visually-hidden\" id=\"manager-crafting-submenu-reason\" | This section stays open while you are on one of its pages.",
-      "+ 3 div aria-label=\"Crafting sections\" class=\"manager-nav-submenu\" id=\"manager-crafting-submenu\" role=\"group\"",
+      "+ 3 span class=\"visually-hidden\" id=\"manager-crafting-submenu-reason\" | ⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧",
+      "+ 3 div aria-label=\"⟦FABRICATE.Admin.Manager.Crafting.CraftingTabs.Label⟧\" class=\"manager-nav-submenu\" id=\"manager-crafting-submenu\" role=\"group\"",
       "+ 4 button aria-current=\"page\" class=\"manager-nav-subitem is-active\" data-keyboard-focus=\"true\" id=\"manager-crafting-nav-recipes\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-scroll\"",
-      "+ 5 span class=\"manager-nav-label\" | Recipes",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Recipes⟧",
       "+ 5 span class=\"manager-nav-count\" | 2",
       "+ 4 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" id=\"manager-crafting-nav-books-scrolls\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-book\"",
-      "+ 5 span class=\"manager-nav-label\" | Books & Scrolls",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.BooksScrolls⟧",
       "+ 5 span class=\"manager-nav-count\" | 2",
       "+ 4 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" id=\"manager-crafting-nav-knowledge\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-brain\"",
-      "+ 5 span class=\"manager-nav-label\" | Knowledge",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Knowledge⟧",
       "+ 4 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" id=\"manager-crafting-nav-settings\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-sliders\"",
-      "+ 5 span class=\"manager-nav-label\" | Settings",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Crafting.CraftingTabs.Settings⟧",
     ],
     "the Gathering group locked open on one of its own child routes": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-gathering\" type=\"button\"",
       "+ 2 div class=\"manager-nav-group is-expanded\"",
       "+ 3 button aria-current=\"page\" aria-expanded=\"true\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-gathering\" type=\"button\"",
-      "- 3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand gathering menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandGathering⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 3 button aria-controls=\"manager-gathering-submenu\" aria-describedby=\"manager-gathering-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse gathering menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" disabled=\"\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
+      "+ 3 button aria-controls=\"manager-gathering-submenu\" aria-describedby=\"manager-gathering-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.CollapseGathering⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧\" type=\"button\"",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
-      "+ 3 span class=\"visually-hidden\" id=\"manager-gathering-submenu-reason\" | This section stays open while you are on one of its pages.",
-      "+ 3 div aria-label=\"Gathering sections\" class=\"manager-nav-submenu\" id=\"manager-gathering-submenu\" role=\"group\"",
+      "+ 3 span class=\"visually-hidden\" id=\"manager-gathering-submenu-reason\" | ⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧",
+      "+ 3 div aria-label=\"⟦FABRICATE.Admin.Manager.Environment.GatheringTabs.Label⟧\" class=\"manager-nav-submenu\" id=\"manager-gathering-submenu\" role=\"group\"",
       "+ 4 button aria-current=\"page\" class=\"manager-nav-subitem is-active\" data-keyboard-focus=\"true\" id=\"manager-gathering-nav-environments\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-seedling\"",
-      "+ 5 span class=\"manager-nav-label\" | Environments",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Environment.GatheringTabs.Environments⟧",
       "+ 5 span class=\"manager-nav-count\" | 2",
       "+ 4 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" id=\"manager-gathering-nav-tasks\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-list-check\"",
-      "+ 5 span class=\"manager-nav-label\" | Tasks",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Environment.GatheringTabs.Tasks⟧",
       "+ 5 span class=\"manager-nav-count\" | 3",
       "+ 4 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" id=\"manager-gathering-nav-encounters\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-masks-theater\"",
-      "+ 5 span class=\"manager-nav-label\" | Events",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Environment.GatheringTabs.Encounters⟧",
       "+ 5 span class=\"manager-nav-count\" | 0",
       "+ 4 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" id=\"manager-gathering-nav-settings\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-sliders\"",
-      "+ 5 span class=\"manager-nav-label\" | Settings",
+      "+ 5 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Environment.GatheringTabs.Settings⟧",
     ],
     "the Travel group locked open on its Realms route": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 3 div class=\"manager-nav-group manager-world-travel-group \" data-world-travel-section=\"\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
       "+ 3 div class=\"manager-nav-group manager-world-travel-group is-expanded\" data-world-travel-section=\"\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-current=\"page\" aria-expanded=\"true\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-current=\"page\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.ExpandTravel⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-describedby=\"manager-travel-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" disabled=\"\" id=\"manager-travel-toggle\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-describedby=\"manager-travel-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.World.CollapseTravel⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" disabled=\"\" id=\"manager-travel-toggle\" title=\"⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
-      "+ 4 span class=\"visually-hidden\" id=\"manager-travel-submenu-reason\" | This section stays open while you are on one of its pages.",
-      "+ 4 div aria-label=\"Travel destinations\" class=\"manager-nav-submenu\" data-world-travel-submenu=\"\" id=\"manager-travel-submenu\" role=\"group\"",
+      "+ 4 span class=\"visually-hidden\" id=\"manager-travel-submenu-reason\" | ⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧",
+      "+ 4 div aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelDestinations⟧\" class=\"manager-nav-submenu\" data-world-travel-submenu=\"\" id=\"manager-travel-submenu\" role=\"group\"",
       "+ 5 button aria-current=\"page\" class=\"manager-nav-subitem is-active\" data-keyboard-focus=\"true\" data-world-travel-item=\"realms\" id=\"manager-travel-nav-realms\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-mountain-sun\"",
-      "+ 6 span class=\"manager-nav-label\" | Realms",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Travel.Tabs.Realms⟧",
       "+ 5 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" data-world-travel-item=\"map\" id=\"manager-travel-nav-map\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-map-location-dot\"",
-      "+ 6 span class=\"manager-nav-label\" | Map Region Links",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Travel.Tabs.MapLinks⟧",
     ],
     "the Rules group locked open on its Currency route, with Travel opened beside it": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 3 div class=\"manager-nav-group manager-world-travel-group \" data-world-travel-section=\"\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
       "+ 3 div class=\"manager-nav-group manager-world-travel-group is-expanded\" data-world-travel-section=\"\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"true\" aria-label=\"Realms & travel\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
-      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"travel\" id=\"manager-world-nav-travel\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.ExpandTravel⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 3 div class=\"manager-nav-group manager-world-rules-group \" data-world-rules-section=\"\"",
-      "- 4 button aria-controls=\"manager-rules-submenu\" aria-expanded=\"false\" aria-label=\"Rules & Resources\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
-      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"true\" aria-label=\"Collapse Realms & travel\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-rules-submenu\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.RulesNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-travel-submenu\" aria-disabled=\"false\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.World.CollapseTravel⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-travel-toggle=\"\" id=\"manager-travel-toggle\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
-      "+ 4 div aria-label=\"Travel destinations\" class=\"manager-nav-submenu\" data-world-travel-submenu=\"\" id=\"manager-travel-submenu\" role=\"group\"",
+      "+ 4 div aria-label=\"⟦FABRICATE.Admin.Manager.World.TravelDestinations⟧\" class=\"manager-nav-submenu\" data-world-travel-submenu=\"\" id=\"manager-travel-submenu\" role=\"group\"",
       "+ 5 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" data-world-travel-item=\"realms\" id=\"manager-travel-nav-realms\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-mountain-sun\"",
-      "+ 6 span class=\"manager-nav-label\" | Realms",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Travel.Tabs.Realms⟧",
       "+ 5 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" data-world-travel-item=\"map\" id=\"manager-travel-nav-map\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-map-location-dot\"",
-      "+ 6 span class=\"manager-nav-label\" | Map Region Links",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Travel.Tabs.MapLinks⟧",
       "+ 3 div class=\"manager-nav-group manager-world-rules-group is-expanded\" data-world-rules-section=\"\"",
-      "+ 4 button aria-controls=\"manager-rules-submenu\" aria-current=\"page\" aria-expanded=\"true\" aria-label=\"Rules & Resources\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
-      "- 4 button aria-controls=\"manager-rules-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Rules & Resources\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" id=\"manager-rules-toggle\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-rules-submenu\" aria-current=\"page\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.World.RulesNav⟧\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"rules\" id=\"manager-world-nav-rules\" type=\"button\"",
+      "- 4 button aria-controls=\"manager-rules-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.ExpandRules⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" id=\"manager-rules-toggle\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
-      "+ 4 button aria-controls=\"manager-rules-submenu\" aria-describedby=\"manager-rules-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"Collapse Rules & Resources\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" disabled=\"\" id=\"manager-rules-toggle\" title=\"This section stays open while you are on one of its pages.\" type=\"button\"",
+      "+ 4 button aria-controls=\"manager-rules-submenu\" aria-describedby=\"manager-rules-submenu-reason\" aria-disabled=\"true\" aria-expanded=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.World.CollapseRules⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-rules-toggle=\"\" disabled=\"\" id=\"manager-rules-toggle\" title=\"⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧\" type=\"button\"",
       "+ 5 i aria-hidden=\"true\" class=\"fas fa-chevron-up\"",
-      "+ 4 span class=\"visually-hidden\" id=\"manager-rules-submenu-reason\" | This section stays open while you are on one of its pages.",
-      "+ 4 div aria-label=\"Rules & Resources\" class=\"manager-nav-submenu\" data-world-rules-submenu=\"\" id=\"manager-rules-submenu\" role=\"group\"",
+      "+ 4 span class=\"visually-hidden\" id=\"manager-rules-submenu-reason\" | ⟦FABRICATE.Admin.Manager.Nav.LockedOpen⟧",
+      "+ 4 div aria-label=\"⟦FABRICATE.Admin.Manager.World.RulesDestinations⟧\" class=\"manager-nav-submenu\" data-world-rules-submenu=\"\" id=\"manager-rules-submenu\" role=\"group\"",
       "+ 5 button aria-current=\"page\" class=\"manager-nav-subitem is-active\" data-keyboard-focus=\"true\" data-world-rules-item=\"currency\" id=\"manager-rules-nav-currency\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-coins\"",
-      "+ 6 span class=\"manager-nav-label\" | Currency",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.World.CurrencyNav⟧",
       "+ 5 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" data-world-rules-item=\"prerequisites\" id=\"manager-rules-nav-prerequisites\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-user-shield\"",
-      "+ 6 span class=\"manager-nav-label\" | Character prerequisites",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.CharacterPrerequisites.Title⟧",
       "+ 5 button class=\"manager-nav-subitem \" data-keyboard-focus=\"true\" data-world-rules-item=\"modifiers\" id=\"manager-rules-nav-modifiers\" type=\"button\"",
       "+ 6 i aria-hidden=\"true\" class=\"fas fa-user-gear\"",
-      "+ 6 span class=\"manager-nav-label\" | Modifiers",
+      "+ 6 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Modifiers.Title⟧",
     ],
     "a world catalogue leaf on its own route": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
-      "- 3 button aria-label=\"Component catalogue\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
-      "+ 3 button aria-current=\"page\" aria-label=\"Component catalogue\" class=\"manager-nav-button manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "- 3 button aria-label=\"⟦FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
+      "+ 3 button aria-current=\"page\" aria-label=\"⟦FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle⟧\" class=\"manager-nav-button manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
     ],
     "the Parties leaf on its own route": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
-      "- 3 button aria-label=\"Parties\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"parties\" id=\"manager-world-nav-parties\" type=\"button\"",
-      "+ 3 button aria-current=\"page\" aria-label=\"Parties\" class=\"manager-nav-button manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"parties\" id=\"manager-world-nav-parties\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "- 3 button aria-label=\"⟦FABRICATE.Admin.Manager.Travel.Tabs.Parties⟧\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"parties\" id=\"manager-world-nav-parties\" type=\"button\"",
+      "+ 3 button aria-current=\"page\" aria-label=\"⟦FABRICATE.Admin.Manager.Travel.Tabs.Parties⟧\" class=\"manager-nav-button manager-world-nav-item is-active\" data-keyboard-focus=\"true\" data-world-nav-item=\"parties\" id=\"manager-world-nav-parties\" type=\"button\"",
     ],
     "System Overview current, with a validation warning and a Tool": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" data-nav-system-edit=\"\" id=\"manager-nav-system-overview\" type=\"button\"",
       "+ 2 button aria-current=\"page\" class=\"manager-nav-button is-active\" data-keyboard-focus=\"true\" data-nav-system-edit=\"\" id=\"manager-nav-system-overview\" type=\"button\"",
       "+ 3 span class=\"manager-nav-count\" | 1",
-      "+ 4 span class=\"visually-hidden\" | Open validation issue",
+      "+ 4 span class=\"visually-hidden\" | ⟦FABRICATE.Admin.Manager.SystemOverview.CountBadgeAriaSingular⟧",
       "+ 3 span class=\"manager-nav-count\" | 1",
       "- 4 span class=\"manager-nav-count\" | 0",
       "+ 4 span class=\"manager-nav-count\" | 1",
     ],
     "Essences and Gathering switched off for the system": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-tags\" type=\"button\"",
       "+ 2 button aria-current=\"page\" class=\"manager-nav-button is-active\" data-keyboard-focus=\"true\" id=\"manager-nav-tags\" type=\"button\"",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-essence-rules\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-mortar-pestle\"",
-      "- 3 span class=\"manager-nav-label\" | Essence Rules",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.EssenceRules⟧",
       "- 3 span class=\"manager-nav-count\" | 2",
       "- 2 div class=\"manager-nav-group \"",
       "- 3 button aria-expanded=\"false\" class=\"manager-nav-button manager-nav-parent\" data-keyboard-focus=\"true\" id=\"manager-nav-gathering\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-seedling\"",
-      "- 4 span class=\"manager-nav-label\" | Gathering",
+      "- 4 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Environments⟧",
       "- 4 span class=\"manager-nav-count\" | 5",
-      "- 3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand gathering menu\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 button aria-controls=\"manager-gathering-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.Nav.ExpandGathering⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     ],
     "a system leaf on its own route, with experimental features off": [
-      "- 3 button aria-disabled=\"true\" aria-label=\"Return to System Library\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"Return to System Library\" type=\"button\"",
-      "+ 3 button aria-disabled=\"false\" aria-label=\"Return to System Library\" class=\"manager-scope-return \" title=\"Return to System Library\" type=\"button\"",
+      "- 3 button aria-disabled=\"true\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return is-disabled\" disabled=\"\" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
+      "+ 3 button aria-disabled=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" class=\"manager-scope-return \" title=\"⟦FABRICATE.Admin.Manager.ReturnToSystemLibrary⟧\" type=\"button\"",
       "- 2 button class=\"manager-nav-button \" data-keyboard-focus=\"true\" id=\"manager-nav-component-rules\" type=\"button\"",
       "+ 2 button aria-current=\"page\" class=\"manager-nav-button is-active\" data-keyboard-focus=\"true\" id=\"manager-nav-component-rules\" type=\"button\"",
-      "- 2 button aria-describedby=\"manager-nav-graph-reason\" aria-disabled=\"true\" class=\"manager-nav-button\" data-keyboard-focus=\"true\" disabled=\"\" id=\"manager-nav-graph\" title=\"Graph is planned for a future release.\" type=\"button\"",
+      String.raw`- 2 button aria-describedby="manager-nav-graph-reason" aria-disabled="true" class="manager-nav-button" data-keyboard-focus="true" disabled="" id="manager-nav-graph" title="⟦FABRICATE.Admin.Manager.PlannedView {\"view\":\"⟦FABRICATE.Admin.Manager.Nav.Graph⟧\"}⟧" type="button"`,
       "- 3 i aria-hidden=\"true\" class=\"fas fa-project-diagram\"",
-      "- 3 span class=\"manager-nav-label\" | Graph",
-      "- 3 span class=\"manager-nav-planned\" | Soon",
-      "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
+      "- 3 span class=\"manager-nav-label\" | ⟦FABRICATE.Admin.Manager.Nav.Graph⟧",
+      "- 3 span class=\"manager-nav-planned\" | ⟦FABRICATE.Admin.Manager.Soon⟧",
+      "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | ⟦FABRICATE.Admin.Manager.PlannedView {\"view\":\"⟦FABRICATE.Admin.Manager.Nav.Graph⟧\"}⟧",
     ],
   },
   /* rail-census:end */
@@ -493,17 +499,20 @@ export function registerRailCases() {
 
   // The shell derives the mode, the recipe count and the name; ManagerTitleBar only formats them.
   it('summarises the selection as its mode, recipe count and name in the titlebar', () => {
-    useShippedLocalization();
+    useKeyedCopy();
     const recipe = (id) => ({ id, name: id, ingredients: [], results: [] });
     const caption = () =>
       target.querySelector(':scope [data-manager-titlebar-status] .manager-titlebar-status-text')
         .textContent;
+    const simple = rendered('FABRICATE.Admin.SystemSettings.ResolutionSimple');
+    const recipes = (plural, count) =>
+      rendered(`${MANAGER}.Titlebar.RecipesInSystem${plural}`, { count, system: 'Alchemy' });
     mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a'), recipe('b')] });
-    assert.equal(caption(), 'Simple · 2 recipes in Alchemy');
+    assert.equal(caption(), `${simple} · ${recipes('Other', '2')}`);
     unmount(mounted);
     target.remove();
     mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a')] });
-    assert.equal(caption(), 'Simple · 1 recipe in Alchemy');
+    assert.equal(caption(), `${simple} · ${recipes('One', '1')}`);
   });
 
   it('draws no titlebar status line without a selected system', () => {
@@ -523,7 +532,7 @@ export function registerRailCases() {
 
   // The record-count vehicle draws numerals, so a `Soon` inside one reads as a quantity.
   it('draws rail counts as bare numerals and the placeholder as a plain Soon span', () => {
-    useShippedLocalization();
+    useKeyedCopy();
     // Graph is the only planned view, and it is behind the experimental gate.
     mountManager([], { experimentalFeaturesEnabled: true });
 
@@ -539,7 +548,7 @@ export function registerRailCases() {
     );
     const planned = target.querySelector('.manager-nav-planned');
     assert.ok(Boolean(planned), 'the disabled placeholder keeps its own quiet trailing span');
-    assert.equal(planned.textContent.trim(), 'Soon');
+    assert.equal(planned.textContent.trim(), manager('Soon'));
     assert.ok(
       !planned.classList.contains('manager-nav-count'),
       'and it must not return to the record-count vehicle'
@@ -695,9 +704,9 @@ export function registerRailCases() {
       name: 'the system library',
       trip: 'an editor round-trip',
       open: async () => {},
-      searchLabel: 'Search systems',
+      searchLabel: manager('SearchLabel'),
       term: 'Alch',
-      leave: () => target.querySelector('[aria-label="Edit Alchemy"]').click(),
+      leave: editNamed('', 'Alchemy'),
       leftView: 'system-edit',
       back: () => target.querySelector('[data-system-edit-back]').click(),
       view: 'systems',
@@ -706,11 +715,11 @@ export function registerRailCases() {
       name: 'the environment library',
       trip: 'an editor round-trip',
       open: async () => {
-        navButton('Gathering').click();
+        railRow('manager-nav-gathering').click();
       },
-      searchLabel: 'Search environments',
+      searchLabel: manager('Environment.SearchLabel'),
       term: 'Moon',
-      leave: () => target.querySelector('[aria-label="Edit Moonlit Forest"]').click(),
+      leave: editNamed('Environment.', 'Moonlit Forest'),
       leftView: 'environment-edit',
       back: () => target.querySelector('[data-environment-edit-back]').click(),
       view: 'environments',
@@ -719,14 +728,14 @@ export function registerRailCases() {
       name: 'the gathering task library',
       trip: 'an editor round-trip',
       open: async () => {
-        navButton('Gathering').click();
+        railRow('manager-nav-gathering').click();
         await tick();
         flushSync();
         target.querySelector('#manager-gathering-nav-tasks').click();
       },
-      searchLabel: 'Search gathering tasks',
+      searchLabel: manager('Environment.Tasks.SearchLabel'),
       term: 'Moon',
-      leave: () => target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click(),
+      leave: editNamed('Environment.Tasks.', 'Gather Moon Herbs'),
       leftView: 'gathering-task-edit',
       back: () => target.querySelector('[data-gathering-task-back]').click(),
       view: 'environments',
@@ -746,14 +755,14 @@ export function registerRailCases() {
         ],
       },
       open: async () => {
-        navButton('Gathering').click();
+        railRow('manager-nav-gathering').click();
         await tick();
         flushSync();
         target.querySelector('#manager-gathering-nav-encounters').click();
       },
-      searchLabel: 'Search gathering events',
+      searchLabel: manager('Environment.Events.SearchLabel'),
       term: 'Storm',
-      leave: () => target.querySelector('[aria-label="Edit Sudden Storm"]').click(),
+      leave: editNamed('Environment.Events.', 'Sudden Storm'),
       leftView: 'gathering-event-edit',
       back: () => target.querySelector('[data-gathering-event-back]').click(),
       view: 'environments',
@@ -762,32 +771,32 @@ export function registerRailCases() {
       name: 'the tool library',
       trip: 'leaving the route and coming back',
       open: async () => {
-        navButton('Tool Rules').click();
+        railRow('manager-nav-tool-rules').click();
       },
       // Sentence case.
-      searchLabel: 'Search tools',
+      searchLabel: manager('Tools.Search'),
       term: 'Hammer',
-      leave: () => navButton('Essence Rules').click(),
+      leave: () => railRow('manager-nav-essence-rules').click(),
       leftView: 'essences',
-      back: () => navButton('Tool Rules').click(),
+      back: () => railRow('manager-nav-tool-rules').click(),
       view: 'tools',
     },
     {
       name: 'the recipe-category vocabulary panel',
       trip: 'leaving the route and coming back',
       open: async () => {
-        navButton('Tags & Categories').click();
+        railRow('manager-nav-tags').click();
       },
-      searchLabel: 'Search recipe categories',
+      searchLabel: manager('TagsCategories.SearchCategoriesLabel'),
       term: 'Poti',
       // A route trip: the three vocabularies mount together, so there is no tab
       // to switch to and the whole screen is what unmounts. The sibling panel is still checked,
       // because three panels on one screen share a slot registry and only ONE of them may hold
       // this term.
-      leave: () => navButton('Essence Rules').click(),
+      leave: () => railRow('manager-nav-essence-rules').click(),
       leftView: 'essences',
-      siblingSearch: 'Search component categories',
-      back: () => navButton('Tags & Categories').click(),
+      siblingSearch: manager('TagsCategories.SearchComponentCategoriesLabel'),
+      back: () => railRow('manager-nav-tags').click(),
       view: 'tags',
     },
     {
@@ -798,22 +807,22 @@ export function registerRailCases() {
         craftingParent().click();
         await tick();
         flushSync();
-        craftingSubitem('Knowledge').click();
+        railRow('manager-crafting-nav-knowledge').click();
       },
-      searchLabel: 'Search characters',
+      searchLabel: manager('Knowledge.SearchLabel'),
       term: 'Ast',
-      leave: () => navButton('Tags & Categories').click(),
+      leave: () => railRow('manager-nav-tags').click(),
       leftView: 'tags',
-      back: () => craftingSubitem('Knowledge').click(),
+      back: () => railRow('manager-crafting-nav-knowledge').click(),
       view: 'knowledge',
     },
     {
       name: 'the world travel realm list',
       trip: 'switching Travel sub-tab and back',
       open: async () => {
-        worldNavButton('Realms & travel').click();
+        railRow('manager-world-nav-travel').click();
       },
-      searchLabel: 'Search realms',
+      searchLabel: manager('Travel.Realms.SearchLabel'),
       term: 'North',
       leave: () => target.querySelector('[data-world-travel-item="map"]').click(),
       leavesSearchBehind: true,
@@ -824,7 +833,7 @@ export function registerRailCases() {
 
   /** Drive a `SearchField` the way a GM does: type into its input. */
   function typeIntoSearch(ariaLabel, value) {
-    const input = target.querySelector(`input[type="search"][aria-label="${ariaLabel}"]`);
+    const input = labelled(ariaLabel, 'input[type="search"]');
     assert.ok(input, `no search field is labelled "${ariaLabel}"`);
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -832,11 +841,12 @@ export function registerRailCases() {
   }
 
   function searchValue(ariaLabel) {
-    return target.querySelector(`input[type="search"][aria-label="${ariaLabel}"]`)?.value;
+    return labelled(ariaLabel, 'input[type="search"]')?.value;
   }
 
   for (const surface of LIFTED_BROWSE_SURFACES) {
     it(`keeps ${surface.name} search across ${surface.trip}`, async () => {
+      useKeyedCopy();
       mountManager([], surface.storeOptions || {});
       await tick();
       flushSync();
@@ -918,7 +928,7 @@ export function registerRailCases() {
     mountManager([]);
     await tick();
     flushSync();
-    navButton('Gathering').click();
+    railRow('manager-nav-gathering').click();
     await tick();
     flushSync();
     target.querySelector('#manager-gathering-nav-tasks').click();
@@ -957,6 +967,7 @@ export function registerRailCases() {
     // editor's component / tag / drop-rule / tool pickers belong to ONE editing session: they
     // name what the GM is attaching to THIS task right now, so carrying them back into the next
     // task would apply a filter nobody set on a record nobody was editing.
+    useKeyedCopy();
     mountManager([], {
       gatheringLibraryTools: [
         { id: 'tool-chisel', label: 'Fine Chisel', enabled: true, componentId: 'c1' },
@@ -964,13 +975,13 @@ export function registerRailCases() {
     });
     await tick();
     flushSync();
-    navButton('Gathering').click();
+    railRow('manager-nav-gathering').click();
     await tick();
     flushSync();
     target.querySelector('#manager-gathering-nav-tasks').click();
     await tick();
     flushSync();
-    target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click();
+    editNamed('Environment.Tasks.', 'Gather Moon Herbs')();
     await tick();
     flushSync();
 
@@ -980,10 +991,10 @@ export function registerRailCases() {
     // here would have measured something this component does not control.
     // Each on the tab that draws it, so the terms also cross a tab switch.
     const EDITOR_SEARCHES = [
-      ['Search component names', 'results'],
-      ['Search component tags', 'results'],
-      ['Search drop rules', 'results'],
-      ['Search tools by name', 'requirements'],
+      [manager('Environment.Tasks.SearchComponentsByName'), 'results'],
+      [manager('Environment.Tasks.SearchComponentTags'), 'results'],
+      [manager('Environment.Tasks.SearchDrops'), 'results'],
+      [manager('Environment.Tasks.SearchToolsByName'), 'requirements'],
     ];
     const openTab = async (tab) => {
       target.querySelector(`[data-gathering-task-tab="${tab}"]`).click();
@@ -1004,7 +1015,7 @@ export function registerRailCases() {
     target.querySelector('[data-gathering-task-back]').click();
     await tick();
     flushSync();
-    target.querySelector('[aria-label="Edit Gather Moon Herbs"]').click();
+    editNamed('Environment.Tasks.', 'Gather Moon Herbs')();
     await tick();
     flushSync();
 
@@ -1067,6 +1078,7 @@ export function registerRailCases() {
 
   it('exposes the Crafting group with Gathering-parity a11y and nested Settings + Recipes', async () => {
     const calls = [];
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -1086,7 +1098,7 @@ export function registerRailCases() {
     assert.equal(parent.querySelector('.manager-nav-count').textContent.trim(), '4');
     const toggle = target.querySelector('#manager-nav-crafting + .manager-nav-toggle');
     assert.equal(toggle.getAttribute('aria-controls'), 'manager-crafting-submenu');
-    assert.equal(toggle.getAttribute('aria-label'), 'Expand crafting menu');
+    assert.equal(toggle.getAttribute('aria-label'), manager(nav('ExpandCrafting')));
     assert.ok(target.querySelector('#manager-crafting-submenu') === null);
 
     // Clicking the parent routes to Recipes and expands the submenu.
@@ -1104,7 +1116,7 @@ export function registerRailCases() {
       target
         .querySelector('#manager-nav-crafting + .manager-nav-toggle')
         .getAttribute('aria-label'),
-      'Collapse crafting menu'
+      manager(nav('CollapseCrafting'))
     );
     // The Crafting sub-tabs are a conditional set keyed on the system's
     // visibilityMode plus, for Knowledge, its resolutionMode.
@@ -1115,7 +1127,7 @@ export function registerRailCases() {
     const craftingItems = Array.from(submenu.querySelectorAll('.manager-nav-subitem'));
     assert.deepEqual(
       craftingItems.map((item) => item.querySelector('.manager-nav-label')?.textContent.trim()),
-      ['Recipes', 'Books & Scrolls', 'Knowledge', 'Settings']
+      [nav('Recipes'), nav('BooksScrolls'), nav('Knowledge'), 'Crafting.CraftingTabs.Settings'].map(manager)
     );
     assert.deepEqual(
       craftingItems.map((item) => item.id),
@@ -1126,19 +1138,19 @@ export function registerRailCases() {
         'manager-crafting-nav-settings',
       ]
     );
-    assert.equal(craftingSubitem('Recipes').getAttribute('aria-current'), 'page');
-    assert.equal(craftingSubitem('Recipes').classList.contains('is-active'), true);
-    assert.equal(craftingSubitem('Settings').getAttribute('aria-current'), null);
+    assert.equal(railRow('manager-crafting-nav-recipes').getAttribute('aria-current'), 'page');
+    assert.equal(railRow('manager-crafting-nav-recipes').classList.contains('is-active'), true);
+    assert.equal(railRow('manager-crafting-nav-settings').getAttribute('aria-current'), null);
 
     // Settings routes to the real crafting-rules page (resolution mode + visibility).
-    craftingSubitem('Settings').click();
+    railRow('manager-crafting-nav-settings').click();
     await tick();
     flushSync();
     assert.equal(
       target.querySelector('.fabricate-manager').dataset.managerView,
       'crafting-settings'
     );
-    assert.equal(craftingSubitem('Settings').getAttribute('aria-current'), 'page');
+    assert.equal(railRow('manager-crafting-nav-settings').getAttribute('aria-current'), 'page');
     assert.ok(target.querySelector('[data-crafting-settings]'), 'crafting settings page renders');
     assert.ok(
       target.querySelector('[data-crafting-resolution-mode]'),
@@ -1148,7 +1160,7 @@ export function registerRailCases() {
     assert.ok(target.querySelector('.manager-inspector') === null);
 
     // Recipes sub-item routes back to the recipes browser.
-    craftingSubitem('Recipes').click();
+    railRow('manager-crafting-nav-recipes').click();
     await tick();
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
@@ -1168,7 +1180,7 @@ export function registerRailCases() {
     flushSync();
 
     // On Components (a non-crafting route).
-    navButton('Component Rules').click();
+    railRow('manager-nav-component-rules').click();
     await tick();
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'components');
@@ -1182,10 +1194,10 @@ export function registerRailCases() {
       target.querySelector('#manager-crafting-submenu'),
       'submenu expands from a non-crafting route'
     );
-    assert.equal(craftingSubitem('Recipes').getAttribute('aria-current'), null);
-    assert.equal(craftingSubitem('Recipes').classList.contains('is-active'), false);
-    assert.equal(craftingSubitem('Settings').getAttribute('aria-current'), null);
-    assert.equal(craftingSubitem('Books & Scrolls').getAttribute('aria-current'), null);
+    assert.equal(railRow('manager-crafting-nav-recipes').getAttribute('aria-current'), null);
+    assert.equal(railRow('manager-crafting-nav-recipes').classList.contains('is-active'), false);
+    assert.equal(railRow('manager-crafting-nav-settings').getAttribute('aria-current'), null);
+    assert.equal(railRow('manager-crafting-nav-books-scrolls').getAttribute('aria-current'), null);
   });
 
   it('names the Gathering sub-tab in the trail, and the group above it navigates', async () => {
@@ -1206,7 +1218,7 @@ export function registerRailCases() {
         .filter((node) => node.tagName.toLowerCase() !== 'i')
         .map((node) => node.textContent.trim());
 
-    navButton('Gathering').click();
+    railRow('manager-nav-gathering').click();
     await tick();
     flushSync();
     assert.deepEqual(crumbs(), ['Crafting Systems', 'Alchemy', 'Gathering', 'Environments']);
@@ -1241,7 +1253,7 @@ export function registerRailCases() {
         toggle: '#manager-nav-crafting + .manager-nav-toggle',
         submenu: '#manager-crafting-submenu',
         childView: 'recipes',
-        enterChild: () => navButton('Crafting').click(),
+        enterChild: () => railRow('manager-nav-crafting').click(),
       },
       {
         id: 'checks',
@@ -1249,7 +1261,7 @@ export function registerRailCases() {
         toggle: '#manager-nav-checks + .manager-nav-toggle',
         submenu: '#manager-checks-submenu',
         childView: 'checks-crafting',
-        enterChild: () => navButton('Checks').click(),
+        enterChild: () => railRow('manager-nav-checks').click(),
       },
       {
         id: 'gathering',
@@ -1257,7 +1269,7 @@ export function registerRailCases() {
         toggle: '#manager-nav-gathering + .manager-nav-toggle',
         submenu: '#manager-gathering-submenu',
         childView: 'environments',
-        enterChild: () => navButton('Gathering').click(),
+        enterChild: () => railRow('manager-nav-gathering').click(),
       },
       {
         id: 'worldTravel',
@@ -1347,7 +1359,7 @@ export function registerRailCases() {
       await settleRail();
       assert.ok(!isExpanded(crafting), 'pre-condition: Crafting is collapsed before Tools opens');
 
-      navButton('Tool Rules').click();
+      railRow('manager-nav-tool-rules').click();
       await settleRail();
       assert.equal(currentManagerView(), 'tools');
       assert.ok(isExpanded(crafting), 'the Tool Studio opens the Crafting group it sits under');
@@ -1363,7 +1375,7 @@ export function registerRailCases() {
     });
 
     it('locks a group open while one of its own sub-items is the current view, and says why', async () => {
-      useShippedLocalization();
+      useKeyedCopy();
       mountRail();
 
       for (const group of RAIL_GROUPS) {
@@ -1376,7 +1388,7 @@ export function registerRailCases() {
         assert.equal(toggle.getAttribute('aria-disabled'), 'true');
         assert.equal(
           toggle.getAttribute('title'),
-          'This section stays open while you are on one of its pages.',
+          manager(nav('LockedOpen')),
           'the control explains the constraint rather than silently swallowing the click'
         );
 
@@ -1401,12 +1413,12 @@ export function registerRailCases() {
       const checks = RAIL_GROUPS[1];
 
       // Left EXPANDED. Entering a sub-item records the intent as well as taking the lock.
-      navButton('Checks').click();
+      railRow('manager-nav-checks').click();
       await settleRail();
       assert.equal(currentManagerView(), 'checks-crafting');
       assert.ok(isExpanded(checks));
 
-      navButton('Component Rules').click();
+      railRow('manager-nav-component-rules').click();
       await settleRail();
       assert.equal(currentManagerView(), 'components');
       assert.ok(isExpanded(checks), 'leaving a group does not slam it shut behind the GM');
@@ -1421,7 +1433,7 @@ export function registerRailCases() {
       await settleRail();
       assert.ok(!isExpanded(checks));
 
-      navButton('Tags & Categories').click();
+      railRow('manager-nav-tags').click();
       await settleRail();
       assert.equal(currentManagerView(), 'tags');
       assert.ok(!isExpanded(checks), 'a collapse survives navigation too');
@@ -1429,6 +1441,7 @@ export function registerRailCases() {
 
     // An editor detail route belongs to the group whose sub-item opened it.
     it('stays locked inside its own editor detail route, and outlives the lock on return', async () => {
+      useKeyedCopy();
       await openRecipeEditor([]);
       assert.equal(currentManagerView(), 'recipe-edit');
 
@@ -1445,7 +1458,7 @@ export function registerRailCases() {
       assert.ok(isExpanded(crafting), 'and the locked group does not collapse over the editor');
 
       const back = Array.from(target.querySelectorAll('.manager-header-actions button')).find(
-        (button) => button.textContent.includes('Back to recipes')
+        (button) => button.textContent.includes(manager('Recipe.BackToBrowse'))
       );
       assert.ok(Boolean(back), 'the recipe editor offers Back to recipes');
       back.click();
@@ -1453,7 +1466,7 @@ export function registerRailCases() {
       assert.equal(currentManagerView(), 'recipes');
       assert.ok(isExpanded(crafting), 'entering a sub-item keeps its group open');
 
-      navButton('Component Rules').click();
+      railRow('manager-nav-component-rules').click();
       await settleRail();
       assert.equal(currentManagerView(), 'components');
       assert.ok(
@@ -1537,25 +1550,17 @@ export function registerRailCases() {
           { getSetting: (key) => key === 'managerRailCollapsed' }
         );
       },
-      'the Checks group locked open on one of its own child routes': async () => {
-        mountManager([], { gatheringRealmsEnabled: true, experimentalFeaturesEnabled: true });
-        navButton('Checks').click();
-        for (let index = 0; index < 8; index += 1) await Promise.resolve();
-        await tick();
-        flushSync();
-      },
+      'the Checks group locked open on one of its own child routes': openAfter(withExperimental, () =>
+        railRow('manager-nav-checks')
+      ),
       // The crafting parent's own `aria-current` is pinned by value only on a crafting route, and
       // no other state reaches one; the four non-crafting states record its absence.
-      'the Crafting group locked open on one of its own child routes': async () => {
-        mountManager([], { gatheringRealmsEnabled: true, experimentalFeaturesEnabled: true });
-        navButton('Crafting').click();
-        for (let index = 0; index < 8; index += 1) await Promise.resolve();
-        await tick();
-        flushSync();
-      },
+      'the Crafting group locked open on one of its own child routes': openAfter(withExperimental, () =>
+        railRow('manager-nav-crafting')
+      ),
       'the Gathering group locked open on one of its own child routes': openAfter(
         withExperimental,
-        () => navButton('Gathering')
+        () => railRow('manager-nav-gathering')
       ),
       'the Travel group locked open on its Realms route': openAfter(withExperimental, () =>
         worldTravelItem('travel')
@@ -1581,24 +1586,24 @@ export function registerRailCases() {
           },
           gatheringLibraryTools: [{ id: 'tool-pickaxe', label: 'Pickaxe', enabled: true }],
         },
-        () => navButton('System Overview')
+        () => railRow('manager-nav-system-overview')
       ),
       'Essences and Gathering switched off for the system': openAfter(
         {
           ...withExperimental,
           selectedFeatures: { itemTags: true, recipeCategories: true, salvage: true },
         },
-        () => navButton('Tags & Categories')
+        () => railRow('manager-nav-tags')
       ),
       'a system leaf on its own route, with experimental features off': openAfter(
         { experimentalFeaturesEnabled: false },
-        () => navButton('Component Rules')
+        () => railRow('manager-nav-component-rules')
       ),
     };
 
     const censuses = {};
     for (const [state, open] of Object.entries(CENSUS_STATES)) {
-      useShippedLocalization();
+      useKeyedCopy();
       await open();
       censuses[state] = railCensus(target);
       unmount(mounted);
@@ -1719,7 +1724,7 @@ export function registerRailCases() {
     it('Recipes -> Components clears the library searches', async () => {
       const calls = [];
       await openRecipeLibrary(calls);
-      const outcome = await clickForClearDelta(calls, () => navButton('Component Rules'), 'Component Rules');
+      const outcome = await clickForClearDelta(calls, () => railRow('manager-nav-component-rules'), 'Component Rules');
 
       assert.equal(outcome.view, 'components');
       assert.equal(outcome.delta, 1, 'a different browser is a different scope, so the term is cleared');
@@ -1728,11 +1733,7 @@ export function registerRailCases() {
     it('Recipes -> Books & Scrolls clears the library searches', async () => {
       const calls = [];
       await openRecipeLibrary(calls);
-      const outcome = await clickForClearDelta(
-        calls,
-        () => craftingSubitem('Books & Scrolls'),
-        'Books & Scrolls'
-      );
+      const outcome = await clickForClearDelta(calls, () => railRow('manager-crafting-nav-books-scrolls'), 'Books & Scrolls');
 
       assert.equal(outcome.view, 'books-scrolls');
       assert.equal(
@@ -1748,7 +1749,7 @@ export function registerRailCases() {
       // and Access is a sibling library, so leaving for it clears the searches.
       const calls = [];
       await openRecipeLibrary(calls, { selectedSystemOverrides: { visibilityMode: 'restricted' } });
-      const outcome = await clickForClearDelta(calls, () => craftingSubitem('Access'), 'Access');
+      const outcome = await clickForClearDelta(calls, () => railRow('manager-crafting-nav-access'), 'Access');
 
       assert.equal(outcome.view, 'access');
       assert.equal(outcome.delta, 1);
@@ -1762,14 +1763,10 @@ export function registerRailCases() {
       // bucket compared that bucket with itself and cleared nothing on this exact hop.
       const calls = [];
       await openRecipeLibrary(calls, { selectedSystemOverrides: { visibilityMode: 'restricted' } });
-      const toAccess = await clickForClearDelta(calls, () => craftingSubitem('Access'), 'Access');
+      const toAccess = await clickForClearDelta(calls, () => railRow('manager-crafting-nav-access'), 'Access');
       assert.equal(toAccess.view, 'access', 'arranged: the GM is on Access, where a term is typable');
 
-      const outcome = await clickForClearDelta(
-        calls,
-        () => navButton('Tags & Categories'),
-        'Tags & Categories'
-      );
+      const outcome = await clickForClearDelta(calls, () => railRow('manager-nav-tags'), 'Tags & Categories');
       assert.equal(outcome.view, 'tags');
       assert.equal(outcome.delta, 1, 'Access and Tags are distinct scopes, so the hop clears');
     });
@@ -1778,6 +1775,7 @@ export function registerRailCases() {
       // The one preserved case, asserted in BOTH directions. `SCOPE_BROWSER_BY_VIEW` maps
       // `recipe-edit` onto `recipes`, so neither hop changes scope.
       const calls = [];
+      useKeyedCopy();
       await openRecipeLibrary(calls);
 
       const intoEditor = await clickForClearDelta(
@@ -1792,7 +1790,7 @@ export function registerRailCases() {
         calls,
         () =>
           Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button')).find(
-            (button) => button.textContent.includes('Back to recipes')
+            (button) => button.textContent.includes(manager('Recipe.BackToBrowse'))
           ),
         'Back to recipes'
       );

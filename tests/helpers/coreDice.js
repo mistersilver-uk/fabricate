@@ -19,7 +19,8 @@ function compareResult(result, comparison = '=', target) {
   return false;
 }
 
-const escapeText = (value) =>
+/** Text as the core templates escape it. */
+export const escapeText = (value) =>
   String(value ?? '').replace(
     /[&<>"'`=]/g,
     (character) => `&#x${character.charCodeAt(0).toString(16).toUpperCase()};`
