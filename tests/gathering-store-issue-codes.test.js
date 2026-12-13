@@ -59,12 +59,12 @@ test('environment issue codes are pinned literal values', () => {
     INVALID_DANGER_LEVEL: 'INVALID_DANGER_LEVEL',
     NO_TASK_SOURCE: 'NO_TASK_SOURCE',
     INVALID_RISK: 'INVALID_RISK',
-    ADJUSTMENTS_NOT_OBJECT: 'ADJUSTMENTS_NOT_OBJECT',
-    ADJUSTMENT_ID_EMPTY: 'ADJUSTMENT_ID_EMPTY',
-    ADJUSTMENT_TASK_ID_EMPTY: 'ADJUSTMENT_TASK_ID_EMPTY',
-    ADJUSTMENT_EVENT_ID_EMPTY: 'ADJUSTMENT_EVENT_ID_EMPTY',
-    ADJUSTMENT_OUT_OF_RANGE: 'ADJUSTMENT_OUT_OF_RANGE',
-    ADJUSTMENT_ENABLED_NOT_BOOLEAN: 'ADJUSTMENT_ENABLED_NOT_BOOLEAN',
+    DROP_RATE_ADJUSTMENTS_NOT_OBJECT: 'DROP_RATE_ADJUSTMENTS_NOT_OBJECT',
+    DROP_RATE_ADJUSTMENT_KEY_EMPTY: 'DROP_RATE_ADJUSTMENT_KEY_EMPTY',
+    DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY: 'DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY',
+    DROP_RATE_ADJUSTMENT_EVENT_ID_EMPTY: 'DROP_RATE_ADJUSTMENT_EVENT_ID_EMPTY',
+    DROP_RATE_ADJUSTMENT_INVALID: 'DROP_RATE_ADJUSTMENT_INVALID',
+    DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN: 'DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN',
   });
   assert.ok(Object.isFrozen(ENV));
 });
@@ -150,12 +150,12 @@ test('validate records an issue per site with id-free params', () => {
     ENV.INVALID_SELECTION_MODE,
     ENV.INVALID_COMPOSITION_MODE,
     ENV.INVALID_DANGER_LEVEL,
-    ENV.ADJUSTMENTS_NOT_OBJECT,
-    ENV.ADJUSTMENT_TASK_ID_EMPTY,
-    ENV.ADJUSTMENT_TASK_ID_EMPTY,
-    ENV.ADJUSTMENT_ENABLED_NOT_BOOLEAN,
-    ENV.ADJUSTMENTS_NOT_OBJECT,
-    ENV.ADJUSTMENT_EVENT_ID_EMPTY,
+    ENV.DROP_RATE_ADJUSTMENTS_NOT_OBJECT,
+    ENV.DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY,
+    ENV.DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY,
+    ENV.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN,
+    ENV.DROP_RATE_ADJUSTMENTS_NOT_OBJECT,
+    ENV.DROP_RATE_ADJUSTMENT_EVENT_ID_EMPTY,
     ENV.NO_TASK_SOURCE,
     ENV.INVALID_RISK,
   ]);
@@ -163,7 +163,7 @@ test('validate records an issue per site with id-free params', () => {
   assert.deepEqual(byCode(ENV.UNRESOLVED_CRAFTING_SYSTEM_ID), [
     { environment: 'E', craftingSystemId: 'nope' },
   ]);
-  assert.deepEqual(byCode(ENV.ADJUSTMENT_ENABLED_NOT_BOOLEAN), [
+  assert.deepEqual(byCode(ENV.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN), [
     { environment: 'E', field: 'taskDropRateAdjustmentsEnabled', key: 't' },
   ]);
 });
@@ -176,24 +176,28 @@ test('nested and out-of-range adjustment issues carry the task id and key as par
     eventDropRateAdjustments: { e1: 101 },
   });
   assert.deepEqual(
-    result.issues.filter((i) => i.code.startsWith('ADJUSTMENT_')).map((i) => [i.code, i.params]),
+    result.issues
+      .filter((i) => i.code.startsWith('DROP_RATE_ADJUSTMENT_'))
+      .map((i) => [i.code, i.params]),
     [
       [
-        ENV.ADJUSTMENT_OUT_OF_RANGE,
+        ENV.DROP_RATE_ADJUSTMENT_INVALID,
         { environment: 'E', field: 'taskDropRateAdjustments', taskId: 't1', key: 'r1' },
       ],
       [
-        ENV.ADJUSTMENT_ID_EMPTY,
+        ENV.DROP_RATE_ADJUSTMENT_KEY_EMPTY,
         { environment: 'E', field: 'taskDropRateAdjustments', taskId: 't1' },
       ],
       [
-        ENV.ADJUSTMENT_OUT_OF_RANGE,
+        ENV.DROP_RATE_ADJUSTMENT_INVALID,
         { environment: 'E', field: 'eventDropRateAdjustments', key: 'e1' },
       ],
     ]
   );
   assert.ok(
-    result.issues.some((i) => i.code === ENV.ADJUSTMENTS_NOT_OBJECT && i.params.taskId === 't2')
+    result.issues.some(
+      (i) => i.code === ENV.DROP_RATE_ADJUSTMENTS_NOT_OBJECT && i.params.taskId === 't2'
+    )
   );
 });
 

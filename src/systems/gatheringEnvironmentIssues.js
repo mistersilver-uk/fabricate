@@ -13,12 +13,12 @@ export const GATHERING_ENVIRONMENT_ISSUE_CODES = Object.freeze({
   INVALID_DANGER_LEVEL: 'INVALID_DANGER_LEVEL',
   NO_TASK_SOURCE: 'NO_TASK_SOURCE',
   INVALID_RISK: 'INVALID_RISK',
-  ADJUSTMENTS_NOT_OBJECT: 'ADJUSTMENTS_NOT_OBJECT',
-  ADJUSTMENT_ID_EMPTY: 'ADJUSTMENT_ID_EMPTY',
-  ADJUSTMENT_TASK_ID_EMPTY: 'ADJUSTMENT_TASK_ID_EMPTY',
-  ADJUSTMENT_EVENT_ID_EMPTY: 'ADJUSTMENT_EVENT_ID_EMPTY',
-  ADJUSTMENT_OUT_OF_RANGE: 'ADJUSTMENT_OUT_OF_RANGE',
-  ADJUSTMENT_ENABLED_NOT_BOOLEAN: 'ADJUSTMENT_ENABLED_NOT_BOOLEAN',
+  DROP_RATE_ADJUSTMENTS_NOT_OBJECT: 'DROP_RATE_ADJUSTMENTS_NOT_OBJECT',
+  DROP_RATE_ADJUSTMENT_KEY_EMPTY: 'DROP_RATE_ADJUSTMENT_KEY_EMPTY',
+  DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY: 'DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY',
+  DROP_RATE_ADJUSTMENT_EVENT_ID_EMPTY: 'DROP_RATE_ADJUSTMENT_EVENT_ID_EMPTY',
+  DROP_RATE_ADJUSTMENT_INVALID: 'DROP_RATE_ADJUSTMENT_INVALID',
+  DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN: 'DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN',
 });
 
 const CODES = GATHERING_ENVIRONMENT_ISSUE_CODES;
@@ -34,20 +34,22 @@ function adjustmentIssue(code, ref, suffix, extra = {}) {
 export function validateDropRateAdjustmentMap(value, ref) {
   if (value === undefined || value === null) return [];
   if (typeof value !== 'object' || Array.isArray(value)) {
-    return [adjustmentIssue(CODES.ADJUSTMENTS_NOT_OBJECT, ref, ' must be an object')];
+    return [adjustmentIssue(CODES.DROP_RATE_ADJUSTMENTS_NOT_OBJECT, ref, ' must be an object')];
   }
   const issues = [];
   for (const [id, adjustment] of Object.entries(value)) {
     const key = stringOrEmpty(id);
     const number = Number(adjustment);
     if (!key) {
-      issues.push(adjustmentIssue(CODES.ADJUSTMENT_ID_EMPTY, ref, ' keys must be non-empty ids'));
+      issues.push(
+        adjustmentIssue(CODES.DROP_RATE_ADJUSTMENT_KEY_EMPTY, ref, ' keys must be non-empty ids')
+      );
       continue;
     }
     if (!Number.isInteger(number) || number < -100 || number > 100) {
       issues.push(
         adjustmentIssue(
-          CODES.ADJUSTMENT_OUT_OF_RANGE,
+          CODES.DROP_RATE_ADJUSTMENT_INVALID,
           ref,
           `.${key} must be an integer from -100 to 100`,
           {
@@ -64,13 +66,17 @@ export function validateTaskDropRateAdjustments(value, environment) {
   const ref = { environment, field: 'taskDropRateAdjustments' };
   if (value === undefined || value === null) return [];
   if (typeof value !== 'object' || Array.isArray(value)) {
-    return [adjustmentIssue(CODES.ADJUSTMENTS_NOT_OBJECT, ref, ' must be an object')];
+    return [adjustmentIssue(CODES.DROP_RATE_ADJUSTMENTS_NOT_OBJECT, ref, ' must be an object')];
   }
   return Object.entries(value).flatMap(([taskId, rowAdjustments]) => {
     const key = stringOrEmpty(taskId);
     if (!key) {
       return [
-        adjustmentIssue(CODES.ADJUSTMENT_TASK_ID_EMPTY, ref, ' keys must be non-empty task ids'),
+        adjustmentIssue(
+          CODES.DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY,
+          ref,
+          ' keys must be non-empty task ids'
+        ),
       ];
     }
     return validateDropRateAdjustmentMap(rowAdjustments, { ...ref, taskId: key });
@@ -81,7 +87,7 @@ export function validateTaskDropRateAdjustments(value, environment) {
 function validateEnabledMap(value, ref, emptyIdCode, emptyIdSuffix) {
   if (value === undefined || value === null) return [];
   if (typeof value !== 'object' || Array.isArray(value)) {
-    return [adjustmentIssue(CODES.ADJUSTMENTS_NOT_OBJECT, ref, ' must be an object')];
+    return [adjustmentIssue(CODES.DROP_RATE_ADJUSTMENTS_NOT_OBJECT, ref, ' must be an object')];
   }
   const issues = [];
   for (const [id, enabled] of Object.entries(value)) {
@@ -92,9 +98,14 @@ function validateEnabledMap(value, ref, emptyIdCode, emptyIdSuffix) {
     }
     if (typeof enabled !== 'boolean') {
       issues.push(
-        adjustmentIssue(CODES.ADJUSTMENT_ENABLED_NOT_BOOLEAN, ref, `.${key} must be a boolean`, {
-          key,
-        })
+        adjustmentIssue(
+          CODES.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN,
+          ref,
+          `.${key} must be a boolean`,
+          {
+            key,
+          }
+        )
       );
     }
   }
@@ -106,7 +117,7 @@ export function validateTaskDropRateAdjustmentsEnabled(value, environment) {
   return validateEnabledMap(
     value,
     ref,
-    CODES.ADJUSTMENT_TASK_ID_EMPTY,
+    CODES.DROP_RATE_ADJUSTMENT_TASK_ID_EMPTY,
     ' keys must be non-empty task ids'
   );
 }
@@ -116,7 +127,7 @@ export function validateEventDropRateAdjustmentsEnabled(value, environment) {
   return validateEnabledMap(
     value,
     ref,
-    CODES.ADJUSTMENT_EVENT_ID_EMPTY,
+    CODES.DROP_RATE_ADJUSTMENT_EVENT_ID_EMPTY,
     ' keys must be non-empty event ids'
   );
 }

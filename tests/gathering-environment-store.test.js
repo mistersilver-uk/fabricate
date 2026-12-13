@@ -305,10 +305,10 @@ test('drop-rate adjustments normalize to non-zero integer deltas and validate ra
   assert.equal(invalid.valid, false);
   const tuples = invalid.issues.map(i => [i.code, i.params.field, i.params.taskId, i.params.key]);
   assert.deepEqual(tuples, [
-    [CODES.ADJUSTMENT_OUT_OF_RANGE, 'taskDropRateAdjustments', 'task-library-a', 'drop-a'],
-    [CODES.ADJUSTMENT_ENABLED_NOT_BOOLEAN, 'taskDropRateAdjustmentsEnabled', undefined, 'task-library-a'],
-    [CODES.ADJUSTMENT_OUT_OF_RANGE, 'eventDropRateAdjustments', undefined, 'event-a'],
-    [CODES.ADJUSTMENT_ENABLED_NOT_BOOLEAN, 'eventDropRateAdjustmentsEnabled', undefined, 'event-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_INVALID, 'taskDropRateAdjustments', 'task-library-a', 'drop-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN, 'taskDropRateAdjustmentsEnabled', undefined, 'task-library-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_INVALID, 'eventDropRateAdjustments', undefined, 'event-a'],
+    [CODES.DROP_RATE_ADJUSTMENT_ENABLED_NOT_BOOLEAN, 'eventDropRateAdjustmentsEnabled', undefined, 'event-a'],
   ]);
 });
 
