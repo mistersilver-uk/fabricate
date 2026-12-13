@@ -13,6 +13,7 @@ import {
   createJournalEffectSequence,
   setJournalWriteProgressSink,
 } from '../src/systems/journalEffectSequence.js';
+import { JOURNAL_RUN_ADAPTER_CODES } from '../src/systems/journalRunAdapterGuard.js';
 import { JOURNAL_RUN_PROGRESS_INTERVAL_MS } from '../src/systems/journalRunReplyWaiter.js';
 import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
 import { resolveRunRecipe, snapshotRunTerms } from '../src/systems/runTerms.js';
@@ -1587,12 +1588,8 @@ describe('journal run command protocol', () => {
       { engineEvaluated: true }
     );
     assert.throws(
-      () => installGatheringJournalRunAuthority({
-        engine: {},
-        service,
-        evaluatePreparedRunCheck,
-      }),
-      /adapter is unavailable/,
+      () => installGatheringJournalRunAuthority({ engine: {}, service, evaluatePreparedRunCheck }),
+      { name: 'TypeError', code: JOURNAL_RUN_ADAPTER_CODES.ENGINE_ADAPTER_UNAVAILABLE },
       'a missing production engine adapter must fail during composition'
     );
   });
