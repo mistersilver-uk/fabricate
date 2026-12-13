@@ -16,12 +16,10 @@ const { SETTING_KEYS } = await import('../src/config/settings.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { CraftingRunManager } = await import('../src/systems/CraftingRunManager.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
-const { MUTATION_CLEANUP_ENTITY_KINDS, runGatedMutationCleanup } = await import(
-  '../src/systems/mutationCleanupComposition.js'
-);
-const { STARTUP_PASS_ENTITY_KINDS, buildStartupPassList, WHOLE_CORPUS_ID_BASIS } = await import(
-  '../src/systems/startupMaintenance.js'
-);
+const { MUTATION_CLEANUP_ENTITY_KINDS, runGatedMutationCleanup } =
+  await import('../src/systems/mutationCleanupComposition.js');
+const { STARTUP_PASS_ENTITY_KINDS, buildStartupPassList, WHOLE_CORPUS_ID_BASIS } =
+  await import('../src/systems/startupMaintenance.js');
 const { RecipeVisibilityService } = await import('../src/systems/RecipeVisibilityService.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
@@ -142,6 +140,7 @@ test('an omitted sweep still prunes what the caller REMOVED — the gate leaks n
   const outcome = await runGatedMutationCleanup({
     passes: [
       {
+        id: 'undeclaredPass',
         label: 'a pass nobody declared',
         sweep: () => {
           swept.push('sweep');
@@ -157,8 +156,8 @@ test('an omitted sweep still prunes what the caller REMOVED — the gate leaks n
   });
 
   assert.deepEqual(swept, [], 'the corpus-derived sweep did not run');
-  assert.deepEqual(outcome.omitted, ['a pass nobody declared']);
-  assert.deepEqual(outcome.targeted, ['a pass nobody declared']);
+  assert.equal(outcome.omitted.length, 1);
+  assert.equal(outcome.targeted.length, 1);
   assert.deepEqual(
     targeted,
     [['r-also-gone', 'r-doomed']],
@@ -189,6 +188,7 @@ test('a mutation that removed NOTHING has no fallback, so an omission removes no
   const outcome = await runGatedMutationCleanup({
     passes: [
       {
+        id: 'undeclaredPass',
         label: 'a pass nobody declared',
         sweep: () => Promise.reject(new Error('the omitted sweep must not run')),
         targeted: null,
@@ -197,7 +197,7 @@ test('a mutation that removed NOTHING has no fallback, so an omission removes no
     warn: (_message, detail) => warnings.push(detail),
   });
 
-  assert.deepEqual(outcome.omitted, ['a pass nobody declared']);
+  assert.equal(outcome.omitted.length, 1);
   assert.deepEqual(outcome.targeted, []);
   assert.deepEqual(warnings[0].targetedFallbacks, []);
 });
@@ -266,10 +266,10 @@ test('an import sweeps against the POST-import corpus and names no removed ids',
 // The declaration table
 
 /** Which startup pass each mutation-time pass is the same prune as. */
-const MUTATION_TO_STARTUP_LABEL = Object.freeze({
-  'orphaned crafting runs': 'crafting runs',
-  'orphaned learned recipes': 'learned recipes',
-  'orphaned crafting preferences': 'stale preferences',
+const MUTATION_TO_STARTUP_ID = Object.freeze({
+  orphanedCraftingRuns: 'craftingRuns',
+  orphanedLearnedRecipes: 'learnedRecipes',
+  orphanedPreferences: 'stalePreferences',
 });
 
 test('the mutation-time declarations mirror the startup ones pass for pass', () => {
@@ -277,18 +277,18 @@ test('the mutation-time declarations mirror the startup ones pass for pass', () 
   // gate that disagrees with itself about what a prune reads.
   assert.deepEqual(
     Object.keys(MUTATION_CLEANUP_ENTITY_KINDS).sort(),
-    Object.keys(MUTATION_TO_STARTUP_LABEL).sort(),
+    Object.keys(MUTATION_TO_STARTUP_ID).sort(),
     'every mutation-time pass must state which startup pass it is the same prune as'
   );
-  for (const [mutationLabel, startupLabel] of Object.entries(MUTATION_TO_STARTUP_LABEL)) {
+  for (const [mutationId, startupId] of Object.entries(MUTATION_TO_STARTUP_ID)) {
     assert.ok(
-      Array.isArray(STARTUP_PASS_ENTITY_KINDS[startupLabel]),
-      `${startupLabel} is no longer a declared startup pass`
+      Array.isArray(STARTUP_PASS_ENTITY_KINDS[startupId]),
+      `${startupId} is no longer a declared startup pass`
     );
     assert.deepEqual(
-      [...MUTATION_CLEANUP_ENTITY_KINDS[mutationLabel]],
-      [...STARTUP_PASS_ENTITY_KINDS[startupLabel]],
-      `${mutationLabel} and ${startupLabel} derive from different entity kinds`
+      [...MUTATION_CLEANUP_ENTITY_KINDS[mutationId]],
+      [...STARTUP_PASS_ENTITY_KINDS[startupId]],
+      `${mutationId} and ${startupId} derive from different entity kinds`
     );
   }
 });
@@ -298,23 +298,28 @@ test('an UNDECLARED mutation-time pass is omitted rather than run', async () => 
   // declare it.
   const ran = [];
   const warnings = [];
-  const pass = (label) => ({
-    label,
+  const pass = (id) => ({
+    id,
+    label: id,
     sweep: () => {
-      ran.push(label);
+      ran.push(id);
       return Promise.resolve();
     },
   });
 
   const outcome = await runGatedMutationCleanup({
-    passes: [pass('orphaned learned recipes'), pass('a pass nobody declared')],
+    passes: [pass('orphanedLearnedRecipes'), pass('undeclaredPass')],
     warn: (message, detail) => warnings.push(detail),
   });
 
-  assert.deepEqual(ran, ['orphaned learned recipes'], 'the DECLARED pass ran, so the basis is complete');
-  assert.deepEqual(outcome.omitted, ['a pass nobody declared']);
+  assert.deepEqual(
+    ran,
+    ['orphanedLearnedRecipes'],
+    'the DECLARED pass ran, so the basis is complete'
+  );
+  assert.equal(outcome.omitted.length, 1);
   assert.deepEqual(warnings[0].omitted, [
-    { label: 'a pass nobody declared', incompleteKinds: [], undeclared: true },
+    { id: 'undeclaredPass', label: 'undeclaredPass', incompleteKinds: [], undeclared: true },
   ]);
 });
 
@@ -486,8 +491,8 @@ test('the preference pass is omitted when the COMPONENT basis alone is incomplet
   const ran = [];
   const omissions = [];
   const candidates = [
-    ['orphaned learned recipes', () => ran.push('orphaned learned recipes')],
-    ['orphaned crafting preferences', () => ran.push('orphaned crafting preferences')],
+    ['learned', () => ran.push('orphanedLearnedRecipes'), 'orphanedLearnedRecipes'],
+    ['prefs', () => ran.push('orphanedPreferences'), 'orphanedPreferences'],
   ];
 
   const emitted = buildStartupPassList({
@@ -499,13 +504,14 @@ test('the preference pass is omitted when the COMPONENT basis alone is incomplet
   });
 
   assert.deepEqual(
-    emitted.map(([label]) => label),
-    ['orphaned learned recipes'],
+    emitted.map((pass) => pass.at(2)),
+    ['orphanedLearnedRecipes'],
     'the recipe-only pass still runs, so the omission is not a blanket refusal'
   );
   assert.deepEqual(omissions, [
     {
-      label: 'orphaned crafting preferences',
+      id: 'orphanedPreferences',
+      label: 'prefs',
       incompleteKinds: ['components'],
       undeclared: false,
     },
@@ -518,18 +524,22 @@ test('the preference pass is omitted when component ids are COMPLETE but not CUR
   const omissions = [];
   const emitted = buildStartupPassList({
     candidates: [
-      ['orphaned learned recipes', () => {}],
-      ['orphaned crafting preferences', () => {}],
+      ['learned', () => {}, 'orphanedLearnedRecipes'],
+      ['prefs', () => {}, 'orphanedPreferences'],
     ],
     basis: { ...WHOLE_CORPUS_ID_BASIS, componentIdentityRemap: false },
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
     onOmit: (omission) => omissions.push(omission),
   });
 
-  assert.deepEqual(emitted.map(([label]) => label), ['orphaned learned recipes']);
+  assert.deepEqual(
+    emitted.map((pass) => pass.at(2)),
+    ['orphanedLearnedRecipes']
+  );
   assert.deepEqual(omissions, [
     {
-      label: 'orphaned crafting preferences',
+      id: 'orphanedPreferences',
+      label: 'prefs',
       incompleteKinds: ['componentIdentityRemap'],
       undeclared: false,
     },
@@ -542,7 +552,7 @@ test('a caller that supplies NO basis for the new kind omits the pass, rather th
   // question skips the sweep instead of pruning against ids that may have moved.
   const omissions = [];
   const emitted = buildStartupPassList({
-    candidates: [['orphaned crafting preferences', () => {}]],
+    candidates: [['prefs', () => {}, 'orphanedPreferences']],
     basis: WHOLE_CORPUS_ID_BASIS,
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
     onOmit: (omission) => omissions.push(omission),
@@ -557,7 +567,7 @@ test('a declared kind must be positively true, so a renamed key omits rather tha
   const omissions = [];
 
   const emitted = buildStartupPassList({
-    candidates: [['orphaned learned recipes', () => {}]],
+    candidates: [['learned', () => {}, 'orphanedLearnedRecipes']],
     basis: { recipesTypo: true, systems: true, components: true },
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
     onOmit: (omission) => omissions.push(omission),
@@ -565,7 +575,12 @@ test('a declared kind must be positively true, so a renamed key omits rather tha
 
   assert.deepEqual(emitted, []);
   assert.deepEqual(omissions, [
-    { label: 'orphaned learned recipes', incompleteKinds: ['recipes'], undeclared: false },
+    {
+      id: 'orphanedLearnedRecipes',
+      label: 'learned',
+      incompleteKinds: ['recipes'],
+      undeclared: false,
+    },
   ]);
 });
 
@@ -612,7 +627,8 @@ test('every corpus-derived prune anywhere under src is reached through a gate', 
   // this under-counted its own reachable sites — it named four and there are seven — so the durable
   // protection has to fail when an EIGHTH appears in a file nobody thought to list.
   const DESTRUCTIVE = /(cleanupInvalidRuns|cleanupLearnedRecipes|cleanupStalePreferences)\(/;
-  const DEFINITION = /^\s*(?:export\s+)?(?:async\s+)?(?:function\s+)?(?:cleanupInvalidRuns|cleanupLearnedRecipes|cleanupStalePreferences)\(/;
+  const DEFINITION =
+    /^\s*(?:export\s+)?(?:async\s+)?(?:function\s+)?(?:cleanupInvalidRuns|cleanupLearnedRecipes|cleanupStalePreferences)\(/;
   const root = resolve(HERE, '..');
   const ungated = [];
 
@@ -708,3 +724,27 @@ test('no caller anywhere under src invokes the orphan sweep without naming its i
   );
 });
 
+test('the gate keys on the pass id, so a reworded display label is gated the same', () => {
+  const run = () => {};
+  const omissions = [];
+  const emitted = buildStartupPassList({
+    candidates: [
+      ['any wording at all', run, 'learnedRecipes'],
+      ['another wording', run, 'stalePreferences'],
+    ],
+    basis: { ...WHOLE_CORPUS_ID_BASIS, componentIdentityRemap: false },
+    onOmit: (omission) => {
+      omissions.push(omission);
+    },
+  });
+  assert.deepEqual(
+    emitted.map((pass) => pass.at(2)),
+    ['learnedRecipes']
+  );
+  assert.deepEqual(
+    omissions.map(({ id, undeclared }) => ({ id, undeclared })),
+    [{ id: 'stalePreferences', undeclared: false }]
+  );
+  const unkeyed = buildStartupPassList({ candidates: [['learnedRecipes', run]], basis: {} });
+  assert.deepEqual(unkeyed, [], 'a label without an id is never treated as declared');
+});

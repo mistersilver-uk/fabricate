@@ -19,7 +19,7 @@ import {
 import { recipeReferencesEssence } from '../../utils/recipeEssenceReferences.js';
 import { ALL_INVALIDATION_DOMAINS } from '../invalidationDomains.js';
 import { pruneComponentRules } from '../iterativeComponentRuleReferences.js';
-import { runGatedMutationCleanup } from '../mutationCleanupComposition.js';
+import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from '../mutationCleanupComposition.js';
 import { resolvedComponentEssencesById } from '../resolvedComponentEssences.js';
 import { removeScopedMemberships } from '../scopedMembershipPrune.js';
 
@@ -245,7 +245,7 @@ export async function cleanupSystemScopedState(io, systemId, { removedRecipeIds 
       await runGatedMutationCleanup({
         passes: [
           {
-            label: 'orphaned learned recipes',
+            ...MUTATION_CLEANUP_PASSES.learnedRecipes,
             sweep: () => visibilityService.cleanupLearnedRecipes(validRecipeIds),
             targeted:
               removed.length > 0 ? () => visibilityService.forgetDeletedRecipes?.(removed) : null,

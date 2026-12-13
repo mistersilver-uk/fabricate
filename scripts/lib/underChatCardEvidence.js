@@ -92,11 +92,14 @@ export const UNDER_CHAT_CARD_CASES = Object.freeze([
   },
 ]);
 
-/** `{ face, total }` from a dice line of `formula (face) … = total, compared as rolled`, or null. */
-function parseDiceLine(line, formula) {
+/**
+ * `{ face, total }` from a card's dice line `formula (face) … = total`, or null. The card's
+ * `comparedAsRolled` marker, not the wording after the total, says the dice were compared as rolled.
+ */
+function parseDiceLine({ diceLine, comparedAsRolled }, formula) {
   const head = formula.replace(/^1d6/, String.raw`1d6 \((\d)\)`).replaceAll('+', String.raw`\+`);
-  const match = new RegExp(String.raw`^${head} = (\d+), compared as rolled$`).exec(line ?? '');
-  return match ? { face: Number(match[1]), total: Number(match[2]) } : null;
+  const match = new RegExp(String.raw`^${head} = (\d+)(?:,|$)`).exec(diceLine ?? '');
+  return match && comparedAsRolled ? { face: Number(match[1]), total: Number(match[2]) } : null;
 }
 
 /** Every roll the execute posted, flattened: `{ formula, total, results }`. */
@@ -187,7 +190,7 @@ export function underCardFailures(caseId, { card, rollMessages = [], characterVa
     failures.push(`${caseId}: result pill ${summary.result}, expected ${expected.result}`);
   }
   if (summary.rollValue) failures.push(`${caseId}: the dice line must replace the roll row`);
-  const dice = parseDiceLine(summary.diceLine, expected.formula);
+  const dice = parseDiceLine(summary, expected.formula);
   if (!dice) return [...failures, `${caseId}: dice line "${summary.diceLine}"`];
   failures.push(...rollAgreementFailures(caseId, expected.formula, dice, rollMessages));
   if (caseId === 'pass') {

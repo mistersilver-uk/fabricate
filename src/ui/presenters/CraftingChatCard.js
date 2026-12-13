@@ -323,8 +323,10 @@ function renderCheckHead(model, keys, loc) {
   if (!rolled || !keys.checkSuccess) return total;
   const pill = renderCheckPill(model, keys, loc);
   const diceLine = isPublicCheckDisplay(model.check) ? checkDiceLine(model.check, loc) : '';
+  const compared =
+    model.check?.evaluation?.direction === 'under' ? ' data-check-compared-as-rolled' : '';
   return diceLine
-    ? `${pill}<div class="fabricate-craft-chat__dice">${inertText(withPathBreaks(diceLine))}</div>`
+    ? `${pill}<div class="fabricate-craft-chat__dice"${compared}>${inertText(withPathBreaks(diceLine))}</div>`
     : `${pill}${total}`;
 }
 
