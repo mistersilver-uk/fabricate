@@ -8,6 +8,7 @@ import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { MANAGER_HOOKS } from '../../src/config/hooks.js';
 import { censusDelta, censusOf, writeCensus } from '../helpers/domCensus.js';
+import { createKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { downtimeProvider } from '../helpers/manager/managerStoreFake.js';
 import {
@@ -25,6 +26,7 @@ import {
   settleRouteExit,
   compareStrings,
   swapI18n,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 const DOWNTIME_NAV_CENSUS_FILE = resolve(import.meta.dirname, 'manager-downtime-nav-census.js');
@@ -33,6 +35,11 @@ const DOWNTIME_NAV_CENSUS_BASE = 'the Core preview with its group opened off the
 
 let Component;
 let mounted;
+const DOWNTIME = 'FABRICATE.Admin.Manager.World.Downtime';
+/** The Core preview's tabs, by the key each one's copy sits under. */
+const TAB_KEYS = ['Tracking', 'Activities', 'Factions', 'Settings'];
+/** Keyed copy, slots filled, for the next mount; the suite's `afterEach` restores the identity. */
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 /** How far the stubbed rows sit below the stubbed nav's bottom edge. */
 const NAV_BELOW_FOLD_PX = 80;
 
@@ -127,6 +134,7 @@ export function registerDowntimeCases() {
     const registry = createManagerExtensionsRegistry();
     const localized = new Map([
       ['FABRICATE.Admin.Manager.World.Downtime.Tablist', 'Localized downtime sections'],
+      [`${DOWNTIME}.Preview.Tracking.Subtitle`, 'Localized tracking subtitle'],
       ['FABRICATE.Admin.Manager.World.Downtime.Brand', 'Localized Fabricate Premium'],
       ['FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label', 'Localized tracking'],
       [
@@ -152,7 +160,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(
       target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
-      'Fabricate Premium · Your party-wide command board for every activity and shared project.',
+      'Localized tracking subtitle',
       'the world-downtime subtitle branch survives beside the counted World Parties one'
     );
     assert.equal(worldNavItem('parties').getAttribute('aria-current'), null);
@@ -239,7 +247,7 @@ export function registerDowntimeCases() {
 
   // The maintainer's own report was "all of the sub-tabs are missing".
   it('nests four locked Downtime previews in the rail and drives one navigation from either trigger', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     const calls = [];
     mountDowntimeManager(calls, {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
 
@@ -250,14 +258,14 @@ export function registerDowntimeCases() {
     const parent = worldNavItem('downtime');
     assert.equal(
       parent.getAttribute('title'),
-      'Unlock Downtime Studio with Fabricate Premium',
+      rendered(`${DOWNTIME}.PremiumTooltip`),
       'the rail entry carries the premium tooltip the design puts on it'
     );
     assert.equal(parent.getAttribute('aria-controls'), 'manager-downtime-submenu');
     assert.equal(parent.getAttribute('aria-expanded'), 'false');
     assert.equal(
       parent.querySelector('[data-world-nav-premium]').textContent.trim(),
-      'PREMIUM',
+      rendered(`${DOWNTIME}.Premium`),
       'the premium mark is a WORD, not an icon a sighted reader loses'
     );
     assert.ok(!parent.hasAttribute('aria-label'), 'no override silences the chip');
@@ -266,7 +274,11 @@ export function registerDowntimeCases() {
       `manager-world-nav-downtime-label ${parent.querySelector('[data-world-nav-premium]').id}`,
       'the name is the label then the chip, by reference'
     );
-    assert.equal(downtimeParentName(), 'Downtime PREMIUM', 'the preview name carries the chip');
+    assert.equal(
+      downtimeParentName(),
+      ['Nav', 'Premium'].map((key) => rendered(`${DOWNTIME}.${key}`)).join(' '),
+      'the preview name carries the chip'
+    );
     assert.ok(
       parent.querySelector('[data-world-nav-premium]').classList.contains('manager-nav-premium'),
       'the premium chip is a vehicle of its own, named by the collapsed-rail hide'
@@ -296,16 +308,11 @@ export function registerDowntimeCases() {
     );
     assert.deepEqual(
       subitems.map((item) => item.querySelector('.manager-nav-label').textContent.trim()),
-      ['Tracking', 'Activities', 'Factions', 'Settings']
+      TAB_KEYS.map((tab) => rendered(`${DOWNTIME}.Tabs.${tab}.Label`))
     );
     assert.deepEqual(
       subitems.map((item) => item.getAttribute('title')),
-      [
-        'Preview Downtime Tracking · Fabricate Premium',
-        'Preview Downtime Activities · Fabricate Premium',
-        'Preview Factions & Reputation · Fabricate Premium',
-        'Preview Downtime Settings · Fabricate Premium',
-      ]
+      TAB_KEYS.map((tab) => rendered(`${DOWNTIME}.Tabs.${tab}.Tooltip`))
     );
     assert.ok(
       subitems.every((item) => Boolean(item.querySelector('[data-world-downtime-lock] .fa-lock'))),
@@ -336,20 +343,23 @@ export function registerDowntimeCases() {
     );
 
     const callout = target.querySelector('[data-world-downtime-callout]');
-    assert.match(callout.textContent, /PREMIUM PREVIEW/);
-    assert.match(
-      callout.textContent,
-      /Open any Downtime page to preview how Fabricate Premium can help you run downtime\./
+    assert.equal(
+      callout.querySelector('.manager-nav-callout-kicker').textContent.trim(),
+      rendered(`${DOWNTIME}.RailKicker`)
+    );
+    assert.ok(
+      mentions(callout.textContent, `${DOWNTIME}.RailNote`),
+      'the callout carries its note'
     );
 
     const unlock = target.querySelector('[data-downtime-unlock]');
-    assert.equal(unlock.textContent.trim(), 'Unlock with Premium');
+    assert.equal(unlock.textContent.trim(), rendered(`${DOWNTIME}.Unlock`));
     assert.equal(unlock.href, 'https://www.patreon.com/c/mistersilver');
     assert.equal(unlock.target, '_blank');
     assert.equal(unlock.rel, 'noopener noreferrer');
     assert.equal(
       target.querySelector('.manager-header-actions').getAttribute('aria-label'),
-      'Downtime actions',
+      rendered(`${DOWNTIME}.Actions`),
       'un-suppressing the actions block for this route is what makes that label reachable'
     );
 
@@ -389,7 +399,7 @@ export function registerDowntimeCases() {
   });
 
   it('titles the Downtime route after the preview on screen, in the header and the breadcrumb', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     mountDowntimeManager([], {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
     worldNavItem('downtime').click();
     await settleRouteExit();
@@ -401,37 +411,25 @@ export function registerDowntimeCases() {
 
     assert.equal(
       target.querySelector('[data-breadcrumb-world]').textContent.trim(),
-      'World',
-      'the crumb is Title Case: the rail micro-label is the string authored in caps, not this'
+      rendered('FABRICATE.Admin.Manager.World.Breadcrumb'),
+      'the crumb is its own string: the rail micro-label is the one authored in caps, not this'
     );
-    assert.equal(title(), 'Downtime tracking');
-    assert.equal(
-      subtitle(),
-      'Fabricate Premium · Your party-wide command board for every activity and shared project.'
-    );
-    assert.equal(leafCrumb().textContent.trim(), 'Tracking');
-    assert.equal(leafCrumb().dataset.breadcrumbDowntimeTab, 'tracking');
-
-    for (const [tabId, expectedTitle, expectedCrumb] of [
-      ['activities', 'Downtime activities', 'Activities'],
-      ['factions', 'Factions & reputation', 'Factions'],
-      ['settings', 'Downtime settings', 'Settings'],
-    ]) {
-      target.querySelector(`[data-world-downtime-item="${tabId}"]`).click();
-      await settleRouteExit();
-      assert.equal(title(), expectedTitle, `${tabId} retitles the page`);
-      assert.equal(leafCrumb().textContent.trim(), expectedCrumb, `${tabId} retitles the crumb`);
+    for (const [index, tabId] of ['tracking', 'activities', 'factions', 'settings'].entries()) {
+      if (index > 0) {
+        target.querySelector(`[data-world-downtime-item="${tabId}"]`).click();
+        await settleRouteExit();
+      }
+      const preview = `${DOWNTIME}.Preview.${TAB_KEYS[index]}`;
+      assert.equal(title(), rendered(`${preview}.Title`), `${tabId} retitles the page`);
+      assert.equal(subtitle(), rendered(`${preview}.Subtitle`), `${tabId} keeps its own subtitle`);
+      const crumb = rendered(`${DOWNTIME}.Tabs.${TAB_KEYS[index]}.Label`);
+      assert.equal(leafCrumb().textContent.trim(), crumb, `${tabId} retitles the crumb`);
       assert.equal(leafCrumb().dataset.breadcrumbDowntimeTab, tabId);
-      assert.match(subtitle(), /^Fabricate Premium · /, `${tabId} keeps the branded subtitle`);
     }
-    assert.equal(
-      subtitle(),
-      'Fabricate Premium · Set campaign-wide rules that keep every activity consistent.'
-    );
   });
 
   it('renders every Downtime board row as thing, detail and reading, with its closing notes', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     mountDowntimeManager([], {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
     worldNavItem('downtime').click();
     await settleRouteExit();
@@ -444,18 +442,14 @@ export function registerDowntimeCases() {
         row.querySelector('.fabricate-list-row-quantity').textContent.trim(),
       ]);
 
-    assert.deepEqual(rowsOf('tracking'), [
-      ['Ilyra Vance', 'Master of Ravens', '60%'],
-      ['Rebuild the Blackfeather Tavern', 'Shared project · 3 contributors', '17 / 42 days'],
-      ['Player choice waiting', 'Work a Profession is ready to resolve', 'ACTION'],
-    ]);
-    assert.deepEqual(rowsOf('settings'), [
-      ['World time drives progress', 'Calendar advances credit active work', 'ON'],
-      ['Players may self-initiate', 'Assigned activities can begin in the player app', 'ON'],
-      ['Solo activities per character', 'Separate limit for group projects', '1'],
-    ]);
-    // U+2212 MINUS SIGN, not a hyphen — the design's own codepoint for a negative standing.
-    assert.equal(rowsOf('factions')[2][2], '−28');
+    const preview = (tab) => `${DOWNTIME}.Preview.${tab}`;
+    const boardRows = (tab) =>
+      [1, 2, 3].map((row) =>
+        ['Primary', 'Secondary', 'Value'].map((field) =>
+          rendered(`${preview(tab)}.Rows.${row}.${field}`)
+        )
+      );
+    for (const tab of TAB_KEYS) assert.deepEqual(rowsOf(tab.toLowerCase()), boardRows(tab), tab);
 
     assert.ok(
       !panel('tracking').querySelector('[data-downtime-board-row] .fa-lock'),
@@ -469,37 +463,33 @@ export function registerDowntimeCases() {
 
     assert.equal(
       panel('tracking').querySelector('[data-downtime-board-subtitle]').textContent.trim(),
-      'The Blackfeather Company · live campaign view'
+      rendered(`${preview('Tracking')}.PreviewSubtitle`)
     );
     assert.equal(
       panel('activities').querySelector('[data-downtime-board-subtitle]').textContent.trim(),
-      'Reusable definitions · ready to assign',
+      rendered(`${preview('Activities')}.PreviewSubtitle`),
       'the board subtitle is per tab, not a single shared line'
     );
-    assert.match(
-      panel('tracking').querySelector('[data-downtime-board-note]').textContent,
-      /With Premium, this view responds to your players’ actions, advances with world time, grants rewards and stays connected to the rest of Fabricate\./
-    );
-    assert.equal(
-      panel('tracking').querySelector('[data-downtime-cta-note]').textContent.trim(),
-      'Subscribe to unlock Downtime Studio for your campaign and download Fabricate Premium.'
-    );
-    assert.equal(
-      panel('tracking').querySelector('[data-downtime-benefits-note]').textContent.trim(),
-      'Unlock this workflow with Fabricate Premium'
-    );
-    assert.match(
-      panel('tracking').querySelector('.downtime-preview-note').textContent,
-      /Its campaign controls unlock with Fabricate Premium\./,
-      'the preview note keeps the sentence that says what unlocking gets you'
+    const copy = (selector) => panel('tracking').querySelector(selector).textContent.trim();
+    assert.deepEqual(
+      [
+        '[data-downtime-board-note]',
+        '[data-downtime-cta-note]',
+        '[data-downtime-benefits-note]',
+        '.downtime-preview-note',
+      ].map(copy),
+      ['BoardNote', 'SubscribeNote', 'BenefitsNote', 'PreviewNote'].map((key) =>
+        rendered(`${DOWNTIME}.${key}`)
+      ),
+      'the closing notes, the preview note saying what unlocking gets you'
     );
     assert.equal(
       panel('factions').querySelector('.downtime-hero-copy h2').textContent.trim(),
-      'Let downtime reshape the balance of power.'
+      rendered(`${preview('Factions')}.Headline`)
     );
     assert.equal(
-      panel('tracking').querySelector('.downtime-feature-grid p').textContent.trim(),
-      'See active, paused, pending and attention-needed work for every character at a glance.'
+      copy('.downtime-feature-grid p'),
+      rendered(`${preview('Tracking')}.Features.1.Description`)
     );
 
     // The tint travels with the SLOT, not the glyph.
@@ -546,7 +536,8 @@ export function registerDowntimeCases() {
     await tick();
     await tick();
     flushSync();
-    assert.ok(target.textContent.includes('Companion tracking'), target.innerHTML);
+    // The companion's own, already-localized tab label, read from the fixture it registered.
+    assert.ok(target.textContent.includes(extension.tabs[0].label), target.innerHTML);
     assert.match(
       target.querySelector('[data-downtime-extension-panel]').textContent,
       /Mounted tracking/
@@ -745,7 +736,7 @@ export function registerDowntimeCases() {
   // loud signal moves to the title bar and the rail chip steps down to a quiet marker, so
   // the same word is only ever shouted in one place.
   it('moves the premium signal to the title bar when a companion registers', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     const registry = createManagerExtensionsRegistry();
     mountDowntimeManager([], {}, {}, { managerExtensions: registry });
 
@@ -763,22 +754,23 @@ export function registerDowntimeCases() {
       !railChip().classList.contains('is-installed'),
       'the rail chip keeps its prominent treatment while Core is previewing the surface'
     );
-    assert.equal(downtimeTitle(), 'Unlock Downtime Studio with Fabricate Premium');
+    assert.equal(downtimeTitle(), rendered(`${DOWNTIME}.PremiumTooltip`));
 
     const unregister = registry.publicApi.registerWorldNavProvider(downtimeProvider());
     await settleDowntimeProvider();
 
-    assert.equal(titlebarPremium().querySelector('[aria-hidden="true"]').textContent, 'PREMIUM');
+    const premiumStatus = rendered('FABRICATE.Admin.Manager.Titlebar.PremiumStatus');
+    assert.equal(
+      titlebarPremium().querySelector('[aria-hidden="true"]').textContent,
+      rendered('FABRICATE.Admin.Manager.Titlebar.Premium')
+    );
     assert.equal(
       titlebarPremium().querySelector('.visually-hidden')?.textContent,
-      'Fabricate Premium is installed and connected',
+      premiumStatus,
       'the badge is named by visually hidden text, not aria-label'
     );
     assert.ok(!titlebarPremium().hasAttribute('aria-label'), 'the badge carries no aria-label');
-    assert.equal(
-      titlebarPremium().getAttribute('title'),
-      'Fabricate Premium is installed and connected'
-    );
+    assert.equal(titlebarPremium().getAttribute('title'), premiumStatus);
     assert.ok(
       titlebarPremium().classList.contains('manager-titlebar-badge'),
       'the badge reuses the shared gold treatment rather than stating a second colour pair'
@@ -787,7 +779,7 @@ export function registerDowntimeCases() {
     assert.ok(railChip().classList.contains('is-installed'), 'and the rail chip mutes');
     assert.equal(
       railChip().textContent.trim(),
-      'PREMIUM',
+      rendered(`${DOWNTIME}.Premium`),
       'muted is not removed WHILE NOTHING ELSE CLAIMS THE TRACK — which is this case, because ' +
         'the shared factory declares no badge, so the rollup total is zero and suppressed. It ' +
         'is not a universal rule: a nonzero rollup replaces the chip outright, ' +
@@ -795,7 +787,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(
       downtimeTitle(),
-      'Downtime Studio is unlocked by Fabricate Premium',
+      rendered(`${DOWNTIME}.InstalledTooltip`),
       'and the row stops offering to unlock what is already unlocked'
     );
 
@@ -803,12 +795,12 @@ export function registerDowntimeCases() {
     await settleDowntimeProvider();
     assert.ok(!titlebarPremium(), 'removing the companion takes the title-bar signal with it');
     assert.equal(railChip().dataset.worldNavPremiumState, 'preview');
-    assert.equal(downtimeTitle(), 'Unlock Downtime Studio with Fabricate Premium');
+    assert.equal(downtimeTitle(), rendered(`${DOWNTIME}.PremiumTooltip`));
   });
 
   // The badge is a claim about the MODULE.
   it('lights the title-bar premium badge for a surface Core does not host', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     const registry = createManagerExtensionsRegistry();
     mountDowntimeManager([], {}, {}, { managerExtensions: registry });
 
@@ -818,7 +810,7 @@ export function registerDowntimeCases() {
     assert.equal(
       target.querySelector('[data-manager-titlebar-premium]')?.querySelector('[aria-hidden="true"]')
         ?.textContent,
-      'PREMIUM',
+      rendered('FABRICATE.Admin.Manager.Titlebar.Premium'),
       'an unrecognised companion surface still proves the premium module is installed'
     );
     assert.equal(
@@ -828,14 +820,14 @@ export function registerDowntimeCases() {
     );
     assert.equal(
       worldNavItem('downtime').getAttribute('title'),
-      'Unlock Downtime Studio with Fabricate Premium',
+      rendered(`${DOWNTIME}.PremiumTooltip`),
       'and the Downtime tooltip still describes the route it actually renders'
     );
   });
 
   // The badge reports the module.
   it('lights the title-bar premium badge for a companion registered ONLY in the player registry', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     const playerExtensions = createPlayerExtensionsRegistry({ emitHook: () => {} });
     mountDowntimeManager(
       [],
@@ -860,7 +852,7 @@ export function registerDowntimeCases() {
     assert.equal(
       target.querySelector('[data-manager-titlebar-premium]')?.querySelector('[aria-hidden="true"]')
         ?.textContent,
-      'PREMIUM',
+      rendered('FABRICATE.Admin.Manager.Titlebar.Premium'),
       'a player-window-only companion still proves the premium module is installed'
     );
     assert.equal(
@@ -1321,13 +1313,14 @@ export function registerDowntimeCases() {
     assert.equal(managerTitle(), 'crew title');
 
     // A malformed update is refused at the seam, with a message, changing nothing.
+    const typo = 'subtitel';
     assert.throws(
-      () => mounts[1].setRouteChrome({ title: 'Crew', subtitel: 'oops' }),
-      /does not accept "subtitel"/
+      () => mounts[1].setRouteChrome({ title: 'Crew', [typo]: 'oops' }),
+      (error) => error instanceof TypeError && error.message.includes(`"${typo}"`)
     );
     assert.throws(
       () => mounts[1].setRouteChrome({ status: { label: 'Unsaved', tone: 'urgent' } }),
-      /status tone must be one of/
+      TypeError
     );
     await settleDowntimeProvider();
     assert.equal(managerTitle(), 'crew title', 'a refused update leaves the header as it was');
@@ -1409,28 +1402,30 @@ export function registerDowntimeCases() {
     const registry = createManagerExtensionsRegistry();
     const mounts = [];
     registry.publicApi.registerWorldNavProvider(chromeChannelProvider(mounts));
+    useKeyedCopy();
     mountDowntimeManager([], {}, {}, { managerExtensions: registry });
     worldNavItem('downtime').click();
     await settleRouteExit();
 
+    const world = rendered('FABRICATE.Admin.Manager.World.Breadcrumb');
     const crumbs = () =>
       Array.from(target.querySelectorAll('.manager-breadcrumbs > *'))
         .filter((node) => node.tagName.toLowerCase() !== 'i')
         .map((node) => node.textContent.trim());
-    assert.deepEqual(crumbs(), ['World', 'Downtime', 'ledger crumb']);
+    assert.deepEqual(crumbs(), [world, rendered(`${DOWNTIME}.Title`), 'ledger crumb']);
     assert.equal(
-      crumbs().includes('Crafting Systems'),
+      mentions(crumbs().join(' '), 'FABRICATE.Admin.Manager.Nav.Systems'),
       false,
       'a World route is still rooted at Crafting Systems'
     );
 
     // AND `World` NAVIGATES, because an intermediate crumb that names a reachable screen should
     // reach it — which is the rule every other crumb in this trail already follows.
-    const world = target.querySelector('[data-breadcrumb-world]');
-    assert.equal(world.tagName.toLowerCase(), 'button');
-    world.click();
+    const worldCrumb = target.querySelector('[data-breadcrumb-world]');
+    assert.equal(worldCrumb.tagName.toLowerCase(), 'button');
+    worldCrumb.click();
     await settleRouteExit();
-    assert.deepEqual(crumbs(), ['World'], 'the World crumb did not reach the World route');
+    assert.deepEqual(crumbs(), [world], 'the World crumb did not reach the World route');
     // ON THE WORLD ROUTE IT IS THE LEAF and stops being a control.
     assert.equal(target.querySelector('[data-breadcrumb-world]').tagName.toLowerCase(), 'span');
   });
