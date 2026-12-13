@@ -39,14 +39,24 @@ export function maximisedTotal(formula, Roll = diceEngine()) {
   }
 }
 
+/** Each way an amount expression fails the rollability floor, with its wording. */
+export const QUANTITY_FORMULA_PROBLEMS = Object.freeze({
+  unrollable: 'quantity formula cannot be rolled',
+  neverPositive: 'quantity formula can never award a positive amount',
+});
+
+/** The `QUANTITY_FORMULA_PROBLEMS` key an amount expression fails on, else `null`; `Roll` is
+ *  injected, and with none nothing is reported. */
+export function quantityFormulaProblem(quantityFormula, Roll) {
+  if (!quantityFormula || typeof Roll !== 'function') return null;
+  const maximum = maximisedTotal(quantityFormula, Roll);
+  if (maximum === null) return 'unrollable';
+  return maximum <= 0 && !hasRollDataPath(quantityFormula) ? 'neverPositive' : null;
+}
+
 /** The rollability floor an amount expression must clear, as validation errors; `Roll` is injected,
  *  and the gathering data boundary applies the same floor through this one function. */
 export function quantityFormulaErrors(quantityFormula, Roll) {
-  if (!quantityFormula || typeof Roll !== 'function') return [];
-  const maximum = maximisedTotal(quantityFormula, Roll);
-  if (maximum === null) return ['quantity formula cannot be rolled'];
-  if (maximum <= 0 && !hasRollDataPath(quantityFormula)) {
-    return ['quantity formula can never award a positive amount'];
-  }
-  return [];
+  const problem = quantityFormulaProblem(quantityFormula, Roll);
+  return problem ? [QUANTITY_FORMULA_PROBLEMS[problem]] : [];
 }

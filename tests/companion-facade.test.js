@@ -55,6 +55,7 @@ import {
   installFacadeGame,
   makeFacadeActor,
 } from './helpers/fabricateFacadeHarness.js';
+import { publishedApiPaths } from './helpers/publishedApiPaths.js';
 import { installFoundryPropertyUtils, withStoredResource } from './helpers/storedResourceActor.js';
 
 const GM = { id: 'user-gm', isGM: true };
@@ -1162,8 +1163,7 @@ describe('the member table resolves, and says where', () => {
   });
 
   it('names every member verbatim in the published docs table', () => {
-    // The eighth member's NAME is the literal `getCraftingEngine().findComponentItems`, while its
-    // `path` is the bare `findComponentItems` on the engine host.
+    // The eighth NAME is the literal `getCraftingEngine().findComponentItems`; its path is bare.
     assert.equal(
       DOCS_MEMBER_TABLE.trimEnd().split('\n').length,
       COMPANION_MEMBERS.length + 2,
@@ -1175,8 +1175,8 @@ describe('the member table resolves, and says where', () => {
         `the member table does not carry \`${member.name}\` at the ${member.promise} tier`
       );
     }
-    assert.ok(DOCS_API_INDEX.includes('game.fabricate.api.companion'));
-    assert.ok(DOCS_API_INDEX.includes('game.fabricate.api.COMPANION'));
+    const missing = publishedApiPaths('companion').filter((path) => !DOCS_API_INDEX.includes(path));
+    assert.deepEqual(missing, [], 'the index names the contract and its deprecated alias');
   });
 });
 

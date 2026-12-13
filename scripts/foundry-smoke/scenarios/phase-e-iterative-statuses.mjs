@@ -55,8 +55,19 @@ export const STATUS_WALK = [
   },
 ];
 
+/** Stable identities for the status probe's refusals, so a test tells one from another. */
+export const STATUS_PROBE_CODES = Object.freeze({
+  STATE_READ_WRONG: 'STATE_READ_WRONG',
+  STATE_DIFFERS: 'STATE_DIFFERS',
+  LIBRARY_UNRESTORED: 'LIBRARY_UNRESTORED',
+});
+
+function refusal(code, message) {
+  return Object.assign(new Error(message), { code });
+}
+
 function fail(what, read) {
-  throw new Error(`${what} read ${JSON.stringify(read)}`);
+  throw refusal(STATUS_PROBE_CODES.STATE_READ_WRONG, `${what} read ${JSON.stringify(read)}`);
 }
 
 /** Throws unless `read` holds the `expected` statuses and newest-entry rows of a take. */
@@ -91,7 +102,10 @@ export function judgePatchedTerms(read) {
 /** Throws unless `other` reads the very state `gm` does. */
 export function judgeSameState(what, gm, other) {
   if (gm.found !== true || !same(gm, other)) {
-    throw new Error(`${what} reads ${JSON.stringify(other)} against ${JSON.stringify(gm)}`);
+    throw refusal(
+      STATUS_PROBE_CODES.STATE_DIFFERS,
+      `${what} reads ${JSON.stringify(other)} against ${JSON.stringify(gm)}`
+    );
   }
 }
 
@@ -209,7 +223,12 @@ async function restoreAndVerify(ctx, player, systemId, prior, timing) {
       () => prior,
       timing
     );
-    if (!same(seen, prior)) throw new Error(`${who} reads the forge library unrestored`);
+    if (!same(seen, prior)) {
+      throw refusal(
+        STATUS_PROBE_CODES.LIBRARY_UNRESTORED,
+        `${who} reads the forge library unrestored`
+      );
+    }
   }
 }
 

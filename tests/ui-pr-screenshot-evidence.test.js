@@ -21,6 +21,7 @@ import {
   compactListMarkdown,
   largestFittingPrefix,
 } from '../scripts/lib/screenshotBodyBudget.js';
+import { COLLECT_ERROR_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
 import { labelForCaseId } from '../scripts/lib/viewLabCases.js';
 
 // CODE POINT, not `localeCompare`: a recipe-id list compared by equality must order identically
@@ -1888,7 +1889,7 @@ describe('UI PR screenshot evidence', () => {
         prNumber: 456,
         root,
         headSha: 'abc1234',
-      }), /Wrong Tool Studio PNG dimensions for 01-library-1280x720: 1200x682; expected 1212x682/);
+      }), { code: COLLECT_ERROR_CODES.TOOL_STUDIO_PNG_DIMENSIONS });
     });
   });
 
@@ -2042,8 +2043,8 @@ describe('UI PR screenshot evidence', () => {
   });
 
   it('requires numeric PR numbers for temporary screenshot operations', async () => {
-    assert.throws(() => cleanPrScreenshotEvidence({ prNumber: '../../789' }), /Invalid PR number/);
-    assert.throws(() => collectScreenshotEvidence({ changedFiles: [], prNumber: 'abc' }), /Invalid PR number/);
+    assert.throws(() => cleanPrScreenshotEvidence({ prNumber: '../../789' }), { code: COLLECT_ERROR_CODES.INVALID_PR_NUMBER });
+    assert.throws(() => collectScreenshotEvidence({ changedFiles: [], prNumber: 'abc' }), { code: COLLECT_ERROR_CODES.INVALID_PR_NUMBER });
   });
 
   it('treats a lang-only change as non-UI (co-occurrence rule)', () => {
@@ -2232,8 +2233,7 @@ describe('UI PR screenshot evidence', () => {
     const noop = await deletePrScreenshotsFromS3({ prNumber: 251, config: { bucket: '', prefix: 'pr-screenshots' }, listAndDelete });
     assert.equal(noop.skipped, true);
 
-    // Invalid PR number throws before any deletion.
-    await assert.rejects(() => deletePrScreenshotsFromS3({ prNumber: '../../251', config, listAndDelete }), /Invalid PR number/);
+    await assert.rejects(() => deletePrScreenshotsFromS3({ prNumber: '../../251', config, listAndDelete }), { code: COLLECT_ERROR_CODES.INVALID_PR_NUMBER }); // before any deletion
   });
 
   it('builds attachment markdown that satisfies the check once placed in the managed block', () => {
@@ -2801,7 +2801,7 @@ describe('UI PR screenshot evidence', () => {
           checkArgs(paths, ['--await-capture', '--capture-eligible', 'yes']),
           { runGh: makeGhFake({}).runGh },
         )),
-        /--capture-eligible must be the literal/,
+        { code: COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID },
       );
     } finally {
       rmSync(paths.root, { recursive: true, force: true });
@@ -2816,7 +2816,7 @@ describe('UI PR screenshot evidence', () => {
           checkArgs(paths, ['--capture-timeout-minutes', 'soon']),
           { runGh: makeGhFake({}).runGh },
         )),
-        /--capture-timeout-minutes must be a positive number/,
+        { code: COLLECT_ERROR_CODES.CAPTURE_TIMEOUT_INVALID },
       );
     } finally {
       rmSync(paths.root, { recursive: true, force: true });

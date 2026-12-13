@@ -6,6 +6,17 @@
 // Foundry warns, as a console error, on any screen under 1366x768; this matches the GM page.
 export const JOINED_CLIENT_VIEWPORT = Object.freeze({ width: 1920, height: 1080 });
 
+/** Stable identities for the refusals the joined client meets, so a test tells one apart. */
+export const JOINED_CLIENT_CODES = Object.freeze({
+  USER_UNKNOWN: 'USER_UNKNOWN',
+  JOIN_FAILED: 'JOIN_FAILED',
+  GM_UNANSWERED: 'GM_UNANSWERED',
+  GM_NOT_PLAYABLE: 'GM_NOT_PLAYABLE',
+});
+
+const refusal = (code, message, options = {}) =>
+  Object.assign(new Error(message, options), { code });
+
 /** A cold client parses Foundry and every module uncached while the GM page shares the CPU. */
 export const JOINED_CLIENT_TIMEOUTS = Object.freeze({ navigation: 120_000, ready: 180_000 });
 
@@ -54,7 +65,7 @@ export async function openJoinedClient(
     (name) => game.users.find((user) => user.name === name)?.id ?? null,
     userLabel
   );
-  if (!userId) throw new Error(`no user is named "${userLabel}"`);
+  if (!userId) throw refusal(JOINED_CLIENT_CODES.USER_UNKNOWN, `no user is named "${userLabel}"`);
   const origin = new URL(page.url()).origin;
   const context = await page.context().browser().newContext({ viewport: JOINED_CLIENT_VIEWPORT });
   try {
@@ -75,7 +86,11 @@ export async function openJoinedClient(
     return { context, clientPage };
   } catch (error) {
     await context.close().catch(() => {});
-    throw new Error(`the "${userLabel}" client never joined: ${error.message}`, { cause: error });
+    throw refusal(
+      JOINED_CLIENT_CODES.JOIN_FAILED,
+      `the "${userLabel}" client never joined: ${error.message}`,
+      { cause: error }
+    );
   }
 }
 
@@ -89,7 +104,10 @@ export async function awaitPageResponsive(page, timeout = 30_000) {
   let timer;
   const expiry = new Promise((_resolve, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`the GM page did not answer in ${timeout}ms`)),
+      () =>
+        reject(
+          refusal(JOINED_CLIENT_CODES.GM_UNANSWERED, `the GM page did not answer in ${timeout}ms`)
+        ),
       timeout
     );
   });
@@ -108,6 +126,9 @@ export async function awaitPageResponsive(page, timeout = 30_000) {
   answered.catch(() => {});
   const state = await Promise.race([answered, expiry]).finally(() => clearTimeout(timer));
   if (!state.ready || !state.connected) {
-    throw new Error(`the GM page answered but is not playable: ${JSON.stringify(state)}`);
+    throw refusal(
+      JOINED_CLIENT_CODES.GM_NOT_PLAYABLE,
+      `the GM page answered but is not playable: ${JSON.stringify(state)}`
+    );
   }
 }

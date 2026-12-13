@@ -1,3 +1,8 @@
+import { VIEW_LAB_LAYOUT_CODES as CODES } from './viewLabLayoutCodes.js';
+
+const refusal = (code, message, ErrorClass = Error) =>
+  Object.assign(new ErrorClass(message), { code });
+
 /**
  * Assert one View Lab layout from its declarative case expectation. Every key but `controls` is a
  * layout measured inside `containerSelector`, whose `gridSelector` and row geometry keys are
@@ -22,7 +27,10 @@ async function assertControlStyles(page, { selector, styles }, label) {
     .map((declaration) => declaration.split(':').map((part) => part.trim()))
     .filter(([property]) => property);
   if (declarations.length === 0) {
-    throw new Error(`${label}: control ${selector} declares no styles to measure`);
+    throw refusal(
+      CODES.CONTROL_STYLES_EMPTY,
+      `${label}: control ${selector} declares no styles to measure`
+    );
   }
   const control = await requiredLocator(page, selector, 'control', label);
   const mismatches = await control.evaluate((element, declared) => {
@@ -49,7 +57,7 @@ async function assertControlStyles(page, { selector, styles }, label) {
     }
   }, declarations);
   if (mismatches.length > 0) {
-    throw new Error(`${label}: ${selector} ${mismatches.join('; ')}`);
+    throw refusal(CODES.CONTROL_STYLE_MISMATCH, `${label}: ${selector} ${mismatches.join('; ')}`);
   }
 }
 
@@ -63,7 +71,11 @@ async function assertGridLayout(page, expectation, label) {
     fillSelector = '',
   } = expectation;
   if (typeof containerSelector !== 'string') {
-    throw new TypeError(`${label}: a layout expectation needs a containerSelector`);
+    throw refusal(
+      CODES.CONTAINER_REQUIRED,
+      `${label}: a layout expectation needs a containerSelector`,
+      TypeError
+    );
   }
   const container = await requiredLocator(page, containerSelector, 'container', label);
   if (Number.isFinite(maxContentBoxInlineSize)) {
@@ -79,7 +91,8 @@ async function assertGridLayout(page, expectation, label) {
       );
     });
     if (contentBoxInlineSize > maxContentBoxInlineSize) {
-      throw new Error(
+      throw refusal(
+        CODES.CONTENT_BOX_TOO_WIDE,
         `${label}: ${containerSelector} content-box inline size ${contentBoxInlineSize}px exceeds ` +
           `${maxContentBoxInlineSize}px`
       );
@@ -94,11 +107,15 @@ async function assertGridLayout(page, expectation, label) {
     globalThis.getComputedStyle(element).gridTemplateColumns.trim()
   );
   if (gridTemplateColumns === 'none') {
-    throw new Error(`${label}: ${gridSelector} computed grid-template-columns resolved to "none"`);
+    throw refusal(
+      CODES.GRID_TRACKS_NONE,
+      `${label}: ${gridSelector} computed grid-template-columns resolved to "none"`
+    );
   }
   const tracks = resolvedTracks(gridTemplateColumns);
   if (tracks.length !== expectedTracks) {
-    throw new Error(
+    throw refusal(
+      CODES.GRID_TRACK_COUNT,
       `${label}: ${gridSelector} must resolve to exactly ${expectedTracks} resolved grid ` +
         `track(s); got "${gridTemplateColumns}"`
     );
@@ -109,7 +126,8 @@ async function assertGridLayout(page, expectation, label) {
   if (!absentSelector) return;
   const absentCount = await page.locator(absentSelector).count();
   if (absentCount !== 0) {
-    throw new Error(
+    throw refusal(
+      CODES.ASIDE_RENDERED,
       `${label}: ${absentSelector} must not be rendered on this route; found ${absentCount}. ` +
         'A released column with the aside still rendered photographs a dead strip.'
     );
@@ -123,7 +141,8 @@ async function assertFillsGrid(page, grid, { gridSelector, fillSelector }, label
   const gridBottom = await grid.evaluate(bottom);
   const fillBottom = await fill.evaluate(bottom);
   if (Math.abs(fillBottom - gridBottom) > 1) {
-    throw new Error(
+    throw refusal(
+      CODES.FILL_SHORT,
       `${label}: ${fillSelector} bottom ${fillBottom}px must reach ${gridSelector} bottom ` +
         `${gridBottom}px`
     );
@@ -144,7 +163,10 @@ async function assertRowGeometry(page, expectation, label) {
     const rows = await measureAll(page, oneLineRows, { label, measure: childSpans });
     for (const [index, spans] of rows.entries()) {
       if (spans.length === 0) {
-        throw new Error(`${label}: ${oneLineRows} #${index + 1} has no visible children`);
+        throw refusal(
+          CODES.ROW_EMPTY,
+          `${label}: ${oneLineRows} #${index + 1} has no visible children`
+        );
       }
       const [bandTop, bandBottom] = spans[0];
       const stray = spans.find(([top, bottom]) => {
@@ -152,7 +174,8 @@ async function assertRowGeometry(page, expectation, label) {
         return centre < bandTop || centre > bandBottom;
       });
       if (stray) {
-        throw new Error(
+        throw refusal(
+          CODES.ROW_WRAPS,
           `${label}: ${oneLineRows} #${index + 1} wraps: a direct child centred at ` +
             `${(stray[0] + stray[1]) / 2}px lies outside the first child's ${bandTop}-${bandBottom}px`
         );
@@ -178,7 +201,8 @@ async function assertRowGeometry(page, expectation, label) {
       arg: edge,
     });
     if (Math.max(...edges) - Math.min(...edges) > 0.5) {
-      throw new Error(
+      throw refusal(
+        CODES.EDGE_MISALIGNED,
         `${label}: ${selector} must share one ${edge} edge; got ${edges.join(', ')}px`
       );
     }
@@ -188,7 +212,8 @@ async function assertRowGeometry(page, expectation, label) {
     const widths = await measureAll(page, selector, { label, measure: boxEdge, arg: 'width' });
     const narrowest = Math.min(...widths);
     if (narrowest < pixels) {
-      throw new Error(
+      throw refusal(
+        CODES.WIDTH_BELOW_MINIMUM,
         `${label}: ${selector} is ${narrowest}px wide, under its ${pixels}px minimum`
       );
     }
@@ -197,7 +222,8 @@ async function assertRowGeometry(page, expectation, label) {
     const overflows = await measureAll(page, unclipped, { label, measure: hiddenOverflow });
     const clipped = overflows.findIndex((overflow) => overflow > 0);
     if (clipped !== -1) {
-      throw new Error(
+      throw refusal(
+        CODES.TEXT_CLIPPED,
         `${label}: ${unclipped} #${clipped + 1} is clipped by ${overflows[clipped]}px of its text`
       );
     }
@@ -234,16 +260,24 @@ function assertLines(spans, lines, where) {
   let above = -Infinity;
   for (const [line, boxes] of spans.entries()) {
     const missing = boxes.indexOf(null);
-    if (missing !== -1) throw new Error(`${where} has no visible ${lines[line][missing]}`);
+    if (missing !== -1) {
+      throw refusal(CODES.CONTROL_MISSING, `${where} has no visible ${lines[line][missing]}`);
+    }
     const [bandTop, bandBottom] = boxes[0];
     const stray = boxes.findIndex(([top, bottom]) => {
       const centre = (top + bottom) / 2;
       return centre < bandTop || centre > bandBottom;
     });
-    if (stray !== -1) throw new Error(`${where}: ${lines[line][stray]} is off line ${line + 1}`);
+    if (stray !== -1) {
+      throw refusal(
+        CODES.CONTROL_OFF_LINE,
+        `${where}: ${lines[line][stray]} is off line ${line + 1}`
+      );
+    }
     const top = Math.min(...boxes.map(([edge]) => edge));
     if (top < above) {
-      throw new Error(
+      throw refusal(
+        CODES.LINE_RIDES_UP,
         `${where}: line ${line + 1} starts at ${top}px, above line ${line}'s ${above}px end`
       );
     }
@@ -260,7 +294,8 @@ async function measureAll(page, selector, { label, least = 1, measure, arg = nul
   const locator = page.locator(selector);
   const count = await locator.count();
   if (count < least) {
-    throw new Error(
+    throw refusal(
+      CODES.SELECTOR_TOO_FEW,
       `${label}: "${selector}" matched ${count}, fewer than the ${least} it measures`
     );
   }
@@ -271,8 +306,11 @@ async function requiredLocator(page, selector, kind, label) {
   const locator = page.locator(selector);
   const count = await locator.count();
   if (count !== 1) {
-    const detail = count === 0 ? 'was not found' : `matched ${count} elements`;
-    throw new Error(`${label}: ${kind} selector "${selector}" ${detail}`);
+    const [code, detail] =
+      count === 0
+        ? [CODES.SELECTOR_NOT_FOUND, 'was not found']
+        : [CODES.SELECTOR_AMBIGUOUS, `matched ${count} elements`];
+    throw refusal(code, `${label}: ${kind} selector "${selector}" ${detail}`);
   }
   return locator;
 }

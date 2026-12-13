@@ -2,9 +2,10 @@
  * Tests for the pure system-validation aggregator and the GM-aware, cached two-tier visibility gate
  * it powers.
  */
-
-import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it, beforeEach, afterEach } from 'node:test';
+
+import { assertHeadlessIssueMessage } from './helpers/headlessIssueMessage.js';
 
 let idSeq = 0;
 const settingsStore = new Map();
@@ -127,8 +128,7 @@ describe('evaluateSystemValidation — composition', () => {
     const recipe = makeRecipe({ id: 'r-1', resultGroups: [{ id: 'rg', results: [choice] }] });
     const issues = (resolutionMode) =>
       evaluateSystemValidation(makeSystem({ resolutionMode }), { recipes: [recipe] }).issues;
-    const flagged = issues('progressive').find(({ code }) => code === 'choiceGroupInProgressive');
-    assert.match(flagged?.message ?? '', /progressive system cannot award/, 'in its own words');
+    assertHeadlessIssueMessage(issues('progressive'), 'choiceGroupInProgressive', 'r-1');
     assert.ok(issues('simple').every(({ code }) => code !== 'choiceGroupInProgressive'));
   });
 

@@ -255,7 +255,7 @@ describe('the Crafting › Validation rows', () => {
     extra: { ritualId: 'ritual' },
   });
 
-  it('reaches G23 through the rail entry, breaking the routed check and restoring it', async () => {
+  it('reaches the check-restore row through the rail entry, breaking the routed check and restoring it', async () => {
     const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
     assert.equal('G23' in EXPECTED_UNREACHABLE, false);
     const { page, selectors, evaluated } = recordingPage({ [MANAGER]: 1 });
@@ -281,7 +281,7 @@ describe('the Crafting › Validation rows', () => {
     assert.ok(routedFormulas()[1].length > 0);
   });
 
-  it('reaches G22 on Ritual Circle, a clean report, and throws on a blocking badge', async () => {
+  it('reaches the validation-report row on Ritual Circle, a clean report, and throws on a blocking badge', async () => {
     const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
     assert.equal('G22' in EXPECTED_UNREACHABLE, false);
     const row = await rowOf('G22');
@@ -382,7 +382,7 @@ describe('the check rows on the relative capture check', () => {
   const rowOf = async (id) => (await load()).ROWS.find((row) => row.id === id);
   const context = (page) => ({ gm: page, ids: { systemId: 'forge', actorId: 'akra' } });
 
-  it('previews G26 as Akra through the picker, and fails loudly when the pick never lands', async () => {
+  it('previews the preview row as Akra through the picker, and fails loudly when the pick never lands', async () => {
     const row = await rowOf('G26');
     const { page, selectors } = recordingPage({ [MANAGER]: 1 });
     const shown = await row.drive(context(page));
@@ -401,7 +401,7 @@ describe('the check rows on the relative capture check', () => {
     });
   });
 
-  it('breaks G14’s relative check and restores the seeded relative shape', async () => {
+  it('breaks the relative-check row’s relative check and restores the seeded relative shape', async () => {
     const { CHECK_VARIANTS } = await load();
     const { page, evaluated } = recordingPage({ [MANAGER]: 1 });
     const shown = await (await rowOf('G14')).drive(context(page));

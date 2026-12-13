@@ -154,10 +154,12 @@ describe('adminStore — disable multi-step confirm', () => {
   it('the services double throws on an unknown system id and merges features', async () => {
     const { services } = buildStore({ recipes: [] });
     const manager = services.getCraftingSystemManager();
+    const missing = 'absent';
 
     await assert.rejects(
-      () => manager.updateSystem('absent', { name: 'x' }),
-      /Crafting system not found: absent/,
+      () => manager.updateSystem(missing, { name: 'x' }),
+      // A plain `Error` with no stable code yet, naming the missing id.
+      (error) => error.constructor === Error && error.message.includes(missing),
       'the real manager throws for an unknown id rather than resolving null'
     );
     await manager.updateSystem('sys-ms', { features: { extraFeature: true } });

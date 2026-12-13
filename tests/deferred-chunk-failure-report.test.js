@@ -13,14 +13,15 @@ import {
 } from '../src/ui/deferredChunkFailureReport.js';
 import { DEFERRED_CHUNK_LOAD_CONSOLE_MESSAGE } from '../src/utils/deferredEntryNotice.js';
 
+import { createKeyedI18n, localized, mentions } from './helpers/localizedCopy.js';
 import { walkNodes } from './helpers/moduleAst.js';
 import { moduleAstOf } from './helpers/parsedSource.js';
 
 const CHUNK_FAILURE = new TypeError(
   'Failed to fetch dynamically imported module: https://host/modules/fabricate/chunks/Rail-B57jCpyM.js'
 );
-const PART = /^Part of Fabricate could not load because this browser is still running/;
-const MANAGER = /^Fabricate could not open the crafting system manager because/;
+const PART = 'FABRICATE.Update.DeferredPartStale';
+const MANAGER = 'FABRICATE.Admin.Manager.LoadFailedStaleEntry';
 
 /** Runs `run` over stubbed `ui`, `game` and `Hooks` globals and a recorded `console.error`. */
 async function withFoundryGlobals(run) {
@@ -30,7 +31,7 @@ async function withFoundryGlobals(run) {
   const once = (name, handler) => {
     world.hooks.push([name, handler]);
   };
-  Object.assign(globalThis, { ui: {}, game: {}, Hooks: { once } });
+  Object.assign(globalThis, { ui: {}, game: { i18n: createKeyedI18n() }, Hooks: { once } });
   console.error = (...args) => {
     world.logged.push(args);
   };
@@ -66,8 +67,8 @@ test("the seam's entry raises the neutral notice once, after ready, and the Mana
     globalThis.ui.notifications = notifications(world);
     world.hooks[0][1]();
     assert.equal(world.notified.length, 1);
-    assert.match(world.notified[0].message, PART);
-    assert.doesNotMatch(world.notified[0].message, /crafting system manager/);
+    assert.equal(world.notified[0].message, localized(PART));
+    assert.ok(!mentions(world.notified[0].message, MANAGER), 'the seam names no window');
     assert.deepEqual(world.notified[0].options, { console: false });
 
     reportPublishedLoadFailure(CHUNK_FAILURE);
@@ -76,7 +77,7 @@ test("the seam's entry raises the neutral notice once, after ready, and the Mana
 
     reportDeferredChunkFailure(CHUNK_FAILURE);
     assert.equal(world.notified.length, 2);
-    assert.match(world.notified[1].message, MANAGER);
+    assert.equal(world.notified[1].message, localized(MANAGER));
   });
 });
 

@@ -132,10 +132,10 @@ export function normalizeStringList(value) {
 }
 
 // Normalise the alchemy sub-config for alchemy-mode systems.
-// Accepts both 'alchemy' (canonical) and 'cauldron' (T-189 legacy alias) so that persisted
+// Accepts both 'alchemy' (canonical) and 'cauldron' (legacy alias) so that persisted
 // data written before the rename continues to produce a valid config object on load.
 export function normalizeAlchemyConfig(config, resolutionMode) {
-  if (resolutionMode !== 'alchemy' && resolutionMode !== 'cauldron') return null; // T-189: accept both
+  if (resolutionMode !== 'alchemy' && resolutionMode !== 'cauldron') return null; // accept both
   const c = config && typeof config === 'object' ? config : {};
   // System-level alchemy check mode, replacing the retired per-recipe `resultSelection.provider`:
   // `none` (a matched brew always succeeds), `simple` (mandatory pass/fail) or `tiered`

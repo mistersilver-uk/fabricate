@@ -11,14 +11,40 @@ import {
   summariseRule,
 } from '../src/ui/svelte/apps/manager/checks/checkTriggerSummary.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const GROUPS = [
   { groupId: 0, label: '2d6', sides: 6 },
   { groupId: 1, label: '1d20', sides: 20 },
 ];
 const TIER_NAMES = { 'tier-a': 'Masterwork', 'tier-b': 'Ruined' };
 
-/** Resolve a fragment the way the component does, through its fallbacks. */
+const NS = 'FABRICATE.Admin.Manager.Checks.Breakage.';
+const COUNT_NS = 'FABRICATE.Admin.Manager.Checks.Count.Triggers.';
+const i18n = createKeyedI18n({ fillSlots: true });
+const say = (name, data = null) => rendered(`${NS}${name}`, data);
+const OPERATORS = {
+  '==': 'OpExactly',
+  '<=': 'OpAtMost',
+  '>=': 'OpAtLeast',
+  '<': 'OpUnder',
+  '>': 'OpOver',
+};
+const op = (operator) => say(OPERATORS[operator]);
+
+/** Resolve a fragment the way the component does, by its key, its nested fragments first. */
 function render(fragment) {
+  const data = Object.fromEntries(
+    Object.entries(fragment.data ?? {}).map(([key, entry]) => [
+      key,
+      entry && typeof entry === 'object' ? render(entry) : entry,
+    ])
+  );
+  return i18n.format(fragment.key, data);
+}
+
+/** A fragment through its code fallbacks, for the casing of mid-sentence copy. */
+function renderFallback(fragment) {
   const data = Object.fromEntries(
     Object.entries(fragment.data ?? {}).map(([key, entry]) => [
       key,
@@ -33,7 +59,15 @@ test('a dice-group condition names the die, the aggregate and the comparison', (
     { type: 'diceGroup', groupId: 1, aggregate: 'total', operator: '==', value: 20 },
     { diceGroups: GROUPS }
   );
-  assert.equal(render(summary), 'Group total of 1d20 is exactly 20');
+  assert.equal(
+    render(summary),
+    say('SummaryDiceGroup', {
+      aggregate: say('SummaryGroupTotal'),
+      die: '1d20',
+      comparison: op('=='),
+      value: 20,
+    })
+  );
 });
 
 test('it names the group it actually watches, not the first one', () => {
@@ -41,23 +75,25 @@ test('it names the group it actually watches, not the first one', () => {
     { type: 'diceGroup', groupId: 0, aggregate: 'anyDie', operator: '>=', value: 5 },
     { diceGroups: GROUPS }
   );
-  assert.equal(render(summary), 'Any die of 2d6 is at least 5');
+  assert.equal(
+    render(summary),
+    say('SummaryDiceGroup', {
+      aggregate: say('SummaryAnyDie'),
+      die: '2d6',
+      comparison: op('>='),
+      value: 5,
+    })
+  );
 });
 
 test('every operator has a WORD, never the raw symbol', () => {
-  for (const [operator, word] of [
-    ['==', 'exactly'],
-    ['<=', 'at most'],
-    ['>=', 'at least'],
-    ['<', 'under'],
-    ['>', 'over'],
-  ]) {
+  for (const operator of Object.keys(OPERATORS)) {
     const summary = summariseCondition({ type: 'rollTotal', operator, value: 15 });
-    assert.equal(render(summary), `Roll total is ${word} 15`);
+    assert.equal(render(summary), say('SummaryRollTotal', { comparison: op(operator), value: 15 }));
   }
   assert.equal(
     render(summariseCondition({ type: 'rollTotal', operator: 'nonsense', value: 15 })),
-    'Roll total is exactly 15',
+    say('SummaryRollTotal', { comparison: op('=='), value: 15 }),
     'an unknown operator reads as a sentence rather than leaking the token'
   );
 });
@@ -65,7 +101,7 @@ test('every operator has a WORD, never the raw symbol', () => {
 test('a progressive-value condition says VALUE, not total', () => {
   assert.equal(
     render(summariseCondition({ type: 'progressiveValue', operator: '>=', value: 12 })),
-    'Rolled value is at least 12'
+    say('SummaryProgressiveValue', { comparison: op('>='), value: 12 })
   );
 });
 
@@ -74,11 +110,13 @@ test('an outcome-tier condition names its tiers, and says so when it names none'
     render(
       summariseCondition({ type: 'outcomeTier', tierIds: ['tier-a', 'tier-b'] }, { tierNames: TIER_NAMES })
     ),
-    'Outcome tier is Masterwork, Ruined'
+    say('SummaryOutcomeTier', {
+      tiers: ['Masterwork', 'Ruined'].join(TIER_LIST_JOIN.fallback),
+    })
   );
   assert.equal(
     render(summariseCondition({ type: 'outcomeTier', tierIds: [] }, { tierNames: TIER_NAMES })),
-    'No outcome tier chosen',
+    say('SummaryOutcomeTierNone'),
     'an empty tier list matches nothing, and the readiness pass raises the same state'
   );
 });
@@ -93,19 +131,19 @@ test('the effect sentence collects EVERY effect in force, not the first', () => 
     { showBreakTools: true }
   );
   assert.deepEqual(clauses.map(render), [
-    'the check is an automatic failure',
-    'the result steps down 2 tier(s)',
-    'the required tools break',
+    say('SummaryForceFailure'),
+    say('SummaryStepDown', { steps: 2 }),
+    say('SummaryBreakTools'),
   ]);
 });
 
 test('tool breakage is stated only where the AUTHORITY lets it run', () => {
   const trigger = { outcome: 'none', breakTools: true, tierStep: { mode: 'none' } };
   assert.deepEqual(summariseEffect(trigger, { showBreakTools: false }).map(render), [
-    'nothing changes',
+    say('SummaryNoEffect'),
   ]);
   assert.deepEqual(summariseEffect(trigger, { showBreakTools: true }).map(render), [
-    'the required tools break',
+    say('SummaryBreakTools'),
   ]);
 });
 
@@ -114,13 +152,13 @@ test('a progressive check awards rather than passing, and the sentence says so',
     summariseEffect({ outcome: 'success', tierStep: { mode: 'none' } }, { progressive: true }).map(
       render
     ),
-    ['every result is awarded']
+    [say('SummaryAwardAll')]
   );
   assert.deepEqual(
     summariseEffect({ outcome: 'failure', tierStep: { mode: 'none' } }, { progressive: true }).map(
       render
     ),
-    ['no result is awarded']
+    [say('SummaryAwardNone')]
   );
 });
 
@@ -130,29 +168,33 @@ test('a targeted step names the tier, and says when the target is not set', () =
       { outcome: 'none', tierStep: { mode: 'target', tierId: 'tier-a' } },
       { tierNames: TIER_NAMES }
     ).map(render),
-    ['the result becomes Masterwork']
+    [say('SummaryStepTarget', { tier: 'Masterwork' })]
   );
   assert.deepEqual(
     summariseEffect(
       { outcome: 'none', tierStep: { mode: 'target', tierId: 'gone' } },
       { tierNames: TIER_NAMES }
     ).map(render),
-    ['the result becomes a tier that is not set']
+    [say('SummaryStepTarget', { tier: say('SummaryStepTargetUnset') })]
   );
 });
 
 test('a trigger that does nothing SAYS it does nothing', () => {
   assert.deepEqual(
     summariseEffect({ outcome: 'none', breakTools: false, tierStep: { mode: 'none' } }).map(render),
-    ['nothing changes']
+    [say('SummaryNoEffect')]
   );
 });
 
 test('a counting check names its total net successes, and a summing one keeps the roll total', () => {
   const condition = { type: 'rollTotal', operator: '<', value: 0 };
-  assert.equal(render(summariseCondition(condition, { counting: true })), 'Net successes is under 0');
-  assert.equal(render(summariseCondition(condition, { counting: false })), 'Roll total is under 0');
-  assert.equal(render(summariseCondition(condition)), 'Roll total is under 0');
+  const total = say('SummaryRollTotal', { comparison: op('<'), value: 0 });
+  assert.equal(
+    render(summariseCondition(condition, { counting: true })),
+    rendered(`${COUNT_NS}SummaryNetSuccesses`, { comparison: op('<'), value: 0 })
+  );
+  assert.equal(render(summariseCondition(condition, { counting: false })), total);
+  assert.equal(render(summariseCondition(condition)), total);
   assert.equal(
     render(
       summariseCondition(
@@ -160,7 +202,12 @@ test('a counting check names its total net successes, and a summing one keeps th
         { counting: true, diceGroups: [{ groupId: 0, label: 'd10', sides: 10 }] }
       )
     ),
-    'All dice of d10 is exactly 1',
+    say('SummaryDiceGroup', {
+      aggregate: say('SummaryAllDice'),
+      die: 'd10',
+      comparison: op('=='),
+      value: 1,
+    }),
     'only the total changes its subject'
   );
 });
@@ -195,7 +242,8 @@ test('mid-sentence casing is its own key, translated lower case, never a lowered
       assert.equal(lookup(entry.key), entry.fallback, `${entry.key} is in lang/en.json`);
     }
     assert.ok(summary.key.endsWith('InSentence'), `${summary.key} is the in-sentence key`);
-    assert.match(render(summary), /^[^A-Z]/u, `${render(summary)} opens lower case mid-sentence`);
+    const opening = renderFallback(summary);
+    assert.match(opening, /^[^A-Z]/u, `${summary.key} opens lower case mid-sentence`);
   }
 });
 
@@ -209,7 +257,7 @@ test('the rule sentence names its frame, its join and one clause key per effect 
     },
     { tierNames: TIER_NAMES, showBreakTools: true }
   );
-  const namespace = 'FABRICATE.Admin.Manager.Checks.Breakage.';
+  const namespace = NS;
   assert.equal(rule.frameKey, `${namespace}SummarySentence`);
   assert.equal(rule.joinKey, `${namespace}SummaryJoin`);
   assert.deepEqual(rule.clauseKeys, [`${namespace}SummaryStepTarget`, `${namespace}SummaryBreakTools`]);
@@ -228,7 +276,7 @@ test('the tier list joins on a translator key, so a locale chooses its own separ
   const condition = { type: 'outcomeTier', tierIds: ['tier-a', 'tier-b'] };
   assert.equal(
     render(summariseCondition(condition, { tierNames: TIER_NAMES, tierJoin: ' / ' })),
-    'Outcome tier is Masterwork / Ruined'
+    say('SummaryOutcomeTier', { tiers: 'Masterwork / Ruined' })
   );
 });
 

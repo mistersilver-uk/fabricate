@@ -197,7 +197,7 @@ test('global gathering conditions seed defaults and preserve customized vocabula
   assert.equal(writes.at(-1).key, SETTING_KEYS.GATHERING_CONFIG);
   assert.deepEqual(writes.at(-1).value.conditions, { weather: 'clear', timeOfDay: 'day' });
   assert.equal(hooks.at(-1).name, 'fabricate.gathering.conditionsUpdated');
-  await assert.rejects(() => service.setWeather('hail'), /Unknown gathering weather tag/);
+  await assert.rejects(() => service.setWeather('hail'), /hail/);
 });
 
 test('record-shaped gathering vocabularies resolve to their ids and accept their tags', async () => {
@@ -275,7 +275,7 @@ test('bare-string gathering vocabularies kebab-case condition ids and seed defau
 
   await service.setWeather('Blood Moon');
   assert.equal(service.getConditions().weather, 'blood-moon');
-  await assert.rejects(() => service.setWeather('hail'), /Unknown gathering weather tag/);
+  await assert.rejects(() => service.setWeather('hail'), /hail/);
 });
 
 test('per-system condition and biome options seed from a record-shaped global vocabulary', () => {

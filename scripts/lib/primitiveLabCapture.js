@@ -12,6 +12,7 @@ import {
   catalogueFiles,
   parseCatalogueRows,
 } from './primitiveLabCatalogue.js';
+import { PRIMITIVE_LAB_ERROR_CODES } from './primitiveLabErrors.js';
 import { ERROR_ATTRIBUTE, describeUnstableSizes } from './primitiveLabSmoke.js';
 import {
   COVERAGE_KEY,
@@ -315,7 +316,11 @@ export function parseCaptureArgs(argv) {
       rest.push(argv[index]);
       continue;
     }
-    if (argv[index + 1] === undefined) throw new Error(`${argv[index]} needs a value`);
+    if (argv[index + 1] === undefined) {
+      throw Object.assign(new Error(`${argv[index]} needs a value`), {
+        code: PRIMITIVE_LAB_ERROR_CODES.FLAG_VALUE_MISSING,
+      });
+    }
     options[flag] = argv[index + 1];
     index += 1;
   }

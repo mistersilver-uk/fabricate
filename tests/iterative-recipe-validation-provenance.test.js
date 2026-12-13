@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 installFoundryEnv();
 
@@ -48,8 +49,15 @@ const SEED = {
 
 const setsOf = (recipe) => iterativeReadinessInput([], recipe).resultSets;
 const routesOf = (recipe) => setsOf(recipe).map((set) => set.routes);
-const fallback = (_key, english) => english;
-const words = (check) => iterativeProvenanceLabel(check, fallback);
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const words = (check) => iterativeProvenanceLabel(check, (key) => SLOTTED.localize(key));
+const VALIDATION = 'FABRICATE.Admin.Manager.Recipe.Validation';
+const said = (key, data = {}) => rendered(`${VALIDATION}.${key}`, data);
+const requires = (names) => said('CheckIterativeRequires', { names });
+const produced = (name, sources) => said('CheckIterativeResultSetProduced', { name, sources });
+const stepRoute = (n, m) =>
+  said('CheckIterativeResultSetStepRoute', { n: String(n), m: String(m) });
+const route = (m) => said('CheckIterativeResultSetRoute', { m: String(m) });
 
 describe('the result sets of an iterative recipe', () => {
   it('numbers routes per step across its sets, so the seed reads step 1 route 1 and step 2 route 3', () => {
@@ -96,7 +104,7 @@ describe('the result sets of an iterative recipe', () => {
       entry.id.startsWith('iterativeResultSet:')
     );
     assert.equal(check.id, 'iterativeResultSet:0:0');
-    assert.equal(words(check), 'A: produced by step 1 route 1');
+    assert.equal(words(check), produced('A', stepRoute(1, 1)));
   });
 
   it('counts only well-formed lines, and no or malformed lines give no route', () => {
@@ -228,23 +236,30 @@ describe('the provenance words', () => {
     });
     assert.equal(
       words(requirements(['Proficient with Smith’s Tools'])),
-      'Requires Proficient with Smith’s Tools'
+      requires('Proficient with Smith’s Tools')
     );
-    assert.equal(words(requirements(['A', 'B'])), 'Requires A, B');
-    assert.equal(words(requirements([])), 'Any character can attempt it');
+    assert.equal(words(requirements(['A', 'B'])), requires('A, B'));
+    assert.equal(words(requirements([])), said('CheckIterativeAnyCharacter'));
   });
 
   it('names each source, by step and route or by route alone', () => {
     const [scrap, , sword] = setsOf(SEED);
-    assert.equal(words(setCheck(scrap)), 'Steel scrap: produced by step 1 route 1');
-    assert.equal(words(setCheck(sword)), 'Longsword: produced by step 2 route 3');
+    assert.equal(words(setCheck(scrap)), produced('Steel scrap', stepRoute(1, 1)));
+    assert.equal(words(setCheck(sword)), produced('Longsword', stepRoute(2, 3)));
     const [single] = setsOf({ resultGroups: [group('a', 'Ingot', [failure, success])] });
-    assert.equal(words(setCheck(single)), 'Ingot: produced by route 1, route 2');
+    assert.equal(words(setCheck(single)), produced('Ingot', `${route(1)}, ${route(2)}`));
   });
 
   it('says a routeless set is never produced, under the Set placeholder when unnamed', () => {
     const [, blank] = setsOf({ resultGroups: [group('a', 'A', [success]), group('b', ' ')] });
-    assert.equal(words(setCheck(blank)), 'Set 2 is never produced');
+    const placeholder = rendered(
+      'FABRICATE.Admin.Manager.Component.SalvageEditor.GroupNamePlaceholder',
+      { n: '2' }
+    );
+    assert.equal(
+      words(setCheck(blank)),
+      said('CheckIterativeResultSetNeverProduced', { name: placeholder })
+    );
     assert.equal(words({ id: 'iterativeCounters' }), '');
   });
 });

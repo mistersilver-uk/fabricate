@@ -301,7 +301,7 @@ test('two clients cancelling one legacy run restore its consumption once', async
       ['cancel', run.id, 0],
       ['cancel', run.id, 0],
     ],
-    'neither client reverses locally; both ask the authority at revision 0'
+    'neither client reverses locally; both ask the authority at the initial revision'
   );
   assert.equal(results.filter((result) => result.success === true).length, 1);
   const history = new CraftingRunManager().getRunHistory(craftingActor);

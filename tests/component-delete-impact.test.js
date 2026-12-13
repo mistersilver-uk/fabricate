@@ -10,6 +10,8 @@ import {
   stripComponentsFromRecipeJson,
 } from '../src/utils/recipeComponentReferences.js';
 
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
+
 /**
  * The component delete's shared cascade leaf and the impact statement that counts through it.
  */
@@ -392,7 +394,9 @@ test('an action with no label is named by its id', () => {
 test('the bulk impact note counts the Crafting Actions as it counts recipes', async () => {
   const { impactSentences } =
     await import('../src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js');
-  const format = (_key, fallback, data) => fallback.replaceAll('{count}', String(data.count));
+  const format = (key, _fallback, data) => localized(key, data);
+  const bulk = (name, data) =>
+    localized(`FABRICATE.Admin.Manager.Component.BulkEdit.${name}`, data);
   assert.deepEqual(
     impactSentences({ recipesRewritten: 0, recipesDisabled: 0, actions: 0 }, format),
     []
@@ -400,14 +404,13 @@ test('the bulk impact note counts the Crafting Actions as it counts recipes', as
   assert.deepEqual(
     impactSentences({ recipesRewritten: 2, recipesDisabled: 1, actions: 2 }, format),
     [
-      '2 recipes will be rewritten.',
-      '1 of those recipes is enabled today and will be disabled.',
-      '2 crafting actions keep a material naming them.',
+      bulk('ImpactRecipes', { count: 2 }),
+      bulk('ImpactDisabledOne', { count: 1 }),
+      bulk('ImpactActions', { count: 2 }),
     ]
   );
-  assert.deepEqual(impactSentences({ actions: 1 }, format), [
-    '1 crafting action keeps a material naming them.',
-  ]);
+  const one = [bulk('ImpactActionsOne', { count: 1 })];
+  assert.deepEqual(impactSentences({ actions: 1 }, format), one);
 });
 
 test('the single-component confirmation states how many Crafting Actions and names each, escaped', async () => {
@@ -437,9 +440,15 @@ test('the single-component confirmation states how many Crafting Actions and nam
       iterative: { ...forge.iterative, actions: forge.iterative.actions.slice(0, 1) },
     },
   });
-  assert.match(
-    componentDeleteDialogContent('Charcoal', one, { localize, escape }),
-    /1 crafting action uses it as a material: Stoke &lt;the&gt; forge will need another component\./
+  const keyed = createKeyedI18n({ fillSlots: true }).format;
+  const oneContent = componentDeleteDialogContent('Charcoal', one, { localize: keyed, escape });
+  assert.ok(
+    oneContent.endsWith(
+      rendered('FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentActionsOne', {
+        count: 1,
+        actions: 'Stoke &lt;the&gt; forge',
+      })
+    )
   );
   const translated = componentDeleteDialogContent('Coal', impact, {
     localize: (key, data) => `${key.split('.').at(-1)}|${data.count ?? data.recipes}`,
@@ -450,9 +459,16 @@ test('the single-component confirmation states how many Crafting Actions and nam
     'ContentPlain|0 ContentActions|2',
     'a localized sentence stands in for the English one, recipes then actions'
   );
-  assert.match(
-    componentDeleteDialogContent('<b>Coal</b>', { recipesRewritten: 1 }, { localize, escape }),
-    /^Delete component &lt;b&gt;Coal&lt;\/b&gt;\? 1 recipe\(s\) will be rewritten\./,
+  assert.equal(
+    componentDeleteDialogContent(
+      '<b>Coal</b>',
+      { recipesRewritten: 1 },
+      { localize: keyed, escape }
+    ),
+    rendered('FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentRecipes', {
+      name: '&lt;b&gt;Coal&lt;/b&gt;',
+      recipes: 1,
+    }),
     'the component name is escaped as the action names are'
   );
   assert.equal(

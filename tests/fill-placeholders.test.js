@@ -5,14 +5,14 @@ import { formatSignedStep } from '../src/utils/checkAdjustmentFormat.js';
 import { fill } from '../src/utils/fillPlaceholders.js';
 
 test('fill substitutes in one pass, so a value naming a later token is inserted literally', () => {
-  const template = '{label} {formula} rolled {total}, raising the target';
+  const template = '{label} {formula} came to {total}';
   assert.equal(
     fill(template, { label: 'Lucky {total}', formula: '1d4', total: 3 }),
-    'Lucky {total} 1d4 rolled 3, raising the target'
+    'Lucky {total} 1d4 came to 3'
   );
   assert.equal(
     fill(template, { label: 'Aid {formula}', formula: '1d4', total: 3 }),
-    'Aid {formula} 1d4 rolled 3, raising the target'
+    'Aid {formula} 1d4 came to 3'
   );
 });
 

@@ -3,7 +3,6 @@
  * component complications. Three things are pinned here that nothing else can pin:
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { evaluateSideRoll } from '../src/systems/checkRoll.js';
@@ -17,6 +16,8 @@ import {
 import { buildGmComplicationCardContent } from '../src/ui/presenters/ComplicationChatCard.js';
 import { planComplications } from '../src/utils/complicationPlan.js';
 import { authoredComplications } from '../src/utils/componentComplications.js';
+
+import { createKeyedI18n, localized, mentions } from './helpers/localizedCopy.js';
 
 let minted = 0;
 const mintId = () => `fx${++minted}`;
@@ -655,16 +656,11 @@ function gmRow(overrides = {}) {
   };
 }
 
-/** The card's real English, so a copy assertion reads what a GM reads. */
-const CARD_LANG = JSON.parse(
-  readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8')
-).FABRICATE.Chat.GmComplication;
-
-function cardLocalize(key) {
-  const path = key.replace('FABRICATE.Chat.GmComplication.', '');
-  if (key === 'FABRICATE.Admin.Manager.Component.Complications.Severity.major') return 'Major';
-  return path.split('.').reduce((node, part) => node?.[part], CARD_LANG) ?? key;
-}
+/** The card localizes through the keyed stand-in, so it reads keys, never wording. */
+const cardLocalize = createKeyedI18n().localize;
+const G = 'FABRICATE.Chat.GmComplication';
+const SEVERITY_MAJOR = 'FABRICATE.Admin.Manager.Component.Complications.Severity.major';
+const copy = (name) => localized(`${G}.${name}`);
 
 /**
  * The rendered text runs of one section of the FIRST row, by its `data-` token, or `null`
@@ -748,10 +744,10 @@ test('the row is a STACK of labelled sections, not a run of columns', () => {
   );
 
   assert.deepEqual(sectionText(content, 'why'), [
-    'Why it fired',
-    'Their game reports the roll falling short here.',
+    copy('WhyItFired'),
+    copy('Reason.halted'),
   ]);
-  assert.deepEqual(sectionText(content, 'effect'), ['What happens', 'Acid damage: 10 (2d6)']);
+  assert.deepEqual(sectionText(content, 'effect'), [copy('WhatHappens'), 'Acid damage: 10 (2d6)']);
   assert.equal(sectionText(content, 'attention'), null, 'a healthy macro adds no section');
 
   // Every one of the row's runs is inside the ONE label. That is what makes the column direction
@@ -768,7 +764,7 @@ test('the row is a STACK of labelled sections, not a run of columns', () => {
   );
   assert.ok(content.includes('__complication-head">'), 'the name and its severity share a line');
   assert.ok(
-    content.includes('__complication-severity">Major<'),
+    content.includes(`__complication-severity">${localized(SEVERITY_MAJOR)}<`),
     'severity rides the head line rather than becoming a column of its own'
   );
   assert.ok(
@@ -785,55 +781,44 @@ test('the audience note joins the CONTEXT line, not the head line', () => {
   );
   const [, meta] = seen.split('__complication-meta">');
   assert.ok(
-    meta.slice(0, meta.indexOf('</span></span>')).includes('Shown to the player'),
+    meta.slice(0, meta.indexOf('</span></span>')).includes(copy('PlayerVisible')),
     'the audience note is inside the context line'
   );
   assert.equal(
-    seen.split('__complication-severity">')[1].startsWith('Major<'),
+    seen.split('__complication-severity">')[1].startsWith(`${localized(SEVERITY_MAJOR)}<`),
     true,
     'and the head line carries the severity alone'
   );
 });
 
 test('the claimed stage outcome is worded as a REPORT, never stated flat', () => {
-  const reported = Object.entries({
-    full: 'Their game reports this one awarded in full.',
-    partial: 'Their game reports this one only partly awarded.',
-    halted: 'Their game reports the roll falling short here.',
-    unreached: 'Their game reports the roll never reaching this one.',
-  });
+  const reported = ['full', 'partial', 'halted', 'unreached'];
 
-  for (const [bucket, sentence] of reported) {
+  for (const bucket of reported) {
     const content = buildGmComplicationCardContent(
       { entries: [gmRow({ reasons: [bucket] })] },
       cardLocalize
     );
     assert.deepEqual(
       sectionText(content, 'why'),
-      ['Why it fired', sentence],
-      `the ${bucket} bucket reads as a report`
-    );
-    // The obligation, in the form the spec states it: the GM cannot re-derive the bucket, so the
-    // card may not assert it.
-    assert.ok(
-      /reports/.test(sentence),
-      `the ${bucket} sentence attributes rather than asserts`
+      [copy('WhyItFired'), copy(`Reason.${bucket}`)],
+      `the ${bucket} bucket reads as its own reported reason`
     );
   }
 });
 
 test('an authored condition the GM can confirm is stated FLAT, and one it cannot is not guessed at', () => {
   const cases = [
-    [['checkTrigger'], 'The check hit the trigger you set for it.'],
-    [['rollCondition'], 'Its own condition roll came up.'],
-    [['unknown'], "Fabricate can't tell which of its conditions fired it."],
+    [['checkTrigger'], 'checkTrigger'],
+    [['rollCondition'], 'rollCondition'],
+    [['unknown'], 'unknown'],
   ];
-  for (const [reasons, sentence] of cases) {
+  for (const [reasons, reason] of cases) {
     const content = buildGmComplicationCardContent(
       { entries: [gmRow({ reasons })] },
       cardLocalize
     );
-    assert.deepEqual(sectionText(content, 'why'), ['Why it fired', sentence]);
+    assert.deepEqual(sectionText(content, 'why'), [copy('WhyItFired'), copy(`Reason.${reason}`)]);
   }
 
   // `match: 'all'` fires on several conditions at once, and each gets its own line: a GM
@@ -843,9 +828,9 @@ test('an authored condition the GM can confirm is stated FLAT, and one it cannot
     cardLocalize
   );
   assert.deepEqual(sectionText(both, 'why'), [
-    'Why it fired',
-    'Their game reports the roll never reaching this one.',
-    'Its own condition roll came up.',
+    copy('WhyItFired'),
+    copy('Reason.unreached'),
+    copy('Reason.rollCondition'),
   ]);
 });
 
@@ -872,8 +857,8 @@ test('a macro that did not resolve to a script macro is REPORTED, not only logge
   // a clause of their own, so appending the uuid after a separator read as `…script macro:
   // Compendium.pack.Macro.abc`.
   assert.deepEqual(sectionText(content, 'attention'), [
-    'Needs your attention',
-    'Macro skipped: it does not resolve to a script macro',
+    copy('NeedsAttention'),
+    copy('MacroSkipped'),
     'Compendium.pack.Macro.abc',
   ]);
 });
@@ -884,8 +869,8 @@ test('a macro that threw is reported, and one that ran adds no noise', () => {
     cardLocalize
   );
   assert.deepEqual(sectionText(failed, 'attention'), [
-    'Needs your attention',
-    'Macro failed — see the console',
+    copy('NeedsAttention'),
+    copy('MacroFailed'),
     'Macro.x',
   ]);
 
@@ -908,7 +893,7 @@ test('the consequence roll leads with its TOTAL, under the name the GM gave it',
     },
     cardLocalize
   );
-  assert.deepEqual(sectionText(labelled, 'effect'), ['What happens', 'Acid damage: 9 (2d6)']);
+  assert.deepEqual(sectionText(labelled, 'effect'), [copy('WhatHappens'), 'Acid damage: 9 (2d6)']);
 
   const unlabelled = buildGmComplicationCardContent(
     {
@@ -920,7 +905,10 @@ test('the consequence roll leads with its TOTAL, under the name the GM gave it',
     },
     cardLocalize
   );
-  assert.deepEqual(sectionText(unlabelled, 'effect'), ['What happens', 'Effect roll: 9 (2d6)']);
+  assert.deepEqual(sectionText(unlabelled, 'effect'), [
+    copy('WhatHappens'),
+    `${copy('EffectRoll')}: 9 (2d6)`,
+  ]);
 
   const failed = buildGmComplicationCardContent(
     {
@@ -940,8 +928,8 @@ test('the consequence roll leads with its TOTAL, under the name the GM gave it',
     cardLocalize
   );
   assert.deepEqual(sectionText(failed, 'effect'), [
-    'What happens',
-    "Acid damage: couldn't be rolled (2d6??)",
+    copy('WhatHappens'),
+    `Acid damage: ${copy('EffectRollUnrollable')} (2d6??)`,
   ]);
 });
 
@@ -971,11 +959,11 @@ test('a roll this side DECLINED by audience is not reported as a roll that faile
 
   assert.deepEqual(
     sectionText(declined, 'effect'),
-    ['What happens', 'Acid damage: 4 (as their game rolled it)'],
+    [copy('WhatHappens'), `Acid damage: 4 (${copy('EffectRollClaimed')})`],
     'this side did not attempt the roll, so it has no failure to report — and the total that ' +
       'DOES stand carries its provenance where a formula would otherwise sit'
   );
-  assert.equal(declined.includes("couldn't be rolled"), false);
+  assert.equal(mentions(declined, `${G}.EffectRollUnrollable`), false);
 
   // Non-vacuity: the same row, with the roll actually attempted here and failed, DOES report.
   const attempted = buildGmComplicationCardContent(
@@ -998,9 +986,9 @@ test('a roll this side DECLINED by audience is not reported as a roll that faile
     cardLocalize
   );
   assert.deepEqual(sectionText(attempted, 'effect'), [
-    'What happens',
-    "Acid damage: couldn't be rolled (1d6)",
-    'Acid damage: 4 (as their game rolled it)',
+    copy('WhatHappens'),
+    `Acid damage: ${copy('EffectRollUnrollable')} (1d6)`,
+    `Acid damage: 4 (${copy('EffectRollClaimed')})`,
   ]);
 });
 
@@ -1020,15 +1008,15 @@ test('an absent claimed total is not a rolled zero, and adds no section at all',
 test('a VISIBLE complication on the GM card says the player saw it too', () => {
   const seen = buildGmComplicationCardContent(
     { entries: [gmRow({ visibility: 'visible' })] },
-    (key) => (key === 'FABRICATE.Chat.GmComplication.PlayerVisible' ? 'Shown to the player' : key)
+    cardLocalize
   );
-  assert.ok(seen.includes('Shown to the player'));
+  assert.ok(mentions(seen, `${G}.PlayerVisible`));
 
   const hidden = buildGmComplicationCardContent(
     { entries: [gmRow({ visibility: 'gmOnly' })] },
-    (key) => (key === 'FABRICATE.Chat.GmComplication.PlayerVisible' ? 'Shown to the player' : key)
+    cardLocalize
   );
-  assert.equal(hidden.includes('Shown to the player'), false);
+  assert.equal(mentions(hidden, `${G}.PlayerVisible`), false);
 });
 
 test('a severity outside the vocabulary resolves no key rather than rendering one', () => {

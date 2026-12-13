@@ -541,9 +541,11 @@ describe('CraftingListingBuilder — the recipe requirements a new workpiece nee
     assert.equal(rowFor(untrained).browseStatus, 'requirementsUnmet');
     const model = detailFor(untrained);
     assert.equal(model.browseStatus, 'requirementsUnmet');
-    assert.deepEqual(model.blockingReasons, [
-      'Akra doesn’t meet this recipe’s requirements: Trained crafter.',
-    ]);
+    const unmet = localize('FABRICATE.App.Crafting.Iterative.RequirementsUnmet', {
+      actor: 'Akra',
+      names: TRAINED.name,
+    });
+    assert.deepEqual(model.blockingReasons, [unmet]);
     const trained = pf2eCharacter(2);
     assert.notEqual(rowFor(trained).browseStatus, 'requirementsUnmet');
     assert.equal(detailFor(trained).browseStatus, 'available');

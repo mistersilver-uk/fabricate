@@ -64,5 +64,9 @@ test('tag placeholders still reject unknown tag ids', () => {
 
   assert.equal(result.valid, false);
   // The group is named by 1-based position, never its internal id.
-  assert.deepEqual(result.errors, ['Ingredient group "1" references unknown tag "ore"']);
+  assert.deepEqual(
+    result.issues.map(({ code, params }) => ({ code, params })),
+    [{ code: 'ingredientGroupUnknownTag', params: { group: '1', tag: 'ore' } }]
+  );
+  assert.equal(result.errors.length, 1);
 });

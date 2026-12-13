@@ -8,6 +8,7 @@ import { get } from 'svelte/store';
 
 import { createAdminStore } from '../src/ui/svelte/stores/adminStore.js';
 import { createServices, makeSystem } from './helpers/adminStoreServices.js';
+import { localized, mentions } from './helpers/localizedCopy.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import {
   ESSENCE_SYSTEM_STATES,
@@ -658,12 +659,9 @@ describe('the effectSource SECTION is a block, and every screen that names it re
 });
 
 describe('the essence world-scope presentation leaf', () => {
-  const format = (key, fallback, data) =>
-    Object.entries(data ?? {}).reduce(
-      (copy, [token, value]) => copy.replaceAll(`{${token}}`, String(value)),
-      fallback
-    );
-  const text = (key, fallback) => fallback;
+  const E = 'FABRICATE.Admin.Manager.Scoped.Essence';
+  const format = (key, _fallback, data) => localized(key, data);
+  const text = (key) => localized(key);
 
   it('answers the three cell states from `member` FIRST, never from `enabled` alone', () => {
     // `buildSystemRow` answers `enabled: false` for a NON-member, so a cell that read `enabled`
@@ -674,10 +672,10 @@ describe('the essence world-scope presentation leaf', () => {
     assert.deepEqual([...ESSENCE_SYSTEM_STATES], ['absent', 'disabled', 'enabled']);
   });
 
-  it('states the no-member case as its own sentence rather than "0 of 0"', () => {
+  it('states the no-member case as its own sentence rather than a zero count', () => {
     const line = essenceInheritLine({ membershipCount: 0, inheritCounts: {} }, 'macro', format);
-    assert.match(line, /No crafting system has rules/);
-    assert.doesNotMatch(line, /0 of 0/);
+    assert.equal(line, localized(`${E}.NoSystemRules`));
+    assert.equal(mentions(line, `${E}.InheritLine`), false);
   });
 
   it('appends the override clause only when there IS one', () => {
@@ -686,30 +684,31 @@ describe('the essence world-scope presentation leaf', () => {
       'macro',
       format
     );
-    assert.equal(both, '1 of 3 systems inherit this default · 2 override it locally');
+    const head = (inheriting) => localized(`${E}.InheritLine`, { inheriting, members: 3 });
+    assert.equal(both, `${head(1)} · ${localized(`${E}.OverrideLine`, { overriding: 2 })}`);
     const clean = essenceInheritLine(
       { membershipCount: 3, inheritCounts: { macro: 3 } },
       'macro',
       format
     );
-    assert.equal(clean, '3 of 3 systems inherit this default');
+    assert.equal(clean, head(3));
   });
 
-  it('says "fall back", never "discard", and names the value that will be used', () => {
-    const overridden = essenceSectionNote({ inherited: false, worldName: 'Ember', format });
-    assert.match(overridden, /fall back to Ember/);
-    assert.doesNotMatch(overridden, /discard/i);
-    assert.match(essenceSectionNote({ inherited: true, worldName: 'Ember', format }), /Ember/);
-    assert.match(
-      essenceSectionNote({ inherited: true, worldName: '', format }),
-      /unset/,
+  it('names the value the section falls back to, or the unset world default', () => {
+    const note = (inherited, worldName) => essenceSectionNote({ inherited, worldName, format });
+    const tail = localized(`${E}.NoteOverriddenTail`, { name: 'Ember' });
+    assert.equal(note(false, 'Ember'), `${localized(`${E}.NoteOverriddenGeneric`)} ${tail}`);
+    assert.equal(note(true, 'Ember'), localized(`${E}.NoteInheriting`, { name: 'Ember' }));
+    assert.equal(
+      note(true, ''),
+      localized(`${E}.NoteInheritingUnset`),
       'an unset world default is named as unset rather than rendered as a blank'
     );
   });
 
   it('distinguishes the two value suffixes', () => {
-    assert.equal(essenceValueSuffix(true, text), 'world default');
-    assert.equal(essenceValueSuffix(false, text), 'overridden here');
+    assert.equal(essenceValueSuffix(true, text), localized(`${E}.SuffixWorldDefault`));
+    assert.equal(essenceValueSuffix(false, text), localized(`${E}.SuffixOverridden`));
   });
 
   it('slugs a new essence id and resolves a collision by suffix rather than refusing', () => {

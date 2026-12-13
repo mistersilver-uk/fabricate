@@ -281,18 +281,42 @@ export function trimRunHistory(history, limit) {
 export const choiceCeiling = (choice) =>
   groupStrategy(choice) === 'anyOne' ? 1 : Math.min(choice.count, list(choice.alternatives).length);
 
+/** The stable `code` of each reason a set of picks cannot settle an award choice. */
+export const AWARD_PICK_CODES = Object.freeze({
+  ALREADY_SETTLED: 'AWARD_CHOICE_ALREADY_SETTLED',
+  UNKNOWN_PICK: 'AWARD_PICK_UNKNOWN',
+  DUPLICATE_PICK: 'AWARD_PICK_DUPLICATE',
+  PICK_REQUIRED: 'AWARD_PICK_REQUIRED',
+  TOO_MANY: 'AWARD_PICK_TOO_MANY',
+  UNCLAIMABLE: 'AWARD_PICK_UNCLAIMABLE',
+});
+
+/** The English rendering of each pick refusal; the one place its wording lives. */
+const AWARD_PICK_MESSAGES = Object.freeze({
+  [AWARD_PICK_CODES.ALREADY_SETTLED]: 'This award choice is already settled',
+  [AWARD_PICK_CODES.UNKNOWN_PICK]: 'A pick names no alternative of this choice',
+  [AWARD_PICK_CODES.DUPLICATE_PICK]: 'An alternative can be picked once',
+  [AWARD_PICK_CODES.PICK_REQUIRED]: 'Pick a reward to claim',
+  [AWARD_PICK_CODES.TOO_MANY]: 'Too many rewards were picked',
+  [AWARD_PICK_CODES.UNCLAIMABLE]: 'A picked reward cannot be claimed',
+});
+
+const pickRefusal = (code) => ({ code, message: AWARD_PICK_MESSAGES[code] });
+
 /**
- * Why `picks` cannot settle `choice`, or `null`. Zero picks settle only a choice with no claimable
- * member; otherwise the picks are distinct members of the snapshot, claimable, and within the ceiling.
+ * Why `picks` cannot settle `choice` as `{ code, message }`, or `null`. Zero picks settle only a
+ * choice with no claimable member; otherwise the picks are distinct members of the snapshot,
+ * claimable, and within the ceiling.
  */
-export function awardPickRefusal(choice, picks, isClaimable) {
-  if (!isUnsettledChoice(choice)) return 'This award choice is already settled';
+export function awardPickRefusalRecord(choice, picks, isClaimable) {
+  const CODES = AWARD_PICK_CODES;
+  if (!isUnsettledChoice(choice)) return pickRefusal(CODES.ALREADY_SETTLED);
   const members = new Map(list(choice.alternatives).map((member) => [member.id, member]));
-  if (picks.some((id) => !members.has(id))) return 'A pick names no alternative of this choice';
-  if (new Set(picks).size !== picks.length) return 'An alternative can be picked once';
+  if (picks.some((id) => !members.has(id))) return pickRefusal(CODES.UNKNOWN_PICK);
+  if (new Set(picks).size !== picks.length) return pickRefusal(CODES.DUPLICATE_PICK);
   const claimable = [...members.values()].filter((member) => isClaimable(member));
-  if (picks.length === 0) return claimable.length > 0 ? 'Pick a reward to claim' : null;
-  if (picks.length > choiceCeiling(choice)) return 'Too many rewards were picked';
-  if (picks.some((id) => !isClaimable(members.get(id)))) return 'A picked reward cannot be claimed';
+  if (picks.length === 0) return claimable.length > 0 ? pickRefusal(CODES.PICK_REQUIRED) : null;
+  if (picks.length > choiceCeiling(choice)) return pickRefusal(CODES.TOO_MANY);
+  if (picks.some((id) => !isClaimable(members.get(id)))) return pickRefusal(CODES.UNCLAIMABLE);
   return null;
 }

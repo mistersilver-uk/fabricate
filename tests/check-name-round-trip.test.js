@@ -15,6 +15,7 @@ import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from './helpers/checksHarnessModules.js';
+import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { createMountedComponentHarness } from './helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -149,8 +150,9 @@ describe('the crafting check’s Name field', () => {
     assert.ok(!Object.hasOwn(saved(world), 'name'), 'the saved system carries no name');
   });
 
-  it('names the input "Check name" and describes it by the hint', async () => {
+  it('names the input by the Check name label and describes it by the hint', async (t) => {
     const model = openRouteModel(createChecksRouteModel, await openWorld());
+    t.after(installKeyedI18n());
     const root = await harness.mount({
       value: model.checkRoutedDraft,
       section: 'roll',
@@ -161,11 +163,9 @@ describe('the crafting check’s Name field', () => {
     const byId = (attribute) =>
       root.querySelector(`[id="${input.getAttribute(attribute)}"]`)?.textContent.trim();
     assert.ok(!input.hasAttribute('aria-label'), 'named by reference, not by aria-label');
-    assert.equal(byId('aria-labelledby'), 'Check name');
-    assert.equal(
-      byId('aria-describedby'),
-      'Optional, up to 60 characters. End it with a noun, like “Smithing check”, so actions read “Rolls the Smithing check”.'
-    );
+    const crafting = 'FABRICATE.Admin.Manager.Checks.Crafting';
+    assert.equal(byId('aria-labelledby'), localized(`${crafting}.NameLabel`));
+    assert.equal(byId('aria-describedby'), localized(`${crafting}.NameHint`));
   });
 
   it('is drawn only when the editor is told to, so salvage and gathering have none', async () => {

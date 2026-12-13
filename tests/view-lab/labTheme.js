@@ -3,6 +3,7 @@
  * driver carries it as the `theme` query flag, and the page applies it through the production
  * `applyFabricateTheme` rather than a copy of what that function does.
  */
+import { VIEW_LAB_THEME_CODES } from '../../scripts/lib/viewLabThemeCodes.js';
 import {
   FABRICATE_THEME_ATTRIBUTE,
   applyFabricateTheme,
@@ -19,7 +20,9 @@ export function readLabTheme(params) {
   const themeId = params.get('theme');
   if (themeId === null) return null;
   if (normalizeFabricateTheme(themeId) !== themeId) {
-    throw new Error(`view lab: unknown Fabricate theme "${themeId}"`);
+    throw Object.assign(new Error(`view lab: unknown Fabricate theme "${themeId}"`), {
+      code: VIEW_LAB_THEME_CODES.THEME_UNKNOWN,
+    });
   }
   return themeId;
 }

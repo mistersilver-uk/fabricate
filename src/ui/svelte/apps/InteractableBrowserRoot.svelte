@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  InteractableBrowserRoot — the GM "component browser" body (Phase 7).
+  InteractableBrowserRoot — the GM "component browser" body.
 
   Lists, per the selected crafting system, the draggable Tools (the per-system
   tool library) and Gathering Tasks (the system's gathering library tasks).

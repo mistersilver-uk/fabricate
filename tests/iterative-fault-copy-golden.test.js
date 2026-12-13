@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { faultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
 
 import { FIELD_GOLDEN } from './helpers/faultCopyGolden.js';
+import { localized } from './helpers/localizedCopy.js';
 
 describe('the field register golden table', () => {
   for (const { fault, key, fallback, output } of FIELD_GOLDEN) {
@@ -21,8 +22,8 @@ describe('the field register golden table', () => {
 
   it('words an absent fault as the unreadable setting', () => {
     assert.equal(
-      faultSentence(null, (_key, fallback) => fallback),
-      'This setting cannot be read. Choose it again.'
+      faultSentence(null, (key) => localized(key)),
+      localized('FABRICATE.Admin.Manager.Iterative.FaultInvalidEntry')
     );
   });
 });

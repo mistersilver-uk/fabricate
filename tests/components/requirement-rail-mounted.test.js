@@ -20,6 +20,7 @@ import { installKeyedI18n, localized, localizedIn, mentions } from '../helpers/l
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const RAIL_PATH = 'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte';
+const SLOTS = 'FABRICATE.App.Crafting.Slots';
 
 // The currency fixture is evaluated end to end, not hand-written.
 globalThis.foundry = {
@@ -81,6 +82,10 @@ function craftabilityFor(units, gp = 1000) {
   };
   return manager.evaluateCraftability([actor], recipe, { craftingActor: actor });
 }
+
+/** The reason the engine composes for a currency the world cannot resolve, as the rail gets it. */
+const currencyIssueOf = (units) =>
+  buildRequirementSlots(craftabilityFor(units)).find((slot) => slot.issue)?.issue;
 
 
 const harness = createMountedComponentHarness({
@@ -190,8 +195,15 @@ function nameOf(tile) {
 const PANEL = createRawSnippet(() => ({ render: () => '<p data-test-panel>panel</p>' }));
 
 describe('RequirementRail mounted behavior', () => {
-  before(harness.setup);
-  after(harness.teardown);
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n();
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
   afterEach(harness.remount);
 
   it('renders nothing when the set has no requirements', async () => {
@@ -330,8 +342,9 @@ describe('RequirementRail mounted behavior', () => {
     const wand = target.querySelector('[data-requirement-pick-for-me]');
     assert.ok(!wand.hasAttribute('aria-label'), 'the visible span is the accessible name');
     assert.ok(wand.matches('.fabricate-button.is-ghost'), 'a secondary verb, so a ghost');
-    assert.match(wand.textContent.trim(), /Slots\.PickForMe$/, 'and it is the short label');
-    assert.match(wand.getAttribute('title'), /Slots\.PickForMeHint/);
+    const pick = localized(`${SLOTS}.PickForMe`);
+    assert.equal(wand.textContent.trim(), pick, 'and it is the short label');
+    assert.equal(wand.getAttribute('title'), localized(`${SLOTS}.PickForMeHint`));
   });
 
   it('falls back to the theme accent for an essence with no authored colour', async () => {
@@ -435,12 +448,16 @@ describe('RequirementRail mounted behavior', () => {
     const target = await openChoice();
     const [met, short, coin] = alternativesIn(target).map((tile) => tile.querySelector('button'));
     const reading = target.querySelector('[data-requirement-shortfall="1"]');
-    assert.match(reading.textContent, /Slots\.TileShort/);
-    assert.match(reading.textContent, /"name":"Blue Herb","have":0,"need":1/);
+    const blue = 'Blue Herb';
+    const shortBlue = localized(`${SLOTS}.TileShort`, { name: blue, have: 0, need: 1 });
+    assert.equal(reading.textContent, shortBlue);
     assert.equal(short.getAttribute('aria-describedby'), reading.id);
-    assert.match(short.getAttribute('aria-label'), /Io\.ChooseOption:\{"name":"Blue Herb"\}/);
-    assert.match(met.getAttribute('aria-label'), /Slots\.TileMet:.*"have":2,"need":1/);
-    assert.match(coin.getAttribute('aria-label'), /Slots\.TileCurrencyMet:\{"name":"12 gp"/);
+    const chooseBlue = localized('FABRICATE.App.Crafting.Io.ChooseOption', { name: blue });
+    assert.equal(short.getAttribute('aria-label'), chooseBlue);
+    const metRed = localized(`${SLOTS}.TileMet`, { name: 'Red Herb', have: 2, need: 1 });
+    assert.equal(met.getAttribute('aria-label'), metRed);
+    const coinMet = localized(`${SLOTS}.TileCurrencyMet`, { name: '12 gp' });
+    assert.equal(coin.getAttribute('aria-label'), coinMet);
     assert.equal(target.querySelectorAll('[data-requirement-shortfall]').length, 1);
   });
 
@@ -497,7 +514,7 @@ describe('RequirementRail mounted behavior', () => {
     const live = target.querySelector('[data-requirement-rail-live]');
     assert.equal(live.getAttribute('aria-live'), 'polite');
     assert.equal(live.getAttribute('role'), 'status');
-    assert.match(live.textContent, /Slots\.NowShowing/);
+    assert.ok(mentions(live.textContent, `${SLOTS}.NowShowing`));
 
     // Auto-advance elsewhere in the rail changes the text.
     const advanced = await harness.setProps({ slots: slots(), openSlotId: 'essence-pool' });
@@ -547,9 +564,13 @@ describe('RequirementRail mounted behavior', () => {
     const label = nameOf(tilesIn(target)[1]);
     // The player is carrying 1000 gp. Telling them they cannot afford 100 gp is the
     // original defect wearing the redesign's clothes.
-    assert.ok(label.includes('100 gp'));
-    assert.match(label, /Currency configuration is invalid/);
-    assert.ok(!/afford|pay/i.test(label), 'and it makes no claim about their money');
+    const issue = currencyIssueOf(UNSPENDABLE_GOLD_UNITS);
+    assert.ok(issue, 'the fixture world cannot resolve its currency');
+    assert.equal(
+      label,
+      localized(`${SLOTS}.TileCurrencyUnavailable`, { issue, name: '100 gp' }),
+      'its reason and cost, and no claim about their money'
+    );
   });
 
   it('renders the world currency reason ONCE for the rail, not once per tile', async () => {
@@ -562,12 +583,17 @@ describe('RequirementRail mounted behavior', () => {
         { ...craftability.ingredientStates[1], groupId: 'g-toll-2' },
       ],
     };
-    const target = await harness.mount({ slots: buildRequirementSlots(doubled) });
+    const slots = buildRequirementSlots(doubled);
+    const target = await harness.mount({ slots });
 
     const notes = target.querySelectorAll('[data-requirement-rail-issue]');
     assert.equal(notes.length, 1, 'one reason for the whole rail');
-    assert.match(notes[0].textContent, /Currency configuration is invalid/);
-    assert.match(notes[0].textContent, /actor data path/, 'and it names what is unavailable');
+    // The reason arrives composed by the affordance layer; the rail draws it, then its directive.
+    const { issue } = slots.find((slot) => slot.isCurrency && slot.issue);
+    assert.equal(
+      notes[0].textContent.replaceAll(/\s+/g, ' ').trim(),
+      `${issue} ${localized('FABRICATE.App.Crafting.Slots.CurrencySetupDirective')}`
+    );
     // Before the tiles, so the cause is reached before the requirements it explains.
     assert.equal(
       notes[0].compareDocumentPosition(target.querySelector('[data-requirement-rail-slots]')) &
@@ -592,8 +618,11 @@ describe('RequirementRail mounted behavior', () => {
         slots: buildRequirementSlots(craftabilityFor(UNSPENDABLE_GOLD_UNITS)),
       });
       const label = nameOf(tilesIn(target)[1]);
-      assert.match(label, /^TRANSLATED 100 gp :: /, 'the key owns the sentence, not a join');
-      assert.match(label, /Currency configuration is invalid/, 'and the reason is interpolated');
+      assert.equal(
+        label,
+        `TRANSLATED 100 gp :: ${currencyIssueOf(UNSPENDABLE_GOLD_UNITS)}`,
+        'the key owns the sentence, not a join, and the reason is interpolated'
+      );
     } finally {
       globalThis.game.i18n.format = original;
     }
@@ -658,7 +687,7 @@ describe('RequirementRail currency copy', () => {
     const [stated] = localizedIn(label);
     assert.equal(stated.key, 'FABRICATE.App.Crafting.Slots.TileCurrencyUnavailable');
     assert.equal(stated.data.name, '100 gp');
-    assert.ok(stated.data.issue.startsWith('Currency configuration is invalid'));
+    assert.equal(stated.data.issue, currencyIssueOf(UNSPENDABLE_GOLD_UNITS));
     assert.ok(
       !mentions(label, 'FABRICATE.App.Crafting.Slots.TileCurrencyMet') &&
         !mentions(label, 'FABRICATE.App.Crafting.Slots.TileCurrencyShort'),
@@ -676,7 +705,7 @@ describe('RequirementRail currency copy', () => {
     const note = target.querySelector('[data-requirement-rail-issue]');
     const text = note.textContent.replace(/\s+/g, ' ').trim();
 
-    assert.ok(text.startsWith('Currency configuration is invalid'), 'the reason leads');
+    assert.ok(text.startsWith(currencyIssueOf(UNSPENDABLE_GOLD_UNITS)), 'the reason leads');
     assert.ok(
       text.endsWith(localized('FABRICATE.App.Crafting.Slots.CurrencySetupDirective')),
       `the directive follows it in the same paragraph: "${text}"`

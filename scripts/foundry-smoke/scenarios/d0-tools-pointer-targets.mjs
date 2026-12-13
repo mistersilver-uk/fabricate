@@ -28,6 +28,7 @@ import {
   withSingleToolDraftTransition,
   withSingleToolStoreMutation,
 } from '../pageOps/toolStudio.mjs';
+import { enabledStateUnsettled } from '../pageOps/toolStudioCodes.mjs';
 
 async function waitForToolBreakageAuthority(page, systemId, expected = 'checkDriven') {
   try {
@@ -106,10 +107,7 @@ export async function waitForToolEnabledState(page, systemId, toolId, expected) 
     const observed = await page
       .evaluate(() => globalThis.__fabricateToolEnabledObservation ?? null)
       .catch(() => null);
-    throw new Error(
-      `Tool enabled state did not settle to ${expected}: ${JSON.stringify(observed)}`,
-      { cause: error }
-    );
+    throw enabledStateUnsettled(expected, observed, error);
   } finally {
     await page
       .evaluate(() => {

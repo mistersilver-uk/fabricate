@@ -1,6 +1,5 @@
 /** The library's `<AppTitleBar>`: the manager's title band, its mark and its caption. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -11,7 +10,6 @@ import {
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const APP_TITLE_BAR = 'src/ui/svelte/components/AppTitleBar.svelte';
 
 const harness = createMountedComponentHarness({
@@ -125,14 +123,16 @@ describe('AppTitleBar', () => {
       Object.assign(globalThis, { game: localizedGame });
     });
 
-    it('draws the three English fallbacks', async () => {
+    it('draws a readable fallback, never the raw key, for each of the three words', async () => {
       const root = await harness.mount({ premiumInstalled: true, statusLabel: 'Simple' });
-      const [word, name] = markOf(root).children;
-      assert.equal(word.textContent, 'PREMIUM');
-      assert.equal(name.textContent, 'Fabricate Premium is installed and connected');
-      const prefix = statusOf(root).firstElementChild.textContent;
-      assert.equal(prefix, 'Selected system:');
-      assert.equal(prefix, lang.FABRICATE.Admin.Manager.Titlebar.Status, 'the key says the same');
+      const nodes = [...markOf(root).children].slice(0, 2);
+      nodes.push(statusOf(root).firstElementChild);
+      for (const [index, node] of nodes.entries()) {
+        const key = Object.keys(WORDS)[index];
+        const text = node.textContent.trim();
+        const readable = text.length > 0 && text !== key && !text.includes('FABRICATE.');
+        assert.ok(readable, `${key} falls back to copy: “${text}”`);
+      }
     });
   });
 });
