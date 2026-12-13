@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { assertInspectorVerbs } from '../helpers/inspectorVerbRoles.js';
+import { createKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 import {
@@ -12,6 +13,7 @@ import {
   settleBetweenTests,
   titledIconButtons,
   assertNoTitledIconButton,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 let Component;
@@ -21,6 +23,19 @@ let target;
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
 const { craftingParent, navButton } = queries;
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const MANAGER = 'FABRICATE.Admin.Manager';
+const ESSENCE = `${MANAGER}.Essence`;
+const navTo = (key) => navButton(rendered(`${MANAGER}.Nav.${key}`));
+const shows = (key) => mentions(target.textContent, key);
+/** The localization keys, relative to the manager prefix, in the header and the inspector. */
+const regionKeys = () =>
+  ['.manager-header', '.manager-inspector'].map((region) =>
+    localizedIn(target.querySelector(region)?.textContent ?? '').map(({ key }) =>
+      key.replace(`${MANAGER}.`, '')
+    )
+  );
 
 /**
  * The accessible names of the essence toolbar's filter and arrangement controls, chips excluded.
@@ -32,6 +47,29 @@ function essenceToolbarControlNames() {
   return [...toolbar.querySelectorAll('[aria-label]')]
     .filter((control) => control !== toolbar && !control.closest('[data-essence-filter-chip]'))
     .map((control) => control.getAttribute('aria-label'));
+}
+
+/** The toolbar's control names under keyed copy, in the order the bar draws them. */
+const essenceToolbarNames = () => [
+  ...['SearchLabel', 'SortLabel', 'ToggleSortDirection', 'ViewModeLabel'].map((key) =>
+    rendered(`${ESSENCE}.${key}`)
+  ),
+  rendered(`${MANAGER}.BulkEdit.SelectAll`),
+];
+
+/** Mount the manager in keyed copy over `createStore(calls, options)` and open Essence Rules. */
+async function openEssenceRules(calls, options, services = {}) {
+  useKeyedCopy();
+  target = document.createElement('div');
+  document.body.appendChild(target);
+  mounted = mount(Component, {
+    target,
+    props: { store: createStore(calls, options), services: { openCurrentAdmin() {}, ...services } },
+  });
+  flushSync();
+  target.querySelector('#manager-nav-essence-rules').click();
+  await tick();
+  flushSync();
 }
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
@@ -153,40 +191,27 @@ export function registerEssencesCases() {
     const calls = [];
     const editedComponents = [];
     const copiedSources = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          worldEssencePreviewCarrier: {
-            water: {
-              id: 'other-system-water-carrier',
-              name: 'Distinctive Water Carrier',
-              img: 'icons/commodities/materials/powder-blue.webp',
-            },
-          },
+    const carrier = {
+      id: 'other-system-water-carrier',
+      name: 'Distinctive Water Carrier',
+      img: 'icons/commodities/materials/powder-blue.webp',
+    };
+    await openEssenceRules(
+      calls,
+      { worldEssencePreviewCarrier: { water: carrier } },
+      {
+        onEditComponent: (id) => editedComponents.push(id),
+        onCopySourceUuid: (uuid) => copiedSources.push(uuid),
+        importSingleManagedItemFromDrop: async () => ({
+          id: 'c2',
+          name: 'Glass Vial',
+          img: 'icons/consumables/potions/vial-corked-blue.webp',
         }),
-        services: {
-          openCurrentAdmin: () => {},
-          onEditComponent: (id) => editedComponents.push(id),
-          onCopySourceUuid: (uuid) => copiedSources.push(uuid),
-          importSingleManagedItemFromDrop: async () => ({
-            id: 'c2',
-            name: 'Glass Vial',
-            img: 'icons/consumables/potions/vial-corked-blue.webp',
-          }),
-        },
-      },
-    });
-    flushSync();
-
-    const essenceButton = navButton('Essence Rules');
+      }
+    );
+    const essenceButton = navTo('EssenceRules');
     assert.ok(essenceButton, 'essence nav button should render when the feature is enabled');
     assert.equal(essenceButton.disabled, false);
-    essenceButton.click();
-    await tick();
-    flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essences');
     assert.equal(target.querySelectorAll('.manager-essence-row').length, 2);
@@ -198,7 +223,8 @@ export function registerEssencesCases() {
     const earthRow = target.querySelector('.manager-essence-row[data-essence-id="earth"]');
     assert.equal(waterRow.dataset.essenceEnabled, 'false');
     assert.equal(earthRow.dataset.essenceEnabled, 'true');
-    assert.ok(waterRow.textContent.includes('Disabled'), 'a disabled row says so in words');
+    const disabled = (row) => mentions(row.textContent, `${ESSENCE}.Status.Disabled`);
+    assert.ok(disabled(waterRow) && !disabled(earthRow), 'a disabled row says so in words');
     assert.deepEqual(
       [...earthRow.querySelectorAll('[data-essence-capability]')].map(
         (pill) => pill.dataset.essenceCapability
@@ -212,12 +238,16 @@ export function registerEssencesCases() {
       'and an unconfigured one shows neither'
     );
     // The two usage numbers are DIFFERENT questions and both are reported.
-    assert.ok(
-      earthRow.querySelector('[data-essence-usage-components]').textContent.includes('1'),
+    const usage = (kind) =>
+      earthRow.querySelector(`[data-essence-usage-${kind}] .manager-essence-usage-value`).textContent;
+    assert.equal(
+      usage('components'),
+      rendered(`${ESSENCE}.ComponentUsageCountOne`),
       'the row states how many components carry the essence'
     );
-    assert.ok(
-      earthRow.querySelector('[data-essence-usage-recipes]').textContent.includes('2'),
+    assert.equal(
+      usage('recipes'),
+      rendered(`${ESSENCE}.RecipeUsageCount`, { count: '2' }),
       'and, separately, how many recipes require it'
     );
 
@@ -256,7 +286,7 @@ export function registerEssencesCases() {
       [],
       'essence usage thumbnail should no longer launch the legacy services.onEditComponent'
     );
-    navButton('Essence Rules').click();
+    navTo('EssenceRules').click();
     flushSync();
     await tick();
     flushSync();
@@ -318,7 +348,7 @@ export function registerEssencesCases() {
       ['stats', 'actions', 'source', 'usage'].map((id) =>
         named(target.querySelector(`.fab-rail[data-essence-section="${id}"]`))
       ),
-      [null, null, 'Source', 'Usage']
+      [null, null, rendered(`${ESSENCE}.Source`), rendered(`${ESSENCE}.Usage`)]
     );
     // The hero is the rail's own unlabelled section, and the on-craft section is named by the
     // system it describes.
@@ -329,7 +359,7 @@ export function registerEssencesCases() {
     );
     assert.equal(
       named(target.querySelector('.fab-rail[data-essence-section="oncraft"]')),
-      'On craft in Alchemy',
+      rendered(`${ESSENCE}.OnCraftIn`, { system: 'Alchemy' }),
       'the on-craft section is a group named for its system'
     );
     assert.ok(
@@ -353,7 +383,7 @@ export function registerEssencesCases() {
     const sharedCard = target.querySelector('[data-essence-section="shared"]');
     assert.ok(sharedCard, 'the inspector names the layer the GM is looking at');
     assert.ok(
-      sharedCard.textContent.includes('Shared definition'),
+      mentions(sharedCard.textContent, `${ESSENCE}.SharedDefinition`),
       'with the prototype kicker, so the rail says which record is world-shared'
     );
     target.querySelector('[data-essence-action="open-world-definition"]').click();
@@ -365,7 +395,7 @@ export function registerEssencesCases() {
       'and the link opens the WORLD definition, which is the only route out to it'
     );
 
-    navButton('Essence Rules').click();
+    navTo('EssenceRules').click();
     flushSync();
     await tick();
     flushSync();
@@ -460,14 +490,12 @@ export function registerEssencesCases() {
     );
 
     // The source-state filter is absent.
-    assert.deepEqual(essenceToolbarControlNames(), [
-      'Search essences',
-      'Sort essences',
-      'Toggle sort direction',
-      'Essence presentation',
-      'Select all',
-    ], 'the essence toolbar controls');
-    const essenceSearch = target.querySelector('[aria-label="Search essences"]');
+    assert.deepEqual(
+      essenceToolbarControlNames(),
+      essenceToolbarNames(),
+      'the essence toolbar controls'
+    );
+    const essenceSearch = target.querySelector(':scope [data-essence-toolbar] input[type="search"]');
     essenceSearch.value = 'Water';
     essenceSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
@@ -484,12 +512,13 @@ export function registerEssencesCases() {
     await tick();
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essence-edit');
-    assert.ok(target.textContent.includes('Edit essence'));
-    assert.ok(!target.textContent.includes('Essence editor'));
-    assert.equal(target.textContent.includes('Basic information'), false);
-    assert.equal(target.textContent.includes('Essence ID'), false);
+    assert.ok(shows(`${ESSENCE}.EditTitle`), 'the editor names itself, so the negatives can see');
+    assert.deepEqual(regionKeys(), [['Nav.Systems', 'Nav.EssenceRules', 'Essence.EditTitle', 'Essence.EditSubtitle', 'Essence.Back', 'Essence.Save'], ['Essence.Preview.Kicker', 'Essence.Status.Disabled', 'Essence.Preview.InventoryTile', 'Essence.Preview.OnAComponent', 'Essence.Preview.Effective', 'Essence.Preview.Counted', 'Essence.Preview.CountedHint', 'Essence.Preview.LiveUpdate']], 'the editor header and preview carry exactly this copy');
+    const editWater = rendered(`${ESSENCE}.EditNamed`, { name: 'Water' });
     assert.ok(
-      !target.querySelector('.manager-inspector [aria-label="Edit Water"]'),
+      [...target.querySelectorAll(':scope .manager-inspector [aria-label]')].every(
+        (node) => node.getAttribute('aria-label') !== editWater
+      ),
       'inspector should not show an edit action while already editing'
     );
     // The editor opens on IDENTITY and the shell's rail carries the live preview.
@@ -504,12 +533,12 @@ export function registerEssencesCases() {
     const carrierPreview = target.querySelector('[data-essence-preview-component]');
     assert.equal(
       carrierPreview.querySelector('.inventory-card-name').textContent.trim(),
-      'Distinctive Water Carrier',
+      carrier.name,
       'the preview uses the world-wide carrier even though this system reports no usage'
     );
     assert.equal(
       carrierPreview.querySelector('.inventory-card-art img').getAttribute('src'),
-      'icons/commodities/materials/powder-blue.webp',
+      carrier.img,
       'the carrier name and image come from the same projected object'
     );
     assert.ok(
@@ -518,15 +547,20 @@ export function registerEssencesCases() {
     );
     const iconTrigger = target.querySelector('.essence-icon-picker-trigger');
     const iconCaption = iconTrigger.querySelector('.essence-icon-picker-trigger-label').textContent;
-    assert.equal(iconTrigger.title, `Change icon, ${iconCaption.trim()}`, 'named by its caption');
+    assert.equal(
+      iconTrigger.title,
+      [rendered(`${ESSENCE}.ChangeIcon`), iconCaption.trim()].join(', '),
+      'named by its caption'
+    );
     // The icon RESET is an icon-only overlay control on the tile itself, not a control
     // beside the picker, so its label is its accessible name and
     // its tooltip rather than visible text. Asserted on the control, which is what a GM
     // operates, plus the structural claim that it lives on the tile rather than in the
     // picker's row.
     const iconResetButton = target.querySelector('[data-essence-icon-reset]');
-    assert.equal(iconResetButton.getAttribute('aria-label'), 'Clear icon');
-    assert.equal(iconResetButton.getAttribute('data-tooltip-text'), 'Clear icon');
+    for (const name of ['aria-label', 'data-tooltip-text']) {
+      assert.equal(iconResetButton.getAttribute(name), rendered(`${ESSENCE}.ClearIcon`), name);
+    }
     assert.ok(
       iconResetButton.closest('.manager-essence-icon-tile'),
       'the reset overlays the icon tile rather than sitting in the picker row'
@@ -575,7 +609,7 @@ export function registerEssencesCases() {
     assert.ok(linkedSource, 'the linked source renders through the shared item drop zone');
     assert.ok(linkedSource.textContent.includes('Glass Vial'), 'naming the linked component');
     assert.ok(
-      linkedSource.textContent.includes('Drop another Item here to replace the linked source.'),
+      mentions(linkedSource.textContent, `${ESSENCE}.OnCraft.SourceReplaceHint`),
       'and instructing the GM, where it used to restate the raw uuid'
     );
     assert.ok(
@@ -639,10 +673,10 @@ export function registerEssencesCases() {
       !target.querySelector('.manager-header-actions .fabricate-button'),
       'the Essence Rules header carries no action'
     );
-    navButton('Component Rules').click();
+    navTo('ComponentRules').click();
     await tick();
     flushSync();
-    navButton('Essence Rules').click();
+    navTo('EssenceRules').click();
     await tick();
     flushSync();
     assert.equal(
@@ -718,39 +752,24 @@ export function registerEssencesCases() {
 
   it('hides manager essence source UI when effect transfer is disabled', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          selectedFeatures: {
-            essences: true,
-            effectTransfer: false,
-            propertyMacros: false,
-            itemTags: true,
-            gathering: true,
-            recipeCategories: true,
-          },
-        }),
-        services: { openCurrentAdmin: () => {} },
+    await openEssenceRules(calls, {
+      selectedFeatures: {
+        essences: true,
+        effectTransfer: false,
+        propertyMacros: false,
+        itemTags: true,
+        gathering: true,
+        recipeCategories: true,
       },
     });
-    flushSync();
 
-    navButton('Essence Rules').click();
-    await tick();
-    flushSync();
-
-    assert.deepEqual(essenceToolbarControlNames(), [
-      'Search essences',
-      'Sort essences',
-      'Toggle sort direction',
-      'Essence presentation',
-      'Select all',
-    ], 'the essence toolbar controls');
-    assert.equal(target.textContent.includes('Linked source'), false);
-    assert.equal(target.textContent.includes('Source evidence'), false);
+    assert.deepEqual(
+      essenceToolbarControlNames(),
+      essenceToolbarNames(),
+      'the essence toolbar controls'
+    );
+    assert.ok(shows(`${ESSENCE}.Usage`), 'the inspector renders, so the negatives can see it');
+    assert.deepEqual(regionKeys(), [['Nav.Systems', 'Nav.EssenceRules', 'Nav.EssenceRules', 'Essence.Subtitle'], ['Essence.Selected', 'Essence.CarriersHere', 'Essence.Status.Enabled', 'Essence.SharedDefinition', 'Essence.SharedDefinitionNote', 'Essence.OpenWorldDefinition', 'Essence.StatComponents', 'Essence.StatRecipes', 'Essence.Usage', 'Essence.Usage', 'Essence.ComponentUsageCountOne', 'Essence.DeleteImpact', 'Essence.Edit', 'Essence.Delete']], 'the browse header and inspector carry exactly this copy, no source UI');
     // The capability pills are GATED by the feature, not merely by the card's own fields:
     assert.equal(
       target.querySelectorAll('[data-essence-capability]').length,
@@ -764,8 +783,8 @@ export function registerEssencesCases() {
     assert.ok(!target.querySelector('.essence-source-trigger'), 'no source picker');
     assert.ok(!target.querySelector('.manager-essence-source-summary'), 'no source summary');
     assert.ok(!target.querySelector('.manager-essence-source-drop-zone'), 'no source drop zone');
-    assert.equal(target.textContent.includes('Source unresolved'), false);
-    assert.equal(target.textContent.includes('source linkage'), false);
+    assert.ok(shows(`${ESSENCE}.EditTitle`), 'the editor renders, so the negatives can see it');
+    assert.deepEqual(regionKeys(), [['Nav.Systems', 'Nav.EssenceRules', 'Essence.EditTitle', 'Essence.EditNoSourceSubtitle', 'Essence.Back', 'Essence.Save'], ['Essence.Preview.Kicker', 'Essence.Status.Disabled', 'Essence.Preview.InventoryTile', 'Essence.Preview.OnAComponent', 'Essence.Preview.InventoryTileName', 'Essence.Preview.Effective', 'Essence.Preview.Counted', 'Essence.Preview.CountedHint', 'Essence.Preview.LiveUpdate']], 'the editor header and preview carry exactly this copy, no source UI');
 
     // With BOTH gates off the On-craft tab explains itself rather than rendering empty.
     target.querySelector('[data-essence-tab="oncraft"]').click();
@@ -927,20 +946,7 @@ export function registerEssencesCases() {
 
   it('keeps essence edit drafts on failed and rejected saves', async () => {
     const failedCalls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(failedCalls, { updateEssenceResult: false }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Essence Rules').click();
-    await tick();
-    flushSync();
+    await openEssenceRules(failedCalls, { updateEssenceResult: false });
     target.querySelector('[data-essence-id="water"] [data-essence-edit="water"]').click();
     await tick();
     flushSync();
@@ -957,27 +963,16 @@ export function registerEssencesCases() {
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essence-edit');
     assert.equal(target.querySelector('#manager-essence-edit-name').value, 'Rain');
     // The name is editable here and the store refuses a duplicate, so the notice says so.
-    assert.ok(target.textContent.includes('Save failed'));
-    assert.ok(target.textContent.includes('may already have this name'));
+    const notice = () =>
+      ['title', 'detail'].map((part) => target.querySelector(`.fab-notice-${part}`)?.textContent);
+    const failed = rendered(`${ESSENCE}.SaveFailed`);
+    assert.deepEqual(notice(), [failed, rendered(`${ESSENCE}.SaveFailedNameDetail`)]);
 
     unmount(mounted);
     target.remove();
 
     const rejectedCalls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(rejectedCalls, { updateEssenceReject: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Essence Rules').click();
-    await tick();
-    flushSync();
+    await openEssenceRules(rejectedCalls, { updateEssenceReject: true });
     target.querySelector('[data-essence-id="water"] [data-essence-edit="water"]').click();
     await tick();
     flushSync();
@@ -993,7 +988,7 @@ export function registerEssencesCases() {
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essence-edit');
     assert.equal(target.querySelector('#manager-essence-edit-name').value, 'Storm');
-    assert.ok(target.textContent.includes('Save failed'));
+    assert.equal(notice()[0], failed);
 
     unmount(mounted);
     target.remove();

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
+import { createKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
 import { useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createStore, downtimeProvider } from '../helpers/manager/managerStoreFake.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
@@ -19,6 +20,7 @@ import {
   settleBetweenTests,
   titledIconButtons,
   assertNoTitledIconButton,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 let Component;
@@ -45,6 +47,9 @@ const { mountManager, openRecipeEditor } = createManagerMounts({
   },
   adoptStore: () => {},
 });
+const MANAGER = 'FABRICATE.Admin.Manager';
+const manager = (key) => rendered(`${MANAGER}.${key}`);
+const nav = (key) => `Nav.${key}`;
 
 // ── The rail's rendered DOM, pinned per reachable state ─────────────────────────
 // The extraction forwards about sixty bindings by hand across two component levels, so the defect
@@ -542,17 +547,8 @@ export function registerRailCases() {
   });
 
   it('renders the three-region systems shell with selected inspector data', () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
+    useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+    mountManager();
     assert.ok(target.querySelector('.fabricate-manager'));
     assert.ok(target.querySelector('.manager-rail'));
     assert.ok(target.querySelector('.manager-main'));
@@ -563,7 +559,7 @@ export function registerRailCases() {
     assert.equal(systemsHead.getAttribute('aria-hidden'), 'true');
     assert.deepEqual(
       Array.from(systemsHead.querySelectorAll('span')).map((label) => label.textContent.trim()),
-      ['System', 'Resolution', 'Status', 'Actions']
+      ['Column.System', 'Column.Resolution', 'StatusFilter', 'Column.Actions'].map(manager)
     );
     assert.equal(target.querySelectorAll('[role="columnheader"]').length, 0);
     assert.equal(target.querySelectorAll('.manager-systems-table[role="list"]').length, 1);
@@ -578,62 +574,47 @@ export function registerRailCases() {
       !target.querySelector('.manager-header .manager-heading > .manager-kicker'),
       'the shell eyebrow is the shared Kicker primitive, not the manager class it replaces'
     );
-    assert.equal(
-      target.querySelector('.manager-header [data-page-kicker]').textContent.trim(),
-      'Browse'
+    assert.deepEqual(
+      ['[data-page-kicker]', '.manager-subtitle'].map((node) =>
+        target.querySelector(`.manager-header ${node}`).textContent.trim()
+      ),
+      ['Browse', 'SystemLibraryHint'].map(manager)
     );
-    assert.equal(
-      target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
-      'Select a row to view counts and enabled features.'
+    // A closed key set: no `Systems View` kicker, `System library` title or admin launch button.
+    assert.deepEqual(
+      localizedIn(target.querySelector('.manager-header').textContent).map(({ key }) => key),
+      ['Nav.Systems', 'Browse', 'Title', 'SystemLibraryHint', 'Import', 'Export', 'Create'].map(
+        (key) => `${MANAGER}.${key}`
+      )
     );
-    assert.equal(target.textContent.includes('Systems View'), false);
-    assert.equal(target.textContent.includes('System library'), false);
     assert.ok(
       !target.querySelector('.manager-main .manager-section-header'),
       'the library renders no second page header, so it carries no header action group either'
     );
-    assert.equal(target.textContent.includes('Quick actions'), false);
     assert.deepEqual(
       Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
         label.textContent.trim()
       ),
       [
-        'System Overview',
-        'Crafting',
-        'Component Rules',
-        'Tags & Categories',
-        'Essence Rules',
-        'Tool Rules',
-        'Checks',
-        'Gathering',
+        'SystemEdit.Nav',
+        ...['Crafting', 'ComponentRules', 'TagsCategories', 'EssenceRules', 'ToolRules'].map(nav),
+        ...['Checks', 'Environments'].map(nav),
         // The four world scoped-entity leaves.
-        'Component catalogue',
-        'Tags & Categories',
-        'Essence Catalogue',
-        'Tools Catalogue',
-        // No 'Downtime' here: the World > Downtime group is gated behind
-        // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
-        'Parties',
+        'Scoped.ComponentCatalogueTitle',
+        'Scoped.VocabularyTitle',
+        'Scoped.EssenceCatalogueTitle',
+        'Scoped.ToolCatalogueTitle',
+        'Travel.Tabs.Parties',
         // World > Travel and World > Currency sit under Parties and
         // are ungated, like Downtime.
-        'Realms & travel',
-        'Rules & Resources',
-        'Downtime',
-      ]
-    );
-    assert.equal(
-      Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button')).some(
-        (button) => button.textContent.includes('Open current admin')
-      ),
-      false,
-      'system library header should not expose the legacy admin launch button'
+        'World.TravelNav',
+        'World.RulesNav',
+        'World.Downtime.Nav',
+      ].map(manager)
     );
     // The standalone "Overview" nav item was folded into the renamed "System
     // Overview" nav item, which now carries the open-validation-issue badge.
-    const systemOverviewNav = Array.from(target.querySelectorAll('.manager-nav-button')).find(
-      (button) =>
-        button.querySelector('.manager-nav-label')?.textContent.trim() === 'System Overview'
-    );
+    const systemOverviewNav = navButton(manager('SystemEdit.Nav'));
     assert.ok(systemOverviewNav, 'system overview nav button should render');
     assert.ok(
       systemOverviewNav.querySelector('.fas.fa-clipboard-check'),
@@ -645,7 +626,7 @@ export function registerRailCases() {
       'the standalone Overview nav item should be removed'
     );
     // No zero badge. The rail states counts where there is something to count.
-    const toolsNav = navButton('Tool Rules');
+    const toolsNav = navButton(manager(nav('ToolRules')));
     assert.ok(!toolsNav.querySelector('.manager-nav-count'), 'no zero count badge on Tool Rules');
     assert.ok(target.textContent.includes('Alchemy'));
     assert.ok(target.textContent.includes('Potion and essence work'));
@@ -653,18 +634,12 @@ export function registerRailCases() {
     assert.ok(target.textContent.includes('2'));
 
     const environmentFact = target.querySelector('[data-count-id="environments"]');
-    assert.equal(
-      environmentFact.textContent.trim().replace(/\s+/g, ' '),
-      '2 Gathering environments'
-    );
+    // The label is split at its first space, so a keyed label is all lead and no trailing label.
     assert.equal(
       environmentFact.querySelector('.manager-fact-leading')?.textContent.trim(),
-      '2 Gathering'
+      `2 ${manager('GatheringEnvironments')}`
     );
-    assert.equal(
-      environmentFact.querySelector('.manager-fact-label')?.textContent.trim(),
-      'environments'
-    );
+    assert.ok(!environmentFact.querySelector('.manager-fact-label'));
 
     const systemHeroRow = target.querySelector(
       '.manager-inspector .manager-inspector-title-row.is-hero-large'
