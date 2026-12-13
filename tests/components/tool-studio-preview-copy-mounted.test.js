@@ -16,7 +16,13 @@ import {
   rendered,
 } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { TOOL_STUDIO_MODULES, prerequisites, props, tool } from '../helpers/toolStudioFixtures.js';
+import {
+  TOOL_STUDIO_MODULES,
+  failedValidation,
+  prerequisites,
+  props,
+  tool,
+} from '../helpers/toolStudioFixtures.js';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -228,7 +234,15 @@ describe('Tool Studio validation: failures read as safe copy', () => {
     const saveError = 'database adapter exploded';
     const root = await mountEditor({
       activeTab: 'validation',
-      validation: { valid: false, errors: rawErrors },
+      validation: {
+        valid: false,
+        errors: rawErrors,
+        issues: [
+          { code: 'SOURCE_REQUIRED', params: {}, message: rawErrors[0] },
+          { code: 'REPAIR_GROUP_INVALID', params: { index: 2 }, message: rawErrors[1] },
+          { message: rawErrors[2] },
+        ],
+      },
       saveError,
     });
 
@@ -291,10 +305,7 @@ describe('Tool Studio validation: failures read as safe copy', () => {
     const routed = [];
     const root = await mountEditor({
       activeTab: 'validation',
-      validation: {
-        valid: false,
-        errors: ['a tool requires either a componentId or its own source references'],
-      },
+      validation: failedValidation('SOURCE_REQUIRED'),
       scope: { entries: [{ id: tool().id }] },
       onEditWorldTool: (id) => {
         routed.push(id);

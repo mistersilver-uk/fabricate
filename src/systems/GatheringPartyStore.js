@@ -6,13 +6,25 @@ import {
 import { cloneJson, normalizeIdList, stringOrEmpty } from '../utils/scalars.js';
 
 import { SettingsBackedStore } from './SettingsBackedStore.js';
+import { uniqueIssues, validationIssue } from './validationIssue.js';
 
 const OVERRIDE_MODES = new Set(['none', 'manual']);
 
+/** Stable `code`s on the issues a gathering party validation records. */
+export const GATHERING_PARTY_ISSUE_CODES = Object.freeze({
+  DUPLICATE_PARTY_ID: 'DUPLICATE_PARTY_ID',
+  ACTOR_IN_MULTIPLE_ENABLED_PARTIES: 'ACTOR_IN_MULTIPLE_ENABLED_PARTIES',
+  INVALID_OVERRIDE_MODE: 'INVALID_OVERRIDE_MODE',
+});
+
+const CODES = GATHERING_PARTY_ISSUE_CODES;
+
 export class GatheringPartyValidationError extends Error {
-  constructor(errors = []) {
+  constructor(issues = []) {
+    const errors = issues.map((issue) => issue.message);
     super(`Gathering party validation failed: ${errors.join('; ')}`);
     this.name = 'GatheringPartyValidationError';
+    this.issues = issues;
     this.errors = errors;
   }
 }
@@ -207,8 +219,8 @@ export class GatheringPartyStore extends SettingsBackedStore {
 
   async _persist(parties) {
     const normalized = this._normalizeList(parties);
-    const errors = this._validateList(normalized, parties);
-    if (errors.length > 0) throw new GatheringPartyValidationError(errors);
+    const issues = this._validateList(normalized, parties);
+    if (issues.length > 0) throw new GatheringPartyValidationError(issues);
     const payload = cloneJson(normalized);
     await this._writeThenPublish(normalized, payload);
     return cloneJson(payload);
@@ -242,7 +254,7 @@ export class GatheringPartyStore extends SettingsBackedStore {
   }
 
   _validateList(parties, rawParties) {
-    const errors = [];
+    const issues = [];
 
     // Duplicate ids are rejected at the SAVE boundary (unlike read, which keeps
     // the first occurrence).
@@ -254,7 +266,11 @@ export class GatheringPartyStore extends SettingsBackedStore {
       idCounts.set(id, (idCounts.get(id) || 0) + 1);
     }
     for (const [id, count] of idCounts) {
-      if (count > 1) errors.push(`Duplicate party id "${id}"`);
+      if (count > 1) {
+        issues.push(
+          validationIssue(CODES.DUPLICATE_PARTY_ID, { id }, `Duplicate party id "${id}"`)
+        );
+      }
     }
 
     // A travel actor is NOT a precondition of enabling. It was, and the gate cost more
@@ -290,7 +306,13 @@ export class GatheringPartyStore extends SettingsBackedStore {
       for (const uuid of associated) {
         const owner = actorToParty.get(uuid);
         if (owner && owner !== party.id) {
-          errors.push(`Actor "${uuid}" is associated with more than one enabled party`);
+          issues.push(
+            validationIssue(
+              CODES.ACTOR_IN_MULTIPLE_ENABLED_PARTIES,
+              { actorUuid: uuid },
+              `Actor "${uuid}" is associated with more than one enabled party`
+            )
+          );
         } else {
           actorToParty.set(uuid, party.id);
         }
@@ -301,11 +323,17 @@ export class GatheringPartyStore extends SettingsBackedStore {
     for (const party of parties) {
       const override = party.currentRealmOverride;
       if (override && !OVERRIDE_MODES.has(override.mode)) {
-        errors.push(`Party "${party.name}" override has invalid mode "${override.mode}"`);
+        issues.push(
+          validationIssue(
+            CODES.INVALID_OVERRIDE_MODE,
+            { partyName: party.name, mode: override.mode },
+            `Party "${party.name}" override has invalid mode "${override.mode}"`
+          )
+        );
       }
     }
 
-    return [...new Set(errors)];
+    return uniqueIssues(issues);
   }
 }
 
