@@ -406,13 +406,14 @@ export class Recipe {
 
         const resultValidation = result.validate({ Roll });
         if (!resultValidation.valid) {
-          issues.push(
-            buildRecipeActivationIssue('resultInvalid', {
+          issues.push({
+            ...buildRecipeActivationIssue('resultInvalid', {
               location,
               result: resultLabel,
               detail: resultValidation.errors.join(', '),
-            })
-          );
+            }),
+            issues: resultValidation.issues,
+          });
         }
       }
     }

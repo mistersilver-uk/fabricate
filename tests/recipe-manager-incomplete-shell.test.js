@@ -41,6 +41,7 @@ const { Recipe, DEFAULT_RECIPE_IMAGE } = await import('../src/models/Recipe.js')
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RESULT_ISSUE_CODES } = await import('../src/models/Result.js');
 const { createAdminStore } = await import('../src/ui/svelte/stores/adminStore.js');
 
 function makeManager() {
@@ -149,7 +150,7 @@ describe('RecipeManager incomplete recipe shells', () => {
           },
           { allowIncomplete: true }
         ),
-      /duplicate result set/
+      (error) => error.persistenceIssues.some((issue) => issue.code === 'resultGroupDuplicate')
     );
   });
 
@@ -168,7 +169,15 @@ describe('RecipeManager incomplete recipe shells', () => {
           },
           { allowIncomplete: true }
         ),
-      /Result must have componentId or itemUuid/
+      (error) => {
+        const [issue] = error.persistenceIssues;
+        assert.equal(issue.code, 'resultInvalid');
+        assert.deepEqual(
+          issue.issues.map(({ code }) => code),
+          [RESULT_ISSUE_CODES.COMPONENT_MISSING]
+        );
+        return true;
+      }
     );
   });
 
@@ -205,7 +214,9 @@ describe('RecipeManager incomplete recipe shells', () => {
 
     assert.equal(result.success, false);
     assert.match(result.message, /Invalid recipe/);
-    assert.match(result.message, /at least one ingredient set/);
+    const { errors } = shell.validate();
+    assert.ok(errors.length > 0);
+    for (const message of errors) assert.ok(result.message.includes(message), 'every issue');
   });
 
   it('evaluateCraftability / canCraft report canCraft:false for a shell', async () => {
@@ -305,7 +316,9 @@ describe('RecipeManager incomplete recipe shells', () => {
     const result = await engine.craft(craftingActor, [craftingActor], shell);
     assert.equal(result.success, false);
     assert.match(result.message, /Invalid recipe/);
-    assert.match(result.message, /at least one ingredient set/);
+    const missing = shell.validate().issues.find((i) => i.code === 'stepMissingIngredientSet');
+    assert.ok(missing, 'the step lacks an ingredient set');
+    assert.ok(result.message.includes(missing.message));
 
     const sourceActor = { name: 'Source', items: [] };
     assert.equal(manager.evaluateCraftability([sourceActor], shell).canCraft, false);
@@ -376,7 +389,7 @@ describe('Recipe validate() vs validateStructure()', () => {
     });
     const result = recipe.validateStructure();
     assert.equal(result.valid, false);
-    assert.ok(result.errors.some((e) => /duplicate result set/.test(e)));
+    assert.ok(result.issues.some((issue) => issue.code === 'resultGroupDuplicate'));
   });
 
   it('validate() and validateStructure() agree (both valid) for a complete recipe', () => {
