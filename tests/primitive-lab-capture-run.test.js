@@ -152,7 +152,7 @@ test('a lab that draws another heading at a unit records a failure, not a frame'
   assert.deepEqual(run.written.frames, []);
   assert.equal(run.state.failures.length, 3);
   assert.ok(
-    run.state.failures.every(({ reason }) => reason.startsWith('the Primitive Lab draws')),
+    run.state.failures.every(({ code }) => code === PRIMITIVE_LAB_ERROR_CODES.LAB_DRAWS_OTHER_UNIT),
     reasonsOf(run.state).join('\n')
   );
 });
