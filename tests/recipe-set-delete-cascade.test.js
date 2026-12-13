@@ -557,7 +557,7 @@ describe('the resolution-mode migration calls the SET form once', () => {
 });
 
 describe('the routed callers', () => {
-  // The pack owns the whole definition set it just wrote in phase 3, and the prune deliberately
+  // The pack owns the whole definition set it just wrote in the earlier step, and the prune deliberately
   // batches to a single `recipes` write, which a per-delete `craftingSystems` write would break.
   it("exempts the compendium importer's ORPHAN-PRUNE PHASE, which calls the leaf", async () => {
     const deleted = [];

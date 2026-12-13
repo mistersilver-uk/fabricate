@@ -1376,7 +1376,7 @@ export function registerRecipesCases() {
     const save = target.querySelector('[data-recipe-item-save]');
     assert.ok(save, 'Save action renders');
     assert.equal(save.disabled, true, 'Save is disabled until the draft is dirty');
-    // The editor is fed the persisted linked recipe (r1) for ri1.
+    // The editor is fed the persisted linked recipe for ri1.
     assert.ok(
       target.textContent.includes('Alchemist Cook Book'),
       'the linked item name shows in the editor'

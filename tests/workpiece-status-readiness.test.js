@@ -282,7 +282,7 @@ describe('which status and every-session issues refuse a new start', () => {
     assert.deepEqual(blockersOf(kept, TAPPER), []);
   });
 
-  it('blocks every start on an every-session issue phase 7 refuses on', () => {
+  it('blocks every start on an every-session issue the start gate refuses on', () => {
     const cases = [
       (lib) => (lib.everySession[1].amount = '@check.value'),
       (lib) => (lib.everySession[1].amount = '1d1x'),
