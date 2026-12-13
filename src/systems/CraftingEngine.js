@@ -100,7 +100,12 @@ import {
   runCraftCheck,
   runResolutionPreflight,
 } from './craftPipeline.js';
-import { SALVAGE_REFUSAL_CODES as SALVAGE_CODES, craftInputRefusal } from './craftRefusalCodes.js';
+import {
+  CRAFT_REFUSAL_CODES as CRAFT_CODES,
+  SALVAGE_REFUSAL_CODES as SALVAGE_CODES,
+  craftInputRefusal,
+  craftRefusal,
+} from './craftRefusalCodes.js';
 import {
   buildCurrencyAffordProbe,
   checkCurrencySpends,
@@ -226,8 +231,12 @@ import {
 import {
   alchemySystemUnavailableFailure,
   authorityUnavailableResult,
+  componentSourcesChangedPreparation,
+  preparedStageFailure,
   VERSIONED_REFUSAL_CODES,
   restoreSourceOutOfReachFailure,
+  stageAlreadyStartedFailure,
+  stageNotStartedFailure,
   versionedErrorFailure,
   versionedFailure,
   versionedTransitionResult,
@@ -946,7 +955,7 @@ export class CraftingEngine {
       this._versionedStageStarted(run, stepIndex) ||
       this._versionedStageArmedBeforeStartCommit(run, stepIndex)
     ) {
-      return versionedFailure('This crafting stage has already started.');
+      return stageAlreadyStartedFailure();
     }
     if (!this._versionedStageNeedsStart(recipe, step)) {
       return versionedFailure('This crafting stage has no separate start.');
@@ -978,7 +987,7 @@ export class CraftingEngine {
       iterativeStart: true,
     });
     if (committed.reason) return committed;
-    if (!committed.success) return versionedFailure(committed.message, committed.blocker);
+    if (!committed.success) return preparedStageFailure(committed);
     return {
       ...versionedTransitionResult(committed.run, { success: true, disposition: 'started' }),
       started: true,
@@ -1023,7 +1032,7 @@ export class CraftingEngine {
       trusted,
       requestId,
     });
-    if (!committed.success) return versionedFailure(committed.message, committed.blocker);
+    if (!committed.success) return preparedStageFailure(committed);
     return {
       ...versionedTransitionResult(committed.run, { success: true, disposition: 'time-armed' }),
       started: true,
@@ -1107,7 +1116,7 @@ export class CraftingEngine {
     const startable = !started && !this._versionedStageArmedBeforeStartCommit(run, stepIndex);
     if (!resuming && startable && this._versionedStageNeedsStart(recipe, step)) {
       if (trigger !== 'worldTime') {
-        return versionedFailure('Begin this crafting stage before it can be resolved.');
+        return stageNotStartedFailure();
       }
       // A conservative automatic advance decides before it spends, so
       // an unattended stage it cannot resolve is never started and never consumes.
@@ -1160,7 +1169,7 @@ export class CraftingEngine {
       selectionPlan: persistedSelection,
       journal,
     });
-    if (!prepared.valid) return versionedFailure(prepared.message, prepared.blocker);
+    if (!prepared.valid) return preparedStageFailure(prepared);
     const executor = new CraftingLifecycleExecutor({
       runManager,
       consumeExecutionGrant: (...args) =>
@@ -1501,17 +1510,8 @@ export class CraftingEngine {
     stepIndex,
     selectedSet,
   }) {
-    if (
-      !sameStringSet(
-        run?.componentSourceActorUuids,
-        (componentSourceActors || []).map((source) => source?.uuid).filter(Boolean)
-      )
-    ) {
-      return {
-        valid: false,
-        message: 'The crafting component sources changed after the run started.',
-      };
-    }
+    const sourcesChanged = componentSourcesChangedPreparation(run, componentSourceActors);
+    if (sourcesChanged) return sourcesChanged;
     const started = run.steps[stepIndex].preparedConsumption;
     const executionRecipe = this._buildStepRecipeView(recipe, step);
     const resolveComponent =
@@ -1812,17 +1812,8 @@ export class CraftingEngine {
     selectedSet,
     selectionPlan,
   }) {
-    if (
-      !sameStringSet(
-        run?.componentSourceActorUuids,
-        (componentSourceActors || []).map((source) => source?.uuid).filter(Boolean)
-      )
-    ) {
-      return {
-        valid: false,
-        message: 'The crafting component sources changed after the run started.',
-      };
-    }
+    const sourcesChanged = componentSourcesChangedPreparation(run, componentSourceActors);
+    if (sourcesChanged) return sourcesChanged;
     const executionRecipe = this._buildStepRecipeView(recipe, step);
     const resolveComponent =
       this._getRecipeSystem(recipe)?.resolutionMode === 'alchemy'
@@ -1928,17 +1919,8 @@ export class CraftingEngine {
     selectedSet,
     journal,
   }) {
-    if (
-      !sameStringSet(
-        run?.componentSourceActorUuids,
-        (componentSourceActors || []).map((source) => source?.uuid).filter(Boolean)
-      )
-    ) {
-      return {
-        valid: false,
-        message: 'The crafting component sources changed after the run started.',
-      };
-    }
+    const sourcesChanged = componentSourcesChangedPreparation(run, componentSourceActors);
+    if (sourcesChanged) return sourcesChanged;
     const executionRecipe = this._buildStepRecipeView(recipe, step);
     const resolveComponent =
       this._getRecipeSystem(recipe)?.resolutionMode === 'alchemy'
@@ -3028,11 +3010,11 @@ export class CraftingEngine {
     const resolveComponent = this._alchemyComponentResolver(options);
 
     // A pre-arm failure discards a run this call created (no history) or cancels a reused one.
-    const abort = async (message) => {
+    const abort = async (code, message) => {
       await (createdThisCall
         ? runManager.discardRun(craftingActor, run.id)
         : runManager.cancelRun(craftingActor, run.id));
-      return { resolved: true, result: { success: false, results: null, message } };
+      return { resolved: true, result: craftRefusal(code, message) };
     };
 
     const canCraftCheck = this.recipeManager.canCraft(componentSourceActors, executionRecipe, {
@@ -3042,16 +3024,18 @@ export class CraftingEngine {
       optionOverrides: ingredientOptionOverrides,
     });
     if (!canCraftCheck.canCraft) {
-      return abort(
-        `Missing required items:\n${this._formatMissingItems(canCraftCheck.missing, executionRecipe)}`
-      );
+      const missingMsg = this._formatMissingItems(canCraftCheck.missing, executionRecipe);
+      return abort(CRAFT_CODES.MISSING_ITEMS, `Missing required items:\n${missingMsg}`);
     }
 
     let ingredientSet;
     if (ingredientSetId) {
       ingredientSet = executionRecipe.ingredientSets.find((s) => s.id === ingredientSetId);
       if (!ingredientSet) {
-        return abort(`Invalid ingredient set ID: ${ingredientSetId}`);
+        return abort(
+          CRAFT_CODES.INVALID_INGREDIENT_SET,
+          `Invalid ingredient set ID: ${ingredientSetId}`
+        );
       }
     } else {
       ingredientSet = canCraftCheck.satisfiableSet;
@@ -3078,7 +3062,7 @@ export class CraftingEngine {
       craftSelection,
       executionRecipe
     );
-    if (shortAllocation) return abort(shortAllocation);
+    if (shortAllocation) return abort(CRAFT_CODES.ESSENCE_ALLOCATION_SHORT, shortAllocation);
     const currencySpends = craftSelection.currencySpends || [];
 
     const toolsForSet =
@@ -3093,9 +3077,7 @@ export class CraftingEngine {
       craftingActor,
       { excludedItems: selectedIngredientItems(craftSelection) }
     );
-    if (!toolValidation.valid) {
-      return abort(toolValidation.message);
-    }
+    if (!toolValidation.valid) return abort(CRAFT_CODES.TOOLS_UNAVAILABLE, toolValidation.message);
 
     const currencyAffordCheck = await checkCurrencySpends(
       craftingActor,
@@ -3104,7 +3086,7 @@ export class CraftingEngine {
       this._currencySeams()
     );
     if (!currencyAffordCheck.valid) {
-      return abort(currencyAffordCheck.message);
+      return abort(CRAFT_CODES.CURRENCY_UNAFFORDABLE, currencyAffordCheck.message);
     }
 
     // Items first, then currency; both gates have passed.
@@ -6923,13 +6905,4 @@ function findItemByUuid(actors, itemUuid) {
 function cloneJsonValue(value) {
   if (value === undefined) return;
   return JSON.parse(JSON.stringify(value));
-}
-
-function sameStringSet(left, right) {
-  const leftValues = [...new Set((left || []).map(String))].sort((a, b) => a.localeCompare(b));
-  const rightValues = [...new Set((right || []).map(String))].sort((a, b) => a.localeCompare(b));
-  return (
-    leftValues.length === rightValues.length &&
-    leftValues.every((value, index) => value === rightValues[index])
-  );
 }

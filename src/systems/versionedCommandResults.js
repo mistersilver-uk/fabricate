@@ -40,8 +40,50 @@ export function versionedFailure(message, blocker = null) {
 /** The stable `code` on a versioned command refusal whose English message carries no lang key. */
 export const VERSIONED_REFUSAL_CODES = Object.freeze({
   ALCHEMY_SYSTEM_UNAVAILABLE: 'ALCHEMY_SYSTEM_UNAVAILABLE',
+  COMPONENT_SOURCES_CHANGED: 'COMPONENT_SOURCES_CHANGED',
   RESTORE_SOURCE_OUT_OF_REACH: 'RESTORE_SOURCE_OUT_OF_REACH',
+  STAGE_ALREADY_STARTED: 'STAGE_ALREADY_STARTED',
+  STAGE_NOT_STARTED: 'STAGE_NOT_STARTED',
   STALE_ALCHEMY_SUBMISSION: 'STALE_ALCHEMY_SUBMISSION',
+});
+
+/** The refusal of a begin whose stage has already started. */
+export const stageAlreadyStartedFailure = () => ({
+  ...versionedFailure('This crafting stage has already started.'),
+  code: VERSIONED_REFUSAL_CODES.STAGE_ALREADY_STARTED,
+});
+
+/** The refusal of a manual execute whose stage has not been begun. */
+export const stageNotStartedFailure = () => ({
+  ...versionedFailure('Begin this crafting stage before it can be resolved.'),
+  code: VERSIONED_REFUSAL_CODES.STAGE_NOT_STARTED,
+});
+
+function sameStringSet(left, right) {
+  const leftValues = [...new Set((left || []).map(String))].sort((a, b) => a.localeCompare(b));
+  const rightValues = [...new Set((right || []).map(String))].sort((a, b) => a.localeCompare(b));
+  return (
+    leftValues.length === rightValues.length &&
+    leftValues.every((value, index) => value === rightValues[index])
+  );
+}
+
+/** The stage preparation refusal when `componentSourceActors` are not the sources `run` started
+ *  with, else null. */
+export function componentSourcesChangedPreparation(run, componentSourceActors) {
+  const uuids = (componentSourceActors || []).map((source) => source?.uuid).filter(Boolean);
+  if (sameStringSet(run?.componentSourceActorUuids, uuids)) return null;
+  return {
+    valid: false,
+    message: 'The crafting component sources changed after the run started.',
+    code: VERSIONED_REFUSAL_CODES.COMPONENT_SOURCES_CHANGED,
+  };
+}
+
+/** The refusal answering a failed stage preparation or start commit, keeping its blocker and code. */
+export const preparedStageFailure = ({ message, blocker, code }) => ({
+  ...versionedFailure(message, blocker),
+  ...(code && { code }),
 });
 
 /** The refusal of an alchemy craft whose system is absent or not in alchemy mode. */

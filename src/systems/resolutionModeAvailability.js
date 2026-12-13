@@ -33,6 +33,11 @@ export function modeChangeRefusal(token) {
     : 'resolutionModeUnknown';
 }
 
+/** The stable `code` of each import refusal `importModeRefusal` answers. */
+export const IMPORT_MODE_REFUSAL_CODES = Object.freeze({
+  ITERATIVE_VERSION_UNSUPPORTED: 'IMPORT_MODE_ITERATIVE_VERSION_UNSUPPORTED',
+});
+
 const ITERATIVE_VERSION_UNSUPPORTED =
   "This export's iterative settings were made by a newer version of Fabricate.";
 
@@ -45,5 +50,6 @@ export function importModeRefusal(system) {
   if (!iterativeLibraryVersionUnsupported(system?.iterative)) return null;
   return Object.assign(new Error(ITERATIVE_VERSION_UNSUPPORTED), {
     reason: 'iterativeVersionUnsupported',
+    code: IMPORT_MODE_REFUSAL_CODES.ITERATIVE_VERSION_UNSUPPORTED,
   });
 }
