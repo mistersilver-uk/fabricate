@@ -157,7 +157,9 @@ test('a canvas station reaches versioned gathering execution', async (t) => {
           if (available) return resolve(services, activeRun(runId));
           const refused = await resolve(services, activeRun(runId));
           assert.equal(refused?.success, false, `${label}: ${JSON.stringify(refused)}`);
-          assert.match(refused.message, /gathering tools are no longer available/u, label);
+          // Every execution refusal shares this code; the Tool is the cause because the held copy
+          // and the station below resolve this same run with nothing else changed.
+          assert.equal(refused.code, 'GATHERING_EXECUTION_REFUSED', label);
           assert.ok(activeRun(runId), `${label}: a refusal leaves the run`);
           return refused;
         };

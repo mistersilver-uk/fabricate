@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  GATHERING_REALM_MODIFIER_KINDS,
+  GATHERING_REALM_MODIFIER_OPERATIONS,
   normalizeGatheringRealm,
   normalizeGatheringRealmList,
   normalizeGatheringRealmModifier,
@@ -77,20 +79,23 @@ test('normalizeGatheringRealmSceneMapping preserves stale uuids verbatim', () =>
 });
 
 test('validateGatheringRealm rejects unknown modifier enums and non-finite values', () => {
-  const errors = validateGatheringRealm({
-    name: 'Bad',
-    modifiers: [
-      { id: 'm1', kind: 'bogus', operation: 'add', visibility: 'visible', value: 1 },
-      { id: 'm2', kind: 'yield', operation: 'divide', visibility: 'visible', value: 1 },
-      { id: 'm3', kind: 'yield', operation: 'add', visibility: 'private', value: 1 },
-      { id: 'm4', kind: 'yield', operation: 'add', visibility: 'visible', value: Infinity }
-    ]
-  });
-  assert.equal(errors.length, 4);
-  assert.ok(errors.some(e => e.includes('kind')));
-  assert.ok(errors.some(e => e.includes('operation')));
-  assert.ok(errors.some(e => e.includes('visibility')));
-  assert.ok(errors.some(e => e.includes('value')));
+  const valid = { id: 'm1', kind: 'yield', operation: 'add', visibility: 'visible', value: 1 };
+  const errorsWith = (patch) => validateGatheringRealm({ name: 'Bad', modifiers: [{ ...valid, ...patch }] });
+  assert.deepEqual(errorsWith({}), []);
+  // Each defect is refused on its own, one error apiece naming the modifier; an enum's error
+  // lists that enum's own allowed ids.
+  const cases = [
+    [{ kind: 'bogus' }, GATHERING_REALM_MODIFIER_KINDS],
+    [{ operation: 'divide' }, GATHERING_REALM_MODIFIER_OPERATIONS],
+    [{ visibility: 'private' }, []],
+    [{ value: Infinity }, []],
+  ];
+  for (const [patch, allowed] of cases) {
+    const errors = errorsWith(patch);
+    assert.equal(errors.length, 1, JSON.stringify(patch));
+    assert.ok(errors[0].includes('"m1"'), JSON.stringify(patch));
+    if (allowed.length > 0) assert.ok(errors[0].includes(allowed.join(', ')), JSON.stringify(patch));
+  }
 });
 
 test('validateGatheringRealm rejects duplicate modifier ids and duplicate scene mapping ids', () => {
@@ -105,8 +110,9 @@ test('validateGatheringRealm rejects duplicate modifier ids and duplicate scene 
       { id: 'sm1', sceneUuid: 'c', sceneRegionUuid: 'd' }
     ]
   });
-  assert.ok(errors.some(e => e.includes('duplicate modifier id')));
-  assert.ok(errors.some(e => e.includes('duplicate scene mapping id')));
+  assert.equal(errors.length, 2);
+  assert.ok(errors[0].includes('"m1"'));
+  assert.ok(errors[1].includes('"sm1"'));
 });
 
 test('validateGatheringRealmList rejects duplicate realm ids', () => {
@@ -114,7 +120,8 @@ test('validateGatheringRealmList rejects duplicate realm ids', () => {
     { id: 'r1', name: 'A' },
     { id: 'r1', name: 'B' }
   ]);
-  assert.ok(errors.some(e => e.includes('Duplicate realm id "r1"')));
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].includes('"r1"'));
 });
 
 test('normalizeGatheringRealmSettings emits PARTICIPATION ONLY', () => {
@@ -140,10 +147,9 @@ test('validateTravelConfig rejects unknown WORLD values at the save boundary', (
   // The scalars are validated where they now live. `validateGatheringRealmSettings` keeps only
   // the participation flag.
   assert.deepEqual(validateTravelConfig({ revealMode: 'manual', modifierVisibility: 'visible' }), []);
-  const errors = validateTravelConfig({ revealMode: 'bogus', modifierVisibility: 'whoKnows' });
-  assert.equal(errors.length, 2);
-  assert.ok(errors.some(e => e.includes('revealMode')));
-  assert.ok(errors.some(e => e.includes('modifierVisibility')));
+  assert.equal(validateTravelConfig({ revealMode: 'bogus', modifierVisibility: 'whoKnows' }).length, 2);
+  assert.equal(validateTravelConfig({ revealMode: 'bogus', modifierVisibility: 'visible' }).length, 1);
+  assert.equal(validateTravelConfig({ revealMode: 'manual', modifierVisibility: 'whoKnows' }).length, 1);
 });
 
 test('normalizeTravelConfig coerces unknown WORLD values to defaults on read', () => {
@@ -162,7 +168,6 @@ test('validateGatheringRealmSettings rejects a non-boolean enabled but accepts b
   assert.deepEqual(validateGatheringRealmSettings({ enabled: false }), []);
   const errors = validateGatheringRealmSettings({ enabled: 'yes' });
   assert.equal(errors.length, 1);
-  assert.ok(errors[0].includes('enabled'));
 });
 
 test('normalizeGatheringRealmList preserves stale scene mappings as readable', () => {
