@@ -3,7 +3,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { byCode } from './helpers/codedJournal.js';
 import {
   craftProbe,
   probeResolutionService,
@@ -11,6 +10,7 @@ import {
   versionedExecutionKey,
   PROBE_CURRENCY_UNITS,
 } from './helpers/craftPipelineProbe.js';
+import { withoutProse } from './helpers/journalProse.js';
 import { stubRoll } from './helpers/routedCheckEngine.js';
 
 const RELATIVE_TIERS = [
@@ -83,6 +83,9 @@ const PHANTOM_DISCARDED = [
   ['run.discardRun', 'Actor:Crafter', 'rid-1'],
 ];
 
+/** Messages the probe supplies and the engine passes through, so the journal keeps them as written. */
+const PASSED_THROUGH = ['simple mode requires a configured crafting check roll formula', 'No result group is routed for this outcome'];
+
 /** A refusal journal: the run lifecycle, any gate it reached, the discard, and the code. */
 const refused = (code, ...gates) => [
   ...RUN_OPENED,
@@ -118,7 +121,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: [['returned', { success: false, results: null, code: 'CRAFT_INVALID_RECIPE' }]],
+    contains: 'no result groups', journal: [['returned', { success: false, results: null, code: 'CRAFT_INVALID_RECIPE' }]],
   },
   ...[
     ['missing-system', 'CRAFT_ACCESS_MISSING_SYSTEM'],
@@ -156,7 +159,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('CRAFT_MODE_VALIDATION_FAILED'),
+    journal: refused('CRAFT_MODE_VALIDATION_FAILED'), contains: 'no results',
   },
   {
     name: 'missing required items',
@@ -181,7 +184,7 @@ const REFUSALS = [
       await world.craft();
       return world.journal.entries;
     },
-    journal: refused('CRAFT_MISSING_ITEMS'),
+    journal: refused('CRAFT_MISSING_ITEMS'), contains: 'wood',
   },
   {
     name: 'invalid ingredient set id',
@@ -190,7 +193,7 @@ const REFUSALS = [
       await world.craft('set-nope');
       return world.journal.entries;
     },
-    journal: refused('CRAFT_INVALID_INGREDIENT_SET'),
+    journal: refused('CRAFT_INVALID_INGREDIENT_SET'), contains: 'set-nope',
   },
   {
     name: 'tool validation failure',
@@ -235,7 +238,7 @@ const SIMPLE_SUCCESS_JOURNAL = [
   ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }, {}],
   ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
   ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-  ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+  ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›' }],
 ];
 
 /** The mode-validation settlement: consumption per policy, and a receipt with no `createdResults`. */
@@ -247,8 +250,8 @@ const MODE_VALIDATION_JOURNAL = [
   ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r pending/pending]'],
   ['item.update', 'Item:wood', { 'system.quantity': 3 }],
   ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
-  ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, 'Crafting check result does not satisfy current resolution mode requirements', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check result does not satisfy current resolution mode requirements', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [] }, {}],
-  ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.FailureReason: Crafting check result does not satisfy current resolution mode requirements FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
+  ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, '‹prose:1›', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: '‹prose:1›', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [] }, {}],
+  ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
   ['returned', { success: false, results: null, code: 'CRAFT_CHECK_RESULT_REJECTED' }],
 ];
 
@@ -305,7 +308,7 @@ const SCENARIOS = [
       await world.craft(null, { ingredientOptionOverrides: { 'group-1': 'option-b' } });
       return world.journal.entries;
     },
-    journal: refused('CRAFT_MISSING_ITEMS'),
+    journal: refused('CRAFT_MISSING_ITEMS'), contains: 'birch',
   },
   {
     name: 'simple failure with consumeIngredientsOnFail off',
@@ -327,9 +330,9 @@ const SCENARIOS = [
       ['run.createRun', 'Actor:Crafter', 'Recipe:recipe-probe', ['Actor:Source'], 'user-probe'],
       ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r notApplicable/pending]'],
-      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r notApplicable/pending]', 0, 'Crafting check failed', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check failed', outcome: 'fail', value: 5, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 5, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: -10, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 5, results: [5] }] } }, consumedIngredients: [], usedTools: [], createdResults: [] }, {}],
-      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 5 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −10 FABRICATE.Chat.FailureReason: Crafting check failed' }],
-      ['returned', { success: false, results: null, message: 'Crafting check failed' }],
+      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r notApplicable/pending]', 0, '‹prose:1›', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: '‹prose:1›', outcome: 'fail', value: 5, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 5, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: -10, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 5, results: [5] }] } }, consumedIngredients: [], usedTools: [], createdResults: [] }, {}],
+      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 5 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −10 FABRICATE.Chat.FailureReason: ‹prose:1›' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›' }],
     ],
   },
   {
@@ -357,9 +360,9 @@ const SCENARIOS = [
       ['item.update', 'Item:wood', { 'system.quantity': 3 }],
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
       ['item.setFlag', 'Item:tool-hammer', 'fabricate.fabricate.toolUsage', { timesUsed: 1 }],
-      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, 'Crafting check failed', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check failed', outcome: 'fail', value: 5, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 5, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: -10, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 5, results: [5] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.tool-hammer', quantity: 1, componentId: 'hammer', toolId: 'tool-hammer', broken: false }], createdResults: [] }, {}],
-      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 5 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −10 FABRICATE.Chat.FailureReason: Crafting check failed FABRICATE.Chat.ConsumedOnFailure 2× wood Hammer' }],
-      ['returned', { success: false, results: null, message: 'Crafting check failed' }],
+      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, '‹prose:1›', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: '‹prose:1›', outcome: 'fail', value: 5, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 5, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: -10, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 5, results: [5] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.tool-hammer', quantity: 1, componentId: 'hammer', toolId: 'tool-hammer', broken: false }], createdResults: [] }, {}],
+      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 5 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −10 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure 2× wood Hammer' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›' }],
     ],
   },
   {
@@ -387,7 +390,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', outcome: 'pass', value: 18, data: { dc: 10, formula: '1d20', resolvedFormula: null, total: 18, product: 'sum', direction: 'over', comparison: 'meet', target: 10, margin: 8, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 18, results: [18] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }, {}],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Success FABRICATE.Chat.Roll 18 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +8 FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›' }],
     ],
   },
   {
@@ -415,7 +418,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', outcome: 'Fine', value: 18, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 18, type: 'relative', outcomeId: 't-fine', success: true, breakTools: false, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: 3, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 18, results: [18] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }, {}],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Success FABRICATE.Chat.Roll 18 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +3 FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›' }],
     ],
   },
   {
@@ -447,9 +450,9 @@ const SCENARIOS = [
       ['item.update', 'Item:wood', { 'system.quantity': 3 }],
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
       ['actor.createEmbedded', 'Actor:Crafter', 'Item', [{ name: 'ash', quantity: 1 }]],
-      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, 'Crafting check failed', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check failed', outcome: 'Botch', value: 6, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 6, type: 'relative', outcomeId: 't-botch', success: false, breakTools: false, product: 'sum', direction: 'over', comparison: 'meet', target: 5, margin: 1, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 6, results: [6] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'ash', img: 'icons/src-ash.png', quantity: 1, componentId: 'ash', resultRowId: 'rg-failure:rf-1:0', sourceItemUuid: 'Item.src-ash' }] }, {}],
-      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 6 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +1 FABRICATE.Chat.FailureReason: Crafting check failed FABRICATE.Chat.ProducedOnFailure ash FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
-      ['returned', { success: false, results: ['Item:made-1'], message: 'Crafting check failed', disposition: 'produced-on-failure' }],
+      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, '‹prose:1›', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: '‹prose:1›', outcome: 'Botch', value: 6, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 6, type: 'relative', outcomeId: 't-botch', success: false, breakTools: false, product: 'sum', direction: 'over', comparison: 'meet', target: 5, margin: 1, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 6, results: [6] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'ash', img: 'icons/src-ash.png', quantity: 1, componentId: 'ash', resultRowId: 'rg-failure:rf-1:0', sourceItemUuid: 'Item.src-ash' }] }, {}],
+      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 6 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +1 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ProducedOnFailure ash FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
+      ['returned', { success: false, results: ['Item:made-1'], message: '‹prose:1›', disposition: 'produced-on-failure' }],
     ],
   },
   {
@@ -501,7 +504,7 @@ const SCENARIOS = [
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['complication.deliver', { complications: ['x1'] }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Success FABRICATE.Chat.Roll 12 FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›' }],
     ],
   },
   {
@@ -535,11 +538,11 @@ const SCENARIOS = [
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
       ['actor.createEmbedded', 'Actor:Crafter', 'Item', [{ name: 'ash', quantity: 1 }]],
-      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, 'Crafting check failed', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check failed', outcome: 'fail', value: 4, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 4, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: -11, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 4, results: [4] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [] }, {}],
+      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, '‹prose:1›', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: '‹prose:1›', outcome: 'fail', value: 4, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 4, product: 'sum', direction: 'over', comparison: 'meet', target: 15, margin: -11, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 4, results: [4] }] } }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [] }, {}],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['visibility.learnRecipeOnCraft', { recipe: 'recipe-probe' }],
-      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 4 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −11 FABRICATE.Chat.FailureReason: Crafting check failed FABRICATE.Chat.ProducedOnFailure ash FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
-      ['returned', { success: false, results: ['Item:made-1'], message: 'Crafting check failed', disposition: 'produced-on-failure' }],
+      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 4 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −11 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ProducedOnFailure ash FABRICATE.Chat.ConsumedOnFailure 2× wood' }],
+      ['returned', { success: false, results: ['Item:made-1'], message: '‹prose:1›', disposition: 'produced-on-failure' }],
     ],
   },
   {
@@ -564,9 +567,9 @@ const SCENARIOS = [
       ['run.createRun', 'Actor:Crafter', 'Recipe:recipe-probe', ['Actor:Source'], 'user-probe'],
       ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r notApplicable/pending]'],
-      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r notApplicable/pending]', 0, 'Crafting check failed', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: 'Crafting check failed', outcome: 'Botch', value: 4, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 4, type: 'relative', outcomeId: 't-botch', success: false, breakTools: false, product: 'sum', direction: 'over', comparison: 'meet', target: 5, margin: -1, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 4, results: [4] }] } }, consumedIngredients: [], usedTools: [], createdResults: [] }, {}],
-      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 4 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −1 FABRICATE.Chat.FailureReason: Crafting check failed' }],
-      ['returned', { success: false, results: null, message: 'Crafting check failed' }],
+      ['run.completeStepFailure', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r notApplicable/pending]', 0, '‹prose:1›', { selectedIngredientSetId: 'set-1', lastCheckResult: { success: false, reason: '‹prose:1›', outcome: 'Botch', value: 4, data: { dc: 15, formula: '1d20', resolvedFormula: null, total: 4, type: 'relative', outcomeId: 't-botch', success: false, breakTools: false, product: 'sum', direction: 'over', comparison: 'meet', target: 5, margin: -1, successes: null, cancelled: null, diceGroups: [{ groupId: 0, group: '1d20', sum: 4, results: [4] }] } }, consumedIngredients: [], usedTools: [], createdResults: [] }, {}],
+      ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftFailure FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Failure FABRICATE.Chat.Roll 4 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −1 FABRICATE.Chat.FailureReason: ‹prose:1›' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›' }],
     ],
   },
   {
@@ -622,12 +625,7 @@ const SCENARIOS = [
       ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['run.discardRun', 'Actor:Crafter', 'rid-1'],
-      ['returned', {
-        success: false,
-        results: null,
-        message: 'simple mode requires a configured crafting check roll formula',
-        misconfigured: true,
-      }],
+      ['returned', { success: false, results: null, message: 'simple mode requires a configured crafting check roll formula', misconfigured: true }],
     ],
   },
   {
@@ -672,7 +670,7 @@ const SCENARIOS = [
       ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['run.discardRun', 'Actor:Crafter', 'rid-1'],
-      ['returned', { success: false, cancelled: true, results: null, message: 'Crafting cancelled' }],
+      ['returned', { success: false, cancelled: true, results: null, message: '‹prose:1›' }],
     ],
   },
   {
@@ -712,13 +710,13 @@ const SCENARIOS = [
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
       ['run.markStepPrepared', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', currencySpends: [], resolvedEssences: {}, essenceEnabled: {}, consumedSummary: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2, componentId: 'wood' }] }],
       ['run.markStepWaitingForTime', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r prep complete/notApplicable]', 0, { hours: 1 }],
-      ['returned', { success: false, results: null, message: 'Step "Step 1" is still in progress (3600s remaining)', disposition: 'timed-start' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›', disposition: 'timed-start' }],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
       ['run.durationToSeconds', { hours: 1 }],
       ['run.canProceedTimeGate', 'Run:rid-1 waitingTime@0 [waitingTime 1c/0t/0r gate prep complete/notApplicable]', 0, 1000],
-      ['returned', { success: false, results: null, message: 'Step "Step 1" is still in progress (3600s remaining)' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›' }],
       ['clock.advance', 3600],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
@@ -731,7 +729,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r gate prep complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', quantity: 2, name: 'wood', img: 'icons/wood.png', componentId: 'wood' }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:2›' }],
     ],
   },
   {
@@ -757,7 +755,7 @@ const SCENARIOS = [
       ['run.updateRun', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]'],
       ['run.markStepPrepared', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', currencySpends: [], resolvedEssences: {}, essenceEnabled: {}, consumedSummary: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2, componentId: 'wood' }] }],
       ['run.markStepWaitingForTime', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r prep complete/notApplicable]', 0, { hours: 1 }],
-      ['returned', { success: false, results: null, message: 'Step "Step 1" is still in progress (3600s remaining)', disposition: 'timed-start' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›', disposition: 'timed-start' }],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['run.getActiveRun', 'Actor:Crafter', 'rid-1'],
       ['visibility.guardCraftStart', { recipe: 'recipe-probe' }],
@@ -770,7 +768,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r gate prep complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', quantity: 2, name: 'wood', img: 'icons/wood.png', componentId: 'wood' }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:2›' }],
     ],
   },
   {
@@ -818,7 +816,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@1 [succeeded 1c/0t/1r complete/complete | inProgress 1c/0t/0r complete/pending]', 1, { selectedIngredientSetId: 'set-2', lastCheckResult: { success: true, reason: 'Success', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.nail', name: 'nail', img: 'icons/nail.png', quantity: 1 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-2', name: 'chair', img: 'icons/src-chair.png', quantity: 1, componentId: 'chair', resultRowId: 'rg-2:r-2-1:0', sourceItemUuid: 'Item.src-chair' }] }, {}],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.Results chair FABRICATE.Chat.Consumed nail' }],
-      ['returned', { success: true, results: ['Item:made-2'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-2'], message: '‹prose:1›' }],
     ],
   },
   {
@@ -849,7 +847,7 @@ const SCENARIOS = [
       ['run.durationToSeconds', { hours: 1 }],
       ['run.durationToSeconds', { hours: 1 }],
       ['run.armCollapsedChainGate', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 0c/0t/0r | pending 0c/0t/0r]', 7200],
-      ['returned', { success: false, results: null, message: 'Crafting Probe Recipe is in progress (7200s remaining)' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›' }],
     ],
   },
   {
@@ -886,7 +884,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', value: 7, data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }, {}],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Check.Evidence.Success FABRICATE.Chat.Roll 7 FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›' }],
     ],
   },
   {
@@ -917,7 +915,7 @@ const SCENARIOS = [
       ['run.completeStepSuccess', 'Actor:Crafter', 'Run:rid-1 inProgress@0 [inProgress 1c/0t/0r complete/pending]', 0, { selectedIngredientSetId: 'set-1', lastCheckResult: { success: true, reason: 'Success', data: {} }, consumedIngredients: [{ actorUuid: 'Actor.Source', itemUuid: 'Item.wood', name: 'wood', img: 'icons/wood.png', quantity: 2 }], usedTools: [], createdResults: [{ actorUuid: 'Actor.Crafter', itemUuid: 'Actor.Crafter.Item.made-1', name: 'plank', img: 'icons/src-plank.png', quantity: 1, componentId: 'plank', resultRowId: 'rg-1:r-1-1:0', sourceItemUuid: 'Item.src-plank' }] }, {}],
       ['visibility.applyRecipeItemUseOnCraft', { recipe: 'recipe-probe' }],
       ['chat.create', { alias: 'Crafter', rolls: 0, text: 'FABRICATE.Chat.CraftSuccess FABRICATE.Chat.Actor: Crafter · FABRICATE.Chat.Recipe: Probe Recipe FABRICATE.Chat.Results plank FABRICATE.Chat.Consumed 2× wood' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully crafted Probe Recipe' }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›' }],
     ],
   },
   ...REFUSALS.map((refusal) => ({ ...refusal, name: `refusal: ${refusal.name}` })),
@@ -936,7 +934,7 @@ const SCENARIOS = [
       ['item.update', 'Item:ore', { 'system.quantity': 2 }],
       ['actor.createEmbedded', 'Actor:Salvager', 'Item', [{ name: 'Shard', quantity: 2 }]],
       ['chat.create', { alias: 'Salvager', rolls: 0, text: 'FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 17 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin +7 FABRICATE.Chat.SalvageRecovered 2× Shard FABRICATE.Chat.SalvageConsumed Iron Ore' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully salvaged Iron Ore', value: 17, salvageRun: null }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›', value: 17, salvageRun: null }],
     ],
   },
   {
@@ -955,8 +953,8 @@ const SCENARIOS = [
     },
     journal: [
       ['item.update', 'Item:ore', { 'system.quantity': 2 }],
-      ['chat.create', { alias: 'Salvager', rolls: 0, text: 'FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: Salvage check failed FABRICATE.Chat.ConsumedOnFailure Iron Ore' }],
-      ['returned', { success: false, results: null, message: 'Salvage check failed', salvageRun: null }],
+      ['chat.create', { alias: 'Salvager', rolls: 0, text: 'FABRICATE.Chat.SalvageFailure FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 3 FABRICATE.Check.Evidence.Needed FABRICATE.Check.Evidence.NeededDc FABRICATE.Check.Evidence.Margin −7 FABRICATE.Chat.FailureReason: ‹prose:1› FABRICATE.Chat.ConsumedOnFailure Iron Ore' }],
+      ['returned', { success: false, results: null, message: '‹prose:1›', salvageRun: null }],
     ],
   },
   {
@@ -976,13 +974,15 @@ const SCENARIOS = [
       ['item.update', 'Item:ore', { 'system.quantity': 2 }],
       ['actor.createEmbedded', 'Actor:Salvager', 'Item', [{ name: 'Shard', quantity: 1 }]],
       ['chat.create', { alias: 'Salvager', rolls: 0, text: 'FABRICATE.Chat.SalvageSuccess FABRICATE.Chat.SalvageActor: Salvager · FABRICATE.Chat.SalvageSource: Iron Ore FABRICATE.Chat.Roll 14 FABRICATE.Chat.SalvageRecovered Shard FABRICATE.Chat.SalvageConsumed Iron Ore' }],
-      ['returned', { success: true, results: ['Item:made-1'], message: 'Successfully salvaged Iron Ore', value: 14, salvageRun: null }],
+      ['returned', { success: true, results: ['Item:made-1'], message: '‹prose:1›', value: 14, salvageRun: null }],
     ],
   },
 ];
 
 for (const scenario of SCENARIOS) {
   test(`craft pipeline effect journal: ${scenario.name}`, async () => {
-    assert.deepEqual(byCode(await scenario.run()), scenario.journal);
+    const journal = await scenario.run();
+    if (scenario.contains) assert.ok(journal.at(-1)[1].message.includes(scenario.contains), scenario.contains);
+    assert.deepEqual(withoutProse(journal, PASSED_THROUGH), scenario.journal);
   });
 }
