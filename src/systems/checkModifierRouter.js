@@ -12,6 +12,31 @@ const SOURCES = new Set([
   'additionalDice',
 ]);
 
+/** The stable `code` of each guard that refuses a modifier placement. */
+export const CHECK_MODIFIER_ERROR_CODES = Object.freeze({
+  EVALUATION_PRODUCT_REQUIRED: 'EVALUATION_PRODUCT_REQUIRED',
+  EVALUATION_DIRECTION_REQUIRED: 'EVALUATION_DIRECTION_REQUIRED',
+  COUNT_DESTINATION_REQUIRED: 'COUNT_DESTINATION_REQUIRED',
+  UNKNOWN_SOURCE: 'UNKNOWN_SOURCE',
+  BOUGHT_DICE_OUTSIDE_COUNT_POOL: 'BOUGHT_DICE_OUTSIDE_COUNT_POOL',
+  SCALAR_NOT_FINITE: 'SCALAR_NOT_FINITE',
+  CONTRIBUTION_FORM_REQUIRED: 'CONTRIBUTION_FORM_REQUIRED',
+  NEGATE_NOT_BOOLEAN: 'NEGATE_NOT_BOOLEAN',
+  PRE_ROLL_EVIDENCE_NOT_SCALAR: 'PRE_ROLL_EVIDENCE_NOT_SCALAR',
+  PRE_ROLL_EVIDENCE_MISMATCH: 'PRE_ROLL_EVIDENCE_MISMATCH',
+  CONTRIBUTIONS_NOT_ARRAY: 'CONTRIBUTIONS_NOT_ARRAY',
+  SCALAR_ADVANTAGE_OUTSIDE_COUNT_POOL: 'SCALAR_ADVANTAGE_OUTSIDE_COUNT_POOL',
+  PRE_ROLL_RESULTS_NOT_ARRAY: 'PRE_ROLL_RESULTS_NOT_ARRAY',
+  DUPLICATE_PRE_ROLL_RESULT: 'DUPLICATE_PRE_ROLL_RESULT',
+  UNKNOWN_PRE_ROLL_RESULT: 'UNKNOWN_PRE_ROLL_RESULT',
+  PRE_ROLL_TOTAL_NOT_FINITE: 'PRE_ROLL_TOTAL_NOT_FINITE',
+  MISSING_PRE_ROLL_RESULT: 'MISSING_PRE_ROLL_RESULT',
+});
+
+function checkModifierError(code, message) {
+  return Object.assign(new TypeError(message), { code });
+}
+
 /** The compatibility evaluation every caller places by until an engine activates another mode. */
 export const SUM_OVER_EVALUATION = Object.freeze({
   product: 'sum',
@@ -53,43 +78,72 @@ function addBenefit(plan, destination, value) {
 
 function validateEvaluation(evaluation) {
   if (!['sum', 'count'].includes(evaluation?.product)) {
-    throw new TypeError('A sum or count evaluation is required');
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.EVALUATION_PRODUCT_REQUIRED,
+      'A sum or count evaluation is required'
+    );
   }
   if (!['over', 'under'].includes(evaluation.direction)) {
-    throw new TypeError('An over or under direction is required');
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.EVALUATION_DIRECTION_REQUIRED,
+      'An over or under direction is required'
+    );
   }
   if (
     evaluation.product === 'count' &&
     !['pool', 'threshold'].includes(evaluation.pool?.modifierDestination)
   ) {
-    throw new TypeError('A count modifier destination is required');
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.COUNT_DESTINATION_REQUIRED,
+      'A count modifier destination is required'
+    );
   }
 }
 
 function validateSource(source, evaluation) {
-  if (!SOURCES.has(source)) throw new TypeError('Unknown contribution source');
+  if (!SOURCES.has(source))
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.UNKNOWN_SOURCE,
+      'Unknown contribution source'
+    );
   if (source === 'additionalDice' && evaluation.product !== 'count') {
-    throw new TypeError('Bought dice belong only to a count pool');
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.BOUGHT_DICE_OUTSIDE_COUNT_POOL,
+      'Bought dice belong only to a count pool'
+    );
   }
 }
 
 function validateContribution(contribution, evaluation) {
   validateSource(contribution?.source, evaluation);
   if (contribution.form === 'scalar') {
-    if (!Number.isFinite(contribution.value)) throw new TypeError('Scalar benefit must be finite');
+    if (!Number.isFinite(contribution.value))
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.SCALAR_NOT_FINITE,
+        'Scalar benefit must be finite'
+      );
   } else if (
     contribution.form !== 'expression' ||
     typeof contribution.expression !== 'string' ||
     !contribution.expression.trim()
   ) {
-    throw new TypeError('Contribution requires a scalar or expression form');
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.CONTRIBUTION_FORM_REQUIRED,
+      'Contribution requires a scalar or expression form'
+    );
   }
   if (Object.hasOwn(contribution, 'negate') && typeof contribution.negate !== 'boolean') {
-    throw new TypeError('A negated benefit requires a boolean flag');
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.NEGATE_NOT_BOOLEAN,
+      'A negated benefit requires a boolean flag'
+    );
   }
   if (contribution.preRoll) {
     if (contribution.form !== 'scalar') {
-      throw new TypeError('Evaluated pre-roll evidence requires a scalar benefit');
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.PRE_ROLL_EVIDENCE_NOT_SCALAR,
+        'Evaluated pre-roll evidence requires a scalar benefit'
+      );
     }
     if (
       typeof contribution.preRoll.expression !== 'string' ||
@@ -97,7 +151,10 @@ function validateContribution(contribution, evaluation) {
       !Number.isFinite(contribution.preRoll.total) ||
       contribution.preRoll.total !== contribution.value
     ) {
-      throw new TypeError('Pre-roll evidence must match its finite scalar benefit');
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.PRE_ROLL_EVIDENCE_MISMATCH,
+        'Pre-roll evidence must match its finite scalar benefit'
+      );
     }
   }
 }
@@ -127,7 +184,11 @@ function preRollRecord({ index, contribution, destination }) {
  */
 export function planModifierPlacement({ evaluation, contributions = [] } = {}) {
   validateEvaluation(evaluation);
-  if (!Array.isArray(contributions)) throw new TypeError('Contributions must be an array');
+  if (!Array.isArray(contributions))
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.CONTRIBUTIONS_NOT_ARRAY,
+      'Contributions must be an array'
+    );
 
   const ordered = contributions
     .map((contribution, index) => {
@@ -154,7 +215,10 @@ export function planModifierPlacement({ evaluation, contributions = [] } = {}) {
       contribution.form === 'scalar' &&
       evaluation.product !== 'count'
     ) {
-      throw new TypeError('A scalar advantage benefit belongs only to a count pool');
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.SCALAR_ADVANTAGE_OUTSIDE_COUNT_POOL,
+        'A scalar advantage benefit belongs only to a count pool'
+      );
     }
     const destination = destinationFor(evaluation, contribution.source);
     // Sum/over appends the numeric result exactly as before, so it records no roll evidence.
@@ -189,18 +253,38 @@ export function planModifierPlacement({ evaluation, contributions = [] } = {}) {
  * entry keeps its rolled total unsigned and subtracts it.
  */
 export function settlePlacement(plan, preRollResults = []) {
-  if (!Array.isArray(preRollResults)) throw new TypeError('Pre-roll results must be an array');
+  if (!Array.isArray(preRollResults))
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.PRE_ROLL_RESULTS_NOT_ARRAY,
+      'Pre-roll results must be an array'
+    );
   const pending = new Set(
     plan.preRolls.filter((entry) => !Object.hasOwn(entry, 'total')).map((entry) => entry.index)
   );
   const results = new Map();
   for (const result of preRollResults) {
-    if (results.has(result?.index)) throw new TypeError('Duplicate pre-roll result index');
-    if (!pending.has(result?.index)) throw new TypeError('Unknown pre-roll result index');
-    if (!Number.isFinite(result.total)) throw new TypeError('Pre-roll total must be finite');
+    if (results.has(result?.index))
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.DUPLICATE_PRE_ROLL_RESULT,
+        'Duplicate pre-roll result index'
+      );
+    if (!pending.has(result?.index))
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.UNKNOWN_PRE_ROLL_RESULT,
+        'Unknown pre-roll result index'
+      );
+    if (!Number.isFinite(result.total))
+      throw checkModifierError(
+        CHECK_MODIFIER_ERROR_CODES.PRE_ROLL_TOTAL_NOT_FINITE,
+        'Pre-roll total must be finite'
+      );
     results.set(result.index, result);
   }
-  if (results.size !== pending.size) throw new TypeError('Missing pre-roll result');
+  if (results.size !== pending.size)
+    throw checkModifierError(
+      CHECK_MODIFIER_ERROR_CODES.MISSING_PRE_ROLL_RESULT,
+      'Missing pre-roll result'
+    );
 
   const settled = {
     ...plan,

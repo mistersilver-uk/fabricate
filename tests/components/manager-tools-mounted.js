@@ -6,7 +6,6 @@ import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
-import { Tool } from '../../src/models/Tool.js';
 import { createToolsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
 import { createKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
 import { pagerPage, pagerRange } from '../helpers/manager/managerLocalization.js';
@@ -1610,8 +1609,6 @@ export function registerToolsCases() {
     const calls = await mountToolRoute({
       storeOptions: {
         saveToolDraftResult: false,
-        // The model's own refusal for a Tool that names no source.
-        saveFailureValidation: new Tool({ id: 'sourceless' }).validate(),
       },
     });
     await openFixtureToolEditor(calls);

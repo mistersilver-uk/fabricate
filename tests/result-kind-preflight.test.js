@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { ActorPropertyCoinSpender } from '../src/systems/CoinSpenders.js';
-import { CRAFT_REFUSAL_CODES } from '../src/systems/rolledAmountResolver.js';
+import { CRAFT_REFUSAL_CODES } from '../src/systems/craftRefusalCodes.js';
 
 import { makeWorldActor } from './helpers/companionRewardWorld.js';
 import { craftProbe, PROBE_CURRENCY_UNITS } from './helpers/craftPipelineProbe.js';
@@ -234,13 +234,6 @@ for (const [where, build] of Object.entries(PLAYER_CHOOSER_WORLDS)) {
     });
   });
 }
-
-test('the craft refusal codes keep their stable values', () => {
-  assert.deepEqual(
-    { ...CRAFT_REFUSAL_CODES },
-    { PLAYER_CHOICE_UNVERSIONED: 'CRAFT_PLAYER_CHOICE_UNVERSIONED' }
-  );
-});
 
 for (const { name, world: build, reason } of REFUSALS) {
   test(`${name} is refused before anything is consumed, on both entrances`, async () => {

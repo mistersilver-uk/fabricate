@@ -120,7 +120,7 @@
     )
   );
   const editorErrorCount = $derived(
-    toolEditorValidation(tool, authority, validation.errors).issueCount
+    toolEditorValidation(tool, authority, validation.issues ?? validation.errors).issueCount
   );
   const requirementCount = $derived(
     (tool?.prerequisites?.enabled ? tool.prerequisites.ids?.length || 0 : 0) +

@@ -11,6 +11,11 @@ import {
   rollTotalForCard,
   tierStepForCard,
 } from './craftCardFields.js';
+import {
+  CRAFT_REFUSAL_CODES as CODES,
+  craftRefusal,
+  recipeAccessRefusal,
+} from './craftRefusalCodes.js';
 import { checkCurrencySpends } from './currencyAffordance.js';
 import { awardHistory } from './resultKindAward.js';
 import {
@@ -22,10 +27,8 @@ import {
 import { getRunLifecycleContract } from './runLifecycleState.js';
 import { selectedIngredientItems } from './stageReadiness.js';
 
-const refuse = (message) => ({
-  result: { success: false, results: null, message },
-  resolved: false,
-});
+const refused = (result) => ({ result, resolved: false });
+const refuse = (code, message) => refused(craftRefusal(code, message));
 
 /** A misconfigured check's craft result, keeping the discriminator and any target refusal. */
 export function misconfiguredCheckResult(checkResult) {
@@ -57,16 +60,7 @@ export async function openCraftStep(engine, ctx) {
       craftingActor,
       componentSourceActors,
     });
-    if (!guard.craftable) {
-      const reasonMap = {
-        'missing-system': 'Crafting system not found',
-        'system-invalid': 'Crafting system is invalid',
-        visibility: 'Recipe is not visible to this user',
-        knowledge: 'Missing recipe knowledge',
-        locked: 'Recipe is locked',
-      };
-      return refuse(reasonMap[guard.reason] || 'Crafting is blocked by recipe access rules');
-    }
+    if (!guard.craftable) return refused(recipeAccessRefusal(guard.reason));
   }
 
   ctx.executionSteps =
@@ -90,11 +84,14 @@ export async function openCraftStep(engine, ctx) {
   ctx.step = ctx.executionSteps[stepIndex];
   if (getRunLifecycleContract(run) === 'legacy')
     assertNativeEffectsUninvoked(run?.steps?.[stepIndex]);
-  if (!ctx.step) return refuse('No active crafting step available');
+  if (!ctx.step) return refuse(CODES.NO_ACTIVE_STEP, 'No active crafting step available');
   if (ctx.resolutionService) {
     const modeValidation = ctx.resolutionService.validateRecipe(recipe);
     if (!modeValidation.valid) {
-      return refuse(`Mode validation failed: ${modeValidation.errors.join(', ')}`);
+      return refuse(
+        CODES.MODE_VALIDATION_FAILED,
+        `Mode validation failed: ${modeValidation.errors.join(', ')}`
+      );
     }
   }
   return null;
@@ -215,14 +212,15 @@ export async function resolveCraftInputs(engine, ctx) {
   });
   if (!canCraftCheck.canCraft) {
     const missingMsg = engine._formatMissingItems(canCraftCheck.missing, executionRecipe);
-    return refuse(`Missing required items:\n${missingMsg}`);
+    return refuse(CODES.MISSING_ITEMS, `Missing required items:\n${missingMsg}`);
   }
 
   // Determine which ingredient set to use
   let ingredientSet;
   if (ctx.ingredientSetId) {
     ingredientSet = executionRecipe.ingredientSets.find((s) => s.id === ctx.ingredientSetId);
-    if (!ingredientSet) return refuse(`Invalid ingredient set ID: ${ctx.ingredientSetId}`);
+    const message = `Invalid ingredient set ID: ${ctx.ingredientSetId}`;
+    if (!ingredientSet) return refuse(CODES.INVALID_INGREDIENT_SET, message);
   } else {
     // Use the satisfiable set from canCraftCheck
     ingredientSet = canCraftCheck.satisfiableSet;
@@ -250,7 +248,7 @@ export async function resolveCraftInputs(engine, ctx) {
     craftSelection,
     executionRecipe
   );
-  if (shortAllocation) return refuse(shortAllocation);
+  if (shortAllocation) return refuse(CODES.ESSENCE_ALLOCATION_SHORT, shortAllocation);
   return {
     craftInputs: {
       executionRecipe,
@@ -282,7 +280,7 @@ export async function runAffordGates(engine, ctx, craftInputs) {
     craftingActor,
     { excludedItems: selectedIngredientItems(craftSelection) }
   );
-  if (!toolValidation.valid) return refuse(toolValidation.message);
+  if (!toolValidation.valid) return refuse(CODES.TOOLS_UNAVAILABLE, toolValidation.message);
   craftInputs.toolValidation = toolValidation;
 
   // Currency afford gate: every chosen spend must be affordable (aggregated cross-unit on the
@@ -293,7 +291,8 @@ export async function runAffordGates(engine, ctx, craftInputs) {
     currencySpends,
     engine._currencySeams()
   );
-  if (!currencyAffordCheck.valid) return refuse(currencyAffordCheck.message);
+  if (!currencyAffordCheck.valid)
+    return refuse(CODES.CURRENCY_UNAFFORDABLE, currencyAffordCheck.message);
   return null;
 }
 
@@ -574,7 +573,7 @@ export async function resolveModeValidationFailure(engine, ctx, craftInputs) {
     tierStep: tierStepForCard(checkResult),
     check: checkDisplayForCard(checkResult),
   });
-  return refuse(message);
+  return refuse(CODES.CHECK_RESULT_REJECTED, message);
 }
 
 /**

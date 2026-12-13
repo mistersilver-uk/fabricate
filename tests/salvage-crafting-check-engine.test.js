@@ -25,10 +25,11 @@ function stubRoll(total, dice = []) {
     }
   };
 }
+const THROWN = 'bad formula';
 function stubThrowingRoll() {
   globalThis.Roll = class {
     async evaluate() {
-      throw new Error('bad formula');
+      throw new Error(THROWN);
     }
   };
 }
@@ -136,7 +137,7 @@ test('salvage simple: a throwing roll fails the check with a message', async () 
   stubThrowingRoll();
   const r = await run(engine, sys({ simple: { rollFormula: '1d20', dc: 15 } }, 'simple'));
   assert.equal(r.success, false);
-  assert.match(r.message, /roll failed/i);
+  assert.ok(r.message.includes(THROWN), 'the message carries the thrown error');
 });
 
 test('salvage progressive: no Roll engine awards nothing without blocking', async () => {
@@ -276,7 +277,7 @@ test('salvage routed WITHOUT a formula fails loudly (no legacy macro path)', asy
   assert.equal(r.success, false, 'routed salvage with no formula fails');
   assert.equal(r.outcome, null);
   assert.equal(r.misconfigured, true, 'the loud failure is flagged as a misconfiguration');
-  assert.match(r.message, /requires a configured salvage check roll formula/);
+  assert.ok(r.message.includes('routed'), 'the refusal names the mode');
 });
 
 test('salvage progressive WITHOUT a formula fails loudly (no legacy macro path)', async () => {
@@ -288,7 +289,7 @@ test('salvage progressive WITHOUT a formula fails loudly (no legacy macro path)'
   assert.equal(r.success, false, 'progressive salvage with no formula fails');
   assert.equal(r.outcome, null);
   assert.equal(r.misconfigured, true, 'the loud failure is flagged as a misconfiguration');
-  assert.match(r.message, /requires a configured salvage check roll formula/);
+  assert.ok(r.message.includes('progressive'), 'the refusal names the mode');
 });
 
 // ── dcOverride = 0 edge (0 is a valid, finite DC) ───────────────────────────

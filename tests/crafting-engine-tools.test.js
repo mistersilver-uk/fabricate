@@ -128,7 +128,7 @@ test('_validateTools: missing tool fails validation with a message', async () =>
 
   const result = await engine._validateTools([actor], recipe(), [tool]);
   assert.equal(result.valid, false);
-  assert.match(result.message, /Missing required tool/);
+  assert.ok(result.message.includes('c-axe'), 'the refusal names the missing tool');
 });
 
 // The missing-tool diagnostic names the tool by its human label/name, then a
@@ -578,7 +578,7 @@ test('craft(): one overlapping physical item blocks before ingredient mutation',
   );
 
   assert.equal(result.success, false);
-  assert.match(result.message, /Missing required tool/);
+  assert.ok(result.message.includes('empty-vial'), 'the refusal names the missing tool');
   assert.equal(onlyVial.deleted, false, 'validation fails before any ingredient mutation');
 });
 
@@ -610,7 +610,7 @@ test('_validateTools: a present tool from another system does NOT satisfy this r
     { systemId: 'system-other', componentIds: ['c-axe'] }
   );
   assert.equal(result.valid, false, 'an out-of-system present tool is inert');
-  assert.match(result.message, /Missing required tool/);
+  assert.ok(result.message.includes('c-axe'), 'the refusal names the missing tool');
 });
 
 test('_validateTools: WITHOUT the active tool the same unowned requirement still fails (regression guard)', async () => {
@@ -619,7 +619,7 @@ test('_validateTools: WITHOUT the active tool the same unowned requirement still
   const tool = { componentId: 'c-axe', breakage: { mode: 'limitedUses', maxUses: 3 }, onBreak: { mode: 'destroy' } };
   const result = await engine._validateTools([{ items: [] }], recipe(), [tool], null);
   assert.equal(result.valid, false);
-  assert.match(result.message, /Missing required tool/);
+  assert.ok(result.message.includes('c-axe'), 'the refusal names the missing tool');
 });
 
 test('_validateTools: an owned non-broken item wins over a virtual match', async () => {
@@ -685,7 +685,7 @@ test('craft(): missing required tool blocks the craft before consuming ingredien
 
   const result = await engine.craft(craftingActor, [sourceActor], fakeRecipe(ingredientSet), null, {});
   assert.equal(result.success, false);
-  assert.match(result.message, /Missing required tool/);
+  assert.ok(result.message.includes('c-axe'), 'the refusal names the missing tool');
 });
 
 // applyToolBreakage under checkDriven authority

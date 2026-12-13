@@ -87,7 +87,9 @@
     breakage: 'fas fa-heart-crack',
     requirements: 'fas fa-user-shield',
   };
-  const editorValidation = $derived(toolEditorValidation(tool, authority, validation.errors));
+  const editorValidation = $derived(
+    toolEditorValidation(tool, authority, validation.issues ?? validation.errors)
+  );
   const checks = $derived(editorValidation.checks);
   const blocking = $derived(editorValidation.issueCount);
   const passing = $derived(checks.filter((check) => check.valid).length);

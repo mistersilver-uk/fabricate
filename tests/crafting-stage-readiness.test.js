@@ -54,6 +54,13 @@ const missingTool = (context) => {
   ];
 };
 
+/** Each blocker's refusal message, so the last test can prove no two blockers share one. */
+const refusals = new Map();
+function refusedWith(refused, blocker) {
+  assert.equal(refused.blocker, blocker, refused.message);
+  refusals.set(blocker, refused.message);
+}
+
 const route = (groups) => [new IngredientSet({ id: 'next-route', name: 'Next route', ingredientGroups: groups })];
 
 test('a stage armed before the start commit resolves through the control the projection offers', async () => {
@@ -109,7 +116,7 @@ test('a tool the actor does not hold refuses begin, so the projection must not o
   });
 
   assert.equal(fixture.refused.success, false);
-  assert.match(fixture.refused.message, /Missing required tool/);
+  refusedWith(fixture.refused, 'toolRequired');
   assert.equal(fixture.model.actions.atStageStart, true, 'the begin control still renders');
   assert.equal(fixture.model.actions.beginStep, false, 'but it is refused, not offered');
   assert.equal(fixture.model.actions.disabledReason, 'toolRequired');
@@ -136,9 +143,8 @@ test('an essence gap the ledger cannot cover reports essences, never an unmade c
   });
 
   assert.equal(fixture.refused.success, false);
-  // The refusal must not be the "Choose the crafting requirements" sentence.
-  assert.doesNotMatch(fixture.refused.message, /Choose the crafting requirements/);
-  assert.match(fixture.refused.message, /Missing required items/);
+  refusedWith(fixture.refused, 'essenceRequired');
+  assert.ok(fixture.refused.message.includes('sun'), 'the shortfall names the essence');
   assert.equal(fixture.model.actions.beginStep, false);
   assert.equal(fixture.model.actions.disabledReason, 'essenceRequired');
   assert.equal(fixture.model.awaitingChoice, false, 'there is nothing to choose');
@@ -168,7 +174,8 @@ test('an unmade pick between two workable options refuses begin, so it is not of
   });
 
   assert.equal(fixture.refused.success, false);
-  assert.match(fixture.refused.message, /Choose the crafting requirements/);
+  refusedWith(fixture.refused, 'choiceRequired');
+  assert.ok(!fixture.refused.message.includes('iron'), 'a choice names no shortfall');
   assert.equal(fixture.model.actions.beginStep, false, 'the engine demands a persisted pick');
   assert.equal(fixture.model.actions.disabledReason, 'choiceRequired');
   assert.equal(fixture.model.actions.setSelection, true, 'and the player has a control to make it');
@@ -208,7 +215,7 @@ test('a tool sold while a started stage waits refuses its primary, so it is not 
   });
 
   assert.equal(fixture.refused.success, false);
-  assert.match(fixture.refused.message, /Missing required tool/);
+  assert.ok(fixture.refused.message.includes('Hammer'), 'the refusal names the missing tool');
   assert.equal(fixture.model.actions.execute, false, 'the started stage withholds its primary');
   assert.equal(fixture.model.actions.disabledReason, 'toolRequired');
 });
@@ -235,7 +242,7 @@ test('two prices affordable alone but not together refuse begin, so it is not of
   });
 
   assert.equal(fixture.refused.success, false, 'the engine refuses the aggregate');
-  assert.match(fixture.refused.message, /currency|Insufficient/i, fixture.refused.message);
+  refusedWith(fixture.refused, 'currencyRequired');
   assert.equal(fixture.model.actions.beginStep, false, 'so the projection must not offer it');
   assert.equal(fixture.model.actions.disabledReason, 'currencyRequired');
   assert.equal(fixture.model.awaitingChoice, false, 'a price is not a choice');
@@ -309,7 +316,7 @@ test('an item that is both the selection and the tool is excluded from both prob
   });
 
   assert.equal(fixture.refused.success, false, 'the engine refuses: the item is spent, not held');
-  assert.match(fixture.refused.message, /Missing required tool/);
+  refusedWith(fixture.refused, 'toolRequired');
   assert.equal(fixture.model.actions.beginStep, false, 'so the projection must not offer begin');
   assert.equal(fixture.model.actions.disabledReason, 'toolRequired');
 });
@@ -431,4 +438,9 @@ test('an allocation set on a just-advanced stage persists, and begin then spends
     'and the ingredients were actually consumed, not merely planned'
   );
   assert.deepEqual(fixture.remaining, [0, 1], 'the funding carrier left the source actor');
+});
+
+test('each blocker refuses with its own message', () => {
+  assert.deepEqual([...refusals.keys()].sort((a, b) => a.localeCompare(b)), ['choiceRequired', 'currencyRequired', 'essenceRequired', 'toolRequired']);
+  assert.equal(new Set(refusals.values()).size, refusals.size, [...refusals.values()].join(' | '));
 });

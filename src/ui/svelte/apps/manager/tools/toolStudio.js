@@ -6,7 +6,7 @@ import {
   resolveToolDisplayImage,
   resolveToolDisplayName,
 } from '../../../../../models/toolDisplay.js';
-import { Tool } from '../../../../../models/Tool.js';
+import { Tool, TOOL_VALIDATION_CODES } from '../../../../../models/Tool.js';
 
 // The precedence lives in `src/models/toolDisplay.js` so the engines, chat cards and Run Journal
 // projection reach it too — importing this module from `src/systems/` would invert the layering,
@@ -262,21 +262,20 @@ export function projectToolBonusBehaviour(rawExpression, text, format) {
   }));
 }
 
-const VALIDATION_ERROR_PROJECTIONS = [
-  ['requires either a componentId or its own source references', 'ValidationErrorSource'],
-  ['Item source is required', 'ValidationErrorSource'],
-  ['requirement.formula', 'ValidationErrorRequirement'],
-  ['breakage.maxUses', 'ValidationErrorMaxUses'],
-  ['breakage.breakageChance', 'ValidationErrorChance'],
-  ['breakage.formula', 'ValidationErrorFormula'],
-  ['breakage.threshold', 'ValidationErrorThreshold'],
-  ['breakage.mode', 'ValidationErrorBreakageMode'],
-  ['onBreak.mode', 'ValidationErrorOnBreakMode'],
-  ['onBreak.replacementTarget is required', 'ValidationErrorReplacement'],
-  ['onBreak.replacementTarget componentId', 'ValidationErrorReplacementSame'],
-  ['prerequisites.ids', 'ValidationErrorPrerequisites'],
-  ['bonus.expression', 'ValidationErrorBonus'],
-];
+const VALIDATION_ERROR_PROJECTIONS = {
+  [TOOL_VALIDATION_CODES.SOURCE_REQUIRED]: 'ValidationErrorSource',
+  [TOOL_VALIDATION_CODES.REQUIREMENT_FORMULA_REQUIRED]: 'ValidationErrorRequirement',
+  [TOOL_VALIDATION_CODES.BREAKAGE_MAX_USES_INVALID]: 'ValidationErrorMaxUses',
+  [TOOL_VALIDATION_CODES.BREAKAGE_CHANCE_INVALID]: 'ValidationErrorChance',
+  [TOOL_VALIDATION_CODES.BREAKAGE_FORMULA_REQUIRED]: 'ValidationErrorFormula',
+  [TOOL_VALIDATION_CODES.BREAKAGE_THRESHOLD_INVALID]: 'ValidationErrorThreshold',
+  [TOOL_VALIDATION_CODES.BREAKAGE_MODE_INVALID]: 'ValidationErrorBreakageMode',
+  [TOOL_VALIDATION_CODES.ON_BREAK_MODE_INVALID]: 'ValidationErrorOnBreakMode',
+  [TOOL_VALIDATION_CODES.ON_BREAK_REPLACEMENT_REQUIRED]: 'ValidationErrorReplacement',
+  [TOOL_VALIDATION_CODES.ON_BREAK_REPLACEMENT_SAME]: 'ValidationErrorReplacementSame',
+  [TOOL_VALIDATION_CODES.PREREQUISITES_REQUIRED]: 'ValidationErrorPrerequisites',
+  [TOOL_VALIDATION_CODES.BONUS_EXPRESSION_REQUIRED]: 'ValidationErrorBonus',
+};
 
 const VALIDATION_CHECK_BY_ERROR = {
   ValidationErrorSource: 'source',
@@ -342,19 +341,16 @@ export function toolIssueAddress(check) {
  * Project validation details onto stable presentation categories; an unknown detail collapses to a
  * generic message rather than exposing field paths or implementation terminology.
  */
-export function toolValidationPresentation(error) {
-  const message = String(error || '');
-  const repairMatch = /^repairRequirements\[(\d+)\]:/.exec(message);
-  if (repairMatch) {
+export function toolValidationPresentation(issue) {
+  if (issue?.code === TOOL_VALIDATION_CODES.REPAIR_GROUP_INVALID) {
     return {
       key: 'ValidationErrorRepair',
-      data: { group: Number(repairMatch[1]) + 1 },
+      data: { group: Number(issue.params?.index) + 1 },
     };
   }
 
-  const projection = VALIDATION_ERROR_PROJECTIONS.find(([fragment]) => message.includes(fragment));
   return {
-    key: projection?.[1] || 'ValidationErrorGeneric',
+    key: VALIDATION_ERROR_PROJECTIONS[issue?.code] || 'ValidationErrorGeneric',
     data: {},
   };
 }
@@ -512,7 +508,7 @@ export function toolEditorValidation(tool, authority = 'toolSpecific', errors = 
     const checkId = VALIDATION_CHECK_BY_ERROR[presentation.key];
     const signature = JSON.stringify(presentation);
     if (checkId === 'source') {
-      identityFailures.add(String(error ?? ''));
+      identityFailures.add(String(error?.code ?? ''));
       continue;
     }
     if (!checkId) {
@@ -520,7 +516,7 @@ export function toolEditorValidation(tool, authority = 'toolSpecific', errors = 
       continue;
     }
     const failures = failuresByCheck.get(checkId) || new Map();
-    failures.set(signature, String(error ?? ''));
+    failures.set(signature, error);
     failuresByCheck.set(checkId, failures);
   }
   const checks = localChecks.map((check) => ({
