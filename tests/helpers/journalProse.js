@@ -3,6 +3,8 @@
  * trace pins where a message, reason or card failure reason sits, and which of them are the same
  * string, but never their wording. Tokens are numbered in first-seen order.
  */
+import { byCode } from './codedJournal.js';
+
 const PROSE_KEYS = new Set(['message', 'reason', 'failureReason']);
 const CARD_REASON = /(FABRICATE\.Chat\.FailureReason:) (.*?)(?= FABRICATE\.|$)/g;
 const isProse = (text) => /\s/.test(text) && !text.startsWith('FABRICATE.');
@@ -40,13 +42,14 @@ function redactor(prose, kept) {
 }
 
 /**
- * Every whitespace-bearing string under a `message`, `reason` or `failureReason` key, wherever else
- * it recurs whole, and each card's failure reason read as a numbered token; single tokens, lang keys
- * and the test-supplied `kept` strings stay as written.
+ * The journal `byCode` leaves, with every whitespace-bearing string under a `message`, `reason` or
+ * `failureReason` key, wherever else it recurs whole, and each card's failure reason read as a
+ * numbered token; single tokens, lang keys and the test-supplied `kept` strings stay as written.
  */
 export function withoutProse(entries, kept = []) {
+  const coded = byCode(entries);
   const keptSet = new Set(kept);
-  const prose = collectProse(entries, new Set());
+  const prose = collectProse(coded, new Set());
   for (const value of keptSet) prose.delete(value);
-  return redactor(prose, keptSet)(entries);
+  return redactor(prose, keptSet)(coded);
 }
