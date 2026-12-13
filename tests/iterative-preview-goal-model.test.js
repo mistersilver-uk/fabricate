@@ -28,7 +28,7 @@ import {
   materialPreview,
   REWARDS,
 } from './helpers/iterativePreviewWorld.js';
-import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized, mentions } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
 
@@ -36,33 +36,41 @@ const KEYED = createKeyedI18n();
 const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
 const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 const UNRESOLVED = localized('FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved');
+const ROUTE_NOW = 'FABRICATE.App.Journal.Iterative.Route.Now';
+const qty = (n) => localized('FABRICATE.App.Journal.Quantity', { n });
 const keyedPreview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 
 describe('title, status and step chips', () => {
   it('reads each phase of a multi-step recipe', () => {
-    const { dryRun, goalModel } = preview(twoSteps());
+    const { dryRun, goalModel } = keyedPreview(twoSteps());
     const ready = goalModel(dryRun);
-    assert.equal(ready.title, 'Step 1 of 2: Forge 1');
-    assert.deepEqual(ready.status, { label: 'Not started', tone: 'accent' });
+    const title = (index, name) => localized(`${PREVIEW}.StepTitle`, { index, count: 2, name });
+    const chip = (index, name) => localized(`${PREVIEW}.StepChip`, { index, name });
+    const session = (number) => localized(`${PREVIEW}.StatusSession`, { session: number });
+    assert.equal(ready.title, title(1, 'Forge 1'));
+    assert.deepEqual(ready.status, { label: localized(`${PREVIEW}.StatusReady`), tone: 'accent' });
     assert.deepEqual(ready.steps, [
-      { index: 0, label: '1. Forge 1', tone: 'neutral', current: true },
-      { index: 1, label: '2. Forge 2', tone: 'neutral', current: false },
+      { index: 0, label: chip(1, 'Forge 1'), tone: 'neutral', current: true },
+      { index: 1, label: chip(2, 'Forge 2'), tone: 'neutral', current: false },
     ]);
     const running = startDryRunStep(dryRun);
-    assert.deepEqual(goalModel(running).status, { label: 'Session 1', tone: 'info' });
+    assert.deepEqual(goalModel(running).status, { label: session(1), tone: 'info' });
     assert.equal(goalModel(running).steps[0].tone, 'info');
     assert.deepEqual(goalModel(press(running, 'stoke')).status, {
-      label: 'Session 2',
+      label: session(2),
       tone: 'info',
     });
     const ended = pressUntil(running, 'stoke');
-    assert.deepEqual(goalModel(ended).status, { label: 'Succeeded', tone: 'positive' });
+    assert.deepEqual(goalModel(ended).status, {
+      label: localized(`${PREVIEW}.StatusSucceeded`),
+      tone: 'positive',
+    });
     assert.deepEqual(
       goalModel(ended).steps.map(({ tone }) => tone),
       ['positive', 'neutral']
     );
     const second = goalModel(nextDryRunStep(ended));
-    assert.equal(second.title, 'Step 2 of 2: Forge 2');
+    assert.equal(second.title, title(2, 'Forge 2'));
     assert.deepEqual(
       second.steps.map(({ tone, current }) => [tone, current]),
       [
@@ -73,14 +81,17 @@ describe('title, status and step chips', () => {
   });
 
   it('reads a failure, and a single step by the recipe name with no chips', () => {
-    const { dryRun, goalModel } = preview(
+    const { dryRun, goalModel } = keyedPreview(
       oneStep((json) => (json.iterative.step.success = [atLeast('heat', 99)]))
     );
     const ready = goalModel(dryRun);
     assert.equal(ready.title, 'Forged Blade');
     assert.deepEqual(ready.steps, []);
     const failed = goalModel(pressUntil(startDryRunStep(dryRun), 'stoke'));
-    assert.deepEqual(failed.status, { label: 'Failed', tone: 'danger' });
+    assert.deepEqual(failed.status, {
+      label: localized(`${PREVIEW}.StatusFailed`),
+      tone: 'danger',
+    });
   });
 
   it('reads a multi-step recipe’s step description, and none on a single step', () => {
@@ -92,7 +103,20 @@ describe('title, status and step chips', () => {
 });
 
 describe('the goal', () => {
-  const NOT_YET = { holds: false, icon: 'fa-regular fa-circle', tone: '', state: 'not yet' };
+  const NOT_YET = {
+    holds: false,
+    icon: 'fa-regular fa-circle',
+    tone: '',
+    state: localized(`${PREVIEW}.GoalNotYet`),
+  };
+  const holds = (icon, tone) => ({
+    holds: true,
+    icon,
+    tone,
+    state: localized(`${PREVIEW}.GoalHolds`),
+  });
+  const needs = (op, value) => localized(`${PREVIEW}.GoalNeeds`, { op, value });
+  const endsAt = (op, value) => localized(`${PREVIEW}.GoalEndsAt`, { op, value });
   const ruleOf = (counter, now, rule, held = NOT_YET) => ({ counter, now, rule, ...held });
 
   it('states each rule as its counter, its value now and its threshold, and whether it holds', () => {
@@ -100,58 +124,53 @@ describe('the goal', () => {
       json.steps[0].iterative.success = [atLeast('heat', 4), atLeast('fuel', 1)];
       json.steps[0].iterative.failure = [FUEL_OUT, atLeast('heat', 50)];
     });
-    const { dryRun, goalModel } = preview(draft);
-    const holding = {
-      holds: true,
-      icon: 'fas fa-circle-check',
-      tone: 'positive',
-      state: 'holds now',
-    };
+    const { dryRun, goalModel } = keyedPreview(draft);
+    const holding = holds('fas fa-circle-check', 'positive');
     assert.deepEqual(goalModel(dryRun).goal, {
-      ariaLabel: 'Goal',
-      nowWord: 'now',
+      ariaLabel: localized(`${PREVIEW}.Goal`),
+      nowWord: localized(`${PREVIEW}.GoalNow`),
       ends: [
         {
           kind: 'success',
-          label: 'Succeeds when',
-          join: 'and',
-          none: 'No success rule, so it can’t succeed.',
-          rules: [ruleOf('Heat', '0', 'needs ≥ 4'), ruleOf('Fuel', '6', 'needs ≥ 1', holding)],
+          label: localized(`${PREVIEW}.SucceedsWhen`),
+          join: localized(`${PREVIEW}.GoalAnd`),
+          none: localized(`${PREVIEW}.NoSuccessRule`),
+          rules: [ruleOf('Heat', '0', needs('≥', 4)), ruleOf('Fuel', '6', needs('≥', 1), holding)],
         },
         {
           kind: 'failure',
-          label: 'Fails when',
-          join: 'or',
-          none: 'No failure rule.',
-          rules: [ruleOf('Fuel', '6', 'ends at ≤ 0'), ruleOf('Heat', '0', 'ends at ≥ 50')],
+          label: localized(`${PREVIEW}.FailsWhen`),
+          join: localized(`${PREVIEW}.GoalOr`),
+          none: localized(`${PREVIEW}.NoFailureRule`),
+          rules: [ruleOf('Fuel', '6', endsAt('≤', 0)), ruleOf('Heat', '0', endsAt('≥', 50))],
         },
       ],
     });
     const out = pressUntil(startDryRunStep(dryRun), 'heave');
     const heaved = goalModel(press(startDryRunStep(dryRun), 'heave')).goal.ends[1].rules[0];
-    assert.deepEqual(heaved, ruleOf('Fuel', '1', 'ends at ≤ 0'));
+    assert.deepEqual(heaved, ruleOf('Fuel', '1', endsAt('≤', 0)));
     assert.equal(out.phase, 'running', 'heave cannot drain the last fuel');
   });
 
   it('marks a holding failure rule, and reads a non-counter rule in its own words', () => {
-    const holding = preview(
+    const holding = keyedPreview(
       oneStep((json) => (json.iterative.step.failure = [atLeast('heat', 0)]))
     );
     assert.deepEqual(holding.goalModel(holding.dryRun).goal.ends[1].rules, [
-      ruleOf('Heat', '0', 'ends at ≥ 0', {
-        holds: true,
-        icon: 'fas fa-circle-xmark',
-        tone: 'danger',
-        state: 'holds now',
-      }),
+      ruleOf('Heat', '0', endsAt('≥', 0), holds('fas fa-circle-xmark', 'danger')),
     ]);
-    const sessions = preview(
+    const sessions = keyedPreview(
       oneStep(
         (json) => (json.iterative.step.failure = [{ source: 'sessionCount', op: '>=', value: 3 }])
       )
     );
     assert.deepEqual(sessions.goalModel(sessions.dryRun).goal.ends[1].rules, [
-      { text: '3 or more sessions', ...NOT_YET },
+      {
+        text: localized('FABRICATE.App.Journal.Iterative.Rule.Sessions', {
+          threshold: localized('FABRICATE.App.Journal.Iterative.Threshold.AtLeast', { value: 3 }),
+        }),
+        ...NOT_YET,
+      },
     ]);
   });
 
@@ -163,9 +182,7 @@ describe('the goal', () => {
     });
     const { dryRun, goalModel } = keyedPreview(draft);
     const [success, failure] = goalModel(dryRun).goal.ends;
-    const notYet = { ...NOT_YET, state: localized(`${PREVIEW}.GoalNotYet`) };
-    const needs = localized(`${PREVIEW}.GoalNeeds`, { op: '≥', value: 0 });
-    assert.deepEqual(success.rules, [ruleOf('Edge', '—', needs, notYet)]);
+    assert.deepEqual(success.rules, [ruleOf('Edge', '—', needs('≥', 0))]);
     assert.deepEqual(
       [failure.label, failure.rules, failure.none],
       [localized(`${PREVIEW}.FailsWhen`), [], localized(`${PREVIEW}.NoFailureRule`)]
@@ -182,7 +199,8 @@ describe('the counters', () => {
       json.iterative.counters[0].target = 8;
       json.iterative.counters[1].visible = false;
     });
-    const { dryRun, goalModel } = preview(draft);
+    const { dryRun, goalModel } = keyedPreview(draft);
+    const bounds = (min, max) => localized(`${PREVIEW}.Bounds`, { min, max });
     assert.deepEqual(goalModel(dryRun).counters, {
       rows: [
         {
@@ -190,26 +208,26 @@ describe('the counters', () => {
           label: 'Heat',
           value: '0',
           resolved: true,
-          bounds: 'no min to no max',
+          bounds: bounds(localized(`${PREVIEW}.NoMin`), localized(`${PREVIEW}.NoMax`)),
           target: '8',
-          players: 'Shown',
+          players: localized(`${PREVIEW}.Shown`),
         },
         {
           counterId: 'fuel',
           label: 'Fuel',
           value: '6',
           resolved: true,
-          bounds: '0 to 10',
+          bounds: bounds('0', '10'),
           target: '—',
-          players: 'Hidden',
+          players: localized(`${PREVIEW}.Hidden`),
         },
       ],
-      empty: 'This recipe tracks no counters.',
+      empty: localized(`${PREVIEW}.CountersEmptyRecipe`),
     });
   });
 
   it('reads the bounds of the first Counter Instance when an id repeats', () => {
-    const { dryRun, goalModel } = preview(oneStep());
+    const { dryRun, goalModel } = keyedPreview(oneStep());
     const repeated = (terms) => ({
       ...terms,
       counters: terms.counters.map((counter) =>
@@ -225,9 +243,10 @@ describe('the counters', () => {
     const heat = goalModel(dryRun, repeated).counters.rows.filter(
       ({ counterId }) => counterId === 'heat'
     );
+    const first = localized(`${PREVIEW}.Bounds`, { min: '5', max: '6' });
     assert.deepEqual(
       heat.map(({ bounds }) => bounds),
-      ['5 to 6', '5 to 6']
+      [first, first]
     );
   });
 
@@ -282,9 +301,9 @@ describe('the route strip', () => {
     rows.filter((row) => row.reached).map((row) => [row.id, row.fail, row.reachedName]);
 
   it('reads tiers labelled Produces, with Now on the tier the state selects', () => {
-    const { dryRun, goalModel } = preview(twoSteps());
+    const { dryRun, goalModel } = keyedPreview(twoSteps());
     const produces = goalModel(dryRun).produces;
-    assert.equal(produces.label, 'Produces');
+    assert.equal(produces.label, localized(`${PREVIEW}.Produces`));
     assert.deepEqual(
       produces.rows.map(({ id, name, yields }) => [
         id,
@@ -292,36 +311,40 @@ describe('the route strip', () => {
         yields.map((item) => [item.name, item.quantity]),
       ]),
       [
-        ['s0-fine', 'Fine', [['Blade', '×2']]],
-        ['s0-plain', 'Plain', [['Blade', '×1']]],
-        ['iterative-next-step', 'Step 2 starts', []],
+        ['s0-fine', 'Fine', [['Blade', qty('2')]]],
+        ['s0-plain', 'Plain', [['Blade', qty('1')]]],
+        [
+          'iterative-next-step',
+          localized('FABRICATE.App.Journal.Iterative.Route.NextStep', { index: 2 }),
+          [],
+        ],
       ],
       'a set that produces nothing is no tier'
     );
-    assert.deepEqual(marks(produces), [['s0-plain', false, 'Now (success)']]);
+    assert.deepEqual(marks(produces), [['s0-plain', false, localized(`${PREVIEW}.NowSuccess`)]]);
     const ended = goalModel(pressUntil(startDryRunStep(dryRun), 'stoke')).produces;
     assert.deepEqual(marks(ended), [], 'an ended step marks nothing');
   });
 
   it('marks the failure set too, and never a failure that produces nothing', () => {
-    const { dryRun, goalModel } = preview(oneStep());
+    const { dryRun, goalModel } = keyedPreview(oneStep());
     assert.deepEqual(marks(goalModel(dryRun).produces), [
-      ['s0-plain', false, 'Now (success)'],
-      ['s0-slag', true, 'Now (failure)'],
+      ['s0-plain', false, localized(`${PREVIEW}.NowSuccess`)],
+      ['s0-slag', true, localized(`${PREVIEW}.NowFailure`)],
     ]);
     const running = goalModel(startDryRunStep(dryRun)).produces;
     assert.equal(marks(running).length, 2, 'both marks while running');
     const ended = goalModel(pressUntil(startDryRunStep(dryRun), 'stoke'));
     assert.equal(ended.phase, 'ended');
     assert.deepEqual(marks(ended.produces), [], 'nor a failure mark once ended');
-    const none = preview(oneStep((json) => json.resultGroups.splice(2, 1)));
+    const none = keyedPreview(oneStep((json) => json.resultGroups.splice(2, 1)));
     assert.deepEqual(marks(none.goalModel(none.dryRun).produces), [
-      ['s0-plain', false, 'Now (success)'],
+      ['s0-plain', false, localized(`${PREVIEW}.NowSuccess`)],
     ]);
   });
 
   it('marks a set that is both the success and the failure set on each of its rows', () => {
-    const { dryRun, goalModel } = preview(
+    const { dryRun, goalModel } = keyedPreview(
       oneStep((json) => {
         json.resultGroups[1].producedWhen.push({ end: 'failure', rules: [] });
         json.resultGroups.splice(2, 1);
@@ -329,30 +352,39 @@ describe('the route strip', () => {
     );
     const { rows } = goalModel(dryRun).produces;
     assert.deepEqual(marks({ rows }), [
-      ['s0-plain', false, 'Now (success)'],
-      ['s0-plain', true, 'Now (failure)'],
+      ['s0-plain', false, localized(`${PREVIEW}.NowSuccess`)],
+      ['s0-plain', true, localized(`${PREVIEW}.NowFailure`)],
     ]);
-    assert.match(rows[1].props.title, /now\.$/, 'the success row says it is Now');
-    assert.doesNotMatch(rows[2].props.title, /now/i, 'the failure row does not borrow it');
+    assert.ok(mentions(rows[1].props.title, ROUTE_NOW), 'the success row says it is Now');
+    assert.ok(!mentions(rows[2].props.title, ROUTE_NOW), 'the failure row does not borrow it');
   });
 
   it('never marks the next step’s start as Now', () => {
-    const { dryRun, goalModel } = preview(twoSteps((json) => (json.steps[0].resultGroups = [])));
+    const { dryRun, goalModel } = keyedPreview(
+      twoSteps((json) => (json.steps[0].resultGroups = []))
+    );
     const produces = goalModel(dryRun).produces;
     assert.deepEqual(
       produces.rows.map(({ id }) => id),
       ['iterative-next-step']
     );
     assert.deepEqual(marks(produces), []);
-    assert.doesNotMatch(produces.rows[0].props.title, /now/i, 'nor its title');
+    assert.ok(!mentions(produces.rows[0].props.title, ROUTE_NOW), 'nor its title');
   });
 
   it('reads a reward by its amount and a choice group by its members', () => {
-    const { dryRun, goalModel } = preview(oneStep(() => {}, { rewards: REWARDS }));
+    const { dryRun, goalModel } = keyedPreview(oneStep(() => {}, { rewards: REWARDS }));
     const ys = goalModel(dryRun).produces.rows.flatMap((row) => row.yields);
-    assert.equal(ys.find((item) => item.name === 'Gold').quantity, '10 Gold');
-    const group = ys.find((item) => item.name === 'The crafter chooses one of…');
-    assert.deepEqual([group.detail, group.quantity], ['1× Blade · 1× Axe', null], 'members once');
+    const coin = 'Gold'; // the world's currency unit name for `gp`
+    const [{ quantity: amount }] = REWARDS;
+    assert.equal(ys.find((item) => item.name === coin).quantity, `${amount} ${coin}`);
+    const group = ys.find((item) => mentions(item.name, `${PREVIEW}.GroupCrafterAnyOne`));
+    const member = (name) => localized(`${PREVIEW}.ItemComponent`, { amount: '1', name });
+    assert.deepEqual(
+      [group.detail, group.quantity],
+      [`${member('Blade')} · ${member('Axe')}`, null],
+      'members once'
+    );
   });
 
   it('draws no tier when nothing is set to be produced', () => {

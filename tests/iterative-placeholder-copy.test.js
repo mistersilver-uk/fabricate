@@ -18,6 +18,7 @@ import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative
 
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import { action, effect, IDRIN, system } from './helpers/iterativePreviewWorld.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { shippedString } from './helpers/manager/managerLocalization.js';
 import { pf2eCharacter, TRAINED } from './helpers/pf2eRollData.js';
 
@@ -32,15 +33,14 @@ const FX_KEY = `${PREVIEW}.FxKey`;
 const sorted = (names) => names.toSorted((a, b) => a.localeCompare(b));
 const placeholders = (key) =>
   sorted([...shippedString(key).matchAll(/\{(\w+)\}/g)].map(([, name]) => name));
-const format = (template, data = {}) =>
-  template.replaceAll(/\{(\w+)\}/g, (whole, name) => (name in data ? String(data[name]) : whole));
+const SLOTTED = createKeyedI18n({ fillSlots: true });
 
-/** A localizer over `en.json` that records each `(key, data)` it is asked for. */
+/** A slotted keyed localizer that records each `(key, data)` it is asked for. */
 function recordingLocalize() {
   const calls = [];
   const localize = (key, data) => {
     calls.push([key, data]);
-    return format(shippedString(key), data);
+    return data ? SLOTTED.format(key, data) : SLOTTED.localize(key);
   };
   return { calls, localize };
 }
@@ -92,9 +92,14 @@ describe('an unavailable card and its refusal', () => {
     const cards = forgeCards(localize);
     assertPlaceholders(calls, NEEDS);
     assert.deepEqual(placeholders(NEEDS), ['needs']);
-    assert.equal(cards.hammer.availability, 'Heat ≥ 3');
-    assert.equal(cards.hammer.noteText, 'Needs Heat ≥ 3');
-    assert.equal(cards.stoke.noteText, `Needs ${TRAINED.name}`);
+    const heat = rendered('FABRICATE.App.Journal.Iterative.Rule.Counter', {
+      counter: 'Heat',
+      op: '≥',
+      value: '3',
+    });
+    assert.equal(cards.hammer.availability, heat);
+    assert.equal(cards.hammer.noteText, rendered(NEEDS, { needs: heat }));
+    assert.equal(cards.stoke.noteText, rendered(NEEDS, { needs: TRAINED.name }));
   });
 
   test('Refusal.ActionUnavailable takes {needs} from the card’s availability', () => {
@@ -105,7 +110,7 @@ describe('an unavailable card and its refusal', () => {
     );
     assertPlaceholders(calls, UNAVAILABLE);
     assert.deepEqual(placeholders(UNAVAILABLE), ['needs']);
-    assert.ok(sentence.startsWith('Needs Heat ≥ 3. '), sentence);
+    assert.ok(sentence.startsWith(rendered(UNAVAILABLE, { needs: 'Heat ≥ 3' })), sentence);
   });
 });
 
@@ -168,13 +173,19 @@ describe('the Preview’s outcome copy', () => {
     assertPlaceholders(calls, FX_KEY);
     assert.deepEqual(placeholders(EFFECT), ['changes', 'outcome']);
     assert.deepEqual(placeholders(FX_KEY), ['outcomes']);
-    assert.equal(
-      preview.fxKey,
-      'Amounts that depend on the roll read Great / Pass / Short. Hover an action for details.'
-    );
+    assert.equal(preview.fxKey, rendered(FX_KEY, { outcomes: 'Great / Pass / Short' }));
+    const plus = rendered('FABRICATE.App.Journal.Iterative.Chip.Add', {
+      counter: 'Heat',
+      amount: '1',
+    });
+    const outcome = (name, changes) => rendered(EFFECT, { outcome: name, changes });
     assert.equal(
       cardOf(preview, 'one').effect.detail,
-      'Great: Heat +1\nPass: Heat +1\nShort: No change'
+      [
+        outcome('Great', plus),
+        outcome('Pass', plus),
+        outcome('Short', rendered(`${PREVIEW}.NoChange`)),
+      ].join('\n')
     );
   });
 
@@ -185,8 +196,8 @@ describe('the Preview’s outcome copy', () => {
     assertPlaceholders(calls, TAKE_AT_BUSY);
     assert.deepEqual(placeholders(TAKE_AT), ['action', 'outcome']);
     assert.deepEqual(cardOf(preview, 'pin').ariaLabel.takeAt, {
-      ready: 'Take Pin at Great',
-      busy: 'Take Pin at Great, working…',
+      ready: rendered(TAKE_AT, { action: 'Pin', outcome: 'Great' }),
+      busy: rendered(TAKE_AT_BUSY, { action: 'Pin', outcome: 'Great' }),
     });
   });
 });
