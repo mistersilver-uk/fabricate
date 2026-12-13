@@ -14,6 +14,7 @@ import { CraftingSystemManager } from '../../src/systems/CraftingSystemManager.j
 import { resolveRolledAmount } from '../../src/systems/rolledAmountResolver.js';
 import { fromValue, toValue } from '../../src/ui/svelte/components/pickerRowKinds.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { QUANTITY_FORMULA_PROBLEMS } from '../../src/utils/rollFormulaRollability.js';
 import { createServices } from '../helpers/adminStoreServices.js';
 import { seededRollClass } from '../helpers/seededRoll.js';
 
@@ -155,7 +156,12 @@ describe('a salvage result’s rolled amount through the admin store', () => {
     assert.deepEqual(persisted(), before_, 'nothing was written');
     assert.equal(writes, 0);
     assert.equal(errors.length, 2, 'and each refusal told the GM');
-    assert.match(errors[0], /Salvage result quantity formula cannot be rolled/);
+    const { unrollable, neverPositive } = QUANTITY_FORMULA_PROBLEMS;
+    assert.deepEqual(
+      errors.map((error, index) => error.includes([unrollable, neverPositive][index])),
+      [true, true],
+      'each refusal states its own rollability problem'
+    );
   });
 
   it('a component bulk edit keeps the formula', async () => {
