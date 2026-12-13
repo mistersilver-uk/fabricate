@@ -6,7 +6,10 @@ import {
   knownSetting,
   ladderProblems,
 } from '../utils/choiceGroupShape.js';
-import { quantityFormulaErrors } from '../utils/rollFormulaRollability.js';
+import {
+  QUANTITY_FORMULA_PROBLEMS,
+  quantityFormulaProblem,
+} from '../utils/rollFormulaRollability.js';
 
 import { isNull, omitReconstructibleDefaults } from './reconstructibleDefaults.js';
 
@@ -52,86 +55,171 @@ export function normalizePropertyMacroUuid(value) {
 
 const textOrNull = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
-/** The kind-specific half of `Result.validate`. */
-function kindErrors(result) {
-  const { kind } = result;
-  if (!RESULT_KINDS.includes(kind)) return [`Result kind "${kind}" is not recognised`];
-  const errors = [];
-  if (kind === 'component' && !result.itemUuid && !result.componentId) {
-    errors.push('Result must have componentId or itemUuid');
-  }
-  if (kind === 'currency' && !result.unit) errors.push('Currency result must name a unit');
-  if (kind === 'knowledge' && !result.recipeId) errors.push('Knowledge result must name a recipe');
-  if (kind === 'knowledge' && result.quantityFormula) {
-    errors.push('Knowledge result cannot roll an amount');
-  }
-  if (kind !== 'currency' && (result.label || result.reason)) {
-    errors.push('Only a currency result carries a label or reason');
-  }
-  if (kind !== 'component' && result.propertyMacroUuid) {
-    errors.push('Only a component result runs a property macro');
-  }
-  return errors;
+/** Stable `code`s on the issues `Result.validate` returns; an alternative's issue keeps its own
+ *  code and adds its 1-based `params.alternative`. */
+export const RESULT_ISSUE_CODES = Object.freeze({
+  KIND_UNKNOWN: 'RESULT_KIND_UNKNOWN',
+  COMPONENT_MISSING: 'RESULT_COMPONENT_MISSING',
+  CURRENCY_UNIT_MISSING: 'RESULT_CURRENCY_UNIT_MISSING',
+  KNOWLEDGE_RECIPE_MISSING: 'RESULT_KNOWLEDGE_RECIPE_MISSING',
+  KNOWLEDGE_AMOUNT_ROLLED: 'RESULT_KNOWLEDGE_AMOUNT_ROLLED',
+  LABEL_NOT_CURRENCY: 'RESULT_LABEL_NOT_CURRENCY',
+  MACRO_NOT_COMPONENT: 'RESULT_MACRO_NOT_COMPONENT',
+  QUANTITY_NOT_POSITIVE: 'RESULT_QUANTITY_NOT_POSITIVE',
+  FORMULA_UNROLLABLE: 'RESULT_FORMULA_UNROLLABLE',
+  FORMULA_NEVER_POSITIVE: 'RESULT_FORMULA_NEVER_POSITIVE',
+  MACRO_UUID_INVALID: 'RESULT_MACRO_UUID_INVALID',
+  GROUP_TOO_FEW: 'RESULT_GROUP_TOO_FEW',
+  GROUP_DUPLICATE_IDS: 'RESULT_GROUP_DUPLICATE_IDS',
+  ALTERNATIVE_NESTED: 'RESULT_ALTERNATIVE_NESTED',
+  CHOOSER_UNKNOWN: 'RESULT_CHOOSER_UNKNOWN',
+  AWARD_STRATEGY_UNKNOWN: 'RESULT_AWARD_STRATEGY_UNKNOWN',
+  COUNT_NOT_WHOLE: 'RESULT_COUNT_NOT_WHOLE',
+  COUNT_AMBIGUOUS: 'RESULT_COUNT_AMBIGUOUS',
+  SELECTION_FORMULA_MISSING: 'RESULT_SELECTION_FORMULA_MISSING',
+  LADDER_UNRANGED: 'RESULT_LADDER_UNRANGED',
+  LADDER_FRACTION: 'RESULT_LADDER_FRACTION',
+  LADDER_INVERTED: 'RESULT_LADDER_INVERTED',
+  LADDER_OVERLAP: 'RESULT_LADDER_OVERLAP',
+});
+
+const CODES = RESULT_ISSUE_CODES;
+
+/** The field a formula issue names, as its message's lead. */
+const FORMULA_FIELDS = Object.freeze({
+  quantity: 'Result',
+  awardCount: 'Award count',
+  selection: 'Selection',
+});
+
+const FORMULA_CODES = Object.freeze({
+  unrollable: CODES.FORMULA_UNROLLABLE,
+  neverPositive: CODES.FORMULA_NEVER_POSITIVE,
+});
+
+const formulaMessage = (problem) => (p) =>
+  `${FORMULA_FIELDS[p.field]} ${QUANTITY_FORMULA_PROBLEMS[problem]}`;
+
+/** The English rendering of each code; the one place its wording lives. */
+const MESSAGES = Object.freeze({
+  [CODES.KIND_UNKNOWN]: (p) => `Result kind "${p.kind}" is not recognised`,
+  [CODES.COMPONENT_MISSING]: () => 'Result must have componentId or itemUuid',
+  [CODES.CURRENCY_UNIT_MISSING]: () => 'Currency result must name a unit',
+  [CODES.KNOWLEDGE_RECIPE_MISSING]: () => 'Knowledge result must name a recipe',
+  [CODES.KNOWLEDGE_AMOUNT_ROLLED]: () => 'Knowledge result cannot roll an amount',
+  [CODES.LABEL_NOT_CURRENCY]: () => 'Only a currency result carries a label or reason',
+  [CODES.MACRO_NOT_COMPONENT]: () => 'Only a component result runs a property macro',
+  [CODES.QUANTITY_NOT_POSITIVE]: () => 'Result quantity must be a positive number',
+  [CODES.FORMULA_UNROLLABLE]: formulaMessage('unrollable'),
+  [CODES.FORMULA_NEVER_POSITIVE]: formulaMessage('neverPositive'),
+  [CODES.MACRO_UUID_INVALID]: () => 'Property macro UUID must be a string or null',
+  [CODES.GROUP_TOO_FEW]: () => 'A choice group needs two or more alternatives',
+  [CODES.GROUP_DUPLICATE_IDS]: () => 'Choice group alternatives need distinct ids',
+  [CODES.ALTERNATIVE_NESTED]: () => 'cannot be a choice group',
+  [CODES.CHOOSER_UNKNOWN]: (p) => `Chooser "${p.chooser}" is not recognised`,
+  [CODES.AWARD_STRATEGY_UNKNOWN]: (p) => `Award strategy "${p.awardStrategy}" is not recognised`,
+  [CODES.COUNT_NOT_WHOLE]: () => 'The award count must be a positive whole number',
+  [CODES.COUNT_AMBIGUOUS]: () => 'Up to N needs exactly one of a count or a count formula',
+  [CODES.SELECTION_FORMULA_MISSING]: () => 'A rolled choice group needs a selection formula',
+  [CODES.LADDER_UNRANGED]: () =>
+    'Every alternative of a rolled choice group needs a selecting range',
+  [CODES.LADDER_FRACTION]: () => 'A selecting range must run between whole numbers',
+  [CODES.LADDER_INVERTED]: () => 'A selecting range cannot start above its end',
+  [CODES.LADDER_OVERLAP]: () => 'Selecting ranges cannot overlap',
+});
+
+/** One coded issue; an alternative's message leads with its 1-based position. */
+function issue(code, params = {}) {
+  const lead = params.alternative ? `Alternative ${params.alternative}: ` : '';
+  return { code, params, message: lead + MESSAGES[code](params) };
 }
 
-const LADDER_ERRORS = Object.freeze({
-  unranged: 'Every alternative of a rolled choice group needs a selecting range',
-  fraction: 'A selecting range must run between whole numbers',
-  inverted: 'A selecting range cannot start above its end',
-  overlap: 'Selecting ranges cannot overlap',
+/** An amount expression's floor problem as an issue naming `field`. */
+function formulaIssues(formula, Roll, field) {
+  const problem = quantityFormulaProblem(formula, Roll);
+  return problem ? [issue(FORMULA_CODES[problem], { field })] : [];
+}
+
+/** The kind-specific half of `Result.validate`. */
+function kindIssues(result) {
+  const { kind } = result;
+  if (!RESULT_KINDS.includes(kind)) return [issue(CODES.KIND_UNKNOWN, { kind })];
+  const codes = [];
+  if (kind === 'component' && !result.itemUuid && !result.componentId) {
+    codes.push(CODES.COMPONENT_MISSING);
+  }
+  if (kind === 'currency' && !result.unit) codes.push(CODES.CURRENCY_UNIT_MISSING);
+  if (kind === 'knowledge' && !result.recipeId) codes.push(CODES.KNOWLEDGE_RECIPE_MISSING);
+  if (kind === 'knowledge' && result.quantityFormula) codes.push(CODES.KNOWLEDGE_AMOUNT_ROLLED);
+  if (kind !== 'currency' && (result.label || result.reason)) codes.push(CODES.LABEL_NOT_CURRENCY);
+  if (kind !== 'component' && result.propertyMacroUuid) codes.push(CODES.MACRO_NOT_COMPONENT);
+  return codes.map((code) => issue(code));
+}
+
+const LADDER_CODES = Object.freeze({
+  unranged: CODES.LADDER_UNRANGED,
+  fraction: CODES.LADDER_FRACTION,
+  inverted: CODES.LADDER_INVERTED,
+  overlap: CODES.LADDER_OVERLAP,
 });
 
 /** A rolled group's ladder: every member ranged in whole numbers, `from <= to`, none overlapping. */
-function ladderErrors(members) {
-  const codes = ladderProblems(members);
-  return (codes.includes('unranged') ? ['unranged'] : codes).map((code) => LADDER_ERRORS[code]);
-}
-
-/** Two or more distinct, un-nested members, each valid as a result in its own right. */
-function memberErrors(members, Roll) {
-  const errors = members.length < 2 ? ['A choice group needs two or more alternatives'] : [];
-  if (new Set(members.map((member) => member.id)).size !== members.length) {
-    errors.push('Choice group alternatives need distinct ids');
-  }
-  for (const [index, member] of members.entries()) {
-    const own = member.alternatives
-      ? ['cannot be a choice group']
-      : member.validate({ Roll }).errors;
-    errors.push(...own.map((error) => `Alternative ${index + 1}: ${error}`));
-  }
-  return errors;
-}
-
-/** `upTo` takes exactly one of a positive whole count and a count formula. */
-function countErrors(group, Roll) {
-  const problem = countProblem(group);
-  if (problem === 'notWhole') return ['The award count must be a positive whole number'];
-  if (problem) return ['Up to N needs exactly one of a count or a count formula'];
-  return quantityFormulaErrors(group.awardCountFormula, Roll).map(
-    (error) => `Award count ${error}`
+function ladderIssues(members) {
+  const problems = ladderProblems(members);
+  return (problems.includes('unranged') ? ['unranged'] : problems).map((problem) =>
+    issue(LADDER_CODES[problem])
   );
 }
 
+/** Two or more distinct, un-nested members, each valid as a result in its own right. */
+function memberIssues(members, Roll) {
+  const issues = members.length < 2 ? [issue(CODES.GROUP_TOO_FEW)] : [];
+  if (new Set(members.map((member) => member.id)).size !== members.length) {
+    issues.push(issue(CODES.GROUP_DUPLICATE_IDS));
+  }
+  for (const [index, member] of members.entries()) {
+    const alternative = index + 1;
+    const own = member.alternatives
+      ? [{ code: CODES.ALTERNATIVE_NESTED, params: {} }]
+      : member.validate({ Roll }).issues;
+    issues.push(...own.map((inner) => issue(inner.code, { ...inner.params, alternative })));
+  }
+  return issues;
+}
+
+/** `upTo` takes exactly one of a positive whole count and a count formula. */
+function countIssues(group, Roll) {
+  const problem = countProblem(group);
+  if (problem === 'notWhole') return [issue(CODES.COUNT_NOT_WHOLE)];
+  if (problem) return [issue(CODES.COUNT_AMBIGUOUS)];
+  return formulaIssues(group.awardCountFormula, Roll, 'awardCount');
+}
+
 /** A rolled group needs its selection formula and a ladder of ranges. */
-function rolledErrors(group, Roll) {
-  const errors = group.selectionFormula
-    ? quantityFormulaErrors(group.selectionFormula, Roll).map((error) => `Selection ${error}`)
-    : ['A rolled choice group needs a selection formula'];
-  return [...errors, ...ladderErrors(group.alternatives)];
+function rolledIssues(group, Roll) {
+  const issues = group.selectionFormula
+    ? formulaIssues(group.selectionFormula, Roll, 'selection')
+    : [issue(CODES.SELECTION_FORMULA_MISSING)];
+  return [...issues, ...ladderIssues(group.alternatives)];
 }
 
 /** The choice-group half of `Result.validate`: members, settings and the ladder. */
-function groupErrors(group, Roll) {
-  const errors = memberErrors(group.alternatives, Roll);
+function groupIssues(group, Roll) {
+  const issues = memberIssues(group.alternatives, Roll);
   if (!knownSetting(group.chooser, GROUP_CHOOSERS)) {
-    errors.push(`Chooser "${group.chooser}" is not recognised`);
+    issues.push(issue(CODES.CHOOSER_UNKNOWN, { chooser: group.chooser }));
   }
   if (!knownSetting(group.awardStrategy, GROUP_AWARD_STRATEGIES)) {
-    errors.push(`Award strategy "${group.awardStrategy}" is not recognised`);
+    issues.push(issue(CODES.AWARD_STRATEGY_UNKNOWN, { awardStrategy: group.awardStrategy }));
   }
-  if (group.awardStrategy === 'upTo') errors.push(...countErrors(group, Roll));
-  if (group.chooser === 'rolled') errors.push(...rolledErrors(group, Roll));
-  return errors;
+  if (group.awardStrategy === 'upTo') issues.push(...countIssues(group, Roll));
+  if (group.chooser === 'rolled') issues.push(...rolledIssues(group, Roll));
+  return issues;
+}
+
+/** Result-shaped validity from coded issues; `errors` renders them. */
+function fromIssues(issues) {
+  return { valid: issues.length === 0, errors: issues.map((each) => each.message), issues };
 }
 
 /** A selecting range as authored, or `null`; its bounds are checked by `ladderErrors`. */
@@ -189,28 +277,20 @@ export class Result {
    *  dice engine can decide no formula and no actor-free reading can decide a path-bearing one. */
   validate({ Roll } = {}) {
     // A carrier's own kind, subject and amount are not read while it is a group.
-    if (this.alternatives) {
-      const errors = groupErrors(this, Roll);
-      return { valid: errors.length === 0, errors };
-    }
-    const errors = kindErrors(this);
+    if (this.alternatives) return fromIssues(groupIssues(this, Roll));
+    const issues = kindIssues(this);
 
     if (typeof this.quantity !== 'number' || this.quantity <= 0) {
-      errors.push('Result quantity must be a positive number');
+      issues.push(issue(CODES.QUANTITY_NOT_POSITIVE));
     }
 
-    errors.push(
-      ...quantityFormulaErrors(this.quantityFormula, Roll).map((error) => `Result ${error}`)
-    );
+    issues.push(...formulaIssues(this.quantityFormula, Roll, 'quantity'));
 
     if (this.propertyMacroUuid !== null && typeof this.propertyMacroUuid !== 'string') {
-      errors.push('Property macro UUID must be a string or null');
+      issues.push(issue(CODES.MACRO_UUID_INVALID));
     }
 
-    return {
-      valid: errors.length === 0,
-      errors,
-    };
+    return fromIssues(issues);
   }
 
   /** The authored amount: a rolled result states its expression, never a number. */

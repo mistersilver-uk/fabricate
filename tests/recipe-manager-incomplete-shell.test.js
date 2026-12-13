@@ -41,6 +41,7 @@ const { Recipe, DEFAULT_RECIPE_IMAGE } = await import('../src/models/Recipe.js')
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RESULT_ISSUE_CODES } = await import('../src/models/Result.js');
 const { createAdminStore } = await import('../src/ui/svelte/stores/adminStore.js');
 
 function makeManager() {
@@ -168,7 +169,15 @@ describe('RecipeManager incomplete recipe shells', () => {
           },
           { allowIncomplete: true }
         ),
-      /Result must have componentId or itemUuid/
+      (error) => {
+        const [issue] = error.persistenceIssues;
+        assert.equal(issue.code, 'resultInvalid');
+        assert.deepEqual(
+          issue.issues.map(({ code }) => code),
+          [RESULT_ISSUE_CODES.COMPONENT_MISSING]
+        );
+        return true;
+      }
     );
   });
 

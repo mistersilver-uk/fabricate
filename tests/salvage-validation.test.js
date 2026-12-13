@@ -5,7 +5,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { ResolutionModeService, SALVAGE_MODE_ISSUE_CODES: CODES } =
+  await import('../src/systems/ResolutionModeService.js');
+const { RECIPE_MODE_ISSUE_CODES } = await import('../src/systems/resolutionModeIssueCodes.js');
+
+/** The issue carrying `code`, failing when absent. */
+function issueOf(result, code) {
+  const found = result.issues.find((issue) => issue.code === code);
+  assert.ok(found, `expected ${code}, got: ${JSON.stringify(result.issues)}`);
+  return found;
+}
+
+test('the resolution-mode issue code tables keep their literal values', () => {
+  assert.deepEqual(
+    { ...CODES },
+    {
+      ALCHEMY_UNSUPPORTED: 'SALVAGE_ALCHEMY_UNSUPPORTED',
+      MODE_UNSUPPORTED: 'SALVAGE_MODE_UNSUPPORTED',
+      SIMPLE_GROUP_COUNT: 'SALVAGE_SIMPLE_GROUP_COUNT',
+      ROUTED_GROUP_COUNT: 'SALVAGE_ROUTED_GROUP_COUNT',
+      OUTCOME_UNROUTED: 'SALVAGE_OUTCOME_UNROUTED',
+      ROUTE_MISSING_GROUP: 'SALVAGE_ROUTE_MISSING_GROUP',
+      PROGRESSIVE_NO_CHECK: 'SALVAGE_PROGRESSIVE_NO_CHECK',
+      PROGRESSIVE_GROUP_COUNT: 'SALVAGE_PROGRESSIVE_GROUP_COUNT',
+      PROGRESSIVE_NO_RESULTS: 'SALVAGE_PROGRESSIVE_NO_RESULTS',
+      RESULT_DIFFICULTY: 'SALVAGE_RESULT_DIFFICULTY',
+    }
+  );
+  assert.deepEqual(
+    { ...RECIPE_MODE_ISSUE_CODES },
+    {
+      PROGRESSIVE_NO_CHECK: 'RECIPE_PROGRESSIVE_NO_CHECK',
+      PROGRESSIVE_RESULT_CHOICE_GROUP: 'RECIPE_PROGRESSIVE_RESULT_CHOICE_GROUP',
+      PROGRESSIVE_RESULT_NOT_COMPONENT: 'RECIPE_PROGRESSIVE_RESULT_NOT_COMPONENT',
+      ALCHEMY_SET_COUNT_MIN: 'RECIPE_ALCHEMY_SET_COUNT_MIN',
+      ALCHEMY_SET_COUNT_EXACT: 'RECIPE_ALCHEMY_SET_COUNT_EXACT',
+      ALCHEMY_EXPLICIT_STEPS: 'RECIPE_ALCHEMY_EXPLICIT_STEPS',
+      ALCHEMY_GROUP_COUNT_MIN: 'RECIPE_ALCHEMY_GROUP_COUNT_MIN',
+      ALCHEMY_GROUP_COUNT_EXACT: 'RECIPE_ALCHEMY_GROUP_COUNT_EXACT',
+    }
+  );
+});
 
 // Helper builders
 
@@ -72,9 +112,10 @@ test('pre-check — mapped salvageResolutionMode → invalid with clear error', 
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /mapped/i.test(e)),
-    `expected error mentioning "mapped", got: ${JSON.stringify(result.errors)}`
+  assert.deepEqual(issueOf(result, CODES.MODE_UNSUPPORTED).params, { mode: 'mapped' });
+  assert.deepEqual(
+    result.errors,
+    result.issues.map((issue) => issue.message)
   );
 });
 
@@ -86,9 +127,9 @@ test('pre-check — alchemy salvageResolutionMode → invalid with clear error',
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /alchemy/i.test(e)),
-    `expected error mentioning "alchemy", got: ${JSON.stringify(result.errors)}`
+  assert.deepEqual(
+    result.issues.map((issue) => issue.code),
+    [CODES.ALCHEMY_UNSUPPORTED]
   );
 });
 
@@ -125,10 +166,7 @@ test('simple mode — 0 result groups → invalid', () => {
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result group/i.test(e) && /simple/i.test(e)),
-    `expected error about result groups in simple mode, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(issueOf(result, CODES.SIMPLE_GROUP_COUNT).params, { component: 'Iron Ore' });
 });
 
 test('simple mode — 2 result groups → invalid', () => {
@@ -148,10 +186,7 @@ test('simple mode — 2 result groups → invalid', () => {
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result group/i.test(e) && /simple/i.test(e)),
-    `expected error about result groups in simple mode, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(issueOf(result, CODES.SIMPLE_GROUP_COUNT).params, { component: 'Iron Ore' });
 });
 
 test('simple mode — one success + one reserved failure group → valid', () => {
@@ -194,10 +229,7 @@ test('simple mode — two SUCCESS groups still invalid even with a reserved fail
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result group/i.test(e) && /simple/i.test(e)),
-    `expected error about result groups in simple mode, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(issueOf(result, CODES.SIMPLE_GROUP_COUNT).params, { component: 'Iron Ore' });
 });
 
 // Group 3: Routed mode. Routing keys on the salvage check's routed outcome-tier NAMES (the same
@@ -359,10 +391,10 @@ test('routed mode — success tier routes to non-existent result group → inval
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /valid salvage result group/i.test(e)),
-    `expected error mentioning "valid salvage result group", got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(issueOf(result, CODES.OUTCOME_UNROUTED).params, {
+    component: 'Iron Ore',
+    outcome: 'pass',
+  });
 });
 
 test('routed mode — success tier left unrouted → invalid', () => {
@@ -374,10 +406,7 @@ test('routed mode — success tier left unrouted → invalid', () => {
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /pass/i.test(e) && /result group/i.test(e)),
-    `expected error about missing routing for "pass", got: ${JSON.stringify(result.errors)}`
-  );
+  assert.equal(issueOf(result, CODES.OUTCOME_UNROUTED).params.outcome, 'pass');
 });
 
 test('routed mode — dangling route to a deleted group → invalid', () => {
@@ -389,9 +418,13 @@ test('routed mode — dangling route to a deleted group → invalid', () => {
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /missing result group/i.test(e)),
-    `expected error about a missing result group, got: ${JSON.stringify(result.errors)}`
+  assert.deepEqual(
+    result.issues.map(({ code, params }) => [code, params.outcome]),
+    [[CODES.ROUTE_MISSING_GROUP, 'fail']]
+  );
+  assert.deepEqual(
+    result.errors,
+    result.issues.map((issue) => issue.message)
   );
 });
 
@@ -445,10 +478,7 @@ test('progressive mode — no progressive roll formula → invalid', () => {
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /roll formula/i.test(e)),
-    `expected error about the missing progressive roll formula, got: ${JSON.stringify(result.errors)}`
-  );
+  issueOf(result, CODES.PROGRESSIVE_NO_CHECK);
 });
 
 test('progressive mode — missing progressive config → invalid', () => {
@@ -465,10 +495,7 @@ test('progressive mode — missing progressive config → invalid', () => {
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /progressive/i.test(e)),
-    `expected error mentioning progressive config, got: ${JSON.stringify(result.errors)}`
-  );
+  issueOf(result, CODES.PROGRESSIVE_NO_CHECK);
 });
 
 test('progressive mode — result references component with difficulty < 1 → invalid', () => {
@@ -479,10 +506,10 @@ test('progressive mode — result references component with difficulty < 1 → i
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /component.*difficulty/i.test(e)),
-    `expected error about invalid difficulty, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(issueOf(result, CODES.RESULT_DIFFICULTY).params, {
+    component: 'Iron Ore',
+    result: 1,
+  });
 });
 
 test('progressive mode — empty results array in single group → invalid', () => {
@@ -493,10 +520,7 @@ test('progressive mode — empty results array in single group → invalid', () 
   const result = service.validateSalvage(component, system);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result|progressive/i.test(e)),
-    `expected error about empty results in progressive mode, got: ${JSON.stringify(result.errors)}`
-  );
+  issueOf(result, CODES.PROGRESSIVE_NO_RESULTS);
 });
 
 // Group 5: Messages never leak an internal component / result id. A salvage validation
@@ -531,10 +555,7 @@ test('named component — message uses the component name, not its id (simple mo
 
   assert.equal(result.valid, false);
   assertNoComponentIdLeak(result.errors);
-  assert.ok(
-    result.errors.some((e) => e.includes('Iron Ore')),
-    `expected the component name in the message, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.equal(issueOf(result, CODES.SIMPLE_GROUP_COUNT).params.component, 'Iron Ore');
 });
 
 test('unnamed component — simple mode message uses a name-free phrase, not the id', () => {
@@ -548,10 +569,8 @@ test('unnamed component — simple mode message uses a name-free phrase, not the
 
   assert.equal(result.valid, false);
   assertNoComponentIdLeak(result.errors);
-  assert.ok(
-    result.errors.some((e) => /this component/i.test(e)),
-    `expected a name-free component phrase, got: ${JSON.stringify(result.errors)}`
-  );
+  const { component: label } = issueOf(result, CODES.SIMPLE_GROUP_COUNT).params;
+  assert.ok(label && !label.includes(SECRET_COMPONENT_ID), 'a name-free phrase');
 });
 
 test('unnamed component — routed mode messages never leak the id', () => {
@@ -582,14 +601,10 @@ test('unnamed component — progressive result reported by position, no componen
 
   assert.equal(result.valid, false);
   assertNoComponentIdLeak(result.errors);
-  const difficultyError = result.errors.find((e) => /difficulty/i.test(e));
-  assert.ok(difficultyError, `expected a difficulty error, got: ${JSON.stringify(result.errors)}`);
+  const difficulty = issueOf(result, CODES.RESULT_DIFFICULTY);
   assert.ok(
-    !difficultyError.includes('r-secret-id'),
-    `message leaked the internal result id: ${difficultyError}`
+    !difficulty.message.includes('r-secret-id'),
+    `message leaked the internal result id: ${difficulty.message}`
   );
-  assert.ok(
-    /Result 1\b/.test(difficultyError),
-    `expected the result reported by 1-based position, got: ${difficultyError}`
-  );
+  assert.equal(difficulty.params.result, 1, 'the result is reported by 1-based position');
 });
