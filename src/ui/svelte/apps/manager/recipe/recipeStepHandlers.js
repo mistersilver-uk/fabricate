@@ -5,6 +5,7 @@
  * root's localizers. A confirming handler reads the draft again once `confirm` resolves, because
  * `DialogV2` is not modal. Under `iterative` every patch is `withIterativeStepMoved`'s.
  */
+import { toolAlternativesEntry } from '../../../../../models/toolAlternatives.js';
 import { randomId } from '../../../../../utils/randomId.js';
 
 import { withIterativeStepMoved } from './iterative/iterativeStepMove.js';
@@ -144,6 +145,7 @@ export function createRecipeStepHandlers({ iterative = () => false, ...rest }) {
       ingredientSets: recipe.ingredientSets || [],
       resultGroups: recipe.resultGroups || [],
       toolIds: recipe.toolIds || [],
+      ...toolAlternativesEntry(recipe.toolAlternatives),
     };
     patchSteps([seeded]);
     return true;

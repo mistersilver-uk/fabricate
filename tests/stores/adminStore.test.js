@@ -1498,9 +1498,7 @@ describe('createAdminStore', () => {
       await store.selectSystem('sys1');
 
       assert.equal(await store.setResolutionMode('routedByCheck'), false);
-      assert.deepEqual(errors, [
-        'Blocked until the 2 workpieces in progress are finished or cancelled.',
-      ]);
+      assert.deepEqual(errors, [modeChangeRunsMessage(refusal)]);
       assert.equal(writes, 0);
       assert.equal(origManager.getSystem('sys1').resolutionMode, 'iterative');
     });
@@ -6834,28 +6832,27 @@ describe('createAdminStore', () => {
       assert.equal(await store.deleteGatheringLibraryTask('sys1', 'task-used'), false);
       assert.equal(await store.deleteGatheringLibraryEvent('sys1', 'event-used'), false);
       assert.equal(confirmations.length, 2);
-      assert.ok(confirmations[0].content.includes('Used Grove'));
-      assert.ok(confirmations[1].content.includes('Used Grove'));
-      assert.ok(confirmations[0].content.includes('cannot be undone'));
-      assert.ok(confirmations[1].content.includes('cannot be undone'));
+      assert.deepEqual(confirmations.map(({ content }) => [content.includes('Used Grove'), content.split('<p>').length]), [[true, 3], [true, 3]], 'the prompt and its usages');
       assert.equal(services._store.gatheringConfig.systems.sys1.tasks.length, 1);
       assert.equal(services._store.gatheringConfig.systems.sys1.events.length, 1);
     });
 
     it('requires confirmation before deleting unused gathering library records and keeps them on decline', async () => {
       const confirmations = [];
+      const names = ['Lone Task', 'Lone Event', 'Lone Tool'];
       const services = createMockServices({
         confirmDialog: async (options) => {
           confirmations.push(options);
           return false;
         },
         getGatheringEnvironmentStore: () => ({ list: () => [] }),
+        systems: [makeSystem({ id: 'sys1', name: 'System One', tools: [{ id: 'tool-unused', label: names[2] }] })],
       });
       services._store.gatheringConfig = {
         systems: {
           sys1: {
-            tasks: [{ id: 'task-unused', name: 'Lone Task', dropRows: [] }],
-            events: [{ id: 'event-unused', name: 'Lone Event', dropRate: 10 }],
+            tasks: [{ id: 'task-unused', name: names[0], dropRows: [] }],
+            events: [{ id: 'event-unused', name: names[1], dropRate: 10 }],
           },
         },
       };
@@ -6865,13 +6862,13 @@ describe('createAdminStore', () => {
 
       assert.equal(await store.deleteGatheringLibraryTask('sys1', 'task-unused'), false);
       assert.equal(await store.deleteGatheringLibraryEvent('sys1', 'event-unused'), false);
-      assert.equal(confirmations.length, 2);
-      assert.ok(confirmations[0].content.includes('Lone Task'));
-      assert.ok(confirmations[0].content.includes('cannot be undone'));
-      assert.ok(!confirmations[0].content.includes('Used by'));
-      assert.ok(confirmations[1].content.includes('Lone Event'));
-      assert.ok(confirmations[1].content.includes('cannot be undone'));
-      assert.ok(!confirmations[1].content.includes('Used by'));
+      assert.equal(await store.deleteGatheringLibraryTool('sys1', 'tool-unused'), false);
+      // The copy is hardcoded English (no key yet): one paragraph per prompt, naming its record, and
+      // the prompts still differ once their names are cut, so each states its own kind of record.
+      const shells = confirmations.map(({ content }, index) => content.replace(`<strong>${names[index]}</strong>`, ''));
+      assert.ok(shells.length === 3 && shells.every((shell, index) => shell !== confirmations[index].content), 'each prompt names its record');
+      assert.deepEqual(shells.map((shell) => shell.split('<p>').length), [2, 2, 2], 'the prompt alone');
+      assert.equal(new Set(shells).size, 3, 'each prompt states its own kind of record');
       assert.equal(services._store.gatheringConfig.systems.sys1.tasks.length, 1);
       assert.equal(services._store.gatheringConfig.systems.sys1.events.length, 1);
     });

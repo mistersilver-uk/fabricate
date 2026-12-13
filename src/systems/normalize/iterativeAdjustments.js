@@ -1,6 +1,6 @@
 /**
- * The library's Action Adjustments and Recipe Values, a step's recipe values, and the Character
- * Prerequisite ids an action or recipe names (`data-models` CraftingSystem 37, Step 4, Recipe 19).
+ * The library's Action Adjustments and the Character Prerequisite ids an action or recipe names
+ * (`data-models` CraftingSystem 37, Recipe 19).
  * Each list is emitted only when it holds an entry. An adjustment that does not parse is kept with
  * only its known keys, so it blocks; a present non-array id list is kept as authored.
  */
@@ -20,15 +20,44 @@ import {
 } from './iterativeCounterRule.js';
 import {
   isIterativeId,
-  iterativeNumber,
   keepKnownKeys,
   normalizeAmount,
-  optionalText,
   uniqueIdentified,
 } from './iterativeRecord.js';
 
 export const ADJUSTMENT_OPS = Object.freeze(['add', 'subtract', 'multiply']);
 export const ADJUSTMENT_TARGETS = Object.freeze(['cost', 'increase', 'reduction']);
+
+/**
+ * Whether a While rule of `entry` says Status `id` is active, which is what ties an Action
+ * Adjustment to that status. A `notIn` rule ties it to none.
+ */
+export const adjustmentAppliesWhile = (entry, id) =>
+  arrayOrEmpty(entry?.when?.rules).some(
+    (rule) =>
+      rule?.source === 'status' && rule.op !== 'notIn' && arrayOrEmpty(rule.statusIds).includes(id)
+  );
+
+/**
+ * Whether a Status owns `entry`: a While rule says one is active, one of `statusIds` when given.
+ * An adjustment no Status owns applies to no attempt, raises nothing and counts nowhere, since
+ * there is no adjustment that applies to every action.
+ */
+export const adjustmentStatusOwned = (entry, statusIds = null) =>
+  arrayOrEmpty(entry?.when?.rules).some(
+    (rule) =>
+      rule?.source === 'status' &&
+      rule.op !== 'notIn' &&
+      arrayOrEmpty(rule.statusIds).some((id) => statusIds === null || statusIds.has(id))
+  );
+
+/** The library's Action Adjustments a Status it holds owns, in library order. */
+export function ownedActionAdjustments(library) {
+  const statusIds = new Set(arrayOrEmpty(library?.statuses).map((status) => status?.id));
+  return arrayOrEmpty(library?.actionAdjustments).filter((entry) =>
+    adjustmentStatusOwned(entry, statusIds)
+  );
+}
 
 const ADJUSTMENT_KEYS = Object.freeze([
   'id',
@@ -123,30 +152,11 @@ function normalizeAdjustment(raw) {
   };
 }
 
-const normalizeRecipeValue = (raw) => ({
-  id: raw.id,
-  label: trimString(raw.label),
-  ...optionalText('description', raw.description),
-  defaultValue: iterativeNumber(raw.defaultValue),
-});
-
-const normalizeStepValue = (raw) => ({
-  recipeValueId: raw.recipeValueId,
-  value: iterativeNumber(raw.value),
-});
-
 /** `{ [key]: list }` for a list holding an entry, else `{}`. */
 const nonEmptyEntry = (key, list) => (list.length > 0 ? { [key]: list } : {});
 
 export const actionAdjustmentsEntry = (raw) =>
   nonEmptyEntry('actionAdjustments', uniqueIdentified(raw).map(normalizeAdjustment));
-
-export const recipeValuesEntry = (raw) =>
-  nonEmptyEntry('recipeValues', uniqueIdentified(raw).map(normalizeRecipeValue));
-
-/** A step's `values`, one per recipe value id, the first winning a repeat. */
-export const stepValuesEntry = (raw) =>
-  nonEmptyEntry('values', uniqueIdentified(raw, 'recipeValueId').map(normalizeStepValue));
 
 /** `{ prerequisiteIds }` trimmed and de-duplicated, kept as authored when present and not a list. */
 export function prerequisiteIdsEntry(raw) {

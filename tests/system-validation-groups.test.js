@@ -7,6 +7,8 @@ import {
   systemValidationSummary,
 } from '../src/ui/svelte/apps/manager/systemValidationGroups.js';
 
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
+
 const text = (_key, fallback) => fallback;
 const ITERATIVE = { resolutionMode: 'iterative' };
 
@@ -46,7 +48,7 @@ describe('systemValidationGroups', () => {
       'counter',
       'action',
       'sessions',
-      'statusesAdjustmentsAndValues',
+      'statusesAndAdjustments',
       'recipe',
     ]);
     assert.equal(groups.length, 6);
@@ -116,7 +118,7 @@ describe('systemValidationGroups', () => {
     );
     const rowsOf = (id) => groups.find((group) => group.id === id).rows.length;
     assert.equal(rowsOf('action'), 1);
-    assert.equal(rowsOf('statusesAdjustmentsAndValues'), 1);
+    assert.equal(rowsOf('statusesAndAdjustments'), 1);
     assert.equal(rowsOf('sessions'), 1);
   });
 
@@ -160,24 +162,35 @@ describe('systemValidationGroups', () => {
 
 describe('systemValidationSummary', () => {
   const system = { name: 'Ironworks' };
+  const keyed = createKeyedI18n({ fillSlots: true });
+  const keyedText = (key) => keyed.localize(key);
+  const OVERVIEW = 'FABRICATE.Admin.Manager.SystemOverview';
+  const verdictOf = (name, count, who = system.name) =>
+    rendered(`${OVERVIEW}.${name}`, { count, system: who });
 
   it('words the singular, the unnamed system and the blocksSystem subtitle', () => {
-    const one = systemValidationSummary({ passing: 0, warnings: 1, blocking: 0 }, null, text);
-    assert.equal(one.title, 'This system is ready, with 1 warning');
-    const soft = systemValidationSummary({ passing: 0, warnings: 0, blocking: 2 }, system, text);
+    const one = systemValidationSummary({ passing: 0, warnings: 1, blocking: 0 }, null, keyedText);
+    assert.equal(
+      one.title,
+      verdictOf('VerdictWarningsOne', 1, localized(`${OVERVIEW}.ThisSystem`))
+    );
+    const soft = systemValidationSummary(
+      { passing: 0, warnings: 0, blocking: 2 },
+      system,
+      keyedText
+    );
     const hard = systemValidationSummary(
       { passing: 0, warnings: 0, blocking: 2 },
       system,
-      text,
+      keyedText,
       true
     );
-    assert.notEqual(soft.sub, hard.sub);
-    assert.match(hard.sub, /can’t use it/);
-    assert.ok(!/can’t use it/.test(soft.sub));
+    assert.equal(hard.sub, localized(`${OVERVIEW}.VerdictBlockedSub`));
+    assert.equal(soft.sub, localized(`${OVERVIEW}.VerdictBlockedSoftSub`));
   });
 
   it('reads blocking before warnings before clear, in the system’s name', () => {
-    const verdict = (counts) => systemValidationSummary(counts, system, text);
+    const verdict = (counts) => systemValidationSummary(counts, system, keyedText);
     assert.deepEqual(
       [
         verdict({ passing: 3, warnings: 2, blocking: 1 }),
@@ -185,9 +198,9 @@ describe('systemValidationSummary', () => {
         verdict({ passing: 3, warnings: 0, blocking: 0 }),
       ].map((summary) => [summary.status, summary.title]),
       [
-        ['block', 'Ironworks isn’t ready: 1 blocking issue'],
-        ['warn', 'Ironworks is ready, with 2 warnings'],
-        ['pass', 'Ironworks is ready to use'],
+        ['block', verdictOf('VerdictBlockedOne', 1)],
+        ['warn', verdictOf('VerdictWarnings', 2)],
+        ['pass', verdictOf('VerdictReady', 0)],
       ]
     );
   });

@@ -383,8 +383,6 @@ const checkedRadios = (scope) =>
 const assertAriaHidden = (node, label) =>
   assert.ok(Boolean(node.closest('[aria-hidden="true"]')), `${label} is aria-hidden`);
 
-// With no tier copy set, the editor passes the owner as a raw word, whatever the activity.
-const RAW_TIER_OWNER = 'recipe';
 const TIERS = ROUTED.relativeOutcomes.length;
 const ROUTED_FACTS = [
   ['check', copyOf('Mode.StateRequired')],
@@ -423,13 +421,15 @@ const COUNTS_OUTCOMES = /^(routed|gatheringOn):/;
 
 const option = (value, title, description) => ({ value, title, description });
 const noun = (key) => copyOf(`RecordNoun.${key}`);
-const TARGET_FIELDSET = [
+const targetFieldset = (record, tiered = true) => [
   copyOf('Evaluation.SourceTitle'),
   [
     option(
       'fixed',
       copyOf('Evaluation.SourceFixed'),
-      copyOf('Evaluation.SourceFixedDesc', { owner: RAW_TIER_OWNER })
+      tiered
+        ? copyOf('Evaluation.SourceFixedDesc', { owner: record })
+        : copyOf('Evaluation.SourceFixedDescOverride', { record })
     ),
     option(
       'attribute',
@@ -438,7 +438,7 @@ const TARGET_FIELDSET = [
     ),
   ],
 ];
-const [TARGET_LEGEND] = TARGET_FIELDSET;
+const TARGET_LEGEND = copyOf('Evaluation.SourceTitle');
 const dcModeFieldset = (record) => [
   copyOf('Evaluation.NumberSourceTitle'),
   [
@@ -447,10 +447,10 @@ const dcModeFieldset = (record) => [
   ],
 ];
 const DIFFICULTY = Object.freeze({
-  'routed:roll': [TARGET_FIELDSET, dcModeFieldset(noun('Crafting'))],
-  'simple:roll': [TARGET_FIELDSET, dcModeFieldset(noun('Crafting'))],
-  'salvageOn:roll': [TARGET_FIELDSET],
-  'gatheringOn:roll': [TARGET_FIELDSET, dcModeFieldset(noun('Gathering'))],
+  'routed:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
+  'simple:roll': [targetFieldset(noun('Crafting')), dcModeFieldset(noun('Crafting'))],
+  'salvageOn:roll': [targetFieldset(noun('Salvage'), false)],
+  'gatheringOn:roll': [targetFieldset(noun('Gathering'), false), dcModeFieldset(noun('Gathering'))],
 });
 
 const ROLL_TOGGLES = [

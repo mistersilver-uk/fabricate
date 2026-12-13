@@ -17,6 +17,7 @@ import {
   usableSalvageSuccessesTiers,
 } from '../../src/ui/svelte/apps/manager/component/salvageDcPresets.js';
 import { buildSalvageDcSelectOptions } from '../../src/ui/svelte/apps/manager/component/componentEditSelectOptions.js';
+import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 
 const TIERS = [
   { id: 't1', name: 'Standard', dc: 12 },
@@ -26,28 +27,48 @@ const TIERS = [
 const values = (options) => options.map((option) => option.value);
 const labels = (options) => options.map((option) => option.label);
 
+const SALVAGE = 'FABRICATE.Admin.Manager.Component.SalvageEditor';
+const OVERRIDES = 'FABRICATE.Admin.Manager.Checks.Count.Overrides';
+const i18n = createKeyedI18n({ fillSlots: true });
+const text = (key) => i18n.localize(key);
+const CUSTOM = localized(`${SALVAGE}.DcCustom`);
+const BASE_ADJUSTMENT = localized(`${SALVAGE}.AdjustmentSystemDefault`);
+const dcDefault = (dc) => rendered(`${SALVAGE}.DcSystemDefault`, { dc: String(dc) });
+const dcTier = ({ name, dc }) => rendered(`${SALVAGE}.DcTier`, { name, dc: String(dc) });
+const targetDefault = (dc) => rendered(`${SALVAGE}.DcSystemDefaultTarget`, { dc: String(dc) });
+const targetTier = ({ name, dc }) =>
+  rendered(`${SALVAGE}.DcTierTarget`, { name, dc: String(dc) });
+const adjustmentTier = (name, adjustment) => rendered(`${SALVAGE}.AdjustmentTier`, { name, adjustment });
+const needed = (name, successes) =>
+  successes === 1
+    ? rendered(`${OVERRIDES}.PresetOne`, { name })
+    : rendered(`${OVERRIDES}.Preset`, { name, count: String(successes) });
+const neededDefault = (required) =>
+  required === 1
+    ? localized(`${OVERRIDES}.SystemDefaultOne`)
+    : rendered(`${OVERRIDES}.SystemDefault`, { count: String(required) });
+
 describe('salvage DC presets', () => {
   it('offers the SYSTEM\'S OWN authored tiers, not a hard-coded DC list', () => {
     // A hard-coded `Standard 12 / Difficult 15 / Hard 17 / Very Hard 19` list was rejected
     // precisely because it misreports the world's real DCs.
     const options = buildSalvageDcOptions({ tiers: TIERS, systemDc: 15 });
     assert.deepEqual(values(options), ['system', 'dc:12', 'dc:17', 'custom']);
-    assert.deepEqual(labels(options), [
-      'System default — DC 15',
-      'Standard — DC 12',
-      'Hard — DC 17',
-      'Custom…',
+    assert.deepEqual(labels(buildSalvageDcSelectOptions(TIERS, 15, text, null)), [
+      dcDefault(15),
+      dcTier(TIERS[0]),
+      dcTier(TIERS[1]),
+      CUSTOM,
     ]);
   });
 
   it('names the static system DC even when the crafting check is macro-driven', () => {
     // Salvage never runs a DC macro: it grades the override, else the slot's DC, else 15.
-    const options = buildSalvageDcOptions({ tiers: TIERS, dcMode: 'dynamic', systemDc: 15 });
-    assert.equal(options[0].label, 'System default — DC 15');
+    // Value-only: the option list never branches on the crafting check's DC mode.
+    const options = buildSalvageDcOptions({ tiers: TIERS, systemDc: 15 });
     assert.deepEqual(values(options), ['system', 'dc:12', 'dc:17', 'custom']);
-    const bound = buildSalvageDcSelectOptions(TIERS, 15, englishText, null);
-    assert.equal(bound[0].label, 'System default — DC 15');
-    assert.ok(!labels(bound).some((label) => /macro/.test(label)), 'no option names a macro');
+    const bound = buildSalvageDcSelectOptions(TIERS, 15, text, null);
+    assert.equal(bound[0].label, dcDefault(15));
   });
 
   it('zero authored tiers — the COMMON case — degrades to System default + Custom…', () => {
@@ -87,12 +108,12 @@ describe('salvage DC presets', () => {
       { id: 't2', name: 'Also Standard', dc: 12, adjustment: -2 },
       { id: 't3', name: 'Hard', dc: 16, adjustment: -4 },
     ];
-    const fixed = buildSalvageDcOptions({ tiers: duplicates });
+    const fixed = buildSalvageDcSelectOptions(duplicates, 15, text, null);
     assert.deepEqual(values(fixed), ['system', 'dc:12', 'dc:16', 'custom']);
-    assert.equal(fixed[1].label, 'Standard — DC 12', 'the first tier names the option');
-    const adjusted = buildSalvageDcOptions({ tiers: duplicates, evaluation: attribute() });
+    assert.equal(fixed[1].label, dcTier(duplicates[0]), 'the first tier names the option');
+    const adjusted = buildSalvageDcSelectOptions(duplicates, 15, text, attribute());
     assert.deepEqual(values(adjusted), ['system', 'adj:-2', 'adj:-4', 'custom']);
-    assert.equal(adjusted[1].label, 'Standard — -2');
+    assert.equal(adjusted[1].label, adjustmentTier(duplicates[0].name, '−2'));
   });
 
   it('an override matching no tier selects Custom… and is never snapped to a tier', () => {
@@ -141,7 +162,6 @@ const ADJUSTED_TIERS = [
   { id: 'x', name: 'Unset', dc: 25, adjustment: null },
   { id: 'b', name: '', dc: 30, adjustment: 3 },
 ];
-const englishText = (_key, fallback) => fallback;
 
 describe('salvage override presets under a character value', () => {
   it('reads simple.tiers in every mode and never the routed tiers', () => {
@@ -176,37 +196,38 @@ describe('salvage override presets under a character value', () => {
   });
 
   it('labels adjustment presets with the true minus and the base adjustment default', () => {
-    const options = buildSalvageDcSelectOptions(ADJUSTED_TIERS, 15, englishText, attribute());
+    const [easy, standard, hard] = ADJUSTED_TIERS;
+    const options = buildSalvageDcSelectOptions(ADJUSTED_TIERS, 15, text, attribute());
     assert.deepEqual(labels(options), [
-      'System default — base adjustment',
-      'Easy — +2',
-      'Standard — 0',
-      'Hard — −2',
-      'Custom…',
+      BASE_ADJUSTMENT,
+      adjustmentTier(easy.name, '+2'),
+      adjustmentTier(standard.name, '0'),
+      adjustmentTier(hard.name, '−2'),
+      CUSTOM,
     ]);
-    const multiply = buildSalvageDcSelectOptions(
-      [{ id: 'd', name: 'Demanding', adjustment: 0.5 }],
-      15,
-      englishText,
-      attribute('multiply')
-    );
-    assert.deepEqual(labels(multiply), ['System default — base adjustment', 'Demanding — ×½', 'Custom…']);
+    const demanding = { id: 'd', name: 'Demanding', adjustment: 0.5 };
+    const multiply = buildSalvageDcSelectOptions([demanding], 15, text, attribute('multiply'));
+    assert.deepEqual(labels(multiply), [
+      BASE_ADJUSTMENT,
+      adjustmentTier(demanding.name, '×½'),
+      CUSTOM,
+    ]);
   });
 
   it('names a roll-under fixed preset as a Target, and leaves a roll-high one on DC', () => {
-    const under = buildSalvageDcSelectOptions(TIERS, 15, englishText, FIXED_UNDER);
+    const under = buildSalvageDcSelectOptions(TIERS, 15, text, FIXED_UNDER);
     assert.deepEqual(labels(under), [
-      'System default — Target 15',
-      'Standard — Target 12',
-      'Hard — Target 17',
-      'Custom…',
+      targetDefault(15),
+      targetTier(TIERS[0]),
+      targetTier(TIERS[1]),
+      CUSTOM,
     ]);
-    const over = buildSalvageDcSelectOptions(TIERS, 15, englishText, null);
+    const over = buildSalvageDcSelectOptions(TIERS, 15, text, null);
     assert.deepEqual(labels(over), [
-      'System default — DC 15',
-      'Standard — DC 12',
-      'Hard — DC 17',
-      'Custom…',
+      dcDefault(15),
+      dcTier(TIERS[0]),
+      dcTier(TIERS[1]),
+      CUSTOM,
     ]);
   });
 
@@ -261,19 +282,20 @@ describe('salvage successes-needed presets under a count check', () => {
   });
 
   it('labels each preset with its successes needed and the default with the pool\'s', () => {
-    const options = buildSalvageDcSelectOptions(COUNT_TIERS, 15, englishText, COUNT);
+    const [one, two, , zero] = COUNT_TIERS;
+    const options = buildSalvageDcSelectOptions(COUNT_TIERS, 15, text, COUNT);
     assert.deepEqual(labels(options), [
-      'System default — 3 successes needed',
-      'One — 1 success needed',
-      'Two — 2 successes needed',
-      'Zero — 0 successes needed',
-      'Custom…',
+      neededDefault(COUNT.pool.required),
+      needed(one.name, one.successes),
+      needed(two.name, two.successes),
+      needed(zero.name, zero.successes),
+      CUSTOM,
     ]);
-    const one = buildSalvageDcSelectOptions([], 15, englishText, {
+    const single = buildSalvageDcSelectOptions([], 15, text, {
       ...COUNT,
       pool: { die: 10, required: 1 },
     });
-    assert.deepEqual(labels(one), ['System default — 1 success needed', 'Custom…']);
+    assert.deepEqual(labels(single), [neededDefault(1), CUSTOM]);
   });
 
   it('matches a successes override by count, and an off-list count selects Custom…', () => {

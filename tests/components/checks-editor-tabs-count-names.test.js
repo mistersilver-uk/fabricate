@@ -8,6 +8,7 @@ import {
   LOCALIZE_OR_RAW_MODULES,
   APP_LOCALIZER_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -26,8 +27,28 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/checks/ChecksEditorTabs.svelte',
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+const COUNTS = 'FABRICATE.Admin.Manager.TabCounts';
+let restoreI18n;
+let mountAsRoot;
+
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+  // `EditorTabs` joins a tab's name through `APP_LOCALIZER`, which the app's root mount provides.
+  const { mountWithLocalizer } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+  const { localize, foundryTooltips } = await harness.loadRawModule(
+    'src/ui/svelte/util/foundryBridge.js'
+  );
+  mountAsRoot = mountWithLocalizer(
+    (props, options) => harness.mount(props, options),
+    localize,
+    foundryTooltips
+  );
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 const section = (id, labelFallback, extra = {}) => ({
@@ -42,7 +63,7 @@ const section = (id, labelFallback, extra = {}) => ({
 
 describe('ChecksEditorTabs names its section counts', () => {
   it('states the unit per section, singular at one, and keeps the dot`s name in the tab name', async () => {
-    const root = await harness.mount({
+    const root = await mountAsRoot({
       sections: [
         section('outcomes', 'Outcomes', { count: 3, issues: 2 }),
         section('triggers', 'Triggers', { count: 1 }),
@@ -51,10 +72,25 @@ describe('ChecksEditorTabs names its section counts', () => {
       ],
       activeSection: 'outcomes',
     });
-    const name = (id) =>
-      root.querySelector(`[data-checks-section-button="${id}"]`).getAttribute('aria-label');
-    assert.equal(name('outcomes'), 'Outcomes, 3 outcomes, 2 issues');
-    assert.equal(name('triggers'), 'Triggers, 1 trigger');
+    const button = (id) => root.querySelector(`[data-checks-section-button="${id}"]`);
+    const name = (id) => button(id).getAttribute('aria-label');
+    const tabName = (id, ...counts) =>
+      rendered(`${COUNTS}.TabNameWithCounts`, {
+        label: button(id).querySelector('span').textContent,
+        counts: counts.join(', '),
+      });
+    assert.equal(
+      name('outcomes'),
+      tabName(
+        'outcomes',
+        rendered(`${COUNTS}.OutcomesOther`, { count: 3 }),
+        rendered('FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther', { count: 2 })
+      )
+    );
+    assert.equal(
+      name('triggers'),
+      tabName('triggers', rendered(`${COUNTS}.TriggersOne`, { count: 1 }))
+    );
     assert.equal(name('modifiers'), null, 'a zero count draws nothing and names nothing');
     assert.equal(name('roll'), null, 'a section with no unit draws its numeral unnamed');
     assert.equal(root.querySelector('[data-checks-section-count="roll"]')?.textContent.trim(), '2');

@@ -438,9 +438,10 @@ describe('what the published ListRow button reads', () => {
   it('describes the button by meta alone, and by nothing without it', async () => {
     const { handle, host, button } = mountRow({ onOpen() {} }, ['meta', 'leading', 'badges']);
     await settle();
-    draw(handle, 'meta', 'Stage 2 of 3');
+    const meta = 'Stage 2 of 3';
+    draw(handle, 'meta', meta);
     assert.equal(button().getAttribute('aria-describedby'), host('meta').id);
-    assert.equal(host('meta').textContent.trim(), 'Stage 2 of 3');
+    assert.equal(host('meta').textContent.trim(), meta);
     assert.equal(handle.update({ name: NAME, onOpen() {}, leading: true, badges: true }), true);
     await settle();
     assert.ok(!button().hasAttribute('aria-describedby'), 'nothing to describe');

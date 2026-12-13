@@ -638,7 +638,7 @@ Core's container rules (`.standard-form`, `.form-group`, `.form-fields`, `.form-
 The harvested arm draws under no Foundry theme class.
 - Chromium draws a search field's cancel button and a number field's spin buttons itself, in the dark colour scheme, and computes no author style for them, so the admission clause does not read them.
 - A design-system row scoped `manager-only` is not published: the rows that take a Fabricate record shape are domain-coupled, and `InspectorPanel` and the `Bulk*` rows need the Manager's scroller and `--fab-manager-inspector-*` tokens; a later issue may publish one as `root: 'manager'`.
-The rows are `BulkDeleteCard`, `BulkEditPanelShell`, `InspectorPanel`, `BulkEditSection`, `BulkSelectionToolbar`, `BulkStagingInset`, `ProgressiveStageList`, `IconFactRow`, `InlineRenameField`, `InlineVocabularyAdd`, `ModifierLibraryRow`, `RollDataExpressionInput`, `SubjectModifierPicker`, `VocabularyShell`, `VocabularyShellPanel`, `EssenceChip`, `EssenceQuantityCard`, `CompositionList`, `GatheringModifierEditor`, `RecipeResultGroupCard`, `PickerRow`, `ChoiceGroup`, `PickerRowAmount`, `KindAdder`, `RecipeResultsSection`, `ScopedEntrySystemsCard`, `CheckCharacterValueField`, `CheckOptionGroup`, `PreviewAsPicker`, `OverridePlayerSees`, `SetCard`, `RoutingOverview` and `ViewToggle`.
+The rows are `BulkDeleteCard`, `BulkEditPanelShell`, `InspectorPanel`, `BulkEditSection`, `BulkSelectionToolbar`, `BulkStagingInset`, `ProgressiveStageList`, `IconFactRow`, `InlineRenameField`, `InlineVocabularyAdd`, `ModifierLibraryRow`, `RollDataExpressionInput`, `SubjectModifierPicker`, `VocabularyShell`, `VocabularyShellPanel`, `EssenceChip`, `EssenceQuantityCard`, `CompositionList`, `GatheringModifierEditor`, `RecipeResultGroupCard`, `PickerRow`, `ChoiceGroup`, `PickerRowAmount`, `KindAdder`, `RecipeResultsSection`, `ScopedEntrySystemsCard`, `CheckCharacterValueField`, `CheckOptionGroup`, `PreviewAsPicker`, `OverridePlayerSees`, `SetCard`, `RoutingOverview`, `ViewToggle` and `DropTarget`.
 
 ### Overlays
 
@@ -2191,7 +2191,7 @@ Each group states the accepted values of every key that entry publishes.
     The way for a companion to dim its own window is that contained host, a non-scrolling root of its own such as its studio's root that makes itself the containing block of fixed content, with `trapFocus` `true`; dimming the viewport, with no such region, is the fallback.
     The dialog's width is capped by the width of the box it is centred in, which is the region's where the region is its containing block and the browser window's otherwise.
     A region wider than the browser window draws it at the region's width, and a region 48px wide or narrower draws it with no content width.
-    Its height is capped by the browser window's height, never by the region's, so a region shorter than the dialog clips it only where the region is its containing block and clips overflow.
+    Its height is capped at 640px, and at 64px short of the height of the same box its width is capped by, so a region that is its containing block holds the whole dialog.
     Its height and placement are otherwise private.
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - Its close control and its ring, and the theme its inks resolve from, come from Fabricate's module sheet, and its frame, header band and close control are drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog, its dialog on the standalone layer there.

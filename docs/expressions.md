@@ -6,197 +6,151 @@ nav_order: 3
 
 # Expressions
 
-Fabricate asks you to type a value into a lot of fields — a crafting check's roll, a tool's bonus, a stamina pool, a modifier, a prerequisite, a coin balance.
-Most of those fields take more than a plain number, and the ones that do all share the same syntax.
+A formula is text you type into a Fabricate field to work out a number, such as a check's roll, a modifier, a stamina pool or a rolled result amount.
+Most formulas use the same syntax as Foundry's `/r` chat command, so a formula can roll dice, do arithmetic and read values from the character who is acting.
+Some fields accept less than that, and Iterative crafting has its own formula rules.
 
-This page is the reference for that syntax, wherever you meet it.
-
-{: .note }
-> Four different kinds of thing are covered here, and telling them apart is most of the battle.
-> A **roll expression** can roll dice and do arithmetic.
-> A **roll-data path** names one value on a character and does no arithmetic at all.
-> A **document data path** names a field on an actor or an item.
-> A **currency denomination** names one of your game system's own coin types and is none of the above.
-> The field reference below says which one each field wants.
+This page says which fields take a formula, what each one can read, and what happens when a formula cannot be worked out.
 
 ---
 
-## Which fields take what
+## Which fields take a formula
+
+Fields fall into four groups.
+
+- A **roll formula** accepts anything Foundry's dice engine accepts.
+- A **character value** accepts arithmetic on character data, with no dice.
+- An **Iterative formula** follows the rules in [Iterative formulas](#iterative-formulas).
+- Every other field named here takes a plain number, a pick from a list, or the narrower input its row describes.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
 | Where | Field | Takes |
 |:------|:------|:------|
-| [Checks › Crafting / Salvage / Gathering]({% link checks/index.md %}) | **Expression**, in the **Roll expression** section | Roll expression |
-| [Checks]({% link checks/index.md %}) | **DC** | A whole number, or a Dynamic DC macro — **not** an expression |
-| [World › Rules & Resources › Modifiers]({% link world/rules/modifiers.md %}) | **Expression** | Roll expression |
-| [World › Rules & Resources › Modifiers]({% link world/rules/modifiers.md %}) | **Minimum** and **Maximum** bounds | A whole number |
-| [World › Rules & Resources › Character Prerequisites]({% link world/rules/character-prerequisites.md %}) | **Property path** | Roll-data path |
-| [World › Rules & Resources › Currency]({% link world/rules/currency.md %}) | **Actor data path**, under that spend strategy only | Actor data path |
-| [Tools]({% link tools.md %}) | **Bonus to the check** | A [modifier](#modifiers-and-modifier-references) picked from the library, whose roll expression the Tool takes as written |
-| [Tools]({% link tools.md %}) | **Dice expression** and **Break below** | Roll expression, and a number the roll must stay at or above |
-| [Gathering › Settings]({% link gathering/settings.md %}) | **Maximum stamina**, **Starting stamina**, **Amount per interval** | Roll expression |
-| [Gathering › Tasks]({% link gathering/tasks.md %}) | **Stamina cost** | A whole number, 0 or more — **not** an expression |
-| [Gathering › Tasks]({% link gathering/tasks.md %}) | Per-cost **modifier reference** | A [modifier](#modifiers-and-modifier-references) from the library, an operator, and optional bounds |
-| [Gathering › Tasks]({% link gathering/tasks.md %}) | **Visibility gate** formula and threshold | Roll expression, both halves |
-| [Gathering › Tasks]({% link gathering/tasks.md %}) and [Events]({% link gathering/events.md %}) | Per-row **modifier reference**, and its expression override | A modifier from the library, or a roll expression that replaces it |
-| [Components › Complications]({% link components/complications.md %}) | **A dice expression resolves true** (condition), and **Roll a dice expression** (effect) | Roll expression |
+| [Checks]({% link checks/index.md %}) (Crafting, Salvage and Gathering) | **Formula**, in **The roll** section | Roll formula |
+| [Checks]({% link checks/index.md %}) | **Character value**, when the difficulty is measured against a character value | Character value |
+| [Checks]({% link checks/index.md %}) | **Base pool** and **Success on** on a **Count successes** check, when set to **Character value** | Character value |
+| [Checks]({% link checks/index.md %}) | **Base DC**, and **Number** for a count check's base pool and success threshold | A whole number |
+| [Checks]({% link checks/index.md %}) | **Bonus expression** under **Bonus die** advantage | Dice and numbers joined by + or −, with no character data |
+| [World › Rules & Resources › Modifiers]({% link world/rules/modifiers.md %}) | **Expression** | Roll formula |
+| [World › Rules & Resources › Modifiers]({% link world/rules/modifiers.md %}) | **Minimum** and **Maximum** | A whole number |
+| [Tools]({% link tools.md %}) | **Bonus to the check** | A modifier picked from the library, which the Tool uses as written |
+| [Tools]({% link tools.md %}) | **Formula** under the **Dice expression** breakage mechanic | Roll formula |
+| [Tools]({% link tools.md %}) | **Break below** | A whole number |
+| [Recipe]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled), [salvage]({% link components/salvage.md %}) and [gathering task]({% link gathering/tasks.md %}) results | An amount set to **Rolled** | Roll formula |
+| [Recipe results]({% link crafting/recipes/index.md %}#rewards-the-player-chooses) | The count for **Up to N of** when set to **Rolled**, and the **Selection** roll of a **Rolled** choice | Roll formula |
+| [Gathering › Settings]({% link gathering/settings.md %}) | **Maximum stamina**, **Starting stamina** and the stamina **Amount per interval** | Roll formula |
+| [Gathering tasks]({% link gathering/tasks.md %}) | **Cost per attempt** | A whole number |
+| [Gathering tasks]({% link gathering/tasks.md %}) | The node respawn **Amount per interval**, on the **Resource node** card once **Respawn** is **Over world time** and **Each interval** is **Roll an amount** | Dice and numbers, with no character data |
+| [Gathering tasks]({% link gathering/tasks.md %}), [drop rows and events]({% link gathering/events.md %}) | **Character modifiers**, and **Per-actor cost modifiers** on a task's stamina cost | A modifier picked from the library, with an operator and optional bounds |
+| [Gathering drop rows and events]({% link gathering/events.md %}) | **Expression**, once **Override?** is on for a character modifier | Roll formula |
+| [Components › Complications]({% link components/complications.md %}) | **Condition dice expression** and **Effect dice expression** | Roll formula |
+| [Iterative crafting]({% link crafting/recipes/iterative.md %}) | Action costs, effects, adjustments, session effects, circumstance rolls and counter starts | Iterative formula |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-Everything in the roll-expression rows uses the syntax in the next section.
-Numbers, character data, arithmetic and ordinary dice behave identically in all of them.
-One shape is the exception, and it is called out where it appears: a [dice count taken from character data](#dice-counts-from-character-data).
+Ingredient quantities and currency costs are plain numbers.
 
 ---
 
-## Roll expressions
+## Write a roll formula
 
-A roll expression is whatever your game system's dice engine accepts.
-Fabricate hands your text to that engine along with the acting character's roll data and uses the total, so **anything you can type into a `/r` chat command works here**, and anything that errors there errors here.
-
-An expression can be any of these, alone or combined:
+A roll formula can combine any of these.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Kind | Example | Result |
-|:-----|:--------|:-------|
+| You write | Example | Result |
+|:----------|:--------|:-------|
 | A whole number | `40` | Always 40 |
 | Character data | `@abilities.con.mod` | That character's Constitution modifier |
-| Dice | `2d6` | A fresh roll each time it is evaluated |
+| Dice | `2d6` | A fresh roll each time the formula is worked out |
 | Arithmetic | `10 + 4 * @abilities.con.mod` | Combines the above |
-| A function | `floor(@details.level / 2)` | See math functions below |
+| A function | `floor(@abilities.con.mod / 2) + 5` | Rounds, clamps or compares the numbers inside it |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-### Referencing character data
+Fabricate hands your text to Foundry's dice engine together with the acting character's data and uses the total.
+Anything that works after `/r` in chat works here, and anything that errors there errors here.
 
-A term beginning with `@` is looked up on the acting character's **roll data** — the same prepared object your game system exposes to an inline chat roll.
-The paths differ from one game system to the next.
+### Character data needs its own @
 
-When no character is resolved, every `@` term reads as **0** rather than erroring.
-That matters in two places: a check preview with no actor selected shows every roll-data key as zero, and a gathering formula evaluated before a character is chosen does the same.
-
-### The leading `@`
-
-Every expression field is a **plain text field**: what you type is stored byte for byte.
-So a character-data path needs its own `@`, and a number or a die must not have one.
+Every formula field is plain text and Fabricate stores exactly what you type.
+A path to character data needs its leading `@`, and a number or a die must not have one.
+No field adds the `@` for you.
 
 | You want | You type |
 |:---------|:---------|
-| A character's Medicine bonus | `@abilities.med.mod` |
+| A character's Constitution modifier | `@abilities.con.mod` |
 | A flat +2 | `2` |
 | A d4 | `1d4` |
-| All three added together | `@abilities.med.mod + 2 + 1d4` |
+| All three added together | `@abilities.con.mod + 2 + 1d4` |
 
-{: .note }
-> **No expression field adds the `@` for you.**
-> A Tool's check bonus is not typed at all: it is picked from the Modifiers library and takes that entry's expression as written.
+The **Formula** field of a check and the **Expression** field of a modifier show a row of buttons under the field.
+Choose one to insert a suggested term for your game system, such as a Wisdom modifier or `1d4`, at the cursor.
+
+A path that the character does not have counts as 0 in a roll formula, so a wrong path never shows an error.
+It quietly makes the number smaller, so test a new path with `/r` before you rely on it, as described under [Any other game system](#any-other-game-system).
 
 ### Dice
 
-Standard dice notation works, including the modifiers your game system's engine supports.
+Standard dice notation works, including the modifiers your game system's dice engine supports.
 
-| What it does | Expression |
-|:-------------|:-----------|
+| What it does | Formula |
+|:-------------|:--------|
 | Roll two six-sided dice | `2d6` |
 | Roll a d6 and add 1 | `1d6 + 1` |
 | Roll two d20 and keep the highest | `2d20kh1` |
-| Roll a pool and keep the best of it | `{1d6,1d8}kh1` |
 | Explode sixes | `4d6x6` |
+| One d6 for each point of Constitution modifier | `(@abilities.con.mod)d6` |
+| The same, but never fewer than one die | `(max(1, @abilities.con.mod))d6` |
 
-A rolling expression is **rolled afresh every time the field is evaluated**, and that is not the same moment for every field.
+### Functions
 
-### Math functions
+Use `floor`, `ceil`, `round`, `abs`, `min` and `max`, always in lowercase.
+Functions nest, so a clamp around a scaled value is one formula.
 
-`floor`, `ceil`, `round`, `abs`, `min` and `max` are all available.
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| What it does | Expression |
-|:-------------|:-----------|
-| Five plus half your level, rounded down | `floor(@details.level / 2) + 5` |
-| Half your level, rounded up | `ceil(@details.level / 2)` |
-| Never lower than 10, but scales with Constitution | `max(10, 4 * @abilities.con.mod)` |
+| What it does | Formula |
+|:-------------|:--------|
+| Five plus half your Constitution modifier, rounded down | `floor(@abilities.con.mod / 2) + 5` |
+| Never lower than 10 | `max(10, 4 * @abilities.con.mod)` |
 | Never higher than 50 | `min(50, 4d6 + 10)` |
 | Between 1 and 6, whatever the roll | `min(max(1d8, 1), 6)` |
-| Always positive | `abs(@abilities.con.mod)` |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-Functions nest, so a clamp around a scaled value is one expression:
-
-```text
-min(max(floor(@details.level / 2) + @abilities.wis.mod, 1), 10)
-```
-
-That reads as: half your level rounded down, plus your Wisdom modifier, never below 1 and never above 10.
-
-{: .warning }
-> **Function names are lowercase.**
-> `MAX(1, 2)` is refused by the dice engine; `max(1, 2)` is accepted.
-
-### Dice counts from character data
-
-Wrapping a term in parentheses lets it decide **how many** dice to roll.
-
-| What it does | Expression |
-|:-------------|:-----------|
-| One d6 per point of Constitution modifier | `(@abilities.con.mod)d6` |
-| The same, but never fewer than one die | `(max(1, @abilities.con.mod))d6` |
-| One d4 per character level | `(@details.level)d4` |
-
-{: .warning }
-> A dice count must resolve to a **non-negative whole number**.
-> If the value behind it can reach 0 or go negative, guard it with `max(1, …)` as above, or the expression fails and contributes nothing.
-
-{: .warning }
-> **This is the one shape that is not safe everywhere.**
-> The gathering fields evaluate it correctly.
-> A check modifier is pre-checked for rollability by a stricter, non-rolling pass, and a parenthetical dice count can fail that pass — in which case the modifier is treated as unrollable and contributes nothing, silently.
-> Test this shape in the field you actually mean to use it in before relying on it.
 
 ### What the dice engine refuses
 
-Three mistakes are common enough to name, because each one silently costs you the whole expression:
+Three mistakes are common, and each one stops the whole formula working.
 
-- **A capitalised function name.** `MAX` instead of `max`.
-- **More than 999 dice.** A count that resolves above the engine's cap is rejected outright.
-- **A decimal without a leading zero.** Write `0.5`, never `.5`.
+- A capitalised function name, such as `MAX` in place of `max`.
+- More than 999 dice.
+- A decimal without a leading zero, so write `0.5` and never `.5`.
 
-When a check modifier's expression is one Fabricate cannot roll, the check's Validation section says so by name, and the modifier contributes nothing until you fix it.
+A check modifier whose formula cannot be rolled contributes nothing until you fix it, and the **Validation** screen of Checks names it.
+A gathering modifier on a drop row or event that does not resolve to a number stops the attempt, and the player is told that a character modifier did not resolve to a number.
+On a stamina cost it adds nothing.
+A Tool breakage formula that cannot be rolled makes every attempt that tests it fail.
 
 ---
 
 ## Character data by game system
 
-The `@` paths are **your game system's**, not Fabricate's.
-Fabricate never invents them and never translates between systems, so the same expression is right in one world and wrong in another.
+Character paths belong to your game system.
+Fabricate never invents or translates them, so a formula that is right in one world is wrong in another.
+A world that changes game system needs its formulas rewritten.
 
-Fabricate ships preset bundles for two systems.
-Open **World › Rules & Resources › Modifiers** and choose **Seed presets** to put them into your world, already written for the game system you are running.
-Seeding delivers the ability and skill entries in the tables below, and nothing else on this page.
+Open **World › Rules & Resources › Modifiers** and choose **Seed presets** to add ability and skill modifiers already written for Dungeons & Dragons 5e or Pathfinder 2e.
+Seeding adds only those modifiers.
+Preset seeding is unavailable in other game systems.
 
-### D&D 5e
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+### Dungeons & Dragons 5e
 
 | Value | Path |
 |:------|:-----|
 | Ability modifier | `@abilities.str.mod`, and the same shape for `dex`, `con`, `int`, `wis`, `cha` |
-| Ability score | `@abilities.str.value` |
 | Skill total | `@skills.ath.total`, and the same shape for `acr`, `ste`, `prc`, `inv`, `nat`, `sur`, `his` |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-Two more paths appear in examples on this page and are **not** part of the seeded set: `@prof` for the proficiency bonus and `@details.level` for character level.
-Both are real in D&D 5e, but verify them with `/r` before you rely on them, and note that `@details.level` is a **player-character** path — a D&D 5e NPC carries `@details.cr` instead, so an NPC crafter reads `@details.level` as 0.
 
 ### Pathfinder 2e
 
-Pathfinder 2e reaches the same values through the actor document, so its paths are longer.
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+Pathfinder 2e reaches the same values through the actor, so its paths are longer.
 
 | Value | Path |
 |:------|:-----|
@@ -204,254 +158,210 @@ Pathfinder 2e reaches the same values through the actor document, so its paths a
 | Skill modifier | `@actor.system.skills.athletics.totalModifier`, and the same shape for `acrobatics`, `stealth`, `nature`, `survival`, `occultism` |
 | Perception | `@actor.system.perception.totalModifier` |
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-{: .note }
-> `@abilities.wis.mod` in D&D 5e is `@actor.system.abilities.wis.mod` in Pathfinder 2e.
-> A world that changes game system needs its expressions rewritten; nothing migrates them.
-
 ### Any other game system
 
-Fabricate works with any Foundry game system, and only the two bundles above are shipped.
-Everywhere else, find the path once and reuse it:
+Find the path once and reuse it in every field.
 
 1. Select a character you own.
 2. Type `/r 1 + @some.path.here` in chat.
-3. If it resolves to more than `1`, the path works, and it works in every Fabricate expression field.
-   If it resolves to exactly `1`, the path is wrong and is being read as 0.
-
-{: .tip }
-> Your game system's own character sheet is the fastest map.
-> Whatever a sheet displays, the system stores somewhere on the actor, and a system's documentation or its `template.json` names it.
+3. If the result is more than `1`, the path works.
+   If it is exactly `1`, the path is wrong and was read as 0.
 
 ---
 
-## Modifiers and modifier references
+## Character value fields
 
-Two things share the word "modifier", and the difference decides where you write an expression.
+A **Character value** reads one number from the character and allows no dice.
+It takes numbers, character data with its `@`, `+ - * / %`, brackets, and `floor`, `ceil` and `round`.
+For example, `@skills.craft.value - 2` is a character value.
 
-A **modifier** is an entry in the world's one shared library, at **World › Rules & Resources › Modifiers**.
-It carries the expression, and optional **Minimum** and **Maximum** bounds.
-
-A **modifier reference** is how something attaches that entry: a gathering drop row, an event, or a task's stamina cost.
-A reference carries no expression of its own by default.
-It names a library modifier, an **operator** of `+` or `-`, and its own optional bounds.
-
-That operator is how you make an attachment subtract.
-Write the expression positively in the library — `@abilities.str.mod` — and set the reference's operator to `-`.
-Do not negate inside the expression: an expression of `-@abilities.str.mod` attached with a `-` operator cancels out to an increase, and it also breaks on a negative value, because a Strength modifier of −1 substitutes to `--1`.
-
-A reference may override the library's expression for that one attachment.
-That override is a full roll expression and replaces the library entry's own.
-
-{: .warning }
-> Bounds that cannot be satisfied make an entry contribute **nothing at all**, rather than clamping to the nearest one.
-> A minimum above its maximum, or a bound too large for the dice grammar to express, is reported in the check's Validation section and the modifier is skipped.
-> Leaving a bound empty means no limit; a bound of `0` is a real limit of zero.
+Unlike a roll formula, a character value never falls back to 0.
+When the character lacks the value, the check cannot roll for that character.
+Choose a character under **Preview as** to see what the field resolves to, or which value is missing.
 
 ---
 
-## Roll-data paths
+## Iterative formulas
 
-[Character prerequisites]({% link world/rules/character-prerequisites.md %}) do **not** take a roll expression.
-A prerequisite is three separate fields — a **property path**, a **comparison** and a **value** — and the path is a plain dotted path with **no leading `@` and no arithmetic**.
+Iterative crafting amounts follow stricter rules than a roll formula, because they work with the counters of a piece of work in progress.
+A formula there can use numbers, character data, `+ - * / %`, brackets, and the functions `floor`, `ceil`, `round`, `abs`, `min` and `max`.
+Where a field allows dice, it accepts the forms `2d6`, `d20`, an explosion such as `4d6x6`, and keeping dice such as `2d20kh1`.
+Other dice forms are refused, so do not assume `/r` syntax carries over.
+
+Under each Iterative amount, a row of buttons named **Insert a value** adds a term at the cursor.
+The row lists what that field can read, so you need not type counter references by hand.
+
+| Term | Reads |
+|:-----|:------|
+| `@counter.heat` | The current value of a counter |
+| `@min.heat`, `@max.heat`, `@target.heat` | A counter's minimum, maximum or target |
+| `@sessionCount` | How many sessions the piece of work has had |
+| `@check.value` | The total of the action's check, where the field allows it |
+| `@circumstance.cold` | 1 while that circumstance is in force, otherwise 0 |
+| `@status.burning` | The stacks of a status while it is active, otherwise 0 |
+
+Each field reads only some of these.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Prerequisite | Path | Comparison | Value |
-|:-------------|:-----|:-----------|:------|
-| Proficient with Smith's Tools (D&D 5e) | `tools.smith.value` | at least | `1` |
-| Proficient in Arcana (D&D 5e) | `skills.arc.value` | at least | `1` |
-| Intelligence modifier of +2 or better (D&D 5e) | `abilities.int.mod` | at least | `2` |
-| Strength score of 21 or better (D&D 5e) | `abilities.str.value` | at least | `21` |
+| Field | Dice | Cannot read |
+|:------|:-----|:------------|
+| An action's cost | No | The check total |
+| An action adjustment's amount | No | Nothing |
+| An action effect's amount | Yes | Nothing |
+| A status's duration | Yes | Nothing |
+| An every-session effect's amount | Yes | The check total |
+| A **Circumstance roll** | Yes | The check total |
+| A counter's **Start** formula, and a component's starting counter amount | Yes, rolled once when the step starts | Counters, the session count, statuses, circumstances and the check total |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
+Under the field, a plain number shows its value and anything else reads **Resolves each attempt**.
+Fabricate marks a formula it cannot read, such as dice in a field that cannot roll them, or a term the field is not allowed to read.
+An invalid amount stops players taking its action until you fix it, though the action still saves.
+
+Iterative formulas never fall back to 0.
+When a character lacks a value the formula reads, the attempt is refused and nothing is spent.
+
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}) for what counters, actions and sessions do.
+
+---
+
+## Modifiers and where they attach
+
+A **modifier** is an entry in the world's shared library at **World › Rules & Resources › Modifiers**.
+It carries a roll formula and optional **Minimum** and **Maximum** bounds.
+Checks apply modifiers automatically, and Gathering drop rows, events and stamina costs attach them by reference.
+
+A gathering reference has an operator and its own bounds.
+On a drop row or event it can also have its own formula.
+
+- On a drop row or event, the operator is **Positive** or **Negative**.
+- On a task's **Per-actor cost modifiers**, the operator is `+` or `−`.
+- On a drop row or event only, turn on **Override?** to replace the library formula for that one row with an **Expression** of your own.
+
+To make a reference subtract, keep the library formula positive and choose the negative operator.
+Do not negate inside the formula, because `-@abilities.str.mod` with a negative operator cancels out into an increase.
+
+Bounds clamp what a modifier contributes after its dice roll, so `1d8` with a maximum of `+6` contributes 6 on a roll of 7.
+Leave a bound empty for no limit.
+A bound of `0` is a real limit of zero.
+A minimum above the maximum makes a check modifier or a stamina cost modifier contribute nothing until you fix it, and it stops attempts on a gathering drop row or event.
+
+A check modifier adds its result as a benefit, so a formula such as `1d4 - 2` is how you let one cost the roll.
+
+---
+
+## When a formula is worked out
+
+This matters when a formula rolls dice, because the same `1d6` can be fixed in one field and fresh every time in another.
+
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
-| Prerequisite | Path | Comparison | Value |
-|:-------------|:-----|:-----------|:------|
+| Field | When | Result |
+|:------|:-----|:-------|
+| Check **Formula** | Every attempt | Rolled again each attempt |
+| Check modifiers | With the check's roll | Rolled once with the check and shown on the chat card |
+| A **Rolled** result amount | Each time the result is awarded | Rounded down, with a total below zero counting as 0, and a zero awards nothing |
+| Tool breakage **Formula** | Each time breakage is tested | Rolled again each test, and the Tool breaks when the result is below **Break below** |
+| **Maximum stamina** and **Starting stamina** | Once per character, when the pool is first rolled or the GM chooses **Roll** or **Reset** | Fixed for that character until rolled again |
+| Stamina **Amount per interval** | Once per regeneration pass | Rolled once and then multiplied by the whole intervals that have passed |
+| Node respawn **Amount per interval** | Once for each interval that has passed, as far as the node has room | Rolled separately for each interval, rounded, never below 0, and a malformed formula gains nothing |
+| Gathering modifiers on a drop row, event or stamina cost | Every attempt | Rolled each time |
+| Iterative counter **Start** formula | Once, when the step starts | Fixed for that piece of work |
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+Stamina maximum, starting stamina and regeneration are rounded to whole numbers and never go below 0.
+Starting stamina is capped at the maximum, and a blank **Starting stamina** starts characters full.
+A blank **Maximum stamina** leaves stamina unenforced.
+
+A task's stamina cost is its base plus each modifier, rounded and never below 0.
+A task whose **Cost per attempt** is 0 stays free whatever its modifiers say.
+A rolling cost modifier is also worked out again to show players the cost.
+It can therefore show one number and charge another, so use a flat formula for a cost you want players to trust.
+
+---
+
+## Character prerequisite paths
+
+A [character prerequisite]({% link world/rules/character-prerequisites.md %}) is not a formula.
+It is three fields, a **Property path**, an **Operator** and a **Value**, and it does no arithmetic.
+The path is the same character data as a formula path, and a leading `@` is optional.
+
+| Prerequisite | Property path | Operator | Value |
+|:-------------|:--------------|:---------|:------|
+| Intelligence modifier of +2 or better (Dungeons & Dragons 5e) | `abilities.int.mod` | at least | `2` |
+| Proficient in Arcana (Dungeons & Dragons 5e) | `skills.arc.value` | at least | `1` |
 | Trained in Crafting (Pathfinder 2e) | `actor.skills.crafting.rank` | at least | `1` |
-| Expert Crafter (Pathfinder 2e) | `actor.skills.crafting.rank` | at least | `2` |
 | Strength modifier of +2 or better (Pathfinder 2e) | `actor.system.abilities.str.mod` | at least | `2` |
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
+Pathfinder 2e paths start with `actor.` and Dungeons & Dragons 5e paths do not, because each game system chooses what character data it offers.
+Dungeons & Dragons 5e stores proficiency as a multiplier, where 0 is not proficient, 0.5 is half, 1 is proficient and 2 is expertise, so proficient or better is **at least** `1`.
+Pathfinder 2e keeps a skill's proficiency rank at `actor.skills.crafting.rank` for Crafting, and Fabricate's own presets treat 1 as trained and 2 as expert.
 
-{: .warning }
-> **Pathfinder 2e paths must start with `actor.` and D&D 5e paths must not.**
-> This is the game system's choice, not Fabricate's: D&D 5e spreads its `system` data onto the roll data, so `skills.arc.value` resolves there, while Pathfinder 2e's roll data is only `{ actor }`, so every path has to travel through it.
-> Two further Pathfinder 2e specifics worth knowing: its skill keys are full words (`crafting`, never `cra`), and a skill's proficiency **rank** lives on the prepared statistic at `actor.skills.<skill>.rank` rather than under `actor.system.skills`, whose entries carry a total modifier and a DC but no rank.
+The operators are equals, not equals, greater than, at least, less than, at most, is true, is false and exists.
+The last three take no value, so the **Value** field is hidden when you choose one.
 
-The comparisons are equals, not equals, greater than, at least, less than, at most, is true, is false, and exists.
-The last three take no value, so the value field is hidden when you choose one.
-
-An unknown or mistyped path never throws.
-It falls back to `0` for a numeric comparison and to `false` for a boolean or existence one, which means a typo reads as a prerequisite that is simply never met.
-
-{: .note }
-> D&D 5e stores proficiency as a multiplier, not a flag: `0` is not proficient, `0.5` is half, `1` is proficient and `2` is expertise.
-> "Proficient or better" is therefore **at least 1**, not **is true**.
-> Pathfinder 2e stores proficiency as a rank from 0 to 4, so "trained or better" is **at least 1** there too.
+A mistyped or unknown path never shows an error.
+It reads as 0 for a number comparison and as false for the others.
+A typo usually means the prerequisite is never met, but **less than**, **at most**, **not equals** and **is false** can pass because 0 or false satisfies them.
 
 ---
 
 ## Document data paths
 
-Two settings name a field on an **actor or item document** rather than on prepared roll data.
-These are also plain dotted paths with no `@`, and they usually begin with `system.` because that is where a game system keeps its own data.
+Two settings name a field on an actor or item rather than on character data.
+They are plain dotted paths with no `@`, and they usually begin with `system.` because that is where a game system keeps its own data.
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+| Setting | Read from | Example |
+|:--------|:----------|:--------|
+| A [currency]({% link world/rules/currency.md %}) unit's **Actor data path** | The acting actor | `system.currency.gp` |
+| **Item Stack Quantity Field**, in the Fabricate module settings | Each item | `system.quantity` |
 
-| Setting | Resolved against | Example |
-|:--------|:-----------------|:--------|
-| [Currency]({% link world/rules/currency.md %}) unit **Actor data path** | The acting actor | `system.currency.gp` |
-| **Item Stack Quantity Field**, in the module settings | Each item | `system.quantity` for D&D 5e, Pathfinder 2e and most systems |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-{: .warning }
-> A currency unit only carries an actor data path under the **Actor data path** spend strategy.
-> Choose a different strategy and a unit names something else entirely: under a provider it carries a **denomination**, one of your game system's own coin types, and under a macro it carries neither.
-> Fabricate's shipped D&D 5e currency preset uses paths; its Pathfinder 2e preset uses denominations, because Pathfinder 2e keeps coins as items rather than as a number on the actor.
-> See [Currency]({% link world/rules/currency.md %}) for the three strategies.
-
-Currency amounts themselves are **plain numbers**.
-A recipe's currency cost is an amount and a unit; it is not an expression and cannot roll.
-What varies per game system is only where the coins live.
+A currency unit carries an **Actor data path** only under the **Actor data path** spend strategy.
+Under the other strategies a unit names a denomination or nothing at all, so see [Currency]({% link world/rules/currency.md %}) for the three strategies.
 
 {: .warning }
-> The item stack quantity field is the one setting here with teeth.
-> If it points somewhere your items do not keep a count, crafting and salvage delete a whole stack instead of reducing it.
+> The item stack quantity field is destructive when it is wrong.
+> If it points somewhere your items do not keep a count, crafting, salvage and alchemy delete a whole stack instead of reducing it.
 > Fabricate checks the field against your world's items and warns you when it does not resolve.
 > See [Troubleshooting]({% link help/troubleshooting.md %}#crafting-salvage-or-alchemy-deletes-a-whole-stack-instead-of-reducing-it).
 
 ---
 
-## When each field is evaluated
+## Check a formula before you rely on it
 
-This only matters when your expression rolls dice, but when it does it matters a lot: the same `1d6` is a fixed value in one field and a fresh roll every few minutes in another.
+The dice engine behind a roll formula is the one behind `/r`, so chat is a test bench for roll formulas.
+Select a character you own, run the formula there, and paste it into the field once the number is right.
+[Any other game system](#any-other-game-system) shows how to test a single path.
+Iterative formulas are the exception, because their rules differ from `/r`.
 
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
+Fabricate also tells you before you commit.
 
-| Field | Evaluated | What dice do |
-|:------|:----------|:-------------|
-| **Maximum stamina** | Once per character, when the pool is first rolled or re-rolled from the GM's Roll/Reset button | Fixed for that character until re-rolled |
-| **Starting stamina** | Once, at the same moment as the maximum | Fixed for that character |
-| **Amount per interval** | Once per regeneration pass, then multiplied by however many whole intervals have elapsed | Rolled once per pass, not once per interval — advancing eight hours on an hourly interval gives `1d4 × 8`, not eight separate `1d4` rolls |
-| **Modifier references** on a cost, a drop row or an event | Every gathering attempt, and again to show the cost in the player listing | Re-rolled each time, so a **rolling** cost modifier can display one number and charge another. Use a flat expression for a cost you want a player to be able to trust. The task's own stamina cost is a fixed number and never rolls |
-| **Visibility gate** | Whenever a task's visibility is tested for a character | Re-rolled each test |
-| **Check roll expression** | Every attempt that rolls | Re-rolled each attempt |
-| **Check modifiers** | Every attempt, appended to the check's own roll | Rolled once, with the check, and shown on the chat card |
-| **Tool bonus** | Every eligible **crafting or salvage** check — gathering checks do not apply Tool bonuses | Resolved to a single number first, then added as one flat term, so its dice never appear in the check's own breakdown |
-| **Tool breakage dice** | Every time breakage is tested | Re-rolled each test |
+- Under a check's **Formula**, **avg** shows the average of the dice with every character value taken as zero, because no character is chosen on that screen.
+- **What actually gets rolled** shows the formula with each applied modifier beside it and the rule that combines them.
+- The **Validation** screen of Checks lists a formula the dice engine cannot roll, and an invalid modifier bound.
 
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
+A check formula that still contains the old `@craftingmod` placeholder is covered in [Worlds that used the old modifier placeholder]({% link checks/index.md %}#worlds-that-used-the-old-modifier-placeholder), because check modifiers are now added to the roll automatically.
 
 ---
 
-## Rounding, floors and clamps
-
-Different fields treat the number your expression produces differently.
-
-- **Stamina maximum, starting stamina and regeneration amount** are **rounded to a whole number and floored at 0**, so a negative result becomes `0`.
-  Starting stamina is additionally capped at the rolled maximum.
-- **Modifier references** may reduce as well as increase, through their `-` operator rather than through a negative expression.
-  A cost is floored at 0 only after everything has been summed, so a reducing modifier really does reduce it.
-  A **check** modifier has no reference and so no operator, which is why a negative expression such as `1d4 - 2` is the only way for one to subtract from a roll.
-- **Check modifier bounds** clamp what a modifier contributes, **after it rolls**.
-  A `1d8` modifier with a maximum of `+6` contributes 6 on a roll of 7 and 3 on a roll of 3.
-  Leaving a bound empty means no limit, and empty is not the same as zero.
-- **A gathering stamina cost** is summed from its base and every modifier reference, then **rounded and floored at 0**.
-  A task whose base cost is 0 stays free whatever its modifiers say.
-
----
-
-## Worked examples
-
-Three crafting systems, each leaning on expressions differently.
-The paths are D&D 5e's unless stated; substitute your own game system's.
-
-### A blacksmithing system
-
-Skill-driven and tool-gated, with no randomness in the setup itself.
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Field | Expression | Why |
-|:------|:-----------|:----|
-| Crafting check roll | `1d20 + @prof` | Proficiency only; everything else arrives as a named modifier |
-| Modifier "Strength" | `@abilities.str.mod` | Applied by the smithing check |
-| Modifier "Smith's Tools" | `2` | A flat bonus the GM grants for good equipment |
-| Tool bonus on a masterwork hammer | `1`, in a library modifier | A library modifier whose expression is a plain number, picked on the Tool's Requirements tab |
-| Gate on who may wield the forge | A **character prerequisite**, picked on the Tool's Requirements tab | Tools gate on prerequisites, not on a typed expression |
-| Prerequisite to learn a recipe | `tools.smith.value` at least `1` | Proficient with Smith's Tools |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-### An alchemy system
-
-Volatile on purpose, so dice appear in the modifiers and not just the roll.
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Field | Expression | Why |
-|:------|:-----------|:----|
-| Crafting check roll | `1d20 + @skills.arc.total` | Arcana carries the whole roll |
-| Modifier "Unstable reagents" | `1d4 - 2` | Swings either way; give it bounds if that is too wild |
-| Modifier "Alchemist's supplies", maximum `+3` | `floor(@details.level / 4) + 1` | Scales with level, capped by the bound rather than by the expression |
-| Complication condition | `1d6` against a threshold | The brew goes wrong on a low roll |
-| Prerequisite to learn a formula | `skills.arc.value` at least `1` | Proficient in Arcana |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
-### A herbalism and gathering system
-
-The one that uses the stamina economy, so evaluation timing does real work.
-
-<!-- markdownlint-disable markdownlint-sentences-per-line -->
-
-| Field | Expression | Why |
-|:------|:-----------|:----|
-| Maximum stamina | `10 + 2 * @abilities.con.mod` | Rolled once per character, so hardy characters forage longer |
-| Starting stamina | `floor((10 + 2 * @abilities.con.mod) / 2)` | Characters begin a session half-rested |
-| Amount per interval | `1d4` | Rolled once per regeneration pass, so a long time skip pays one roll covering every elapsed hour, not one roll each |
-| Stamina cost on a difficult task | `3` | A plain number — this field is a spinner, not an expression |
-| Drop-row modifier "Survival" | `@skills.sur.total`, attached with a `+` operator | Shifts the drop chance on a `d100` gather |
-| Cost modifier "Strong back" | `@abilities.str.mod`, attached with a `-` operator | The reference subtracts, so a strong character pays less stamina |
-| Visibility gate on a rare herb | `@skills.nat.total`, with a threshold of `15` | Both halves are expressions; the task shows at or above the threshold |
-
-<!-- markdownlint-enable markdownlint-sentences-per-line -->
-
----
-
-## Test before you save
-
-The dice engine that evaluates a Fabricate expression is the same one behind `/r`, so chat is a complete test bench.
-
-1. Select the character the expression should resolve against.
-2. Run it, for example `/r floor(@details.level / 2) + @abilities.wis.mod`.
-3. If it produces the number you expected, paste it into the field.
-
-Two Fabricate surfaces will also tell you before you commit:
-
-- The [Checks]({% link checks/index.md %}) editor's roll section shows **What actually gets rolled** under the formula field, with every applied modifier beside it and the rule that combines them.
-- Each Checks activity page counts its own issues, and its Validation section states each one in full — including an expression the engine cannot roll, and a modifier bound too large to appear in a formula.
-
----
-
-## When an expression is not doing what you expect
+## When a formula does not do what you expect
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
 | Symptom | Likely cause |
 |:--------|:-------------|
-| The expression contributes nothing at all | The dice engine refused it. Check for a capitalised function name, a decimal without its leading zero, or a dice count above 999 |
-| A character-data term behaves as 0 | The path is wrong for this game system, or no character is resolved yet. Test it with `/r` |
-| A prerequisite is never met | The same cause. An unknown path falls back to `0` or `false`, so a typo reads as an unmet condition rather than an error |
-| Stamina always starts at 0 | The expression resolved negative, and stamina is floored at 0 |
-| A dice-count expression fails intermittently | The count reached 0 or went negative. Guard it with `max(1, …)` |
-| A modifier never exceeds a small number | It has a maximum bound set. Empty means no limit, but a bound of 0 is a real limit of zero |
+| A check modifier contributes nothing, or a gathering attempt is stopped | The dice engine refused a formula. Look for a capitalised function name, a decimal without its leading zero, or more than 999 dice |
+| A character term behaves as 0 | The path is wrong for this game system. See [Any other game system](#any-other-game-system) |
+| A check cannot roll for one character | A **Character value** field reads a value that character lacks. See [Character value fields](#character-value-fields) |
+| An Iterative attempt is refused | A formula reads character data the character lacks, or a term its field cannot read |
+| A prerequisite is never met, or is met when it should not be | An unknown path reads as 0 or false, so a typo can fail an at least test and pass an at most test |
+| Stamina starts at 0 | The formula came out negative, and stamina never goes below 0 |
+| A modifier never goes above a small number | It has a **Maximum**, and a bound of 0 is a real limit |
+| A rolled amount awards nothing | The roll came out at 0 or below. A rolled amount that can never total more than 0 is refused when you save |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-For anything not listed here, see [Troubleshooting]({% link help/troubleshooting.md %}).
+For anything else, see [Troubleshooting]({% link help/troubleshooting.md %}).

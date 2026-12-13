@@ -182,6 +182,9 @@ export function getFlag(args, flag) {
   return null;
 }
 
+/** The `code` on the refusal for `--version` and `--dist-version` given together. */
+export const RELEASE_VERSION_FLAGS_CONFLICT = 'RELEASE_VERSION_FLAGS_CONFLICT';
+
 /**
  * Resolve release-version flags. `--version` intentionally mutates source module.json;
  * `--dist-version` only changes generated release output.
@@ -191,7 +194,9 @@ export function parseReleaseVersionOptions(args) {
   const distVersion = getFlag(args, '--dist-version');
 
   if (sourceVersion && distVersion) {
-    throw new Error('--version and --dist-version are mutually exclusive');
+    throw Object.assign(new Error('--version and --dist-version are mutually exclusive'), {
+      code: RELEASE_VERSION_FLAGS_CONFLICT,
+    });
   }
 
   return {

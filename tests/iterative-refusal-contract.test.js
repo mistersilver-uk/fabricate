@@ -355,7 +355,7 @@ describe('the Session Supply refusals', () => {
     const patch = spendFlagPatch(() => gm(), spend);
     assert.throws(() => patch(flagActor({ available: 0, accruedThrough: null })), {
       code: 'SESSION_SUPPLY_EMPTY',
-      message: 'Fabricate | session supply refused: session-supply-empty',
+      message: /session-supply-empty$/,
     });
   });
 
@@ -363,7 +363,7 @@ describe('the Session Supply refusals', () => {
     const patch = spendFlagPatch(() => unreadable(), spend);
     assert.throws(() => patch(flagActor(undefined)), {
       code: 'SESSION_SUPPLY_UNAVAILABLE',
-      message: 'Fabricate | session supply refused: session-supply-unavailable',
+      message: /session-supply-unavailable$/,
     });
   });
 
@@ -730,7 +730,7 @@ describe('the step start leg', () => {
     assert.strictEqual(start({}), null);
   });
 
-  it('refuses a contribution that evaluates negative or not finite', async () => {
+  it('signs a contribution that evaluates negative, and refuses one that is not finite', async () => {
     const world = await worldOf();
     const contribute = (amount) => {
       world.editTerms((terms) => {
@@ -749,13 +749,8 @@ describe('the step start leg', () => {
         consumed: [{ componentId: 'ore', units: 2, override: null }],
       });
     };
-    assert.deepStrictEqual(contribute('1 - 3'), {
-      refusal: {
-        success: false,
-        reason: 'expression-invalid',
-        detail: { entryId: 'glow', expressionReason: 'negative-amount' },
-      },
-    });
+    const signed = contribute('1 - 3');
+    assert.equal(signed.refusal, undefined, 'a negative amount is no fault');
     assert.deepStrictEqual(contribute('1e308'), {
       refusal: {
         success: false,
@@ -765,19 +760,19 @@ describe('the step start leg', () => {
     });
   });
 
-  it('refuses a start whose contribution evaluates negative through the start command', async () => {
+  it('refuses a start whose contribution is not finite through the start command', async () => {
     const library = forgeLibrary();
     library.componentRules = [
       {
         componentId: 'ore',
-        rules: [{ id: 'glow', counterId: 'heat', op: 'add', amount: '1 - 3', per: 'unit' }],
+        rules: [{ id: 'glow', counterId: 'heat', op: 'add', amount: '1e308 * 10', per: 'unit' }],
       },
     ];
     const world = iterativeCommandWorld({ library });
     const reply = await world.start();
     assert.equal(reply.success, false);
     assert.equal(reply.reason, 'expression-invalid');
-    assert.deepStrictEqual(reply.detail, { entryId: 'glow', expressionReason: 'negative-amount' });
+    assert.deepStrictEqual(reply.detail, { entryId: 'glow', expressionReason: 'non-finite' });
   });
 });
 
@@ -981,8 +976,8 @@ describe('the settling leg', () => {
       Object.keys(reply).sort((a, b) => a.localeCompare(b)),
       ['detail', 'reason', 'success']
     );
-    assert.deepStrictEqual(Object.keys(reply.detail), ['message']);
-    assert.match(reply.detail.message, /Nothing was changed/);
+    assert.deepStrictEqual(Object.keys(reply.detail), ['message', 'code']);
+    assert.equal(reply.detail.code, 'HISTORY_EFFECT_REFUSED');
   });
 });
 

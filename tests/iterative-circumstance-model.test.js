@@ -11,7 +11,8 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { normalizeStepIterative } = await import('../src/models/iterativeStepConfig.js');
 const { iterativeLabels } = await import('../src/systems/iterative/stepTerms.js');
 const { circumstancesOn } = await import('../src/systems/iterative/circumstanceAdvance.js');
-const { exactRollSpan } = await import('../src/systems/iterative/circumstanceReadiness.js');
+const { CIRCUMSTANCE_READINESS_MESSAGES, exactRollSpan } =
+  await import('../src/systems/iterative/circumstanceReadiness.js');
 const { counterRuleFault, normalizeCounterRule } =
   await import('../src/systems/normalize/iterativeCounterRule.js');
 const { evaluateCounterRule } = await import('../src/systems/iterative/counterRule.js');
@@ -402,14 +403,25 @@ describe('the start refusal, through the gate and per recipe', () => {
     const refused = worldAfter(({ library }) => {
       library.circumstances.list[1].range = range(60, 100);
     });
-    assert.deepEqual(iterativeStartRefusal(refused.system, refused.recipe), {
-      success: false,
-      reason: 'iterative-not-ready',
-      detail: {
-        code: 'iterativeCircumstanceRangesOverlap',
-        message: 'Two circumstances overlap on the circumstance roll.',
-      },
-    });
+    const refusal = iterativeStartRefusal(refused.system, refused.recipe);
+    assert.equal(
+      refusal.detail.message,
+      CIRCUMSTANCE_READINESS_MESSAGES.iterativeCircumstanceRangesOverlap,
+      'the refusal carries the message its readiness code holds'
+    );
+    assert.notEqual(
+      refusal.detail.message,
+      CIRCUMSTANCE_READINESS_MESSAGES.iterativeCircumstanceRollGaps,
+      'and it is not the gaps-case message'
+    );
+    assert.deepEqual(
+      { ...refusal, detail: { code: refusal.detail.code } },
+      {
+        success: false,
+        reason: 'iterative-not-ready',
+        detail: { code: 'iterativeCircumstanceRangesOverlap' },
+      }
+    );
     const gaps = worldAfter(({ library }) => {
       library.circumstances.list[1].range = range(62, 100);
     });

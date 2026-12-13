@@ -50,7 +50,8 @@ const characterLabel = (name) =>
 /** A goal row's kicker, then each chip's spoken text, tone class and glyph, and each join word. */
 function goalRow(card, kind) {
   const row = card.querySelector(`[data-iterative-preview-goal="${kind}"]`);
-  return [...row.children].map((node) => {
+  const [kickerCell, rules] = row.children;
+  return [kickerCell, ...rules.children].map((node) => {
     const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
     if (!node.matches('[data-iterative-preview-goal-rule]')) {
       return node.querySelector('[aria-hidden="true"]')?.textContent ?? words;
@@ -145,11 +146,16 @@ describe('the ready face', () => {
     assert.ok(counters.compareDocumentPosition(sessions) & FOLLOWS, 'attempts follow Counters');
     assert.ok(mentions(sessions.textContent, 'FABRICATE.App.Journal.Iterative.Attempts.Heading'));
     assert.ok(mentions(sessions.textContent, `${PREVIEW}.AttemptsEmpty`));
+    for (const host of [sessions, produced]) {
+      const empty = host.querySelector('.manager-empty');
+      assert.ok(!empty.classList.contains('is-inline'), 'centred, as the design system draws it');
+      assert.ok(!empty.querySelector('h3'), 'a sentence is the hint, not a hero title');
+    }
     assert.deepEqual(writes, []);
   });
 
-  it('titles the empty attempt table by its key, and by a worded fallback without one', async () => {
-    const emptyTitle = () => $('[data-iterative-sessions] .manager-empty h3')?.textContent.trim();
+  it('words the empty attempt table by its key, and by a worded fallback without one', async () => {
+    const emptyTitle = () => $('[data-iterative-sessions] .manager-empty p')?.textContent.trim();
     await openPreview('iw-r-longsword');
     assert.equal(emptyTitle(), rendered(`${PREVIEW}.AttemptsEmpty`));
     unmount(dom.mounted);
@@ -398,11 +404,13 @@ describe('the Setup card, read closely', () => {
     );
   });
 
-  it('captions its three fields, and words the terms-change notice as information', async () => {
+  it('captions its three rows, and words the terms-change notice as information', async () => {
     const { live } = await openPreview('iw-r-longsword');
     const captions = () =>
       [
-        ...$('[data-iterative-preview-setup]').querySelectorAll(':scope .fabricate-field > span'),
+        ...$('[data-iterative-preview-setup]').querySelectorAll(
+          ':scope .iterative-preview-setup-label'
+        ),
       ].map((caption) => caption.textContent);
     assert.deepEqual(captions(), [say('Character'), say('Requirements'), say('Check')]);
     await click($('#recipe-tab-overview'), 'Overview');

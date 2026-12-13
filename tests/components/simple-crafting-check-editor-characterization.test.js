@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   createMountedComponentHarness,
@@ -138,12 +139,17 @@ function dropPayload(node, payload) {
   node.dispatchEvent(event);
 }
 
+const MACRO_MISSING = 'FABRICATE.Admin.Manager.Checks.Crafting.MacroMissing';
+
 describe('SimpleCraftingCheckEditor macro drop — characterization', () => {
+  let restoreI18n;
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n();
     harness.teardown();
     delete globalThis.fromUuid;
   });
@@ -250,8 +256,10 @@ describe('SimpleCraftingCheckEditor macro drop — characterization', () => {
     await harness.setProps({ value: dynamicValue({ macroUuid: 'Macro.deleted' }) });
 
     const zone = target.querySelector('[data-check-macro-dropzone]');
-    assert.ok(
-      zone.textContent.includes('not found') || zone.querySelector('.is-missing'),
+    assert.equal(zone.getAttribute('data-item-drop-state'), 'missing');
+    assert.equal(
+      zone.querySelector('strong').textContent.trim(),
+      localized(MACRO_MISSING),
       'an unresolvable link is SHOWN as broken rather than silently rendering the uuid'
     );
     harness.remount();
@@ -326,10 +334,13 @@ describe('SimpleCraftingCheckEditor DC macro zone follows a renamed macro', () =
     return { target, emitted };
   }
 
+  let restoreI18n;
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
   after(() => {
+    restoreI18n();
     harness.teardown();
     delete globalThis.fromUuid;
   });
@@ -357,11 +368,14 @@ describe('SimpleCraftingCheckEditor DC macro zone follows a renamed macro', () =
     const gone = docs.get(UUID);
     docs.delete(UUID);
     await fire('deleteMacro', gone);
-    assert.match(zoneOf(target).textContent, /Linked macro not found/);
-    await fire('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
-    const text = zoneOf(target).textContent;
-    assert.match(text, /Linked macro not found/);
-    assert.ok(!text.includes('Late') && !text.includes('Scaling DC'));
+    const title = () => zoneOf(target).querySelector('strong').textContent.trim();
+    assert.equal(title(), localized(MACRO_MISSING));
+    const late = 'Late';
+    await fire('updateMacro', { ...gone, name: late }, { name: late });
+    assert.equal(title(), localized(MACRO_MISSING), 'a late rename does not revive it');
+    assert.ok(
+      !zoneOf(target).textContent.includes(late) && !zoneOf(target).textContent.includes(gone.name)
+    );
     assert.deepEqual(emitted, []);
   });
 
@@ -386,5 +400,49 @@ describe('SimpleCraftingCheckEditor DC macro zone follows a renamed macro', () =
     await settle();
     assert.match(zoneOf(target).textContent, /Fresh/);
     assert.ok(!zoneOf(target).textContent.includes('Stale'));
+  });
+});
+
+describe('SimpleCraftingCheckEditor names its record by the localized crafting noun', () => {
+  let restore;
+  before(async () => {
+    await harness.setup();
+    restore = installKeyedI18n({ fillSlots: true });
+  });
+  afterEach(() => harness.remount());
+  after(() => {
+    restore();
+    harness.teardown();
+  });
+
+  it('fills the difficulty copy with the crafting noun when none is passed', async () => {
+    const target = await harness.mount({
+      value: dynamicValue({ dcMode: 'static' }),
+      onChange: () => {},
+    });
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Crafting');
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc', { record })
+      )
+    );
+    assert.ok(
+      target.textContent.includes(
+        rendered('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc', { owner: record })
+      )
+    );
+  });
+
+  it('names the record, not a tier, in the fixed source of a screen with no tier table', async () => {
+    const record = rendered('FABRICATE.Admin.Manager.Checks.RecordNoun.Salvage');
+    const target = await harness.mount({
+      value: dynamicValue({ dcMode: 'static' }),
+      showDcSource: false,
+      recordNoun: record,
+      onChange: () => {},
+    });
+    const key = 'FABRICATE.Admin.Manager.Checks.Evaluation';
+    assert.ok(target.textContent.includes(rendered(`${key}.SourceFixedDescOverride`, { record })));
+    assert.ok(!mentions(target.textContent, `${key}.SourceFixedDesc`));
   });
 });

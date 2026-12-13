@@ -567,7 +567,7 @@ describe('the start contributions a step state records', () => {
   });
 });
 
-describe('the terms snapshot of the Action Adjustment, Recipe Value, Character Prerequisite and component rule keys', () => {
+describe('the terms snapshot of the Action Adjustment, Character Prerequisite and component rule keys', () => {
   const STRONG = { id: 'strong', name: 'Strong', type: 'formula', formula: '@str >= 2' };
   const KEEN = { id: 'keen', name: 'Keen', type: 'formula', formula: '@wis >= 2' };
   const adjustment = (id, from) => ({ id, op: 'add', target: 'cost', amount: '1', from });
@@ -620,7 +620,6 @@ describe('the terms snapshot of the Action Adjustment, Recipe Value, Character P
         adjustment('idleOnly', { kind: 'action', actionId: 'idle' }),
         { id: 'unreadable', op: 'divide', target: 'cost', amount: '1' },
       ],
-      recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 2 }],
       componentRules: [rules('ore'), rules('slag'), rules('coal'), rules('gem')],
     },
   });
@@ -629,13 +628,12 @@ describe('the terms snapshot of the Action Adjustment, Recipe Value, Character P
     return { entries, store: { isSeeded: () => true, listCharacterPrerequisites: () => entries } };
   };
 
-  it('carries the adjustments a reachable action can meet, every value and the named rules', () => {
+  it('carries the adjustments a reachable action can meet and the named rules', () => {
     const { iterative } = iterativeTermsEntry(recipe, system(), world().store);
     assert.deepEqual(
       iterative.actionAdjustments.map((entry) => entry.id),
       ['everyAction', 'fireOnly', 'stokeOnly', 'unreadable']
     );
-    assert.deepEqual(iterative.recipeValues, system().iterative.recipeValues);
     assert.deepEqual(
       iterative.componentRules.map((entry) => entry.componentId),
       ['ore', 'slag', 'coal']
@@ -734,9 +732,9 @@ describe('the terms snapshot of the Action Adjustment, Recipe Value, Character P
     ]);
   });
 
-  it('emits none of the four keys when the library and its actions hold none', () => {
+  it('emits none of the three keys when the library and its actions hold none', () => {
     const bare = system();
-    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+    for (const key of ['actionAdjustments', 'componentRules']) {
       delete bare.iterative[key];
     }
     for (const entry of bare.iterative.actions) delete entry.prerequisiteIds;

@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  CHECK_TRIGGERS_HARNESS,
+  CONDITION_TYPE,
+  DICE_GROUP,
+  ROUTED_TIERS,
+  expandTrigger,
+  rollTotalTrigger,
+  triggerBlock,
+} from '../helpers/checkTriggersFixtures.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { stepMigratedNumberField } from '../helpers/numericKeyboardStep.js';
 // The five converted controls are driven by open-then-click on a portaled panel.
 import {
@@ -14,83 +22,31 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
-import {
-  createMountedComponentHarness,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  SELECT_COMPILED_MODULES,
-} from '../helpers/svelte-component-harness.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+let restoreI18n;
 
-// Real en.json so the tests assert LOCALIZED copy resolves.
-const en = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-function lookup(key) {
-  return key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), en);
-}
-
-// Use the shared mounted-component harness.
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-check-triggers-',
-  rawModules: [
-    // The popover closure the shared picker composes; it spreads the Foundry bridge.
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/components/stepperLabels.js',
-    'src/utils/craftingCheckExpression.js',
-    'src/ui/svelte/apps/manager/checks/checksCopy.js',
-    'src/ui/svelte/apps/manager/checks/checkTriggerSummary.js',
-    'src/ui/svelte/apps/manager/checks/checkTriggerPresets.js',
-    // A counting check's pool group reads the normalized pool.
-    'src/systems/normalize/checkEvaluation.js',
-    // The studio's converted option vocabularies.
-    'src/ui/svelte/apps/manager/checks/checksSelectOptions.js',
-    'src/utils/randomId.js'
-  ],
-  compiledModules: [
-    // The shipped segmented primitive.
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    // The shared numeric stepper: the condition Value field and the tier-step operand are
-    // both built on it, and the same static-closure rule applies.
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    // The shared button primitive: the `Add trigger` control is the prototype's full-width
-    // dashed row under the list rather than a button in the card head.
-    'src/ui/svelte/components/Button.svelte',
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-    // The shared status card: a trigger's break-tools effect is its own bordered card with an
-    // icon, a sentence and a switch, which is exactly this primitive.
-    'src/ui/svelte/components/ToggleCard.svelte',
-    // The shared one-of-N picker and its whole compiled graph; an omission hangs this
-    // suite (# cancelled) rather than failing it.
-    ...SELECT_COMPILED_MODULES,
-    // Each trigger is a rule row restating itself as a rule sentence.
-    'src/ui/svelte/components/RuleSentence.svelte',
-    'src/ui/svelte/components/RuleRow.svelte',
-    'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte'
-  ],
-  componentPath: 'src/ui/svelte/apps/manager/checks/CheckTriggers.svelte'
+  ...CHECK_TRIGGERS_HARNESS
 });
 
-const breakageKeys = en.FABRICATE.Admin.Manager.Checks.Breakage;
-const craftingKeys = en.FABRICATE.Admin.Manager.Checks.Crafting;
+const breakage = (name) => localized(`${CHECKS}.Breakage.${name}`);
+const crafting = (name) => localized(`${CHECKS}.Crafting.${name}`);
+const summary = (name, data) => rendered(`${CHECKS}.Breakage.${name}`, data);
 
 before(async () => {
   await harness.setup();
-  globalThis.game.i18n.localize = (key) => {
-    const value = lookup(key);
-    return typeof value === 'string' ? value : key;
-  };
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
-after(() => harness.teardown());
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
-
-function triggerBlock(triggers) {
-  return { triggers };
-}
 
 // The segmented control's real control is the visually hidden radio.
 function chooseSegment(root, optionDataAttr, value) {
@@ -101,37 +57,9 @@ function chooseSegment(root, optionDataAttr, value) {
   return radio;
 }
 
-// A trigger's controls live behind a disclosure.
-function expandTrigger(root, id) {
-  const disclosure = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-disclosure]`);
-  assert.ok(Boolean(disclosure), `a disclosure renders for trigger ${id}`);
-  assert.equal(disclosure.getAttribute('aria-expanded'), 'false', `trigger ${id} starts collapsed`);
-  disclosure.click();
-  flushSync();
-  const body = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-body]`);
-  assert.ok(Boolean(body), `clicking the head of trigger ${id} reveals its body`);
-  return body;
-}
-
-// The five converted controls, each by the hook that rode onto its trigger.
-const CONDITION_TYPE = '[data-trigger-condition-type]';
-const DICE_GROUP = '[data-trigger-group]';
 const AGGREGATE = '[data-trigger-aggregate]';
 const OPERATOR = '[data-trigger-operator]';
 const TIER_TARGET = '[data-trigger-tier-step-target]';
-
-const rollTotalTrigger = {
-  id: 't1',
-  condition: { type: 'rollTotal', operator: '<=', value: 3 },
-  outcome: 'failure',
-  breakTools: false,
-  tierStep: { mode: 'none', steps: 1, tierId: null }
-};
-
-const ROUTED_TIERS = [
-  { id: 'tier-a', name: 'Ruined' },
-  { id: 'tier-b', name: 'Masterwork' }
-];
 
 function routedTrigger(tierStep, overrides = {}) {
   return {
@@ -200,7 +128,7 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
     );
     assert.deepEqual(
       labels,
-      [breakageKeys.OutcomeForceSuccess, breakageKeys.OutcomeForceNone, breakageKeys.OutcomeForceFailure],
+      [breakage('OutcomeForceSuccess'), breakage('OutcomeForceNone'), breakage('OutcomeForceFailure')],
       'the outcome segments use the localized force-outcome copy in success | none | failure order'
     );
   });
@@ -220,7 +148,7 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
     );
     assert.deepEqual(
       labels,
-      [craftingKeys.AwardAll, breakageKeys.OutcomeForceNone, craftingKeys.AwardNone],
+      [crafting('AwardAll'), breakage('OutcomeForceNone'), crafting('AwardNone')],
       'progressive reuses the Award all / Award none copy'
     );
   });
@@ -235,7 +163,7 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
     // And the GM is told WHY, in the place the control would have been.
     const hint = hidden.querySelector('[data-trigger-break-unavailable]');
     assert.ok(Boolean(hint), 'the authority is explained where the missing card would be');
-    assert.equal(hint.textContent.trim(), breakageKeys.LeadOutcomeOnly);
+    assert.equal(hint.textContent.trim(), breakage('LeadOutcomeOnly'));
     harness.remount();
 
     const shown = await mountSimple([rollTotalTrigger], { showBreakTools: true });
@@ -244,7 +172,7 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
     assert.ok(Boolean(card), 'the break-tools card renders when showBreakTools is true');
     assert.equal(
       card.querySelector('.manager-recipe-status-title').textContent.trim(),
-      breakageKeys.BreakToolsCardTitle,
+      breakage('BreakToolsCardTitle'),
       'and it is a titled card, not a two-word pill'
     );
     assert.ok(Boolean(card.querySelector('i.fa-hammer')), 'wearing the prototype’s wrench glyph');
@@ -362,7 +290,9 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
     assert.equal(pill().getAttribute('aria-pressed'), 'true', 'and reads as chosen');
     assert.equal(
       root.querySelector(':scope [data-trigger="r1"] [data-rule-row-title]').textContent.trim(),
-      'Outcome tier is Ruined, Masterwork'
+      summary('SummaryOutcomeTier', {
+        tiers: ROUTED_TIERS.map((tier) => tier.name).join(breakage('SummaryTierListJoin'))
+      })
     );
     pill().click();
     assert.deepEqual(emitted.at(-1).triggers[0].condition.tierIds, ['tier-a'], 'and leaves again');
@@ -382,10 +312,17 @@ describe('CheckTriggers (mounted): unified outcome + break editor', () => {
       showBreakTools: false
     });
     const card = root.querySelector('[data-trigger="r1"]');
-    assert.equal(card.querySelector('[data-rule-row-title]').textContent.trim(), 'Outcome tier is Unnamed tier');
+    const unnamed = breakage('UnnamedTier');
+    assert.equal(
+      card.querySelector('[data-rule-row-title]').textContent.trim(),
+      summary('SummaryOutcomeTier', { tiers: unnamed })
+    );
     assert.equal(
       card.querySelector('.fabricate-rule-row-lead').textContent.trim(),
-      'When outcome tier is Unnamed tier, the result becomes Unnamed tier.',
+      summary('SummarySentence', {
+        condition: summary('SummaryOutcomeTierInSentence', { tiers: unnamed }),
+        effect: summary('SummaryStepTarget', { tier: unnamed })
+      }),
       'the sentence is whole rather than ending on a blank'
     );
   });
@@ -489,7 +426,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
     assert.ok(target.querySelector(TIER_TARGET), 'target renders the tier control');
     assert.equal(
       selectTriggerText(target, TIER_TARGET),
-      'Masterwork',
+      ROUTED_TIERS[1].name,
       'the trigger reads back the persisted tier by name'
     );
     assert.ok(!target.querySelector('[data-trigger-tier-step-steps]'), 'and no count input');
@@ -499,7 +436,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
     const root = await mountRouted({ mode: 'target', steps: 1, tierId: null });
     assert.equal(
       selectTriggerText(root, TIER_TARGET),
-      breakageKeys.TierStepChoose,
+      breakage('TierStepChoose'),
       'nothing chosen reads as nothing chosen'
     );
     assert.ok(
@@ -523,7 +460,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
     const root = await mountRouted({ mode: 'target', steps: 1, tierId: 'tier-gone' });
     assert.equal(
       selectTriggerText(root, TIER_TARGET),
-      breakageKeys.TierStepMissingTier,
+      breakage('TierStepMissingTier'),
       'the dangling id stays selected, not silently remapped'
     );
     const rows = selectOptionValues(root, TIER_TARGET);
@@ -552,7 +489,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
     });
     const cue = root.querySelector('[data-trigger-step-no-tiers]');
     assert.ok(cue, 'the tier-step cue renders');
-    assert.equal(cue.textContent.trim(), breakageKeys.TierStepNoTiers);
+    assert.equal(cue.textContent.trim(), breakage('TierStepNoTiers'));
     // Distinct from the outcomeTier CONDITION's cue.
     assert.ok(
       !root.querySelector('[data-trigger-no-tiers]'),
@@ -598,7 +535,7 @@ describe('CheckTriggers (mounted): tier-step effect', () => {
     );
     assert.equal(
       assertSelectHasResolvedName(root, TIER_TARGET),
-      breakageKeys.TierStepTier,
+      breakage('TierStepTier'),
       'the tier control names itself, the slot caption beside it naming the AMOUNT'
     );
     chooseSelectOption(root, TIER_TARGET, 'tier-a');
@@ -709,7 +646,12 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     const up = root.querySelector('[data-trigger="u1"]');
     assert.equal(
       up.querySelector('[data-rule-row-title]').textContent.trim(),
-      'Group total of 1d20 is exactly 20',
+      summary('SummaryDiceGroup', {
+        aggregate: breakage('SummaryGroupTotal'),
+        comparison: breakage('OpExactly'),
+        die: '1d20',
+        value: '20'
+      }),
       'the title summarises the condition rather than repeating the word When'
     );
     assert.ok(
@@ -718,7 +660,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     );
     assert.equal(
       up.querySelector('[data-rule-row-chip]').textContent.trim(),
-      'Step up 1',
+      summary('ChipStepUp', { steps: '1' }),
       'and its chip states the effect'
     );
 
@@ -727,7 +669,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
       Boolean(down.querySelector('.fabricate-rule-row-glyph.is-warning i.fa-arrow-down')),
       'a step-down wears the down-arrow tile in the warning family'
     );
-    assert.equal(down.querySelector('[data-rule-row-chip]').textContent.trim(), 'Step down 2');
+    assert.equal(down.querySelector('[data-rule-row-chip]').textContent.trim(), summary('ChipStepDown', { steps: '2' }));
 
     // Collapsed means collapsed: none of the authoring controls is in the document.
     assert.ok(!root.querySelector('[data-trigger-condition-type]'), 'no condition control renders');
@@ -810,7 +752,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     const focused = (selector) => root.ownerDocument.activeElement === root.querySelector(selector);
     const remove = async (id) => {
       const button = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-remove]`);
-      assert.equal(button.getAttribute('aria-label'), 'Remove trigger', 'the remove names itself');
+      assert.equal(button.getAttribute('aria-label'), breakage('RemoveTrigger'), 'the remove names itself');
       button.focus();
       button.click();
       await harness.setProps({ value: emitted.at(-1) });
@@ -834,15 +776,14 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     assert.deepEqual(
       selectOptionLabels(root, OPERATOR),
       [
-        breakageKeys.OpSelectExactly,
-        breakageKeys.OpSelectAtLeast,
-        breakageKeys.OpSelectAtMost,
-        breakageKeys.OpSelectOver,
-        breakageKeys.OpSelectUnder
+        breakage('OpSelectExactly'),
+        breakage('OpSelectAtLeast'),
+        breakage('OpSelectAtMost'),
+        breakage('OpSelectOver'),
+        breakage('OpSelectUnder')
       ],
       'and each reads as a comparison a GM can say out loud'
     );
-    assert.equal(selectOptionLabels(root, OPERATOR)[0], 'is exactly', 'not "=="');
   });
 
   it('CHOOSING a comparison writes it onto the condition', async () => {
@@ -852,7 +793,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     const operator = `[data-trigger="u1"] ${OPERATOR}`;
     assert.equal(
       assertSelectHasResolvedName(root, operator),
-      breakageKeys.Operator,
+      breakage('Operator'),
       'the demoted wrapper’s caption still names the control'
     );
     chooseSelectOption(root, operator, '>=');
@@ -866,7 +807,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     const when = `[data-trigger="u1"] ${CONDITION_TYPE}`;
     assert.equal(
       assertSelectHasResolvedName(root, when),
-      breakageKeys.ConditionType,
+      breakage('ConditionType'),
       'the demoted wrapper’s caption still names the control'
     );
     assert.deepEqual(
@@ -906,7 +847,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
       onChange: (next) => emitted.push(next)
     });
     expandTrigger(root, 'g1');
-    assert.equal(assertSelectHasResolvedName(root, DICE_GROUP), breakageKeys.Group);
+    assert.equal(assertSelectHasResolvedName(root, DICE_GROUP), breakage('Group'));
     assert.deepEqual(
       selectOptionLabels(root, DICE_GROUP),
       ['1d20', '2d6'],
@@ -919,7 +860,7 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
       'the engine indexes `roll.dice` by NUMBER, so a forwarded "1" would match no group'
     );
 
-    assert.equal(assertSelectHasResolvedName(root, AGGREGATE), breakageKeys.Aggregate);
+    assert.equal(assertSelectHasResolvedName(root, AGGREGATE), breakage('Aggregate'));
     assert.deepEqual(selectOptionValues(root, AGGREGATE), [
       'total',
       'anyDie',
@@ -966,12 +907,15 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     const card = root.querySelector('[data-trigger="r1"]');
     assert.equal(
       card.querySelector('[data-rule-row-title]').textContent.trim(),
-      'Outcome tier is Masterwork',
+      summary('SummaryOutcomeTier', { tiers: ROUTED_TIERS[1].name }),
       'the title is the standalone key'
     );
     assert.equal(
       card.querySelector('.fabricate-rule-row-lead').textContent.trim(),
-      'When outcome tier is Masterwork, the result steps up 1 tier(s).',
+      summary('SummarySentence', {
+        condition: summary('SummaryOutcomeTierInSentence', { tiers: ROUTED_TIERS[1].name }),
+        effect: summary('SummaryStepUp', { steps: '1' })
+      }),
       'the sentence takes the in-sentence key and never lowers the tier the GM named'
     );
   });
@@ -983,287 +927,16 @@ describe('CheckTriggers (mounted): the collapsed head', () => {
     assert.ok(Boolean(quote), 'the expanded trigger ends with its own summary line');
     assert.equal(
       quote.querySelector('span').textContent.trim(),
-      'When group total of 1d20 is exactly 1, the result steps down 2 tier(s).'
+      summary('SummarySentence', {
+        condition: summary('SummaryDiceGroupInSentence', {
+          aggregate: breakage('SummaryGroupTotalInSentence'),
+          comparison: breakage('OpExactly'),
+          die: '1d20',
+          value: '1'
+        }),
+        effect: summary('SummaryStepDown', { steps: '2' })
+      })
     );
     assert.ok(Boolean(quote.querySelector('i.fa-quote-left')), 'quotation-marked');
-  });
-});
-
-// ── The common-trigger presets, through the rendered control ──────────────
-describe('the common-trigger presets author a trigger when CLICKED', () => {
-  it('renders a preset button per offered preset for a routed check', async () => {
-    const root = await harness.mount({
-      value: triggerBlock([]),
-      rollFormula: '1d20',
-      kind: 'routed',
-      outcomeOptions: ROUTED_TIERS,
-      showBreakTools: false
-    });
-    const buttons = [...root.querySelectorAll(':scope [data-check-trigger-presets] [data-rule-row-preset]')];
-    assert.equal(buttons.length, 2, 'both presets render, inside the presets card');
-    assert.equal(buttons[0].tagName, 'BUTTON', 'the preset is a real button');
-    assert.equal(buttons[0].disabled, false, 'and it is not disabled');
-  });
-
-  it('CLICKING a preset emits a fully authored trigger', async () => {
-    const emitted = [];
-    const root = await harness.mount({
-      value: triggerBlock([]),
-      rollFormula: '1d20',
-      kind: 'routed',
-      outcomeOptions: ROUTED_TIERS,
-      showBreakTools: false,
-      onChange: (next) => emitted.push(next)
-    });
-
-    root.querySelector('[data-rule-row-preset="high"]').click();
-    assert.equal(emitted.length, 1, 'the click reached the handler');
-    const trigger = emitted.at(-1).triggers.at(-1);
-    assert.deepEqual(trigger.condition, {
-      type: 'diceGroup',
-      groupId: 0,
-      aggregate: 'anyDie',
-      operator: '==',
-      value: 20
-    });
-    assert.deepEqual(trigger.tierStep, { mode: 'up', steps: 1, tierId: null });
-    assert.ok(trigger.id, 'it carries a real id');
-  });
-
-  it('APPENDS to the existing list rather than replacing it', async () => {
-    const emitted = [];
-    const root = await harness.mount({
-      value: triggerBlock([rollTotalTrigger]),
-      rollFormula: '1d20',
-      kind: 'routed',
-      outcomeOptions: ROUTED_TIERS,
-      showBreakTools: false,
-      onChange: (next) => emitted.push(next)
-    });
-    root.querySelector('[data-rule-row-preset="low"]').click();
-    assert.deepEqual(
-      emitted.at(-1).triggers.map((entry) => entry.id.slice(0, 2)),
-      ['t1', emitted.at(-1).triggers.at(-1).id.slice(0, 2)],
-      'the authored trigger survives'
-    );
-    assert.equal(emitted.at(-1).triggers.length, 2);
-  });
-
-  it('offers no preset row at all when the formula rolls no dice', async () => {
-    const root = await harness.mount({
-      value: triggerBlock([]),
-      rollFormula: '@abilities.int.mod',
-      kind: 'routed',
-      outcomeOptions: ROUTED_TIERS,
-      showBreakTools: false
-    });
-    assert.ok(root.querySelector('[data-check-trigger-presets]') === null);
-  });
-});
-
-// ── Preset polarity through the rendered control ──────────────────────
-describe('the common-trigger presets follow the check direction', () => {
-  const UNDER = { product: 'sum', direction: 'under' };
-  const OVER = { product: 'sum', direction: 'over' };
-  const naturalOne = {
-    id: 'n1',
-    condition: { type: 'diceGroup', groupId: 0, aggregate: 'anyDie', operator: '==', value: 20 },
-    outcome: 'none',
-    breakTools: false,
-    tierStep: { mode: 'up', steps: 1, tierId: null }
-  };
-
-  it('a roll-under check labels and authors its best preset on face 1', async () => {
-    const emitted = [];
-    const root = await harness.mount({
-      value: triggerBlock([]),
-      rollFormula: '1d20',
-      kind: 'routed',
-      outcomeOptions: ROUTED_TIERS,
-      evaluation: UNDER,
-      onChange: (next) => emitted.push(next)
-    });
-    const labels = [...root.querySelectorAll('[data-rule-row-preset]')].map((button) =>
-      button.textContent.trim()
-    );
-    assert.deepEqual(labels, [
-      'Natural 1 on 1d20 → step up a tier',
-      'Natural 20 on 1d20 → step down a tier'
-    ]);
-    root.querySelector('[data-rule-row-preset="high"]').click();
-    const best = emitted.at(-1).triggers.at(-1);
-    assert.equal(best.condition.value, 1, 'the best face under is 1');
-    assert.deepEqual(best.tierStep, { mode: 'up', steps: 1, tierId: null });
-    root.querySelector('[data-rule-row-preset="low"]').click();
-    assert.equal(emitted.at(-1).triggers.at(-1).condition.value, 20, 'the worst face is 20');
-  });
-
-  it('a roll-high check keeps the legacy labels', async () => {
-    const root = await harness.mount({
-      value: triggerBlock([]),
-      rollFormula: '1d20',
-      kind: 'simple',
-      evaluation: OVER
-    });
-    const labels = [...root.querySelectorAll('[data-rule-row-preset]')].map((button) =>
-      button.textContent.trim()
-    );
-    assert.deepEqual(labels, [
-      'Natural 20 on 1d20 → automatic success',
-      'Natural 1 on 1d20 → automatic failure'
-    ]);
-  });
-
-  it('switching the direction rewrites no existing trigger and relabels only the presets', async () => {
-    const emitted = [];
-    const root = await harness.mount({
-      value: triggerBlock([naturalOne]),
-      rollFormula: '1d20',
-      kind: 'routed',
-      outcomeOptions: ROUTED_TIERS,
-      evaluation: OVER,
-      onChange: (next) => emitted.push(next)
-    });
-    await harness.setProps({ evaluation: UNDER });
-    assert.equal(emitted.length, 0, 'an evaluation change emits nothing');
-    assert.equal(naturalOne.condition.value, 20, 'the authored face is untouched');
-    assert.match(
-      root.querySelector('[data-rule-row-preset="high"]').textContent,
-      /Natural 1 on 1d20/,
-      'only the offered preset changes'
-    );
-    root.querySelector('[data-rule-row-preset="high"]').click();
-    assert.deepEqual(
-      emitted.at(-1).triggers.map((trigger) => trigger.condition.value),
-      [20, 1],
-      'a new preset appends after the kept trigger'
-    );
-  });
-});
-
-// ── A counting check's triggers ──────────────────────────────────────
-describe('a counting check triggers on its pool and its net successes', () => {
-  const cancelling = (enabled) => ({
-    product: 'count',
-    direction: 'over',
-    pool: { die: 10, cancel: { enabled, faces: { kind: 'worst', value: null } } }
-  });
-  const COUNT = cancelling(true);
-  const presetLabels = (root) =>
-    [...root.querySelectorAll('[data-rule-row-preset]')].map((button) => button.textContent.trim());
-  const ROUTED_COUNT_LABELS = [
-    'Any die shows its best face (10) → step up a tier',
-    'Every die shows its worst face (1) → step down a tier',
-    'Botch (net below zero) → lowest tier'
-  ];
-
-  async function mountCount({ rollFormula = '', kind = 'routed', evaluation = COUNT, ...props } = {}) {
-    const emitted = [];
-    const root = await harness.mount({
-      value: triggerBlock([]),
-      rollFormula,
-      kind,
-      outcomeOptions: ROUTED_TIERS,
-      lowestTierId: 'tier-a',
-      evaluation,
-      onChange: (next) => emitted.push(next),
-      ...props
-    });
-    const click = async (presetId) => {
-      root.querySelector(`[data-rule-row-preset="${presetId}"]`).click();
-      await harness.setProps({ value: emitted.at(-1) });
-      return emitted.at(-1).triggers.at(-1);
-    };
-    return { root, emitted, click };
-  }
-
-  it('offers the pool presets with no formula at all', async () => {
-    const { root } = await mountCount({ rollFormula: '' });
-    assert.deepEqual(presetLabels(root), ROUTED_COUNT_LABELS);
-  });
-
-  it('never offers a preset on the retained formula, whose d20 the pool does not roll', async () => {
-    const { root, click } = await mountCount({ rollFormula: '1d20 + 5' });
-    assert.deepEqual(presetLabels(root), ROUTED_COUNT_LABELS);
-    const best = await click('high');
-    assert.deepEqual(best.condition, {
-      type: 'diceGroup',
-      groupId: 0,
-      aggregate: 'anyDie',
-      operator: '==',
-      value: 10
-    });
-    assert.deepEqual(
-      selectOptionLabels(root, `[data-trigger="${best.id}"] ${DICE_GROUP}`),
-      ['d10'],
-      'the Dice group subject offers the pool alone'
-    );
-    assert.equal(
-      root.querySelector(`:scope [data-trigger="${best.id}"] [data-rule-row-title]`).textContent.trim(),
-      'Any die of d10 is exactly 10'
-    );
-  });
-
-  it('adds the Botch preset, which reads as net successes and sends the roll to the lowest tier', async () => {
-    const { root, emitted, click } = await mountCount({ rollFormula: '1d20 + 5' });
-    const botch = await click('botch');
-    assert.deepEqual(botch.condition, { type: 'rollTotal', operator: '<', value: 0 });
-    assert.deepEqual(botch.tierStep, { mode: 'target', steps: 1, tierId: 'tier-a' });
-    const when = `[data-trigger="${botch.id}"] ${CONDITION_TYPE}`;
-    assert.equal(selectTriggerText(root, when), 'Net successes');
-    assert.deepEqual(selectOptionLabels(root, when), ['Net successes', 'Dice group', 'Outcome tier']);
-    assert.equal(
-      root.querySelector(`:scope [data-trigger="${botch.id}"] [data-rule-row-title]`).textContent.trim(),
-      'Net successes is under 0'
-    );
-    assert.equal(
-      root.querySelector(`:scope [data-trigger="${botch.id}"] [data-rule-row-quote] span`).textContent.trim(),
-      'When net successes is under 0, the result becomes Ruined.'
-    );
-    chooseSelectOption(root, when, 'diceGroup');
-    assert.equal(emitted.at(-1).triggers.at(-1).condition.groupId, 0, 'the pool is group 0');
-  });
-
-  it('a simple count check fails on its worst face, with Botch only while cancelling', async () => {
-    const { root, click } = await mountCount({ kind: 'simple', evaluation: cancelling(false) });
-    assert.deepEqual(presetLabels(root), ['Every die shows its worst face (1) → automatic failure']);
-    const worst = await click('low');
-    assert.deepEqual(worst.condition, {
-      type: 'diceGroup',
-      groupId: 0,
-      aggregate: 'allDice',
-      operator: '==',
-      value: 1
-    });
-    assert.equal(worst.outcome, 'failure');
-    await harness.setProps({ evaluation: COUNT });
-    assert.deepEqual(presetLabels(root), [
-      'Every die shows its worst face (1) → automatic failure',
-      'Botch (net below zero) → automatic failure'
-    ]);
-    const botch = await click('botch');
-    assert.equal(botch.outcome, 'failure');
-    assert.equal(
-      root.querySelector(`:scope [data-trigger="${botch.id}"] [data-rule-row-title]`).textContent.trim(),
-      'Net successes is under 0'
-    );
-  });
-
-  it('a summing check keeps its roll total and formula presets', async () => {
-    const { root } = await mountCount({
-      rollFormula: '1d20 + 5',
-      evaluation: { product: 'sum', direction: 'over', pool: COUNT.pool },
-      value: triggerBlock([rollTotalTrigger])
-    });
-    assert.deepEqual(presetLabels(root), [
-      'Natural 20 on 1d20 → step up a tier',
-      'Natural 1 on 1d20 → step down a tier'
-    ]);
-    expandTrigger(root, 't1');
-    assert.equal(selectTriggerText(root, `[data-trigger="t1"] ${CONDITION_TYPE}`), 'Roll total');
-    assert.equal(
-      root.querySelector(':scope [data-trigger="t1"] [data-rule-row-title]').textContent.trim(),
-      'Roll total is at most 3'
-    );
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The faulty Forgecraft recipes G37–G41 open. Each is two steps, like the prototype's review states
+ * The faulty Forgecraft recipes the broken-recipe rows open. Each is two steps, like the prototype's review states
  * on the two-step Forge a Longsword: step 1 carries the fault and step 2 is a valid copy with its
  * own success rule. `brokenRecipeSpecs` builds them in Node; `seedBrokenRecipes` is the
  * `page.evaluate` body that creates them.
@@ -45,10 +45,7 @@ export function brokenRecipeSpecs({ iron, horseshoe }) {
     empty: {
       name: 'Parity: empty step',
       iterative: { counters: [] },
-      // The recipe tracks no counter, so step 2 ends on a session count instead.
-      steps: steps(config({ actions: { mode: 'only', actionIds: [] }, success: [] }), {
-        copy: config({ success: [{ source: 'sessionCount', op: '>=', value: 3 }] }),
-      }),
+      steps: steps(config({ actions: { mode: 'only', actionIds: [] }, success: [] })),
     },
     bounds: {
       name: 'Parity: bad bounds',

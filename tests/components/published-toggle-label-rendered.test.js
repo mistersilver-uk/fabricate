@@ -43,6 +43,7 @@ const BUTTON_SHEET = readFileSync(
   'utf8'
 );
 const LONG = 'Spend the stage’s requirements when the activity begins';
+const ELSEWHERE = 'Ingredients the recipe needs';
 /** Each case's id, its target's width, its props, `onclick` aside, and any font size of its own. */
 const CASES = Object.freeze([
   ['required', 280, { on: false, label: 'Required' }],
@@ -55,6 +56,8 @@ const CASES = Object.freeze([
   ['small', 280, { on: false, label: 'Required' }, 11],
   ['small-track', 280, { on: false, ariaLabel: 'Group by category' }, 11],
 ]);
+/** The props of the case `id`. */
+const propsOf = (id) => CASES.find(([caseId]) => caseId === id)[2];
 const LABELLED_CASES = CASES.filter((row) => row[2].label).map(([id]) => id);
 
 const button = (id) => `[data-case="${id}"] button`;
@@ -120,7 +123,7 @@ before(async () => {
     `${renderedPageHead([]).replace('<meta charset="utf-8">', () => `<meta charset="utf-8"><style>${BUTTON_SHEET}</style>`)}<body class="game">` +
       '<div class="fabricate fabricate-app" data-fabricate-theme="fabricate" style="background:var(--fab-bg-1);padding:8px;font-size:14px">' +
       '<style>*,*::before,*::after{transition:none !important}</style>' +
-      '<span id="acme-elsewhere">Ingredients the recipe needs</span>' +
+      `<span id="acme-elsewhere">${ELSEWHERE}</span>` +
       `<button data-before>Before</button>${cells.join('')}` +
       '<i data-system style="color:CanvasText"></i><i data-button-text style="color:ButtonText"></i></div>' +
       `<script>globalThis.presses = {};
@@ -157,25 +160,24 @@ describe('the published StatusToggle’s label in Chromium', () => {
     const required = await chromiumAxState(tab, button('required'));
     assert.deepEqual(
       [required.role, required.name, required.pressed],
-      ['button', 'Required', 'false']
+      ['button', propsOf('required').label, 'false']
     );
     const hidden = await chromiumAxState(tab, button('hidden'));
-    assert.deepEqual([hidden.name, hidden.pressed], ['Hidden', 'true']);
+    assert.deepEqual([hidden.name, hidden.pressed], [propsOf('hidden').label, 'true']);
     const spent = await chromiumAxState(tab, button('switch'));
-    assert.deepEqual([spent.role, spent.name, spent.checked], ['switch', 'Spent', 'true']);
+    assert.deepEqual(
+      [spent.role, spent.name, spent.checked],
+      ['switch', propsOf('switch').label, 'true']
+    );
     const named = await chromiumAxState(tab, button('named'));
-    assert.equal(named.name, 'Required ingredients', 'an ariaLabel holding the words names it');
+    assert.equal(named.name, propsOf('named').ariaLabel, 'an ariaLabel holding the words names it');
     const long = await chromiumAxState(tab, button('long'));
     assert.equal(long.name, LONG);
   });
 
   it('names the button by the companion’s element, not the label, where aria-labelledby is passed beside it', async () => {
     const labelled = await chromiumAxState(tab, button('labelled'));
-    assert.equal(
-      labelled.name,
-      'Ingredients the recipe needs',
-      'why the two are never passed together'
-    );
+    assert.equal(labelled.name, ELSEWHERE, 'why the two are never passed together');
   });
 
   it('draws a short label whole inside the button, past the 78px cap', async () => {

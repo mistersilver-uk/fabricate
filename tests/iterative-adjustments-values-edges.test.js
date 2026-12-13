@@ -1,4 +1,4 @@
-/** The adjustments and values model holds at its boundaries, on non-array lists, with no reachable action and on hand-edited payloads. */
+/** The adjustments and start-rules model holds at its boundaries, on non-array lists, with no reachable action and on hand-edited payloads. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -8,7 +8,6 @@ import { installFoundryStubs } from './helpers/worldScopeCorpus.js';
 installFoundryEnv();
 installFoundryStubs();
 
-const { Recipe } = await import('../src/models/Recipe.js');
 const { ITERATIVE_LIBRARY_VERSION, normalizeIterativeLibrary } =
   await import('../src/systems/normalize/iterativeLibrary.js');
 const { actionAdjustmentFault } = await import('../src/systems/normalize/iterativeAdjustments.js');
@@ -152,21 +151,9 @@ describe('componentRules and the other adjustment and value lists when repeated,
     for (const value of ['x', 7, true, {}, { id: 'halfCost' }]) {
       const read = library({
         actionAdjustments: value,
-        recipeValues: value,
         componentRules: value,
       });
       assert.deepEqual(Object.keys(read), ['version', 'counters', 'actions'], String(value));
-    }
-  });
-
-  it('reads a step `values` that is not a list as absent', () => {
-    for (const values of ['x', 7, { recipeValueId: 'quench', value: 1 }]) {
-      const json = new Recipe({
-        id: 'r-gap',
-        name: 'Gap',
-        steps: [{ id: 's-1', iterative: { values } }],
-      }).toJSON();
-      assert.ok(!Object.hasOwn(json.steps[0].iterative, 'values'), String(values));
     }
   });
 });

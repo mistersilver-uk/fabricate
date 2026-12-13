@@ -9,6 +9,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 // All three toolbar filters are shared `<Select>`s.
 import {
   assertSelectHasResolvedName,
@@ -45,6 +46,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SearchField.svelte',
     'src/ui/svelte/components/FilterBar.svelte',
     'src/ui/svelte/components/StatusToggle.svelte',
+    'src/ui/svelte/components/Medallion.svelte',
+    'src/ui/svelte/components/DropTarget.svelte',
     'src/ui/svelte/apps/manager/BooksScrollsView.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/manager/BooksScrollsView.svelte'
@@ -82,8 +85,19 @@ function capChipText(root, id) {
   return root.querySelector(`[data-books-scrolls-cap-chip="${id}"] span`).textContent.trim();
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+const BOOKS = 'FABRICATE.Admin.Manager.BooksScrolls';
+const books = (suffix, data = {}) => rendered(`${BOOKS}.${suffix}`, data);
+const MANAGER = 'FABRICATE.Admin.Manager';
+
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('BooksScrollsView (mounted)', () => {
@@ -100,18 +114,21 @@ describe('BooksScrollsView (mounted)', () => {
     assert.equal(root.querySelectorAll('[data-books-scrolls-item]').length, 3);
     assert.equal(root.querySelector('[data-books-scrolls-name="primer"]').textContent.trim(), "Journeyman's Primer");
     // Type pill: Book (2+ recipes) is neutral, Scroll (1) is neutral, Incomplete (0) is danger.
-    assert.equal(root.querySelector('[data-books-scrolls-type="primer"]').textContent.trim(), '2 Recipe Book');
+    assert.equal(root.querySelector('[data-books-scrolls-type="primer"]').textContent.trim(), books('TypeRecipeBook', { count: makeItem().recipes.length }));
     assert.ok(!root.querySelector('[data-books-scrolls-type="primer"]').classList.contains('is-danger'));
-    assert.equal(root.querySelector('[data-books-scrolls-type="scroll"]').textContent.trim(), 'Scroll');
-    assert.equal(root.querySelector('[data-books-scrolls-recipe-count="primer"] span').textContent.trim(), '2 recipes');
+    assert.equal(root.querySelector('[data-books-scrolls-type="scroll"]').textContent.trim(), books('TypeScroll'));
+    assert.equal(
+      root.querySelector('[data-books-scrolls-recipe-count="primer"] span').textContent.trim(),
+      books('RecipeCount', { n: makeItem().recipes.length })
+    );
 
     // A recipe item with no linked recipes reads as Incomplete (danger) and shows
     // the danger "No recipes" chip.
     const incompleteType = root.querySelector('[data-books-scrolls-type="empty"]');
-    assert.equal(incompleteType.textContent.trim(), 'Incomplete');
+    assert.equal(incompleteType.textContent.trim(), books('TypeIncomplete'));
     assert.ok(incompleteType.classList.contains('is-danger'));
     const emptyChip = root.querySelector('[data-books-scrolls-recipe-count="empty"]');
-    assert.equal(emptyChip.querySelector('span').textContent.trim(), 'No recipes');
+    assert.equal(emptyChip.querySelector('span').textContent.trim(), books('NoRecipes'));
     assert.ok(emptyChip.classList.contains('is-danger'));
   });
 
@@ -120,18 +137,18 @@ describe('BooksScrollsView (mounted)', () => {
       recipeItems: [makeItem({ caps: { item: { limitUses: true, maxUses: 3 }, learn: {} } })],
       visibilityMode: 'item'
     });
-    assert.equal(capChipText(root, 'primer'), '3 uses');
+    assert.equal(capChipText(root, 'primer'), books('UseCount', { n: 3 }));
   });
 
   it('shows the LEARNING chip in knowledge mode and switches with visibilityMode', async () => {
     const item = makeItem({ caps: { item: { limitUses: true, maxUses: 3 }, learn: { limitLearning: true, learnScope: 'perInstance', learnsAllowed: 1 } } });
 
     const knowledge = await harness.mount({ recipeItems: [item], visibilityMode: 'knowledge' });
-    assert.equal(capChipText(knowledge, 'primer'), '1 / copy');
+    assert.equal(capChipText(knowledge, 'primer'), books('LearnPerCopy', { n: 1 }));
 
     harness.remount();
     const itemMode = await harness.mount({ recipeItems: [item], visibilityMode: 'item' });
-    assert.equal(capChipText(itemMode, 'primer'), '3 uses');
+    assert.equal(capChipText(itemMode, 'primer'), books('UseCount', { n: 3 }));
   });
 
   it('renders the total-scope and free chip variants', async () => {
@@ -139,14 +156,14 @@ describe('BooksScrollsView (mounted)', () => {
       recipeItems: [makeItem({ caps: { learn: { limitLearning: true, learnScope: 'total', learnsAllowed: 4 } } })],
       visibilityMode: 'knowledge'
     });
-    assert.equal(capChipText(total, 'primer'), '4 total');
+    assert.equal(capChipText(total, 'primer'), books('LearnTotal', { n: 4 }));
 
     harness.remount();
     const free = await harness.mount({
       recipeItems: [makeItem({ caps: { learn: { limitLearning: false } } })],
       visibilityMode: 'knowledge'
     });
-    assert.equal(capChipText(free, 'primer'), 'Learn freely');
+    assert.equal(capChipText(free, 'primer'), books('LearnFreely'));
   });
 
   it('fires select, edit, and toggle callbacks', async () => {
@@ -161,6 +178,11 @@ describe('BooksScrollsView (mounted)', () => {
       onToggleEnabled: (id, enabled) => { toggled = { id, enabled }; }
     });
 
+    const name = makeItem().resolvedName;
+    const labelOf = (hook) => root.querySelector(`[data-books-scrolls-${hook}="primer"]`).getAttribute('aria-label');
+    assert.equal(labelOf('select'), books('SelectItem', { name }));
+    assert.equal(labelOf('edit'), books('EditNamed', { name }));
+    assert.equal(labelOf('toggle'), books('DisableNamed', { name }));
     root.querySelector('[data-books-scrolls-select="primer"]').click();
     assert.equal(selected, 'primer');
 
@@ -182,6 +204,10 @@ describe('BooksScrollsView (mounted)', () => {
       const root = await harness.mount({ recipeItems: [makeItem()], visibilityMode: 'item', dropEnabled: true });
       const zone = root.querySelector('[data-books-scrolls-drop-zone]');
       assert.ok(zone, 'expected the creation drop-zone');
+      assert.ok(zone.matches('section.fab-drop-target.manager-books-scrolls-drop-zone'), 'the shared drop target');
+      assert.equal(zone.dataset.dropTarget, 'idle');
+      assert.equal(zone.getAttribute('aria-label'), books('DropZoneLabel'));
+      assert.equal(zone.textContent.includes(books('DropZoneHint')), true, 'the hint reads');
       assert.ok(
         root.querySelector('[data-books-scrolls-create]') === null,
         'the blank-dialog create button is gone'
@@ -190,6 +216,9 @@ describe('BooksScrollsView (mounted)', () => {
         root.querySelector('[data-books-scrolls-drop-error]') === null,
         'no error before any drop'
       );
+      harness.remount();
+      const gated = await harness.mount({ recipeItems: [], visibilityMode: 'item', dropEnabled: false });
+      assert.ok(gated.querySelector('[data-books-scrolls-drop-zone]').classList.contains('is-disabled'));
     });
 
     it('creates a recipe item from a dropped world Item uuid', async () => {
@@ -230,7 +259,8 @@ describe('BooksScrollsView (mounted)', () => {
       assert.deepEqual(dropped, [], 'a non-Item drop creates nothing');
       const errorNote = root.querySelector('[data-books-scrolls-drop-error]');
       assert.ok(errorNote, 'expected the inline error note');
-      assert.ok(root.querySelector('[data-books-scrolls-drop-zone]').classList.contains('is-error'));
+      assert.equal(errorNote.textContent.trim(), books('DropZoneError'));
+      assert.equal(root.querySelector('[data-books-scrolls-drop-zone]').dataset.dropTarget, 'rejected');
     });
 
     it('surfaces an error state on an unpersisted Item drop (type Item, no uuid)', async () => {
@@ -274,12 +304,16 @@ describe('BooksScrollsView (mounted)', () => {
       const root = await harness.mount({ recipeItems: LIBRARY, visibilityMode: 'knowledge' });
       const filter = '[data-books-scrolls-status-filter]';
 
-      assert.equal(assertSelectHasResolvedName(root, filter), 'Filter recipe items by status');
-      assert.deepEqual(selectOptionLabels(root, filter), ['All statuses', 'On', 'Off']);
+      assert.equal(assertSelectHasResolvedName(root, filter), books('StatusFilterLabel'));
+      assert.deepEqual(selectOptionLabels(root, filter), [
+        books('StatusAll'),
+        rendered(`${MANAGER}.StatusOn`),
+        rendered(`${MANAGER}.StatusOff`)
+      ]);
 
       chooseSelectOption(root, filter, 'disabled');
       flushSync();
-      assert.equal(selectTriggerText(root, filter), 'Off');
+      assert.equal(selectTriggerText(root, filter), rendered(`${MANAGER}.StatusOff`));
       assert.deepEqual(rowIds(root), ['scroll']);
     });
 
@@ -287,8 +321,11 @@ describe('BooksScrollsView (mounted)', () => {
       const root = await harness.mount({ recipeItems: LIBRARY, visibilityMode: 'knowledge' });
       const filter = '[data-books-scrolls-type-filter]';
 
-      assert.equal(assertSelectHasResolvedName(root, filter), 'Filter recipe items by type');
-      assert.deepEqual(selectOptionLabels(root, filter), ['All types', 'Book', 'Scroll']);
+      assert.equal(assertSelectHasResolvedName(root, filter), books('TypeFilterLabel'));
+      assert.deepEqual(selectOptionLabels(root, filter), [
+        books('TypeAll'),
+        ...LIBRARY.map(({ derivedType }) => derivedType)
+      ]);
 
       chooseSelectOption(root, filter, 'Scroll');
       flushSync();
@@ -302,11 +339,11 @@ describe('BooksScrollsView (mounted)', () => {
       // THE NARROWED NAME, BOOKED. Its `<select>` announced "Filter recipe items by limits", which
       // did not contain the visible caption at all — a WCAG 2.5.3 label-in-name mismatch — so the
       // trigger is named by the caption instead and the name follows the mode with it.
-      assert.equal(assertSelectHasResolvedName(root, filter), 'Learning');
+      assert.equal(assertSelectHasResolvedName(root, filter), books('LearningFilter'));
       assert.deepEqual(selectOptionLabels(root, filter), [
-        'All',
-        'Limited learning',
-        'Learn freely'
+        books('CapAll'),
+        books('LimitedLearning'),
+        books('LearnFreely')
       ]);
 
       chooseSelectOption(root, filter, 'limited');
@@ -318,8 +355,12 @@ describe('BooksScrollsView (mounted)', () => {
       const root = await harness.mount({ recipeItems: LIBRARY, visibilityMode: 'item' });
       const filter = '[data-books-scrolls-cap-filter]';
 
-      assert.equal(assertSelectHasResolvedName(root, filter), 'Uses');
-      assert.deepEqual(selectOptionLabels(root, filter), ['All', 'Limited use', 'Unlimited']);
+      assert.equal(assertSelectHasResolvedName(root, filter), books('UsesFilter'));
+      assert.deepEqual(selectOptionLabels(root, filter), [
+        books('CapAll'),
+        books('LimitedUse'),
+        books('Unlimited')
+      ]);
     });
 
     it('renders each filter caption as a span rather than a label around the trigger', async () => {
@@ -352,7 +393,8 @@ describe('BooksScrollsView (mounted)', () => {
 
   it('renders the empty state when there are no recipe items', async () => {
     const root = await harness.mount({ recipeItems: [], visibilityMode: 'knowledge' });
-    assert.ok(root.querySelector('[data-books-scrolls-empty]'));
+    assert.equal(root.querySelector(':scope [data-books-scrolls-empty] h3').textContent, books('EmptyTitle'));
+    assert.equal(root.querySelector(':scope [data-books-scrolls-empty] p').textContent, books('EmptyHint'));
     assert.equal(root.querySelectorAll('[data-books-scrolls-item]').length, 0);
   });
 });

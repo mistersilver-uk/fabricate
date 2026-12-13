@@ -37,7 +37,7 @@
   import ActionExpressionField from './ActionExpressionField.svelte';
   import CircumstanceRowBody from './CircumstanceRowBody.svelte';
   import CircumstanceRowLine from './CircumstanceRowLine.svelte';
-  import { createOddsReader, rangeOddsText, rollReadingText } from './circumstanceOdds.js';
+  import { createOddsReader, rangeOddsText } from './circumstanceOdds.js';
   import {
     ROLL_CODES,
     START_CODES,
@@ -173,7 +173,7 @@
         kind="circumstanceRoll"
         {counters}
         faults={blockFaults(faults, ROLL_CODES)}
-        reading={(roll) => rollReadingText(roll, text)}
+        tokens={false}
         ariaLabel={text(
           'FABRICATE.Admin.Manager.Iterative.Circumstances.Roll',
           'Circumstance roll'

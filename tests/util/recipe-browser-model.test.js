@@ -22,6 +22,12 @@ import {
   sortRecipes
 } from '../../src/ui/model/recipeBrowserModel.js';
 import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLibrary.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
+const i18n = createKeyedI18n({ fillSlots: true });
+const text = (key) => i18n.localize(key);
+const format = (key, _fallback, data) => i18n.format(key, data);
 
 function makeRecipe(overrides = {}) {
   return {
@@ -122,29 +128,35 @@ describe('recipeBrowserModel — sorting', () => {
   });
 
   it('names the check sort key and the editor subline by the pill kind', () => {
-    const english = (_key, fallback) => fallback;
+    const DC = 12;
     const rows = (kind, dc) => [makeRecipe({ checkSummary: { kind, dc } })];
-    assert.equal(recipeCheckSortLabel(rows('dc', 12), english), 'Check DC');
-    assert.equal(recipeCheckSortLabel([], english), 'Check DC');
+    const sortDc = rendered(`${RECIPE}.SortDc`);
+    const sortTarget = rendered(`${RECIPE}.SortTarget`);
+    assert.equal(recipeCheckSortLabel(rows('dc', DC), text), sortDc);
+    assert.equal(recipeCheckSortLabel([], text), sortDc);
     // With no rows the system's own evaluation names the unit.
     const under = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
-    assert.equal(recipeCheckSortLabel([], english, under), 'Check target');
-    assert.equal(recipeCheckSortLabel([], english, { ...under, direction: 'over' }), 'Check DC');
-    assert.equal(recipeCheckSortLabel([], english, { product: 'count', direction: 'under' }), 'Successes needed');
-    assert.equal(recipeCheckSortLabel(rows('target', 12), english), 'Check target');
-    assert.equal(recipeCheckSortLabel(rows('attribute', null), english), 'Check target');
-    assert.equal(recipeCheckSortLabel(rows('dynamicTarget', null), english), 'Check target');
-    const suffix = (kind, dc) => recipeCheckSubtitleSuffix({ kind, dc }, english);
-    assert.equal(suffix('dc', 12), ' · DC 12');
-    assert.equal(suffix('none', null), ' · DC —');
-    assert.equal(suffix('target', 12), ' · Target 12');
-    assert.equal(suffix('attribute', null), ' · Character value');
+    assert.equal(recipeCheckSortLabel([], text, under), sortTarget);
+    assert.equal(recipeCheckSortLabel([], text, { ...under, direction: 'over' }), sortDc);
+    const count = { product: 'count', direction: 'under' };
+    assert.equal(recipeCheckSortLabel([], text, count), rendered(`${RECIPE}.Count.Sort`));
+    // An all-per-action library keeps the DC label.
+    const byKind = { target: sortTarget, attribute: sortTarget, dynamicTarget: sortTarget, perAction: sortDc };
+    for (const [kind, label] of Object.entries(byKind)) {
+      assert.equal(recipeCheckSortLabel(rows(kind, DC), text), label, kind);
+    }
+    const suffix = (kind, dc) => recipeCheckSubtitleSuffix({ kind, dc }, text);
+    const dcWord = rendered(`${RECIPE}.CheckDcShort`);
+    const target = rendered(`${RECIPE}.CheckTarget`, { dc: String(DC) });
+    assert.equal(suffix('dc', DC), ` · ${dcWord} ${DC}`);
+    assert.equal(suffix('none', null), ` · ${dcWord} —`);
+    assert.equal(suffix('target', DC), ` · ${target}`);
+    assert.equal(suffix('attribute', null), ` · ${rendered(`${RECIPE}.CheckAttribute`)}`);
     assert.equal(suffix('dynamic', null), '');
-    assert.equal(recipeCheckSubtitleSuffix(null, english), '');
+    assert.equal(recipeCheckSubtitleSuffix(null, text), '');
   });
 
   it('tones every pill by the pill drawn, and an unknown kind draws a warning `none` pill', () => {
-    const format = (_key, fallback, data) => fallback.replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
     const toneOf = (kind) => recipeCheckPill({ kind, dc: 1 }, format).tone;
     const difficulty = ['dc', 'target', 'attribute', 'dynamic', 'dynamicTarget', 'successes', 'dynamicSuccesses'];
     for (const kind of difficulty) assert.equal(toneOf(kind), 'info', `${kind} carries a difficulty`);
@@ -153,65 +165,53 @@ describe('recipeBrowserModel — sorting', () => {
     }
     assert.equal(toneOf('none'), 'warning');
     const unknown = recipeCheckPill({ kind: 'bogus', dc: null }, format);
-    assert.equal(unknown.label, 'No check', 'an unknown kind draws the none pill');
+    assert.equal(unknown.label, rendered(`${RECIPE}.CheckNone`), 'an unknown kind draws the none pill');
     assert.equal(unknown.icon, 'fas fa-triangle-exclamation');
     assert.equal(unknown.tone, 'warning', 'the tone follows the pill drawn');
     assert.equal(recipeCheckPill(null, format).tone, 'warning');
   });
 
   it('names an iterative row Per action in the pill, tooltip and fact, with no subline', () => {
-    const keys = [];
-    const format = (key, fallback) => {
-      keys.push(key);
-      return fallback;
-    };
     const summary = { kind: 'perAction', dc: null };
     assert.deepEqual(recipeCheckPill(summary, format), {
       kind: 'perAction',
       icon: 'fas fa-dice-d20',
-      label: 'Per action',
-      title: 'Each Crafting Action rolls this system’s crafting check, or doesn’t.',
+      label: rendered(`${RECIPE}.CheckPerAction`),
+      title: rendered(`${RECIPE}.CheckPerActionTooltip`),
       mono: false,
       tone: 'neutral',
     });
-    assert.ok(keys.includes('FABRICATE.Admin.Manager.Recipe.CheckPerAction'));
-    assert.ok(keys.includes('FABRICATE.Admin.Manager.Recipe.CheckPerActionTooltip'));
-    assert.equal(recipeCheckFact(summary, format), 'Per action');
-    assert.equal(recipeCheckFact(summary, format), recipeCheckPill(summary, format).label);
+    assert.equal(recipeCheckFact(summary, format), rendered(`${RECIPE}.CheckPerAction`));
     // Characterisation: the suffix has no `perAction` branch, so the subline carries head only.
-    assert.equal(recipeCheckSubtitleSuffix(summary, format), '');
-  });
-
-  it('keeps the sort label "Check DC" over an all-per-action library', () => {
-    const english = (_key, fallback) => fallback;
-    const rows = [makeRecipe({ checkSummary: { kind: 'perAction', dc: null } })];
-    assert.equal(recipeCheckSortLabel(rows, english), 'Check DC');
+    assert.equal(recipeCheckSubtitleSuffix(summary, text), '');
   });
 
   it('names a switched-off check in the inspector fact as the pill does', () => {
-    const format = (_key, fallback) => fallback;
     const summary = { kind: 'checkOff', dc: null };
-    assert.equal(recipeCheckFact(summary, format), 'Check off', 'not "No check"');
+    assert.equal(recipeCheckFact(summary, format), rendered(`${RECIPE}.CheckOff`), 'not "No check"');
     assert.equal(recipeCheckFact(summary, format), recipeCheckPill(summary, format).label);
   });
 
   it('names a counting pill, its sort key, fact and subline by successes needed', () => {
-    const english = (_key, fallback) => fallback;
-    const format = (_key, fallback, data) => fallback.replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
     const rows = (kind, dc) => [makeRecipe({ checkSummary: { kind, dc } })];
-    assert.equal(recipeCheckSortLabel(rows('successes', 2), english), 'Successes needed');
-    assert.equal(recipeCheckSortLabel(rows('dynamicSuccesses', null), english), 'Successes needed');
+    const sort = rendered(`${RECIPE}.Count.Sort`);
+    const pill = (count) => rendered(`${RECIPE}.Count.Pill`, { count: String(count) });
+    const pillOne = rendered(`${RECIPE}.Count.PillOne`);
+    assert.equal(recipeCheckSortLabel(rows('successes', 2), text), sort);
+    assert.equal(recipeCheckSortLabel(rows('dynamicSuccesses', null), text), sort);
     assert.deepEqual(recipeCheckPill({ kind: 'successes', dc: 2 }, format), {
-      kind: 'successes', icon: 'fas fa-dice-d20', label: '2 successes', title: '', mono: true, tone: 'info',
+      kind: 'successes', icon: 'fas fa-dice-d20', label: pill(2), title: '', mono: true, tone: 'info',
     });
-    assert.equal(recipeCheckPill({ kind: 'successes', dc: 1 }, format).label, '1 success');
-    assert.equal(recipeCheckPill({ kind: 'dynamicSuccesses', dc: null }, format).label, 'Dynamic successes');
-    assert.equal(recipeCheckPill({ kind: 'dc', dc: 12 }, format).label, 'DC 12', 'roll-high unchanged');
-    assert.equal(recipeCheckPill(null, format).label, 'No check');
-    assert.equal(recipeCheckFact({ kind: 'successes', dc: 3 }, format), '3 successes');
-    assert.equal(recipeCheckFact({ kind: 'dynamicSuccesses', dc: null }, format), 'Dynamic');
-    assert.equal(recipeCheckSubtitleSuffix({ kind: 'successes', dc: 2 }, english), ' · 2 successes');
-    assert.equal(recipeCheckSubtitleSuffix({ kind: 'successes', dc: 1 }, english), ' · 1 success');
+    const label = (kind, dc) => recipeCheckPill({ kind, dc }, format).label;
+    const fact = (kind, dc) => recipeCheckFact({ kind, dc }, format);
+    assert.equal(label('successes', 1), pillOne);
+    assert.equal(label('dynamicSuccesses', null), rendered(`${RECIPE}.Count.PillDynamic`));
+    assert.equal(label('dc', 12), rendered(`${RECIPE}.CheckDc`, { dc: '12' }), 'roll-high');
+    assert.equal(label(undefined, null), rendered(`${RECIPE}.CheckNone`));
+    assert.equal(fact('successes', 3), pill(3));
+    assert.equal(fact('dynamicSuccesses', null), rendered(`${RECIPE}.CheckDynamicShort`));
+    assert.equal(recipeCheckSubtitleSuffix({ kind: 'successes', dc: 2 }, text), ` · ${pill(2)}`);
+    assert.equal(recipeCheckSubtitleSuffix({ kind: 'successes', dc: 1 }, text), ` · ${pillOne}`);
     // A counting row sorts by its successes needed through the one `dc` key.
     const counting = [
       makeRecipe({ name: 'Three', checkSummary: { kind: 'successes', dc: 3 } }),

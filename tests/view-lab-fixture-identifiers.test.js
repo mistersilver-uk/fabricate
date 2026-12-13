@@ -48,7 +48,7 @@ import { workpieceCircumstances } from './view-lab/world/labIterativeCircumstanc
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { LAB_REQUIREMENT_RECIPE_STATES } from './view-lab/world/labIterativeRequirements.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
-import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
+import { ADDED_SYSTEM_IDS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
 import {
   JOURNAL_PROTOTYPE_BINDINGS,
   REDACTED_STAGE_STATES,
@@ -295,7 +295,10 @@ IDENTITY_SOURCES['data-iterative-status'] = new Set(iterativeLibraryIds('statuse
 IDENTITY_SOURCES['data-iterative-status-chip'] = IDENTITY_SOURCES['data-iterative-status'];
 IDENTITY_SOURCES['data-iterative-every-session'] = new Set(iterativeLibraryIds('everySession'));
 // The pool chip's system ids, the lab's own and the second iterative system.
-IDENTITY_SOURCES['data-iterative-supply'] = new Set([...Object.values(LAB_SYSTEM_IDS), GLASSWORKS]);
+IDENTITY_SOURCES['data-iterative-supply'] = new Set([
+  ...Object.values(LAB_SYSTEM_IDS),
+  ...ADDED_SYSTEM_IDS,
+]);
 // The recipe Overview's override rows are keyed by the action they override.
 IDENTITY_SOURCES['data-iterative-action-difficulty-row'] =
   IDENTITY_SOURCES['data-iterative-action'];
@@ -415,15 +418,11 @@ test('the lab world holds no iterative system unless a frame asks for one', () =
     assert.deepEqual(content.systems.slice(0, base.systems.length), base.systems, state);
     assert.deepEqual(content.recipes.slice(0, base.recipes.length), base.recipes, state);
     const [ironworks, ...rest] = content.systems.slice(base.systems.length);
-    // The one state that adds a second iterative system, Glassworks, after Ironworks.
-    if (state === 'supplyTwoSystems') {
-      assert.deepEqual(
-        rest.map((entry) => entry.id),
-        ['lab-glassworks'],
-        `${state} adds exactly two systems`
-      );
-      assert.equal(rest[0].resolutionMode, 'iterative');
-    } else assert.equal(rest.length, 0, `${state} adds exactly one system`);
+    const added = { supplyTwoSystems: 1, supplyThreeSystemsLong: 2 }[state] ?? 0;
+    // Glassworks, then Enamelworks, each iterative, after Ironworks; every other state adds none.
+    const ids = rest.map((entry) => entry.id);
+    assert.deepEqual(ids, ADDED_SYSTEM_IDS.slice(0, added), state);
+    for (const entry of rest) assert.equal(entry.resolutionMode, 'iterative', state);
     assert.equal(ironworks.id, LAB_SYSTEM_IDS.IRONWORKS);
     assert.equal(ironworks.resolutionMode, 'iterative');
     assert.notEqual(ironworks.name, 'Karrun Forgecraft', 'the lab names its systems apart');
@@ -516,7 +515,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-step-circumstances',
   'manager-recipe-edit-iterative-step-circumstances-single',
   'manager-recipe-edit-iterative-step-no-circumstance',
-  // The Requirements tab, its Validation row and a step's recipe values.
+  // The Requirements tab and its Validation row.
   'manager-recipe-edit-iterative-requirements-none',
   'manager-recipe-edit-iterative-requirements-library-empty',
   'manager-recipe-edit-iterative-requirements',
@@ -539,7 +538,6 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-ingredient-override-seeded',
   'manager-recipe-edit-iterative-ingredient-tag-option',
   'manager-recipe-edit-iterative-validation-requirement-gone',
-  'manager-recipe-edit-iterative-step-values',
 ]);
 
 /** The rows the smoke's iterative section also photographs, each under its own id. */
@@ -585,6 +583,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'focus',
     'long-names',
     'long-names-actions',
+    'goal-long-name',
     'narrow',
     'materials-cards',
     'statuses',
@@ -604,8 +603,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'modifier',
     'requirements-none',
     'requirements',
-    'requirements-treated',
-    'requirements-start-blocked',
+    'requirements-warning',
     'requirements-later-step',
     'prerequisite-card',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
@@ -782,6 +780,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
     recipeIds: PREVIEW_IDS,
     actionIds: [...PREVIEW_ACTIONS, 'longName'],
   },
+  previewLongGoal: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   stepCircumstances: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   stepCircumstancesSingle: {
     base: 'populated',

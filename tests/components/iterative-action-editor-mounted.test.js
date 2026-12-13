@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the new tests act on the removable category tokens of the editor this file already mounts
 /**
  * The Crafting Action editor, mounted over the real route model and library section:
  * its five cards, staged edits and Save, the field marks against the readiness evaluation, Check,
@@ -120,14 +121,13 @@ describe('the Crafting Action editor', () => {
     assert.equal(route.isActionDirty, false, 'an emptied optional key matches the baseline');
   });
 
-  it('reads a constant amount as its value and a dice amount as unresolved, drawing no die', async () => {
+  it('draws no reading beside an amount, whether a die or a constant', async () => {
     await openEditor('strike');
     const reading = () => $('[data-iterative-effect="shape"] [data-expr-input-reading]');
     await type('[data-iterative-effect="shape"] [data-iterative-amount="effect"]', '1d6');
-    assert.equal(reading().dataset.exprInputReading, 'unresolved', 'a die is never drawn');
+    assert.equal(reading(), null, 'no "Resolves each attempt"');
     await type('[data-iterative-effect="shape"] [data-iterative-amount="effect"]', '2 + 3');
-    assert.equal(reading().dataset.exprInputReading, 'resolved');
-    assert.match(reading().textContent, /5/);
+    assert.equal(reading(), null, 'and no "=5"');
   });
 
   for (const [code, change] of Object.entries(CODES)) {
@@ -227,23 +227,27 @@ describe('the Crafting Action editor', () => {
     );
   });
 
-  it('reads the reason a malformed amount fails for, and offers the roots the field admits as tokens', async () => {
+  it('reads the reason a malformed amount fails for, and offers a cost no token buttons', async () => {
     await openEditor('strike');
     await type('[data-iterative-amount="cost"]', '1d6');
     const mark = $('[data-iterative-cost] [data-issue-code="iterativeInvalidExpression"]');
     assert.ok(mentions(mark.textContent, `${I}.ReasonDice`));
-    assert.ok(
-      !mentions($('[data-iterative-cost]').textContent, `${I}.AmountUnresolved`),
+    assert.equal(
+      $('[data-iterative-cost] [data-expr-input-reading]'),
+      null,
       'an amount that does not parse draws no reading'
     );
     const tokens = $$(
       '[data-iterative-cost] .fab-expr-token, [data-iterative-cost] [role="group"] button'
     ).map((token) => token.textContent.trim());
-    assert.deepEqual(tokens, ['@sessionCount', '@counter.heat', '@counter.temper']);
-    assert.ok(
-      !tokens.includes('@check.value'),
-      '@check.value is offered to an effect, never to a cost'
+    assert.deepEqual(tokens, [], 'the callout names what a cost can read instead');
+    assert.ok(Boolean($('[data-iterative-formula-callout]')), 'a callout explains the formulas');
+    const docs = $('[data-iterative-formula-docs]');
+    assert.match(
+      docs.getAttribute('href'),
+      /\/crafting\/recipes\/iterative#formulas-and-counter-properties$/
     );
+    assert.equal(docs.getAttribute('target'), '_blank');
   });
 
   it('adds a cost under a minted id, toggles Needs enough and removes it', async () => {
@@ -287,10 +291,13 @@ describe('the Crafting Action editor', () => {
   it('names each switch in full and ties the session note to its toggle', async () => {
     await openEditor('strike');
     const session = $('[data-iterative-uses-session]');
-    assert.ok(session.classList.contains('has-name'), 'a snippet name is drawn uncapped');
-    assert.ok(!session.hasAttribute('aria-label'), 'its text names it');
-    assert.equal(session.textContent.trim(), copyOf('UsesSession'));
+    assert.equal(session.getAttribute('aria-label'), copyOf('UsesSession'));
     const note = $('[data-iterative-session-note]');
+    assert.equal(
+      note.previousElementSibling.textContent.trim(),
+      copyOf('UsesSession'),
+      'the name sits over its note'
+    );
     assert.equal(session.getAttribute('aria-describedby'), note.id);
     assert.ok(note.id.length > 0);
     const needs = $('[data-iterative-cost-needs-enough]');
@@ -799,6 +806,19 @@ describe('the Crafting Action editor', () => {
       assert.equal($(note).textContent.trim(), copyOf('CategoriesAll', { label: STRIKE }));
     });
 
+    it('removes a category at once from its token’s cross', async () => {
+      const { route } = await openEditor('strike');
+      route.editAction((d) => {
+        d.categories = ['Forging', 'Fire'];
+      });
+      await settle();
+      await press(
+        '[data-iterative-action-categories] [data-set-picker-token="Fire"] [data-chip-remove]'
+      );
+      assert.deepEqual(route.actionDraft.categories, ['Forging']);
+      assert.ok(!$(note));
+    });
+
     it('is hidden when the system has no category at all, which still reads None.', async () => {
       await openEditor('quench', { library: noCategories() });
       assert.ok(!$(note));
@@ -1213,18 +1233,15 @@ describe('the Crafting Action editor', () => {
         token.textContent.trim()
       );
 
-    it('offers @circumstance tokens to costs and effects only while on', async () => {
+    it('offers no token buttons under a cost or an effect amount, circumstances on or off', async () => {
       await openEditor('strike', { library: withCircumstances() });
-      const ids = ['@circumstance.normal', '@circumstance.good', '@circumstance.poor'];
-      assert.deepEqual(tokensOf('[data-iterative-cost]').slice(-3), ids);
+      assert.deepEqual(tokensOf('[data-iterative-cost]'), []);
       await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
-      assert.deepEqual(tokensOf('[data-iterative-effect="shape"]').slice(-3), ids);
+      assert.ok(Boolean($('[data-iterative-effect="shape"] [data-iterative-amount="effect"]')));
+      assert.deepEqual(tokensOf('[data-iterative-effect="shape"]'), []);
       await openEditor('strike', { library: withCircumstances('circumstancesOff') });
-      assert.ok(tokensOf('[data-iterative-cost]').every((token) => !token.startsWith('@circ')));
       await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
-      const effectTokens = tokensOf('[data-iterative-effect="shape"]');
-      assert.ok(effectTokens.length > 0, 'the effect amount offers tokens');
-      assert.ok(effectTokens.every((token) => !token.startsWith('@circ')));
+      assert.deepEqual(tokensOf('[data-iterative-effect="shape"]'), []);
     });
 
     const AMOUNT_MARK = (code) =>
@@ -1372,7 +1389,7 @@ describe('the Crafting Action editor', () => {
       popover('[data-set-picker-apply]').click();
       await settle();
       assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained']);
-      await pick('trained');
+      await press(`${card} [data-set-picker-token="trained"] [data-chip-remove]`);
       assert.ok(
         !('prerequisiteIds' in $state_snapshot(route.actionDraft)),
         'an emptied list drops the key'
@@ -1453,7 +1470,7 @@ describe('the Crafting Action editor', () => {
       assert.ok(rules.compareDocumentPosition(prerequisites) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('labels the Add "Prerequisite" and describes each Remove by its id', async () => {
+    it('labels the Add by its key and describes each Remove by its id', async () => {
       await openEditor('strike', gated(['gone']));
       assert.equal(
         $(`${card} [data-iterative-prerequisites-add]`).textContent.trim(),

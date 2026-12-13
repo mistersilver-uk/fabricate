@@ -21,6 +21,8 @@ import { Window } from 'happy-dom';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
+import { drawnNames } from '../helpers/drawnNames.js';
+import { i18nKeysAsked } from '../helpers/i18nKeysAsked.js';
 import { pressPointer } from '../helpers/pointerPress.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
@@ -510,7 +512,7 @@ describe('the published Modal in a companion’s own shell', () => {
 
 describe('the published Modal names', () => {
   it('its dialog by title alone, its heading and subtitle, and its close control by closeLabel', async () => {
-    mountModal({ subtitle: 'Flask of quicksilver' });
+    const { base } = mountModal({ subtitle: 'Flask of quicksilver' });
     await settle();
     const dialog = dialogIn();
     assert.equal(dialog.getAttribute('role'), 'dialog');
@@ -520,32 +522,25 @@ describe('the published Modal names', () => {
     const heading = dialog.querySelector('h3');
     assert.equal(heading.textContent.trim(), REQUIRED.title);
     const subtitle = heading.nextElementSibling;
-    assert.equal(subtitle?.textContent.trim(), 'Flask of quicksilver', 'beneath the title');
+    assert.equal(subtitle?.textContent.trim(), base.subtitle, 'beneath the title');
     assert.equal(closeIn().getAttribute('aria-label'), REQUIRED.closeLabel);
     assert.equal(closeIn().getAttribute('data-tooltip-text'), REQUIRED.closeLabel, 'its tooltip');
   });
 
-  it('draws no copy of its own and calls no game.i18n while it mounts, opens, updates and closes', async () => {
-    const { game } = globalThis;
-    const saved = game.i18n;
-    const asked = [];
-    const record = (key) => {
-      asked.push(key);
-      return key;
-    };
-    game.i18n = { localize: record, format: record, has: () => true };
-    try {
-      const { update } = mountModal({ open: false, closeLabel: 'Dismiss' });
+  it('draws only its caller’s copy and calls no game.i18n while it mounts, opens, updates and closes', async () => {
+    const asked = await i18nKeysAsked(async () => {
+      const { update, base } = mountModal({ open: false, closeLabel: 'Dismiss' });
       update({ open: true });
       await settle();
-      update({ open: true, title: 'Rename the tool' });
+      const next = { open: true, title: 'Rename the tool' };
+      update(next);
       await settle();
-      assert.ok(!document.body.textContent.includes('Close'), 'no copy of Fabricate’s own');
+      assert.equal(dialogIn().textContent.trim(), next.title, 'the title is all the text it draws');
+      const names = [base.closeLabel, next.title].sort((a, b) => a.localeCompare(b));
+      assert.deepEqual(drawnNames(dialogIn().parentNode), names, 'its names are its caller’s');
       update({ open: false });
       await settle();
-    } finally {
-      game.i18n = saved;
-    }
+    });
     assert.deepEqual(asked, []);
   });
 });

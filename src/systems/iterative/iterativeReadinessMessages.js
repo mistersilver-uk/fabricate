@@ -8,8 +8,7 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownCounter: 'A counter reference names a counter that does not exist.',
   iterativeUnknownAction: 'An action reference names a crafting action that does not exist.',
   iterativeNoAllowedActions: "A step allows no actions, so it can't be worked.",
-  iterativeInvalidNumber:
-    'A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.',
+  iterativeInvalidNumber: 'A counter start, start formula, bound or target cannot be read.',
   iterativeBoundsInverted: 'A counter minimum is above its maximum.',
   iterativeStartOutOfBounds: 'A counter starts outside its minimum or maximum.',
   iterativeInvalidRule: 'A counter rule cannot be read.',

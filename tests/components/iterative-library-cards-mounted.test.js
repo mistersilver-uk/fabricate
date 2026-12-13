@@ -1,5 +1,5 @@
 /**
- * The five Sessions library cards, mounted through `SessionsView` over the real route
+ * The three Sessions library cards, mounted through `SessionsView` over the real route
  * model: the focus and open row on add, the delete announcement and the focus after a delete, the
  * live region that outlives the list, and the seven hook attributes each card carries.
  */
@@ -72,11 +72,6 @@ const LIBRARY = Object.freeze({
     adjustment('bonus', 'Bonus'),
     adjustment('tax', 'Tax'),
   ],
-  recipeValues: [
-    { id: 'quality', label: 'Quality', defaultValue: 2 },
-    { id: 'purity', label: 'Purity', defaultValue: 1 },
-    { id: 'weight', label: 'Weight', defaultValue: 3 },
-  ],
   circumstances: {
     enabled: true,
     startId: 'normal',
@@ -126,42 +121,6 @@ const CARDS = [
     opens: false,
     ids: ['cool', 'vent', 'settle'],
     names: ['Cool', 'Vent', 'Settle'],
-  },
-  {
-    title: 'Adjustments',
-    deleted: `${ITERATIVE}.Adjustments.Deleted`,
-    root: '[data-iterative-adjustments-card]',
-    hooks: {
-      list: 'data-iterative-adjustment-list',
-      row: 'data-iterative-adjustment',
-      remove: 'data-iterative-adjustment-remove',
-      adder: 'data-iterative-add-adjustment',
-      empty: 'data-iterative-adjustments-empty',
-      status: 'data-iterative-adjustments-status',
-      name: 'data-iterative-adjustment-name',
-    },
-    handle: REMOVE,
-    opens: false,
-    ids: ['halve', 'bonus', 'tax'],
-    names: ['Halve', 'Bonus', 'Tax'],
-  },
-  {
-    title: 'Recipe values',
-    deleted: `${ITERATIVE}.RecipeValues.Deleted`,
-    root: '[data-iterative-recipe-values-card]',
-    hooks: {
-      list: 'data-iterative-recipe-value-list',
-      row: 'data-iterative-recipe-value',
-      remove: 'data-iterative-recipe-value-remove',
-      adder: 'data-iterative-add-recipe-value',
-      empty: 'data-iterative-recipe-values-empty',
-      status: 'data-iterative-recipe-values-status',
-      name: 'data-iterative-recipe-value-name',
-    },
-    handle: REMOVE,
-    opens: false,
-    ids: ['quality', 'purity', 'weight'],
-    names: ['Quality', 'Purity', 'Weight'],
   },
   {
     title: 'Circumstances',
@@ -508,28 +467,30 @@ describe('the Sessions library cards', () => {
   });
 
   describe('Circumstances', () => {
+    const CIRCUMSTANCES = CARDS.find((entry) => entry.title === 'Circumstances');
+
     it('keeps its live region and text through the off state', async () => {
       await open();
-      const read = over(CARDS[4]);
+      const read = over(CIRCUMSTANCES);
       const region = read.region();
       await read.remove('poor');
-      assert.equal(region.textContent.trim(), deleted(CARDS[4], CARDS[4].names[2]));
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
       await press('[data-iterative-circumstances-switch]');
       assert.ok(!$('[data-iterative-circumstance-list]'), 'the list is gone while off');
       assert.ok(Boolean($('[data-iterative-circumstances-off]')), 'the off state stands in');
       assert.ok(read.region() === region, 'the same live region node');
       assert.equal(region.getAttribute('aria-live'), 'polite');
-      assert.equal(region.textContent.trim(), deleted(CARDS[4], CARDS[4].names[2]));
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
     });
 
     it('keeps its live region after the last row, then with circumstances off', async () => {
       await open();
-      const read = over(CARDS[4]);
+      const read = over(CIRCUMSTANCES);
       const region = read.region();
       await read.deleteAll();
       await press('[data-iterative-circumstances-switch]');
       assert.ok(read.region() === region, 'the same live region node');
-      assert.equal(region.textContent.trim(), deleted(CARDS[4], CARDS[4].names[2]));
+      assert.equal(region.textContent.trim(), deleted(CIRCUMSTANCES, CIRCUMSTANCES.names[2]));
     });
   });
 });

@@ -10,6 +10,7 @@ world-tool-entry-unlimited-uses
 world-tool-entry-validation
 world-tool-entry-on-break-repair-empty
 world-tool-entry-on-break-replace-empty
+world-tool-entry-on-break-replace-drag-over
 world-tool-entry-on-break-repair
 world-tool-entry-on-break-repair-empty-catalogue
 world-tool-entry-on-break-repair-empty-tag

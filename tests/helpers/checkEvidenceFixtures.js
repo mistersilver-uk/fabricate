@@ -5,6 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 import { executedCheckDisplay } from '../../src/ui/presenters/checkDisplay.js';
 
+import { rendered } from './localizedCopy.js';
+
+const EVIDENCE = 'FABRICATE.Check.Evidence';
+const COUNT_EVIDENCE = 'FABRICATE.Check.CountEvidence';
+
 const LANG = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lang', 'en.json'), 'utf8')
 );
@@ -52,6 +57,41 @@ export const UNDER_ROWS = Object.freeze([
   ['preRolled', 'Pre-rolled', 'Situational 1d4 rolled 3, raising the target'],
   ['margin', 'Margin', '+5 under the target'],
 ]);
+
+/** `UNDER_ROWS` under the keyed stand-in with slots: every label and sentence by key and data. */
+const underKeyedRows = [
+  [
+    'target',
+    rendered(`${EVIDENCE}.Target`),
+    rendered(`${EVIDENCE}.TargetTerms`, {
+      target: String(UNDER_DATA.target),
+      terms: [
+        rendered(`${EVIDENCE}.CharacterValueOf`, {
+          actor: UNDER_DATA.targetActor,
+          expression: UNDER_DATA.targetExpression,
+          value: String(UNDER_DATA.targetTerms[0].value),
+        }),
+        rendered(`${EVIDENCE}.TierAdjustment`, {
+          label: UNDER_DATA.targetTerms[1].label,
+          value: '−2',
+        }),
+        rendered(`${EVIDENCE}.Modifiers`, { value: '+1' }),
+        rendered(`${EVIDENCE}.Situational`, { value: '+3' }),
+      ].join(', '),
+    }),
+  ],
+  [
+    'preRolled',
+    rendered(`${EVIDENCE}.PreRolled`),
+    rendered(`${EVIDENCE}.PreRoll`, {
+      label: rendered(`${EVIDENCE}.SituationalLabel`),
+      formula: UNDER_DATA.preRolls[0].expression,
+      total: String(UNDER_DATA.preRolls[0].total),
+    }),
+  ],
+  ['margin', rendered(`${EVIDENCE}.Margin`), rendered(`${EVIDENCE}.MarginUnder`, { margin: '+5' })],
+];
+export const UNDER_KEYED_ROWS = Object.freeze(underKeyedRows);
 
 export const OVER_FIXED_DATA = Object.freeze({
   product: 'sum',
@@ -127,6 +167,40 @@ export const COUNT_ROWS = Object.freeze([
   ['count', 'Count', '3 qualified − 1 cancelled = 2 net'],
   ['needed', 'Needed', '2 · margin +0'],
 ]);
+
+/** `COUNT_ROWS` under the keyed stand-in with slots. */
+const countKeyedRows = [
+  [
+    'successOn',
+    rendered(`${COUNT_EVIDENCE}.SuccessOn`),
+    rendered(`${COUNT_EVIDENCE}.SuccessOnMoved`, {
+      moved: '+1',
+      rule: rendered(`${COUNT_EVIDENCE}.SuccessOnCharacter`, {
+        symbol: '≥',
+        threshold: String(COUNT_DISPLAY.threshold.effective),
+        value: String(COUNT_DISPLAY.threshold.anchor),
+      }),
+    }),
+  ],
+  [
+    'count',
+    rendered(`${COUNT_EVIDENCE}.Count`),
+    rendered('FABRICATE.Admin.Manager.Checks.Simulator.CountNet', {
+      qualified: String(COUNT_DISPLAY.qualified),
+      cancelled: String(COUNT_DISPLAY.cancelled),
+      net: String(COUNT_DISPLAY.net),
+    }),
+  ],
+  [
+    'needed',
+    rendered(`${EVIDENCE}.Needed`),
+    rendered(`${COUNT_EVIDENCE}.NeededMargin`, {
+      required: String(COUNT_DISPLAY.required),
+      margin: '+0',
+    }),
+  ],
+];
+export const COUNT_KEYED_ROWS = Object.freeze(countKeyedRows);
 
 /** A d10 pool of 6 cut to zero by a situational −6: nothing rolled. */
 export const ZERO_COUNT_DISPLAY = Object.freeze({

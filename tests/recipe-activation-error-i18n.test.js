@@ -5,6 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const { SignatureValidator } = await import('../src/systems/SignatureValidator.js');
 const { RecipeActivationError } = await import('../src/systems/RecipeActivationError.js');
 const {
@@ -240,23 +242,18 @@ test('localizeRecipeActivationParts splits the refusal into a title and its reas
   const issues = conflicts.map((c) => ({ code: c.code, params: c.params, message: c.message }));
   const error = new RecipeActivationError('Mana Potion', issues);
 
-  const localizeFn = (key, data) => {
-    const templates = {
-      'FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle': 'Cannot enable recipe "{name}"',
-      'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision':
-        'Recipe "{recipeA}" and recipe "{recipeB}" share components ({components}).',
-    };
-    const t = templates[key];
-    if (!t) return key;
-    return t.replace(/\{(\w+)\}/g, (m, k) => (data && data[k] != null ? String(data[k]) : m));
-  };
+  const localizeFn = createKeyedI18n({ fillSlots: true }).format;
 
   const parts = localizeRecipeActivationParts(error, localizeFn);
-  assert.equal(parts.title, 'Cannot enable recipe "Mana Potion"');
+  assert.equal(
+    parts.title,
+    rendered('FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle', { name: 'Mana Potion' })
+  );
   assert.ok(!parts.title.includes('share components'), 'no reason text rides the title');
   assert.ok(parts.detail.includes('Ember Essence'), 'the detail carries the reasons');
   assert.ok(!parts.detail.includes('Cannot enable'), 'and does not restate the title clause');
-  assert.doesNotMatch(parts.detail, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
+  const data = parts.detail.replace(/⟦[^\s⟦⟧]+/g, '');
+  assert.doesNotMatch(data, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
 });
 
 test('localizeRecipeActivationParts returns null for a plain (non-activation) error', () => {
@@ -300,8 +297,23 @@ test('iterativeNotReady reads One at a count of 1 and Other otherwise, shipped a
       `the fallback at ${count}`
     );
   }
-  assert.match(english[1], /has 1 issue to fix .* lists it\.$/);
-  assert.match(english[2], /has 2 issues to fix .* lists them\.$/);
+  assert.ok(!shipped.IssueIterativeNotReadyOne.includes('{count}'), 'the singular carries no slot');
+  assert.ok(shipped.IssueIterativeNotReadyOther.includes('{count}'), 'the plural states its count');
+  const { createKeyedI18n, localized } = await import('./helpers/localizedCopy.js');
+  const keyed = createKeyedI18n();
+  const prefix = 'FABRICATE.Admin.Manager.RecipeActivation';
+  for (const [count, suffix] of [
+    [1, 'IssueIterativeNotReadyOne'],
+    [2, 'IssueIterativeNotReadyOther'],
+    [3, 'IssueIterativeNotReadyOther'],
+  ]) {
+    const issue = buildRecipeActivationIssue('iterativeNotReady', { count });
+    assert.equal(
+      localizeActivationIssue(issue, keyed.format),
+      localized(`${prefix}.${suffix}`, { count }),
+      `the key chosen at ${count}`
+    );
+  }
 
   const { iterativeActivationIssues } =
     await import('../src/systems/iterative/iterativeCraftGate.js');

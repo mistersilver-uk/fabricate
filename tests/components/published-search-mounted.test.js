@@ -202,10 +202,11 @@ describe('a query typed into the published SearchField', () => {
     const { handle, calls, input } = mountSearch();
     await settle();
     const node = input();
-    assert.equal(handle.update({ ...NAMED, value: 'salt', placeholder: 'Any word' }), true);
+    const placeholder = 'Any word';
+    assert.equal(handle.update({ ...NAMED, value: 'salt', placeholder }), true);
     await settle();
     assert.equal(input().value, 'salt');
-    assert.equal(input().getAttribute('placeholder'), 'Any word');
+    assert.equal(input().getAttribute('placeholder'), placeholder);
     assert.equal(handle.update({ ...NAMED }), true);
     await settle();
     assert.equal(input().value, 'salt', 'an omitted value keeps its current value');

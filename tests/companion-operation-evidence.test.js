@@ -45,7 +45,7 @@ function accepted(options) {
   return createCompanionOperationRecord({ operationId: OPERATION_ID, plan: plan(options) }, 100);
 }
 
-/** A record at revision 1 whose first effect holds `evidence`, observed as valid or thrown. */
+/** A record at its first revision whose first effect holds `evidence`, observed as valid or thrown. */
 function withEvidence(evidence, { phase = deriveCompanionEffectPhase(evidence), effects } = {}) {
   const record = accepted({ effects });
   record.revision = 1;

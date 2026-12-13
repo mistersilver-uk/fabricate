@@ -231,7 +231,14 @@
     if (!selectedRecipe) return;
     // A fresh craft re-opens the run summary for this recipe.
     dismissedRunFor = null;
-    await store?.craft(selectedRecipe);
+    const started = selectedRecipe;
+    const result = await store?.craft(started);
+    // An iterative recipe's outcome lives in the Journal, so a started run opens there at once,
+    // on the run the start just created, rather than leaving a Continue button to press.
+    if (started?.modeToken === 'iterative' && result?.success === true && result.runId) {
+      await services?.journal?.load?.(true);
+      openInJournal(result.runId);
+    }
   }
   function onDismissRun() {
     dismissedRunFor = selectedRecipe?.id ?? null;

@@ -37,7 +37,6 @@ const ROOTS = Object.freeze({
   min: new Map([['heat', 0]]),
   max: new Map([['heat', 20]]),
   target: new Map([['heat', 12]]),
-  recipe: new Map([['temper', 3]]),
   statuses: new Map([
     ['molten', 2],
     ['cool', 0],
@@ -107,7 +106,6 @@ describe('the five profiles', () => {
     ['@min.heat', ALLOWED],
     ['@max.heat', ALLOWED],
     ['@target.heat', ALLOWED],
-    ['@recipe.temper', ALLOWED],
     ['@status.molten', { ...ALLOWED, start: 'forbidden-root' }],
     ['@circumstance.good', { ...ALLOWED, start: 'forbidden-root' }],
   ];
@@ -243,28 +241,16 @@ describe('the reserved roots', () => {
     assert.equal(refusal('@boom', { rollData: throwing }), 'invalid');
   });
 
-  it('read @recipe.<id> from the recipe value roots, never from roll data', () => {
+  it('read @recipe as no reserved root, from actor roll data like any other', () => {
     const rollData = { recipe: { temper: 99, x: { y: 1 } } };
-    assert.equal(evaluated('@recipe.temper * 2', { rollData }), 6);
-    assert.equal(evaluated('@recipe.temper-1', { rollData }), 2);
+    assert.ok(!RESERVED_ID_ROOTS.includes('recipe'));
+    assert.equal(evaluated('@recipe.temper * 2', { rollData }), 198);
+    assert.equal(evaluated('@recipe.x.y', { rollData }), 1);
     for (const profile of Object.keys(ITERATIVE_EXPRESSION_PROFILES)) {
-      assert.equal(evaluated('@recipe.temper', { profile, rollData }), 3, profile);
+      assert.equal(evaluated('@recipe.temper', { profile, rollData }), 99, profile);
+      assert.equal(analyzeIterativeExpression('@recipe.temper', profile).ok, true, profile);
     }
-  });
-
-  it('refuse an undefined recipe value, a braced form and extra segments as unresolved', () => {
-    const rollData = { recipe: { temper: 99, ghost: 4, x: { y: 1 } } };
-    for (const text of [
-      '@recipe.ghost',
-      '@{recipe.temper}',
-      '@recipe.x.y',
-      '@recipe',
-      '@recipe.Temper',
-    ]) {
-      assert.equal(refusal(text, { rollData }), 'unresolved-path', text);
-    }
-    assert.equal(analyzeIterativeExpression('@{recipe.temper}', 'cost').reason, 'unresolved-path');
-    assert.equal(analyzeIterativeExpression('@recipe.x.y', 'start').reason, 'unresolved-path');
+    assert.equal(refusal('@recipe.ghost', { rollData }), 'unresolved-path');
   });
 
   it('read @status.<id> as its stacks, 0 when inactive, never from roll data', () => {
@@ -288,7 +274,7 @@ describe('the reserved roots', () => {
 
   it('let a Status Duration read every root, and an every-session amount every root but the check', () => {
     const roots = ['@status.molten', '@circumstance.good', '@counter.heat', '@sessionCount'];
-    for (const text of [...roots, '@recipe.temper']) {
+    for (const text of roots) {
       assert.equal(analyzeIterativeExpression(text, 'duration').ok, true, text);
       assert.equal(analyzeIterativeExpression(text, 'everySession').ok, true, text);
     }
@@ -440,7 +426,6 @@ describe('analyzeIterativeExpression', () => {
         min: ['heat'],
         max: ['b'],
         target: ['heat'],
-        recipe: [],
         status: [],
         circumstance: [],
         sessionCount: true,
@@ -449,11 +434,6 @@ describe('analyzeIterativeExpression', () => {
       explodeUnbounded: false,
     });
     assert.equal(analyzeIterativeExpression('2', 'cost').roots.check, false);
-    assert.deepEqual(
-      analyzeIterativeExpression('@recipe.temper + @recipe.temper + @recipe.edge', 'cost').roots
-        .recipe,
-      ['temper', 'edge']
-    );
     assert.deepEqual(
       analyzeIterativeExpression('@circumstance.good - @circumstance.poor', 'cost').roots
         .circumstance,

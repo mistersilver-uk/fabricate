@@ -34,6 +34,7 @@ import { RETIRED_PLACEMENT_CORPUS } from './helpers/retiredPlaceholderOracle.js'
 import { recordedModifierRoll } from './helpers/recordedModifierRollShapes.js';
 
 const repoRoot = resolve(import.meta.dirname, '..');
+const VALIDATION_NS = 'FABRICATE.Admin.Manager.Checks.Validation.';
 
 function check(checks, id) {
   return checks.find((entry) => entry.id === id);
@@ -209,10 +210,9 @@ describe('evaluateCheckReadiness: advantage', () => {
     assert.equal(found.severity, 'warning');
     assert.deepEqual(found.data, { n: 1, dN: 'd20' });
     assert.equal(issueControl(found), 'checks-advantage-mode');
-    assert.equal(
-      interpolate(checkIssueCopy('advantageKeepAfterReference').fallback, found.data),
-      "A character value comes before the formula's first dice group. If that value rolls dice, advantage still applies only to 1d20."
-    );
+    const copy = checkIssueCopy('advantageKeepAfterReference');
+    assert.equal(copy.key, `${VALIDATION_NS}IssueAdvantageKeepAfterReference`);
+    assert.ok(interpolate(copy.fallback, found.data).includes('1d20'));
   });
 
   it('reads the formula after the retirement shim, as the engine rolls it', () => {
@@ -240,13 +240,10 @@ describe('evaluateCheckReadiness: advantage', () => {
   });
 
   it('titles advantageBonusInvalid without repeating its sentence (UX-L2)', () => {
-    const [, title] = CHECK_ISSUE_TITLES.advantageBonusInvalid;
-    assert.equal(title, 'The advantage bonus cannot be rolled');
-    assert.equal(
-      checkIssueCopy('advantageBonusInvalid').fallback,
-      'The advantage bonus is not a dice expression. Use dice and numbers joined by + or −, such as 1d8 + 1.',
-      'the body sentence is unchanged'
-    );
+    const [titleKey, title] = CHECK_ISSUE_TITLES.advantageBonusInvalid;
+    assert.equal(titleKey, 'IssueAdvantageBonusInvalidTitle');
+    const bodyKey = checkIssueCopy('advantageBonusInvalid').key;
+    assert.equal(bodyKey, `${VALIDATION_NS}IssueAdvantageBonusInvalid`);
     assert.ok(
       !checkIssueCopy('advantageBonusInvalid').fallback.startsWith(title),
       'the title no longer repeats the body’s opening sentence'

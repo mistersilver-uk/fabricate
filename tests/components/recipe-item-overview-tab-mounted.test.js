@@ -1,6 +1,7 @@
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { assertWell } from '../helpers/containerLevels.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
@@ -18,6 +19,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/ItemDropZone.svelte',
     'src/ui/svelte/components/Medallion.svelte',
@@ -247,5 +249,19 @@ describe('RecipeItemOverviewTab (mounted)', () => {
     assert.ok(toggle.classList.contains('is-on'));
     toggle.click();
     assert.deepEqual(patches, [{ enabled: false }]);
+  });
+
+  it('draws the read-only values and the enabled row as wells, the placeholder as a state', async () => {
+    const root = await harness.mount({
+      recipeItem: { id: 'ri1', enabled: true, caps: { item: {}, learn: {} } },
+      linkedItem: null,
+    });
+    const name = root.querySelector('[data-recipe-item-name]');
+    assertWell(name, 'the name', { tone: '' });
+    assert.ok(name.classList.contains('is-placeholder'), 'an unlinked name reads as a placeholder');
+    assertWell(root.querySelector('[data-recipe-item-description]'), 'the description');
+    const toggle = root.querySelector('[data-recipe-item-enabled]');
+    assertWell(toggle.parentElement, 'the enabled row');
+    assert.ok(Boolean(root.querySelector('.fab-kicker')), 'the field labels are kickers');
   });
 });

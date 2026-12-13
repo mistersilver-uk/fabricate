@@ -38,12 +38,21 @@ These subagents are registered in `.claude/agents/`; for the read-only `fabricat
 ### Proportionality and momentum
 
 The workflow driver uses the shortest workflow that satisfies the actual risk and the mandatory repository, safety, review, and exact-head delivery gates, prioritizing the earliest honestly reviewable PR.
-One mechanically valid evidence run satisfies every gate it directly covers, so agents do not repeat equivalent checks or reviews ceremonially.
+One mechanically valid evidence run satisfies every gate it directly covers, so agents record that evidence and do not repeat equivalent checks or reviews ceremonially.
+A reviewer's *owned concern* is the paths and contracts its routing row assigns it, and a rebase is *patch-equivalent* when it leaves the diff within that owned concern unchanged.
 A reviewer repeats only when its owned concern materially changed or an unresolved finding remains; issue or PR metadata edits and patch-equivalent rebases do not invalidate approval.
-The driver front-loads cheap checks for branch and base freshness, affected paths and roster, PR title and commitlint, existing CI state, and screenshot scope.
-The driver timeboxes delegated lanes: after about 60 seconds without observable progress it requests status once, and after another about 60 seconds it interrupts and reassigns the work or continues locally within driver authority.
+A repeated reviewer runs only as a disposition-only round at model tier `medium`, scoped to its own prior findings, in a fresh review snapshot pinned to the exact target with an immutable base-relative artifact — never a second full reading.
+The driver reruns exact-head mechanical gates when the head changes, and reruns any gate whose evidence is stale or ambiguous or that repository policy explicitly requires.
+The driver applies mechanical findings itself: a finding that names exact replacement text, an anchor, a count or a roster entry goes straight into the next delta revision or the fix brief, with no reviewer spawn to confirm it.
+The driver front-loads cheap checks for branch and base freshness, affected paths and roster, PR title and commitlint, existing CI and external-check state, and screenshot scope.
+The driver timeboxes delegated lanes: after about 60 seconds without observable progress (tool output, a status report, a diff, or a commit) it requests status once, and after another about 60 seconds it interrupts and reassigns the work or continues locally within driver authority.
 **Parallel lanes only where the path sets are disjoint.** The driver runs two changes as parallel lanes or teams only when neither touches the other's shared stylesheet regions; changes that share one run on one rail, sequenced, because each concurrent PR costs a restack with conflict resolution at the tip.
-Prune path-signal roles that fired on prose alone per step 5 of [Auto-spawn routing in `AGENTS.md`](../../../../AGENTS.md#auto-spawn-routing).
+The quality ratchets compute their baseline from the base commit, so sharing a ratcheted file never couples two issues.
+Prune a path-signal role that fired on prose alone at the post-implementation and docs stages per step 5 of [Auto-spawn routing in `AGENTS.md`](../../../../AGENTS.md#auto-spawn-routing), and record the pruned role in the handoff.
+**Cap what the workflow writes about itself.**
+An `openspec-delta` block states the decisions and the acceptance they are judged against, not the history that produced them, and each entry under `### Deviations` is one line.
+An assignment brief carries the assignment, owned paths, allowed checks and the facts the model tier was resolved from; a handover reports what shipped, what was skipped and why, and nothing else.
+Anything past that is the shape `AGENTS.md` names under "Observed failure mode: bloat".
 
 ### Isolated worktree execution
 
@@ -221,6 +230,17 @@ All first-round general reviews still cover the *entire integrated change*, incl
 A mutable lane never takes the override, `ESCALATE_TIER` stays available to the confirmation spawn, and a confirmation round that returns a NEW `HIGH` finding re-enters the loop as a fresh revision at the ladder's own resolution.
 The first round of every loop stays at the ladder's resolution.
 The override is applied by the driver on top of the mechanical ladder; `selectModelTier` in `scripts/lib/agentModelTiers.js` models the ladder and its floors only.
+
+**UX-review override.**
+A `fabricate_ux_designer` post-implementation spawn whose keyed paths include `src/ui/**`, `styles/**` or `**/*.svelte` resolves `large`.
+Its brief carries the rendered frames it judges (the CI `capture` frames or the parity-capture artifact), because a UX review without frames is not a review.
+The UX-review override outranks the confirmation-round override.
+
+**Harness-only reviewer override.**
+For the always-row `fabricate_reviewer` at post-implementation review, rule 1 counts only `HIGH_RISK_PATHS` matches outside the agent-harness paths: `AGENTS.md`, `CLAUDE.md`, `.agents/skills/**`, `.agents/docs/**`, `.claude/agents/**`, `.codex/agents/**`, `scripts/lib/agentBindingRender.js`, `scripts/lib/agentBindingRoles.js`, `scripts/lib/agentBindingRoles.json`, `scripts/lib/agentModelTiers.js` and `scripts/validate-agent-bindings.mjs`.
+A diff touching only those paths resolves by the remaining rules.
+Implementation lanes keep rule 1 for them.
+Both overrides are applied by the driver on top of the mechanical ladder, like the confirmation-round override.
 
 #### `ESCALATE_TIER`
 

@@ -30,6 +30,7 @@ manager-recipe-edit-iterative-preview-reset
 manager-recipe-edit-iterative-preview-focus
 manager-recipe-edit-iterative-preview-long-names
 manager-recipe-edit-iterative-preview-long-names-actions
+manager-recipe-edit-iterative-preview-goal-long-name
 manager-recipe-edit-iterative-preview-narrow
 manager-recipe-edit-iterative-preview-materials-cards
 manager-recipe-edit-iterative-preview-statuses
@@ -49,7 +50,6 @@ manager-recipe-edit-iterative-preview-start-rules
 manager-recipe-edit-iterative-preview-modifier
 manager-recipe-edit-iterative-preview-requirements-none
 manager-recipe-edit-iterative-preview-requirements
-manager-recipe-edit-iterative-preview-requirements-treated
-manager-recipe-edit-iterative-preview-requirements-start-blocked
+manager-recipe-edit-iterative-preview-requirements-warning
 manager-recipe-edit-iterative-preview-requirements-later-step
 manager-recipe-edit-iterative-preview-prerequisite-card

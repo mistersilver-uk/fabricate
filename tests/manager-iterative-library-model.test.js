@@ -30,13 +30,14 @@ import {
   actionIssueCounts,
   actionUses,
   counterUses,
-  recipeValueUses,
   usageCounts,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 import {
   statusAppliedCount,
   statusUses,
 } from '../src/ui/svelte/apps/manager/iterative/workpieceStatusModel.js';
+
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 describe('deriveIterativeId', () => {
   it('derives a camelCase id from the label with a lower-case first character', () => {
@@ -49,7 +50,7 @@ describe('deriveIterativeId', () => {
 
   it('falls back to the list kind when the label has no ASCII letter or digit', () => {
     const kinds = ['counter', 'action', 'cost', 'effect', 'material'];
-    for (const kind of [...kinds, 'actionAdjustment', 'recipeValue', 'startRule']) {
+    for (const kind of [...kinds, 'actionAdjustment', 'startRule']) {
       assert.equal(deriveIterativeId('', kind), kind);
       assert.equal(deriveIterativeId('  ', kind), kind);
       assert.equal(deriveIterativeId('日本語 ✨', kind), kind);
@@ -76,9 +77,8 @@ describe('deriveIterativeId', () => {
     }
   });
 
-  it('mints an Action Adjustment, Recipe Value or Starting Counter Rule id from its label', () => {
+  it('mints an Action Adjustment or Starting Counter Rule id from its label', () => {
     assert.equal(deriveIterativeId('Half cost', 'actionAdjustment', ['halfCost']), 'halfCost2');
-    assert.equal(deriveIterativeId('Quench time', 'recipeValue'), 'quenchTime');
     assert.equal(deriveIterativeId('2 heat', 'startRule'), 'startRule2Heat');
   });
 
@@ -89,7 +89,7 @@ describe('deriveIterativeId', () => {
   });
 
   it('refuses a kind it has no fallback for', () => {
-    assert.throws(() => deriveIterativeId('Heat', 'recipe'), /no iterative id fallback/);
+    assert.throws(() => deriveIterativeId('Heat', 'recipe'), /"recipe"/);
   });
 });
 
@@ -304,7 +304,7 @@ describe('actionUses', () => {
   });
 });
 
-describe('Modifier, start-rule and Recipe Value uses', () => {
+describe('Modifier and start-rule uses', () => {
   const adjustment = (id, extra = {}) => ({
     id,
     name: `${id} name`,
@@ -322,19 +322,14 @@ describe('Modifier, start-rule and Recipe Value uses', () => {
       adjustment('heatTax', { counterId: 'heat' }),
       adjustment('emberRead', { amount: '@counter.ember' }),
       adjustment('whileHeat', { when: { combine: 'all', rules: [counterRule('heat')] } }),
-      adjustment('onStoke', {
-        from: { kind: 'action', actionId: 'stoke' },
-        amount: '@recipe.temper',
-      }),
+      adjustment('onStoke', { from: { kind: 'action', actionId: 'stoke' } }),
       adjustment('afterInspect', { when: { combine: 'all', rules: [previous('inspect')] } }),
     ],
     componentRules: [
       { componentId: 'ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },
       {
         componentId: 'coal',
-        rules: [
-          { id: 'glow', counterId: 'idle', op: 'add', amount: '@target.ember + @recipe.temper' },
-        ],
+        rules: [{ id: 'glow', counterId: 'idle', op: 'add', amount: '@target.ember' }],
       },
     ],
   };
@@ -363,43 +358,6 @@ describe('Modifier, start-rule and Recipe Value uses', () => {
       actionUses(library, [], 'inspect').others.map((use) => use.id),
       ['afterInspect']
     );
-  });
-
-  it('lists every amount reading a Recipe Value and every step setting it', () => {
-    const lib = structuredClone(library);
-    lib.actions[0].costs[0].amount = '@recipe.temper';
-    const recipes = [
-      {
-        id: 'r-a',
-        name: 'Axe',
-        iterative: { counters: [{ counterId: 'heat', startFormula: '@recipe.temper' }] },
-        steps: [{ name: 'Rough', iterative: { values: [{ recipeValueId: 'temper', value: 2 }] } }],
-      },
-      { id: 'r-b', name: 'Bow', iterative: { counters: [{ counterId: 'heat', start: 0 }] } },
-    ];
-    const uses = recipeValueUses(lib, recipes, 'temper', [{ id: 'coal', name: 'Coal' }]);
-    assert.deepEqual(
-      uses.actions.map((use) => [use.id, use.kind]),
-      [['stoke', 'cost']]
-    );
-    assert.deepEqual(
-      uses.steps.map((step) => `${step.recipeId}#${step.stepIndex}`),
-      ['r-a#0']
-    );
-    assert.deepEqual(uses.formulas, [{ recipeId: 'r-a', recipeName: 'Axe' }]);
-    assert.deepEqual(
-      uses.others.map((use) => [use.kind, use.label]),
-      [
-        ['actionAdjustment', 'onStoke name'],
-        ['startRule', 'Coal'],
-      ]
-    );
-    assert.deepEqual(recipeValueUses(lib, recipes, 'unused'), {
-      actions: [],
-      steps: [],
-      formulas: [],
-      others: [],
-    });
   });
 });
 
@@ -816,15 +774,12 @@ describe('the categories of a Crafting Action', () => {
     { categories: ['forging', 'Smelting'] },
     {},
   ];
-  const words = (_key, fallback) => fallback;
+  const words = (copyKey) => createKeyedI18n({ fillSlots: true }).localize(copyKey);
+  const copy = (name) => `FABRICATE.Admin.Manager.Iterative.Category${name}`;
 
   it('unions the actions and the draft, each name once and case-folded', () => {
-    assert.deepEqual(actionCategoryNames(actions, ['Tempering', 'fire']), [
-      'Fire',
-      'Forging',
-      'Smelting',
-      'Tempering',
-    ]);
+    const names = actionCategoryNames(actions, ['Tempering', 'fire']);
+    assert.deepEqual(names, ['Fire', 'Forging', 'Smelting', 'Tempering']);
   });
 
   it('compares names trimmed and case-folded, blanks being equal', () => {
@@ -844,13 +799,11 @@ describe('the categories of a Crafting Action', () => {
     assert.deepEqual(nearCategory(' fire ', names), { name: 'Fire', exact: true });
     assert.deepEqual(nearCategory('Forgin', names), { name: 'Forging', exact: false });
     assert.equal(nearCategory('Tempering', names), null);
-    assert.equal(describeCategoryInput('fire', names, words).blocked, true);
-    const near = describeCategoryInput('Forgin', names, words);
-    assert.deepEqual([near.blocked, near.message], [false, 'Did you mean Forging?']);
-    assert.deepEqual(describeCategoryInput('', names, words), {
-      tone: '',
-      message: '',
-      blocked: false,
-    });
+    const said = (value) => describeCategoryInput(value, names, words);
+    const fire = rendered(copy('Exists'), { name: 'Fire' });
+    assert.deepEqual(said('fire'), { tone: 'danger', blocked: true, message: fire });
+    const forging = rendered(copy('DidYouMean'), { name: 'Forging' });
+    assert.deepEqual(said('Forgin'), { tone: 'warning', blocked: false, message: forging });
+    assert.deepEqual(said(''), { tone: '', message: '', blocked: false });
   });
 });

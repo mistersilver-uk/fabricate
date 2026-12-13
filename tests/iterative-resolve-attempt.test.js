@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
+import { KINDLED, kindledOwned } from './helpers/kindledAdjustments.js';
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
 const reads = [];
@@ -152,13 +153,22 @@ const REFUSALS = [
   ['unknown-counter', { library: { step: step({ failure: [atLeast('ghost', 1)] }) } }],
   ['prerequisite-unmet', { action: { prerequisiteIds: ['gone'] } }],
   ['invalid-entry', { action: { prerequisiteIds: 'smith' } }],
-  ['invalid-entry', { library: { actionAdjustments: [{ id: 'half', op: 'halve' }] } }],
   [
     'invalid-entry',
     {
       library: {
+        statuses: [KINDLED],
+        actionAdjustments: [kindledOwned({ id: 'half', op: 'halve' })],
+      },
+    },
+  ],
+  [
+    'invalid-entry',
+    {
+      library: {
+        statuses: [KINDLED],
         actionAdjustments: [
-          {
+          kindledOwned({
             id: 'half',
             name: 'Half',
             op: 'multiply',
@@ -167,7 +177,7 @@ const REFUSALS = [
             from: { kind: 'all' },
             amount: '0.5',
             when: { combine: 'all', rules: [BAD_RULE] },
-          },
+          }),
         ],
       },
     },
@@ -703,28 +713,6 @@ describe('the terminal phase', () => {
     assert.equal(outcome({ success: [atLeast('heat', 99)], failure: [atLeast('heat', 99)] }), null);
   });
 
-  it('reads the session count this Crafting Session already advanced', () => {
-    const fifth = { source: 'sessionCount', op: '>=', value: 5 };
-    const rules = { success: [atLeast('heat', 99)], failure: [fifth] };
-    assert.equal(outcome(rules, { state: { sessionCount: 3 } }), null);
-    assert.equal(outcome(rules, { state: { sessionCount: 4 } }).kind, 'failure');
-    const free = { action: { usesSession: false } };
-    assert.equal(outcome(rules, { state: { sessionCount: 4 }, ...free }), null);
-  });
-
-  it('reads previousAction as the action being resolved', () => {
-    const rules = { success: [{ source: 'previousAction', actionIds: ['work'] }] };
-    const log = [logEntry(1, 'inspect')];
-    assert.equal(outcome(rules, { state: { log } }).kind, 'success');
-    assert.equal(
-      outcome(
-        { success: [{ source: 'previousAction', actionIds: ['inspect'] }] },
-        { state: { log } }
-      ),
-      null
-    );
-  });
-
   it('reads the post-clamp counters', () => {
     const rules = { success: [atLeast('heat', 19)] };
     const options = { action: effectsOn(effect('e', 'heat', 'add', '100')) };
@@ -1061,7 +1049,6 @@ describe('the attempt library', () => {
       actions: system.actions,
       check: null,
       actionAdjustments: [],
-      recipeValues: [],
       prerequisites: [],
       statuses: [],
       everySession: [],

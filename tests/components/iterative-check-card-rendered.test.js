@@ -93,11 +93,6 @@ describe('the routed check strip, drawn', () => {
         tracks: getComputedStyle(
           strip.querySelector('.fabricate-info-strip-facts')
         ).gridTemplateColumns.split(' ').length,
-        outcomesSpan: (() => {
-          const facts = strip.querySelector('.fabricate-info-strip-facts');
-          const outcomes = facts.querySelector('[data-fact="outcomes"]').getBoundingClientRect();
-          return Math.abs(outcomes.width - facts.getBoundingClientRect().width) < 1;
-        })(),
         details: details.map((detail) => {
           const fact = detail.closest('.fabricate-info-strip-fact');
           const value = fact.querySelector('.fabricate-info-strip-value');
@@ -121,7 +116,6 @@ describe('the routed check strip, drawn', () => {
       assert.equal(drawn.radius, '9px');
       assert.equal(drawn.overflow, 0, 'no horizontal overflow');
       assert.equal(drawn.facts, 'grid', 'a detailed strip lays its facts out as a grid');
-      assert.ok(drawn.outcomesSpan, 'the Outcomes fact spans the full row');
       if (name.endsWith('-880')) assert.ok(drawn.tracks > 1, `${drawn.tracks} grid tracks`);
       assert.equal(
         drawn.details.length,
@@ -132,7 +126,7 @@ describe('the routed check strip, drawn', () => {
         assert.ok(detail.below, `${detail.fact} detail sits under its value`);
         assert.ok(detail.inside, `${detail.fact} detail stays in its fact`);
         assert.equal(detail.overflow, 0, `${detail.fact} detail wraps`);
-        assert.equal(detail.size, '12px');
+        assert.equal(detail.size, '11px');
       }
     });
   }

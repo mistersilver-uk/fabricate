@@ -6,12 +6,16 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   KIND_MENU_COMPILED_MODULES,
   KIND_MENU_RAW_MODULES,
   SEARCHABLE_POPOVER_RAW_MODULES,
 } from '../helpers/svelte-component-harness.js';
+
+const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
+let restoreI18n;
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -36,39 +40,47 @@ async function openMenu(props) {
   return { trigger, heading: heading?.textContent.trim() ?? null };
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n();
+});
+after(() => {
+  restoreI18n();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('PickerRowKindMenu: the caller’s eyebrow and hint', () => {
   it('reads the ingredient side’s copy when the caller passes none', async () => {
     const { trigger, heading } = await openMenu({});
-    assert.equal(heading, 'Accept instead');
-    assert.equal(trigger.getAttribute('aria-label'), 'Accept instead');
-    assert.equal(
-      trigger.getAttribute('title'),
-      'Accept another kind of ingredient in place of this one.'
-    );
+    assert.equal(heading, localized(`${RECIPE}.AcceptInstead`));
+    assert.equal(trigger.getAttribute('aria-label'), localized(`${RECIPE}.AcceptInstead`));
+    assert.equal(trigger.getAttribute('title'), localized(`${RECIPE}.OrTriggerHint`));
   });
 
   it('draws the trigger as text alone, with no glyph', async () => {
     const { trigger } = await openMenu({});
     assert.equal(trigger.querySelectorAll('i, svg').length, 0, 'no branch glyph');
-    assert.equal(trigger.textContent.trim(), 'or…');
+    assert.equal(trigger.textContent.trim(), localized(`${RECIPE}.OrTrigger`));
   });
 
   it('heads the panel, names the trigger and titles it with a result row’s copy', async () => {
-    const { trigger, heading } = await openMenu({
+    const copy = {
       heading: 'Add an alternative',
       hint: 'Offer another reward in place of this one.',
-    });
-    assert.equal(heading, 'Add an alternative');
-    assert.equal(trigger.getAttribute('aria-label'), 'Add an alternative');
-    assert.equal(trigger.getAttribute('title'), 'Offer another reward in place of this one.');
+    };
+    const { trigger, heading } = await openMenu(copy);
+    assert.equal(heading, copy.heading);
+    assert.equal(trigger.getAttribute('aria-label'), copy.heading);
+    assert.equal(trigger.getAttribute('title'), copy.hint);
     const entries = [...trigger.ownerDocument.querySelectorAll('[role="menuitem"]')];
     assert.deepEqual(
       entries.map((entry) => entry.textContent.trim()),
-      ['Component', 'Currency', 'Recipe knowledge']
+      [
+        localized(`${RECIPE}.ComponentTypeLabel`),
+        localized(`${RECIPE}.CurrencyTypeLabel`),
+        localized(`${RECIPE}.KnowledgeTypeLabel`),
+      ]
     );
   });
 });

@@ -10,7 +10,6 @@ import {
   setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
-  treatDryRunRequirement,
   withDryRunGate,
 } from './iterativeDryRun.js';
 import { decideDryRunCheck, rollPreviewCheck } from './previewCheck.js';
@@ -150,12 +149,6 @@ class PreviewController {
 
   restart() {
     if (this.#inputs) this.#reset(false);
-  }
-
-  /** Treats the unmet requirement `id` as met, or no longer; the dry run holds it until a reset. */
-  treatAsMet(id, on = true) {
-    if (!this.dryRun || this.pending) return;
-    this.dryRun = treatDryRunRequirement(this.dryRun, id, on);
   }
 
   /** Sets the next session's circumstance; refused while a roll is pending. */

@@ -21,9 +21,15 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ECONOMY = 'FABRICATE.Admin.Manager.Economy';
+let restoreI18n;
 
 let tempRoot;
 let GatheringEconomyView;
@@ -107,6 +113,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     globalThis.game = {
       i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` },
     };
+    restoreI18n = installKeyedI18n();
 
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-economy-view-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
@@ -135,6 +142,9 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     writeCompiledSvelte('src/ui/svelte/components/Chip.svelte');
     writeCompiledSvelte('src/ui/svelte/components/RadioCardGroup.svelte');
     writeCompiledSvelte('src/ui/svelte/components/Medallion.svelte');
+    for (const module of ['InspectorCard', 'Kicker', 'SearchField', 'Well']) {
+      writeCompiledSvelte(`src/ui/svelte/components/${module}.svelte`);
+    }
     // The manager's ONE labelled push-button.
     writeCompiledSvelte('src/ui/svelte/components/IconButton.svelte');
     writeCompiledSvelte('src/ui/svelte/apps/manager/GatheringEconomyView.svelte');
@@ -146,6 +156,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
 
   after(() => {
+    restoreI18n?.();
     if (mounted) unmount(mounted);
     target?.remove();
     teardownDOM();
@@ -251,9 +262,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
 
   it('persists config edits and reveals regen + actor controls when stamina is enabled', async () => {
-    const actors = [
-      actor(),
-    ];
+    const actors = [actor()];
     const { services, calls } = makeServices(
       {
         stamina: { enabled: true, regen: { policy: 'overTime', unit: 'hours', amount: '2' } },
@@ -395,10 +404,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     assert.ok(unrolledRoll.classList.contains('is-roll-needed'));
     assert.ok(unrolledRoll.querySelector('.fa-dice-d20'));
     // Its hint, not its name, is the tooltip: the name says the verb, the hint how.
-    assert.equal(
-      unrolledRoll.getAttribute('data-tooltip-text'),
-      'Roll this character’s pool from the max/start expressions'
-    );
+    assert.equal(unrolledRoll.getAttribute('data-tooltip-text'), localized(`${ECONOMY}.RollHint`));
     assert.ok(!unrolledRoll.hasAttribute('title'), 'and no native title stacks a second');
 
     // Rolled: inputs enabled, the button is a reset (arrows-rotate), not emphasised.
@@ -411,9 +417,30 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     );
     assert.equal(rolledRoll.classList.contains('is-roll-needed'), false);
     assert.ok(rolledRoll.querySelector('.fa-arrows-rotate'));
-    assert.equal(
-      rolledRoll.getAttribute('data-tooltip-text'),
-      'Re-roll this character’s pool from the max/start expressions'
+    assert.equal(rolledRoll.getAttribute('data-tooltip-text'), localized(`${ECONOMY}.ResetHint`));
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+  });
+
+  it('draws the economy as one card holding a well per character', async () => {
+    const { services } = makeServices(
+      { stamina: { enabled: true, regen: { policy: 'none' } }, nodes: { enabled: false } },
+      [actor(), actor({ actorId: 'a2', name: 'Borin' })]
+    );
+    await mountView({ services, systemId: 'sys-1' });
+    const card = target.querySelector('[data-economy-mode-card]');
+    assert.ok(card.classList.contains('fabricate-card'), 'the economy is a card');
+    assert.ok(!card.parentElement.closest('.fabricate-card'), 'a card never holds a card');
+    const rows = card.querySelectorAll('[data-economy-actor-id]');
+    assert.equal(rows.length, 2);
+    for (const row of rows) {
+      assert.ok(row.classList.contains('fab-well'), 'each character is a well');
+      assert.ok(!row.parentElement.closest('.fab-well'), 'a well never holds a well');
+    }
+    assert.ok(
+      Boolean(card.querySelector('[data-economy-actor-search]')?.closest('.fabricate-search')),
+      'the character search is the shared search field'
     );
     unmount(mounted);
     mounted = null;
@@ -445,9 +472,7 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
   });
   // ── The two stepper cells ──────────────────────────────────────────────────────
   it('clears the max override to null, never hands Current a null, and still steps from the keyboard', async () => {
-    const actors = [
-      actor({ max: 5, maxOverride: 5 }),
-    ];
+    const actors = [actor({ max: 5, maxOverride: 5 })];
     const { services, calls } = makeServices(
       { stamina: { enabled: true, regen: { policy: 'none' } }, nodes: { enabled: false } },
       actors
@@ -515,18 +540,24 @@ describe('GatheringEconomyView (GM economy panel) mounted behavior', () => {
     const policy = '[data-economy-regen-policy]';
     const unit = '[data-economy-regen-unit]';
     assert.deepEqual(selectOptionValues(target, policy), ['none', 'overTime']);
-    assert.deepEqual(selectOptionLabels(target, policy), ['Manual only', 'Over world time']);
+    assert.deepEqual(selectOptionLabels(target, policy), [
+      localized(`${ECONOMY}.RegenPolicyNone`),
+      localized(`${ECONOMY}.RegenPolicyElapsed`),
+    ]);
     // CLOSE IT BEFORE OPENING THE NEXT. Nothing dismisses a panel in a mounted suite.
     closeSelectPanel(target, policy);
     assert.deepEqual(selectOptionValues(target, unit), ['minutes', 'hours', 'days', 'weeks']);
     // THE LABEL IS THE `<option>`'s OWN TEXT.
-    assert.deepEqual(selectOptionLabels(target, unit), ['minutes', 'hours', 'days', 'weeks']);
+    const unitLabels = ['minutes', 'hours', 'days', 'weeks'].map((name) =>
+      localized(`${ECONOMY}.Unit.${name}`)
+    );
+    assert.deepEqual(selectOptionLabels(target, unit), unitLabels);
 
     // Both wrappers were deleted rather than demoted: each existed only to caption its select.
     closeSelectPanel(target, unit);
-    assert.equal(assertSelectHasResolvedName(target, policy), 'Regeneration');
-    assert.equal(assertSelectHasResolvedName(target, unit), 'Per');
-    assert.equal(selectTriggerText(target, unit), 'hours');
+    assert.equal(assertSelectHasResolvedName(target, policy), localized(`${ECONOMY}.RegenPolicy`));
+    assert.equal(assertSelectHasResolvedName(target, unit), localized(`${ECONOMY}.RegenPer`));
+    assert.equal(selectTriggerText(target, unit), unitLabels[1]);
 
     unmount(mounted);
     mounted = null;

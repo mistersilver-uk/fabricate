@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the one frame id the ActionMenu frame list gains, which this test pins by name
 /**
  * Integrity properties over the design-system manifest and the two registries derived from it.
  */
@@ -121,9 +122,9 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/DataTable.svelte',
   // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
-  // The disclosure card, on its published specimen and the
-  // standalone frames.
+  // The disclosure card, on its published specimen and the standalone frames.
   'src/ui/svelte/components/Disclosure.svelte',
+  'src/ui/svelte/components/DropTarget.svelte',
   'src/ui/svelte/components/EditorTabs.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
@@ -1131,11 +1132,12 @@ test('(a) a Modal change publishes its five frames, then the four specimens that
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) an ActionMenu change publishes its six frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) an ActionMenu change publishes its seven frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/ActionMenu.svelte';
   const frames = [
     'manager-environment-edit-automatic-force-add',
     'manager-systems-row-menu-open',
+    'manager-header-export-menu-open',
     'manager-recipe-edit-ingredients-or-menu',
     'manager-recipe-edit-choice-group-menu',
     'manager-recipe-edit-results-adder-menu',

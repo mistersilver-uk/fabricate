@@ -39,6 +39,7 @@ const SEARCH = Object.freeze({
     'manager-tools-library-card',
     'manager-component-entry-systems-search',
     'manager-essence-filter-row',
+    'manager-economy-subsection',
   ]),
   drawsChildren: true,
 });

@@ -9,6 +9,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { swapI18n } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { sourceAstEntriesUnder } from '../helpers/parsedSource.js';
@@ -624,17 +626,32 @@ describe('the EDITOR recipe', () => {
   });
 
   it('the essence save-failed notice offers name advice only where the name is editable', async () => {
-    const detail = () =>
-      target.querySelector(':scope [role="alert"] .fab-notice-detail')?.textContent;
-    await EDITORS[`${MANAGER}/EssenceEditView.svelte`].raise();
-    assert.match(detail(), /already have this name/, 'the three-tab editor refuses duplicates');
-    unmount(mounted);
-    target.remove();
-    await openEssenceRules({ updateEssenceResult: false });
-    await press(target.querySelector('[data-recipe-field="essence-enabled"]'), 'Enabled');
-    await pressHeaderSave();
-    assert.ok(Boolean(detail()), 'the rules screen raises its notice');
-    assert.doesNotMatch(detail(), /name/, 'the rules screen edits no name');
+    const NOTICE = 'FABRICATE.Admin.Manager.Essence.SaveFailed';
+    const keyed = createKeyedI18n();
+    // Navigation reads the identity fallbacks; only the save-failed copy is keyed.
+    const restoreCopy = swapI18n({
+      localize: (key) => (key.startsWith(NOTICE) ? keyed.localize(key) : key),
+    });
+    try {
+      const detail = () =>
+        target.querySelector(':scope [role="alert"] .fab-notice-detail')?.textContent;
+      await EDITORS[`${MANAGER}/EssenceEditView.svelte`].raise();
+      const title = target.querySelector(':scope [role="alert"] .fab-notice-title')?.textContent;
+      assert.equal(title, localized(NOTICE), 'the notice is titled by its own key');
+      assert.equal(
+        detail(),
+        localized(`${NOTICE}NameDetail`),
+        'the three-tab editor refuses duplicates'
+      );
+      unmount(mounted);
+      target.remove();
+      await openEssenceRules({ updateEssenceResult: false });
+      await press(target.querySelector('[data-recipe-field="essence-enabled"]'), 'Enabled');
+      await pressHeaderSave();
+      assert.equal(detail(), localized(`${NOTICE}Detail`), 'the rules screen edits no name');
+    } finally {
+      restoreCopy();
+    }
   });
 
   it('the recipe save-failed notice stays at the notice position on another tab', async () => {

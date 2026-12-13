@@ -37,9 +37,7 @@
  *   question) omits it, and the collapsed-group case is replaced by its flat equivalent.
  * @property {{collapseHeader: string, hiddenIds: string[], visibleIds: string[]}} [grouped]
  * @property {(rows: object[], extra?: object) => object} props the full mount props.
- * @property {(count: number) => string} [selectedLabel] the toolbar's count text for `count`
- *   rows; defaults to the English `{count} selected`, for studios mounted without keyed
- *   copy; removed when the last studio supplies `selectedLabel`.
+ * @property {(count: number) => string} selectedLabel the toolbar's count text for `count` rows.
  * @property {{scope: string, count: number, why: string}} rowControls the row's own
  *   button cluster: the selection control must not join it, because the Foundry smoke walk
  *   reaches the row's actions through button selectors.
@@ -58,7 +56,7 @@ const compareIds = (a, b) => a.localeCompare(b);
 /** Register the eight multi-select cases against one studio. */
 export function describeBrowserBulkSelection(studio) {
   const { harness, prefix, rowClass, rowIdKey, selectionKey, rowsProp } = studio;
-  const selectedLabel = studio.selectedLabel ?? ((count) => `${count} selected`);
+  const { selectedLabel } = studio;
 
   const rowBoxSelector = (id) => `[data-${prefix}-select="${id}"]`;
   const pageBoxSelector = `[data-${prefix}-select-all-page]`;

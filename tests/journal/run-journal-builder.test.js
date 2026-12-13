@@ -31,10 +31,12 @@ import { formatRoll } from '../../src/ui/svelte/apps/journal/runDetailPresentati
 import {
   WORKPIECE_ACTOR,
   installWorkpieceEnv,
+  workpieceKeyedLocalize,
   workpieceListing,
   workpieceModel,
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 
 const ACTOR = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Akra', img: 'icons/a.webp' };
 const PLAYER = { id: 'user-1', isGM: false };
@@ -3983,17 +3985,14 @@ test('the roll line reads the executed target and margin outside sum/over/fixed'
   assert.equal(legacy.dc, 16);
   assert.ok(!Object.hasOwn(legacy, 'target') && !Object.hasOwn(legacy, 'margin'), 'roll-high adds no keys');
 
-  const english = (key, data) =>
-    ({
-      'FABRICATE.App.Journal.StepDetails.RollResultWithTarget': '{formula} = {total} · target {target} · margin {margin}',
-      'FABRICATE.App.Journal.StepDetails.RollResultValueWithTarget': 'Rolled {value} · target {target} · margin {margin}',
-      'FABRICATE.App.Journal.StepDetails.RollResultWithDc': '{formula} = {total} vs DC {dc}',
-      'FABRICATE.App.Journal.StepDetails.RollResultValue': 'Rolled {value}',
-    })[key].replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
-  assert.equal(formatRoll({ ...under, formula: '1d20' }, english), '1d20 = 11 · target 14 · margin +3');
-  assert.equal(formatRoll({ ...attribute, formula: '' }, english), 'Rolled 11 · target 16 · margin −5');
-  assert.equal(formatRoll({ ...legacy, formula: '1d20' }, english), '1d20 = 11 vs DC 16');
-  assert.doesNotMatch(formatRoll({ ...under, formula: '1d20' }, english), /DC/);
+  const roll = (key, data) => localized(`FABRICATE.App.Journal.StepDetails.${key}`, data);
+  const graded = formatRoll({ ...under, formula: '1d20' }, localized);
+  assert.equal(graded, roll('RollResultWithTarget', { formula: '1d20', total: under.total, target: under.target, margin: `+${under.margin}` }));
+  assert.equal(formatRoll({ ...attribute, formula: '' }, localized), roll('RollResultValueWithTarget', { value: attribute.value, target: attribute.target, margin: `−${-attribute.margin}` }));
+  const dc = formatRoll({ ...legacy, formula: '1d20' }, localized);
+  assert.equal(dc, roll('RollResultWithDc', { formula: '1d20', total: legacy.total, dc: legacy.dc }));
+  assert.ok(mentions(dc, 'FABRICATE.App.Journal.StepDetails.RollResultWithDc') && !mentions(graded, 'FABRICATE.App.Journal.StepDetails.RollResultWithDc'), 'only a roll-high line names a DC');
+  assert.deepEqual([formatRoll({ ...legacy, formula: '' }, localized), formatRoll({ formula: '1d20', total: legacy.total }, localized)], [roll('RollResultValueWithDc', { value: legacy.value, dc: legacy.dc }), roll('RollResult', { formula: '1d20', total: legacy.total })]);
   assert.equal(formatRoll({ ...count, formula: '' }, localize), 'FABRICATE.App.Journal.StepDetails.Count.RollResult|{"net":"3","required":2}');
 });
 
@@ -4229,17 +4228,17 @@ test('a count step label names the successes needed and the die, never the formu
   );
 });
 
-const COUNT_LINE_ENGLISH = {
-  'FABRICATE.App.Journal.StepDetails.Count.RollResult': '{net} successes, {required} needed',
-  'FABRICATE.App.Journal.StepDetails.Count.RollResultOne': '1 success, {required} needed',
-  'FABRICATE.App.Journal.StepDetails.Count.RollResultBotch': 'Botch: {net} net successes',
-  'FABRICATE.App.Journal.StepDetails.Count.RollResultNet': '{net} net successes',
-  'FABRICATE.App.Journal.StepDetails.Count.RollResultNetOne': '1 net success',
-  'FABRICATE.Check.CountEvidence.ZeroPoolResult': 'A pool reduced to zero fails automatically. Nothing was rolled.',
-};
-const countLineEnglish = (key, data = {}) =>
-  COUNT_LINE_ENGLISH[key].replaceAll(/\{(\w+)\}/g, (_whole, token) => String(data[token]));
-/** The English roll line of a recorded count, under `system` (the default simple sum check). */
+const COUNT_LINE = 'FABRICATE.App.Journal.StepDetails.Count';
+/** The keyed count lines: successes against the needed count (one success alone), a net alone (or one), a botch;
+ * `SHOWS` reads a simple check's line from the record that produced it, which needs its net less its margin. */
+const needed = (net, required) => localized(`${COUNT_LINE}.RollResult`, { net: String(net), required });
+const oneNeeded = (required) => localized(`${COUNT_LINE}.RollResultOne`, { required });
+const netOnly = (net) => localized(`${COUNT_LINE}.RollResultNet`, { net: String(net) });
+const ONE_NET = localized(`${COUNT_LINE}.RollResultNetOne`);
+const botch = (net) => localized(`${COUNT_LINE}.RollResultBotch`, { net: `−${-net}` });
+const SHOWS = { needed: ({ total, margin }) => needed(total, total - margin), oneNeeded: ({ total, margin }) => oneNeeded(total - margin),
+  net: ({ total }) => netOnly(total), oneNet: () => ONE_NET, botch: ({ total }) => botch(total) };
+/** The keyed roll line of a recorded count, under `system` (the default simple sum check). */
 const countLine = (data, system = SYSTEM) => {
   const run = terminalCraftingRun({
     status: 'failed',
@@ -4248,24 +4247,24 @@ const countLine = (data, system = SYSTEM) => {
   });
   const check = makeBuilder({ history: [run], system, resolutionModeService: { getMode: () => system.resolutionMode } })
     .buildListing({ actor: ACTOR, viewer: PLAYER }).history[0].steps[0].lastCheckResult;
-  return formatRoll({ ...check, formula: '' }, countLineEnglish);
+  return formatRoll({ ...check, formula: '' }, localized);
 };
 
 test('a count roll line reads its net against the required count, or its net, never a DC', () => {
-  const line = (data) => countLine(data);
-  assert.equal(line({ total: 4, margin: 2 }), '4 successes, 2 needed');
-  assert.equal(line({ total: 3, margin: 1 }), '3 successes, 2 needed', 'a simple check reads its required');
-  assert.equal(line({ total: 1, margin: -1 }), '1 success, 2 needed');
-  assert.equal(line({ total: -1, margin: -2 }), 'Botch: −1 net successes', 'a botch states no required count');
-  assert.equal(line({ total: 1, margin: 1 }), '1 net success', 'never a required count of 0');
+  const reads = (data, shows, ...message) => assert.equal(countLine(data), shows(data), ...message);
+  reads({ total: 4, margin: 2 }, SHOWS.needed);
+  reads({ total: 3, margin: 1 }, SHOWS.needed, 'a simple check reads its required');
+  reads({ total: 1, margin: -1 }, SHOWS.oneNeeded);
+  reads({ total: -1, margin: -2 }, SHOWS.botch, 'a botch states no required count');
+  reads({ total: 1, margin: 1 }, SHOWS.oneNet, 'never a required count of 0');
   // A routed margin is taken from the matched tier, so without the check's own count it reads the net.
-  assert.equal(line({ type: 'relative', total: -2, margin: -1 }), 'Botch: −2 net successes');
-  assert.equal(line({ type: 'relative', total: 4, margin: 1 }), '4 net successes');
-  assert.equal(line({ type: 'relative', total: 1, margin: 0 }), '1 net success');
-  assert.equal(line({ total: 3, margin: null }), '3 net successes');
-  assert.equal(line({ total: 1 }), '1 net success');
-  assert.equal(line({ total: null, margin: null, zeroPool: true }), countLineEnglish('FABRICATE.Check.CountEvidence.ZeroPoolResult'));
-  assert.doesNotMatch(line({ total: 4, margin: 2, dc: 15 }), /DC|target/);
+  reads({ type: 'relative', total: -2, margin: -1 }, SHOWS.botch);
+  reads({ type: 'relative', total: 4, margin: 1 }, SHOWS.net);
+  reads({ type: 'relative', total: 1, margin: 0 }, SHOWS.oneNet);
+  reads({ total: 3, margin: null }, SHOWS.net);
+  reads({ total: 1 }, SHOWS.oneNet);
+  assert.equal(countLine({ total: null, margin: null, zeroPool: true }), localized('FABRICATE.Check.CountEvidence.ZeroPoolResult'));
+  reads({ total: 4, margin: 2, dc: 15 }, SHOWS.needed, 'a recorded DC changes nothing');
 });
 
 // A routed count's line states the check's own successes needed, as its step label does.
@@ -4274,17 +4273,18 @@ test('a routed count roll line states the check own successes needed, never tota
   const system = { ...SYSTEM, resolutionMode: 'routedByCheck', craftingCheck: { routed } };
   const record = (outcomeId, total, margin) => ({ type: 'relative', outcomeId, total, margin });
   // Masterwork (+3) matched at net 6 records a margin of 1 against its own threshold of 5.
-  assert.equal(countLine(record('masterwork', 6, 1), system), '6 successes, 2 needed');
-  assert.equal(countLine(record('ruined', 1, 1), system), '1 success, 2 needed');
-  assert.equal(countLine(record('ruined', -1, -1), system), 'Botch: −1 net successes');
+  const hit = record('masterwork', 6, 1);
+  assert.equal(countLine(hit, system), needed(hit.total, routed.evaluation.pool.required));
+  assert.equal(countLine(record('ruined', 1, 1), system), oneNeeded(routed.evaluation.pool.required));
+  assert.equal(countLine(record('ruined', -1, -1), system), SHOWS.botch(record('ruined', -1, -1)));
   // A macro sets the count at roll time, and a fixed range grades the net itself: neither names one.
   const macro = { ...system, craftingCheck: { routed: { ...routed, dcMode: 'dynamic' } } };
-  assert.equal(countLine(record('masterwork', 6, 1), macro), '6 net successes');
+  assert.equal(countLine(hit, macro), netOnly(hit.total));
   const fixed = { ...system, craftingCheck: { routed: { ...routed, type: 'fixed', fixedOutcomes: [] } } };
-  assert.equal(countLine({ type: 'fixed', total: 6, margin: 1 }, fixed), '6 net successes');
+  assert.equal(countLine({ type: 'fixed', total: hit.total, margin: hit.margin }, fixed), netOnly(hit.total));
   // A check no longer counting has no successes needed to state.
   const summed = { ...system, craftingCheck: { routed: { ...routed, evaluation: undefined } } };
-  assert.equal(countLine(record('masterwork', 6, 1), summed), '6 net successes');
+  assert.equal(countLine(hit, summed), netOnly(hit.total));
 });
 
 // History is never chosen by a later-edited configuration.
@@ -4292,21 +4292,23 @@ test('a closed routed count states its needed count only while the record agrees
   const routed = countRouted('over', true);
   const system = (edited) => ({ ...SYSTEM, resolutionMode: 'routedByCheck', craftingCheck: { routed: edited } });
   const record = (outcomeId, total, margin) => ({ type: 'relative', outcomeId, total, margin });
-  assert.equal(countLine(record('masterwork', 6, 1), system(routed)), '6 successes, 2 needed');
+  const hit = record('masterwork', 6, 1);
+  assert.equal(countLine(hit, system(routed)), needed(hit.total, routed.evaluation.pool.required));
   // The pool now needs 3, so the recorded margin no longer measures against today's count.
   const raised = { ...routed, evaluation: { ...routed.evaluation, pool: { ...routed.evaluation.pool, required: 3 } } };
-  assert.equal(countLine(record('masterwork', 6, 1), system(raised)), '6 net successes');
+  assert.equal(countLine(hit, system(raised)), netOnly(hit.total));
   // Masterwork's step moved from +3 to +4 after the roll.
   const moved = { ...routed, relativeOutcomes: COUNT_LADDER.map((tier) => (tier.id === 'masterwork' ? { ...tier, dc: 4 } : tier)) };
-  assert.equal(countLine(record('masterwork', 6, 1), system(moved)), '6 net successes');
+  assert.equal(countLine(hit, system(moved)), netOnly(hit.total));
   // A tier step or forced outcome records a margin taken from another tier than the one matched.
-  assert.equal(countLine(record('fine', 6, 1), system(routed)), '6 net successes');
-  assert.equal(countLine(record('deleted-tier', 6, 1), system(routed)), '6 net successes');
-  assert.equal(countLine({ type: 'relative', total: 6, margin: 1 }, system(routed)), '6 net successes');
-  assert.equal(countLine({ ...record('masterwork', 6, null) }, system(routed)), '6 net successes');
+  assert.equal(countLine(record('fine', 6, 1), system(routed)), netOnly(hit.total));
+  assert.equal(countLine(record('deleted-tier', 6, 1), system(routed)), netOnly(hit.total));
+  assert.equal(countLine({ type: 'relative', total: 6, margin: 1 }, system(routed)), netOnly(hit.total));
+  assert.equal(countLine({ ...hit, margin: null }, system(routed)), netOnly(hit.total));
 });
 
 test('a routed gathering count roll line states the task successes needed', () => {
+  const net = 4;
   const task = { id: 'routed-task', name: 'Hunt', resolutionMode: 'routed', successesOverride: 1, resultGroups: [] };
   const check = (routed) => makeBuilder({
     system: { ...SYSTEM, gatheringCraftingCheck: { routed } },
@@ -4315,10 +4317,10 @@ test('a routed gathering count roll line states the task successes needed', () =
       resolutionSnapshot: { mode: 'routed' },
       economyEvidence: { runtimeSnapshot: { task } },
       checkResult: { success: true, outcome: 'Fine', value: 4,
-        data: { product: 'count', direction: 'over', type: 'relative', outcomeId: 'masterwork', total: 4, margin: 0 } },
+        data: { product: 'count', direction: 'over', type: 'relative', outcomeId: 'masterwork', total: net, margin: 0 } },
     }],
   }).buildListing({ actor: ACTOR, viewer: GM }).history[0].gatheringYield?.check;
-  assert.equal(formatRoll({ ...check(countRouted('over')), formula: '' }, countLineEnglish), '4 successes, 1 needed');
+  assert.equal(formatRoll({ ...check(countRouted('over')), formula: '' }, localized), needed(net, task.successesOverride));
 });
 
 const NATIVE_RECEIPT = { actorUuid: ACTOR.uuid, itemUuid: `${ACTOR.uuid}.Item.hide`, quantity: 1, name: 'Hide', img: null };
@@ -4551,18 +4553,16 @@ test('an iterative blocker shows only as the blocker notice', () => {
   assert.equal(notice(locked).hooks['data-journal-action-blocker'], 'authorityUnavailable');
 });
 
-test('status counts include iterative rows, and the mode label reads Iterative', () => {
+test('status counts include iterative rows, and the mode label reads the Iterative key', () => {
   installWorkpieceEnv();
   const { active, history } = workpieceRuns('iterative-list');
-  const listing = workpieceListing({ active: Object.values(active), history });
+  const restore = installKeyedI18n();
+  const listing = (() => { try { return workpieceListing({ active: Object.values(active), history, localize: workpieceKeyedLocalize }); } finally { restore(); } })();
   assert.deepEqual(listing.counts, { active: 3, history: 2 });
+  const mode = localized('FABRICATE.App.Journal.Mode.Iterative');
   assert.deepEqual(
     listing.activeRuns.map((run) => [run.id, run.derivedStatus, run.resolutionModeLabel]),
-    [
-      ['iw-run-longsword', 'ready', 'Iterative'],
-      ['iw-run-boundary', 'inProgress', 'Iterative'],
-      ['iw-run-spear', 'ready', 'Iterative'],
-    ]
+    [['iw-run-longsword', 'ready', mode], ['iw-run-boundary', 'inProgress', mode], ['iw-run-spear', 'ready', mode]]
   );
   assert.equal(journalModeLabelKey('iterative'), 'FABRICATE.App.Journal.Mode.Iterative');
 });

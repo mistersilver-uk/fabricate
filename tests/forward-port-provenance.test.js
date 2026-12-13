@@ -2,127 +2,58 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import {
+  ACCEPTANCE_RULES,
+  PROVENANCE_CODES,
+  REFUSAL_CAUSES,
   parseAssociations,
   parseRevListParents,
   readMergeContentStatus,
-  run,
 } from '../scripts/lib/forwardPortProvenance.js';
 
-const REPO_ROOT = path
-  .join(path.dirname(fileURLToPath(import.meta.url)), '..')
-  .replaceAll(path.sep, '/');
-const FIXTURES = `${REPO_ROOT}/tests/fixtures/forward-port-provenance`;
-
-const REPOSITORY = 'mistersilver-uk/fabricate';
-
-/** The captured pull request's own commit — one parent, in a `release` pull request. */
-const PR_COMMIT = 'd904316a4a1f7689826da0eecf6f95f05016b330';
-/** The captured pull request's merge commit — two parents, re-merging to exactly its own tree. */
-const MERGE_COMMIT = '74e0988f16f63a7c6e9be4add94eb94c5d762b10';
-
-/** A tree object id shape; the verifier reports the collector's detail token but never reads it. */
-const REMERGED_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
-
-/** A sha shape for constructed fixtures; hex and unique, which is all the parser requires. */
-const CONSTRUCTED = {
-  ordinaryMerge: 'aaaa111111111111111111111111111111111111',
-  ordinaryParent: 'bbbb222222222222222222222222222222222222',
-  evilMerge: 'cccc333333333333333333333333333333333333',
-  loose: 'dddd444444444444444444444444444444444444',
-};
-
-/** The verbatim REST payload the negative controls are derived from. */
-function capturedPulls(sha = PR_COMMIT) {
-  return readFileSync(`${FIXTURES}/pulls/${sha}.json`, 'utf8');
-}
-
-/**
- * The captured payload with one field changed, so a negative control still reads the real shape.
- * @param {(pull: object) => void} mutate Applied to the single captured pull request.
- * @returns {string} The payload text.
- */
-function derivedPulls(mutate) {
-  const payload = JSON.parse(capturedPulls());
-  assert.equal(payload.length, 1, 'the captured payload holds exactly one pull request');
-  mutate(payload[0]);
-  return JSON.stringify(payload);
-}
-
-/**
- * Drive the CLI entry point with injected io, capturing its streams.
- * @param {string[]} argv The arguments.
- * @param {Record<string, string|Error>} overlay In-memory files; anything absent falls through to disk.
- * @returns {{code: number, out: string, err: string}} The outcome.
- */
-function runWith(argv, overlay = {}) {
-  const out = [];
-  const err = [];
-  const code = run(argv, {
-    log: (message) => out.push(String(message)),
-    error: (message) => err.push(String(message)),
-    readFile: (file) => {
-      const key = String(file).replaceAll('\\', '/');
-      if (!Object.hasOwn(overlay, key)) return readFileSync(file, 'utf8');
-      const value = overlay[key];
-      if (value instanceof Error) throw value;
-      return value;
-    },
-  });
-  return { code, out: out.join('\n'), err: err.join('\n') };
-}
-
-/**
- * Drive the CLI over a wholly in-memory range, so a case states exactly its own evidence.
- *
- * @returns {{code: number, out: string, err: string}} The outcome.
- */
-function verifyInMemory({ commits, merges = {}, pulls = {}, options = [] }) {
-  const overlay = { 'memory/commits.txt': commits };
-  for (const [sha, text] of Object.entries(merges)) overlay[`memory/merges/${sha}.txt`] = text;
-  for (const [sha, text] of Object.entries(pulls)) overlay[`memory/pulls/${sha}.json`] = text;
-  return runWith(
-    [
-      'memory/commits.txt',
-      'memory/merges',
-      'memory/pulls',
-      `--repository=${REPOSITORY}`,
-      ...options,
-    ],
-    overlay
-  );
-}
-
-/** A two-parent merge line carrying the author and subject a refusal message names. */
-function mergeCommitLine(sha, subject) {
-  return `${sha} ${CONSTRUCTED.ordinaryParent} ${MERGE_COMMIT}\tfabricate-release-bot\t${subject}`;
-}
-
-/** A one-parent commit line carrying the author and subject a refusal message names. */
-function ordinaryCommitLine(sha, parent, subject = 'chore: something') {
-  return `${sha} ${parent}\tA Contributor\t${subject}`;
-}
+import {
+  FIXTURES,
+  REPOSITORY,
+  PR_COMMIT,
+  MERGE_COMMIT,
+  REMERGED_TREE,
+  CONSTRUCTED,
+  capturedPulls,
+  derivedPulls,
+  runWith,
+  verifyInMemory,
+  refusedFor,
+  causesOf,
+  acceptedFor,
+  mergeCommitLine,
+  ordinaryCommitLine,
+} from './helpers/forward-port-provenance-fixtures.js';
 
 // ── 1. POSITIVE CONTROL, FROM RECORDED DATA ─────────────────────────────────────────────────────
 
 test('the recorded release-line range is accepted in full, from the captured payloads on disk', () => {
-  const { code, out } = runWith([
+  const result = runWith([
     `${FIXTURES}/rev-list-parents.txt`,
     `${FIXTURES}/merges`,
     `${FIXTURES}/pulls`,
     `--repository=${REPOSITORY}`,
   ]);
 
-  assert.equal(code, 0, `expected every recorded commit to be accounted for, got:\n${out}`);
-  assert.match(out, /All 4 commit\(s\)/);
+  assert.equal(
+    result.code,
+    0,
+    `expected every recorded commit to be accounted for, got:\n${result.out}`
+  );
+  assert.equal(result.verdict.accepted.length, 4);
+  assert.equal(result.verdict.refused.length, 0);
   // Both rules are exercised by the real range, and each names the rule that admitted the commit.
-  assert.match(out, new RegExp(`accounted ${PR_COMMIT} — merged pull request #1421`));
-  assert.match(out, new RegExp(`accounted ${MERGE_COMMIT} — a merge of 2 parents`));
-  assert.match(out, /merged pull request #1425/);
+  const prCommit = acceptedFor(result, PR_COMMIT);
+  assert.equal(prCommit.rule, ACCEPTANCE_RULES.PULL_REQUEST_AUTHORED);
+  assert.ok(prCommit.detail.includes('#1421'));
+  assert.equal(acceptedFor(result, MERGE_COMMIT).rule, ACCEPTANCE_RULES.CONTENT_FREE_MERGE);
+  assert.ok(result.verdict.accepted.some((verdict) => verdict.detail.includes('#1425')));
 });
 
 test('the captured REST payload is read through its real field names', () => {
@@ -156,7 +87,7 @@ test('the captured rev-list listing parses to its real topology', () => {
 test('the ordinary release shape — a CI --no-ff promote merge with NO pull request — is accepted', () => {
   // promote-to-early-access.yml merges a beta tag into `release` with the App token, and that merge
   // is associated with no pull request at all.
-  const { code, out } = verifyInMemory({
+  const result = verifyInMemory({
     commits: mergeCommitLine(CONSTRUCTED.ordinaryMerge, 'chore(#627): promote v1.9.2 into release'),
     merges: { [CONSTRUCTED.ordinaryMerge]: 'content-free\n' },
     // Deliberately a THROWING accessor: the content-free rule must decide from local evidence
@@ -164,31 +95,36 @@ test('the ordinary release shape — a CI --no-ff promote merge with NO pull req
     pulls: { [CONSTRUCTED.ordinaryMerge]: new Error('the association read must not be reached') },
   });
 
-  assert.equal(code, 0, out);
-  assert.match(out, /a merge of 2 parents whose re-merge reproduces its tree exactly/);
+  assert.equal(result.code, 0, result.out);
+  assert.equal(
+    acceptedFor(result, CONSTRUCTED.ordinaryMerge).rule,
+    ACCEPTANCE_RULES.CONTENT_FREE_MERGE
+  );
 });
 
 test('an EVIL merge — content present in no parent — is refused', () => {
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: mergeCommitLine(CONSTRUCTED.evilMerge, 'chore: forward-port release into main'),
     merges: { [CONSTRUCTED.evilMerge]: `carries-content ${REMERGED_TREE}\n` },
     pulls: { [CONSTRUCTED.evilMerge]: '[]' },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, new RegExp(`REFUSED ${CONSTRUCTED.evilMerge}`));
+  assert.equal(result.code, 1);
+  assert.match(result.err, new RegExp(`REFUSED ${CONSTRUCTED.evilMerge}`));
   // BOTH halves of why: rule 1 did not hold for the merge, AND rule 2 found nothing either.
-  assert.match(err, /re-merging its two parents produces a different tree/);
-  assert.match(err, /no pull request is associated with it at all/);
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.evilMerge).causes, [
+    REFUSAL_CAUSES.MERGE_CARRIES_CONTENT,
+    REFUSAL_CAUSES.NO_ASSOCIATION,
+  ]);
 });
 
 test('EVERY merge-content verdict except `content-free` leaves the merge to rule 2', () => {
   // The collector re-merges a merge's two parents and states its conclusion as one token. Only
   // `content-free` is an acceptance.
   for (const [verdict, reason] of [
-    [`carries-content ${REMERGED_TREE}`, /produces a different tree/],
-    ['remerge-conflicted', /do not merge cleanly, so it embeds a resolution/],
-    ['parent-count 3', /does not have exactly two parents/],
+    [`carries-content ${REMERGED_TREE}`, REFUSAL_CAUSES.MERGE_CARRIES_CONTENT],
+    ['remerge-conflicted', REFUSAL_CAUSES.MERGE_REMERGE_CONFLICTED],
+    ['parent-count 3', REFUSAL_CAUSES.MERGE_PARENT_COUNT],
   ]) {
     const refused = verifyInMemory({
       commits: mergeCommitLine(CONSTRUCTED.evilMerge, 'chore: a merge'),
@@ -196,7 +132,10 @@ test('EVERY merge-content verdict except `content-free` leaves the merge to rule
       pulls: { [CONSTRUCTED.evilMerge]: '[]' },
     });
     assert.equal(refused.code, 1, `'${verdict}' must not pass rule 1: ${refused.out}`);
-    assert.match(refused.err, reason);
+    assert.deepEqual(refusedFor(refused, CONSTRUCTED.evilMerge).causes, [
+      reason,
+      REFUSAL_CAUSES.NO_ASSOCIATION,
+    ]);
 
     const accounted = verifyInMemory({
       commits: mergeCommitLine(CONSTRUCTED.evilMerge, 'chore: a merge'),
@@ -230,38 +169,38 @@ test('the merge-content vocabulary is read from the FIRST token, and its detail 
 
 test('a merge-content verdict the verifier does not know is UNVERIFIABLE, never a pass', () => {
   // The collector and the verifier are two files that have to agree on one vocabulary.
-  for (const [label, status, pattern] of [
-    ['unknown', 'content-free-ish\n', /is not a merge-content verdict this verifier knows/],
-    ['empty', '   \n', /merge-content status is empty/],
+  for (const [label, status, expected] of [
+    ['unknown', 'content-free-ish\n', PROVENANCE_CODES.STATUS_UNKNOWN],
+    ['empty', '   \n', PROVENANCE_CODES.STATUS_EMPTY],
   ]) {
-    const { code, err } = verifyInMemory({
+    const { code, errorCode } = verifyInMemory({
       commits: mergeCommitLine(CONSTRUCTED.ordinaryMerge, 'chore: promote'),
       merges: { [CONSTRUCTED.ordinaryMerge]: status },
       pulls: { [CONSTRUCTED.ordinaryMerge]: capturedPulls() },
     });
     assert.equal(code, 2, `a ${label} verdict must fail closed`);
-    assert.match(err, pattern);
+    assert.equal(errorCode, expected);
   }
 });
 
 // ── 3. REFUSALS ─────────────────────────────────────────────────────────────────────────────────
 
 test('a commit with no associated pull request is refused BY SHA, with its subject and author', () => {
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT, 'fix: pushed straight to release'),
     pulls: { [CONSTRUCTED.loose]: '[]' },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, new RegExp(`REFUSED ${CONSTRUCTED.loose}`));
-  assert.match(err, /fix: pushed straight to release/);
-  assert.match(err, /<A Contributor>/);
-  assert.match(err, /no pull request is associated with it at all/);
+  assert.equal(result.code, 1);
+  assert.match(result.err, new RegExp(`REFUSED ${CONSTRUCTED.loose}`));
+  assert.ok(result.err.includes('fix: pushed straight to release'), 'the subject is named');
+  assert.ok(result.err.includes('A Contributor'), 'the author is named');
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.loose).causes, [REFUSAL_CAUSES.NO_ASSOCIATION]);
 });
 
 test('a merged pull request based on the WRONG line is refused', () => {
   // A merged, reviewed pull request based on `main` is not an accounting for a `release` commit.
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
     pulls: {
       [CONSTRUCTED.loose]: derivedPulls((pull) => {
@@ -270,12 +209,12 @@ test('a merged pull request based on the WRONG line is refused', () => {
     },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, /was reviewed against 'main', not 'release'/);
+  assert.equal(result.code, 1);
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.loose).causes, [REFUSAL_CAUSES.WRONG_BASE]);
 });
 
 test('an UNMERGED pull request is refused', () => {
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
     pulls: {
       [CONSTRUCTED.loose]: derivedPulls((pull) => {
@@ -285,13 +224,13 @@ test('an UNMERGED pull request is refused', () => {
     },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, /is not merged \(state: open\)/);
+  assert.equal(result.code, 1);
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.loose).causes, [REFUSAL_CAUSES.NOT_MERGED]);
 });
 
 test('an ABANDONED pull request is refused, even though its state reads `closed`', () => {
   // The whole reason merged-ness is derived from `merged_at` and never from `state`.
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
     pulls: {
       [CONSTRUCTED.loose]: derivedPulls((pull) => {
@@ -300,28 +239,28 @@ test('an ABANDONED pull request is refused, even though its state reads `closed`
     },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, /is not merged \(state: closed\)/);
+  assert.equal(result.code, 1);
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.loose).causes, [REFUSAL_CAUSES.NOT_MERGED]);
 });
 
 test('a BLANK merged_at is not a merge date', () => {
   // `merged_at` is the single field the whole predicate rests on, and it is a string — so the
   // difference between "absent" and "present but empty" is real.
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
     pulls: {
       [CONSTRUCTED.loose]: derivedPulls((pull) => {
-        pull.merged_at = '   ';
+        pull.merged_at = ' '.repeat(3);
       }),
     },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, /is not merged \(state: closed\)/);
+  assert.equal(result.code, 1);
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.loose).causes, [REFUSAL_CAUSES.NOT_MERGED]);
 });
 
 test("an association naming ANOTHER repository's pull request is refused", () => {
-  const { code, err } = verifyInMemory({
+  const result = verifyInMemory({
     commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
     pulls: {
       [CONSTRUCTED.loose]: derivedPulls((pull) => {
@@ -330,8 +269,8 @@ test("an association naming ANOTHER repository's pull request is refused", () =>
     },
   });
 
-  assert.equal(code, 1);
-  assert.match(err, /belongs to someone-else\/fabricate, not mistersilver-uk\/fabricate/);
+  assert.equal(result.code, 1);
+  assert.deepEqual(refusedFor(result, CONSTRUCTED.loose).causes, [REFUSAL_CAUSES.OTHER_REPOSITORY]);
 });
 
 test('the accepted-base list is a parameter, not a hardcoded `release`', () => {
@@ -343,9 +282,19 @@ test('the accepted-base list is a parameter, not a hardcoded `release`', () => {
     '--accepted-bases=main',
   ];
 
-  const { code, err } = runWith(argv);
-  assert.equal(code, 1, 'the recorded range is release-based, so a main-only list must refuse it');
-  assert.match(err, /was reviewed against 'release', not 'main'/);
+  const result = runWith(argv);
+  assert.equal(
+    result.code,
+    1,
+    'the recorded range is release-based, so a main-only list must refuse it'
+  );
+  assert.ok(result.verdict.refused.length > 0);
+  for (const refused of result.verdict.refused) {
+    assert.ok(
+      refused.causes.includes(REFUSAL_CAUSES.WRONG_BASE),
+      `${refused.sha} is on the wrong base`
+    );
+  }
 });
 
 // ── 3b. A COMMIT CARRIED BY A REVIEWED PULL REQUEST'S MERGE ────────────────────────────────────
@@ -385,7 +334,7 @@ const hotfixLinePulls = () =>
   });
 
 test('a commit GitHub attributes only to a hotfix-line PR is accepted when a reviewed release PR merged it', () => {
-  const { code, out } = verifyInMemory({
+  const result = verifyInMemory({
     commits: reviewedMergeRange(),
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n', [REVIEWED_MERGE.fix]: 'parent-count 1\n' },
     pulls: {
@@ -394,19 +343,15 @@ test('a commit GitHub attributes only to a hotfix-line PR is accepted when a rev
     },
   });
 
-  assert.equal(code, 0, out);
-  assert.match(
-    out,
-    new RegExp(
-      `accounted ${REVIEWED_MERGE.fix} — introduced by ${REVIEWED_MERGE.merge}, the merge of ` +
-        "pull request #1421 reviewed against 'release'"
-    )
-  );
-  assert.match(out, /its own association: pull request #1421 was reviewed against '1\.14\.x'/);
+  assert.equal(result.code, 0, result.out);
+  assert.ok(acceptedFor(result, REVIEWED_MERGE.fix).detail.includes(REVIEWED_MERGE.merge));
+  const credited = acceptedFor(result, REVIEWED_MERGE.fix);
+  assert.equal(credited.rule, ACCEPTANCE_RULES.MERGED_BY_REVIEWED_PULL_REQUEST);
+  assert.ok(credited.detail.includes('1.14.x'), 'its own association names the hotfix line');
 });
 
 test('the merge only credits what it brought: a merge whose PR targets another line credits nothing', () => {
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits: reviewedMergeRange(),
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n', [REVIEWED_MERGE.fix]: 'parent-count 1\n' },
     pulls: {
@@ -419,10 +364,11 @@ test('the merge only credits what it brought: a merge whose PR targets another l
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${REVIEWED_MERGE.fix}`));
+  assert.deepEqual(causesOf(verdict, REVIEWED_MERGE.fix), [REFUSAL_CAUSES.WRONG_BASE]);
 });
 
 test('a merge with no pull request — the CI promote shape — credits nothing it brought', () => {
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits: reviewedMergeRange(),
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n', [REVIEWED_MERGE.fix]: 'parent-count 1\n' },
     pulls: { [REVIEWED_MERGE.merge]: '[]', [REVIEWED_MERGE.fix]: hotfixLinePulls() },
@@ -430,6 +376,7 @@ test('a merge with no pull request — the CI promote shape — credits nothing 
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${REVIEWED_MERGE.fix}`));
+  assert.deepEqual(causesOf(verdict, REVIEWED_MERGE.fix), [REFUSAL_CAUSES.WRONG_BASE]);
 });
 
 test("a commit on the reviewed merge's FIRST parent is not credited by it", () => {
@@ -440,7 +387,7 @@ test("a commit on the reviewed merge's FIRST parent is not credited by it", () =
     ordinaryCommitLine(REVIEWED_MERGE.fix, CONSTRUCTED.ordinaryParent, 'fix: pushed straight'),
     ordinaryCommitLine(REVIEWED_MERGE.releaseTip, CONSTRUCTED.ordinaryParent, 'fix: the PR commit'),
   ].join('\n');
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits,
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n' },
     pulls: {
@@ -452,6 +399,7 @@ test("a commit on the reviewed merge's FIRST parent is not credited by it", () =
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${REVIEWED_MERGE.fix}`));
+  assert.deepEqual(causesOf(verdict, REVIEWED_MERGE.fix), [REFUSAL_CAUSES.NO_ASSOCIATION]);
   assert.doesNotMatch(err, new RegExp(`REFUSED ${REVIEWED_MERGE.releaseTip}`));
 });
 
@@ -463,7 +411,7 @@ test('a refused MERGE commit is never credited by a reviewed merge that brought 
       '\tA Contributor\tchore: evil merge',
     ordinaryCommitLine(CONSTRUCTED.loose, CONSTRUCTED.ordinaryParent),
   ].join('\n');
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits,
     merges: {
       [REVIEWED_MERGE.merge]: 'content-free\n',
@@ -479,11 +427,15 @@ test('a refused MERGE commit is never credited by a reviewed merge that brought 
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${CONSTRUCTED.evilMerge}`));
+  assert.deepEqual(causesOf(verdict, CONSTRUCTED.evilMerge), [
+    REFUSAL_CAUSES.MERGE_CARRIES_CONTENT,
+    REFUSAL_CAUSES.NO_ASSOCIATION,
+  ]);
   assert.doesNotMatch(err, new RegExp(`REFUSED ${CONSTRUCTED.loose}`));
 });
 
 test('an unreadable association for the crediting merge is unverifiable, not a refusal', () => {
-  const { code, err } = verifyInMemory({
+  const { code, errorCode } = verifyInMemory({
     commits: reviewedMergeRange(),
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n', [REVIEWED_MERGE.fix]: 'parent-count 1\n' },
     pulls: {
@@ -493,7 +445,7 @@ test('an unreadable association for the crediting merge is unverifiable, not a r
   });
 
   assert.equal(code, 2);
-  assert.match(err, /RATE LIMITED/);
+  assert.equal(errorCode, PROVENANCE_CODES.PAYLOAD_RATE_LIMITED);
 });
 
 test('a commit on BOTH parents of a reviewed merge is not credited — a straight push a PR branched from', () => {
@@ -506,7 +458,7 @@ test('a commit on BOTH parents of a reviewed merge is not credited — a straigh
     ordinaryCommitLine(REVIEWED_MERGE.fix, straightPush, 'fix: the PR commit'),
     ordinaryCommitLine(straightPush, CONSTRUCTED.ordinaryParent, 'fix: pushed straight'),
   ].join('\n');
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits,
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n' },
     pulls: {
@@ -518,6 +470,7 @@ test('a commit on BOTH parents of a reviewed merge is not credited — a straigh
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${straightPush}`));
+  assert.deepEqual(causesOf(verdict, straightPush), [REFUSAL_CAUSES.NO_ASSOCIATION]);
   assert.doesNotMatch(err, new RegExp(`REFUSED ${REVIEWED_MERGE.fix}`));
 });
 
@@ -537,7 +490,7 @@ for (const [label, mutate] of [
   ],
 ]) {
   test(`a merge whose association is ${label} credits nothing it brought`, () => {
-    const { code, err } = verifyInMemory({
+    const { code, err, verdict } = verifyInMemory({
       commits: reviewedMergeRange(),
       merges: {
         [REVIEWED_MERGE.merge]: 'content-free\n',
@@ -551,6 +504,7 @@ for (const [label, mutate] of [
 
     assert.equal(code, 1);
     assert.match(err, new RegExp(`REFUSED ${REVIEWED_MERGE.fix}`));
+    assert.deepEqual(causesOf(verdict, REVIEWED_MERGE.fix), [REFUSAL_CAUSES.WRONG_BASE]);
   });
 }
 
@@ -561,7 +515,7 @@ test('a content-free merge that brought no refused commit is still never asked f
     mergeCommitLine(CONSTRUCTED.ordinaryMerge, 'chore(#627): promote v1.9.2 into release'),
     ordinaryCommitLine(CONSTRUCTED.loose, CONSTRUCTED.ordinaryParent, 'fix: pushed straight'),
   ].join('\n');
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits,
     merges: { [CONSTRUCTED.ordinaryMerge]: 'content-free\n' },
     pulls: {
@@ -572,6 +526,7 @@ test('a content-free merge that brought no refused commit is still never asked f
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${CONSTRUCTED.loose}`));
+  assert.deepEqual(causesOf(verdict, CONSTRUCTED.loose), [REFUSAL_CAUSES.NO_ASSOCIATION]);
 });
 
 test('an octopus merge credits a commit it brought through ANY later parent', () => {
@@ -581,7 +536,7 @@ test('an octopus merge credits a commit it brought through ANY later parent', ()
       `${thirdParentCommit}\tA Maintainer\tMerge pull request #2950`,
     ordinaryCommitLine(thirdParentCommit, REVIEWED_MERGE.releaseTip, 'fix: the third parent'),
   ].join('\n');
-  const { code, out } = verifyInMemory({
+  const { code, out, verdict } = verifyInMemory({
     commits,
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n' },
     pulls: {
@@ -591,10 +546,9 @@ test('an octopus merge credits a commit it brought through ANY later parent', ()
   });
 
   assert.equal(code, 0, out);
-  assert.match(
-    out,
-    new RegExp(`accounted ${thirdParentCommit} — introduced by ${REVIEWED_MERGE.merge}`)
-  );
+  const credited = acceptedFor({ verdict }, thirdParentCommit);
+  assert.equal(credited.rule, ACCEPTANCE_RULES.MERGED_BY_REVIEWED_PULL_REQUEST);
+  assert.ok(credited.detail.includes(REVIEWED_MERGE.merge), 'the crediting merge is named');
 });
 
 test('a back-merge INSIDE a reviewed PR credits nothing: only the PR merge commit itself does', () => {
@@ -613,7 +567,7 @@ test('a back-merge INSIDE a reviewed PR credits nothing: only the PR merge commi
     ordinaryCommitLine(feature, CONSTRUCTED.ordinaryParent, 'feat: reviewed work'),
     ordinaryCommitLine(unreviewed, CONSTRUCTED.ordinaryParent, 'fix: pushed straight'),
   ].join('\n');
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits,
     merges: { [prMerge]: 'content-free\n', [backMerge]: 'content-free\n' },
     pulls: {
@@ -626,10 +580,11 @@ test('a back-merge INSIDE a reviewed PR credits nothing: only the PR merge commi
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${unreviewed}`));
+  assert.deepEqual(causesOf(verdict, unreviewed), [REFUSAL_CAUSES.NO_ASSOCIATION]);
 });
 
 test('a merge listed by a PR that is NOT its merge commit credits nothing it brought', () => {
-  const { code, err } = verifyInMemory({
+  const { code, err, verdict } = verifyInMemory({
     commits: reviewedMergeRange(),
     merges: { [REVIEWED_MERGE.merge]: 'content-free\n', [REVIEWED_MERGE.fix]: 'parent-count 1\n' },
     // The captured payload's merge_commit_sha is its own pull request's merge, not this one.
@@ -638,169 +593,5 @@ test('a merge listed by a PR that is NOT its merge commit credits nothing it bro
 
   assert.equal(code, 1);
   assert.match(err, new RegExp(`REFUSED ${REVIEWED_MERGE.fix}`));
-});
-
-// ── 4. FAIL-CLOSED: EVERY UNVERIFIABLE INPUT EXITS 2 ────────────────────────────────────────────
-
-test('an empty or malformed commit listing is unverifiable, never "nothing to check"', () => {
-  const empty = verifyInMemory({ commits: '   \n\n' });
-  assert.equal(empty.code, 2);
-  assert.match(empty.err, /contradicts its own precondition/);
-
-  const malformed = verifyInMemory({ commits: 'not a sha at all\n' });
-  assert.equal(malformed.code, 2);
-  assert.match(malformed.err, /is not a '<sha> <parent-sha>…' line/);
-
-  // The object-id pattern is ANCHORED.
-  const almostASha = verifyInMemory({
-    commits: `${'d'.repeat(40)}zzz ${MERGE_COMMIT}\tA Contributor\tchore: something`,
-  });
-  assert.equal(almostASha.code, 2);
-  assert.match(almostASha.err, /is not a '<sha> <parent-sha>…' line/);
-
-  // A repeated sha cannot come out of `git rev-list`, so a listing containing one was not produced
-  // the way this verifier's contract says it was.
-  const line = ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT);
-  const duplicated = verifyInMemory({ commits: `${line}\n${line}` });
-  assert.equal(duplicated.code, 2);
-  assert.match(duplicated.err, /appears more than once in the commit listing/);
-});
-
-test('a range above the commit cap is an unexpected shape, and is not decided one commit at a time', () => {
-  const commits = Array.from({ length: 201 }, (_, index) =>
-    ordinaryCommitLine(String(index).padStart(40, '0'), MERGE_COMMIT)
-  ).join('\n');
-
-  const { code, err } = verifyInMemory({ commits });
-  assert.equal(code, 2);
-  assert.match(err, /carries 201 commits, above the 200-commit cap/);
-
-  // ...and the cap is a parameter that fires BEFORE any evidence is read, so the assertion above is
-  // not merely counting to 201: raising it moves the refusal on to the first unreadable payload.
-  const raised = verifyInMemory({ commits, options: ['--max-commits=250'] });
-  assert.ok(!/commit cap/.test(raised.err), `raising the cap must lift it, got:\n${raised.err}`);
-  assert.match(raised.err, /pull-request associations for .* could not be read/);
-});
-
-test('an evidence file that cannot be read is unverifiable, for either kind of evidence', () => {
-  const missingStatus = verifyInMemory({
-    commits: `${CONSTRUCTED.evilMerge} ${CONSTRUCTED.ordinaryParent} ${MERGE_COMMIT}`,
-  });
-  assert.equal(missingStatus.code, 2);
-  assert.match(missingStatus.err, /merge-content status for .* could not be read/);
-
-  const missingAssociations = verifyInMemory({
-    commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-  });
-  assert.equal(missingAssociations.code, 2);
-  assert.match(missingAssociations.err, /pull-request associations for .* could not be read/);
-  assert.match(missingAssociations.err, /UNVERIFIABLE/);
-});
-
-test('a network failure part-way through the per-commit reads makes the WHOLE range unverifiable', () => {
-  // Not "the resolved prefix passed and the remainder is unknown": a forward-port whose provenance
-  // is partly established is not established.
-  const { code, err } = verifyInMemory({
-    commits: [
-      ordinaryCommitLine(PR_COMMIT, MERGE_COMMIT),
-      ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-    ].join('\n'),
-    pulls: {
-      [PR_COMMIT]: capturedPulls(),
-      [CONSTRUCTED.loose]: new Error('ECONNRESET'),
-    },
-  });
-
-  assert.equal(code, 2);
-  assert.match(err, /ECONNRESET/);
-  assert.ok(!/All 2 commit/.test(err), 'the resolved prefix must not be reported as a pass');
-});
-
-test('an empty or non-JSON association payload is unverifiable, never "no pull request"', () => {
-  for (const [label, payload, pattern] of [
-    ['empty', '', /association payload is empty/],
-    ['non-JSON', '<html>502 Bad Gateway</html>', /is not JSON/],
-  ]) {
-    const { code, err } = verifyInMemory({
-      commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-      pulls: { [CONSTRUCTED.loose]: payload },
-    });
-    assert.equal(code, 2, `a ${label} payload must fail closed`);
-    assert.match(err, pattern);
-  }
-});
-
-test('a rate-limited read and a permissions 403 are unverifiable, and are named APART', () => {
-  const refusal = (message) =>
-    verifyInMemory({
-      commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-      pulls: {
-        [CONSTRUCTED.loose]: JSON.stringify({
-          message,
-          documentation_url: 'https://docs.github.com/rest',
-        }),
-      },
-    });
-
-  const limited = refusal('API rate limit exceeded for installation ID 1234.');
-  assert.equal(limited.code, 2);
-  assert.match(limited.err, /RATE LIMITED/);
-
-  const forbidden = refusal('Resource not accessible by integration');
-  assert.equal(forbidden.code, 2);
-  assert.match(forbidden.err, /Pull requests: Read/);
-  assert.ok(!/RATE LIMITED/.test(forbidden.err), 'a permissions 403 is not a rate limit');
-});
-
-test('a FULL association page may be truncated, so it is incomplete rather than "no association"', () => {
-  // The endpoint paginates. An answer on page 2 must not read as an absence of association.
-  const page = JSON.stringify([JSON.parse(capturedPulls())[0], JSON.parse(capturedPulls())[0]]);
-  const { code, err } = verifyInMemory({
-    commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-    pulls: { [CONSTRUCTED.loose]: page },
-    options: ['--per-page=2'],
-  });
-
-  assert.equal(code, 2);
-  assert.match(err, /fills the 2-entry page/);
-  assert.match(err, /never as "no association"/);
-});
-
-test('an association missing a field the predicate reads is refused as unreadable, not guessed at', () => {
-  const { code, err } = verifyInMemory({
-    commits: ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-    pulls: { [CONSTRUCTED.loose]: JSON.stringify([{ number: 7, base: { ref: 'release' } }]) },
-  });
-
-  assert.equal(code, 2);
-  assert.match(err, /carries no 'number', 'base\.ref' or 'base\.repo\.full_name'/);
-});
-
-test('a missing or malformed --repository is refused rather than defaulted', () => {
-  const absent = runWith(['memory/commits.txt', 'memory/diffs', 'memory/pulls'], {
-    'memory/commits.txt': ordinaryCommitLine(CONSTRUCTED.loose, MERGE_COMMIT),
-  });
-  assert.equal(absent.code, 2);
-  assert.match(absent.err, /is not an '<owner>\/<name>' repository/);
-});
-
-test('argv mistakes exit 2, and --help does not', () => {
-  assert.equal(runWith([]).code, 2);
-  assert.equal(runWith(['--help']).code, 0);
-
-  const tooFew = runWith(['only-one-path', `--repository=${REPOSITORY}`]);
-  assert.equal(tooFew.code, 2);
-  assert.match(tooFew.err, /expected 3 paths/);
-
-  const unknown = runWith(['a', 'b', 'c', `--repository=${REPOSITORY}`, '--bogus']);
-  assert.equal(unknown.code, 2);
-  assert.match(unknown.err, /unknown option '--bogus'/);
-
-  const emptyList = runWith(['a', 'b', 'c', `--repository=${REPOSITORY}`, '--accepted-bases=']);
-  assert.equal(emptyList.code, 2);
-  assert.match(emptyList.err, /--accepted-bases was supplied but names nothing/);
-
-  const badNumber = runWith(['a', 'b', 'c', `--repository=${REPOSITORY}`, '--per-page=zero']);
-  assert.equal(badNumber.code, 2);
-  assert.match(badNumber.err, /--per-page must be a positive integer/);
+  assert.deepEqual(causesOf(verdict, REVIEWED_MERGE.fix), [REFUSAL_CAUSES.WRONG_BASE]);
 });

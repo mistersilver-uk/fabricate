@@ -5,8 +5,7 @@
   a sort dropdown, plus the per-column empty state. Factored into one component so
   ActiveRunsList and HistoryList do not each paste the identical header/sort/empty
   markup + CSS (which would fail the SonarCloud new-code duplication gate). The
-  list body is supplied as children; the empty state replaces it when `isEmpty`. An optional
-  `lead` snippet draws above both, so what it states survives an empty body.
+  list body is supplied as children; the empty state replaces it when `isEmpty`.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
@@ -27,7 +26,6 @@
     emptyIcon = 'fa-inbox',
     emptyText = '',
     children,
-    lead = undefined,
     footer = undefined,
   } = $props();
 
@@ -105,7 +103,6 @@
   </header>
 
   <div class="journal-list-body" class:is-empty={isEmpty} data-journal-list-scroll>
-    {#if lead}{@render lead()}{/if}
     {#if isEmpty}
       <!--
         `compact`, because this panel shares a half-height column with a sibling list: the

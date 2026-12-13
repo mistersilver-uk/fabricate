@@ -1,10 +1,12 @@
-/** The library the Sessions Modifiers and Recipe values suite mounts, its bare form, and the recipe naming a value. */
+/** The library the Sessions Modifiers suite mounts, with every adjustment inside the Roaring status, and its bare form. */
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 
 import { craftingAction as action } from './iterativeAttemptFixtures.js';
 
 export const counter = (id, label) => ({ id, label, limit: 'none' });
-export const adjustment = (id, name, extra = {}) => ({
+// Every adjustment belongs to the Roaring status, which draws it, so its While rules open with the tie.
+export const TIE = { source: 'status', op: 'in', statusIds: ['roaring'] };
+export const adjustment = (id, name, { when, ...extra } = {}) => ({
   id,
   name,
   op: 'add',
@@ -12,7 +14,7 @@ export const adjustment = (id, name, extra = {}) => ({
   counterId: null,
   from: { kind: 'all' },
   amount: '1',
-  when: { combine: 'all', rules: [] },
+  when: { combine: 'all', rules: [TIE, ...(when?.rules ?? [])] },
   ...extra,
 });
 export const LIBRARY = Object.freeze({
@@ -37,6 +39,7 @@ export const LIBRARY = Object.freeze({
     }),
   ],
   sessionSupply: { mode: 'none' },
+  statuses: [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }],
   actionAdjustments: [
     adjustment('halve', 'Halve', {
       op: 'multiply',
@@ -52,20 +55,13 @@ export const LIBRARY = Object.freeze({
       target: 'increase',
       counterId: 'integrity',
       from: { kind: 'action', actionId: 'planish' },
-      amount: '@recipe.quality',
+      amount: '2',
     }),
   ],
-  recipeValues: [{ id: 'quality', label: 'Quality', defaultValue: 2 }],
 });
 export const BARE = Object.freeze({
   version: ITERATIVE_LIBRARY_VERSION,
   counters: LIBRARY.counters,
   actions: LIBRARY.actions,
   sessionSupply: { mode: 'none' },
-});
-// A recipe whose start formula reads the value, which its delete confirmation names.
-export const SWORD = Object.freeze({
-  id: 'sword',
-  name: 'Sword',
-  iterative: { counters: [{ counterId: 'heat', startFormula: '@recipe.quality' }] },
 });

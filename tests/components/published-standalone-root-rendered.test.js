@@ -396,7 +396,7 @@ describe('the standalone specimen table', () => {
       for (const [host, { target }] of Object.entries(markup[palette]['well-titled'])) {
         document.body.innerHTML = target;
         const line = document.body.querySelector('.fab-well-title');
-        assert.equal(line?.textContent, 'The step has ended', `${palette} ${host}`);
+        assert.equal(line?.textContent, titled[0].props.title, `${palette} ${host}`);
       }
     }
   });

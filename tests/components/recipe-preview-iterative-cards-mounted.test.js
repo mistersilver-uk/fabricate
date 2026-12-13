@@ -126,24 +126,13 @@ describe('a card’s effect tooltip and long names', () => {
 });
 
 describe('Action Materials in the Preview', () => {
-  const used = () => $('[data-iterative-preview-used]');
+  const ledgerUsed = () =>
+    $('[data-iterative-preview-last="result"] [data-iterative-ledger-used]').textContent.trim();
   const materialRunning = (world = ironworks('materials')) => running('iw-r-longsword', { world });
 
-  it('says nothing is used up yet, after what the step would produce, on the ready face', async () => {
+  it('draws no Used up strip: a simulation uses nothing', async () => {
     await openPreview('iw-r-longsword', { world: ironworks('materials') });
-    const strip = used();
-    assert.equal(strip.getAttribute('aria-label'), rendered(`${PREVIEW}.UsedUp`));
-    assert.equal(
-      strip.querySelector('.fabricate-info-strip-label').textContent,
-      rendered(`${PREVIEW}.UsedUp`)
-    );
-    assert.equal(
-      strip.querySelector('.fabricate-info-strip-value').textContent,
-      rendered(`${PREVIEW}.UsedNone`)
-    );
-    const ladder = $('[data-iterative-preview-step-card] [data-outcome-ladder]');
-    const follows = ladder.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING;
-    assert.ok(follows, 'Used up follows Produces');
+    assert.ok(!$('[data-iterative-preview-used]'), 'no Used up strip');
   });
 
   it('states what each card uses, with no picker and no materials note', async () => {
@@ -156,20 +145,15 @@ describe('Action Materials in the Preview', () => {
     assert.ok(!preview().querySelector('[data-iterative-material-choice]'), 'no picker');
     assert.equal(cardOf('stoke').getAttribute('data-iterative-card-state'), 'ready');
     assert.notEqual(cardOf('stoke').getAttribute('data-iterative-card-note'), 'materials');
-    assert.equal(used().getAttribute('data-iterative-preview-used'), 'none');
   });
 
-  it('totals what two stokes used up, and the last session’s ledger names it, writing nothing', async () => {
+  it('names what the last stoke used in the session ledger, writing nothing', async () => {
     const controller = await materialRunning();
     await press('stoke');
     await press('stoke');
     assert.ok(Boolean(dom.target.querySelector(CASE('used'))));
-    assert.equal(
-      used().querySelector('.fabricate-info-strip-value').textContent,
-      option('Coal', 2)
-    );
-    const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger-used]');
-    assert.equal(ledger.textContent.trim(), option('Coal', 1));
+    assert.ok(!$('[data-iterative-preview-used]'), 'no Used up strip');
+    assert.equal(ledgerUsed(), option('Coal', 1));
     assert.equal(controller.dryRun.state.log.length, 2);
   });
 
@@ -193,10 +177,7 @@ describe('Action Materials in the Preview', () => {
       )
     );
     await press('stoke');
-    assert.equal(
-      used().querySelector('.fabricate-info-strip-value').textContent,
-      option('Coal', 1)
-    );
+    assert.equal(ledgerUsed(), option('Coal', 1));
   });
 
   it('presses with the staged units the Start gate judged, not the world store’s', async (t) => {
@@ -219,7 +200,7 @@ describe('Action Materials in the Preview', () => {
     assert.equal(hook('phase'), 'running', 'the gate judged the staged Gold');
     await press('stoke');
     assert.equal(
-      used().querySelector('.fabricate-info-strip-value').textContent,
+      ledgerUsed(),
       rendered(`${JOURNAL}.Material.Currency`, { amount: 5, unit: 'Gold' })
     );
   });

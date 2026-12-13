@@ -275,7 +275,6 @@ const MOUNT_DEPENDENCIES = Object.freeze({
 /** Sheet controls with no component to mount, drawn in their real parents. [class, wrapper class, w, h] */
 const SHEET_CONTROLS = Object.freeze([
   ['manager-scope-collapse', '', 22, 22],
-  ['manager-recipe-tool-remove', '', 22, 22],
   ['manager-recipe-option-clear', '', 22, 22],
   ['manager-recipe-option-remove', '', 24, 24],
   ['manager-availability-remove', 'fabricate-pill-select', 20, 20],

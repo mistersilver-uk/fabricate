@@ -42,7 +42,7 @@ import { choiceDialog, localize } from './svelte/util/foundryBridge.js';
 
 /**
  * The rich GM config panel for a region-first `fabricate.interactable` Region
- * Behaviour (Phase 2). It is the REGISTERED config sheet for the behaviour
+ * Behaviour. It is the REGISTERED config sheet for the behaviour
  * subtype AND can be opened against a specific behaviour ref (e.g. from the
  * linked Tile's HUD / context menu).
  *

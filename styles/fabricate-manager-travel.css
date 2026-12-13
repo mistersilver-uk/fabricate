@@ -390,7 +390,6 @@
 }
 
 /* Foundry core pins a fixed height on every `button`, which crops a card control and the wrapped no-state tile outright. */
-.fabricate-manager .manager-travel-parties-create,
 .fabricate-manager .manager-party-enable-pill,
 .fabricate-manager .manager-party-delete,
 .fabricate-manager .manager-party-member-move,
@@ -399,7 +398,6 @@
 .fabricate-manager .manager-party-move-cancel,
 .fabricate-manager .manager-party-add-open,
 .fabricate-manager .manager-party-add-done,
-.fabricate-manager .manager-party-add-candidate,
 .fabricate-manager .manager-party-actor-tile,
 .fabricate-manager .manager-party-actor-unlink,
 .fabricate-manager .manager-party-actor-open {
@@ -411,14 +409,12 @@
   cursor: pointer;
 }
 
-.fabricate-manager .manager-travel-parties-create:disabled,
 .fabricate-manager .manager-party-enable-pill:disabled,
 .fabricate-manager .manager-party-delete:disabled,
 .fabricate-manager .manager-party-member-move:disabled,
 .fabricate-manager .manager-party-member-remove:disabled,
 .fabricate-manager .manager-party-move-target:disabled,
 .fabricate-manager .manager-party-add-open:disabled,
-.fabricate-manager .manager-party-add-candidate:disabled,
 .fabricate-manager .manager-party-actor-tile:disabled,
 .fabricate-manager .manager-party-actor-unlink:disabled {
   cursor: default;

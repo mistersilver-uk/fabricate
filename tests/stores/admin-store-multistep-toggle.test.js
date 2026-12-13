@@ -10,11 +10,12 @@ import assert from 'node:assert/strict';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { isMultiStepRecipe } from '../../src/ui/svelte/stores/multiStepDisableConfirm.js';
 import { createServices } from '../helpers/adminStoreServices.js';
-import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
-import { repoRoot } from '../helpers/sourceScan.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
-const LANG = createLangBackedI18n(repoRoot);
-const english = (key, data) => (data ? LANG.format(key, data) : LANG.localize(key));
+const DISABLE = 'FABRICATE.Admin.Manager.DisableMultiStep';
+// The services' `localize` the way the manager wires it: the data form formats, the bare form localizes.
+const keyedI18n = createKeyedI18n();
+const keyed = (key, data) => (data ? keyedI18n.format(key, data) : keyedI18n.localize(key));
 
 function multiStepRecipe(id) {
   return {
@@ -153,10 +154,12 @@ describe('adminStore — disable multi-step confirm', () => {
   it('the services double throws on an unknown system id and merges features', async () => {
     const { services } = buildStore({ recipes: [] });
     const manager = services.getCraftingSystemManager();
+    const missing = 'absent';
 
     await assert.rejects(
-      () => manager.updateSystem('absent', { name: 'x' }),
-      /Crafting system not found: absent/,
+      () => manager.updateSystem(missing, { name: 'x' }),
+      // A plain `Error` with no stable code yet, naming the missing id.
+      (error) => error.constructor === Error && error.message.includes(missing),
       'the real manager throws for an unknown id rather than resolving null'
     );
     await manager.updateSystem('sys-ms', { features: { extraFeature: true } });
@@ -172,20 +175,17 @@ describe('adminStore — disable multi-step confirm', () => {
       const { store, confirmCalls } = buildStore({
         recipes: [multiStepRecipe('r1')],
         resolutionMode,
-        localize: english,
+        localize: keyed,
       });
       await store.selectSystem('sys-ms');
       await store.toggleFeature('multiStepRecipes', false);
       const [dialog] = confirmCalls;
-      assert.equal(dialog.title, 'Disable multi-step recipes?', resolutionMode);
-      assert.equal(dialog.yes.label, 'Disable multi-step', resolutionMode);
-      assert.equal(dialog.no.label, 'Keep on', resolutionMode);
+      assert.equal(dialog.title, localized(`${DISABLE}.Title`), resolutionMode);
+      assert.equal(dialog.yes.label, localized(`${DISABLE}.Confirm`), resolutionMode);
+      assert.equal(dialog.no.label, localized(`${DISABLE}.Cancel`), resolutionMode);
       assert.deepEqual([dialog.yes.callback(), dialog.no.callback()], [true, false]);
       if (resolutionMode === 'simple') {
-        assert.equal(
-          dialog.content,
-          '<p>Existing multi-step recipes will run as one combined action and show only their final results for editing. Their steps are kept and restored if you turn multi-step recipes back on. No recipe data is deleted.</p>'
-        );
+        assert.equal(dialog.content, `<p>${localized(`${DISABLE}.Body`)}</p>`);
       }
     }
   });
@@ -194,18 +194,19 @@ describe('adminStore — disable multi-step confirm', () => {
     const tricky = { ...multiStepRecipe('r2'), name: 'A & <b>B</b>' };
     tricky.steps = [...tricky.steps, { id: 'r2-c', name: 'Quench', resultGroups: [] }];
     const single = { ...multiStepRecipe('r3'), steps: [] };
+    const recipes = [multiStepRecipe('r1'), tricky, single];
     const { store, confirmCalls } = buildStore({
-      recipes: [multiStepRecipe('r1'), tricky, single],
+      recipes,
       resolutionMode: 'iterative',
-      localize: english,
+      localize: keyed,
     });
     await store.selectSystem('sys-ms');
     await store.toggleFeature('multiStepRecipes', false);
     assert.equal(
       confirmCalls[0].content,
-      '<p>These recipes keep their steps but can’t be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.</p>' +
-        '<ul><li><strong>Layered r1</strong> · 2 steps</li>' +
-        '<li><strong>A &amp; &lt;b&gt;B&lt;/b&gt;</strong> · 3 steps</li></ul>'
+      `<p>${localized(`${DISABLE}.BodyIterative`)}</p>` +
+        `<ul><li><strong>${recipes[0].name}</strong> · ${localized(`${DISABLE}.StepCount`, { count: 2 })}</li>` +
+        `<li><strong>A &amp; &lt;b&gt;B&lt;/b&gt;</strong> · ${localized(`${DISABLE}.StepCount`, { count: 3 })}</li></ul>`
     );
   });
 
@@ -214,13 +215,15 @@ describe('adminStore — disable multi-step confirm', () => {
     const { store, confirmCalls } = buildStore({
       recipes: [oneStep],
       resolutionMode: 'iterative',
-      localize: english,
+      localize: keyed,
     });
     await store.selectSystem('sys-ms');
     await store.toggleFeature('multiStepRecipes', false);
     assert.equal(confirmCalls.length, 1, 'the only stepped recipe has one step and still asks');
     assert.ok(
-      confirmCalls[0].content.endsWith('<li><strong>Layered r1</strong> · 1 step</li></ul>')
+      confirmCalls[0].content.endsWith(
+        `<li><strong>${oneStep.name}</strong> · ${localized(`${DISABLE}.StepCountOne`)}</li></ul>`
+      )
     );
   });
 
@@ -277,16 +280,15 @@ describe('adminStore — disable multi-step confirm', () => {
       const { store, confirmCalls } = buildStore({
         recipes: [multiStepRecipe('r1')],
         resolutionMode,
-        localize: english,
+        localize: keyed,
       });
       await store.selectSystem('sys-ms');
       await store.toggleFeature('multiStepRecipes', false);
-      assert.match(
+      assert.equal(
         confirmCalls[0].content,
-        /^<p>Existing multi-step recipes will run as one combined action/,
-        resolutionMode
+        `<p>${localized(`${DISABLE}.Body`)}</p>`,
+        `${resolutionMode}: the collapse statement alone, with no recipe list`
       );
-      assert.doesNotMatch(confirmCalls[0].content, /<ul>/, resolutionMode);
     }
     const foreign = { ...multiStepRecipe('r9'), craftingSystemId: 'other' };
     const own = { ...multiStepRecipe('r1'), steps: [] };
@@ -301,7 +303,7 @@ describe('adminStore — disable multi-step confirm', () => {
     const iterative = buildStore({
       recipes: [multiStepRecipe('r1'), foreign],
       resolutionMode: 'iterative',
-      localize: english,
+      localize: keyed,
     });
     await iterative.store.selectSystem('sys-ms');
     await iterative.store.toggleFeature('multiStepRecipes', false);
@@ -316,7 +318,8 @@ describe('adminStore — disable multi-step confirm', () => {
     assert.equal(updateCalls.length, 0);
   });
 
-  it('falls back to the shipped English with no localization', async () => {
+  it('falls back to its shipped copy, never a raw key, with no localization', async () => {
+    const stepCount = multiStepRecipe('r1').steps.length;
     for (const resolutionMode of ['simple', 'iterative']) {
       const { store, confirmCalls } = buildStore({
         recipes: [multiStepRecipe('r1')],
@@ -326,17 +329,32 @@ describe('adminStore — disable multi-step confirm', () => {
       await store.selectSystem('sys-ms');
       await store.toggleFeature('multiStepRecipes', false);
       const [dialog] = confirmCalls;
-      assert.deepEqual(
-        [dialog.title, dialog.yes.label, dialog.no.label],
-        ['Disable multi-step recipes?', 'Disable multi-step', 'Keep on'],
-        resolutionMode
-      );
-      const key =
-        resolutionMode === 'simple'
-          ? 'FABRICATE.Admin.Manager.DisableMultiStep.Body'
-          : 'FABRICATE.Admin.Manager.DisableMultiStep.BodyIterative';
-      assert.ok(dialog.content.startsWith('<p>' + LANG.localize(key) + '</p>'), resolutionMode);
-      if (resolutionMode === 'iterative') assert.ok(dialog.content.endsWith('· 2 steps</li></ul>'));
+      const labels = { Title: dialog.title, Confirm: dialog.yes.label, Cancel: dialog.no.label };
+      for (const [name, shown] of Object.entries(labels)) {
+        assert.ok(shown.length > 0, `${resolutionMode} ${name} is not empty`);
+        assert.notEqual(
+          shown,
+          `${DISABLE}.${name}`,
+          `${resolutionMode} ${name} is not the raw key`
+        );
+        assert.notEqual(
+          shown,
+          localized(`${DISABLE}.${name}`),
+          `${resolutionMode} ${name} is not the token`
+        );
+      }
+      assert.match(dialog.content, /^<p>[^<]+<\/p>/, resolutionMode);
+      assert.ok(!dialog.content.includes(DISABLE), resolutionMode);
+      if (resolutionMode === 'iterative') {
+        const [, row] = /<li><strong>Layered r1<\/strong> · ([^<]*)<\/li><\/ul>$/.exec(
+          dialog.content
+        );
+        assert.deepEqual(
+          row.match(/\d+/g),
+          [String(stepCount)],
+          'the row names the fixture step count'
+        );
+      }
     }
   });
 });

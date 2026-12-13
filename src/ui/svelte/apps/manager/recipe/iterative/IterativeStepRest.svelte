@@ -2,7 +2,7 @@
 <!--
   One step's Post-goal Rest: how long its result waits in game time once its goal is met, on the
   shipped duration steppers, then the rest's name and what happens, both shown to players as
-  authored.
+  authored. The two words fields sit beside the steppers and drop beneath them when the card is under 720px wide.
 
   Props:
   | prop | values | default | contract |
@@ -86,48 +86,52 @@
       )}
     </p>
   </div>
-  <RecipeDurationSteppers
-    timeRequirement={rest?.time ?? null}
-    emptyLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.RestNone', 'No rest')}
-    {disabled}
-    onChange={(time) => onChange(withRestTime(config, time))}
-  />
-  <div class="manager-iterative-step-rest-words">
-    <Field as="label" class={wordsOff ? 'is-disabled' : ''} data-iterative-rest-label="">
-      <span>{text('FABRICATE.Admin.Manager.Recipe.Iterative.RestLabel', 'Called')}</span>
-      <input
-        type="text"
-        value={rest?.label ?? ''}
-        placeholder={text(
-          'FABRICATE.Admin.Manager.Recipe.Iterative.RestLabelPlaceholder',
-          'e.g. Tempering'
-        )}
-        disabled={wordsOff}
-        aria-describedby={unnamed ? faultId : undefined}
-        onchange={setText('label')}
+  <div class="manager-iterative-step-rest-body">
+    <div class="manager-iterative-step-rest-time">
+      <RecipeDurationSteppers
+        timeRequirement={rest?.time ?? null}
+        emptyLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.RestNone', 'No rest')}
+        {disabled}
+        onChange={(time) => onChange(withRestTime(config, time))}
       />
-    </Field>
-    <Field as="label" class={wordsOff ? 'is-disabled' : ''} data-iterative-rest-description="">
-      <span
-        >{text('FABRICATE.Admin.Manager.Recipe.Iterative.RestDescription', 'What happens')}
-        <span class="manager-iterative-step-rest-optional"
-          >{text(
-            'FABRICATE.Admin.Manager.Recipe.Iterative.RestDescriptionHint',
-            '· optional, shown to players'
-          )}</span
-        ></span
-      >
-      <input
-        type="text"
-        value={rest?.description ?? ''}
-        placeholder={text(
-          'FABRICATE.Admin.Manager.Recipe.Iterative.RestDescriptionPlaceholder',
-          'e.g. Quenched, then left to temper.'
-        )}
-        disabled={wordsOff}
-        onchange={setText('description')}
-      />
-    </Field>
+    </div>
+    <div class="manager-iterative-step-rest-words">
+      <Field as="label" class={wordsOff ? 'is-disabled' : ''} data-iterative-rest-label="">
+        <span>{text('FABRICATE.Admin.Manager.Recipe.Iterative.RestLabel', 'Called')}</span>
+        <input
+          type="text"
+          value={rest?.label ?? ''}
+          placeholder={text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.RestLabelPlaceholder',
+            'e.g. Tempering'
+          )}
+          disabled={wordsOff}
+          aria-describedby={unnamed ? faultId : undefined}
+          onchange={setText('label')}
+        />
+      </Field>
+      <Field as="label" class={wordsOff ? 'is-disabled' : ''} data-iterative-rest-description="">
+        <span
+          >{text('FABRICATE.Admin.Manager.Recipe.Iterative.RestDescription', 'What happens')}
+          <span class="manager-iterative-step-rest-optional"
+            >{text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.RestDescriptionHint',
+              '· optional, shown to players'
+            )}</span
+          ></span
+        >
+        <input
+          type="text"
+          value={rest?.description ?? ''}
+          placeholder={text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.RestDescriptionPlaceholder',
+            'e.g. Quenched, then left to temper.'
+          )}
+          disabled={wordsOff}
+          onchange={setText('description')}
+        />
+      </Field>
+    </div>
   </div>
   {#if unnamed}
     <FaultLine id={faultId} {faults} {text} />
@@ -141,11 +145,78 @@
     min-width: 0;
   }
 
+  /* The group is a size container so its words can drop beneath the steppers by the card's own width. */
+  .manager-iterative-step-rest {
+    container: fabricate-step-rest / inline-size;
+  }
+
+  /* The five unit columns stay at the prototype's 460px; Called and What happens use the room that
+     frees beside them. The steppers' wrappers dissolve so the "No rest" reading is the grid's first
+     row and the unit columns and the words share the second, which lines their tops up. */
+  .manager-iterative-step-rest-body {
+    display: grid;
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    /* Row 1 holds "No rest" and the first label, row 2 the unit columns and the first input, rows 3
+       and 4 the second label and input; the last row takes whatever height the unit columns add. */
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    column-gap: var(--fab-space-3);
+    row-gap: var(--fab-space-2);
+    align-items: start;
+    min-width: 0;
+  }
+
+  .manager-iterative-step-rest-time,
+  .manager-iterative-step-rest-time :global([data-recipe-duration-steppers]) {
+    display: contents;
+  }
+
+  .manager-iterative-step-rest-time :global([data-recipe-duration-label]) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .manager-iterative-step-rest-time :global(.manager-recipe-duration-columns) {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+  }
+
+  /* The words column spans all four rows on the grid's own tracks (subgrid), with each field's wrapper
+     dissolved: the first label shares the "No rest" row, so the first input starts exactly where the
+     unit columns do. */
   .manager-iterative-step-rest-words {
     display: grid;
-    grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
-    gap: var(--fab-space-2);
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+    min-width: 0;
     max-width: 640px;
+  }
+
+  .manager-iterative-step-rest-words :global([data-iterative-rest-label]),
+  .manager-iterative-step-rest-words :global([data-iterative-rest-description]) {
+    display: contents;
+  }
+
+  .manager-iterative-step-rest-words :global([data-iterative-rest-description] > span) {
+    margin-top: var(--fab-space-2);
+  }
+
+  @container fabricate-step-rest (max-width: 720px) {
+    .manager-iterative-step-rest-body {
+      grid-template-columns: minmax(0, 460px);
+      grid-template-rows: none;
+    }
+
+    .manager-iterative-step-rest-time :global(.manager-recipe-duration-columns) {
+      grid-row: 2;
+    }
+
+    .manager-iterative-step-rest-words {
+      grid-column: 1;
+      grid-row: 3;
+      grid-template-rows: none;
+      row-gap: var(--fab-space-2);
+    }
   }
 
   .manager-iterative-step-rest-optional {

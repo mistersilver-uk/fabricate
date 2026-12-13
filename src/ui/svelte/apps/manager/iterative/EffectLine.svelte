@@ -17,6 +17,7 @@
   | `circumstances` | `{ id, label }[]` | `[]` | offered to the amount as `@circumstance` tokens |
   | `amountFaults` / `amountLabel` | marks / string | `[]` / `''` | the amount's marks and its name |
   | `amountHidden` | boolean | `false` | draws neither the joining word nor the amount, as a status Remove has none |
+  | `tokens` | boolean | `true` | `false` offers no token buttons under the amount, as the Crafting Action editor's effects draw it |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onOp(op)` / `onTarget(value)` / `onAmount(next)` | functions | no-ops | every edit |
 
@@ -48,6 +49,7 @@
     amountFaults = [],
     amountLabel = '',
     amountHidden = false,
+    tokens = true,
     text = (_key, fallback) => fallback,
     onOp = () => {},
     onTarget = () => {},
@@ -81,7 +83,7 @@
   />
 {/if}
 <Select
-  size="inline"
+  size="toolbar"
   ariaLabel={targetLabel}
   value={target}
   options={targetOptions}
@@ -108,6 +110,8 @@
     {text}
     faults={amountFaults}
     kind="effect"
+    {tokens}
+    size={34}
     ariaLabel={amountLabel}
     onChange={onAmount}
   />

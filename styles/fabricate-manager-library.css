@@ -1990,29 +1990,10 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-component-drop-zone {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: var(--fab-space-2);
-  align-items: center;
-  min-width: 0;
-  margin: var(--fab-space-3);
-  padding: var(--fab-space-3);
-  border: 1px dashed var(--fab-border-strong);
-  border-radius: 9px;
-  color: var(--fab-text);
-  background: var(--fab-success-soft);
-}
-
 .fabricate-manager .manager-essence-compact-chip {
   min-width: 34px;
   justify-content: center;
   white-space: nowrap;
-}
-
-.fabricate-manager .manager-component-drop-zone.is-drop-active {
-  border-color: var(--fab-success-border);
-  background: var(--fab-success-soft);
 }
 
 /* The list's drop face is an inset outline in the 12px gutter, so it never resizes a track. */
@@ -2020,38 +2001,6 @@
   outline: 2px dashed var(--fab-success-border);
   outline-offset: -2px;
   background: var(--fab-success-soft);
-}
-
-.fabricate-manager .manager-component-drop-zone i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--fab-border);
-  border-radius: 9px;
-  color: var(--fab-accent);
-  background: var(--fab-overlay-dark-16);
-}
-
-.fabricate-manager .manager-component-drop-zone span,
-.fabricate-manager .manager-component-drop-zone small {
-  display: block;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.fabricate-manager .manager-component-drop-zone strong {
-  display: block;
-  font-size: 0.86rem;
-  line-height: 1.25;
-}
-
-.fabricate-manager .manager-component-drop-zone small {
-  margin-top: var(--fab-space-2xs);
-  color: var(--fab-text-muted);
-  font-size: 0.76rem;
-  line-height: 1.35;
 }
 
 .fabricate-manager .manager-vocabulary-panel {

@@ -13,6 +13,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
+import { assertWell } from '../helpers/containerLevels.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { mentions } from '../helpers/localizedCopy.js';
 import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
@@ -212,6 +213,10 @@ describe('RecipeItemEditor (mounted)', () => {
       sections[1].contains(root.querySelector('[data-recipe-item-rules]')),
       'and the rules in the second'
     );
+    const rules = [...root.querySelectorAll('[data-recipe-item-rule]')];
+    assert.ok(rules.length > 0, 'the rules list draws its rows');
+    for (const rule of rules) assertWell(rule, 'a rule row', { tone: '' });
+    assertWell(rail.querySelector(':scope > .manager-recipe-item-rail-note'), 'the live note');
   });
 
   // The preview renders the real player component.

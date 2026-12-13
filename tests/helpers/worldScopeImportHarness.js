@@ -23,6 +23,7 @@ export function emptySeededScope() {
  * @param {object} [options.componentScope] Seed for `fabricate.componentScope`; OMIT for an
  * unmigrated world.
  * @param {object[]} [options.systems] Crafting systems the destination already holds.
+ * @param {string} [options.migrationVersion] The world's `migrationVersion`; OMIT for none.
  * @returns {Promise<object>} the world.
  */
 export async function destinationWorld(options = {}) {
@@ -33,16 +34,16 @@ export async function destinationWorld(options = {}) {
       env.settings.set(key, structuredClone(options[entityType]));
     }
   }
+  if (options.migrationVersion !== undefined) {
+    env.settings.set('migrationVersion', options.migrationVersion);
+  }
   if (Array.isArray(options.systems)) {
     env.settings.set('craftingSystems', structuredClone(options.systems));
   }
 
   const { getSetting, setSetting } = await import('../../src/config/settings.js');
-  const {
-    createComponentScopeStore,
-    createEssenceScopeStore,
-    createToolScopeStore,
-  } = await import('../../src/systems/worldScopeStores.js');
+  const { createComponentScopeStore, createEssenceScopeStore, createToolScopeStore } =
+    await import('../../src/systems/worldScopeStores.js');
   const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
   const { CompendiumImporter } = await import('../../src/systems/CompendiumImporter.js');
 

@@ -90,6 +90,8 @@ afterEach(() => {
   assert.deepEqual(reports, [], 'the seam reported nothing');
 });
 
+const [HINT, NEXT_HINT] = ['Warn the player only', 'Back again'];
+
 /** A control over `OPTIONS` mounted under a Fabricate window: its handle, props and parts. */
 function mountControl(overrides = {}, target = fabricateTarget(targets)) {
   const change = recorder();
@@ -189,7 +191,7 @@ describe('an option title on the published SegmentedControl', () => {
   });
 
   it('leaves the radio named by the label alone, and the radiogroup’s roles as they were', async () => {
-    const { handle, target, group, segment, radio } = mountControl();
+    const { handle, props, target, group, segment, radio } = mountControl();
     await settle();
     for (const { value, label } of OPTIONS) {
       assert.equal(segment(value).querySelector('.manager-segment-label').textContent, label);
@@ -199,7 +201,7 @@ describe('an option title on the published SegmentedControl', () => {
       }
     }
     assert.equal(group().getAttribute('role'), 'radiogroup');
-    assert.equal(group().getAttribute('aria-label'), 'On failure');
+    assert.equal(group().getAttribute('aria-label'), props.ariaLabel);
     assert.deepEqual(
       [...target.querySelectorAll('input')].map((node) => node.type),
       ['radio', 'radio', 'radio']
@@ -259,13 +261,13 @@ describe('an option title on the published SegmentedControl', () => {
       assert.equal(handle.update({ ...props, options }), true);
       await settle();
     };
-    await restate('Warn the player only');
-    assert.equal(text(), 'Warn the player only');
+    await restate(HINT);
+    assert.equal(text(), HINT);
     await restate(undefined);
     assert.equal(text(), null);
     assert.equal(radio('warn').getAttribute('aria-describedby'), null);
-    await restate('Back again');
-    assert.equal(text(), 'Back again');
+    await restate(NEXT_HINT);
+    assert.equal(text(), NEXT_HINT);
     await restate('  ');
     assert.equal(radio('warn').getAttribute('aria-describedby'), null);
     handle.destroy();
@@ -309,13 +311,13 @@ describe('an option title on the published SegmentedControl', () => {
       assert.equal(handle.update({ ...props, options }), true);
       await settle();
     };
-    await restate('Warn the player only');
+    await restate(HINT);
     assert.ok(segment('warn') === node, 'the same segment node');
-    assert.equal(node.getAttribute('data-tooltip-text'), 'Warn the player only');
+    assert.equal(node.getAttribute('data-tooltip-text'), HINT);
     await restate(undefined);
     assert.ok(!node.hasAttribute('data-tooltip-text'), 'the hint is gone with the title');
-    await restate('Back again');
-    assert.equal(node.getAttribute('data-tooltip-text'), 'Back again');
+    await restate(NEXT_HINT);
+    assert.equal(node.getAttribute('data-tooltip-text'), NEXT_HINT);
     await restate('  ');
     assert.ok(!node.hasAttribute('data-tooltip-text'), 'a blank title removes it');
     handle.destroy();

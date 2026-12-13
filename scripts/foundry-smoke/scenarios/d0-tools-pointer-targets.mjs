@@ -28,6 +28,7 @@ import {
   withSingleToolDraftTransition,
   withSingleToolStoreMutation,
 } from '../pageOps/toolStudio.mjs';
+import { enabledStateUnsettled } from '../pageOps/toolStudioCodes.mjs';
 
 async function waitForToolBreakageAuthority(page, systemId, expected = 'checkDriven') {
   try {
@@ -106,10 +107,7 @@ export async function waitForToolEnabledState(page, systemId, toolId, expected) 
     const observed = await page
       .evaluate(() => globalThis.__fabricateToolEnabledObservation ?? null)
       .catch(() => null);
-    throw new Error(
-      `Tool enabled state did not settle to ${expected}: ${JSON.stringify(observed)}`,
-      { cause: error }
-    );
+    throw enabledStateUnsettled(expected, observed, error);
   } finally {
     await page
       .evaluate(() => {
@@ -1261,7 +1259,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     .waitFor({ state: 'visible', timeout: 5000 });
   await openManagerRecipeEditor(page, recipeName);
   await page.locator('[data-recipe-tab-button="tools"]').first().click();
-  const recipeToolRow = page.locator(`[data-recipe-tool-id="${fixture.toolId}"]`).first();
+  const recipeToolRow = page.locator(`[data-recipe-group-id="single:${fixture.toolId}"]`).first();
   await recipeToolRow.waitFor({ state: 'visible', timeout: 5000 });
   if ((await recipeToolRow.locator('select, [data-recipe-tool-bonus-mode]').count()) > 0) {
     throw new Error(
@@ -1270,8 +1268,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   }
   await assertPointerTarget(
     page,
-    recipeToolRow.locator('[data-recipe-remove="tool"]'),
-    '[data-recipe-remove="tool"]',
+    recipeToolRow.locator('[data-recipe-remove="alternative"]'),
+    '[data-recipe-remove="alternative"]',
     'recipe Tool remove control'
   );
 

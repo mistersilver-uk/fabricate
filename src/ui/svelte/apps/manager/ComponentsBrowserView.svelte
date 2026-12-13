@@ -1,4 +1,5 @@
 <script>
+  import DropTarget from '../../components/DropTarget.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import { dragDrop } from '../../actions/dragDrop.js';
   import { localize } from '../../util/foundryBridge.js';
@@ -69,7 +70,7 @@
   // nested writes are reactive and, when bound, propagate back to the root.
   const ui = $derived(browserState ?? ownBrowserState);
 
-  // The head zone and the list take one option set, so both hand a drop to the same import flow.
+  // The list takes the head zone's handler and gate, so both hand a drop to the same import flow.
   const dropOptions = $derived({
     onDrop: onDropComponent,
     disabled: !dropEnabled,
@@ -489,30 +490,23 @@
   <!-- `.manager-main` here is a four-track grid for this head, the toolbar, the list and the pager,
     so a fifth direct child collapses the toolbar's track. -->
   <div class="manager-component-head">
-    <section
+    <DropTarget
       class="manager-component-drop-zone"
-      use:dragDrop={dropOptions}
-      aria-label={text(
+      disabled={!dropEnabled}
+      ariaLabel={text(
         'FABRICATE.Admin.Manager.Component.DropZoneLabel',
         'Drop Foundry items to add components'
       )}
-    >
-      <i class="fas fa-download" aria-hidden="true"></i>
-      <span>
-        <strong
-          >{text(
-            'FABRICATE.Admin.Manager.Component.DropZoneTitle',
-            'Drop items to add components'
-          )}</strong
-        >
-        <small
-          >{text(
-            'FABRICATE.Admin.Manager.Component.DropZoneHint',
-            'World, compendium, pack, or folder drops use the existing component import flow for the selected system.'
-          )}</small
-        >
-      </span>
-    </section>
+      title={text(
+        'FABRICATE.Admin.Manager.Component.DropZoneTitle',
+        'Drop items to add components'
+      )}
+      hint={text(
+        'FABRICATE.Admin.Manager.Component.DropZoneHint',
+        'World, compendium, pack, or folder drops use the existing component import flow for the selected system.'
+      )}
+      onDrop={onDropComponent}
+    />
   </div>
 
   <!--
@@ -794,6 +788,10 @@
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  .manager-component-head > :global(.manager-component-drop-zone) {
+    margin: var(--fab-space-3);
   }
 
   /* THE SELECTION REGISTER'S SHIM: `display: contents` removes `BulkSelectionToolbar`'s own box from

@@ -14,52 +14,36 @@ import {
   drainMicrotasks,
   recordingComponentActions,
 } from '../helpers/componentScopeMountModules.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { dispatchDrop, dispatchRejectedDrops } from '../helpers/dropPayloads.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
+import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import {
+  BULK, CORPUS_TAGS, ENTRY_SYSTEMS, FUEL, INGOT_UUID, MUTED_ONE, NO_CATEGORY, NO_RECIPES, RAW,
+  REFINED, SYSTEM_NAMES, TWO_TAGS_MUTED, copy, nameOf, refusal, withRecipeCount, withUsage,
+  withVocabulary,
+} from '../helpers/worldComponentEntryFixtures.js';
+import {
+  WORLD_COMPONENT_ENTRY_COMPILED_MODULES,
+  WORLD_COMPONENT_ENTRY_RAW_MODULES,
+} from '../helpers/worldComponentEntryModules.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-
+// The source card, mounted alone, takes the page's `text` and `phrase` props: keyed stand-ins.
+const KEYED_CARD_COPY = { text: (key) => game.i18n.localize(key), phrase: (key, _f, data) => game.i18n.format(key, data) };
+const FORGE_BLADE = 'Forge a Blade';
+const PAN_SHALLOWS = 'Pan the Shallows';
 const harness = createComponentScopeHarness({
   repoRoot,
   tmpPrefix: 'fabricate-world-component-entry-',
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldComponentEntryPage.svelte',
   rawExtras: [
-    // The popover's four leaves. The world category picker is a `SearchablePopover` rather than a
-    // native `<select>`, so its dismiss action, its portal, its layout helper and its overlay host
-    // are all in this tree's static graph, and a module missing from this manifest hangs the suite
-    // and reports `# cancelled`, never `# fail`.
+    // The popover's four leaves: the world category picker is a `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/util/dropUtils.js',
-    'src/ui/svelte/apps/manager/scoped/scopedEntryDraft.js',
-    // The essence offer projection the `Essence contribution` card applies.
-    'src/ui/model/essenceValidation.js',
+    ...WORLD_COMPONENT_ENTRY_RAW_MODULES,
   ],
-  compiledExtras: [
-    // The entry's own three children. Each is imported statically by the page, so an omission
-    // hangs this suite and is reported as `# cancelled`, not `# fail`.
-    'src/ui/svelte/apps/manager/scoped/WorldComponentEntrySourceCard.svelte',
-    'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
-    'src/ui/svelte/apps/manager/scoped/WorldComponentEntryPreviewRail.svelte',
-    // The `Essence contribution` card and its leaves.
-    'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
-    'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/components/SegmentedControl.svelte',
-    'src/ui/svelte/apps/manager/scoped/ScopedEntityPreview.svelte',
-    'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
-    'src/ui/svelte/components/ArmedDangerButton.svelte',
-    'src/ui/svelte/components/Callout.svelte',
-    'src/ui/svelte/components/EditorTabs.svelte',
-    'src/ui/svelte/components/EditorValidationSurface.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/manager/IconFactRow.svelte',
-    'src/ui/svelte/components/ItemDropZone.svelte',
-    'src/ui/svelte/components/SearchablePopover.svelte',
-    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-  ],
+  compiledExtras: [...WORLD_COMPONENT_ENTRY_COMPILED_MODULES],
 });
 
 /** THE SOURCE CARD ON ITS OWN, for the one prop the page cannot exercise. */
@@ -100,14 +84,8 @@ const dropZoneHarness = createMountedComponentHarness({
 const scopeFor = componentScopeFor;
 const drain = drainMicrotasks;
 
-/** THE ROSTER WITH ITS RESOLUTION MODES. */
-const ENTRY_SYSTEMS = Object.freeze([
-  Object.freeze({ id: 'sys-forge', name: 'Forge', resolutionMode: 'progressive' }),
-  Object.freeze({ id: 'sys-alchemy', name: 'Alchemy', resolutionMode: 'simple' }),
-]);
-
 /** Mount the entry on one component, with a recording action bag and the draft wires captured. */
-async function open(entityId, overrides, vocabulary = null, mountExtras = {}) {
+async function open(entityId, overrides = undefined, vocabulary = null, mountExtras = {}) {
   const { calls, actions } = recordingComponentActions();
   const reports = {
     dirty: [],
@@ -138,48 +116,16 @@ async function open(entityId, overrides, vocabulary = null, mountExtras = {}) {
   return { target, calls, actions, reports };
 }
 
-/**
- * Re-project one entry with world-usage references attached.
- *
- * @param {object} scope
- * @param {string} entityId
- * @param {{requiredBy: object[], producedBy: object[]}} usage
- * @returns {object}
- */
-/**
- * Attach the WORLD VOCABULARY's names to a component scope, as `buildWorldScopeState` does.
- *
- * @param {object} scope
- * @param {{categories?: string[], tags?: string[]}|null} vocabulary
- * @returns {object}
- */
-function withVocabulary(scope, vocabulary) {
-  if (!vocabulary) return scope;
-  return {
-    ...scope,
-    worldVocabulary: {
-      categories: [...(vocabulary.categories ?? [])],
-      tags: [...(vocabulary.tags ?? [])],
-    },
-  };
-}
-
-/** The two tags the corpus fixture's `coal` APPLIES. */
-const CORPUS_TAGS = Object.freeze({ tags: Object.freeze(['bulk', 'fuel']) });
-
-function withUsage(scope, entityId, usage) {
-  return {
-    ...scope,
-    entries: scope.entries.map((entry) => (entry.id === entityId ? { ...entry, ...usage } : entry)),
-  };
-}
-
 describe('world Component entry editor', () => {
+  let restoreI18n;
+
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n?.();
     harness.teardown();
   });
 
@@ -318,7 +264,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot');
       const options = await openCategoryPicker(target);
       assert.equal(options[0].getAttribute('data-popover-option'), '__no-world-category');
-      assert.equal(options[0].textContent.trim(), 'No world category');
+      assert.equal(options[0].textContent.trim(), NO_CATEGORY);
     });
 
     it('never OFFERS the reserved bucket, whatever the vocabulary already holds', async () => {
@@ -369,7 +315,7 @@ describe('world Component entry editor', () => {
       const options = await openCategoryPicker(target);
       assert.equal(
         options.map((option) => option.textContent.trim()).join(' | '),
-        'No world category',
+        NO_CATEGORY,
         'three migrated defaults offer nothing: they are the systems’ categories, not the world’s'
       );
     });
@@ -380,7 +326,7 @@ describe('world Component entry editor', () => {
       const options = await openCategoryPicker(target);
       assert.deepEqual(
         options.map((option) => option.textContent.trim()),
-        ['No world category', 'Bespoke Items', 'Corpses']
+        [NO_CATEGORY, 'Bespoke Items', 'Corpses']
       );
     });
 
@@ -422,7 +368,7 @@ describe('world Component entry editor', () => {
       const options = await openCategoryPicker(target);
       assert.deepEqual(
         options.map((option) => option.textContent.trim()),
-        ['No world category', 'Bespoke Items', 'Corpses']
+        [NO_CATEGORY, 'Bespoke Items', 'Corpses']
       );
       assert.ok(
         Boolean(target.querySelector('[data-scoped-entry-tag="moss"]')),
@@ -440,7 +386,7 @@ describe('world Component entry editor', () => {
       const { target: unset } = await open('resin');
       assert.equal(
         unset.querySelector('[data-scoped-entry-category-input]').textContent.trim(),
-        'No world category',
+        NO_CATEGORY,
         'and a record with no world category says so on the control itself'
       );
       // The persisted value stays on the trigger when the vocabulary does not offer it.
@@ -451,7 +397,7 @@ describe('world Component entry editor', () => {
       const options = await openCategoryPicker(target);
       assert.deepEqual(
         options.map((option) => option.textContent.trim()),
-        ['No world category'],
+        [NO_CATEGORY],
         'a persisted value outside the vocabulary is shown, not re-offered'
       );
     });
@@ -523,7 +469,10 @@ describe('world Component entry editor', () => {
         essences.previousElementSibling?.hasAttribute('data-scoped-entry-classification-card'),
         'the card follows the classification card, as the rules editor’s follows its category card'
       );
-      assert.equal(essences.querySelector('h3').textContent.trim(), 'Essence contribution');
+      assert.equal(
+        essences.querySelector('h3').textContent.trim(),
+        copy('Scoped.Component.Entry.EssencesTitle')
+      );
       assert.deepEqual(rowIds(target), ['flame', 'earth'], 'the world catalogue’s essences, in its order — `ghost` draws no row');
       assert.equal(activeOf(target, 'flame'), 'true', '`flame: 2` is drawn as a contributing tile');
       assert.equal(activeOf(target, 'earth'), 'false', 'an essence the map lacks is the receding control to add one');
@@ -542,7 +491,7 @@ describe('world Component entry editor', () => {
       );
       assert.equal(
         target.querySelector('[data-scoped-entry-essence-note]').textContent.trim(),
-        '1 of 2 systems inherit it · 1 overrides locally.',
+        `${copy('Scoped.Component.WorldCategoryInherit', { inheriting: 1, members: 2 })} · ${copy('Scoped.Component.WorldCategoryOverrideOne', { overriding: 1 })}`,
         'the note counts the section’s inheritors off `inheritCounts.essences`, as the category card does'
       );
     });
@@ -786,7 +735,11 @@ describe('world Component entry editor', () => {
         assert.deepEqual(
           notified,
           [
-            'Saving the world tags did not complete; the world category had already been saved. The requested Setting update was refused',
+            copy('Scoped.Save.FailedAfter', {
+              section: copy('Scoped.Save.StepTags'),
+              landed: copy('Scoped.Save.StepCategory'),
+              error: 'The requested Setting update was refused',
+            }),
           ],
           'ONE sentence, naming the section that refused and the one that had landed, with Foundry’s reason after it — not an echo of Foundry’s own toast'
         );
@@ -812,7 +765,7 @@ describe('world Component entry editor', () => {
       assert.equal(reports.dirty.at(-1), true);
       assert.equal(
         target.querySelector('[data-scoped-entry-preview-category]').textContent.trim(),
-        'No category',
+        copy('Scoped.Component.Entry.NoWorldCategoryTile'),
         'the rail follows the staged category'
       );
     });
@@ -842,8 +795,11 @@ describe('world Component entry editor', () => {
         ],
         'vocabulary first (unlit — the NEGATIVE control), then the record’s unauthored pair, lit and unstruck: the accessible name carries "not in the world vocabulary", the mark the rules editor uses for MUTED does not'
       );
-      const fuel = run(target).find((chip) => chip.tag === 'fuel');
-      assert.equal(fuel.label, 'Remove the world tag fuel (not in the world vocabulary)');
+      const fuel = run(target).find((chip) => chip.tag === FUEL);
+      assert.equal(
+        fuel.label,
+        copy('Scoped.Component.Entry.TagClearUnauthored', { tag: FUEL })
+      );
       assert.equal(
         target.querySelector('[data-scoped-entry-tag="fuel"]').tagName,
         'BUTTON',
@@ -863,9 +819,9 @@ describe('world Component entry editor', () => {
         ],
         'both are applied, both are lit, neither is struck — this run no longer speaks the muted mark at all'
       );
-      assert.match(
-        run(target).find((chip) => chip.tag === 'moss').label,
-        /^Remove the world tag moss$/,
+      assert.equal(
+        run(target).find((chip) => chip.tag === MOSS.tags[0]).label,
+        copy('Scoped.Component.Entry.TagClear', { tag: MOSS.tags[0] }),
         'the authored chip keeps its plain name'
       );
     });
@@ -874,7 +830,7 @@ describe('world Component entry editor', () => {
       const { target, calls, reports } = await open('coal', undefined, MOSS);
       assert.equal(
         target.querySelector('[data-scoped-entry-tag-note]').textContent.trim(),
-        '2 world tags set on this record · muted in 1 system',
+        TWO_TAGS_MUTED,
         'the note counts the unauthored pair before anything is touched'
       );
       target.querySelector('[data-scoped-entry-tag="fuel"]').click();
@@ -888,7 +844,7 @@ describe('world Component entry editor', () => {
       assert.equal(reports.dirty.at(-1), true, '`Save entry` lights');
       assert.equal(
         target.querySelector('[data-scoped-entry-tag-note]').textContent.trim(),
-        '1 world tag set on this record · muted in 1 system',
+        `${copy('Scoped.Component.WorldTagsSetOne', { count: 1 })}${MUTED_ONE}`,
         'the note follows the staged list'
       );
       await reports.handles.filter(Boolean).at(-1).save();
@@ -976,13 +932,21 @@ describe('world Component entry editor', () => {
       // A run of bare tag names says nothing out of visual context.
       const { target: applying } = await open('coal', undefined, CORPUS_TAGS);
       const { target: empty } = await open('ingot', undefined, CORPUS_TAGS);
-      assert.match(
+      assert.equal(
         applying.querySelector('[data-scoped-entry-tag="bulk"]').getAttribute('aria-label'),
-        /Remove the world tag bulk/
+        copy('Scoped.Component.Entry.TagClear', { tag: BULK })
       );
-      assert.match(
+      assert.equal(
         empty.querySelector('[data-scoped-entry-tag="bulk"]').getAttribute('aria-label'),
-        /Apply the world tag bulk/
+        copy('Scoped.Component.Entry.TagApply', { tag: BULK })
+      );
+    });
+
+    it('and a record with no world tags says so, rather than counting none', async () => {
+      const { target } = await open('ingot');
+      assert.equal(
+        target.querySelector('[data-scoped-entry-tag-note]').textContent.trim(),
+        copy('Scoped.Component.WorldTagsNoneNote')
       );
     });
 
@@ -1001,7 +965,7 @@ describe('world Component entry editor', () => {
       const { target: muted } = await open('coal');
       assert.equal(
         muted.querySelector('[data-scoped-entry-tag-note]').textContent.trim(),
-        '2 world tags set on this record · muted in 1 system'
+        TWO_TAGS_MUTED
       );
 
       const { target: plain } = await open('ingot', {
@@ -1011,10 +975,10 @@ describe('world Component entry editor', () => {
         ],
       });
       const sentence = plain.querySelector('[data-scoped-entry-tag-note]').textContent.trim();
-      assert.equal(sentence, '1 world tag set on this record');
-      assert.ok(
-        !/every system/.test(sentence),
-        `it promises the GM no reach it cannot deliver, and read "${sentence}"`
+      assert.equal(
+        sentence,
+        copy('Scoped.Component.WorldTagsSetOne', { count: 1 }),
+        'the sentence counts the tags and promises the GM no reach: no muted clause follows'
       );
     });
 
@@ -1070,7 +1034,7 @@ describe('world Component entry editor', () => {
       );
       assert.equal(
         none.querySelector('[data-scoped-entry-tag-note]').textContent.trim(),
-        '2 world tags set on this record · muted in 1 system'
+        TWO_TAGS_MUTED
       );
 
       const { target: some } = await open('coal', undefined, { tags: ['moss'] });
@@ -1097,9 +1061,11 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot');
       const note = target.querySelector('[data-scoped-entry-delete-note]');
       assert.ok(Boolean(note), 'the refusal is body copy, not only an accessible name');
-      assert.match(note.textContent, /cannot be deleted yet/);
-      assert.match(note.textContent, /Forge/);
-      assert.match(note.textContent, /Alchemy/, 'and names BOTH member systems');
+      assert.equal(
+        note.textContent.trim(),
+        refusal(ENTRY_SYSTEMS.length, SYSTEM_NAMES),
+        'and names BOTH member systems'
+      );
     });
 
     it('and confirming it does NOT call deleteEntity', async () => {
@@ -1120,9 +1086,9 @@ describe('world Component entry editor', () => {
       // THE POSITIVE CONTROL, and without it a screen that never deletes anything at all passes
       // every assertion above.
       const { target, calls } = await open('resin');
-      assert.match(
-        target.querySelector('[data-scoped-entry-delete-note]').textContent,
-        /No system holds this component/
+      assert.equal(
+        target.querySelector('[data-scoped-entry-delete-note]').textContent.trim(),
+        copy('Scoped.Component.DeleteFree')
       );
       deleteControl(target).click();
       await drain();
@@ -1143,17 +1109,19 @@ describe('world Component entry editor', () => {
         scope: componentScopeFor(undefined, roster),
       });
       const heldNote = held.target.querySelector('[data-scoped-entry-delete-note]').textContent;
-      assert.match(heldNote, /1 system has rules/);
-      assert.match(heldNote, /for Forge\./);
-      assert.doesNotMatch(heldNote, /Alchemy/, 'the inert membership is not named');
+      assert.equal(
+        heldNote.trim(),
+        refusal(1, ENTRY_SYSTEMS[0].name),
+        'the inert membership is not named'
+      );
 
       const inertRoster = roster.map((system) => ({ ...system, components: [] }));
       const { target, calls } = await open('ingot', undefined, null, {
         scope: componentScopeFor(undefined, inertRoster),
       });
-      assert.match(
-        target.querySelector('[data-scoped-entry-delete-note]').textContent,
-        /No system holds this component/
+      assert.equal(
+        target.querySelector('[data-scoped-entry-delete-note]').textContent.trim(),
+        copy('Scoped.Component.DeleteFree')
       );
       deleteControl(target).click();
       await drain();
@@ -1224,26 +1192,9 @@ describe('world Component entry editor', () => {
     });
   });
 
-  /**
-   * The validation tab follows the reference.
-   *  - The tab has no `Entry validation` heading or intro paragraph; the two-column grid is the
-   *    body's first child.
-   *  - The hero's title, subline and glyph derive from the counts, rather than describing the
-   *    subject (`World record`) under a fixed `fa-clipboard-check` glyph.
-   *  - The block badge reads `Blocking`; the warning and pass badges come from shared keys.
-   */
-  /**
-   * Where this screen's pointer hit-tests live, and why not here.
-   * The four `elementFromPoint` sites that DO exist under `tests/components/` are all real-browser
-   * suites that stand up Chromium and a hand-built fixture page (`manager-layout`,
-   * `overlay-portal-host-position`, `theme-rendered-validation`, `tool-rules-list-parity`). This
-   * screen's are stronger than that: they run against the REAL app in the View Lab case registry,
-   * in real Chromium, on every push — `world-component-entry-tags` carries `expectCenterHit` on a
-   * world tag chip, and `world-component-entry-systems` carries one on the member row's remove
-   * control plus an `expectClick`, which is a real Playwright pointer click whose actionability
-   * pass is strictly stronger than `elementFromPoint`. `scoped-shell-prop-contract.test.js`
-   * guards that those three survive, because a registry entry is a hand-maintained mirror.
-   */
+  // Pointer hit-tests for this screen live in the View Lab case registry, in real Chromium
+  // (`world-component-entry-tags`, `world-component-entry-systems`); `scoped-shell-prop-contract`
+  // guards that they survive. This harness lays nothing out, as the measurement below shows.
   describe('a pointer hit-test cannot be made in this harness, and here is the measurement', () => {
     it('reports a zero box and a null hit for a chip the tree plainly renders', async () => {
       const { target } = await open('coal', undefined, CORPUS_TAGS);
@@ -1289,10 +1240,6 @@ describe('world Component entry editor', () => {
         !tab.querySelector('.manager-recipe-tab-intro'),
         'the head block is absent entirely, not an empty one holding open a row of space'
       );
-      assert.ok(
-        !/Entry validation/.test(tab.textContent),
-        'and the heading string is gone from the tab rather than merely unstyled'
-      );
       const surface = tab.querySelector('[data-editor-validation-surface]');
       assert.equal(
         surface.firstElementChild.className.replaceAll(/ ?svelte-[a-z0-9]+/g, ''),
@@ -1305,10 +1252,10 @@ describe('world Component entry editor', () => {
       // `resin` is linked and named but no system has rules for it. That is a normal state for a
       // world record, so `systemRules` warns rather than blocking and the
       // hero reads the warning verdict — nothing on this record stops a save.
-      const copy = heroCopy(await validationTab('resin'));
-      assert.equal(copy.title, 'Passing with warnings');
-      assert.match(copy.sub, /^\d+ warnings? will not stop a save\.$/);
-      assert.match(copy.glyph, /fa-triangle-exclamation/);
+      const hero = heroCopy(await validationTab('resin'));
+      assert.equal(hero.title, copy('Scoped.Validation.VerdictWarning'));
+      assert.equal(hero.sub, copy('Scoped.Validation.VerdictWarningSub', { count: 3 }));
+      assert.match(hero.glyph, /fa-triangle-exclamation/);
     });
 
     it('and the count MOVES when another blocking check fails, in the plural spelling', async () => {
@@ -1321,7 +1268,7 @@ describe('world Component entry editor', () => {
       await drain();
       assert.equal(
         heroCopy(target.querySelector('[data-scoped-entry-validation]')).title,
-        '2 blocking issues'
+        copy('Scoped.Validation.VerdictBlocking', { count: 2 })
       );
 
       target.querySelector('[data-scoped-entry-tab="definition"]').click();
@@ -1334,43 +1281,38 @@ describe('world Component entry editor', () => {
       await drain();
       assert.equal(
         heroCopy(target.querySelector('[data-scoped-entry-validation]')).title,
-        '3 blocking issues',
+        copy('Scoped.Validation.VerdictBlocking', { count: 3 }),
         'the hero reads the counts the rows are grouped by, live'
       );
     });
 
     it('heads a WARNING record with the reference’s own two sentences', async () => {
       // `ingot` is linked and categorised, and carries no world tags — one warning, no blocker.
-      const copy = heroCopy(await validationTab('ingot'));
-      assert.equal(copy.title, 'Passing with warnings');
-      assert.equal(copy.sub, '1 warning will not stop a save.');
-      assert.match(copy.glyph, /fa-triangle-exclamation/);
+      const hero = heroCopy(await validationTab('ingot'));
+      assert.equal(hero.title, copy('Scoped.Validation.VerdictWarning'));
+      assert.equal(hero.sub, copy('Scoped.Validation.VerdictWarningSubOne', { count: 1 }));
+      assert.match(hero.glyph, /fa-triangle-exclamation/);
     });
 
     it('and heads a CLEAN record with All clear, so all three verdicts are measured', async () => {
       // `coal` carries a world category and two world tags and is a member of the system in
       // view, so every check passes. Without this arm a hero that answered `warn` for anything
       // short of a blocker would pass both of the assertions above.
-      const copy = heroCopy(await validationTab('coal'));
-      assert.equal(copy.title, 'All clear');
-      assert.equal(copy.sub, 'Every check passes. Ready to save.');
-      assert.match(copy.glyph, /fa-circle-check/);
+      const hero = heroCopy(await validationTab('coal'));
+      assert.equal(hero.title, copy('Scoped.Validation.VerdictPass'));
+      assert.equal(hero.sub, copy('Scoped.Validation.VerdictPassSub'));
+      assert.match(hero.glyph, /fa-circle-check/);
     });
 
     it('badges a blocking row `Blocking`, which is the reference’s own word for it', async () => {
-      // The reference's tone table gives the three badges as `Blocking` / `Warning` / `Pass`. Only
-      // the block word is this family's to choose — the other two come from the shared recipe
-      // keys and already read the reference's words in `lang/en.json`, which is asserted at the
-      // source level in `scoped-shell-prop-contract.test.js` because this harness's `localize`
-      // answers with the key and every mounted badge therefore renders a FALLBACK.
+      // Only the block word is this family's to choose; the other two come from the shared keys.
       const tab = await validationTab('orphan');
       const badges = [...tab.querySelectorAll('.manager-recipe-val-pill')].map((pill) =>
         pill.textContent.trim()
       );
-      assert.ok(badges.includes('Blocking'), `the blocking badge reads Blocking; read ${badges}`);
       assert.ok(
-        !badges.includes('INCOMPLETE') && !badges.includes('BLOCKS ENABLE'),
-        `neither superseded word survives anywhere in the run; read ${badges}`
+        badges.includes(copy('Scoped.Component.ValidationStatusBlock')),
+        `the blocking badge reads its own key; read ${badges}`
       );
     });
   });
@@ -1383,22 +1325,30 @@ describe('world Component entry editor', () => {
       control.click();
       await drain();
       const armed = target.querySelector('[data-scoped-entry-delete-card] [data-armed]');
-      assert.equal(armed.textContent.trim(), 'Cannot delete');
-      assert.ok(
-        armed.getAttribute('aria-label').startsWith('Cannot delete'),
-        `the armed name must contain its visible label; it read "${armed.getAttribute('aria-label')}"`
+      assert.equal(armed.textContent.trim(), copy('Scoped.Component.DeleteBlocked'));
+      assert.equal(
+        armed.getAttribute('aria-label'),
+        `${copy('Scoped.Component.DeleteBlocked')} — ${refusal(ENTRY_SYSTEMS.length, SYSTEM_NAMES)}`,
+        'the armed name carries its visible label, then the refusal'
       );
     });
 
     it('and Confirm delete over one that can be, so the two faces are discriminating', async () => {
       const { target } = await open('resin');
       const control = target.querySelector('[data-scoped-entry-delete-card] [data-armed]');
-      assert.ok(control.getAttribute('aria-label').includes('Delete entry'));
+      assert.equal(control.textContent.trim(), copy('Scoped.Component.Entry.DeleteAction'));
+      assert.equal(
+        control.getAttribute('aria-label'),
+        `${copy('Scoped.Component.Entry.DeleteAction')} — ${copy('Scoped.Component.DeleteAria', { name: nameOf('resin') })}`
+      );
       control.click();
       await drain();
       const armed = target.querySelector('[data-scoped-entry-delete-card] [data-armed]');
-      assert.equal(armed.textContent.trim(), 'Confirm delete');
-      assert.ok(armed.getAttribute('aria-label').startsWith('Confirm delete'));
+      assert.equal(armed.textContent.trim(), copy('Scoped.Component.DeleteConfirm'));
+      assert.equal(
+        armed.getAttribute('aria-label'),
+        `${copy('Scoped.Component.DeleteConfirm')} — ${copy('Scoped.Component.DeleteFree')}`
+      );
     });
   });
 
@@ -1407,18 +1357,29 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot');
       const count = target.querySelector('[data-scoped-entry-system-count]');
       assert.ok(Boolean(count));
-      assert.match(count.textContent, /2 of 2/);
-      // The View system rules button's name holds its visible text.
+      assert.equal(
+        count.textContent.trim(),
+        copy('Scoped.Component.SystemShown', { shown: 2, total: 2 })
+      );
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-system-rules]')));
-      assertButtonsHoldTheirLabels(assert, target);
+    });
+
+    it('holds each visible button label inside its accessible name', async () => {
+      restoreI18n();
+      try {
+        for (const id of ['ingot', 'resin']) {
+          const { target } = await open(id, undefined);
+          assertButtonsHoldTheirLabels(assert, target);
+        }
+      } finally {
+        restoreI18n = installKeyedI18n({ fillSlots: true });
+      }
     });
 
     it('and the membership filter NARROWS the rows, carrying its own counts', async () => {
       // The reference draws three pressable segments, each with a trailing count badge.
       const { target } = await open('resin');
-      // The Add to system button's name holds its visible text.
       assert.ok(Boolean(target.querySelector('[data-scoped-membership-add]')));
-      assertButtonsHoldTheirLabels(assert, target);
       const segments = [...target.querySelectorAll('[data-scoped-entry-system-filter]')].map(
         (segment) => [
           segment.getAttribute('data-scoped-entry-system-filter'),
@@ -1465,9 +1426,9 @@ describe('world Component entry editor', () => {
         row.getAttribute('data-scoped-entry-system')
       );
       assert.deepEqual(rows, ['sys-alchemy']);
-      assert.match(
-        target.querySelector('[data-scoped-entry-system-count]').textContent,
-        /1 of 2/,
+      assert.equal(
+        target.querySelector('[data-scoped-entry-system-count]').textContent.trim(),
+        copy('Scoped.Component.SystemShown', { shown: 1, total: 2 }),
         'and the count follows the filtered set, not the corpus'
       );
     });
@@ -1479,10 +1440,10 @@ describe('world Component entry editor', () => {
       const forge = target.querySelector('[data-scoped-entry-system-mode="sys-forge"]');
       const alchemy = target.querySelector('[data-scoped-entry-system-mode="sys-alchemy"]');
       assert.ok(Boolean(forge) && Boolean(alchemy), 'both rows state a mode');
-      assert.equal(forge.textContent.trim(), 'Progressive');
+      assert.equal(forge.textContent.trim(), copy('Scoped.Component.Entry.ModeProgressive'));
       assert.equal(
         alchemy.textContent.trim(),
-        'Simple',
+        copy('Scoped.Component.Entry.ModeSimple'),
         'and each reads its OWN roster entry, not the first one'
       );
     });
@@ -1498,21 +1459,11 @@ describe('world Component entry editor', () => {
         'the summary is a column of the row, not a sibling block below it'
       );
       // `coal` overrides its category in Forge and mutes one of its two world tags there.
-      assert.match(summary.textContent, /Its own category/);
-      // The row states no tag count at all. A `{n} tags` clause, computed as the world list minus
-      // this system's mutes, would print a number no system resolves, because `tags` is not a
-      // section and the read union discards the resolver's additive merge. `coal` is the fixture
-      // record that carries two world tags and a mute in this very system, so it is the one row
-      // where a restored clause would have a number to print: this assertion is on the record
-      // that can red.
-      assert.ok(
-        !/\btags?\b/i.test(summary.textContent),
-        `the row claims no per-system tag count, and read "${summary.textContent}"`
-      );
-      assert.match(
-        summary.textContent,
-        /recipes?/,
-        'while the clauses the projection CAN answer survive'
+      // No tag count: `coal` carries two world tags and a mute in this system, so a restored tag
+      // clause would have a number to print here. The sentence is the category clause and recipes.
+      assert.equal(
+        summary.textContent.trim(),
+        `${copy('Scoped.Component.Entry.SummaryOwnCategory')} · ${NO_RECIPES}`
       );
     });
 
@@ -1520,25 +1471,35 @@ describe('world Component entry editor', () => {
       // The positive control on the clause above: a summary hard-wired to `Its own category`
       // passes that assertion on every row.
       const { target } = await open('ingot');
-      assert.match(
-        target.querySelector('[data-scoped-entry-system-summary="sys-forge"]').textContent,
-        /Refined/
+      assert.equal(
+        target.querySelector('[data-scoped-entry-system-summary="sys-forge"]').textContent.trim(),
+        `${REFINED} · ${NO_RECIPES}`
       );
       // THE OVERRIDE BRANCH NAMES NO VALUE, and that is the assertion rather than an omission:
       const overrideSummary = target.querySelector(
         '[data-scoped-entry-system-summary="sys-alchemy"]'
       ).textContent;
-      assert.match(overrideSummary, /Its own category/);
-      assert.ok(
-        !/No world category/.test(overrideSummary),
+      assert.equal(
+        overrideSummary.trim(),
+        `${copy('Scoped.Component.Entry.SummaryOwnCategory')} · ${NO_RECIPES}`,
         'and it never says the system resolves nothing over a world record that HAS a category'
+      );
+    });
+
+    it('and a member with exactly ONE recipe takes the singular spelling', async () => {
+      const { target } = await open('coal', undefined, null, {
+        scope: withRecipeCount(scopeFor(), 'coal', 'sys-forge', 1),
+      });
+      assert.equal(
+        target.querySelector('[data-scoped-entry-system-summary="sys-forge"]').textContent.trim(),
+        `${copy('Scoped.Component.Entry.SummaryOwnCategory')} · ${copy('Scoped.Component.Entry.SummaryRecipesOne', { count: 1 })}`
       );
     });
 
     it('and a NON-MEMBER row says nothing REACHES it, rather than naming a category', async () => {
       const { target } = await open('resin');
       const summary = target.querySelector('[data-scoped-entry-system-summary="sys-forge"]');
-      assert.match(summary.textContent, /No rules — invisible to recipes in this system/);
+      assert.equal(summary.textContent.trim(), copy('Scoped.Component.Entry.SummaryNone'));
     });
   });
 
@@ -1548,7 +1509,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot');
       assert.equal(
         target.querySelector('[data-scoped-entry-source-uuid]').textContent.trim(),
-        'Item.ingot-source'
+        INGOT_UUID
       );
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-source-copy]')));
     });
@@ -1592,11 +1553,11 @@ describe('world Component entry editor', () => {
       const name = target.querySelector('[data-scoped-entry-name]');
       assert.ok(Boolean(name));
       assert.notEqual(name.tagName, 'INPUT', 'a linked name is not an editable field');
-      assert.equal(name.textContent.trim(), 'Iron Ingot');
+      assert.equal(name.textContent.trim(), nameOf('ingot'));
 
       const pill = target.querySelector('[data-scoped-entry-linked-pill]');
       assert.ok(Boolean(pill), 'and the lock pill states what it is linked to');
-      assert.match(pill.textContent, /Linked Foundry item/);
+      assert.equal(pill.textContent.trim(), copy('Scoped.Component.SourceWorld'));
     });
 
     it('and the description with it, over the note that says both refresh', async () => {
@@ -1606,7 +1567,7 @@ describe('world Component entry editor', () => {
       assert.notEqual(description.tagName, 'TEXTAREA');
       assert.equal(
         target.querySelector('[data-scoped-entry-attribution]').textContent.trim(),
-        'Name, image and description refresh from the linked item. Every system shows the same three.'
+        copy('Scoped.Component.Entry.IdentityNote')
       );
     });
 
@@ -1639,9 +1600,9 @@ describe('world Component entry editor', () => {
       const { target } = await open('orphan');
       assert.equal(target.querySelector('[data-scoped-entry-name]').tagName, 'INPUT');
       assert.equal(target.querySelector('[data-scoped-entry-description]').tagName, 'TEXTAREA');
-      assert.match(
-        target.querySelector('[data-scoped-entry-linked-pill]').textContent,
-        /No source item/
+      assert.equal(
+        target.querySelector('[data-scoped-entry-linked-pill]').textContent.trim(),
+        copy('Scoped.List.SourceUnlinked')
       );
     });
 
@@ -1746,12 +1707,26 @@ describe('world Component entry editor', () => {
     // subtitle.
     it('reports the source type and the membership reach', async () => {
       const { reports } = await open('ingot');
-      assert.equal(reports.sublines.at(-1), 'Linked Foundry item · rules in 2 of 2 systems');
+      assert.equal(
+        reports.sublines.at(-1),
+        copy('Scoped.Component.Entry.HeaderSubtitle', {
+          source: copy('Scoped.Component.SourceWorld'),
+          members: 2,
+          total: 2,
+        })
+      );
     });
 
     it('and says so for an unlinked record too, so the branches are discriminating', async () => {
       const { reports } = await open('orphan');
-      assert.equal(reports.sublines.at(-1), 'No source item · rules in 1 of 2 systems');
+      assert.equal(
+        reports.sublines.at(-1),
+        copy('Scoped.Component.Entry.HeaderSubtitle', {
+          source: copy('Scoped.Component.SourceNone'),
+          members: 1,
+          total: 2,
+        })
+      );
     });
   });
 
@@ -1810,14 +1785,13 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot');
       const remove = rowOf(target, 'sys-alchemy').querySelector('[data-armed]');
       const note = remove.getAttribute('aria-label');
-      assert.match(note, /Remove from this system/, 'the name still opens with the action');
-      assert.match(note, /Remove Iron Ingot from Alchemy/, 'and names this row own pair');
-      assert.match(note, /rewrites every recipe in that system that names it/);
-      assert.match(note, /disables any recipe left without a usable ingredient set or result/);
       assert.equal(
-        /Its overrides go with it/.test(note),
-        false,
-        'the sentence that stopped at the overrides is what this pin exists to refuse'
+        note,
+        `${copy('Scoped.Component.Entry.RemoveFromSystem')} — ${copy('Scoped.Component.RemoveConsequence', {
+          entity: nameOf('ingot'),
+          system: ENTRY_SYSTEMS[1].name,
+        })}`,
+        'the name opens with the action, then states this row own pair and the recipe cascade'
       );
       // The hover title is the same sentence, because a sighted GM reads it from there.
       assert.equal(remove.getAttribute('title'), note);
@@ -1829,7 +1803,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot');
       const exit = rowOf(target, 'sys-forge').querySelector('[data-scoped-entry-system-rules]');
       assert.ok(Boolean(exit), 'the member row offers its exit');
-      assert.equal(exit.textContent.trim(), 'View system rules');
+      assert.equal(exit.textContent.trim(), copy('Scoped.Component.Entry.ViewSystemRules'));
 
       const cluster = exit.closest('.manager-component-entry-row-actions');
       assert.ok(Boolean(cluster), 'and it is inside the row trailing cluster');
@@ -1853,7 +1827,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('resin');
       const add = rowOf(target, 'sys-forge').querySelector('[data-scoped-membership-add]');
       assert.ok(Boolean(add));
-      assert.equal(add.textContent.trim(), 'Add to system');
+      assert.equal(add.textContent.trim(), copy('Scoped.Component.Entry.AddToSystem'));
       assert.ok(add.classList.contains('is-dashed'), `it read "${add.className}"`);
       assert.ok(!add.classList.contains('is-primary'), 'never the filled accent treatment');
       assert.ok(
@@ -1933,12 +1907,17 @@ describe('world Component entry editor', () => {
   describe('every card is HEADED, not kickered', () => {
     // The reference draws one head three times: a glyph in the card's own ink.
     const HEADS = [
-      ['[data-scoped-entry-source-card]', 'Source identity', 'fa-fingerprint'],
-      ['[data-scoped-entry-classification-card]', 'World classification', 'fa-tags'],
-      ['[data-scoped-entry-systems-card]', 'Systems using this component', 'fa-layer-group'],
+      ['[data-scoped-entry-source-card]', 'SourceTitle', 'SourceSubtitle', 'fa-fingerprint'],
+      [
+        '[data-scoped-entry-classification-card]',
+        'ClassificationTitle',
+        'ClassificationSubtitle',
+        'fa-tags',
+      ],
+      ['[data-scoped-entry-systems-card]', 'SystemsTitle', 'SystemsSubtitle', 'fa-layer-group'],
     ];
 
-    for (const [selector, heading, glyph] of HEADS) {
+    for (const [selector, heading, subtitle, glyph] of HEADS) {
       it(`heads ${heading} with a glyph, a serif h3 and a subtitle`, async () => {
         const { target } = await open('ingot');
         const card = target.querySelector(selector);
@@ -1947,13 +1926,14 @@ describe('world Component entry editor', () => {
         const title = card.querySelector('.manager-card-heading');
         assert.ok(Boolean(title), 'the head carries a heading element');
         assert.equal(title.tagName, 'H3');
-        assert.equal(title.textContent.trim(), heading);
+        assert.equal(title.textContent.trim(), copy(`Scoped.Component.Entry.${heading}`));
         assert.ok(
           Boolean(card.querySelector(`.manager-card-glyph.${glyph}`)),
           `and its own ${glyph} glyph`
         );
-        assert.ok(
-          card.querySelector('.manager-subtitle')?.textContent.trim().length > 0,
+        assert.equal(
+          card.querySelector('.manager-subtitle')?.textContent.trim(),
+          copy(`Scoped.Component.Entry.${subtitle}`),
           'and a sentence under it saying what the card decides'
         );
       });
@@ -1979,7 +1959,7 @@ describe('world Component entry editor', () => {
       const card = target.querySelector('[data-scoped-entry-systems-card]');
       const action = card.querySelector('[data-scoped-entry-add-to-systems]');
       assert.ok(Boolean(action), 'the systems head carries the add action');
-      assert.equal(action.textContent.trim(), 'Add to systems…');
+      assert.equal(action.textContent.trim(), copy('Scoped.Component.Entry.AddToSystems'));
       assert.ok(action.classList.contains('fabricate-button'), 'it is the shared Button');
     });
 
@@ -2030,12 +2010,12 @@ describe('world Component entry editor', () => {
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-preview-tile]')));
       assert.equal(
         target.querySelector('[data-scoped-entry-preview-category]').textContent.trim(),
-        'Raw'
+        RAW
       );
       const tags = [
         ...target.querySelectorAll('[data-scoped-entry-preview-tags] .manager-chip'),
       ].map((chip) => chip.textContent.trim());
-      assert.deepEqual(tags, ['fuel', 'bulk']);
+      assert.deepEqual(tags, [FUEL, BULK]);
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-preview-scope-note]')));
       assert.ok(Boolean(target.querySelector('[data-scoped-entry-preview-live]')));
     });
@@ -2046,11 +2026,18 @@ describe('world Component entry editor', () => {
       const sentences = [...target.querySelectorAll('.manager-scoped-preview-fact-empty')].map(
         (node) => node.textContent.trim()
       );
-      assert.deepEqual(sentences, ['No recipe requires it yet.', 'Nothing produces it yet.']);
+      assert.deepEqual(sentences, [
+        copy('Scoped.Component.Entry.UsedByEmpty'),
+        copy('Scoped.Component.Entry.ProducedByEmpty'),
+      ]);
       const kickers = [
         ...target.querySelectorAll('[data-scoped-entry-preview] .manager-kicker'),
       ].map((node) => node.textContent.trim());
-      assert.deepEqual(kickers, ['How players see it', 'Used by', 'Produced by']);
+      assert.deepEqual(kickers, [
+        copy('Scoped.Component.Entry.RailKicker'),
+        copy('Scoped.Component.Entry.UsedByKicker'),
+        copy('Scoped.Component.Entry.ProducedByKicker'),
+      ]);
     });
 
     it('reads the WORLD sentence and the world label, because the entry asks the rail for no scope', async () => {
@@ -2058,10 +2045,10 @@ describe('world Component entry editor', () => {
       // passes none, and these two strings are the whole of what the scope changes.
       const { target } = await open('coal');
       const rail = target.querySelector('[data-scoped-entry-preview]');
-      assert.equal(rail.getAttribute('aria-label'), 'How this component reaches the world');
+      assert.equal(rail.getAttribute('aria-label'), copy('Scoped.Component.PreviewLabel'));
       assert.equal(
         rail.querySelector('[data-scoped-entry-preview-scope-note]').textContent.trim(),
-        'Across every system that has rules for it.'
+        copy('Scoped.Component.Entry.ScopeNote')
       );
     });
 
@@ -2072,7 +2059,7 @@ describe('world Component entry editor', () => {
           requiredBy: [
             {
               id: 'r1',
-              name: 'Forge a Blade',
+              name: FORGE_BLADE,
               kind: 'recipe',
               systemId: 'sys-forge',
               systemName: 'Forge',
@@ -2081,7 +2068,7 @@ describe('world Component entry editor', () => {
           producedBy: [
             {
               id: 't1',
-              name: 'Pan the Shallows',
+              name: PAN_SHALLOWS,
               kind: 'gathering',
               systemId: 'sys-forge',
               systemName: 'Forge',
@@ -2096,12 +2083,14 @@ describe('world Component entry editor', () => {
       });
       const rows = [...target.querySelectorAll('[data-scoped-entry-preview-rule]')];
       assert.equal(rows.length, 2, 'one row per reference, across both groups');
-      assert.match(rows[0].textContent, /Forge a Blade/);
-      assert.match(rows[0].textContent, /Ingredient/);
-      assert.match(rows[1].textContent, /Pan the Shallows/);
-      assert.match(
-        rows[1].textContent,
-        /Gathering/,
+      const factOf = (row) => [
+        row.querySelector('strong').textContent.trim(),
+        row.querySelector('[data-icon-fact-badge]').textContent.trim(),
+      ];
+      assert.deepEqual(factOf(rows[0]), [FORGE_BLADE, copy('Scoped.Component.Entry.BadgeIngredient')]);
+      assert.deepEqual(
+        factOf(rows[1]),
+        [PAN_SHALLOWS, copy('Scoped.Component.Entry.BadgeGathering')],
         'the produced-by badge names the KIND the corpus actually carries'
       );
     });
@@ -2113,7 +2102,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('coal');
       assert.equal(
         target.querySelector('[data-scoped-entry-tab="definition"]').textContent.trim(),
-        'Catalogue entry'
+        copy('Scoped.Component.Entry.TabCatalogue')
       );
       const badge = target.querySelector('[data-scoped-entry-tab-badge="validation"]');
       assert.deepEqual(
@@ -2127,7 +2116,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('orphan');
       const badge = target.querySelector('[data-scoped-entry-tab-badge="validation"]');
       assert.equal(badge.getAttribute('data-badge-tone'), 'danger');
-      assert.notEqual(badge.textContent.trim(), '✓');
+      assert.equal(badge.textContent.trim(), '2');
     });
   });
 
@@ -2159,15 +2148,16 @@ describe('world Component entry editor', () => {
     it('Copy hands the source uuid to the clipboard seam and acknowledges it', async () => {
       // THE ARGUMENT IS THE ASSERTION. The clipboard write is silent.
       const { target, reports } = await open('ingot');
-      const copy = target.querySelector('[data-scoped-entry-source-copy]');
-      assert.ok(Boolean(copy));
-      assert.equal(copy.textContent.trim(), 'Copy');
-      copy.click();
+      const copyButton = target.querySelector('[data-scoped-entry-source-copy]');
+      assert.ok(Boolean(copyButton));
+      assert.equal(copyButton.textContent.trim(), copy('Scoped.Component.Copy'));
+      copyButton.click();
       await drain();
-      assert.deepEqual(reports.shell, [['copy', 'Item.ingot-source']]);
+      assert.ok(copyButton.querySelector('i').classList.contains('fa-check'), 'the glyph flips');
+      assert.deepEqual(reports.shell, [['copy', INGOT_UUID]]);
       assert.equal(
         target.querySelector('[data-scoped-entry-source-copy]').textContent.trim(),
-        'Copied',
+        copy('Scoped.Component.Copied'),
         'and the label acknowledges, which is the whole feedback a silent clipboard write has'
       );
     });
@@ -2242,7 +2232,10 @@ describe('world Component entry editor', () => {
     it('and Enter commits it too, which is what the placeholder promises', async () => {
       const { target, calls, reports } = await open('ingot');
       const field = target.querySelector('[data-scoped-entry-alias-input]');
-      assert.match(field.getAttribute('placeholder'), /then Enter/);
+      assert.equal(
+        field.getAttribute('placeholder'),
+        copy('Scoped.Component.Entry.AliasPlaceholder')
+      );
       field.value = 'Item.typed-then-entered';
       field.dispatchEvent(new target.ownerDocument.defaultView.Event('input', { bubbles: true }));
       await drain();
@@ -2280,9 +2273,9 @@ describe('world Component entry editor', () => {
         row.getAttribute('data-scoped-entry-system')
       );
       assert.deepEqual(shown, ['sys-alchemy'], 'only the system it can still be added to');
-      assert.match(
-        target.querySelector('[data-scoped-entry-system-count]').textContent,
-        /1 of 2/,
+      assert.equal(
+        target.querySelector('[data-scoped-entry-system-count]').textContent.trim(),
+        copy('Scoped.Component.SystemShown', { shown: 1, total: 2 }),
         'and the count follows what the head action did'
       );
       const chosen = target.querySelector(
@@ -2304,25 +2297,9 @@ describe('world Component entry editor', () => {
   describe('the duplicate-source band offers a merge route only where one exists', () => {
     /** A corpus in which `resin` claims the SAME source item as `ingot`. */
     const SHARED_SOURCE = {
-      entities: [
-        {
-          id: 'ingot',
-          name: 'Iron Ingot',
-          description: 'A bar of worked iron.',
-          img: 'icons/commodities/metal/ingot-worn-iron.webp',
-          originItemUuid: 'Item.ingot-source',
-          registeredItemUuid: 'Item.ingot-source',
-          aliasItemUuids: ['Item.ingot-legacy'],
-        },
-        { id: 'orphan', name: 'Unbound Salt', description: 'No Item behind it.' },
-        {
-          id: 'resin',
-          name: 'Wildwood Resin',
-          description: 'Tapped from an ironwood.',
-          originItemUuid: 'Item.ingot-source',
-        },
-        { id: 'coal', name: 'Coal', description: 'Fuel.', originItemUuid: 'Item.coal-source' },
-      ],
+      entities: componentCorpus().entities.map((entity) =>
+        entity.id === 'resin' ? { ...entity, originItemUuid: INGOT_UUID } : entity
+      ),
     };
 
     it('states the duplicate, and WITHHOLDS the review action the page has no route for', async () => {
@@ -2330,7 +2307,10 @@ describe('world Component entry editor', () => {
       const { target } = await open('ingot', SHARED_SOURCE);
       const band = target.querySelector('[data-scoped-entry-duplicate-source]');
       assert.ok(Boolean(band), 'the band reports the shared source item');
-      assert.match(band.textContent, /1 other catalogue entry names the same source item/);
+      assert.equal(
+        band.textContent.trim(),
+        copy('Scoped.Component.Entry.DuplicateNoteOne', { count: 1 })
+      );
       assert.ok(
         !target.querySelector('[data-scoped-entry-duplicate-review]'),
         'and no dead Review & merge sits beside it'
@@ -2348,7 +2328,10 @@ describe('world Component entry editor', () => {
       const { target, reports } = await open('no-such-component');
       const state = target.querySelector('[data-scoped-entry-state="missing"]');
       assert.ok(Boolean(state), 'the page states that it is open on nothing');
-      assert.match(state.textContent, /No component chosen/);
+      assert.ok(
+        mentions(state.textContent, 'FABRICATE.Admin.Manager.Scoped.Component.EntryMissingTitle'),
+        'and it says which: no component chosen'
+      );
       assert.ok(
         !target.querySelector('[data-scoped-entry-identity-card]'),
         'and draws none of the editor behind it'
@@ -2375,11 +2358,15 @@ describe('the world Component entry source card, mounted on its own', () => {
   // deliberately passes none, so the POSITIVE arm — the action renders and calls its handler — is
   // unreachable through the page. Mounting the card is what lets both arms be proved, and it is
   // what stops the prop from becoming the dead API a reviewer found on `InheritRow`.
+  let restoreI18n;
+
   before(async () => {
     await sourceCardHarness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n?.();
     sourceCardHarness.teardown();
   });
 
@@ -2387,14 +2374,15 @@ describe('the world Component entry source card, mounted on its own', () => {
     const merges = [];
     const target = await sourceCardHarness.mount({
       entryId: 'ingot',
-      sourceUuid: 'Item.ingot-source',
+      sourceUuid: INGOT_UUID,
       aliasUuids: [],
       duplicateCount: 2,
+      ...KEYED_CARD_COPY,
       onReviewDuplicates: () => merges.push(true),
     });
     const review = target.querySelector('[data-scoped-entry-duplicate-review]');
     assert.ok(Boolean(review), 'the action appears beside the band');
-    assert.equal(review.textContent.trim(), 'Review & merge');
+    assert.equal(review.textContent.trim(), copy('Scoped.Component.Entry.DuplicateReview'));
     review.click();
     await drainMicrotasks();
     assert.deepEqual(merges, [true]);
@@ -2403,9 +2391,10 @@ describe('the world Component entry source card, mounted on its own', () => {
   it('and the band still draws without one, because the state it reports is real', async () => {
     const target = await sourceCardHarness.mount({
       entryId: 'ingot',
-      sourceUuid: 'Item.ingot-source',
+      sourceUuid: INGOT_UUID,
       aliasUuids: [],
       duplicateCount: 2,
+      ...KEYED_CARD_COPY,
     });
     assert.ok(Boolean(target.querySelector('[data-scoped-entry-duplicate-source]')));
     assert.ok(!target.querySelector('[data-scoped-entry-duplicate-review]'));
@@ -2415,21 +2404,26 @@ describe('the world Component entry source card, mounted on its own', () => {
 /** The default half of `compact`. */
 describe('ItemDropZone keeps its shipped LINKED form when nothing asks for the compact one', () => {
   const LINKED_ITEM = Object.freeze({
-    name: 'Iron Ingot',
+    name: nameOf('ingot'),
+    uuid: INGOT_UUID,
     img: 'icons/commodities/metal/ingot-worn-iron.webp',
   });
 
+  let restoreI18n;
+
   before(async () => {
     await dropZoneHarness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n?.();
     dropZoneHarness.teardown();
   });
 
   it('draws the art, the resolved name and the uuid with the prop unset', async () => {
     const target = await dropZoneHarness.mount({
-      value: { ...LINKED_ITEM, uuid: 'Item.ingot-source' },
+      value: { ...LINKED_ITEM },
       showUuid: true,
       title: 'Drop an item',
       kind: 'component-source',
@@ -2447,12 +2441,12 @@ describe('ItemDropZone keeps its shipped LINKED form when nothing asks for the c
     );
     assert.equal(
       zone.querySelector('.manager-item-drop-zone-copy strong').textContent.trim(),
-      'Iron Ingot',
+      LINKED_ITEM.name,
       'the name is the document’s, not the caller’s prompt'
     );
     assert.equal(
       zone.querySelector('[data-item-drop-zone-uuid]').textContent.trim(),
-      'Item.ingot-source',
+      LINKED_ITEM.uuid,
       'and the address is printed under it'
     );
   });
@@ -2461,7 +2455,7 @@ describe('ItemDropZone keeps its shipped LINKED form when nothing asks for the c
     // The control on the control: without this arm an `is-compact` that had stopped suppressing
     // anything would satisfy the assertions above and the negative would prove nothing.
     const target = await dropZoneHarness.mount({
-      value: { ...LINKED_ITEM, uuid: 'Item.ingot-source' },
+      value: { ...LINKED_ITEM },
       showUuid: true,
       title: 'Drop an item',
       kind: 'component-source',

@@ -1,4 +1,7 @@
-/** The GM notices. */
+/**
+ * The GM notices. The `toast(...)` helper mirrors the composer's join policy, so these tests cover
+ * key and data identity, not the separator.
+ */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,6 +9,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { TOLERATED_WARNINGS } from '../scripts/lib/viewLabCases.js';
 import {
   getHighestRegisteredMigrationVersion,
   MigrationRunner,
@@ -13,6 +17,7 @@ import {
 import { buildWorldEssenceMergeRemapNotice } from '../src/systems/remapWorldScopeIdentityFlags.js';
 import { ASSISTANT_GM, asLabUser, recordNoticeOutput } from './helpers/bootContractProbes.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
+import { createKeyedI18n, localized, localizedIn, mentions } from './helpers/localizedCopy.js';
 import {
   brokenActor,
   detailLine,
@@ -31,8 +36,21 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const LANG = JSON.parse(readFileSync(resolve(HERE, '..', 'lang', 'en.json'), 'utf8'));
 const EMPTY = Object.freeze({ message: '', detail: '' });
 
-/** No localizer, so every assertion below reads the FALLBACK sentence the module composes. */
+/** No localizer, for the compositions whose assertions are about structure and severity. */
 const noLocalizer = () => undefined;
+
+const SCOPE = 'FABRICATE.Migration.WorldScopeEntities.';
+const MERGE = 'FABRICATE.Migration.WorldEssenceMerge.';
+const POINTER_KEY = 'FABRICATE.Migration.ConsoleDetails';
+const POINTER = localized(POINTER_KEY);
+const scope = (name, data = {}) => localized(`${SCOPE}${name}`, data);
+const merge = (name, data = {}) => localized(`${MERGE}${name}`, data);
+/** A toast: its clauses, then the console pointer, joined the way the composition joins them. */
+const toast = (...clauses) => [...clauses, POINTER].join(' ');
+/** A slot-filling localizer over the shipped templates: the toast shows only the slots its template has. */
+const filling = createKeyedI18n({ fillSlots: true });
+const filled = (key, data) => filling.format(key, data);
+const keysOf = (text) => localizedIn(text).map(({ key }) => key);
 
 /** `game.i18n.format` over `lang/en.json`, so a composition reads the shipped strings. */
 function localizeLang(key, data) {
@@ -78,33 +96,39 @@ const createdOnly = () =>
 
 test('the CREATED counts are the numbers the report carries, per entity type', () => {
   // A SUM, which is exactly what a source-text grep cannot pin.
-  const { message, detail } = buildWorldScopeEntityNotice(fullReport(), noLocalizer);
-  for (const text of [message, detail]) {
-    assert.match(text, /3 world component\(s\)/);
-    assert.match(text, /2 world essence\(s\)/);
-    assert.match(text, /1 world tool\(s\)/);
-  }
+  const { message, detail } = buildWorldScopeEntityNotice(fullReport(), localized);
+  const counts = { components: 3, essences: 2, tools: 1 };
+  assert.ok(message.includes(scope('Created', counts)));
+  assert.ok(detail.includes(scope('CreatedDetail', counts)));
 });
 
 test('each optional clause appears only when its list is non-empty, and names its count', () => {
-  const full = buildWorldScopeEntityNotice(fullReport(), noLocalizer);
-  assert.match(full.message, /1 definition\(s\)/, 'the RENAMES clause is counted in the toast');
-  assert.match(full.message, /1 system\(s\) could not be re-keyed/, 'the REFUSALS clause');
-  assert.match(full.message, /1 reference\(s\)/, 'the FLAGGED clause');
-  assert.match(full.detail, /2 of them were the same real item/, 'the MERGED clause is console detail');
-  assert.match(
-    full.detail,
-    /1 group\(s\) were merged through a shared source item/,
-    'the TRANSITIVE clause'
+  const full = buildWorldScopeEntityNotice(fullReport(), localized);
+  assert.deepEqual(
+    full.message,
+    toast(
+      scope('Created', { components: 3, essences: 2, tools: 1 }),
+      scope('Renames', { count: 1 }),
+      scope('Refusals', { count: 1 }),
+      scope('FlaggedForReview', { count: 1 })
+    ),
+    'the RENAMES, REFUSALS and FLAGGED clauses are counted in the toast, the rest are not'
   );
-  assert.doesNotMatch(full.message, /group\(s\)/, 'neither reaches the toast');
+  assert.ok(full.detail.includes(scope('Merged', { count: 2 })), 'the MERGED clause is console detail');
+  assert.ok(
+    full.detail.includes(scope('TransitiveGroups', { count: 1 })),
+    'the TRANSITIVE clause is console detail'
+  );
+  assert.ok(!mentions(full.message, `${SCOPE}TransitiveGroups`), 'neither reaches the toast');
+  assert.ok(!mentions(full.message, `${SCOPE}Merged`));
 
-  const bare = buildWorldScopeEntityNotice(createdOnly(), noLocalizer);
-  assert.match(bare.message, /world component\(s\)/, 'the created clause always appears');
-  for (const absent of [/group\(s\)/, /definition\(s\)/, /pair\(s\)/, /reference\(s\)/]) {
-    assert.doesNotMatch(bare.message, absent, 'an empty list contributes NO clause');
-    assert.doesNotMatch(bare.detail, absent, 'to either channel');
-  }
+  const bare = buildWorldScopeEntityNotice(createdOnly(), localized);
+  assert.deepEqual(keysOf(bare.message), [`${SCOPE}Created`, POINTER_KEY], 'the created clause always appears');
+  assert.deepEqual(
+    keysOf(bare.detail),
+    [`${SCOPE}CreatedDetail`],
+    'an empty list contributes NO clause to either channel'
+  );
 });
 
 test('EVERY rename is named in the detail, with both systems and both ids, and none in the toast', () => {
@@ -130,15 +154,15 @@ test('EVERY rename is named in the detail, with both systems and both ids, and n
       },
     ],
   });
-  const { message, detail } = buildWorldScopeEntityNotice(report, noLocalizer);
+  const { message, detail } = buildWorldScopeEntityNotice(report, localized);
   for (const rename of report.renames) {
     assert.ok(detail.includes(rename.oldId), `${rename.oldId} must be named`);
     assert.ok(detail.includes(rename.newId), `${rename.newId} must be named`);
     assert.ok(detail.includes(rename.systemId));
     assert.ok(detail.includes(rename.donorSystemId));
   }
-  assert.match(message, /2 definition\(s\)/);
-  assert.doesNotMatch(message, /→|t7|c9/, 'the uncapped rename list stays out of the toast');
+  assert.ok(message.includes(scope('Renames', { count: 2 })));
+  assert.ok(!/→|t7|c9/.test(message), 'the uncapped rename list stays out of the toast');
 });
 
 test('every refusal is named in the detail with its system and its REASON', () => {
@@ -149,11 +173,18 @@ test('every refusal is named in the detail with its system and its REASON', () =
         { systemId: 'sys-d', entityType: 'tools', reason: 'nonDisjointMap' },
       ],
     }),
-    noLocalizer
+    localized
   );
-  assert.match(detail, /sys-c \(components: outputIdCollision\)/);
-  assert.match(detail, /sys-d \(tools: nonDisjointMap\)/);
-  assert.doesNotMatch(message, /outputIdCollision|nonDisjointMap/);
+  assert.ok(
+    detail.includes(
+      scope('RefusalsDetail', {
+        count: 2,
+        refusals: 'sys-c (components: outputIdCollision), sys-d (tools: nonDisjointMap)',
+      })
+    )
+  );
+  assert.ok(message.includes(scope('Refusals', { count: 2 })));
+  assert.ok(!/outputIdCollision|nonDisjointMap/.test(message));
 });
 
 test('SEVERITY is derived: a rename, a refusal or a prune makes it a permanent warning', () => {
@@ -197,24 +228,50 @@ test('the composition is TOTAL: a null or malformed report never throws', () => 
 });
 
 test('a real localizer is USED, and a missing key falls back to the composed sentence', () => {
-  const localized = buildWorldScopeEntityNotice(fullReport(), (key, data) =>
-    key === 'FABRICATE.Migration.WorldScopeEntities.Created'
-      ? `LOCALIZED ${data.components}/${data.essences}/${data.tools}`
-      : undefined
+  const marker = 'LOCALIZED 3/2/1';
+  const fallsBack = `${SCOPE}Renames`;
+  // The un-localized Renames clause, as the composer itself words it when the localizer is absent.
+  const fallbackClause = (() => {
+    const only = buildWorldScopeEntityNotice(
+      { ...createdOnly(), renames: fullReport().renames },
+      (key) => {
+        if (key === `${SCOPE}Created`) return marker;
+        return key === POINTER_KEY ? POINTER : undefined;
+      }
+    ).message;
+    return only.slice(marker.length, only.length - POINTER.length).trim();
+  })();
+  const { message } = buildWorldScopeEntityNotice(fullReport(), (key, data) => {
+    if (key === `${SCOPE}Created`) return marker;
+    return key === fallsBack ? undefined : localized(key, data);
+  });
+  assert.ok(message.startsWith(`${marker} `));
+  const refusals = scope('Refusals', { count: 1 });
+  assert.ok(!mentions(message, fallsBack), 'the missing key is not rendered as a token');
+  const between = message.slice(marker.length, message.indexOf(refusals)).trim();
+  assert.ok(fallbackClause.length > 0, 'the premise');
+  assert.equal(between, fallbackClause, 'the un-localized clause still falls back');
+  assert.ok(
+    buildWorldScopeEntityNotice(fullReport(), noLocalizer).message.includes(fallbackClause),
+    'and it is the clause the no-localizer composition produces'
   );
-  assert.match(localized.message, /LOCALIZED 3\/2\/1/);
-  assert.match(localized.message, /1 definition\(s\)/, 'the un-localized clauses still fall back');
 });
 
-test('the shipped Created toast keeps its View Lab anchor, and the detail keeps the reassurance', () => {
-  const { message, detail } = buildWorldScopeEntityNotice(fullReport(), localizeLang);
+test('the shipped Created string is the one the View Lab tolerates as a warning', () => {
+  const shipped = LANG.FABRICATE.Migration.WorldScopeEntities.Created;
   assert.ok(
-    message.startsWith('Fabricate gave this world one shared record per component, essence and tool: 3 component(s)'),
-    '`TOLERATED_WARNINGS` in scripts/lib/viewLabCases.js anchors on this opening clause'
+    TOLERATED_WARNINGS.some((pattern) => pattern.test(shipped)),
+    'the lang string must match a TOLERATED_WARNINGS pattern'
   );
-  assert.match(message, /Details are in the console \(F12\)\.$/);
-  assert.match(detail, /Every crafting system keeps exactly the behaviour it had\./);
-  assert.match(detail, /c9 → c1 \(sys-b ← sys-a\)/);
+});
+
+test('the shipped Created toast leads the notice, and the detail keeps its own clause', () => {
+  const { message, detail } = buildWorldScopeEntityNotice(fullReport(), localized);
+  const counts = { components: 3, essences: 2, tools: 1 };
+  assert.ok(message.startsWith(scope('Created', counts)), 'the Created clause opens the toast');
+  assert.ok(message.endsWith(POINTER), 'and the console pointer closes it');
+  assert.ok(detail.startsWith(scope('CreatedDetail', counts)));
+  assert.ok(detail.includes('c9 → c1 (sys-b ← sys-a)'));
 });
 
 // The remap notice: its locked-pack and unsafe-systemId counts.
@@ -222,13 +279,22 @@ test('the shipped Created toast keeps its View Lab anchor, and the detail keeps 
 test('the remap notice counts the unsafe systemId skips and the detail names them', () => {
   const { message, detail } = buildWorldScopeIdentityRemapNotice(
     { unsafeSystemIdSkips: ['sys.dotted', 'other.id'], lockedSkips: 4 },
-    noLocalizer
+    localized
   );
-  assert.match(message, /2 crafting system id\(s\)/);
-  assert.match(message, /4 item\(s\) refused the update/);
-  assert.doesNotMatch(message, /sys\.dotted/, 'the id list is console detail');
-  assert.ok(detail.includes('sys.dotted') && detail.includes('other.id'));
-  assert.match(detail, /4 item\(s\) refused the update/, 'the detail stands on its own');
+  const unsafe = { count: 2, systems: 'sys.dotted, other.id' };
+  assert.equal(message, toast(scope('UnsafeSystemIds', unsafe), scope('LockedSkips', { count: 4 })));
+  assert.equal(
+    detail,
+    [scope('UnsafeSystemIdsDetail', unsafe), scope('LockedSkips', { count: 4 })].join('\n'),
+    'the detail stands on its own'
+  );
+  // Ids are console detail: the shipped toast template has no slot for them, so none is rendered.
+  const shown = buildWorldScopeIdentityRemapNotice(
+    { unsafeSystemIdSkips: ['sys.dotted', 'other.id'], lockedSkips: 4 },
+    filled
+  );
+  assert.doesNotMatch(shown.message, /sys\.dotted|other\.id/, 'no id reaches the toast');
+  assert.match(shown.detail, /sys\.dotted, other\.id/, 'the detail names them');
 });
 
 test('the remap notice is SILENT on a clean pass', () => {
@@ -245,25 +311,25 @@ test('the remap notice is SILENT on a clean pass', () => {
 test('each half of the remap notice appears independently of the other', () => {
   const unsafeOnly = buildWorldScopeIdentityRemapNotice(
     { unsafeSystemIdSkips: ['sys.dotted'], lockedSkips: 0 },
-    noLocalizer
+    localized
   ).message;
-  assert.match(unsafeOnly, /1 crafting system id\(s\)/);
-  assert.doesNotMatch(unsafeOnly, /refused the update/);
+  assert.equal(
+    unsafeOnly,
+    toast(scope('UnsafeSystemIds', { count: 1, systems: 'sys.dotted' }))
+  );
 
   const lockedOnly = buildWorldScopeIdentityRemapNotice(
     { unsafeSystemIdSkips: [], lockedSkips: 1 },
-    noLocalizer
+    localized
   );
-  assert.match(lockedOnly.message, /1 item\(s\) refused the update/);
-  assert.doesNotMatch(lockedOnly.message, /crafting system id|in the console/);
+  assert.equal(lockedOnly.message, scope('LockedSkips', { count: 1 }), 'and no console pointer');
   assert.equal(lockedOnly.detail, '', 'a toast with nothing more to say points nowhere');
 });
 
 test('a failed remap document says INCOMPLETE and names the re-run command in the detail', () => {
-  const { message, detail } = buildWorldScopeIdentityRemapNotice({ skippedErrors: 3 }, noLocalizer);
-  assert.match(message, /3 document\(s\) could not be updated, so the repair is incomplete/);
-  assert.match(detail, /INCOMPLETE/);
-  assert.match(detail, /game\.fabricate\.remapWorldScopeIdentityFlags\(\)/);
+  const { message, detail } = buildWorldScopeIdentityRemapNotice({ skippedErrors: 3 }, localized);
+  assert.equal(message, toast(scope('SkippedErrors', { count: 3 })));
+  assert.equal(detail, scope('SkippedErrorsDetail', { count: 3 }));
 });
 
 // The `1.34.0` remap notice — the essence half's GM channel
@@ -279,15 +345,32 @@ test('the essence remap notice counts the refused groups and both skips, and the
       lockedSkips: 4,
       skippedErrors: 2,
     },
-    noLocalizer
+    localized
   );
-  assert.match(message, /1 merged essence set\(s\)/);
-  assert.match(message, /4 item\(s\) refused the update/);
-  assert.match(message, /2 document\(s\) could not be updated/);
-  assert.doesNotMatch(message, /fire\.dotted/, 'the offending ids are console detail');
-  assert.ok(detail.includes('fire.dotted') && detail.includes('ash id'));
-  assert.match(detail, /2 document\(s\) could not be updated at all/);
-  assert.match(detail, /INCOMPLETE/, 'a transient failure withholds the clear and says so');
+  const refused = { count: 1, essences: 'fire.dotted, ash id' };
+  assert.equal(
+    message,
+    toast(
+      merge('UnsafeEssenceIds', refused),
+      merge('RemapLockedSkips', { count: 4 }),
+      merge('RemapSkippedErrors', { count: 2 })
+    )
+  );
+  assert.equal(
+    detail,
+    [
+      merge('UnsafeEssenceIdsDetail', refused),
+      merge('RemapLockedSkips', { count: 4 }),
+      merge('RemapSkippedErrorsDetail', { count: 2 }),
+    ].join('\n'),
+    'a transient failure withholds the clear and says so'
+  );
+  const shown = buildWorldEssenceMergeRemapNotice(
+    { unsafeEssenceIdSkips: ['fire.dotted', 'ash id'], refusedGroups: 1 },
+    filled
+  );
+  assert.doesNotMatch(shown.message, /fire\.dotted|ash id/, 'no id reaches the toast');
+  assert.match(shown.detail, /fire\.dotted, ash id/, 'the detail names them');
 });
 
 test('the essence remap notice is SILENT on a clean pass and TOTAL on junk', () => {
@@ -303,18 +386,19 @@ test('the essence remap notice is SILENT on a clean pass and TOTAL on junk', () 
 });
 
 test('each clause of the essence remap notice appears independently of the others', () => {
-  const clauseOf = (summary) => buildWorldEssenceMergeRemapNotice(summary, noLocalizer).message;
-  const refusedOnly = clauseOf({ unsafeEssenceIdSkips: ['fire.dotted'], refusedGroups: 1 });
-  assert.match(refusedOnly, /merged essence set\(s\)/);
-  assert.doesNotMatch(refusedOnly, /refused the update|could not be updated/);
-
-  const lockedOnly = clauseOf({ lockedSkips: 1 });
-  assert.match(lockedOnly, /1 item\(s\) refused the update/);
-  assert.doesNotMatch(lockedOnly, /merged essence set|could not be updated/);
-
-  const failedOnly = clauseOf({ skippedErrors: 1 });
-  assert.match(failedOnly, /1 document\(s\) could not be updated/);
-  assert.doesNotMatch(failedOnly, /merged essence set|refused the update/);
+  const clauseOf = (summary) => buildWorldEssenceMergeRemapNotice(summary, localized).message;
+  assert.equal(
+    clauseOf({ unsafeEssenceIdSkips: ['fire.dotted'], refusedGroups: 1 }),
+    toast(merge('UnsafeEssenceIds', { count: 1, essences: 'fire.dotted' }))
+  );
+  assert.doesNotMatch(
+    buildWorldEssenceMergeRemapNotice({ unsafeEssenceIdSkips: ['fire.dotted'], refusedGroups: 1 }, filled)
+      .message,
+    /fire\.dotted/,
+    'the refused group is counted, never named, in the toast'
+  );
+  assert.equal(clauseOf({ lockedSkips: 1 }), merge('RemapLockedSkips', { count: 1 }));
+  assert.equal(clauseOf({ skippedErrors: 1 }), toast(merge('RemapSkippedErrors', { count: 1 })));
 });
 
 // The `1.34.0` equivalent-essence merge notice. These assertions hold the toast to readable
@@ -344,28 +428,34 @@ function mergeReport(overrides = {}) {
   };
 }
 
-test('one merged set reads as two short sentences plus the console pointer', () => {
-  const { message, detail } = buildWorldEssenceMergeNotice(
-    { ...mergeReport(), refusals: [], declined: [] },
-    localizeLang
-  );
+test('one merged set reads as one clause plus the console pointer', () => {
+  const report = { ...mergeReport(), refusals: [], declined: [] };
+  const { message, detail } = buildWorldEssenceMergeNotice(report, localized);
+  const merged = { count: 1, names: 'Iron' };
+  assert.equal(message, toast(merge('Merged', merged)));
   assert.equal(
-    message,
-    'Fabricate merged 1 set(s) of duplicate essences into one shared essence each: Iron. ' +
-      'This cannot be undone. Details are in the console (F12).'
+    detail,
+    [
+      merge('MergedDetail', merged),
+      merge('ItemOverrideScopeDetail'),
+      describeWorldEssenceMerge(report),
+    ].join('\n')
   );
-  assert.match(detail, /same name, same macro and same active-effect source/);
-  assert.match(detail, /world item, a compendium item or an unlinked token actor/);
-  assert.match(detail, /merged b1c2d3e4-f5a6 into iron across sys-a, sys-b/);
 });
 
 test('the merge notice names every group BY NAME and never enumerates a retired id', () => {
-  const { message, detail } = buildWorldEssenceMergeNotice(mergeReport(), noLocalizer);
-  assert.match(message, /one shared essence each: Iron\./, 'the tombstone carries the readable name');
-  assert.match(message, /left unchanged: Ash\./);
-  assert.match(message, /disagree about them: water\./);
-  assert.match(detail, /Ash \(outputIdCollision\)/, 'the refusal REASON is console detail');
-  assert.match(detail, /water \(macro\)/);
+  const { message, detail } = buildWorldEssenceMergeNotice(mergeReport(), localized);
+  assert.equal(
+    message,
+    toast(
+      merge('Merged', { count: 1, names: 'Iron' }),
+      merge('Refusals', { count: 1, refusals: 'Ash' }),
+      merge('Declined', { count: 1, essences: 'water' })
+    ),
+    'the tombstone carries the readable name'
+  );
+  assert.ok(detail.includes(merge('RefusalsDetail', { count: 1, refusals: 'Ash (outputIdCollision)' })));
+  assert.ok(detail.includes(merge('DeclinedDetail', { count: 1, essences: 'water (macro)' })));
   // The equivalence key case-folds the name, so a readable name always exists and a raw UUID
   // never reaches the toast as the only thing a GM gets.
   assert.doesNotMatch(message, /b1c2d3e4-f5a6|99887766-5544/, 'no id pair reaches the toast');
@@ -395,38 +485,36 @@ test('each clause appears independently of the others', () => {
   const only = (key, value) =>
     buildWorldEssenceMergeNotice(
       { ...mergeReport(), mergedGroups: [], refusals: [], declined: [], [key]: value },
-      noLocalizer
+      localized
     );
   const mergedOnly = only('mergedGroups', mergeReport().mergedGroups).message;
-  assert.match(mergedOnly, /1 set\(s\) of duplicate essences/);
-  assert.doesNotMatch(mergedOnly, /could not be merged safely/);
+  assert.equal(mergedOnly, toast(merge('Merged', { count: 1, names: 'Iron' })));
   const refusedOnly = only('refusals', mergeReport().refusals);
-  assert.match(refusedOnly.message, /1 essence set\(s\) could not be merged safely/);
-  assert.match(refusedOnly.detail, /will not be retried/, 'the remedy is console detail');
-  assert.doesNotMatch(refusedOnly.message, /one shared essence/);
+  assert.equal(refusedOnly.message, toast(merge('Refusals', { count: 1, refusals: 'Ash' })));
+  assert.ok(
+    refusedOnly.detail.includes(
+      merge('RefusalsDetail', { count: 1, refusals: 'Ash (outputIdCollision)' })
+    ),
+    'the remedy is console detail'
+  );
   const declinedOnly = only('declined', mergeReport().declined).message;
-  assert.match(declinedOnly, /1 essence\(s\) were left alone/);
-  assert.doesNotMatch(declinedOnly, /could not be merged safely/);
+  assert.equal(declinedOnly, toast(merge('Declined', { count: 1, essences: 'water' })));
 });
 
 test('the detail DISCLOSES that the item-override remap reaches owned actor items only', () => {
   // A world Item, a compendium Item and an unlinked synthetic token actor are never walked, so
   // their `flags.fabricate.essences` override stays stale permanently; only the GM can find those
   // documents, so the console detail the toast points at states the scope rather than implying it.
-  const merged = buildWorldEssenceMergeNotice(mergeReport(), noLocalizer);
-  assert.match(merged.detail, /world item, a compendium item or an unlinked token actor/);
-  assert.match(
-    merged.detail,
-    /retired id is never reused/,
-    'and why that is safe rather than merely known'
-  );
-  assert.doesNotMatch(merged.message, /compendium item/, 'the scope bound is not toast copy');
+  const merged = buildWorldEssenceMergeNotice(mergeReport(), localized);
+  const scopeKey = `${MERGE}ItemOverrideScopeDetail`;
+  assert.ok(merged.detail.includes(merge('ItemOverrideScopeDetail')));
+  assert.ok(!mentions(merged.message, scopeKey), 'the scope bound is not toast copy');
   // Only a merge retires an id, so a refusal-only pass has no stale override to disclose.
   const refusedOnly = buildWorldEssenceMergeNotice(
     { ...mergeReport(), mergedGroups: [] },
-    noLocalizer
+    localized
   );
-  assert.doesNotMatch(refusedOnly.detail, /compendium item/);
+  assert.ok(!mentions(refusedOnly.detail, scopeKey));
 });
 
 test('the toast CAPS its enumeration and the console keeps every name and id', () => {
@@ -436,13 +524,24 @@ test('the toast CAPS its enumeration and the console keeps every name and id', (
     systemIds: ['sys-a'],
     name: `Essence ${index}`,
   }));
-  const { message, detail } = buildWorldEssenceMergeNotice({ mergedGroups: many }, noLocalizer);
-  assert.match(message, /Essence 4/);
-  assert.doesNotMatch(message, /Essence 5/, 'capped at the first 5');
-  assert.match(message, /…and 3 more\./);
-  assert.match(message, /8 set\(s\)/, 'while the COUNT in the sentence stays exact');
-  assert.match(detail, /Essence 7/, 'the detail names every group');
-  assert.match(detail, /merged loser-7 into survivor-7/, 'and ends with every id');
+  const { message, detail } = buildWorldEssenceMergeNotice({ mergedGroups: many }, localized);
+  const names = (count) =>
+    Array.from({ length: count }, (unused, index) => `Essence ${index}`).join(', ');
+  assert.equal(
+    message,
+    toast(
+      merge('Merged', {
+        count: 8,
+        names: `${names(5)} ${merge('Overflow', { count: 3 })}`,
+      })
+    ),
+    'capped at the first 5, while the COUNT in the sentence stays exact'
+  );
+  assert.ok(
+    detail.includes(merge('MergedDetail', { count: 8, names: names(8) })),
+    'the detail names every group'
+  );
+  assert.ok(detail.includes('merged loser-7 into survivor-7'), 'and ends with every id');
 
   const enumeration = describeWorldEssenceMerge(mergeReport());
   assert.match(enumeration, /merged b1c2d3e4-f5a6 into iron across sys-a, sys-b/);
@@ -458,19 +557,19 @@ test('the entry name wins, and a MALFORMED report still degrades readably', () =
   // schema validates, and a malformed one must still read as a sentence, not `undefined`.
   const { message } = buildWorldEssenceMergeNotice(
     { mergedGroups: [{ survivorId: 'nameless', loserIds: ['gone'] }] },
-    noLocalizer
+    localized
   );
-  assert.match(message, /one shared essence each: nameless\./);
+  assert.equal(message, toast(merge('Merged', { count: 1, names: 'nameless' })));
   assert.doesNotMatch(message, /undefined/);
   const preferred = buildWorldEssenceMergeNotice(
     {
       mergedGroups: [{ survivorId: 'iron', loserIds: ['x'], name: 'From the entry' }],
       retired: { x: { name: 'From the tombstone' } },
     },
-    noLocalizer
+    localized
   ).message;
-  assert.match(preferred, /From the entry/, "the producer's own `name` is what the GM reads");
-  assert.doesNotMatch(preferred, /From the tombstone/);
+  assert.ok(preferred.includes('From the entry'), "the producer's own `name` is what the GM reads");
+  assert.ok(!preferred.includes('From the tombstone'));
 });
 
 test('the shipped report shape — a `name` on every entry — needs no fallback at all', () => {
@@ -489,13 +588,18 @@ test('the shipped report shape — a `name` on every entry — needs no fallback
       ],
       declined: [{ essenceId: 'deadbeef-5555', name: 'Water', sections: ['macro'] }],
     },
-    noLocalizer
+    localized
   );
-  assert.match(message, /one shared essence each: Iron\./);
-  assert.match(message, /left unchanged: Ash\./);
-  assert.match(message, /disagree about them: Water\./);
-  assert.match(detail, /Ash \(outputIdCollision\)/);
-  assert.match(detail, /Water \(macro\)/);
+  assert.equal(
+    message,
+    toast(
+      merge('Merged', { count: 1, names: 'Iron' }),
+      merge('Refusals', { count: 1, refusals: 'Ash' }),
+      merge('Declined', { count: 1, essences: 'Water' })
+    )
+  );
+  assert.ok(detail.includes(merge('RefusalsDetail', { count: 1, refusals: 'Ash (outputIdCollision)' })));
+  assert.ok(detail.includes(merge('DeclinedDetail', { count: 1, essences: 'Water (macro)' })));
   assert.doesNotMatch(
     message,
     /[0-9a-f]{6,}-\d{4}/,

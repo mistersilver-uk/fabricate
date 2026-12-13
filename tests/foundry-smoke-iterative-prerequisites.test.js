@@ -19,6 +19,7 @@ import {
   RULE_HEAT,
   judgeGatedRefusal,
   judgeHalvedCost,
+  judgeKindled,
   judgeRecipeRefusal,
   judgeStartedWith,
   provePrerequisites,
@@ -95,11 +96,11 @@ function startedRun() {
   };
 }
 
-const take = (actionId, rollData) => {
+const take = (actionId, rollData, state = started()) => {
   const built = library();
   const action = built.actions.find((entry) => entry.id === actionId);
   return resolveAttempt({
-    state: started(),
+    state,
     action,
     stepTerms: built,
     rollData,
@@ -114,13 +115,21 @@ test('the fixture normalizes whole and the start records the ingot’s contribut
   judgeStartedWith(run, { ingotId: INGOT, prerequisiteId: ITERATIVE_SMOKE_E6_PREREQUISITE.id });
 });
 
-test('the shipped resolver refuses the gated take and halves the ungated cost', () => {
+test('the shipped resolver refuses the gated take and halves the ungated cost once kindled', () => {
   const gated = take(PREREQUISITE_TAKES.gated, DND5E);
   assert.equal(gated.ok, false);
   assert.equal(gated.reason, 'prerequisite-unmet');
   const titan = take(PREREQUISITE_TAKES.gated, { abilities: { str: { value: 99 } } });
   assert.equal(titan.ok, true, 'positive control: a crafter at 99 meets it');
-  const adjusted = take(PREREQUISITE_TAKES.adjusted, DND5E);
+  const unkindled = take(PREREQUISITE_TAKES.adjusted, DND5E);
+  assert.deepEqual(
+    unkindled.entry.paid,
+    [{ counterId: 'fuel', delta: -2 }],
+    'Bellows needs Kindled'
+  );
+  const kindled = take(PREREQUISITE_TAKES.kindle, DND5E);
+  assert.equal(kindled.ok, true, JSON.stringify(kindled));
+  const adjusted = take(PREREQUISITE_TAKES.adjusted, DND5E, kindled.next);
   assert.equal(adjusted.ok, true, JSON.stringify(adjusted));
   judgeHalvedCost(
     { success: true },
@@ -141,6 +150,9 @@ test('each judge passes the expected read and fails on each wrong clause', () =>
   assert.throws(() => judgeGatedRefusal(refused, run, { ...run, runRevision: 2 }), /gated take/);
   assert.throws(() => judgeGatedRefusal(refused, run, { ...run, log: 1 }), /gated take/);
   assert.throws(() => judgeGatedRefusal(refused, run, { ...run, flag: '{}' }), /gated take/);
+
+  judgeKindled({ success: true });
+  assert.throws(() => judgeKindled({ success: false, reason: 'unavailable' }), Error);
 
   const paid = [{ counterId: 'fuel', delta: -2 }];
   assert.throws(() => judgeHalvedCost({ success: true }, { paid, adjustments: [] }), /adjusted/);

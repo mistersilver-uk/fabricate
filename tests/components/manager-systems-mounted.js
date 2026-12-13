@@ -4,6 +4,7 @@ import { afterEach, before, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
+import { get } from 'svelte/store';
 import { assertNoElement } from '../helpers/svelte-dom.js';
 import { CURRENCY_MACRO_KEYS } from '../../src/systems/currencyProfile.js';
 // A converted control is a shared `<Select>`.
@@ -18,6 +19,7 @@ import {
   selectTriggerText,
 } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
+import { createKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import {
   assertResolutionCard,
   callsWithoutRouteScopedClear,
@@ -32,6 +34,7 @@ import {
   assertNoTitledIconButton,
   compareStrings,
   labCaseSelector,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
 let Component;
@@ -39,20 +42,32 @@ let SystemEditViewComponent;
 let CraftingSettingsViewComponent;
 let mounted;
 let target;
+let mountedStore;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const { assertHeaderBackIsGhost, craftingParent, gatheringSubitem, navButton, runRowMenuCommand } =
-  queries;
-const { mountCurrencyEditor, mountSystemOverviewPage, mountSystemSettings } = createManagerMounts({
+const { assertHeaderBackIsGhost, gatheringSubitem, navButton, runRowMenuCommand } = queries;
+const { mountCurrencyEditor, mountManager, mountSystemSettings } = createManagerMounts({
   queries,
   component: () => Component,
   adopt: (nextMounted, nextTarget) => {
     mounted = nextMounted;
     target = nextTarget;
   },
-  adoptStore: () => {},
+  adoptStore: (store) => {
+    mountedStore = store;
+  },
 });
+// Keyed copy filling slots, so a shell-composed `{name}` keeps its data; `afterEach` restores it.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const shows = (key) => mentions(target.textContent, key);
+const navTo = (key) => navButton(localized(key));
+const GATHERING_TABS = 'FABRICATE.Admin.Manager.Environment.GatheringTabs';
+const gatheringTab = (tab) => gatheringSubitem(localized(`${GATHERING_TABS}.${tab}`));
+/** The mount shows each key, whatever data fills it. */
+function assertShows(...keys) {
+  for (const key of keys) assert.ok(shows(key), key);
+}
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerSystemsCases() {
@@ -195,6 +210,7 @@ export function registerSystemsCases() {
   });
 
   it('SystemEditView: Multi-step is Locked off under saved alchemy, and a press forwards nothing', async () => {
+    useKeyedCopy();
     const toggles = [];
     const mountIn = (resolutionMode) =>
       mountSystemEditView({
@@ -217,11 +233,12 @@ export function registerSystemsCases() {
     assert.equal(toggle.disabled, false, 'never natively disabled, so it keeps focus');
     assert.equal(toggle.getAttribute('aria-disabled'), 'true');
     assert.equal(toggle.getAttribute('aria-pressed'), 'false');
-    assert.equal(toggle.textContent.trim(), 'Off', 'the capped reading stays On or Off');
+    const off = localized('FABRICATE.Admin.Manager.SystemEdit.FeatureOff');
+    assert.equal(toggle.textContent.trim(), off, 'the capped reading stays On or Off');
     const reason = target.querySelector(`[id="${toggle.getAttribute('aria-describedby')}"]`);
     assert.equal(
       reason?.textContent.trim(),
-      'Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can’t have steps.'
+      localized('FABRICATE.Admin.Manager.Feature.MultiStepRecipesLocked')
     );
     toggle.click();
     await tick();
@@ -238,6 +255,7 @@ export function registerSystemsCases() {
   });
 
   it('SystemEditView: only Multi-step is Locked off under saved alchemy, by its legacy token too', async () => {
+    useKeyedCopy();
     const toggles = [];
     const mountIn = (resolutionMode) =>
       mountSystemEditView({
@@ -254,8 +272,11 @@ export function registerSystemsCases() {
       });
     const tile = (key) => target.querySelector(`[data-feature-key="${key}"]`);
     mountIn('alchemy');
-    for (const key of ['gathering', 'salvage']) {
+    const readings = { gathering: 'FeatureOn', salvage: 'FeatureOff' };
+    for (const [key, reading] of Object.entries(readings)) {
       const toggle = tile(key).querySelector('.fabricate-toggle');
+      const expected = localized(`FABRICATE.Admin.Manager.SystemEdit.${reading}`);
+      assert.equal(toggle.textContent.trim(), expected, `${key} reads its own state`);
       assert.ok(!tile(key).classList.contains('is-feature-disabled'), `${key} tile is not greyed`);
       assert.ok(!toggle.hasAttribute('aria-disabled'), `${key} switch stays operable`);
       assert.ok(!toggle.hasAttribute('aria-describedby'), `${key} switch carries no lock reason`);
@@ -473,53 +494,37 @@ export function registerSystemsCases() {
   });
 
   it('shows the unselected systems library only when no crafting systems exist', () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore([], { noSystems: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager([], { noSystems: true });
 
     const navLabels = Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
       label.textContent.trim()
     );
     // 'Parties', 'Travel', 'Rules & Resources' and 'Downtime': all four World entries are ungated.
     assert.deepEqual(navLabels, [
-      'Component catalogue',
-      'Tags & Categories',
-      'Essence Catalogue',
-      'Tools Catalogue',
-      'Parties',
-      'Realms & travel',
-      'Rules & Resources',
-      'Downtime',
+      localized('FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle'),
+      localized('FABRICATE.Admin.Manager.Scoped.VocabularyTitle'),
+      localized('FABRICATE.Admin.Manager.Scoped.EssenceCatalogueTitle'),
+      localized('FABRICATE.Admin.Manager.Scoped.ToolCatalogueTitle'),
+      localized('FABRICATE.Admin.Manager.Travel.Tabs.Parties'),
+      localized('FABRICATE.Admin.Manager.World.TravelNav'),
+      localized('FABRICATE.Admin.Manager.World.RulesNav'),
+      localized('FABRICATE.Admin.Manager.World.Downtime.Nav'),
     ]);
-    assert.ok(target.textContent.includes('Crafting Systems'));
-    assert.ok(target.textContent.includes('No crafting systems yet'));
-    assert.ok(target.textContent.includes('Set up your first system'));
-    assert.ok(
-      target.textContent.includes('Create a system for one crafting discipline or ruleset.')
+    assertShows(
+      'FABRICATE.Admin.Manager.Nav.Systems',
+      'FABRICATE.Admin.Manager.EmptyTitle',
+      'FABRICATE.Admin.Manager.EmptySetup.Title',
+      'FABRICATE.Admin.Manager.EmptySetup.StepSystem',
+      'FABRICATE.Admin.Manager.EmptySetup.Quickstart'
     );
-    assert.ok(target.textContent.includes('Quickstart'));
-    assert.equal(target.textContent.includes('Select a system'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.SelectSystem'), false);
     assert.equal(target.querySelectorAll('.manager-setup-card').length, 1);
   });
 
   it('shows systems loading instead of the empty systems setup while startup is pending', () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore([], { noSystems: true, systemsLoading: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager([], { noSystems: true, systemsLoading: true });
 
     // The list's loading form: the hook names the busy region, whose status line
     // states the load; the `{shown} of {total}` chip would claim a false 0 of 0.
@@ -528,18 +533,18 @@ export function registerSystemsCases() {
     assert.equal(region.getAttribute('aria-busy'), 'true');
     assert.equal(
       region.querySelector('[role="status"]')?.textContent,
-      'Loading crafting systems...'
+      localized('FABRICATE.Admin.Manager.LoadingSystems')
     );
     assert.ok(region.querySelectorAll('.fabricate-list-state-row').length > 0, 'rows draw');
     assert.equal(region.querySelectorAll('.fabricate-list-state-row.is-dense').length, 0);
     assert.equal(target.querySelectorAll(':scope .manager-table-scroll .manager-empty').length, 0);
-    assert.equal(target.textContent.includes('0 of 0'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.SearchCount'), false);
     assert.ok(
       Boolean(target.querySelector(labCaseSelector('manager-systems-loading'))),
       'the manager-systems-loading frame asserts this form'
     );
-    assert.equal(target.textContent.includes('No crafting systems yet'), false);
-    assert.equal(target.textContent.includes('Set up your first system'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.EmptyTitle'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.EmptySetup.Title'), false);
   });
 
   it('toggles systems library row status without selecting the row', async () => {
@@ -686,26 +691,19 @@ export function registerSystemsCases() {
   });
 
   it('routes selected-system breadcrumb to settings and returns to system library without clearing selection', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { experimentalFeaturesEnabled: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls, { experimentalFeaturesEnabled: true });
 
-    const recipesNav = craftingParent();
+    const recipesNav = navTo('FABRICATE.Admin.Manager.Nav.Crafting');
     assert.equal(recipesNav.disabled, false);
     // Parent total = 2 recipes + 2 books & scrolls items in the default fixture.
     assert.equal(recipesNav.querySelector('.manager-nav-count')?.textContent.trim(), '4');
-    for (const label of ['Graph']) {
+    for (const label of [localized('FABRICATE.Admin.Manager.Nav.Graph')]) {
       const plannedNav = navButton(label);
       assert.equal(plannedNav.disabled, true);
-      assert.equal(plannedNav.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
+      const planned = plannedNav.querySelector('.manager-nav-planned')?.textContent.trim();
+      assert.equal(planned, localized('FABRICATE.Admin.Manager.Soon'));
       // The planned-view word is not the record-count vehicle.
       assert.ok(
         !plannedNav.querySelector('.manager-nav-count'),
@@ -713,7 +711,7 @@ export function registerSystemsCases() {
       );
     }
 
-    craftingParent().click();
+    navTo('FABRICATE.Admin.Manager.Nav.Crafting').click();
     await tick();
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
@@ -739,7 +737,7 @@ export function registerSystemsCases() {
     assert.equal(scopeSelect.getAttribute('role'), 'combobox', 'it is the shared Select');
     assert.equal(
       assertSelectHasResolvedName(target, '[data-manager-scope-select]'),
-      'Select a system',
+      localized('FABRICATE.Admin.Manager.SelectSystem'),
       'the trigger keeps the name the native select had'
     );
     assert.ok(
@@ -760,9 +758,10 @@ export function registerSystemsCases() {
 
     const returnButton = scopeCard.querySelector('.manager-scope-return');
     assert.ok(returnButton, 'selected system scope should expose a return-to-library button');
-    assert.equal(returnButton.getAttribute('aria-label'), 'Return to System Library');
-    assert.equal(returnButton.getAttribute('title'), 'Return to System Library');
-    assert.match(returnButton.textContent, /All crafting systems/);
+    const returnName = localized('FABRICATE.Admin.Manager.ReturnToSystemLibrary');
+    assert.equal(returnButton.getAttribute('aria-label'), returnName);
+    assert.equal(returnButton.getAttribute('title'), returnName);
+    assert.ok(mentions(returnButton.textContent, 'FABRICATE.Admin.Manager.AllCraftingSystems'));
 
     const callsBeforeReturn = callsWithoutRouteScopedClear(calls).length;
     returnButton.click();
@@ -790,32 +789,32 @@ export function registerSystemsCases() {
         label.textContent.trim()
       ),
       [
-        'System Overview',
-        'Crafting',
-        'Recipes',
-        'Books & Scrolls',
-        'Knowledge',
-        'Settings',
-        'Component Rules',
-        'Tags & Categories',
-        'Essence Rules',
-        'Tool Rules',
-        'Checks',
-        'Gathering',
-        'Graph',
+        'FABRICATE.Admin.Manager.SystemEdit.Nav',
+        'FABRICATE.Admin.Manager.Nav.Crafting',
+        'FABRICATE.Admin.Manager.Nav.Recipes',
+        'FABRICATE.Admin.Manager.Nav.BooksScrolls',
+        'FABRICATE.Admin.Manager.Nav.Knowledge',
+        'FABRICATE.Admin.Manager.Crafting.CraftingTabs.Settings',
+        'FABRICATE.Admin.Manager.Nav.ComponentRules',
+        'FABRICATE.Admin.Manager.Nav.TagsCategories',
+        'FABRICATE.Admin.Manager.Nav.EssenceRules',
+        'FABRICATE.Admin.Manager.Nav.ToolRules',
+        'FABRICATE.Admin.Manager.Nav.Checks',
+        'FABRICATE.Admin.Manager.Nav.Environments',
+        'FABRICATE.Admin.Manager.Nav.Graph',
         // The four world scoped-entity leaves.
-        'Component catalogue',
-        'Tags & Categories',
-        'Essence Catalogue',
-        'Tools Catalogue',
-        'Parties',
-        'Realms & travel',
-        'Rules & Resources',
-        'Downtime',
-      ]
+        'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueTitle',
+        'FABRICATE.Admin.Manager.Scoped.VocabularyTitle',
+        'FABRICATE.Admin.Manager.Scoped.EssenceCatalogueTitle',
+        'FABRICATE.Admin.Manager.Scoped.ToolCatalogueTitle',
+        'FABRICATE.Admin.Manager.Travel.Tabs.Parties',
+        'FABRICATE.Admin.Manager.World.TravelNav',
+        'FABRICATE.Admin.Manager.World.RulesNav',
+        'FABRICATE.Admin.Manager.World.Downtime.Nav',
+      ].map((key) => localized(key))
     );
     // The system library's own page copy is the shell's.
-    assert.ok(target.textContent.includes('Select a row to view counts and enabled features.'));
+    assert.ok(shows('FABRICATE.Admin.Manager.SystemLibraryHint'));
   });
 
   // Creating a crafting system already SELECTED it in the store.
@@ -874,19 +873,11 @@ export function registerSystemsCases() {
   });
 
   it('shows setup guidance and keeps create routing when a gathering system has no environments', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { emptyEnvironments: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls, { emptyEnvironments: true });
 
-    navButton('Gathering').click();
+    navTo('FABRICATE.Admin.Manager.Nav.Environments').click();
     await tick();
     flushSync();
 
@@ -894,7 +885,9 @@ export function registerSystemsCases() {
     const gatheringItems = Array.from(target.querySelectorAll('.manager-nav-subitem'));
     assert.deepEqual(
       gatheringItems.map((item) => item.querySelector('.manager-nav-label')?.textContent.trim()),
-      ['Environments', 'Tasks', 'Events', 'Settings']
+      ['Environments', 'Tasks', 'Encounters', 'Settings'].map((tab) =>
+        localized(`${GATHERING_TABS}.${tab}`)
+      )
     );
     assert.deepEqual(
       gatheringItems.map(
@@ -902,56 +895,52 @@ export function registerSystemsCases() {
       ),
       ['0', '3', '0', null]
     );
-    assert.equal(gatheringSubitem('Environments').getAttribute('aria-current'), 'page');
-    assert.ok(target.textContent.includes('Prepare gathering building blocks first'));
-    assert.ok(
-      target.textContent.includes('Define gathering tasks and events before creating environments')
+    assert.equal(gatheringTab('Environments').getAttribute('aria-current'), 'page');
+    assertShows(
+      'FABRICATE.Admin.Manager.Environment.EmptyTitle',
+      'FABRICATE.Admin.Manager.Environment.EmptyHint',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.OpenTasks',
+      'FABRICATE.Admin.Manager.Environment.GatheringTabs.OpenEvents',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.Title',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.StepTasks',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.StepEvents',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.StepCreate',
+      'FABRICATE.Admin.Manager.Environment.EmptySetup.GatheringDocs'
     );
-    assert.ok(target.textContent.includes('Review tasks'));
-    assert.ok(target.textContent.includes('Review events'));
-    assert.ok(target.textContent.includes('Plan gathering content'));
-    assert.ok(target.textContent.includes('Define gathering tasks with their checks'));
-    assert.ok(target.textContent.includes('Prepare event options'));
-    assert.ok(
-      target.textContent.includes(
-        'Create environments after the gathering task and event libraries are ready to attach.'
-      )
-    );
-    assert.ok(target.textContent.includes('Gathering docs'));
-    assert.equal(target.textContent.includes('Select an environment'), false);
 
     Array.from(target.querySelectorAll('.manager-table-scroll .fabricate-button'))
-      .find((button) => button.textContent.includes('Review tasks'))
+      .find((button) => mentions(button.textContent, `${GATHERING_TABS}.OpenTasks`))
       .click();
     await tick();
     flushSync();
 
-    assert.equal(gatheringSubitem('Tasks').getAttribute('aria-current'), 'page');
+    assert.equal(gatheringTab('Tasks').getAttribute('aria-current'), 'page');
     assert.ok(target.textContent.includes('Gather Moon Herbs'));
     assert.ok(target.querySelector('[data-gathering-tasks-browser]'));
     assert.ok(target.querySelector('[data-gathering-task-inspector]'));
+    const inspector = target.querySelector('.manager-inspector').textContent;
     assert.equal(
-      target.querySelector('.manager-inspector').textContent.includes('Plan gathering content'),
+      mentions(inspector, 'FABRICATE.Admin.Manager.Environment.EmptySetup.Title'),
       false
     );
 
-    gatheringSubitem('Environments').click();
+    gatheringTab('Environments').click();
     await tick();
     flushSync();
 
     Array.from(target.querySelectorAll('.manager-table-scroll .fabricate-button'))
-      .find((button) => button.textContent.includes('Review events'))
+      .find((button) => mentions(button.textContent, `${GATHERING_TABS}.OpenEvents`))
       .click();
     await tick();
     flushSync();
 
-    assert.equal(gatheringSubitem('Events').getAttribute('aria-current'), 'page');
+    assert.equal(gatheringTab('Encounters').getAttribute('aria-current'), 'page');
     assert.ok(
       target.querySelector('[data-gathering-events-browser]'),
       'Review events button should land on the event library'
     );
 
-    gatheringSubitem('Environments').click();
+    gatheringTab('Environments').click();
     await tick();
     flushSync();
 
@@ -968,29 +957,19 @@ export function registerSystemsCases() {
   });
 
   it('shows create guidance when the gathering task library is empty', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { emptyGatheringTasks: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls, { emptyGatheringTasks: true });
 
-    navButton('Gathering').click();
+    navTo('FABRICATE.Admin.Manager.Nav.Environments').click();
     await tick();
     flushSync();
-    gatheringSubitem('Tasks').click();
+    gatheringTab('Tasks').click();
     await tick();
     flushSync();
 
-    assert.ok(target.textContent.includes('No gathering tasks yet'));
-    assert.ok(
-      target.textContent.includes('Create gathering tasks before attaching them to environments.')
-    );
+    assert.ok(shows('FABRICATE.Admin.Manager.Environment.Tasks.EmptyTitle'));
+    assert.ok(shows('FABRICATE.Admin.Manager.Environment.Tasks.EmptyHint'));
     target.querySelector('[data-gathering-tasks-browser] .fabricate-button.is-primary').click();
     await tick();
     flushSync();
@@ -1002,28 +981,21 @@ export function registerSystemsCases() {
   });
 
   it('shows setup guidance when a system has no recipes', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { emptyRecipes: true, experimentalFeaturesEnabled: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls, { emptyRecipes: true, experimentalFeaturesEnabled: true });
 
-    const recipesNav = craftingParent();
+    const recipesNav = navTo('FABRICATE.Admin.Manager.Nav.Crafting');
     assert.equal(recipesNav.disabled, false);
     // No recipes, but the fixture's 2 books & scrolls items still count toward the
     // Crafting parent total; the setup guidance below is keyed on empty recipes, not
     // this badge.
     assert.equal(recipesNav.querySelector('.manager-nav-count')?.textContent.trim(), '2');
-    for (const label of ['Graph']) {
+    for (const label of [localized('FABRICATE.Admin.Manager.Nav.Graph')]) {
       const plannedNav = navButton(label);
       assert.equal(plannedNav.disabled, true);
-      assert.equal(plannedNav.querySelector('.manager-nav-planned')?.textContent.trim(), 'Soon');
+      const planned = plannedNav.querySelector('.manager-nav-planned')?.textContent.trim();
+      assert.equal(planned, localized('FABRICATE.Admin.Manager.Soon'));
       // The planned-view word is not the record-count vehicle.
       assert.ok(
         !plannedNav.querySelector('.manager-nav-count'),
@@ -1031,18 +1003,18 @@ export function registerSystemsCases() {
       );
     }
 
-    craftingParent().click();
+    navTo('FABRICATE.Admin.Manager.Nav.Crafting').click();
     await tick();
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
-    assert.ok(target.textContent.includes('No recipes yet'));
-    assert.ok(target.textContent.includes('Set up recipes'));
-    assert.ok(
-      target.textContent.includes('Choose the recipe structure supported by the selected system.')
+    assertShows(
+      'FABRICATE.Admin.Manager.Recipe.EmptyTitle',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.Title',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.StepStructure',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.RecipeDocs'
     );
-    assert.ok(target.textContent.includes('Recipe docs'));
-    assert.equal(target.textContent.includes('Select a recipe'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.Recipe.SelectRecipe'), false);
 
     // The Recipe Editor was removed, so the empty state no longer offers a
     // Create Recipe button.
@@ -1057,108 +1029,81 @@ export function registerSystemsCases() {
   });
 
   it('points empty recipe setup to Components when the system has no components', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          emptyRecipes: true,
-          emptyComponents: true,
-          experimentalFeaturesEnabled: true,
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
+    mountManager(calls, {
+      emptyRecipes: true,
+      emptyComponents: true,
+      experimentalFeaturesEnabled: true,
     });
-    flushSync();
 
-    craftingParent().click();
+    navTo('FABRICATE.Admin.Manager.Nav.Crafting').click();
     await tick();
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
-    assert.ok(target.textContent.includes('No recipes yet'));
-    assert.ok(target.textContent.includes('Add components before creating recipes'));
-    assert.ok(
-      target.textContent.includes(
-        'Open Components and drop world, compendium, pack, or folder items into this system.'
-      )
+    assertShows(
+      'FABRICATE.Admin.Manager.Recipe.EmptyTitle',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.NoComponentsHint',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.NoComponentsStepComponents',
+      'FABRICATE.Admin.Manager.Recipe.EmptySetup.AddComponents'
     );
-    assert.ok(target.textContent.includes('Add components'));
-    assert.equal(
-      target.textContent.includes('Choose the recipe structure supported by the selected system.'),
-      false
-    );
+    assert.equal(shows('FABRICATE.Admin.Manager.Recipe.EmptySetup.StepStructure'), false);
 
     Array.from(target.querySelectorAll('.manager-setup-links .fabricate-button'))
-      .find((button) => button.textContent.includes('Add components'))
+      .find((button) =>
+        mentions(button.textContent, 'FABRICATE.Admin.Manager.Recipe.EmptySetup.AddComponents')
+      )
       .click();
     await tick();
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'components');
-    assert.ok(target.textContent.includes('No components yet'));
+    assert.ok(shows('FABRICATE.Admin.Manager.Component.EmptyTitle'));
   });
 
   it('shows setup guidance and keeps import affordance when a system has no components', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { emptyComponents: true }),
-        services: {
-          openCurrentAdmin: () => {},
-          onDropItem: (data) => calls.push(['dropItem', data]),
-        },
-      },
-    });
-    flushSync();
+    mountManager(
+      calls,
+      { emptyComponents: true },
+      { onDropItem: (data) => calls.push(['dropItem', data]) }
+    );
 
-    navButton('Component Rules').click();
+    navTo('FABRICATE.Admin.Manager.Nav.ComponentRules').click();
     await tick();
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'components');
-    assert.ok(target.textContent.includes('No components yet'));
-    assert.ok(target.textContent.includes('Set up components'));
-    assert.ok(
-      target.textContent.includes(
-        'Drop world, compendium, pack, or folder items into the component browser.'
-      )
+    assertShows(
+      'FABRICATE.Admin.Manager.Component.EmptyTitle',
+      'FABRICATE.Admin.Manager.Component.EmptySetup.Title',
+      'FABRICATE.Admin.Manager.Component.EmptySetup.StepImport',
+      'FABRICATE.Admin.Manager.Component.EmptySetup.ComponentDocs'
     );
-    assert.ok(target.textContent.includes('Component docs'));
     assert.ok(target.querySelector('.manager-component-drop-zone'));
-    assert.equal(target.textContent.includes('Select a component'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.Component.SelectComponent'), false);
   });
 
   it('shows setup guidance, and offers no create, when a system has no essences', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { emptyEssences: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls, { emptyEssences: true });
 
-    navButton('Essence Rules').click();
+    navTo('FABRICATE.Admin.Manager.Nav.EssenceRules').click();
     await tick();
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'essences');
-    assert.ok(target.textContent.includes('No essences yet'));
-    assert.ok(target.textContent.includes('Set up essences'));
-    assert.ok(
-      target.textContent.includes('Create an essence with a clear name, icon, and description.')
+    assertShows(
+      'FABRICATE.Admin.Manager.Essence.EmptyTitle',
+      'FABRICATE.Admin.Manager.Essence.EmptySetup.Kicker',
+      'FABRICATE.Admin.Manager.Essence.EmptySetup.Title',
+      'FABRICATE.Admin.Manager.Essence.EmptySetup.StepCreate',
+      'FABRICATE.Admin.Manager.Essence.EmptySetup.EssenceDocs'
     );
-    assert.ok(target.textContent.includes('Essence docs'));
-    assert.equal(target.textContent.includes('Select an essence'), false);
+    assert.equal(shows('FABRICATE.Admin.Manager.Essence.SelectEssence'), false);
 
     // And still no create, even here. An empty system is
     // the one state where a create button on this header is most tempting, and it is still the
@@ -1655,8 +1600,23 @@ export function registerSystemsCases() {
     blocksSystem: true,
   };
 
+  // The overview with keyed copy, opened by the Alchemy row's own Edit action.
+  async function mountKeyedOverview() {
+    useKeyedCopy();
+    const calls = [];
+    mountManager(calls, { systemValidation: overviewReport, experimentalFeaturesEnabled: true });
+    const { name } = get(mountedStore.viewState).systems.find(({ id }) => id === 'alchemy');
+    const edit = rendered('FABRICATE.Admin.Manager.EditNamed', { name });
+    [...target.querySelectorAll(':scope [data-system-id="alchemy"] button')]
+      .find((button) => button.getAttribute('aria-label') === edit)
+      .click();
+    await settle();
+    assert.equal(queries.managerTitle(), name, 'the Edit action opens the Alchemy system');
+    return { calls };
+  }
+
   it('opens the System Overview page on the Settings tab by default', async () => {
-    await mountSystemOverviewPage(overviewReport);
+    await mountKeyedOverview();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'system-edit');
     const settingsTab = target.querySelector('[data-system-tab="settings"]');
@@ -1675,8 +1635,12 @@ export function registerSystemsCases() {
       'the validation list is not rendered while Settings is active'
     );
     // The renamed nav item carries the open-issue count (critical + warning = 2), its unit read.
-    const navBadge = navButton('System Overview').querySelector('.manager-nav-count');
-    assert.equal(navBadge?.textContent.trim(), '2 Open validation issues');
+    const navBadge = navTo('FABRICATE.Admin.Manager.SystemEdit.Nav').querySelector(
+      '.manager-nav-count'
+    );
+    const { critical, warning } = overviewReport.counts;
+    const issues = localized('FABRICATE.Admin.Manager.SystemOverview.CountBadgeAria');
+    assert.equal(navBadge?.textContent.trim(), `${critical + warning} ${issues}`);
     // The Validation tab carries a danger + warning badge of open issues.
     assert.equal(
       validationTab.querySelector('.manager-environment-tab-badge.is-danger')?.textContent.trim(),
@@ -1701,7 +1665,7 @@ export function registerSystemsCases() {
   });
 
   it('renders the kind-grouped validation list on the Validation tab and deep-links an issue', async () => {
-    const { calls } = await mountSystemOverviewPage(overviewReport);
+    await mountKeyedOverview();
 
     target.querySelector('[data-system-tab="validation"]').click();
     await tick();
@@ -1761,7 +1725,7 @@ export function registerSystemsCases() {
   });
 
   it("switches to the Validation tab when the Settings tab's blocker link is clicked", async () => {
-    await mountSystemOverviewPage(overviewReport);
+    await mountKeyedOverview();
 
     // The blocker is a non-blocking warning Notice in the stacking region, and its
     // open-overview link is the Notice's own action.
@@ -1769,7 +1733,10 @@ export function registerSystemsCases() {
     assert.ok(blocker?.matches('.fab-notice.is-warning[data-notice-position="stack"]'));
     assert.equal(blocker.getAttribute('role'), 'status', 'a standing state, not an alert');
     const blockerLink = blocker.querySelector('[data-notice-action]');
-    assert.equal(blockerLink?.textContent, 'Open system overview');
+    assert.equal(
+      blockerLink?.textContent,
+      localized('FABRICATE.Admin.Manager.SystemEdit.BlockerLink')
+    );
     const detailsSave = target.querySelector('[data-system-details-save]');
     assert.ok(Boolean(detailsSave), 'the Identity card renders its Save details submit');
     assert.ok(
@@ -1952,6 +1919,7 @@ export function registerSystemsCases() {
   });
 
   it('renders the currency spend-strategy control with three options and routes its change', async () => {
+    useKeyedCopy();
     const { calls } = await mountCurrencyEditor({
       selectedCurrency: {
         enabled: true,
@@ -1971,11 +1939,16 @@ export function registerSystemsCases() {
     );
     assert.deepEqual(
       selectOptionLabels(target, strategy),
-      ['Actor data path', 'Actor inventory', 'Macro'],
+      ['ActorProperty', 'ActorInventory', 'Macro'].map((strategy) =>
+        localized(`FABRICATE.Admin.Manager.CurrencyUnits.SpendStrategy${strategy}`)
+      ),
       'and the same rendered text the `<option>` elements drew, fallback strings included'
     );
     // THE NAME NARROWED, DELIBERATELY.
-    assert.equal(assertSelectHasResolvedName(target, strategy), 'Spend strategy');
+    assert.equal(
+      assertSelectHasResolvedName(target, strategy),
+      localized('FABRICATE.Admin.Manager.CurrencyUnits.SpendStrategy')
+    );
     // The single shared strategy hint reflects the selected strategy, and stays where it is.
     assert.ok(
       target.querySelector('[data-world-currency-strategy-hint]'),
@@ -2472,6 +2445,7 @@ export function registerSystemsCases() {
 
   it('counts PARTICIPATING systems in the World Currency subtitle', async () => {
     // The affordance exists to stop a GM misdiagnosing an unadopted ladder as a broken one.
+    useKeyedCopy();
     await mountCurrencyEditor({
       selectedCurrency: {
         enabled: true,
@@ -2482,16 +2456,41 @@ export function registerSystemsCases() {
       },
     });
 
-    const subtitle = target.querySelector('.manager-subtitle')?.textContent ?? '';
-    assert.match(subtitle, /1 coin/, `the unit count is stated: ${subtitle}`);
-    assert.match(subtitle, /used by 1 of 2/, `one of the two fixture systems opts in: ${subtitle}`);
+    // The one-coin form; one of the two fixture systems opts in.
+    assert.equal(
+      target.querySelector('.manager-subtitle')?.textContent,
+      rendered('FABRICATE.Admin.Manager.World.Currency.SubtitleOne', { systems: '1', total: '2' })
+    );
+  });
+
+  it('counts the coins once the World Currency ladder holds more than one', async () => {
+    useKeyedCopy();
+    const units = [
+      { id: 'gp', label: 'Gold' },
+      { id: 'sp', label: 'Silver' },
+    ];
+    const macros = { canAfford: '', increment: '', decrement: '' };
+    const selectedCurrency = { enabled: true, spendStrategy: 'actorProperty', macros, units };
+    await mountCurrencyEditor({ selectedCurrency: { ...selectedCurrency, providerId: '' } });
+
+    assert.equal(
+      target.querySelector('.manager-subtitle')?.textContent,
+      rendered('FABRICATE.Admin.Manager.World.Currency.Subtitle', {
+        count: String(units.length),
+        systems: '1',
+        total: '2',
+      })
+    );
   });
 
   it('says the ladder is empty rather than counting zero coins', async () => {
+    useKeyedCopy();
     await mountCurrencyEditor();
 
-    const subtitle = target.querySelector('.manager-subtitle')?.textContent ?? '';
-    assert.match(subtitle, /No coins yet/, subtitle);
+    assert.equal(
+      target.querySelector('.manager-subtitle')?.textContent,
+      localized('FABRICATE.Admin.Manager.World.Currency.SubtitleEmpty')
+    );
   });
 
   it('offers NO crafting-system actions on the World Currency page', async () => {
@@ -2499,6 +2498,7 @@ export function registerSystemsCases() {
     // branch of its own. Those act on CRAFTING SYSTEMS, so on a route that has no selected system
     // "Create" would create one and "Export" would sit permanently disabled. The route's own two
     // actions live on the card header, where the provider read-only gating that hides them is.
+    useKeyedCopy();
     await mountCurrencyEditor();
 
     assertNoElement(
@@ -2508,7 +2508,7 @@ export function registerSystemsCases() {
     );
     assert.ok(
       [...target.querySelectorAll('button')].some((button) =>
-        button.textContent.includes('Add currency unit')
+        mentions(button.textContent, 'FABRICATE.Admin.Manager.CurrencyUnits.Add')
       ),
       'its own actions still render, on the card'
     );

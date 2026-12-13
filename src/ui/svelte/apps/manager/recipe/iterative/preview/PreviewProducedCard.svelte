@@ -38,7 +38,7 @@
       {/each}
     </div>
   {:else}
-    <EmptyState inline hint={produced.empty} />
+    <EmptyState hint={produced.empty} />
   {/if}
 </InspectorCard>
 

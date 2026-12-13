@@ -18,7 +18,6 @@ const ALL_ROOTS = Object.freeze([
   'target',
   'sessionCount',
   'check',
-  'recipe',
   'status',
   'circumstance',
 ]);
@@ -29,8 +28,8 @@ const BETWEEN_SESSIONS = ALL_ROOTS.filter((root) => root !== 'check');
 const profile = (dice, roots) => Object.freeze({ dice, roots: Object.freeze(roots) });
 
 /**
- * Per field: whether dice may be rolled, and the reserved roots it may read (each reads `@recipe`,
- * and each but `start` reads `@circumstance`).
+ * Per field: whether dice may be rolled, and the reserved roots it may read (each but `start`
+ * reads `@circumstance`).
  */
 export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
   cost: profile(false, [
@@ -39,11 +38,10 @@ export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
     'max',
     'target',
     'sessionCount',
-    'recipe',
     'status',
     'circumstance',
   ]),
-  start: profile(true, ['min', 'max', 'target', 'recipe']),
+  start: profile(true, ['min', 'max', 'target']),
   effect: profile(true, ALL_ROOTS),
   actionAdjustment: profile(false, ALL_ROOTS),
   duration: profile(true, ALL_ROOTS),
@@ -57,7 +55,6 @@ export const RESERVED_ID_ROOTS = Object.freeze([
   'min',
   'max',
   'target',
-  'recipe',
   'status',
   'circumstance',
 ]);
@@ -199,9 +196,9 @@ const reasonOf = (error) => (REASONS.includes(error) ? error : 'invalid');
 
 /**
  * Evaluates one expression under a field profile. `roots` is `{ counters, min, max, target }` as
- * `Map`s by counter id, `recipe` by recipe value id, `statuses` (Workpiece Status stacks) by id and
- * `circumstance` as 1 or 0 by circumstance id, with `sessionCount` and `checkValue` (null with no
- * check). `rollDie(faces)` must return an integer in `[1, faces]`.
+ * `Map`s by counter id, `statuses` (Workpiece Status stacks) by id and `circumstance` as 1 or 0 by
+ * circumstance id, with `sessionCount` and `checkValue` (null with no check). `rollDie(faces)`
+ * must return an integer in `[1, faces]`.
  * @returns {{ ok: true, value: number, dice: { faces: number, results: number[], value: number }[] }
  *   | { ok: false, reason: string }}
  */
@@ -246,7 +243,6 @@ function readReserved(roots, kind, id) {
     min: roots?.min,
     max: roots?.max,
     target: roots?.target,
-    recipe: roots?.recipe,
     status: roots?.statuses,
     circumstance: roots?.circumstance,
   };
@@ -264,7 +260,6 @@ export function analyzeIterativeExpression(text, profileName) {
     min: [],
     max: [],
     target: [],
-    recipe: [],
     status: [],
     circumstance: [],
     sessionCount: false,

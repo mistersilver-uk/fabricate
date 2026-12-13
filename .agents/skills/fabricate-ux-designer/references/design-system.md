@@ -243,6 +243,8 @@ sans; mono is only for dice formulas and run IDs.
 
 ## 5. Shipped primitive inventory
 
+The library's primitives are routed by the [primitive index](primitive-index.md), which names each one's path, token roles and governing requirement.
+This section keeps only the contracts the library does not list: feature-local primitives and the manager shell selectors.
 Reuse shipped primitives before adapting the illustrative shapes below.
 The component and its live CSS are authoritative; examples in this document explain intent and are not copy-paste implementation templates.
 
@@ -280,13 +282,7 @@ Use the expression `{' '}`, which survives the trim.
 
 | Primitive or contract | Shipped source | Reuse for |
 |---|---|---|
-| `EmptyState` | `src/ui/svelte/components/EmptyState.svelte` | EVERY manager no-state message — a central panel, or `compact` for a sidebar/inline one. Never hand-roll a dashed panel, an icon tile, or a bare "nothing here" sentence |
-| `Callout` | `src/ui/svelte/components/Callout.svelte` | EVERY manager standing statement — a permanent `info` hint or a conditional `warning` hazard, and every "how this surface works" note, whose glyph-led points (a bold lead and a muted line) are its `items`. One shape; tone changes colour only, never geometry or type |
 | `IconFactRow` | `src/ui/svelte/apps/manager/IconFactRow.svelte` | EVERY side-panel derived-fact row — leading accent glyph, bold statement, muted qualifying line. The stacking container owns the list gap; the row owns the well |
-| `Medallion` | `src/ui/svelte/components/Medallion.svelte` | THE art tile, manager and player alike — a record's linked image with a glyph fallback, the canonical surface, radius and sizing, and a `tint` that recolours the glyph only. Player item/recipe imagery and its missing-art fallback resolve through `src/ui/svelte/util/craftingArtResolution.js` and pass the result to this tile; never hand-roll a second thumbnail |
-| `Avatar` | `src/ui/svelte/components/Avatar.svelte` | THE actor portrait — a person, a party, a vehicle or a place — with an INITIALS fallback where the art tile has a glyph one. `shape` is caller-supplied (round for people, rounded-square for the rest) because actor type is system-defined and eligibility comes from a world setting, not a type map; never hand-roll a second portrait tile |
-| `Chip` | `src/ui/svelte/components/Chip.svelte` | EVERY chip and state badge — the pill, its thirteen tones, its six densities and its three emphases. Semantic icon-plus-label state badges are `tone` plus `density`; never hand-roll a local status ramp and never mint a second pill |
-| `ItemDropZone` | `src/ui/svelte/components/ItemDropZone.svelte` | THE item/document drop target (library entry `<LinkField>`). A bespoke payload drop uses the `dragDrop` action from `actions/dragDrop.js`; a raw `ondrop` or `ondragover` is never written outside `SortableList` (`tests/design-system-drop-targets.test.js`) |
 | `ChanceSlider` | `src/ui/svelte/components/ChanceSlider.svelte` | Synchronized number/range input, normalized value, semantic thumb, value fill, or full-track semantic scale |
 | `CraftButton` | `src/ui/svelte/apps/crafting/CraftButton.svelte` | Player craft-action treatment and disabled/action state |
 | `RollResultBox` | `src/ui/svelte/apps/crafting/detail/RollResultBox.svelte` | Post-roll result hierarchy, total, message, and awarded-item presentation |
@@ -294,6 +290,9 @@ Use the expression `{' '}`, which survives the trim.
 | Manager form/control shell | `.fabricate-manager` rules in `styles/fabricate.css` | Foundry-safe input, button, focus, range, and responsive behavior |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+Player item and recipe imagery resolves its art and missing-art fallback through `src/ui/svelte/util/craftingArtResolution.js` before it reaches the art tile.
+A bespoke payload drop uses the `dragDrop` action from `actions/dragDrop.js`, and a raw `ondrop` or `ondragover` is never written outside `SortableList` (`tests/design-system-drop-targets.test.js`).
 
 The reuse inventory is not limited to globally shared components.
 A feature-local primitive is the correct source when the new control belongs to that feature's vocabulary, such as `CraftButton` or `RollResultBox`.

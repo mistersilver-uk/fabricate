@@ -15,8 +15,15 @@ import {
 } from '../utils/routedOutcomeKeywords.js';
 
 import { iterativeStepModeIssues } from './iterative/iterativeReadiness.js';
+import {
+  resolutionModeIssue as coded,
+  RECIPE_MODE_ISSUE_CODES as RECIPE,
+  SALVAGE_MODE_ISSUE_CODES as SALVAGE,
+} from './resolutionModeIssueCodes.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor } from './scopedEntityReads.js';
+
+export { RECIPE_MODE_ISSUE_CODES, SALVAGE_MODE_ISSUE_CODES } from './resolutionModeIssueCodes.js';
 
 /** The full progressive `meta` for an award of nothing (no authored group), never a short shape. */
 function emptyProgressiveMeta() {
@@ -152,12 +159,10 @@ export class ResolutionModeService {
   _progressiveResultIssues(system, results) {
     return results.flatMap((result, index) => {
       if (Array.isArray(result?.alternatives)) {
-        const message = `Progressive result ${index + 1} cannot be a choice group`;
-        return [{ code: null, params: {}, message }];
+        return [coded(RECIPE.PROGRESSIVE_RESULT_CHOICE_GROUP, { result: index + 1 })];
       }
       if ((result?.kind ?? 'component') !== 'component') {
-        const message = `Progressive result ${index + 1} must award a component`;
-        return [{ code: null, params: {}, message }];
+        return [coded(RECIPE.PROGRESSIVE_RESULT_NOT_COMPONENT, { result: index + 1 })];
       }
       const difficulty = this._getDifficulty(system, result?.componentId || result?.systemItemId);
       return Number.isFinite(difficulty) && difficulty >= 1
@@ -173,9 +178,6 @@ export class ResolutionModeService {
   validateRecipe(recipe, { requireComplete = true } = {}) {
     // Issues carry a `code` and id-free params; `errors` keeps the English messages.
     const issues = [];
-    const plain = (message) => {
-      issues.push({ code: null, params: {}, message });
-    };
     const system = this.getSystem(recipe);
     if (!system) return { valid: true, errors: [], issues };
 
@@ -233,7 +235,7 @@ export class ResolutionModeService {
       if (mode === 'progressive') {
         // A system-level concern too (`progressiveNoCheck`), waived while drafting.
         if (requireComplete && !this._hasRollFormula(system?.craftingCheck?.progressive)) {
-          plain('Progressive mode requires a configured progressive crafting check (roll formula)');
+          issues.push(coded(RECIPE.PROGRESSIVE_NO_CHECK));
         }
         if (requireComplete && sets.length !== 1)
           issues.push(
@@ -270,139 +272,103 @@ export class ResolutionModeService {
    *  cardinality following `alchemy.checkMode`. */
   _alchemyRecipeIssues(recipe, system, requireComplete) {
     const issues = [];
-    const plain = (message) => {
-      issues.push({ code: null, params: {}, message });
+    const add = (code) => {
+      issues.push(coded(code));
     };
     const setsTop = Array.isArray(recipe.ingredientSets) ? recipe.ingredientSets : [];
     const groupsTop = Array.isArray(recipe.resultGroups) ? recipe.resultGroups : [];
-    if (requireComplete && setsTop.length === 0)
-      plain('Alchemy recipe must have at least 1 ingredient set');
-    if (requireComplete && setsTop.length > 1)
-      plain('Alchemy recipe must have exactly 1 ingredient set');
+    if (requireComplete && setsTop.length === 0) add(RECIPE.ALCHEMY_SET_COUNT_MIN);
+    if (requireComplete && setsTop.length > 1) add(RECIPE.ALCHEMY_SET_COUNT_EXACT);
     // No explicit steps allowed
     const explicitSteps =
       typeof recipe.getExecutionSteps === 'function' ? recipe.getExecutionSteps() : [];
     const hasExplicitSteps =
       explicitSteps.length > 1 ||
       (explicitSteps.length === 1 && explicitSteps[0]?.id !== 'implicit-step');
-    if (hasExplicitSteps) plain('Alchemy recipe must not have explicit steps');
+    if (hasExplicitSteps) add(RECIPE.ALCHEMY_EXPLICIT_STEPS);
 
     const checkMode = system?.alchemy?.checkMode || 'none';
     if (checkMode === 'tiered') {
       // Tiered validates like `routedByCheck`, labelled by recipe name or position 1; tier
       // assignment completeness is a system-level warning.
-      if (requireComplete && groupsTop.length === 0)
-        plain('Alchemy recipe must have at least 1 result group');
+      if (requireComplete && groupsTop.length === 0) add(RECIPE.ALCHEMY_GROUP_COUNT_MIN);
       this._validateRoutedGroupNames(groupsTop, this._entityLabel(recipe, 0), issues);
     } else {
       // One success group; the reserved failure group may be absent after a None→Simple flip.
       const successGroups = groupsTop.filter((group) => group?.role !== 'failure');
-      if (requireComplete && successGroups.length === 0)
-        plain('Alchemy recipe must have at least 1 result group');
-      if (requireComplete && successGroups.length > 1)
-        plain('Alchemy recipe must have exactly 1 result group');
+      if (requireComplete && successGroups.length === 0) add(RECIPE.ALCHEMY_GROUP_COUNT_MIN);
+      if (requireComplete && successGroups.length > 1) add(RECIPE.ALCHEMY_GROUP_COUNT_EXACT);
     }
     return issues;
   }
 
+  /** A component's salvage against its system's salvage mode; `errors` renders `issues`. */
   validateSalvage(component, system) {
-    const errors = [];
-
     // Pre-checks: return early if there's nothing to validate
-    if (!component?.salvage || !system) return { valid: true, errors };
+    if (!component?.salvage || !system) return { valid: true, errors: [], issues: [] };
 
     // Legacy salvage tokens are normalized before they reach here.
     const mode = system.salvageResolutionMode || 'simple';
-    const componentLabel = this._salvageComponentLabel(component);
+    const issues = this._salvageModeIssues(component, system, mode);
+    return { valid: issues.length === 0, errors: issues.map((issue) => issue.message), issues };
+  }
 
+  _salvageModeIssues(component, system, mode) {
+    if (mode === 'alchemy') return [coded(SALVAGE.ALCHEMY_UNSUPPORTED)];
     if (!['simple', 'routed', 'progressive'].includes(mode)) {
-      if (mode === 'alchemy') {
-        errors.push('Alchemy mode is not supported for salvage');
-      } else {
-        errors.push(`Unsupported salvage resolution mode: ${mode}`);
-      }
-      return { valid: false, errors };
+      return [coded(SALVAGE.MODE_UNSUPPORTED, { mode })];
     }
-
     const groups = Array.isArray(component.salvage.resultGroups)
       ? component.salvage.resultGroups
       : [];
+    const params = { component: this._salvageComponentLabel(component) };
+    if (mode === 'routed') return this._salvageRoutedIssues(component, system, groups, params);
+    if (mode === 'progressive') return this._salvageProgressiveIssues(system, groups, params);
+    // Exactly one success group; a reserved failure group is tolerated.
+    const successGroups = groups.filter((group) => group?.role !== 'failure');
+    return successGroups.length === 1 ? [] : [coded(SALVAGE.SIMPLE_GROUP_COUNT, params)];
+  }
 
-    if (mode === 'simple') {
-      // Exactly one success group; a reserved failure group is tolerated.
-      const successGroups = groups.filter((group) => group?.role !== 'failure');
-      if (successGroups.length !== 1) {
-        errors.push(
-          `Salvage for "${componentLabel}" must have exactly 1 result group in simple mode`
-        );
+  _salvageRoutedIssues(component, system, groups, params) {
+    const issues = groups.length === 0 ? [coded(SALVAGE.ROUTED_GROUP_COUNT, params)] : [];
+    // Routes by the routed check's tier names, the source the editor offers and runtime uses.
+    const routed = system.salvageCraftingCheck?.routed;
+    // No tiers is a system-level issue (`salvageRoutedNoTiers`), not the component's.
+    if (routedOutcomeTierNames(routed).length === 0) return issues;
+    const groupIds = new Set(groups.map((g) => g.id));
+    const routing = component.salvage.outcomeRouting || {};
+    // Every success tier must route to a real group; failure tiers may stay unrouted.
+    for (const { name } of routedSuccessTierOptions(routed)) {
+      const target = routing[name];
+      if (!target || !groupIds.has(target)) {
+        issues.push(coded(SALVAGE.OUTCOME_UNROUTED, { ...params, outcome: name }));
       }
     }
-
-    if (mode === 'routed') {
-      if (groups.length === 0)
-        errors.push(
-          `Salvage for "${componentLabel}" must have at least 1 result group in routed mode`
-        );
-
-      // Routes by the routed check's tier names, the source the editor offers and runtime uses.
-      const routed = system.salvageCraftingCheck?.routed;
-      const tierNames = routedOutcomeTierNames(routed);
-      const groupIds = new Set(groups.map((g) => g.id));
-      const routing = component.salvage.outcomeRouting || {};
-
-      // No tiers is a system-level issue (`salvageRoutedNoTiers`), not the component's.
-      if (tierNames.length > 0) {
-        // Every success tier must route to a real group; failure tiers may stay unrouted.
-        for (const { name } of routedSuccessTierOptions(routed)) {
-          const target = routing[name];
-          if (!target || !groupIds.has(target)) {
-            errors.push(
-              `Outcome "${name}" must map to a valid salvage result group for "${componentLabel}"`
-            );
-          }
-        }
-        // No route may point at a deleted group, whichever tier it belongs to.
-        for (const [name, target] of Object.entries(routing)) {
-          if (target && !groupIds.has(target)) {
-            errors.push(
-              `Salvage routing for "${name}" references a missing result group for "${componentLabel}"`
-            );
-          }
-        }
+    // No route may point at a deleted group, whichever tier it belongs to.
+    for (const [name, target] of Object.entries(routing)) {
+      if (target && !groupIds.has(target)) {
+        issues.push(coded(SALVAGE.ROUTE_MISSING_GROUP, { ...params, outcome: name }));
       }
     }
+    return issues;
+  }
 
-    if (mode === 'progressive') {
-      if (!this._hasRollFormula(system.salvageCraftingCheck?.progressive)) {
-        errors.push(
-          'Progressive salvage mode requires a configured progressive salvage check (roll formula)'
-        );
-      }
-      if (groups.length !== 1) {
-        errors.push(
-          `Salvage for "${componentLabel}" must have exactly 1 result group in progressive mode`
-        );
-      }
-
-      const results = groups?.[0]?.results || [];
-      if (results.length === 0) {
-        errors.push(`Salvage for "${componentLabel}" requires ordered results in progressive mode`);
-      }
-      // Report a result by 1-based position, never its id.
-      for (const [resultIndex, result] of results.entries()) {
-        const difficulty = this._getDifficulty(system, result?.componentId || result?.systemItemId);
-        if (!Number.isFinite(difficulty) || difficulty < 1) {
-          errors.push(
-            `Result ${resultIndex + 1} references component without valid difficulty for salvage on "${componentLabel}"`
-          );
-        }
+  _salvageProgressiveIssues(system, groups, params) {
+    const issues = [];
+    if (!this._hasRollFormula(system.salvageCraftingCheck?.progressive)) {
+      issues.push(coded(SALVAGE.PROGRESSIVE_NO_CHECK));
+    }
+    if (groups.length !== 1) issues.push(coded(SALVAGE.PROGRESSIVE_GROUP_COUNT, params));
+    const results = groups?.[0]?.results || [];
+    if (results.length === 0) issues.push(coded(SALVAGE.PROGRESSIVE_NO_RESULTS, params));
+    // Report a result by 1-based position, never its id.
+    for (const [resultIndex, result] of results.entries()) {
+      const difficulty = this._getDifficulty(system, result?.componentId || result?.systemItemId);
+      if (!Number.isFinite(difficulty) || difficulty < 1) {
+        issues.push(coded(SALVAGE.RESULT_DIFFICULTY, { ...params, result: resultIndex + 1 }));
       }
     }
-
-    return {
-      valid: errors.length === 0,
-      errors,
-    };
+    return issues;
   }
 
   /**

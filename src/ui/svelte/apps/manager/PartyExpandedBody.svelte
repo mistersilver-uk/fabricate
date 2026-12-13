@@ -36,6 +36,7 @@
 -->
 <script>
   import EmptyState from '../../components/EmptyState.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import InlineRenameField from './InlineRenameField.svelte';
   import PartyMemberRow from './PartyMemberRow.svelte';
   import PartyAddMemberPanel from './PartyAddMemberPanel.svelte';
@@ -351,12 +352,12 @@
 
       <div class="manager-party-override">
         {#if realmOverridesAvailable}
-          <div class="manager-party-override-eyebrow">
+          <Kicker data-manager-party-override-eyebrow="">
             {text(
               'FABRICATE.Admin.Manager.World.Parties.Override.Eyebrow',
               'Current realm override'
             )}
-          </div>
+          </Kicker>
           <RealmOverridePicker
             value={overrideValue()}
             realms={systemRealms}
@@ -365,12 +366,12 @@
           />
         {:else}
           <p class="manager-party-override-unavailable" data-party-realm-override-unavailable>
-            <span class="manager-party-override-eyebrow">
+            <Kicker as="span" data-manager-party-override-eyebrow="">
               {text(
                 'FABRICATE.Admin.Manager.World.Parties.Override.Eyebrow',
                 'Current realm override'
               )}
-            </span>
+            </Kicker>
             <span>{realmOverridesUnavailableHint}</span>
           </p>
         {/if}
@@ -532,15 +533,6 @@
     flex-direction: column;
     gap: var(--fab-space-1);
     min-width: 0;
-  }
-
-  .manager-party-override-eyebrow {
-    color: var(--fab-text-subtle);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   .manager-party-override-unavailable {

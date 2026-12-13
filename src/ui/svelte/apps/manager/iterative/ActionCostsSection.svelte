@@ -1,8 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Crafting Action editor's Costs card: what the action pays from the workpiece's counters every
-  session, before the check. Each cost is an amount expression, the counter it is paid from and
-  whether the action needs enough of that counter to be taken.
+  session, before the check. Each cost is a bordered row: an amount expression, the counter it is
+  paid from and whether the action needs enough of that counter to be taken, with the quiet cross
+  at the end. A callout above the counters opens the documentation of what a formula can read.
 
   Props:
   | prop | values | default | contract |
@@ -19,12 +20,13 @@
   Invariants:
   - Removing a cost hands focus to the adder, because the removed row's controls are gone, and
     adding one focuses its amount.
+  - A cost's amount offers no token buttons; the callout names what it can read.
 -->
 <script>
   import { tick } from 'svelte';
 
   import Button from '../../../components/Button.svelte';
-  import Chip from '../../../components/Chip.svelte';
+  import Callout from '../../../components/Callout.svelte';
   import IconButton from '../../../components/IconButton.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
@@ -38,6 +40,7 @@
   import ActionMaterialsSection from './ActionMaterialsSection.svelte';
   import FaultLine from './FaultLine.svelte';
   import IterativeWord from './IterativeWord.svelte';
+  import { ITERATIVE_FORMULAS_HREF } from './iterativeDocsLinks.js';
   import { costFaults, isAmountFault, listEntryFaults } from './iterativeFieldFaults.js';
   import { deriveIterativeId } from '../../../../model/iterativeLibraryNames.js';
 
@@ -106,7 +109,6 @@
   )}{/snippet}
 
 <InspectorCard data-iterative-section="costs">
-  {#snippet leading()}<Chip tone="neutral" mono>1</Chip>{/snippet}
   {#snippet title()}{text('FABRICATE.Admin.Manager.Iterative.SectionCosts', 'Costs')}{/snippet}
   {#snippet note()}{text(
       'FABRICATE.Admin.Manager.Iterative.SectionCostsNote',
@@ -119,8 +121,35 @@
         'Paid before the check, whatever it rolls.'
       )}
     </p>
+    <Callout
+      tone="info"
+      icon="fas fa-square-root-variable"
+      title={text('FABRICATE.Admin.Manager.Iterative.FormulaCalloutTitle', 'Counters in formulas')}
+      text={text(
+        'FABRICATE.Admin.Manager.Iterative.FormulaCalloutText',
+        'An amount can read a counter’s value and limits, such as @counter.heat, @min.heat, @max.heat and @target.heat, as well as @sessionCount.'
+      )}
+      data-iterative-formula-callout
+    >
+      {#snippet actions()}
+        <Button
+          tag="a"
+          href={ITERATIVE_FORMULAS_HREF}
+          target="_blank"
+          rel="noreferrer"
+          icon="fas fa-book-open"
+          data-iterative-formula-docs
+          >{text('FABRICATE.Admin.Manager.Iterative.FormulaDocs', 'Formula reference')}</Button
+        >
+      {/snippet}
+    </Callout>
     <div class="manager-iterative-caption" data-iterative-costs-caption>
-      <Kicker>{text('FABRICATE.Admin.Manager.Iterative.CostsFrom', 'From counters')}</Kicker>
+      <div class="manager-iterative-caption-title">
+        <i class="fas fa-sliders" aria-hidden="true"></i>
+        <Kicker as="span"
+          >{text('FABRICATE.Admin.Manager.Iterative.CostsFrom', 'From counters')}</Kicker
+        >
+      </div>
       <p class="manager-iterative-note">
         {fromLead[0]}<strong
           >{text('FABRICATE.Admin.Manager.Iterative.NeedsEnough', 'Needs enough')}</strong
@@ -137,68 +166,67 @@
           {@const own = costFaults(cost, entryFaults[index], context)}
           {@const rowFaults = own.filter((fault) => !isAmountFault(fault))}
           {@const rowFaultId = `${uid}-cost-${index}-fault`}
-          <Well role="listitem" data-iterative-cost={cost.id}>
-            <div class="manager-iterative-cost">
-              <div class="manager-iterative-cost-line">
-                <ActionExpressionField
-                  value={String(cost.amount ?? '')}
-                  profile="cost"
-                  {counters}
-                  {circumstances}
-                  {text}
-                  faults={own.filter(isAmountFault)}
-                  kind="cost"
-                  ariaLabel={text(
-                    'FABRICATE.Admin.Manager.Iterative.CostAmountLabel',
-                    'Cost amount'
-                  )}
-                  onChange={(next) =>
-                    changeCost(index, (entry) => {
-                      entry.amount = next;
-                    })}
-                />
-                <IterativeWord
-                  >{text('FABRICATE.Admin.Manager.Iterative.CostFrom', 'from')}</IterativeWord
-                >
-                <Select
-                  size="inline"
-                  ariaLabel={text(
-                    'FABRICATE.Admin.Manager.Iterative.CostCounterLabel',
-                    'Cost counter'
-                  )}
-                  value={cost.counterId ?? null}
-                  options={counterOptions(cost)}
-                  invalid={rowFaults.length > 0}
-                  ariaDescribedBy={rowFaults.length > 0 ? rowFaultId : ''}
-                  triggerProps={{ 'data-iterative-cost-counter': '' }}
-                  onChange={(next) =>
-                    changeCost(index, (entry) => {
-                      entry.counterId = next;
-                    })}
-                />
-                <StatusToggle
-                  on={cost.needsEnough !== false}
-                  label={needsEnoughName}
-                  data-iterative-cost-needs-enough
-                  onclick={() =>
-                    changeCost(index, (entry) => {
-                      entry.needsEnough = entry.needsEnough === false;
-                    })}
-                />
-                <IconButton
-                  role="danger"
-                  size="24"
-                  icon="fas fa-xmark"
-                  data-iterative-cost-remove={cost.id}
-                  ariaLabel={interpolate(
-                    text('FABRICATE.Admin.Manager.Iterative.RemoveCost', 'Remove {counter} cost'),
-                    { counter: counterName(cost) }
-                  )}
-                  onclick={() => removeCost(index)}
-                />
-              </div>
-              <FaultLine faults={rowFaults} id={rowFaultId} {text} />
+          <Well class="manager-iterative-cost" role="listitem" data-iterative-cost={cost.id}>
+            <div class="manager-iterative-cost-line">
+              <ActionExpressionField
+                value={String(cost.amount ?? '')}
+                profile="cost"
+                {counters}
+                {circumstances}
+                {text}
+                faults={own.filter(isAmountFault)}
+                kind="cost"
+                tokens={false}
+                ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CostAmountLabel', 'Cost amount')}
+                onChange={(next) =>
+                  changeCost(index, (entry) => {
+                    entry.amount = next;
+                  })}
+              />
+              <IterativeWord
+                >{text('FABRICATE.Admin.Manager.Iterative.CostFrom', 'from')}</IterativeWord
+              >
+              <Select
+                size="inline"
+                class="manager-iterative-cost-counter"
+                ariaLabel={text(
+                  'FABRICATE.Admin.Manager.Iterative.CostCounterLabel',
+                  'Cost counter'
+                )}
+                value={cost.counterId ?? null}
+                options={counterOptions(cost)}
+                invalid={rowFaults.length > 0}
+                ariaDescribedBy={rowFaults.length > 0 ? rowFaultId : ''}
+                triggerProps={{ 'data-iterative-cost-counter': '' }}
+                onChange={(next) =>
+                  changeCost(index, (entry) => {
+                    entry.counterId = next;
+                  })}
+              />
+              <span class="manager-iterative-cost-spacer"></span>
+              <StatusToggle
+                on={cost.needsEnough !== false}
+                label={needsEnoughName}
+                data-iterative-cost-needs-enough
+                onclick={() =>
+                  changeCost(index, (entry) => {
+                    entry.needsEnough = entry.needsEnough === false;
+                  })}
+              />
+              <!-- The quiet cross, as the counter rules draw it. -->
+              <IconButton
+                role="ghost-danger"
+                size="24"
+                icon="fas fa-xmark"
+                ariaLabel={interpolate(
+                  text('FABRICATE.Admin.Manager.Iterative.RemoveCost', 'Remove {counter} cost'),
+                  { counter: counterName(cost) }
+                )}
+                data-iterative-cost-remove={cost.id}
+                onclick={() => removeCost(index)}
+              />
             </div>
+            <FaultLine faults={rowFaults} id={rowFaultId} {text} />
           </Well>
         {/each}
       </div>
@@ -229,14 +257,25 @@
 <style>
   .manager-iterative-costs {
     display: grid;
-    gap: var(--fab-space-3);
+    gap: var(--fab-space-2);
     min-width: 0;
   }
 
-  .manager-iterative-cost {
+  /* A counter's name reads whole in the select rather than clipping to a narrow trigger. */
+  .manager-iterative-cost-line :global(.manager-iterative-cost-counter) {
+    min-width: 8rem;
+  }
+
+  /* Each cost is its own bordered row, its toggle and cross at the far end. */
+  /* Each cost is a well; `:global()` because `Well` writes the row. */
+  .manager-iterative-costs > :global(.manager-iterative-cost) {
     display: grid;
     gap: var(--fab-space-1);
     min-width: 0;
+  }
+
+  .manager-iterative-cost-spacer {
+    flex: 1 1 0;
   }
 
   .manager-iterative-caption strong {
@@ -247,7 +286,7 @@
   .manager-iterative-cost-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--fab-space-2);
   }
 </style>

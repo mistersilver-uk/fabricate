@@ -30,9 +30,10 @@ import {
   SMOKE_SOURCE_FILES,
   SMOKE_SOURCE_SEGMENTS,
 } from './helpers/interactablesSmokeLocators.js';
+import { TOOL_STUDIO_REFUSAL_CODES as REFUSAL } from '../scripts/foundry-smoke/pageOps/toolStudioCodes.mjs';
 import { SMOKE_SCENARIOS } from '../scripts/foundry-smoke/registry.mjs';
+import { COLLECT_ERROR_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
 import { SOURCES } from './helpers/primitiveAdoptionContract.js';
-
 /** Every scenario in the registry, groups and their children alike, in walk order. */
 function* flattenScenarios(scenarios) {
   for (const scenario of scenarios) {
@@ -143,18 +144,15 @@ function harnessFunctionSpan(start, end) {
   return match[0].replaceAll(/^export (?=(?:async )?function )/gm, '');
 }
 
-const assertSingleToolMutation = new Function(
-  `"use strict"; ${harnessFunctionSpan('assertSingleToolMutation', 'beginToolStoreMutationProbe')}; `
+const assertSingleToolMutation = new Function('TOOL_STUDIO_REFUSAL_CODES', `"use strict"; ${harnessFunctionSpan('assertSingleToolMutation', 'beginToolStoreMutationProbe')}; `
   + 'return assertSingleToolMutation;',
-)();
-const assertToolStudioHorizontalScrollSettled = new Function(
-  `"use strict"; ${harnessFunctionSpan('assertToolStudioHorizontalScrollSettled', 'readToolStudioHorizontalScroll')}; `
+)(REFUSAL);
+const assertToolStudioHorizontalScrollSettled = new Function('TOOL_STUDIO_REFUSAL_CODES', `"use strict"; ${harnessFunctionSpan('assertToolStudioHorizontalScrollSettled', 'readToolStudioHorizontalScroll')}; `
   + 'return assertToolStudioHorizontalScrollSettled;',
-)();
-const toolTabContracts = new Function(
-  `"use strict"; ${harnessFunctionSpan('assertHorizontalContainment', 'assertToolStudioTypography')}; `
+)(REFUSAL);
+const toolTabContracts = new Function('TOOL_STUDIO_REFUSAL_CODES', `"use strict"; ${harnessFunctionSpan('assertHorizontalContainment', 'assertToolStudioTypography')}; `
   + 'return { assertToolStudioTabContainment };',
-)();
+)(REFUSAL);
 
 test('Fabricate ApplicationV2 cleanup awaits close and guards Manager detachment', () => {
   assert.match(
@@ -297,7 +295,7 @@ test('a player/craft target set needs phase-E; collect throws when a mapped view
         root,
         headSha,
       }),
-      /Missing smoke screenshots/,
+      { code: COLLECT_ERROR_CODES.MISSING_SMOKE_SCREENSHOTS },
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -2139,14 +2137,14 @@ test('Tool tab geometry contract rejects clipping, actual overflow, and a missin
       ...valid,
       tabButtons: valid.tabButtons.slice(0, 2),
     }),
-    /three measurable tabs/,
+    { code: REFUSAL.TABS_NOT_MEASURABLE },
   );
   assert.throws(
     () => toolTabContracts.assertToolStudioTabContainment({
       ...valid,
       tabsOverflow: { ...valid.tabsOverflow, scrollWidth: 340 },
     }),
-    /horizontally scrollable/,
+    { code: REFUSAL.TABS_SCROLLABLE },
   );
   assert.throws(
     () => toolTabContracts.assertToolStudioTabContainment({
@@ -2158,7 +2156,7 @@ test('Tool tab geometry contract rejects clipping, actual overflow, and a missin
         index === valid.tabButtons.length - 1 ? { ...tab, right: 520 } : tab
       )),
     }),
-    /within visible tab list escapes horizontal containment/,
+    { code: REFUSAL.CONTAINMENT_ESCAPED },
   );
 });
 
@@ -2171,7 +2169,7 @@ test('Tool evidence contracts reject leaked horizontal state and duplicate store
     () => assertToolStudioHorizontalScrollSettled([
       { id: 'editor', scrollLeft: 24 },
     ], 'stress frame'),
-    /leaked horizontal scroll/,
+    { code: REFUSAL.HORIZONTAL_SCROLL_LEAKED },
   );
   assert.doesNotThrow(() => assertSingleToolMutation({
     calls: [{ method: 'patchToolDraft', args: [] }],
@@ -2183,7 +2181,7 @@ test('Tool evidence contracts reject leaked horizontal state and duplicate store
   ]) {
     assert.throws(
       () => assertSingleToolMutation({ calls }, 'patchToolDraft', 'repair OR add'),
-      /exactly one patchToolDraft mutation/,
+      { code: REFUSAL.MUTATION_NOT_SINGLE },
     );
   }
 });

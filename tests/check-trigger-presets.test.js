@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { evaluateCheckBreakageCondition } from '../src/toolBreakageRuntime.js';
-import { interpolate } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 import {
   buildPresetTrigger,
   checkTriggerPresets,
@@ -14,6 +13,8 @@ import {
   presetPolarity,
   triggerDiceGroups,
 } from '../src/ui/svelte/apps/manager/checks/checkTriggerPresets.js';
+
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 const D20 = [{ groupId: 0, label: '1d20', sides: 20, count: 1 }];
 const MIXED = [
@@ -142,8 +143,8 @@ test('the offered labels carry the die and the faces they promise', () => {
   const [high, low] = checkTriggerPresets({ kind: 'routed', diceGroups: D20 });
   assert.equal(high.data.face, '20');
   assert.equal(low.data.face, '1');
-  assert.equal(high.data.effect.fallback, 'step up a tier');
-  assert.equal(low.data.effect.fallback, 'step down a tier');
+  assert.equal(high.data.effect.key, `${NS}PresetEffectStepUp`);
+  assert.equal(low.data.effect.key, `${NS}PresetEffectStepDown`);
 });
 
 // ── Preset polarity: the best face follows the check's direction ──────────────
@@ -221,13 +222,29 @@ const countEvaluation = ({ direction = 'over', die = 10, cancel = false } = {}) 
   pool: { die, cancel: { enabled: cancel, faces: { kind: 'worst', value: null } } },
 });
 
-/** A preset's label as the component renders it, through its fallbacks. */
+const NS = 'FABRICATE.Admin.Manager.Checks.Breakage.';
+const COUNT_NS = 'FABRICATE.Admin.Manager.Checks.Count.Triggers.';
+const i18n = createKeyedI18n({ fillSlots: true });
+
+/** A preset's label as the component renders it, by key, its effect fragment first. */
 function label(preset) {
   const data = Object.fromEntries(
-    Object.entries(preset.data).map(([key, entry]) => [key, entry?.fallback ?? entry])
+    Object.entries(preset.data).map(([key, entry]) => [
+      key,
+      entry?.key ? i18n.format(entry.key, {}) : entry,
+    ])
   );
-  return interpolate(preset.fallback, data);
+  return i18n.format(preset.key, data);
 }
+
+const bestLine = (face, effect) => rendered(`${COUNT_NS}PresetBest`, { face, effect });
+const worstLine = (face, effect) => rendered(`${COUNT_NS}PresetWorst`, { face, effect });
+const botchLine = (effect) => rendered(`${COUNT_NS}PresetBotch`, { effect });
+const stepUp = rendered(`${NS}PresetEffectStepUp`);
+const stepDown = rendered(`${NS}PresetEffectStepDown`);
+const failure = rendered(`${NS}PresetEffectFailure`);
+const awardNone = rendered(`${NS}PresetEffectAwardNone`);
+const lowestTier = rendered(`${COUNT_NS}EffectLowestTier`);
 
 const offeredLabels = (args) => checkTriggerPresets(args).map(label);
 
@@ -243,11 +260,17 @@ test('count presets read the pool, never the retained formula', () => {
   const evaluation = countEvaluation();
   for (const diceGroups of [[], D20, MIXED]) {
     assert.deepEqual(offeredLabels({ kind: 'routed', diceGroups, evaluation }), [
-      'Any die shows its best face (10) → step up a tier',
-      'Every die shows its worst face (1) → step down a tier',
+      bestLine(10, stepUp),
+      worstLine(1, stepDown),
     ]);
-    const best = buildPresetTrigger({ presetId: 'high', kind: 'routed', diceGroups, evaluation, newId: ids });
-    assert.deepEqual(best.condition, {
+    const built = buildPresetTrigger({
+      presetId: 'high',
+      kind: 'routed',
+      diceGroups,
+      evaluation,
+      newId: ids,
+    });
+    assert.deepEqual(built.condition, {
       type: 'diceGroup',
       groupId: 0,
       aggregate: 'anyDie',
@@ -259,12 +282,12 @@ test('count presets read the pool, never the retained formula', () => {
 
 test('a simple count check fails on the worst face, and on a Botch only while cancelling', () => {
   assert.deepEqual(offeredLabels({ kind: 'simple', evaluation: countEvaluation() }), [
-    'Every die shows its worst face (1) → automatic failure',
+    worstLine(1, failure),
   ]);
   const evaluation = countEvaluation({ cancel: true });
   assert.deepEqual(offeredLabels({ kind: 'simple', evaluation }), [
-    'Every die shows its worst face (1) → automatic failure',
-    'Botch (net below zero) → automatic failure',
+    worstLine(1, failure),
+    botchLine(failure),
   ]);
   const build = (presetId) =>
     buildPresetTrigger({ presetId, kind: 'simple', evaluation, newId: () => presetId });
@@ -304,9 +327,9 @@ test('the Botch fires below zero and never at a net of zero', () => {
 test('a routed count Botch targets the lowest tier, and is withheld with no tier to target', () => {
   const evaluation = countEvaluation({ cancel: true });
   assert.deepEqual(offeredLabels({ kind: 'routed', evaluation, lowestTierId: 't-ruined' }), [
-    'Any die shows its best face (10) → step up a tier',
-    'Every die shows its worst face (1) → step down a tier',
-    'Botch (net below zero) → lowest tier',
+    bestLine(10, stepUp),
+    worstLine(1, stepDown),
+    botchLine(lowestTier),
   ]);
   assert.deepEqual(
     checkTriggerPresets({ kind: 'routed', evaluation }).map((preset) => preset.id),
@@ -338,8 +361,8 @@ test('a routed count Botch targets the lowest tier, and is withheld with no tier
 test('a count/under pool is best on 1 and worst on its highest face', () => {
   const evaluation = countEvaluation({ direction: 'under', die: 20, cancel: true });
   assert.deepEqual(offeredLabels({ kind: 'routed', evaluation, lowestTierId: 't' }).slice(0, 2), [
-    'Any die shows its best face (1) → step up a tier',
-    'Every die shows its worst face (20) → step down a tier',
+    bestLine(1, stepUp),
+    worstLine(20, stepDown),
   ]);
   const worst = buildPresetTrigger({ presetId: 'low', kind: 'simple', evaluation, newId: ids });
   assert.equal(worst.condition.value, 20, 'the worst face under is the die size, never 1');
@@ -348,7 +371,7 @@ test('a count/under pool is best on 1 and worst on its highest face', () => {
 test('a progressive count check takes the simple list with the award copy', () => {
   assert.deepEqual(
     offeredLabels({ kind: 'progressive', evaluation: countEvaluation({ cancel: true }) }),
-    ['Every die shows its worst face (1) → award nothing', 'Botch (net below zero) → award nothing']
+    [worstLine(1, awardNone), botchLine(awardNone)]
   );
   const icons = checkTriggerPresets({ kind: 'simple', evaluation: countEvaluation({ cancel: true }) });
   assert.deepEqual(icons.map((preset) => preset.icon), ['fas fa-skull', 'fas fa-skull']);

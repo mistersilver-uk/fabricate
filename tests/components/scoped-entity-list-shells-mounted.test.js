@@ -4,6 +4,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { resolve } from 'node:path';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
+import { installKeyedI18n, mentions } from '../helpers/localizedCopy.js';
 // A converted control is a shared `<Select>`.
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
@@ -82,6 +83,7 @@ const catalogueHarness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-scoped-catalogue-',
   rawModules: SCOPED_RAW_MODULES,
   compiledModules: [
+    'src/ui/svelte/components/Kicker.svelte',
     ...FRAME_MODULES,
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -96,14 +98,7 @@ const catalogueHarness = createMountedComponentHarness({
 
 // ── FIXTURES ────────────────────────────────────────────────────────────────────────────────
 
-/**
- * One identity record, shaped as its type's lifted identity fields actually are.
- *
- * @param {string} entityType
- * @param {number} index
- * @param {object} [overrides]
- * @returns {object}
- */
+/** One identity record, shaped as its type's lifted identity fields actually are. */
 function entityOf(entityType, index, overrides = {}) {
   const base = {
     id: `${entityType}-${index}`,
@@ -475,7 +470,8 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
     }
   });
 
-  it('points at the inspector rather than restating what the panel there offers', async () => {
+  it('points at the inspector rather than restating what the panel there offers', async (t) => {
+    t.after(installKeyedI18n());
     // The band and the bulk panel both state the count.
     const root = await catalogueHarness.mount(
       catalogueProps('component', { bulk: markerSnippet('data-lane-bulk-body') })
@@ -483,10 +479,8 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
     root.querySelector('[data-scoped-list-select="component-0"]').click();
     await catalogueHarness.setProps({});
     const band = root.querySelector('[data-scoped-list-selection-toolbar]');
-    assert.ok(Boolean(band), 'no band, so there is nothing to carry the sentence');
-    assert.match(
-      band.textContent,
-      /Bulk actions are in the inspector/,
+    assert.ok(
+      mentions(band?.textContent, 'FABRICATE.Admin.Manager.Scoped.List.SelectionInspectorHint'),
       'the band states a count and two actions and never says where the bulk verbs live'
     );
 
@@ -496,7 +490,7 @@ describe("the composed selection toolbar wears the frame's own clothes", () => {
     const bareBand = noBulk.querySelector('[data-scoped-list-selection-toolbar]');
     assert.ok(Boolean(bareBand), 'the band is gated on the bulk snippet rather than on a count');
     assert.ok(
-      !/Bulk actions are in the inspector/.test(bareBand.textContent),
+      !mentions(bareBand.textContent, 'FABRICATE.Admin.Manager.Scoped.List.SelectionInspectorHint'),
       'a catalogue with no bulk panel still points a GM at one'
     );
   });

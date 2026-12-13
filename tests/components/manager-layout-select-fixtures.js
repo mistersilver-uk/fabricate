@@ -240,6 +240,13 @@ export function selectPanelFixture(area, rung, { ticked }) {
             aria-selected="true"
             data-probe="${area}-row-${rung}"
           >${tick}<span class="fabricate-select-label">Leave unchanged</span></button>
+          <button
+            type="button"
+            class="manager-travel-option fabricate-select-option"
+            role="option"
+            aria-selected="false"
+            data-probe="${area}-hinted-row-${rung}"
+          >${tick}<span class="fabricate-select-lines"><span class="fabricate-select-label">Restore</span><span class="fabricate-select-hint">The default.</span></span></button>
         </div>
       </div>
     </div>`;

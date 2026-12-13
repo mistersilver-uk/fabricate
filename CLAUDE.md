@@ -24,3 +24,17 @@ Use one valid type (`feat`/`fix`/`docs`/`refactor`/`test`/… — `i18n:` is not
 Prefix such commands with `MSYS2_ARG_CONV_EXCL='*'` to disable the rewrite.
 - Docker Compose in many worktrees exhausts Docker's address pool, and the failure surfaces as a generic compose-up error rather than a pool message.
 The Foundry smoke now uses a per-worktree-stable container identity (`scripts/lib/foundryRunIdentity.js`), so tear a disposed worktree down with `npm run test:foundry:down -- --clean` to reclaim its container and network at the source; `docker network prune -f` remains a safe fallback for accumulated worktree compose networks (it only frees networks with no attached container).
+
+## Cloud sessions
+
+`.claude/hooks/session-start.sh` runs at session start and acts only when `CLAUDE_CODE_REMOTE=true`.
+It runs `npm ci` when `package.json`, `package-lock.json` or the hook changed since its last successful install, and never `npm install`.
+It then installs the Chromium revision the pinned Playwright expects, because the preinstalled browser does not match it.
+It ends with a summary of what the session can run and names any failed step.
+A failed setup step leaves Chromium-rendered suites reporting `cancelled`, which is a failure, so fix the step before reading test results.
+
+- **Runs here:** `npm test`, lint, build, and the visual-parity harness against a downloaded capture.
+- **Does not run here:** there is no Docker daemon and no Foundry chrome or credentials, so the Foundry smoke suite, the View Lab and the harvested-chrome test arms do not run.
+- **Visual evidence comes from CI:** the PR `capture` job, or a REST dispatch of the parity capture.
+- **GitHub access is REST only:** `gh` GraphQL and porcelain commands (`gh issue`, `gh pr`, `gh run` and the like) are refused, so use `gh api` REST calls.
+- **The WebStorm entry in `.mcp.json` fails to connect:** it serves the maintainer's local IDE, the failure is harmless, and it needs no repair.

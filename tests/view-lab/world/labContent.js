@@ -1701,7 +1701,6 @@ const SMITHING_TOOLS = [
     id: 'sm-tool-anvil',
     name: 'Anvil',
     description: 'Two hundredweight of cast steel, set on an elm stump and rung true.',
-    componentId: 'sm-steel-ingot',
     registeredItemUuid: 'Item.sm-tool-anvil',
     originItemUuid: 'Item.sm-tool-anvil',
     img: `${ICON_BASE}/tools/smithing/anvil.webp`,

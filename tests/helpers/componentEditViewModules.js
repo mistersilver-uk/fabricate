@@ -248,6 +248,8 @@ export const COMPONENT_EDIT_VIEW_COMPILED_MODULES = Object.freeze([
   // Its Player sees block and the Checks Studio's own Preview-as picker it reuses.
   'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
   'src/ui/svelte/components/Kicker.svelte',
+  // A Starting Counter Rule's box is a well.
+  'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
   'src/ui/svelte/apps/manager/component/CheckOverrideField.svelte',
   ...RESULT_ROW_COMPILED_MODULES,
@@ -296,6 +298,14 @@ export const cardFormat = (_key, fallback, data) =>
     (result, [token, value]) => result.replaceAll(`{${token}}`, String(value)),
     fallback
   );
+
+/** Mirror `ComponentEditView`'s `text`/`format` wiring: `game.i18n`, else the fallback. */
+export const keyedCardText = (key, fallback) => {
+  const translated = game.i18n.localize(key);
+  return translated && translated !== key ? translated : fallback;
+};
+export const keyedCardFormat = (key, fallback, data) =>
+  cardFormat(key, keyedCardText(key, fallback), data);
 
 /** A call log, and callbacks that append `[name, ...args]` to it. */
 export function callRecorder() {

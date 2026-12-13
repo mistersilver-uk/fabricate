@@ -1,7 +1,14 @@
+// ratchet-exempt(file-size): getToolsForSet and _buildToolStates are the one seam that lists a scope's Tools and answers their states, so the any-one-of groups must join there; their logic and naming live in models/toolAlternatives.js, leaving only the calls here.
 import { isSafeFlagKeySegment } from '../config/flags.js';
 import { SETTING_KEYS } from '../config/settings.js';
 import { matchGatheringTools, classifyGatheringToolStates } from '../gatheringToolRuntime.js';
 import { DEFAULT_RECIPE_IMAGE, Recipe } from '../models/Recipe.js';
+import {
+  alternativesOf,
+  linkedToolLook,
+  toolAlternativeStandIns,
+  toolStatesWithAlternatives,
+} from '../models/toolAlternatives.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 import {
   accumulateItemEssences,
@@ -21,6 +28,7 @@ import {
 } from './currencyAffordance.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidationDomains.js';
+import { assertGameMaster } from './manager/gmGate.js';
 import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { RecipeActivationError } from './RecipeActivationError.js';
 import {
@@ -243,9 +251,7 @@ export class RecipeManager {
 
   /** Ensure only GMs can mutate recipe state. */
   _assertGM(action) {
-    if (!game.user?.isGM) {
-      throw new Error(`GM permissions required: ${action}`);
-    }
+    assertGameMaster(action);
   }
 
   /** Reject a recipe id that cannot serve as a durable-flag map key:
@@ -776,7 +782,7 @@ export class RecipeManager {
 
   /**
    * Evaluate whether a recipe can be crafted, returning one unified result that is the sole
-   * source of truth for both the craftability boolean and the display states (T-082).
+   * source of truth for both the craftability boolean and the display states.
    * `options.presentTools` is a canvas Tool station's virtual-present payload, satisfied only
    * when the recipe's system matches its `systemId`; `optionOverrides` threads the player's
    * per-group choice so display and consumption resolve the SAME option.
@@ -1045,14 +1051,19 @@ export class RecipeManager {
     });
   }
 
-  _buildToolStates(
+  _buildToolStates(recipe, tools, availableItems, presentTools = null, context = {}) {
+    return toolStatesWithAlternatives(tools, (concrete) =>
+      this._buildConcreteToolStates(recipe, concrete, availableItems, presentTools, context)
+    );
+  }
+
+  _buildConcreteToolStates(
     recipe,
     tools,
     availableItems,
     presentTools = null,
     { sourceActors = [], primaryActor = null } = {}
   ) {
-    if (!Array.isArray(tools) || tools.length === 0) return [];
     // `matchGatheringTools` scopes the virtual-present set to the system passed here, so a present
     // tool from a different system never satisfies this recipe's tool prerequisites.
     const matchArgs = {
@@ -1324,13 +1335,29 @@ export class RecipeManager {
     ];
     const seen = new Set();
     const tools = [];
+    const library = resolvedToolsFor(system);
     for (const rawId of ids) {
       const id = String(rawId ?? '').trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
-      const tool = resolvedToolsFor(system).find((entry) => entry?.id === id) || null;
+      const tool = library.find((entry) => entry?.id === id) || null;
       if (tool) tools.push(tool);
     }
+    tools.push(
+      ...toolAlternativeStandIns(
+        [
+          ...alternativesOf(recipe),
+          ...(ingredientSetToolsAreActive(system, ingredientSet)
+            ? alternativesOf(ingredientSet)
+            : []),
+        ],
+        library,
+        linkedToolLook(
+          (componentId) => this.resolveComponentName(recipe, componentId),
+          (componentId) => this.resolveComponentImg(recipe, componentId)
+        )
+      )
+    );
     return tools;
   }
 

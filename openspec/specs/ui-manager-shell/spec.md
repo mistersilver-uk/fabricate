@@ -56,8 +56,8 @@ Selected-system navigation:
 - Feature-scoped left-nav items are visible only when their feature is enabled or otherwise available for the selected system.
 - Feature-scoped routes that have been implemented must be enabled navigation controls, not disabled placeholders.
   If a route is still planned only, it may remain in the placeholder/deferred-view set.
-- The Manager V2 selected-system `Crafting` nav group (recipes, crafting settings, access, books & scrolls, recipe item editor) is **unconditional**: it renders whenever a crafting system is selected, regardless of `fabricate.experimentalFeatures` (issue 745, the v1.3 headline).
-  The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented (#442).
+- The Manager V2 selected-system `Crafting` nav group (recipes, crafting settings, access, books & scrolls, recipe item editor) is **unconditional**: it renders whenever a crafting system is selected, regardless of `fabricate.experimentalFeatures`.
+  The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented.
   There is no `Recipes` placeholder rail item and no `Rules` rail item; the deferred-placeholder set is `graph` alone, shown only under the experimental toggle.
   The top-level `Checks` rail item — an expandable nav GROUP whose Crafting / Salvage / Gathering / Validation entries are rail CHILDREN owning the routes `CHECKS_VIEWS` declares, not tabs inside one view — and the `Tags & Categories` rail item are fully implemented and **not** experimental-gated.
   "Sub-tab" names the five SECTIONS inside an activity route and must not be reused for these children.
@@ -82,7 +82,7 @@ Selected-system navigation:
   The submenu also contains a `Knowledge` entry whose gate is deliberately wider than the others': it is shown when `craftingEffect` grants `Books & Scrolls` OR the system's `resolutionMode` is `alchemy`, because `learnRecipeOnCraft` writes learned recipes under every visibility mode and under `global` alchemy they are the sole reveal source.
   A system can offer more than one mode-conditional entry at once: a `restricted` system whose `resolutionMode` is `alchemy` shows `Recipes`, `Access`, `Knowledge` and `Settings`.
   For a system whose `resolutionMode` is `iterative`, the submenu also contains `Counters`, `Actions` and `Sessions` directly after `Recipes`, so it reads Recipes, Counters, Actions, Sessions, then the mode-conditional visibility entries, then Settings, then Validation.
-  `Counters` and `Actions` show the library's Counter and Crafting Action counts as their badges, and neither count joins the parent row's badge; `Sessions` counts its every-session effects, statuses and Action Adjustments, and its circumstances while they are on, among the terms `sessionsCount` sums, never its recipe values, and that count too stays out of the parent row's badge.
+  `Counters` and `Actions` show the library's Counter and Crafting Action counts as their badges, and neither count joins the parent row's badge; `Sessions` counts its every-session effects, statuses and Action Adjustments, and its circumstances while they are on, among the terms `sessionsCount` sums, and that count too stays out of the parent row's badge.
   `Actions` owns both the browser and the Crafting Action editor route, so the highlight survives editing.
   When the active Crafting route's owning entry is not in that submenu for the selected system, the manager redirects to the first mode-conditional entry the system does offer — `Access`, then `Books & Scrolls`, then `Knowledge`, in rail order — and to `Recipes` when it offers none.
   Because the `Knowledge` entry's gate is wider than the `Books & Scrolls` one, a `global` system whose `resolutionMode` is `alchemy` redirects to `Knowledge` rather than to `Recipes`.
@@ -108,7 +108,7 @@ Selected-system navigation:
   It hosts the system-level crafting rules that used to live on the System Overview page, in one column with no context panel: the recipe **resolution mode** card, the **Recipe Visibility** card — a single radio-card selector for the flat `visibilityMode` enum (`global` / `restricted` / `item` / `knowledge`) written through `setVisibilityMode` — the salvage **resolution mode** card, the **Crafting check** summary (in an `iterative` system) and **Features**.
   Leaving it with a staged resolution mode runs its route-exit guard; a Features toggle keeps the staged mode and raises no prompt, and the Crafting check summary's Open Checks is a navigation the guard covers.
   The Recipe Visibility control no longer lives on the System Overview page, and it authors the flat `visibilityMode` rather than the legacy `listMode` + `knowledge.mode` pair.
-  Because the `Crafting` nav group is unconditional (issue 745), these controls are reachable for every selected system, independent of `fabricate.experimentalFeatures`.
+  Because the `Crafting` nav group is unconditional, these controls are reachable for every selected system, independent of `fabricate.experimentalFeatures`.
   Per-recipe-item use and learn caps are NOT on this page — each recipe item's caps are authored in its `recipe-item-edit` tabbed editor (or the quick-limit toggle in the `ItemPageInspector` aside).
 - The selected-system Gathering rail item shows an expand/collapse control instead of an environment count.
   Activating the parent item opens the Environments browser by default and expands the submenu **only when the active route is outside Gathering**; when a Gathering child page or Gathering edit subroute is already active, activating the parent item must not navigate away from the current Gathering page.
@@ -128,11 +128,11 @@ Selected-system navigation:
   has currency switched off, because a GM authors the world's coins before a system opts in.
   World remains available with no system
   selected and across selected-system capability changes; the heading changes no aggregate ownership.
-- `Travel` is a WORLD group, not a selected-system one (issue 1282).
+- `Travel` is a WORLD group, not a selected-system one.
   It sits inside the World navigation section beside `Parties` and `Currency`, and like them it is
   UNGATED: it is not hidden by any crafting system's toggles and stays reachable with no system
   selected, because a GM authors the world's geography before a system opts in.
-  It is labelled **Realms & travel** (issue 3205): its visible label, accessible name and breadcrumb
+  It is labelled **Realms & travel**: its visible label, accessible name and breadcrumb
   crumb, with toggles reading "Expand Realms & travel" and "Collapse Realms & travel"; its ids,
   `data-world-nav-item` (`travel`), children and routes keep the `travel` token.
   Its children are `Realms` and `Map Region Links`, and it starts collapsed.
@@ -207,6 +207,53 @@ Rail and count layout:
 - A right inspector with no selected system, recipe, component, essence, tool, environment, task, event, recipe item, realm, or map region fills its bounded sidebar allocation with the shared centred no-selection panel and the existing inset.
   Populated inspector cards and empty collections inside a selected record remain content-sized.
 
+Publish as module:
+
+- The systems browser header offers one neutral `Export` button, which opens an `ActionMenu` of `Export JSON` and `Publish as module`.
+  `Export JSON` is unavailable until a system is selected, and `Publish as module` is unavailable, with a stated reason, only when the world has no crafting systems.
+  The `Export` button is `unavailable`, and keeps its stated reason, when neither item is available.
+- Choosing `Publish as module` opens a `Modal` with `trapFocus` that does not close on an outside click.
+  A dismiss with edits asks before discarding them, whether through Cancel, the close button or Escape.
+  The confirmation's actions read Keep editing and Discard.
+- On open, the module fields prefill from the Publication Record entry with the greatest `publishedAt`, with its module version raised by a patch; with no entry, the id and title derive from the world title.
+  Committing an id that another entry holds re-prefills the title, description, authors, URL and suggested module version from that entry; typing alone never re-prefills, and an id no entry holds keeps the typed fields.
+- On open, the systems selected are those of the latest entry that still exist, or every system when none does.
+  Initial focus is on the first selected system checkbox, or on the module id field when the Publication Record holds no entry.
+- The modal names the source game system in an `InfoStrip` before Download.
+- One `DataTable` selects systems, paged at 8, 16 or 32 per page under the default band rule, with the selection held across pages.
+  It opens on the page holding the first selected system, and its caption counts the selected systems of the total.
+  Each row edits its Export Version and shows its reason (`new`, `changed` or `unchanged`) and the last published version.
+  A typed version that differs from the suggestion offers a control that restores the suggestion.
+  An unselected row shows no counts and exposes no focusable version control.
+- Module fields are validated, each invalid field drawing a visible error line it is described by.
+- The project URL is optional and opt-in behind a checkbox, and takes any repository or location the module can be found or downloaded from.
+  Its field is disabled while the box is unticked, and unticked, no URL is published.
+  A ticked URL must be an absolute `http://` or `https://` address that names a host and holds no whitespace.
+- Only the selection, the module id and the Export Versions plan the publication.
+  The summary headline announces only settled plan results; editing a field that does not change the plan does not re-plan.
+  The headline's live region is rendered from the first frame, collapsed while it is empty, never hidden.
+- A summary states the plan in a polite live headline, counts each reference class, lists required packages and packs, and itemises blockers and warnings in one paged References table with Issue, Item and Reference columns and a copy action per reference.
+  Blockers come first, and the owners of one reference within a system are merged into one row.
+  A system-level finding shows its owner once, with no context line repeating it.
+  The table's caption counts the problems and the warnings, leaving out a part that counts none.
+  The ready headline counts the warnings.
+- At most one blocking `Notice` shows, outside the scroll region, and its action moves focus to the itemised problems.
+  Its action also returns the References table to its first page, and moves the systems table to the page holding the first blocked or invalid selected row.
+  The scroll region ends with a neutral rights `Callout`, and the footer stays pinned.
+- A neutral `Callout` on installing the module by hand follows the rights `Callout`; its link `Button` opens Foundry's module installation guide in a new tab with `rel="noopener noreferrer"`, from one address constant.
+- Download is `unavailable`, with a visible reason, while references are checked, when the check failed, when no system is selected, while a blocker stands, or while a field is invalid; it is `busy` while building.
+  Pressing it while unavailable does nothing and keeps focus.
+  The footer shows, as text beside the actions, Download's first reason or the filename it saves.
+  The text is empty while the blocking Notice stands.
+- A content change without a raised Export Version shows a non-blocking warning naming the installed version that will not update.
+- A build failure shows a dismissable danger `Notice` and keeps every edit, and nothing is written.
+  A reference check that throws states why Download is unavailable rather than checking forever.
+  A reference-check failure Notice offers a Check again action.
+  The Notice stays mounted while the check runs again, so focus stays on its action; a repeated failure is announced again, and a retry that succeeds moves focus to Download.
+- A successful Download writes the Publication Record, then the changed Export Versions, closes the modal and confirms with a notification.
+  When a write after the download fails, the modal stays open with a dismissable warning `Notice` that says the module file is saved and which write failed.
+- While building, Cancel is `unavailable` with a stated reason and Escape does nothing.
+
 Component browser display data:
 
 - Component descriptions are display-safe plain text.
@@ -243,7 +290,7 @@ The filter bar's state MUST therefore outlive the surface: search term, filter a
 The trip differs by surface and each kind counts.
 Where an editor route exists the trip is the editor round-trip — the system library, the environment library, the gathering task and encounter libraries, the three studios, the world scoped-entity catalogues, and the Counters and Actions libraries.
 Where no editor exists the trip is leaving the route or switching a sub-tab, which unmounts the surface just as completely: the tool library, the six vocabulary panels, the Knowledge roster, the grant-access rosters, World Travel's realm list and a realm row's environment pickers.
-For the vocabulary panels that trip is leaving the route alone, because neither vocabulary route has a sub-tab to switch (issue 1915).
+For the vocabulary panels that trip is leaving the route alone, because neither vocabulary route has a sub-tab to switch.
 
 The Counters and Actions libraries hold their search, filters, page, page size and view mode in the shell's `createBrowserListState`, so they survive the Crafting Action editor round trip, and they are never persisted.
 

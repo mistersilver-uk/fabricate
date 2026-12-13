@@ -822,7 +822,7 @@ export class CraftingListingBuilder {
    * @private
    */
   _buildDuration({ recipe, system, mode }) {
-    if (system?.requirements?.time?.enabled === false) return null;
+    if (system?.requirements?.time?.enabled === false || mode === 'iterative') return null;
     const authoredSteps = Array.isArray(recipe?.steps) ? recipe.steps : [];
     if (authoredSteps.length === 0) return this._durationOrNull(recipe?.timeRequirement);
     if (mode !== 'simple' || authoredSteps.length <= 1) return null;

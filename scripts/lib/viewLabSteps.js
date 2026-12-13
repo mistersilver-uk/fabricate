@@ -5,6 +5,18 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** Stable identities for the refusals a case's steps meet, so a test tells one from another. */
+export const VIEW_LAB_STEP_CODES = Object.freeze({
+  SELECTOR_UNMATCHED: 'SELECTOR_UNMATCHED',
+  RAIL_ENTRY_MISSING: 'RAIL_ENTRY_MISSING',
+  UPLOAD_NO_SCRATCH: 'UPLOAD_NO_SCRATCH',
+  KEY_UNKNOWN: 'KEY_UNKNOWN',
+  MODIFIER_PAIRED: 'MODIFIER_PAIRED',
+  MODIFIER_UNKNOWN: 'MODIFIER_UNKNOWN',
+});
+
+const refusal = (code, message) => Object.assign(new Error(message), { code });
+
 /** The click modifiers Playwright accepts. */
 export const CLICK_MODIFIERS = ['Alt', 'Control', 'ControlOrMeta', 'Meta', 'Shift'];
 export const PRESS_KEYS = [
@@ -18,7 +30,14 @@ export const PRESS_KEYS = [
 ];
 
 /** The verbs a `modifiers` step may not carry. */
-export const MODIFIER_INCOMPATIBLE_VERBS = ['select', 'fill', 'upload', 'scroll', 'press'];
+export const MODIFIER_INCOMPATIBLE_VERBS = [
+  'select',
+  'fill',
+  'upload',
+  'scroll',
+  'press',
+  'dragover',
+];
 
 const RAIL_SELECTOR = '.manager-nav-button';
 
@@ -38,7 +57,8 @@ export async function runCaseSteps(page, steps, { label, scratch } = {}) {
 async function runSelectorStep(page, step, label, scratch) {
   const element = page.locator(step.selector);
   if ((await element.count()) === 0) {
-    throw new Error(
+    throw refusal(
+      VIEW_LAB_STEP_CODES.SELECTOR_UNMATCHED,
       `${label}: nothing matches "${step.selector}" — the case cannot reach its view state`
     );
   }
@@ -52,27 +72,40 @@ async function runSelectorStep(page, step, label, scratch) {
     // The only route to a dirty form: `data-system-details-dirty` appears on an `input` event.
     await target.fill(step.fill);
   } else if ('upload' in step) {
-    if (!scratch) {
-      throw new Error(
-        `${label}: step for "${step.selector}" uploads a file, and no scratch directory was given`
-      );
-    }
-    const payload = join(scratch, `${label}.json`);
-    writeFileSync(payload, step.upload);
-    await target.setInputFiles(payload);
+    await uploadStep(target, step, label, scratch);
   } else if (step.scroll) {
     await target.scrollIntoViewIfNeeded();
   } else if ('press' in step) {
-    if (!PRESS_KEYS.includes(step.press)) {
-      throw new Error(
-        `${label}: step for "${step.selector}" names unknown key ${JSON.stringify(step.press)} — ` +
-          `press accepts ${PRESS_KEYS.join(', ')}`
-      );
-    }
-    await target.press(step.press);
+    await pressStep(target, step, label);
+  } else if (step.dragover) {
+    // A drag held over a drop surface: no dragleave follows, so the over face stays drawn.
+    await target.dispatchEvent('dragover');
   } else {
     await target.click(modifiers ? { modifiers } : {});
   }
+}
+
+async function uploadStep(target, step, label, scratch) {
+  if (!scratch) {
+    throw refusal(
+      VIEW_LAB_STEP_CODES.UPLOAD_NO_SCRATCH,
+      `${label}: step for "${step.selector}" uploads a file, and no scratch directory was given`
+    );
+  }
+  const payload = join(scratch, `${label}.json`);
+  writeFileSync(payload, step.upload);
+  await target.setInputFiles(payload);
+}
+
+async function pressStep(target, step, label) {
+  if (!PRESS_KEYS.includes(step.press)) {
+    throw refusal(
+      VIEW_LAB_STEP_CODES.KEY_UNKNOWN,
+      `${label}: step for "${step.selector}" names unknown key ${JSON.stringify(step.press)} — ` +
+        `press accepts ${PRESS_KEYS.join(', ')}`
+    );
+  }
+  await target.press(step.press);
 }
 
 /**
@@ -82,7 +115,8 @@ async function runSelectorStep(page, step, label, scratch) {
 function assertClickModifiers(step, modifiers, label) {
   const paired = MODIFIER_INCOMPATIBLE_VERBS.filter((verb) => verb in step);
   if (paired.length > 0) {
-    throw new Error(
+    throw refusal(
+      VIEW_LAB_STEP_CODES.MODIFIER_PAIRED,
       `${label}: step for "${step.selector}" pairs \`modifiers\` with \`${paired.join('`, `')}\` — ` +
         `a modifier only applies to a click, so it would be silently dropped and the case ` +
         `would publish a frame of the unmodified state. Split it into two steps.`
@@ -90,7 +124,8 @@ function assertClickModifiers(step, modifiers, label) {
   }
   const unknown = modifiers.filter((name) => !CLICK_MODIFIERS.includes(name));
   if (unknown.length > 0) {
-    throw new Error(
+    throw refusal(
+      VIEW_LAB_STEP_CODES.MODIFIER_UNKNOWN,
       `${label}: step for "${step.selector}" names unknown modifier(s) ` +
         `${unknown.map((name) => JSON.stringify(name)).join(', ')} — ` +
         `Playwright accepts ${CLICK_MODIFIERS.join(', ')}`
@@ -105,7 +140,8 @@ async function clickRailEntry(page, name, label) {
     .filter({ hasText: new RegExp(String.raw`^\s*${escapeForRegExp(name)}(\s|$)`) });
   if ((await matches.count()) === 0) {
     const available = await page.locator(RAIL_SELECTOR).allInnerTexts();
-    throw new Error(
+    throw refusal(
+      VIEW_LAB_STEP_CODES.RAIL_ENTRY_MISSING,
       `${label}: no "${RAIL_SELECTOR}" element labelled "${name}" — the case cannot reach its view state.\n` +
         `  available: ${available.map((text) => JSON.stringify(text.replaceAll(/\s+/g, ' ').trim())).join(', ')}`
     );

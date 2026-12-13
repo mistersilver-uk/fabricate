@@ -136,10 +136,12 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
   // …and so does a salvage result's, authored through the salvage row.
   const herbSalvage = fixture.system.components.find((component) => component.id === 'comp-herb').salvage;
   herbSalvage.resultGroups = [{ ...herbSalvage.resultGroups[0], results: [{ ...rolledResult, id: 'salv-rolled', componentId: 'comp-ore' }] }];
+  fixture.system.exportVersion = '1.4.2';
   const h = makeHarness(fixture);
 
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
   assertFutureCheckFields(first, authoredEvaluations, 'first export');
+  assert.equal(first.system.exportVersion, '1.4.2');
 
   // Envelope carries the explicit schema markers.
   assert.equal(first.schemaVersion, 6);
@@ -181,6 +183,8 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     assert.deepEqual(persisted[checkName][slot].evaluation, evaluation, `${key} persisted`);
     assert.deepEqual(persisted[checkName][slot].advantage, advantage, `${key} persisted`);
   }
+  assert.equal(second.system.exportVersion, '1.4.2', 'the export version survives the trip');
+  assert.equal(persisted.exportVersion, '1.4.2', 'and the persisting normalizer keeps it');
 
   assert.deepEqual(normalizeExportEnvelope(second), normalizeExportEnvelope(first));
 
@@ -337,10 +341,17 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
       ]
     }
   ];
+  fixture.system.exportVersion = '2.0.1';
   const h = makeHarness(fixture);
   const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
 
   const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+  assert.equal(copy.system.exportVersion, '2.0.1', 'copy mode keeps the export version');
+  const copied = new CraftingSystemManager(
+    { getRecipes: () => [] },
+    { componentScopeStore: null, essenceScopeStore: null, toolScopeStore: null }
+  )._normalizeSystem({ ...copy.system, id: 'copied-system' });
+  assert.equal(copied.exportVersion, '2.0.1', 'and the copied system persists it');
 
   // System + environment container ids regenerated.
   assert.equal(copy.system.id, undefined, 'system id stripped for copy');
@@ -369,4 +380,21 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
   assert.notEqual(copiedHerb.id, 'comp-herb', 'copy mode regenerated the component id');
   assert.equal(copiedResult.componentId, copiedHerb.id);
   assert.equal(copiedResult.systemItemId, copiedHerb.id);
+});
+
+test('round-trip: an absent export version stays absent under keep mode', async () => {
+  const fixture = buildFullAuthoringFixture();
+  delete fixture.system.exportVersion;
+  const h = makeHarness(fixture);
+  const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(Object.hasOwn(first.system, 'exportVersion'), false);
+  const importer = new CompendiumImporter(h.systemManager, h.recipeManager, {
+    environmentStore: h.environmentStore,
+    getSetting: h.getSetting,
+    setSetting: h.setSetting,
+    isGM: () => true,
+  });
+  await importer.importFromPackData(prepareForImport(first, 'keep'), { overwriteExisting: true });
+  const second = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(Object.hasOwn(second.system, 'exportVersion'), false);
 });

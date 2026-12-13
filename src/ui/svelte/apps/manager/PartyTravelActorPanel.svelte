@@ -26,6 +26,7 @@
 -->
 <script>
   import EmptyState from '../../components/EmptyState.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import SearchablePopover from '../../components/SearchablePopover.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { dragDrop } from '../../actions/dragDrop.js';
@@ -168,9 +169,9 @@
 
 {#if party}
   <div class="manager-party-actor-panel">
-    <div class="manager-party-actor-eyebrow">
+    <Kicker data-manager-party-actor-eyebrow="">
       {text('FABRICATE.Admin.Manager.World.Parties.TravelActor.Eyebrow', 'Travel actor')}
-    </div>
+    </Kicker>
 
     <button
       type="button"
@@ -302,15 +303,6 @@
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  .manager-party-actor-eyebrow {
-    color: var(--fab-text-subtle);
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   /* The slot BOTH tile states occupy, so the panel does not resize on link/unlink. `height: auto`

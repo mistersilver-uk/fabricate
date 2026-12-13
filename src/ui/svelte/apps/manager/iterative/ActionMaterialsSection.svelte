@@ -116,8 +116,12 @@
 </script>
 
 <div class="manager-iterative-materials" bind:this={root}>
+  <hr class="manager-iterative-divider" />
   <div class="manager-iterative-caption" data-iterative-materials-caption>
-    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Materials', 'Materials')}</Kicker>
+    <div class="manager-iterative-caption-title">
+      <i class="fas fa-cubes" aria-hidden="true"></i>
+      <Kicker as="span">{text('FABRICATE.Admin.Manager.Iterative.Materials', 'Materials')}</Kicker>
+    </div>
     <p class="manager-iterative-note">
       {text(
         'FABRICATE.Admin.Manager.Iterative.MaterialsLead',

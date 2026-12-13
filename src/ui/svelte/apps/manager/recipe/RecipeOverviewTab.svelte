@@ -472,7 +472,7 @@
       {onUpdateStep}
       {onDeleteStep}
     />
-  {:else if timeRequirementsEnabled}
+  {:else if timeRequirementsEnabled && !iterative}
     <InspectorCard class="manager-recipe-duration-card" data-recipe-section="duration">
       {#snippet title()}{text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}{/snippet}
       {#snippet note()}{text(

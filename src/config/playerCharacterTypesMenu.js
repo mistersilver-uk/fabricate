@@ -9,6 +9,8 @@
  * numeric width so the auto-size clamp engages.
  */
 
+import { escapeHtml } from '../utils/html.js';
+
 import {
   ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES_KEY,
   BASE_DOCUMENT_TYPE_FALLBACK,
@@ -54,16 +56,6 @@ function localize(key, data = null) {
   const i18n = globalThis.game?.i18n;
   if (data) return i18n?.format?.(key, data) ?? key;
   return i18n?.localize?.(key) ?? key;
-}
-
-/** Escape a value for interpolation into the dialog's HTML string. */
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
 }
 
 /** The actor types the active world declares, minus `base`. */

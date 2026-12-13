@@ -2,14 +2,15 @@ import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import {
-  SELECT_COMPILED_MODULES,
-  createMountedComponentHarness,
-} from '../helpers/svelte-component-harness.js';
-import { assertSelectHasResolvedName, openSelectPanel } from '../helpers/select-control.js';
-import {
   APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { assertSelectHasResolvedName, openSelectPanel } from '../helpers/select-control.js';
+import {
+  SELECT_COMPILED_MODULES,
+  createMountedComponentHarness,
+} from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -82,7 +83,7 @@ function expandUnit(root, unitId) {
   assert.ok(row, `currency row for ${unitId} exists`);
   // Target the Edit control by its accessible name.
   const editButton = row.querySelector(
-    '.manager-character-modifier-summary [aria-label="Edit currency unit"]'
+    `.manager-character-modifier-summary [aria-label="${rendered('FABRICATE.Admin.Manager.CurrencyUnits.Edit')}"]`
   );
   assert.ok(editButton, `edit button for ${unitId} exists`);
   editButton.dispatchEvent(new globalThis.window.Event('click', { bubbles: true }));
@@ -102,7 +103,10 @@ function subUnitOptionTexts(root, unitId) {
   // `<Field as="label">` whose containment named it "Add sub-unit"; the primitive's own labelled
   // form now renders that caption and points the trigger at it, so the announced name is the
   // same string reached a different way.
-  assert.equal(assertSelectHasResolvedName(root, trigger), 'Add sub-unit');
+  assert.equal(
+    assertSelectHasResolvedName(root, trigger),
+    rendered('FABRICATE.Admin.Manager.CurrencyUnits.AddSubUnit')
+  );
   const panel = openSelectPanel(root, trigger);
   return [...panel.querySelectorAll('[role="option"]')].map((row) => ({
     value: row.getAttribute('data-popover-option') ?? '',
@@ -110,8 +114,15 @@ function subUnitOptionTexts(root, unitId) {
   }));
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('currency sub-unit option label (mounted)', () => {
@@ -125,7 +136,7 @@ describe('currency sub-unit option label (mounted)', () => {
     const options = subUnitOptionTexts(root, GOLD_ID);
     const copper = options.find((option) => option.value === COPPER_ID);
     assert.ok(copper, 'copper is an eligible sub-unit of gold');
-    assert.equal(copper.text, 'Copper', 'label only, no empty parenthetical');
+    assert.equal(copper.text, CURRENCY_UNITS[1].label, 'label only, no empty parenthetical');
     assert.ok(!copper.text.includes('('), 'no opening parenthesis');
     assert.ok(!copper.text.includes(')'), 'no closing parenthesis');
     assert.ok(!copper.text.includes(COPPER_ID), 'the raw generated unit id never leaks');
@@ -141,6 +152,6 @@ describe('currency sub-unit option label (mounted)', () => {
     const options = subUnitOptionTexts(root, COPPER_ID);
     const gold = options.find((option) => option.value === GOLD_ID);
     assert.ok(gold, 'gold is an eligible sub-unit of copper');
-    assert.equal(gold.text, 'Gold (gp)', 'authored abbreviation renders unchanged');
+    assert.equal(gold.text, `${CURRENCY_UNITS[0].label} (${CURRENCY_UNITS[0].abbreviation})`, 'authored abbreviation renders unchanged');
   });
 });

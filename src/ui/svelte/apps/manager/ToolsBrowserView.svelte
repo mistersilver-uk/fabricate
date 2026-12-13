@@ -5,6 +5,7 @@
   import Pagination from '../../components/Pagination.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
   import InspectorCard from '../../components/InspectorCard.svelte';
+  import Kicker from '../../components/Kicker.svelte';
   import Button from '../../components/Button.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
   import SearchField from '../../components/SearchField.svelte';
@@ -319,27 +320,17 @@
       <!-- Three segments, selected on the AUTHORED layer: `selected` comes from `breakageSource`,
         never from `breakageAuthority === value`. The resolved token cannot tell "this system chose
         it" from "this system inherited it", so a two-state control minted a spurious override. -->
-      <div
-        class="manager-tools-authority-segments"
-        role="radiogroup"
-        aria-label={text('FABRICATE.Admin.Manager.Tools.AuthorityTitle', 'Tool breakage source')}
-      >
-        {#each authoritySegments as segment (segment.value)}
-          <label class:is-selected={segment.selected} data-tool-authority-segment={segment.value}>
-            <input
-              type="radio"
-              name="tool-breakage-authority"
-              value={segment.value}
-              checked={segment.selected}
-              onchange={() =>
-                onSetBreakageAuthority(segment.value === INHERIT_BREAK_MODE ? null : segment.value)}
-            />
-            <!-- No glyph: the WORLD card leads each segment with an icon and the system card does
-                 not. `systemBreakModeOptions` emits no `icon` for the same reason. -->
-            <span class="manager-tools-authority-option">{segment.label}</span>
-          </label>
-        {/each}
-      </div>
+      <SegmentedControl
+        options={authoritySegments}
+        value={authoritySegments.find((segment) => segment.selected)?.value ?? ''}
+        groupName="tool-breakage-authority"
+        ariaLabel={text('FABRICATE.Admin.Manager.Tools.AuthorityTitle', 'Tool breakage source')}
+        optionDataAttr="data-tool-authority-segment"
+        fill
+        tone="accent"
+        surface="panel"
+        onChange={(value) => onSetBreakageAuthority(value === INHERIT_BREAK_MODE ? null : value)}
+      />
     </InspectorCard>
 
     <!--
@@ -389,9 +380,7 @@
       `3 tools` is the length of the list in view, while `3 shown · 3 of 10 in this system` states
       the two numbers the membership filter switches between. -->
     <div class="manager-tools-sort-row" data-manager-tools-sort>
-      <span class="manager-tools-sort-label"
-        >{text('FABRICATE.Admin.Manager.Tools.SortBy', 'Sort by')}</span
-      >
+      <Kicker as="span">{text('FABRICATE.Admin.Manager.Tools.SortBy', 'Sort by')}</Kicker>
       <!-- `minWidth` is the widest label, `In this system`, plus the unticked row chrome: the
         `inline` band's 96px floor leaves 64px of label room and cut it to an ellipsis. -->
       <Select
@@ -566,10 +555,10 @@
                     <strong>{entry.member ? recipeCount(entry.id) : '\u2014'}</strong>
                     <!-- The plural stays: `RowRecipeOne` is a real localization seam, and the two
                          labels share size, weight and tracking. -->
-                    <small
+                    <Kicker as="span"
                       >{recipeCount(entry.id) === 1 && entry.member
                         ? text('FABRICATE.Admin.Manager.Tools.RowRecipeOne', 'Recipe')
-                        : text('FABRICATE.Admin.Manager.Tools.RowRecipeCount', 'Recipes')}</small
+                        : text('FABRICATE.Admin.Manager.Tools.RowRecipeCount', 'Recipes')}</Kicker
                     >
                   </span>
                   {#if entry.member}
@@ -696,15 +685,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Tracking is most of what makes an 8px uppercase caption legible at all. */
-  .manager-tools-row-recipes small {
-    color: var(--fab-text-subtle);
-    font-size: 0.52rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-  }
-
   .manager-tools-sort-row {
     display: flex;
     flex: 0 0 auto;
@@ -712,15 +692,6 @@
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  /* The ink was a rung bright, putting a control's LABEL at the weight of the controls it labels. */
-  .manager-tools-sort-label {
-    color: var(--fab-text-subtle);
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
   }
 
   /* The picker root is the row's flex item and hugs; the trigger carries the width and ink, which

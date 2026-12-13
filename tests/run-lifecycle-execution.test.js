@@ -18,8 +18,9 @@ import {
 import { CraftingRunManager, craftingStepHistoryEvidence  } from '../src/systems/CraftingRunManager.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { transitionExecutionJournal } from '../src/systems/runExecutionJournal.js';
-import { historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
+import { HISTORY_EFFECT_CODES, historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
 import { isTerminalRunStatus, normalizeRevision } from '../src/systems/runLifecycleState.js';
+import { VERSIONED_REFUSAL_CODES } from '../src/systems/versionedCommandResults.js';
 import { buildSinglePromptData } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
 
@@ -27,9 +28,12 @@ import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import { createPersistedCraftingHistory, mergeHistoryFlag } from './helpers/journal-fixtures.js';
 import { hasJournalStep, journalSteps } from './helpers/journal-transitions.js';
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { gatheringFixture } from './helpers/real-gathering-attempt.js';
-import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
+import { promptViewUnderKeyedCopy, stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { installCoreDie } from './helpers/termBearingRoll.js';
+
+const RP = 'FABRICATE.App.RollPrompt.';
 
 test('both history allowlists retain only executed check evaluation metadata', () => {
   const executed = {
@@ -1113,7 +1117,7 @@ test('CraftingEngine refuses a cancel that would restore onto an actor outside i
     const foreign = await preparedRun(stranger.uuid);
     const refused = await cancel(foreign);
     assert.equal(refused.success, false);
-    assert.equal(refused.message, 'This craft names a source this character cannot restore to.');
+    assert.equal(refused.code, VERSIONED_REFUSAL_CODES.RESTORE_SOURCE_OUT_OF_REACH);
     assert.deepEqual(created, [], 'nothing is restored');
     assert.equal(runManager.getActiveRun(actor, foreign.id).status, 'inProgress', 'the run stays active');
 
@@ -1455,8 +1459,7 @@ test('a vetoed consumption write is a Definite Effect Refusal that abandons its 
     selectionPlan: { selectedIngredientSetId: set.id } });
 
   assert.equal(refused.success, false, 'the start refuses rather than throwing recovery');
-  assert.match(refused.message, /^Could not consume "Ore": the write left the item unchanged/,
-    'the refusal itself, never a recovery demand');
+  assert.equal(refused.code, HISTORY_EFFECT_CODES.REFUSED, 'the refusal itself, never a recovery demand');
   assert.equal(writes, 1, 'the vetoed write was attempted exactly once');
   assert.deepEqual(new CraftingRunManager().getActiveRuns(actor), [], 'and left no run behind');
   assert.equal(stock._source.system.quantity, 2, 'the stock is untouched');
@@ -2407,13 +2410,9 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
     assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'the Target is named at roll time');
     assert.deepEqual([publicPrompt.target, publicPrompt.direction], [16, 'over']);
     assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC');
-    const surface = stubPromptSurface(() => null);
-    try {
-      await promptJournalStageCheck(publicPrompt);
-    } finally {
-      surface.restore();
-    }
-    assert.equal(surface.view.chipText, 'Target 16 · meet or beat');
+    const view = await promptViewUnderKeyedCopy(publicPrompt);
+    const chip = [rendered(`${RP}TargetValue`, { target: 16 }), localized(`${RP}MeetOrBeat`)];
+    assert.equal(view.chipText, chip.join(' · '));
     assert.equal(JSON.stringify(publicPrompt).includes('@skill'), false, 'the expression stays private');
   } finally {
     restore();
@@ -2510,23 +2509,23 @@ test('a count versioned prompt shows its Tool-settled pool line and successes th
   });
   actor.getRollData = () => ({ skill: 3.7 });
   const dice = installCountDice({ faces: [4] });
-  const surface = stubPromptSurface(() => null);
   try {
     const { publicPrompt } = await describe();
-    await promptJournalStageCheck(publicPrompt);
-    const { view } = surface;
+    const view = await promptViewUnderKeyedCopy(publicPrompt);
+    const pool = { pool: '3', die: '20', comparison: '<', threshold: '17' };
     assert.equal(
       view.formula,
-      '3d20 · each < 17',
+      rendered('FABRICATE.Check.CountRoll.Pool', pool),
       'the pool 3.7 rounded down, and the threshold moved by the Tool die rolled before the prompt'
     );
-    assert.equal(view.labels.formulaNote, 'Success on < 17, moved +4 by modifiers');
+    const rule = rendered(`${RP}CountRule`, { comparison: '<', threshold: 17 });
+    const note = rendered(`${RP}CountRuleMoved`, { rule, moved: '+4' });
+    assert.equal(view.labels.formulaNote, note);
     assert.deepEqual([publicPrompt.threshold, publicPrompt.thresholdAnchor], [17, 13]);
-    assert.equal(view.neededText, '2 successes needed');
+    assert.equal(view.neededText, rendered(`${RP}CountNeeded`, { count: 2 }));
     assert.deepEqual([view.dc, view.dcText, view.allowAdvantage], [null, '', true]);
-    assert.equal(view.labels.eachAdds, 'Each moves the threshold.');
+    assert.equal(view.labels.eachAdds, localized(`${RP}EachMovesThreshold`));
   } finally {
-    surface.restore();
     dice.restore();
   }
 });
@@ -2566,10 +2565,11 @@ test('the versioned count descriptor refuses before the Tool roll and captures i
   try {
     const refused = await startToolSuppliedRun(tool, { check: check({}) });
     const before = refused.revision();
-    await assert.rejects(refused.describe, {
-      code: 'CHECK_TARGET_INVALID',
-      message: 'Crafting check cannot roll: its dice pool reads @skill, which this character does not have.',
-    });
+    const restoreI18n = installKeyedI18n();
+    const key = 'FABRICATE.Check.CountRefusal.BaseUnresolvedPath';
+    const message = localized(key, { label: 'Crafting', path: '@skill' });
+    const rejected = assert.rejects(refused.describe, { code: 'CHECK_TARGET_INVALID', message });
+    await rejected.finally(restoreI18n);
     assert.equal(refused.revision(), before, 'the run is untouched');
     assert.deepEqual(dice.constructed, [], 'no Tool die rolls before the refusal');
 

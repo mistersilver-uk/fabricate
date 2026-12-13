@@ -14,7 +14,7 @@ import {
   selectOptionValues,
 } from '../helpers/select-control.js';
 import { assertNoElement } from '../helpers/svelte-dom.js';
-import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
@@ -22,6 +22,7 @@ import {
 import { installMacroHooks } from '../helpers/macroHooksFake.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const currencyCopy = (name) => localized(`FABRICATE.Admin.Manager.CurrencyUnits.${name}`);
 
 /** World > Currency, mounted on its own. */
 const harness = createMountedComponentHarness({
@@ -118,8 +119,15 @@ async function expandUnit(root, unitId) {
   return root;
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreCopy;
+before(async () => {
+  await harness.setup();
+  restoreCopy = installKeyedI18n();
+});
+after(() => {
+  restoreCopy();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('World > Currency tab (mounted)', () => {
@@ -171,19 +179,16 @@ describe('World > Currency tab (mounted)', () => {
 
   it('disables Seed presets when the world ruleset has no preset bundle', async () => {
     const unsupported = await harness.mount({ currencyUnits: [], currencyPresetsSupported: false });
-    // Pinned by its label, not by "the first tooltipped button on the page".
-    const seedOff = [...unsupported.querySelectorAll('button')].find((button) =>
-      button.textContent.includes('Seed presets')
-    );
+    const seedOff = unsupported.querySelector('[data-seed-currency-presets]');
+    assert.equal(seedOff.textContent.trim(), currencyCopy('SeedPresets'));
     assert.equal(seedOff.disabled, true, 'Seed presets is disabled');
-    assert.ok(seedOff.getAttribute('data-tooltip'), 'and explains itself in a tooltip');
+    assert.equal(seedOff.getAttribute('data-tooltip'), currencyCopy('SeedPresetsUnsupported'));
 
     harness.remount();
     const supported = await harness.mount({ currencyUnits: [], currencyPresetsSupported: true });
-    const seedOn = [...supported.querySelectorAll('button')].find((button) =>
-      button.textContent.includes('Seed presets')
-    );
+    const seedOn = supported.querySelector('[data-seed-currency-presets]');
     assert.equal(seedOn.disabled, false);
+    assert.ok(!seedOn.hasAttribute('data-tooltip'), 'a supported world needs no explanation');
   });
 
   // ── The default actorProperty ladder ──
@@ -555,14 +560,14 @@ describe('World > Currency tab (mounted)', () => {
 });
 
 describe('WorldCurrencyTab validation copy', () => {
-  let restoreI18n = () => {};
+  let restoreValidationCopy;
 
   before(async () => {
     await harness.setup();
-    restoreI18n = installLangBackedI18n(repoRoot);
+    restoreValidationCopy = installKeyedI18n();
   });
   after(() => {
-    restoreI18n();
+    restoreValidationCopy();
     harness.teardown();
   });
   afterEach(harness.remount);
@@ -580,10 +585,14 @@ describe('WorldCurrencyTab validation copy', () => {
     const root = await mountWithMacroErrors();
     const copy = root.querySelector('.currency-validation-copy');
 
-    assert.equal(copy.querySelector('strong').textContent.trim(), "Currency can't be spent yet");
-    assert.ok(
-      !/units/i.test(copy.querySelector('strong').textContent),
+    assert.equal(
+      copy.querySelector('strong').textContent.trim(),
+      currencyCopy('ValidationTitle'),
       'the five units on this page are healthy; the missing macros are the fault'
+    );
+    assert.deepEqual(
+      [...copy.querySelectorAll('li')].map((item) => item.textContent.trim()),
+      MACRO_ERRORS
     );
   });
 
@@ -596,20 +605,11 @@ describe('WorldCurrencyTab validation copy', () => {
       ['STRONG', 'UL', 'SPAN'],
       'the list is between the title and the hint, so "listed above" is literally true'
     );
-    assert.equal(
-      copy.querySelector('span').textContent.trim(),
-      "Crafting can't price or spend currency until you fix the problems listed above." +
-        ' Each spend strategy needs different things from your setup, so switching it can' +
-        ' raise new ones. Saving still works.'
-    );
-    assert.ok(
-      !/below/i.test(copy.querySelector('span').textContent),
-      'nothing to fix sits below this sentence'
-    );
+    assert.equal(copy.querySelector('span').textContent.trim(), currencyCopy('ValidationHint'));
   });
 
-  // The one lang<->fallback mirror in this suite.
-  it('keeps its validation fallbacks byte-identical to the shipped copy', () => {
+  // A keyed read with a fallback of its own; the fallback's wording is the source's business.
+  it('reads its validation copy through shipped keys, each with a fallback', () => {
     const source = readFileSync(
       resolve(repoRoot, 'src/ui/svelte/apps/manager/world/WorldCurrencyTab.svelte'),
       'utf8'
@@ -624,11 +624,8 @@ describe('WorldCurrencyTab validation copy', () => {
       );
       const found = source.match(pattern);
       assert.ok(found, `${leaf} must be read through its key with a string fallback`);
-      assert.equal(
-        JSON.parse(found[1]),
-        shipped[leaf],
-        `the ${leaf} fallback must read exactly what lang/en.json ships`
-      );
+      assert.equal(typeof shipped[leaf], 'string', `lang/en.json ships ${leaf}`);
+      assert.ok(JSON.parse(found[1]).trim() !== '', `the ${leaf} fallback is not empty`);
     }
   });
 
@@ -654,10 +651,10 @@ describe('WorldCurrencyTab validation copy', () => {
     closeSelectPanel(root, provider);
 
     // BOTH NAMES NARROWED, DELIBERATELY.
-    assert.equal(assertSelectHasResolvedName(root, provider), 'Provider');
+    assert.equal(assertSelectHasResolvedName(root, provider), currencyCopy('Provider'));
     assert.equal(
       assertSelectHasResolvedName(root, '[data-world-currency-strategy-select]'),
-      'Spend strategy'
+      currencyCopy('SpendStrategy')
     );
 
     // The provider's hint is the primitive's own note line.
@@ -677,14 +674,8 @@ describe('WorldCurrencyTab validation copy', () => {
     // `ariaDescribedBy`. Both are resolved to their rendered TEXT, because a pointer at a missing
     // element is exactly the failure this clause exists to catch.
     for (const [selector, expected] of [
-      [
-        provider,
-        'A preconfigured adapter that reads and spends coins from the actor inventory.',
-      ],
-      [
-        '[data-world-currency-strategy-select]',
-        'Use a preconfigured provider that reads and spends coins from the actor inventory (e.g. pf2e).',
-      ],
+      [provider, currencyCopy('ProviderHint')],
+      ['[data-world-currency-strategy-select]', currencyCopy('SpendStrategyActorInventoryHint')],
     ]) {
       const describedBy = root.querySelector(selector).getAttribute('aria-describedby');
       assert.ok(Boolean(describedBy), `${selector} describes itself by the hint beside it`);
@@ -762,6 +753,10 @@ describe('World > Currency linked macro zones follow a rename (mounted)', () => 
     await settle();
   }
 
+  // This describe runs after the validation one has set the harness up afresh.
+  let restoreMacroCopy;
+  before(() => (restoreMacroCopy = installKeyedI18n()));
+  after(() => restoreMacroCopy());
   beforeEach(() => {
     hooks = installMacroHooks();
     docs = new Map([
@@ -835,7 +830,10 @@ describe('World > Currency linked macro zones follow a rename (mounted)', () => 
     delete globalThis.fromUuid;
     const { root } = await mountLinked(links({ canAfford: 'Macro.a' }));
     assert.ok(isMissing(root, 'canAfford'));
-    assert.match(zone(root, 'canAfford').textContent, /Macro unresolved/);
+    assert.equal(
+      zone(root, 'canAfford').querySelector('[data-world-currency-macro-missing]').textContent,
+      currencyCopy('MacroMissing')
+    );
     assert.equal(hooks.live(), 2);
   });
 

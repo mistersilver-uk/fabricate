@@ -48,6 +48,7 @@
   import Callout from '../../../components/Callout.svelte';
   import Chip from '../../../components/Chip.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import Well from '../../../components/Well.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { announceAfterFocusMove } from '../../../util/announceAfterFocus.js';
   import { getComponentCategoryLabel } from '../../../../../utils/componentCategories.js';
@@ -765,30 +766,32 @@
         >
       {/snippet}
     </BulkEditSection>
-    <div class="manager-component-bulk-dc-row">
-      <i class="fas fa-dice-d20" aria-hidden="true"></i>
-      <span class="manager-component-bulk-dc-copy"
-        >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
-      >
-      <!-- 0..35, matching the shipped single-component control; 0 CLEARS the value. -->
-      <Stepper
-        value={Number(draft?.difficulty) || 0}
-        min={0}
-        max={35}
-        disabled={inert}
-        ariaLabel={text(`${KEY}.ProgressiveDc`, 'Progressive DC')}
-        decrementLabel={text(
-          'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyDecrement',
-          'Decrease difficulty'
-        )}
-        incrementLabel={text(
-          'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyIncrement',
-          'Increase difficulty'
-        )}
-        inputProps={{ 'data-component-bulk-difficulty': '' }}
-        onChange={(value) => setDifficulty(value)}
-      />
-    </div>
+    <Well class="manager-component-bulk-dc-row">
+      <div class="manager-component-bulk-dc-line">
+        <i class="fas fa-dice-d20" aria-hidden="true"></i>
+        <span class="manager-component-bulk-dc-copy"
+          >{text(`${KEY}.ProgressiveDcSentence`, 'Set every selected component to')}</span
+        >
+        <!-- 0..35, matching the shipped single-component control; 0 CLEARS the value. -->
+        <Stepper
+          value={Number(draft?.difficulty) || 0}
+          min={0}
+          max={35}
+          disabled={inert}
+          ariaLabel={text(`${KEY}.ProgressiveDc`, 'Progressive DC')}
+          decrementLabel={text(
+            'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyDecrement',
+            'Decrease difficulty'
+          )}
+          incrementLabel={text(
+            'FABRICATE.Admin.Manager.Component.ProgressiveDifficultyIncrement',
+            'Increase difficulty'
+          )}
+          inputProps={{ 'data-component-bulk-difficulty': '' }}
+          onChange={(value) => setDifficulty(value)}
+        />
+      </div>
+    </Well>
   {/if}
 </BulkEditPanelShell>
 
@@ -911,18 +914,15 @@
     outline-offset: 2px;
   }
 
-  .manager-component-bulk-dc-row {
+  /* The DC well's one line: the glyph, the sentence and the stepper. */
+  .manager-component-bulk-dc-line {
     display: flex;
     gap: var(--fab-space-2);
     align-items: center;
     min-width: 0;
-    padding: var(--fab-space-2);
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
   }
 
-  .manager-component-bulk-dc-row > i {
+  .manager-component-bulk-dc-line > i {
     flex: 0 0 auto;
     color: var(--fab-info);
     font-size: 0.8rem;

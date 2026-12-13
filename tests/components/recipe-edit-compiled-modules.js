@@ -115,8 +115,7 @@ export const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepCircumstances.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepCounters.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepIssueChip.svelte',
-  // The step card's Recipe values and the Requirements tab.
-  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepValues.svelte',
+  // The Requirements tab.
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeRequirementsTab.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/PrerequisiteGlyph.svelte',
   'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte',

@@ -407,7 +407,7 @@ const EXPECTED = {
   // thing in the section (it is the subject), its membership sentence reads at the panel's
   // standing-sentence scale, and a staged row is quieter than the card that produced it
   // because it is a record rather than a control.
-  'bulk-book-option-meta': 9.92, // 0.62rem — the picker option's second line
+  'bulk-book-option-meta': 9.92, // 0.62rem — the picker option's meta row
   'bulk-book-name': 13.12, // 0.82rem — the picked book, the section's subject
   'bulk-book-meta': 9.92, // 0.62rem — its membership against the selection
   'bulk-book-op': 10.88, // 0.68rem — Add / Remove, the toolbar action scale

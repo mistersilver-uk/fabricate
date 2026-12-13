@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the starting-inputs cases drive the Workpiece view through this file's own run builders and `mount`/`click` fakes, which no sibling shares; moving them out first needs those fakes in a helper
 // Mounted coverage for the Workpiece view: an active iterative run's
 // detail, built from the lab's real `workpiece` runs by the real `RunJournalBuilder`, acted on
 // through its own controls against a journal whose iterative store is a recording fake.
@@ -6,7 +7,6 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { VIEW_LAB_CASES } from '../../scripts/lib/viewLabCases.js';
-import { iterativeFocusTarget } from '../../src/ui/presenters/iterative/iterativeFocusTarget.js';
 import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   busyNotice,
@@ -20,12 +20,10 @@ import {
   WORKPIECE_GM,
   WORKPIECE_NOW,
   installWorkpieceEnv,
-  pressedModel,
   workpieceActor,
-  workpieceLocalize,
-  workpieceModel,
+  workpieceKeyedLocalize,
 } from '../helpers/iterativeJournalListing.js';
-import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { normalizedMarkup } from '../helpers/markupBaseline.js';
 import { primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
@@ -33,6 +31,8 @@ import {
   RUN_DETAIL_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
+import { workpieceCardRows } from '../helpers/workpieceCardFixtures.js';
+import { journalFor, pressedModel, workpieceModel } from '../helpers/workpieceJournalFake.js';
 import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
 import {
   ITERATIVE_SCENARIOS,
@@ -50,40 +50,6 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/journal/RunDetail.svelte',
 });
 
-/** A journal whose iterative store records what the view asks of it. */
-function journalFor(
-  run,
-  { notice = null, pressed = null, busy = false, settled = null, picks = {} } = {}
-) {
-  const calls = { takeAction: [], beginStep: [], cancel: [], chooseMaterial: [] };
-  return {
-    calls,
-    busyRunKey: busy ? run.key : '',
-    busyRunId: '',
-    commandError: null,
-    cancel: (target) => {
-      calls.cancel.push(target.id);
-    },
-    iterative: {
-      pressed,
-      settled,
-      noticeFor: (target) => (target?.key === run.key ? notice : null),
-      takeAction: async (_target, actionId) => {
-        calls.takeAction.push(actionId);
-      },
-      beginStep: async (target) => {
-        calls.beginStep.push(target.id);
-      },
-      isOtherWindow: (_target, row) => row.requestId === 'foreign',
-      focusTarget: iterativeFocusTarget,
-      materialPicks: (_target, actionId) => picks[actionId] ?? {},
-      chooseMaterial: (_target, ...pick) => {
-        calls.chooseMaterial.push(pick);
-      },
-    },
-  };
-}
-
 const CALENDAR_DAY = { day: 4, hour: 9, minute: 30 };
 const services = (extra = {}) => ({ getWorldTimeComponents: () => null, ...extra });
 const mount = (run, journal = journalFor(run), extra = {}) =>
@@ -97,18 +63,209 @@ const click = async (element) => {
 };
 const before_ = (a, b) => Boolean(a.compareDocumentPosition(b) & 4);
 const K = (key) => `FABRICATE.App.Journal.Iterative.${key}`;
+const L = (key, data = null) => localized(K(key), data);
+const J = (key, data = null) => localized(`FABRICATE.App.Journal.${key}`, data);
+const REST_LABEL = 'Tempering';
+const OVER = J('Status.restOver', { label: REST_LABEL });
+
+let restoreI18n;
+const installEnv = (options = {}) => {
+  installWorkpieceEnv();
+  restoreI18n = installKeyedI18n(options);
+};
+const teardown = (mounted = harness) => {
+  restoreI18n?.();
+  mounted.teardown();
+};
 
 describe('The Workpiece view', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
+
+  describe('the inputs a step waiting to start takes', () => {
+    /** The projected run, edited once projected: the projection is what the view reads. */
+    const projected = (edit) => {
+      const run = workpieceModel('iterative-starting');
+      edit(run);
+      return run;
+    };
+    const COPPER = 'Copper bar';
+    /** A second source of the one requirement: copper, held, beside the iron the run already holds. */
+    const withChoice = (run) => {
+      const { selectionAvailability: availability } = run.currentStep;
+      const iron = availability.choices[0].options[0];
+      const copper = {
+        ...iron,
+        index: 1,
+        id: 's1-g1:1',
+        name: COPPER,
+        held: 2,
+        candidates: [
+          {
+            itemId: 'Item.copper',
+            name: COPPER,
+            img: null,
+            held: 2,
+            available: true,
+            claimed: 0,
+          },
+        ],
+      };
+      availability.choices[0].options = [iron, copper];
+      availability.requirements[0].option = iron;
+    };
+
+    it('are drawn above the progress, with the requirement and what is held', async () => {
+      const run = workpieceModel('iterative-starting');
+      const root = await mount(run);
+      const inputs = query(root, '[data-iterative-start-inputs]');
+      assert.ok(Boolean(inputs), 'the starting step’s requirements are drawn');
+      assert.ok(
+        before_(
+          query(root, '[data-iterative-notice]') ?? query(root, '[data-player-detail-header]'),
+          inputs
+        ),
+        'beneath the verdict and the controls'
+      );
+      assert.ok(before_(inputs, query(root, '[data-run-progress]')), 'and above the progress');
+      assert.match(inputs.textContent, /Iron bar/);
+      assert.ok(mentions(inputs.textContent, K('Begin.Inputs')));
+    });
+
+    it('are not drawn for a step that has started, or one that is only being worked', async () => {
+      assert.ok(
+        !query(await mount(workpieceModel('iterative-cards')), '[data-iterative-start-inputs]')
+      );
+    });
+
+    it('are not drawn when the step takes nothing', async () => {
+      const run = projected((target) => {
+        target.currentStep.selectionAvailability.requirements = [];
+      });
+      assert.ok(!query(await mount(run), '[data-iterative-start-inputs]'));
+    });
+
+    it('name a requirement the character cannot meet', async () => {
+      const run = projected((target) => {
+        const { selectionAvailability: availability } = target.currentStep;
+        const option = availability.requirements[0].option;
+        option.held = 0;
+        option.available = false;
+        option.candidates = [];
+        availability.choices[0].options[0] = option;
+        availability.blocker = 'selectionRequired';
+        availability.success = false;
+      });
+      const root = await mount(run);
+      const slot = query(root, '[data-iterative-start-inputs] [data-slot-id]');
+      assert.ok(Boolean(slot), 'the requirement is drawn');
+      assert.equal(query(slot, '[data-slot-state]').getAttribute('data-slot-state'), 'short');
+    });
+
+    it('let the player pick which stock the step takes', async () => {
+      const run = projected(withChoice);
+      const journal = journalFor(run);
+      const root = await mount(run, journal);
+      await click(query(root, '[data-iterative-start-inputs] [data-slot-id="s1-g1"] button'));
+      const copper = all(root, '[data-iterative-start-inputs] [data-choice-id]').find((node) =>
+        node.textContent.includes(COPPER)
+      );
+      assert.ok(Boolean(copper), 'the other stock is offered');
+      await click(copper);
+      assert.equal(journal.calls.setSelection.length, 1);
+      assert.equal(journal.calls.setSelection[0].ingredientOptionOverrides['s1-g1'].optionIndex, 1);
+      assert.equal(
+        journal.calls.setSelection[0].ingredientOptionOverrides['s1-g1'].heldItemId,
+        'Item.copper'
+      );
+    });
+
+    it('are read only while the run is not the player’s to select for', async () => {
+      const run = projected((target) => {
+        withChoice(target);
+        target.actions.setSelection = false;
+      });
+      const root = await mount(run);
+      assert.ok(Boolean(query(root, '[data-iterative-start-inputs]')), 'still drawn');
+      const press = query(root, '[data-iterative-start-inputs] [data-slot-id="s1-g1"] button');
+      assert.ok(press === null || press.disabled, 'but the choice cannot be opened');
+    });
+
+    describe('and the tools it needs', () => {
+      const SD = 'FABRICATE.App.Journal.StepDetails.';
+      const withTools = (tools) => (target) => {
+        target.currentStep.detail = { ...target.currentStep.detail, tools };
+      };
+      const toolRows = (root) => [
+        ...root.querySelectorAll(
+          ':scope [data-iterative-start-inputs] [data-stage-io="tools"] [data-list-row]'
+        ),
+      ];
+
+      it('say which the character holds and which they lack', async () => {
+        const run = projected(
+          withTools([
+            { id: 't1', name: 'Hammer', available: true },
+            { id: 't2', name: 'Tongs', available: false },
+            { id: 't3', name: 'Anvil', available: false, needsRepair: true },
+          ])
+        );
+        const root = await mount(run);
+        const block = query(root, '[data-iterative-start-inputs] [data-stage-io="tools"]');
+        assert.ok(mentions(block.textContent, `${SD}RequiredTools`), 'RequiredTools');
+        const rows = toolRows(root);
+        assert.equal(rows.length, 3);
+        assert.ok(mentions(rows[0].textContent, `${SD}ToolAvailable`), 'ToolAvailable');
+        assert.ok(mentions(rows[1].textContent, `${SD}ToolUnavailable`), 'ToolUnavailable');
+        assert.ok(mentions(rows[2].textContent, `${SD}ToolRepair`), 'ToolRepair');
+      });
+
+      it('name each alternative of an any-one-of tool and whether it is held', async () => {
+        const run = projected(
+          withTools([
+            {
+              id: 't1',
+              name: 'Striker',
+              available: true,
+              alternatives: [
+                { name: 'Hammer', available: false },
+                { name: 'Mallet', available: true },
+              ],
+            },
+          ])
+        );
+        const root = await mount(run);
+        const group = query(root, '[data-iterative-start-inputs] [data-stage-io-group]');
+        const IO = 'FABRICATE.App.Crafting.Io.';
+        assert.ok(mentions(group.textContent, `${IO}AnyOneOf`), 'AnyOneOf');
+        const rows = [...group.querySelectorAll('[data-list-row]')];
+        assert.deepEqual(
+          rows.map((row) => /Hammer|Mallet/u.exec(row.textContent)[0]),
+          ['Hammer', 'Mallet']
+        );
+        assert.ok(mentions(rows[0].textContent, `${IO}Missing`), 'Missing');
+        assert.ok(mentions(rows[1].textContent, `${IO}Have`), 'Have');
+      });
+
+      it('draw the card for a step that needs only a tool', async () => {
+        const run = projected((target) => {
+          target.currentStep.selectionAvailability.requirements = [];
+          withTools([{ id: 't1', name: 'Tongs', available: false }])(target);
+        });
+        const root = await mount(run);
+        assert.ok(Boolean(query(root, '[data-iterative-start-inputs]')));
+        assert.equal(toolRows(root).length, 1);
+      });
+    });
+  });
 
   it('replaces the stages, time, yield and TIME/CHECK pair, in the specified order', async () => {
     const run = workpieceModel('iterative-resume');
-    const notice = resumeNotice(run.iterative, workpieceLocalize);
+    const notice = resumeNotice(run.iterative, workpieceKeyedLocalize);
     const root = await mount(run, journalFor(run, { notice }));
     const order = [
       '[data-player-detail-header]',
@@ -131,11 +288,11 @@ describe('The Workpiece view', () => {
       assert.ok(!query(root, gone), `${gone} is not drawn for a workpiece`);
     assert.equal(
       query(root, '[data-journal-guidance]').textContent.trim(),
-      'FABRICATE.App.Journal.WhatToExpect.Iterative'
+      localized('FABRICATE.App.Journal.WhatToExpect.Iterative')
     );
     const meta = query(root, '[data-player-detail-header]').textContent;
-    assert.match(meta, /Step 1 of 2/);
-    assert.match(meta, /Session 4 next/);
+    assert.ok(meta.includes(localized(K('Meta.StepOf'), { count: 2, index: 1 })));
+    assert.ok(meta.includes(localized(K('Meta.SessionNext'), { session: 4 })));
   });
 
   it('shows the idle state in the notice slot when no notice applies', async () => {
@@ -143,7 +300,7 @@ describe('The Workpiece view', () => {
     const root = await mount(run);
     const idle = query(root, '[data-workpiece] [data-iterative-idle]');
     assert.ok(Boolean(idle), 'the idle state is drawn');
-    assert.match(idle.textContent, /Iterative\.Notice\.Idle/);
+    assert.ok(mentions(idle.textContent, K('Notice.Idle')));
     assert.ok(!query(root, '[data-iterative-notice]'), 'no notice beside it');
   });
 
@@ -199,17 +356,21 @@ describe('The Workpiece view', () => {
     assert.deepEqual(journal.calls.takeAction, [], 'a disabled card takes nothing');
     await click(query(card(root, 'hammer'), 'button'));
     assert.deepEqual(journal.calls.takeAction, ['hammer']);
-    assert.match(card(root, 'planish').textContent, /Needs 50 Heat; the piece has 40/);
+    assert.ok(
+      card(root, 'planish').textContent.includes(
+        L('Card.Short', { amount: 50, counter: 'Heat', value: 40 })
+      )
+    );
     assert.ok(
       Boolean(query(card(root, 'stoke'), '.manager-chip.is-danger.is-lit')),
       'a hazard is a lit danger chip'
     );
-    assert.doesNotMatch(card(root, 'fitHilt').textContent, /Card\.NoCost/, 'a setup fault');
+    assert.ok(!mentions(card(root, 'fitHilt').textContent, K('Card.NoCost')), 'a setup fault');
     assert.ok(Boolean(query(card(root, 'hammer'), '.fa-dice-d20')), 'the Check tag is drawn');
     const short = all(card(root, 'planish'), '.manager-chip.is-danger');
     assert.deepEqual(
       short.map((chip) => chip.textContent.trim()),
-      ['Heat −50']
+      [L('Chip.Subtract', { amount: 50, counter: 'Heat' })]
     );
     assert.equal(all(card(root, 'hammer'), '.manager-chip.is-danger').length, 0);
     const ink = (id) => query(card(root, id), '.workpiece-action-note').classList;
@@ -217,7 +378,7 @@ describe('The Workpiece view', () => {
     assert.ok(ink('hammer').contains('is-muted'));
     harness.remount();
     const single = await mount(workpieceModel('iterative-single'));
-    assert.match(card(single, 'fitHilt').textContent, new RegExp(K('Card.NoCost')));
+    assert.ok(mentions(card(single, 'fitHilt').textContent, K('Card.NoCost')));
   });
 
   it('marks the pressed card busy and disables every other card and the cancel control', async () => {
@@ -229,13 +390,12 @@ describe('The Workpiece view', () => {
     assert.equal(hammer.getAttribute('data-iterative-card-note'), 'working');
     assert.ok(query(hammer, '.workpiece-action-note').classList.contains('is-info'));
     assert.equal(query(hammer, 'button').getAttribute('aria-busy'), 'true');
-    assert.match(query(hammer, 'button').getAttribute('aria-label'), new RegExp(K('Card.Busy')));
+    assert.ok(mentions(query(hammer, 'button').getAttribute('aria-label'), K('Card.Busy')));
     for (const id of ['planish', 'stoke', 'normalise', 'fitHilt'])
       assert.equal(card(root, id).getAttribute('data-iterative-card-state'), 'disabled', id);
     assert.ok(query(root, '[data-run-action="cancel-arm"]').disabled, 'cancel is disabled');
-    assert.match(
-      query(root, '[data-iterative-step-card]').textContent,
-      new RegExp(K('Workpiece.Saving'))
+    assert.ok(
+      mentions(query(root, '[data-iterative-step-card]').textContent, K('Workpiece.Saving'))
     );
   });
 
@@ -249,11 +409,9 @@ describe('The Workpiece view', () => {
       },
     });
     assert.equal(card(root, 'hammer').getAttribute('data-iterative-card-note'), 'waiting');
-    assert.match(card(root, 'hammer').textContent, new RegExp(K('Card.Waiting')));
+    const time = localized('FABRICATE.App.Journal.Time.DayWithClock', { day: 4, time: '04:05' });
     assert.ok(
-      card(root, 'hammer').textContent.includes(
-        String.raw`${K('Card.Waiting')}:{"time":"FABRICATE.App.Journal.Time.DayWithClock:{\"day\":4,\"time\":\"04:05\"}"}`
-      ),
+      card(root, 'hammer').textContent.includes(L('Card.Waiting', { time })),
       card(root, 'hammer').textContent
     );
     assert.ok(asked.length > 0, 'the calendar was asked for the card time');
@@ -272,6 +430,8 @@ describe('The Workpiece view', () => {
   it('draws each route tier with its title, band and failure mark, and each yield with its art and quantity', async () => {
     const root = await mount(workpieceModel('iterative-routes'));
     const tiers = all(root, '[data-outcome-tier]');
+    const rule = L('Rule.Counter', { counter: 'Integrity', op: '≥', value: 8 });
+    const one = localized('FABRICATE.App.Journal.Quantity', { n: 1 });
     assert.deepEqual(
       tiers.map((tier) => [
         tier.getAttribute('data-outcome-tier'),
@@ -282,12 +442,12 @@ describe('The Workpiece view', () => {
       [
         [
           'iw-edge-fine',
-          'On success, when Integrity ≥ 8. This is what it would give if the step ended this way now.',
+          L('Route.Now', { title: L('Route.OnSuccessWhen', { rule }) }),
           false,
-          'Integrity ≥ 8',
+          rule,
         ],
-        ['iw-edge-plain', 'On success.', false, null],
-        ['iw-edge-slag', 'On failure.', true, null],
+        ['iw-edge-plain', L('Route.OnSuccess'), false, null],
+        ['iw-edge-slag', L('Route.OnFailure'), true, null],
       ]
     );
     assert.deepEqual(
@@ -299,27 +459,9 @@ describe('The Workpiece view', () => {
         ])
       ),
       [
-        [
-          [
-            'Longsword',
-            'FABRICATE.App.Journal.Quantity:{"n":1}',
-            '/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp',
-          ],
-        ],
-        [
-          [
-            'Blade blank',
-            'FABRICATE.App.Journal.Quantity:{"n":1}',
-            '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp',
-          ],
-        ],
-        [
-          [
-            'Slag',
-            'FABRICATE.App.Journal.Quantity:{"n":1}',
-            '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp',
-          ],
-        ],
+        [['Longsword', one, '/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp']],
+        [['Blade blank', one, '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp']],
+        [['Slag', one, '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp']],
       ]
     );
   });
@@ -332,7 +474,7 @@ describe('The Workpiece view', () => {
     const primaries = primaryButtons(root);
     assert.equal(primaries.length, 1, 'one primary');
     assert.equal(primaries[0].getAttribute('data-run-action'), 'begin');
-    assert.match(primaries[0].textContent, new RegExp(K('Begin.Label')));
+    assert.ok(mentions(primaries[0].textContent, K('Begin.Label')));
     assert.ok(Boolean(query(root, '[data-iterative-notice="verdict"]')));
     await click(primaries[0]);
     assert.deepEqual(journal.calls.beginStep, [run.id]);
@@ -340,22 +482,22 @@ describe('The Workpiece view', () => {
 
   it('words the cancel prompt by the refund setting and the step count', async () => {
     const cases = [
-      ['iterative-cancel', false, 'Cancel.StopStep'],
-      ['iterative-cancel', true, 'Cancel.StopStepRefund'],
+      ['iterative-cancel', false, 'Cancel.StopStep', { index: 1 }],
+      ['iterative-cancel', true, 'Cancel.StopStepRefund', { index: 1 }],
       ['iterative-single', false, 'Cancel.StopPiece'],
       ['iterative-single', true, 'Cancel.StopPieceRefund'],
     ];
-    for (const [state, refund, key] of cases) {
+    for (const [state, refund, key, data] of cases) {
       const run = workpieceModel(state);
       run.refundOnCancel = refund;
       const root = await mount(run);
       assert.equal(
         query(root, '[data-run-action="cancel-arm"]').getAttribute('aria-label'),
-        K('Cancel.Aria')
+        L('Cancel.Aria')
       );
       await click(query(root, '[data-run-action="cancel-arm"]'));
       const prompt = query(root, '[data-run-cancel-prompt]').textContent;
-      assert.ok(prompt.startsWith(K(key)) && !prompt.startsWith(`${K(key)}Refund`), key);
+      assert.ok(prompt.startsWith(L(key, data)), key);
       harness.remount();
     }
   });
@@ -366,7 +508,7 @@ describe('The Workpiece view', () => {
     const root = await mount(run);
     await click(query(root, '[data-run-action="cancel-arm"]'));
     const prompt = query(root, '[data-run-cancel-prompt]').textContent;
-    assert.ok(prompt.startsWith(`${K('Cancel.StopStep')}:{"index":2}`), prompt);
+    assert.ok(prompt.startsWith(L('Cancel.StopStep', { index: 2 })), prompt);
   });
 
   it('browses a past and a future step without changing the worked one', async () => {
@@ -380,7 +522,7 @@ describe('The Workpiece view', () => {
     assert.ok(Boolean(past), 'the past step is frozen');
     assert.ok(
       query(past, '[data-stage-fact="ended"]').textContent.includes(
-        `${K('Step.EndedCarried')}:{"index":2}`
+        L('Step.EndedCarried', { index: 2 })
       ),
       'it says how it ended'
     );
@@ -404,15 +546,16 @@ describe('The Workpiece view', () => {
     const taken = query(future, '[data-stage-io="consumed"]');
     assert.ok(Boolean(taken), 'it lists what it takes');
     const quantity = (text) => text.replaceAll(/\s+/gu, ' ');
+    const one = localized('FABRICATE.App.Journal.Quantity', { n: 1 });
     assert.ok(
-      quantity(taken.textContent).includes('Iron bar FABRICATE.App.Journal.Quantity:{"n":1}'),
+      quantity(taken.textContent).includes(`Iron bar ${one}`),
       'a future input reads its quantity, not a duration'
     );
     const produced = query(future, '[data-stage-io="produced"]');
-    assert.match(produced.textContent, new RegExp(K('Step.WillProduceOne')));
+    assert.ok(mentions(produced.textContent, K('Step.WillProduceOne')));
     assert.match(produced.textContent, /Longsword/);
     assert.ok(
-      quantity(produced.textContent).includes('Longsword FABRICATE.App.Journal.Quantity:{"n":1}'),
+      quantity(produced.textContent).includes(`Longsword ${one}`),
       'a future yield reads its quantity, not a duration'
     );
     assert.doesNotMatch(produced.textContent, /Slag/, 'what failure leaves is not produced');
@@ -432,12 +575,12 @@ describe('The Workpiece view', () => {
       .trim();
     assert.equal(
       time,
-      `FABRICATE.App.Journal.StepDetails.RequiresTime FABRICATE.App.Journal.Duration.HourMany:{"count":2}`,
+      `${localized('FABRICATE.App.Journal.StepDetails.RequiresTime')} ${localized('FABRICATE.App.Journal.Duration.HourMany', { count: 2 })}`,
       'two hours is one formatted duration, not a quantity'
     );
     const consumed = query(past, '[data-stage-io="consumed"]').textContent;
     assert.ok(
-      consumed.includes('FABRICATE.App.Journal.Quantity:{"n":1}'),
+      consumed.includes(localized('FABRICATE.App.Journal.Quantity', { n: 1 })),
       'a past evidence item reads its quantity (presentStage)'
     );
   });
@@ -451,26 +594,30 @@ describe('The Workpiece view', () => {
       row,
       fallback: {},
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
     const root = await mount(run, journalFor(run, { notice }));
     const hammer = card(root, 'hammer');
     assert.equal(hammer.getAttribute('data-iterative-card-note'), 'none');
-    assert.ok(!hammer.textContent.includes(K('Card.CheckTag')), 'no Check tag on the card');
+    assert.ok(!mentions(hammer.textContent, K('Card.CheckTag')), 'no Check tag on the card');
     const result = query(
       root,
       '[data-iterative-notice="result"][data-iterative-result="no-check"]'
     );
     assert.ok(Boolean(result), 'the landed notice carries its own hook');
-    assert.doesNotMatch(result.textContent, /Success/, 'its title names no outcome');
+    assert.ok(
+      mentions(result.textContent, K('Notice.ResultTitlePlain')),
+      'its title is the plain one'
+    );
+    assert.ok(!mentions(result.textContent, K('Notice.ResultTitle')), 'its title names no outcome');
     const check = query(root, '[data-iterative-session-check="none"]');
-    assert.equal(check.textContent.trim(), 'No check');
+    assert.equal(check.textContent.trim(), L('Card.NoCheck'));
     assert.ok(!query(root, '[data-iterative-session-check="checked"]'));
   });
 
   it('keeps the Check tag and a rolled session while the run’s terms have the check on', async () => {
     const root = await mount(workpieceModel('iterative-cards'));
-    assert.ok(card(root, 'hammer').textContent.includes(K('Card.CheckTag')), 'the Check tag');
+    assert.ok(mentions(card(root, 'hammer').textContent, K('Card.CheckTag')), 'the Check tag');
     const sessions = await mount(workpieceModel('iterative-result'));
     assert.ok(Boolean(query(sessions, '[data-iterative-session-check="checked"]')));
   });
@@ -487,7 +634,7 @@ describe('The Workpiece view', () => {
     const off = (run) => {
       run.termsSnapshot.iterative.check = { enabled: false };
     };
-    assert.match(await fact(off), /No check/);
+    assert.ok(mentions(await fact(off), K('Card.NoCheck')));
     assert.match(await fact(() => {}), /1d20/);
   });
 
@@ -529,7 +676,7 @@ describe('The Workpiece view', () => {
     const gm = await mount(workpieceModel('iterative-gm', { viewer: WORKPIECE_GM }));
     const hidden = query(gm, '[data-iterative-counter="qzxHidden"]');
     assert.ok(Boolean(hidden), 'the GM sees it');
-    assert.match(hidden.textContent, new RegExp(K('Counter.Hidden')));
+    assert.ok(mentions(hidden.textContent, K('Counter.Hidden')));
     assert.equal(query(gm, '[data-workpiece]').getAttribute('data-iterative-viewer'), 'gm');
   });
 
@@ -541,14 +688,16 @@ describe('The Workpiece view', () => {
       row,
       fallback: { action: row.action, session: row.sessionNumber },
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
     const root = await mount(run, journalFor(run, { notice }));
     const ledger = query(root, '[data-iterative-notice="result"] [data-iterative-ledger]');
     assert.ok(Boolean(ledger), 'the ledger is the notice evidence');
     const rows = all(ledger, '[data-journal-fact]');
     assert.equal(rows.length, 3);
-    assert.match(rows[1].textContent, /Integrity −2/);
+    assert.ok(
+      rows[1].textContent.includes(L('Chip.Subtract', { amount: 2, counter: 'Integrity' }))
+    );
     assert.ok(all(rows[1], '.manager-chip.is-danger').length > 0, 'paid chips are danger');
     assert.ok(all(rows[2], '.manager-chip.is-positive').length > 0, 'changed chips are positive');
     assert.equal(all(ledger, '.workpiece-ledger-chips').length, 2, 'each chip list is one wrapper');
@@ -558,7 +707,7 @@ describe('The Workpiece view', () => {
     const still = await mount(run, journalFor(run, { notice: quiet }));
     const changed = all(still, '[data-iterative-ledger] [data-journal-fact]')[2];
     const nothing = query(changed, '.manager-chip.is-info.is-mono');
-    assert.equal(nothing?.textContent.trim(), K('Ledger.Nothing'), 'nothing is an info chip');
+    assert.equal(nothing?.textContent.trim(), L('Ledger.Nothing'), 'nothing is an info chip');
 
     harness.remount();
     const verdict = {
@@ -588,11 +737,17 @@ describe('The Workpiece view', () => {
     const run = workpieceModel('iterative-result');
     const row = run.iterative.attempts[0];
     const result = (reason) =>
-      resultNotice({ reason, row, fallback: {}, replayed: false, localize: workpieceLocalize });
+      resultNotice({
+        reason,
+        row,
+        fallback: {},
+        replayed: false,
+        localize: workpieceKeyedLocalize,
+      });
     const pressed = { runKey: run.key, actionId: 'hammer', name: 'Hammer', sessionNumber: 4 };
     const boundary = workpieceModel('iterative-starting').iterative.boundary.verdict;
     const cases = [
-      [busyNotice(pressed, workpieceLocalize), 'fa-hourglass-half'],
+      [busyNotice(pressed, workpieceKeyedLocalize), 'fa-hourglass-half'],
       [result('check-passed'), 'fa-dice-d20'],
       [result('no-check'), 'fa-hand-back-fist'],
       [verdictNotice(boundary), 'fa-flag-checkered'],
@@ -651,10 +806,10 @@ describe('The Workpiece view', () => {
 describe('The Workpiece sessions', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const rowsOf = (root) => all(root, '[data-iterative-sessions] tbody tr');
   const summary = (root) => query(root, '[data-iterative-sessions] [data-pagination-summary]');
@@ -664,13 +819,33 @@ describe('The Workpiece sessions', () => {
     const root = await mount(run);
     const table = query(root, '[data-iterative-sessions]');
     assert.equal(table.getAttribute('data-iterative-rows'), '8');
-    assert.match(table.textContent, new RegExp(K('Attempts.Heading')), 'its own heading');
+    assert.ok(mentions(table.textContent, K('Attempts.Heading')), 'its own heading');
     assert.equal(rowsOf(root).length, 5);
     assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), '10');
     assert.ok(Boolean(summary(root)), 'the pager shows past five rows');
     await click(query(table, '[data-pagination-next]'));
     assert.equal(rowsOf(root).length, 3);
-    assert.match(table.textContent, new RegExp(K('Attempts.EarlierMany')));
+    assert.ok(mentions(table.textContent, K('Attempts.EarlierMany')));
+  });
+
+  it('words the pager range by key from the rows it shows', async () => {
+    const restore = installKeyedI18n({ fillSlots: true });
+    try {
+      const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+      const context = new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]]);
+      const run = workpieceModel('iterative-sessions', { localize: workpieceKeyedLocalize });
+      const root = await harness.mount(
+        { run, journal: journalFor(run), services: services() },
+        { context }
+      );
+      const range = (first, last) =>
+        rendered('FABRICATE.Admin.Manager.Pagination.Range', { first, last, total: 8 });
+      assert.equal(summary(root).textContent.trim(), range(1, 5));
+      await click(query(root, '[data-iterative-sessions] [data-pagination-next]'));
+      assert.equal(summary(root).textContent.trim(), range(6, 8));
+    } finally {
+      restore();
+    }
   });
 
   it('draws no pager at five rows, and the empty title with none', async () => {
@@ -679,16 +854,17 @@ describe('The Workpiece sessions', () => {
     run.iterative.compactedCount = 1;
     const root = await mount(run);
     assert.ok(!summary(root), 'no pager at five');
-    assert.match(
-      query(root, '[data-iterative-sessions]').textContent,
-      new RegExp(K('Attempts.EarlierOne'))
+    assert.ok(
+      mentions(query(root, '[data-iterative-sessions]').textContent, K('Attempts.EarlierOne'))
     );
     harness.remount();
     const fresh = await mount(workpieceModel('iterative-fresh'));
-    assert.match(
-      query(fresh, '[data-iterative-sessions]').textContent,
-      new RegExp(K('Attempts.Empty'))
-    );
+    assert.ok(mentions(query(fresh, '[data-iterative-sessions]').textContent, K('Attempts.Empty')));
+    // The Journal's empty-state treatment: a glyph and a small muted line, never a serif title.
+    const panel = query(fresh, '[data-iterative-sessions] .manager-empty');
+    assert.ok(panel.querySelector('i'), 'the panel carries a glyph');
+    assert.ok(panel.querySelector('h3') === null, 'and no hero title');
+    assert.ok(mentions(panel.querySelector('p').textContent, K('Attempts.Empty')));
     assert.ok(!query(fresh, '.fabricate-data-table-footer'), 'no footer without compaction');
   });
 
@@ -727,7 +903,7 @@ describe('The Workpiece sessions', () => {
     const run = workpieceModel('iterative-sessions');
     run.iterative.attempts[0] = { ...run.iterative.attempts[0], sessionNumber: null };
     const root = await mount(run);
-    assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), K('Attempts.Free'));
+    assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), L('Attempts.Free'));
     assert.ok(Boolean(query(root, '[data-iterative-sessions] [data-pagination-compact]')));
     assert.ok(Boolean(query(rowsOf(root)[0], '.manager-chip.is-mono')), 'the check is mono');
   });
@@ -736,94 +912,109 @@ describe('The Workpiece sessions', () => {
     const run = workpieceModel('iterative-sessions');
     run.iterative.attempts[0] = { ...run.iterative.attempts[0], requestId: 'foreign' };
     const root = await mount(run);
-    assert.match(
-      rowsOf(root)[0].querySelector('th').textContent,
-      new RegExp(K('Attempts.OtherWindow'))
+    assert.ok(mentions(rowsOf(root)[0].querySelector('th').textContent, K('Attempts.OtherWindow')));
+    assert.ok(
+      !mentions(rowsOf(root)[1].querySelector('th').textContent, K('Attempts.OtherWindow'))
     );
-    assert.doesNotMatch(rowsOf(root)[1].querySelector('th').textContent, /OtherWindow/);
-  });
-
-  it('heads the table "Actions taken" and words an empty step in the shipped copy', async () => {
-    const original = globalThis.game.i18n.localize;
-    globalThis.game.i18n.localize = shippedString;
-    try {
-      const fresh = await mount(workpieceModel('iterative-fresh'));
-      const { textContent } = query(fresh, '[data-iterative-sessions]');
-      assert.match(textContent, /Actions taken/);
-      assert.match(textContent, /No actions taken yet\. Choose an action to take your first\./);
-    } finally {
-      globalThis.game.i18n.localize = original;
-    }
   });
 });
 
 describe('The Workpiece materials', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const STOCKED = { 'iw-coal': 2, 'iw-charcoal': 3 };
   const materialRun = (state, iterative, holdings = STOCKED, extra = {}) =>
     workpieceModel(state, { iterative, actor: workpieceActor(holdings), ...extra });
+  // The choice is the app's select, so `fuel` is its trigger and the options are drawn in its panel.
   const fuel = (root) => query(card(root, 'stoke'), '[data-iterative-material-choice="fuel"]');
-  const radio = (root, id) => query(fuel(root), `[data-choice-id="${id}"]`);
+  const open = async (root) => {
+    await click(fuel(root));
+    await new Promise((done) => setTimeout(done, 0));
+    return all(root, '[role="option"]');
+  };
+  const option = (rows, id) => rows.find((row) => row.getAttribute('data-popover-option') === id);
 
-  it('draws a choice named for its action, with no visible heading, and a one-option chip', async () => {
+  it('draws a select named for its action, with no visible heading, and a one-option chip', async () => {
     const run = materialRun('iterative-cards', 'materials');
     const root = await mount(run);
-    const group = query(fuel(root), '[role="radiogroup"]');
     assert.equal(
-      group.getAttribute('aria-label'),
-      K('Material.Which:{"action":"Stoke the forge"}')
+      fuel(root).getAttribute('aria-label'),
+      L('Material.Which', { action: 'Stoke the forge' })
     );
-    assert.ok(!query(fuel(root), '.fab-kicker'), 'ariaLabel draws no Kicker');
-    assert.equal(radio(root, 'coal').getAttribute('aria-checked'), 'true');
+    assert.ok(!query(fuel(root).closest('.fabricate-list-row'), '.fab-kicker'), 'no heading');
+    assert.equal(fuel(root).textContent.trim(), 'Coal', 'the selected option reads');
+    assert.equal(fuel(root).getAttribute('aria-disabled'), null);
     assert.ok(card(root, 'stoke').classList.contains('is-aside-controls'));
     assert.ok(!card(root, 'hammer').classList.contains('is-aside-controls'), 'no choice, no lift');
     const bed = query(card(root, 'normalise'), '[data-iterative-material="bed"]');
-    assert.match(bed.textContent, /Material\.Chip/);
+    assert.ok(mentions(bed.textContent, K('Material.Chip')));
     assert.ok(!bed.classList.contains('is-danger'));
-    assert.doesNotMatch(card(root, 'stoke').textContent, /Card\.NoCost/);
+    assert.ok(!mentions(card(root, 'stoke').textContent, K('Card.NoCost')));
   });
 
   it('records a pick without pressing the card, and draws the pick it is given', async () => {
     const run = materialRun('iterative-cards', 'materials');
     const journal = journalFor(run);
     const root = await mount(run, journal);
-    await click(radio(root, 'charcoal'));
+    const rows = await open(root);
+    assert.equal(option(rows, 'coal').getAttribute('aria-selected'), 'true');
+    await click(option(rows, 'charcoal'));
     assert.deepEqual(journal.calls.chooseMaterial, [['stoke', 'fuel', 'charcoal']]);
-    assert.deepEqual(journal.calls.takeAction, [], 'a radio takes its own click');
+    assert.deepEqual(journal.calls.takeAction, [], 'a pick takes no attempt');
     harness.remount();
     const picked = await mount(run, journalFor(run, { picks: { stoke: { fuel: 'charcoal' } } }));
-    assert.equal(radio(picked, 'charcoal').getAttribute('aria-checked'), 'true');
-    assert.equal(radio(picked, 'coal').getAttribute('aria-checked'), 'false');
+    const pickedRows = await open(picked);
+    assert.equal(option(pickedRows, 'charcoal').getAttribute('aria-selected'), 'true');
+    assert.equal(option(pickedRows, 'coal').getAttribute('aria-selected'), 'false');
   });
 
-  it('disables a short option, and a card no option covers shows no choice', async () => {
-    const oneShort = await mount(
-      materialRun('iterative-cards', 'materialsOneShort', { 'iw-charcoal': 4 })
+  it('opens with one option short, listing it refused and leaving only the held one to pick', async () => {
+    const run = materialRun('iterative-cards', 'materialsOneShort', { 'iw-charcoal': 4 });
+    const journal = journalFor(run);
+    const root = await mount(run, journal);
+    assert.equal(fuel(root).disabled, false);
+    assert.equal(fuel(root).textContent.trim(), 'Charcoal', 'the held option is shown by name');
+    const rows = await open(root);
+    assert.equal(rows.length, 2, 'the list opens with both');
+    const coal = option(rows, 'coal');
+    assert.equal(coal.getAttribute('aria-disabled'), 'true');
+    assert.equal(
+      query(coal, '[data-popover-option-badge]').textContent.trim(),
+      L('Material.Ratio', { held: 0, needed: 1 }),
+      'it says what is held over what is needed'
     );
-    assert.equal(radio(oneShort, 'coal').disabled, true);
-    assert.equal(radio(oneShort, 'charcoal').getAttribute('aria-checked'), 'true');
+    assert.equal(option(rows, 'charcoal').getAttribute('aria-selected'), 'true');
+    await click(coal);
+    assert.deepEqual(journal.calls.chooseMaterial, [], 'a refused option records no pick');
     harness.remount();
     const short = await mount(materialRun('iterative-cards', 'materialsShort', {}));
     assert.equal(card(short, 'stoke').getAttribute('data-iterative-card-note'), 'materials');
     assert.equal(card(short, 'stoke').getAttribute('data-iterative-card-state'), 'disabled');
-    assert.ok(!query(fuel(short), '[aria-checked="true"]'));
-    assert.ok(all(fuel(short), '[role="radio"]').every((option) => option.disabled));
-    const bed = query(card(short, 'normalise'), '[data-iterative-material="bed"]');
+    assert.equal(fuel(short).disabled, false, 'the options can still be browsed');
+    assert.ok(mentions(fuel(short).textContent, K('Material.NotEnoughHeld')));
+    const browsed = await open(short);
+    assert.equal(browsed.length, 2);
+    assert.ok(browsed.every((row) => row.getAttribute('aria-disabled') === 'true'));
+    harness.remount();
+    const shortAgain = await mount(materialRun('iterative-cards', 'materialsShort', {}));
+    const bed = query(card(shortAgain, 'normalise'), '[data-iterative-material="bed"]');
     assert.ok(bed.classList.contains('is-danger'), 'a short chip is danger');
   });
 
-  it('disables every option while the card saves', async () => {
+  it('refuses every option while the card saves, though the list still opens', async () => {
     const run = materialRun('iterative-busy', 'materials');
     const pressed = { runKey: run.key, actionId: 'stoke', sessionNumber: 2 };
     const root = await mount(run, journalFor(run, { pressed, busy: true }));
     assert.equal(card(root, 'stoke').getAttribute('data-iterative-card-state'), 'busy');
-    assert.ok(all(fuel(root), '[role="radio"]').every((option) => option.disabled));
+    assert.equal(fuel(root).disabled, false);
+    const rows = await open(root);
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((row) => row.getAttribute('aria-disabled') === 'true'));
   });
 
   it('draws a currency option held once while affordable, and refused short when not', async () => {
@@ -843,27 +1034,29 @@ describe('The Workpiece materials', () => {
     const judge = (purse) =>
       materialJudge(
         {
-          held: () => 0,
+          held: (componentId) => (componentId === 'iw-coal' ? 2 : 0),
           affords: (spends) => spends.reduce((sum, spend) => sum + spend.amount, 0) <= purse,
         },
         { componentIds: null, unitIds: null, currencyEnabled: true }
       );
     run.iterative.materialJudge = judge(5);
     const root = await mount(run);
-    const option = radio(root, 'gold');
-    assert.equal(option.disabled, false);
-    assert.ok(!option.classList.contains('is-short'));
-    assert.equal(query(option, '.fab-choice-option-reading').textContent, '');
+    const rows = await open(root);
+    const affordable = option(rows, 'gold');
+    assert.equal(affordable.getAttribute('aria-disabled'), null);
+    assert.ok(!query(affordable, '[data-popover-option-reason]'));
     harness.remount();
     run.iterative.materialJudge = judge(4);
     const poor = await mount(run);
-    const unaffordable = radio(poor, 'gold');
-    assert.equal(unaffordable.disabled, true);
-    assert.ok(unaffordable.classList.contains('is-short'), 'a refused short option keeps its face');
-    assert.equal(unaffordable.getAttribute('title'), K('Material.NotEnough'));
+    const refused = option(await open(poor), 'gold');
     assert.equal(
-      query(unaffordable, '.fab-choice-option-reading').textContent,
-      K('Material.NotEnough')
+      refused.getAttribute('aria-disabled'),
+      'true',
+      'an unaffordable option is refused'
+    );
+    assert.equal(
+      query(refused, '[data-popover-option-reason]').textContent.trim(),
+      L('Material.NotEnough')
     );
   });
 
@@ -875,12 +1068,12 @@ describe('The Workpiece materials', () => {
       row,
       fallback: { action: row.action, session: row.sessionNumber },
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
     const root = await mount(run, journalFor(run, { notice }));
     const rows = all(root, '[data-iterative-ledger] [data-journal-fact]');
     assert.equal(rows.length, 4);
-    assert.match(rows[3].textContent, new RegExp(K('Ledger.Used')));
+    assert.ok(mentions(rows[3].textContent, K('Ledger.Used')));
     const used = query(rows[3], '[data-iterative-ledger-used]');
     assert.equal(used.textContent.trim(), 'Coal ×1');
     assert.equal(
@@ -906,11 +1099,27 @@ describe('The Workpiece materials', () => {
     assert.doesNotMatch(root.textContent, /Coal|Charcoal|iw-coal|iw-charcoal/);
   });
 
-  it('reads what is held beside each option', async () => {
+  it('reads what is held over what is needed beside each option’s name', async () => {
     const root = await mount(materialRun('iterative-cards', 'materials'));
-    const reading = (id) => query(radio(root, id), '.fab-choice-option-reading').textContent;
-    assert.equal(reading('coal'), K('Material.Held:{"count":2}'));
-    assert.equal(reading('charcoal'), K('Material.Held:{"count":3}'));
+    const rows = await open(root);
+    const name = (id) => query(option(rows, id), '.fabricate-select-label').textContent.trim();
+    const badge = (id) => query(option(rows, id), '[data-popover-option-badge]').textContent.trim();
+    assert.equal(name('coal'), 'Coal');
+    assert.equal(badge('coal'), L('Material.Ratio', { held: 2, needed: 1 }));
+    assert.equal(name('charcoal'), 'Charcoal');
+    assert.equal(badge('charcoal'), L('Material.Ratio', { held: 3, needed: 2 }));
+  });
+
+  it('keeps a covered option pickable on a card that cannot be taken', async () => {
+    const run = materialRun('iterative-cards', 'materials');
+    run.iterative.cards.find((entry) => entry.actionId === 'stoke').enabled = false;
+    const journal = journalFor(run);
+    const root = await mount(run, journal);
+    assert.equal(card(root, 'stoke').getAttribute('data-iterative-card-state'), 'disabled');
+    const rows = await open(root);
+    assert.ok(rows.every((row) => row.getAttribute('aria-disabled') !== 'true'));
+    await click(option(rows, 'charcoal'));
+    assert.deepEqual(journal.calls.chooseMaterial, [['stoke', 'fuel', 'charcoal']]);
   });
 
   it('draws one Used up chip for each material the attempt used', async () => {
@@ -925,7 +1134,7 @@ describe('The Workpiece materials', () => {
       row,
       fallback: { action: row.action, session: row.sessionNumber },
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
     const root = await mount(run, journalFor(run, { notice }));
     const chips = [...query(root, '[data-iterative-ledger-used]').children];
@@ -943,7 +1152,7 @@ describe('The Workpiece materials', () => {
     const root = await mount(run);
     await click(query(root, '[data-run-action="cancel-arm"]'));
     const prompt = query(root, '[data-run-cancel-prompt]').textContent;
-    assert.ok(prompt.includes(K('Cancel.MaterialsStaySpent')), prompt);
+    assert.ok(mentions(prompt, K('Cancel.MaterialsStaySpent')), prompt);
   });
 
   it('tells a refunded cancel that materials already used up stay spent', async () => {
@@ -959,7 +1168,7 @@ describe('The Workpiece materials', () => {
       await click(query(root, '[data-run-action="cancel-arm"]'));
       const prompt = query(root, '[data-run-cancel-prompt]').textContent;
       assert.equal(
-        prompt.includes(K('Cancel.MaterialsStaySpent')),
+        mentions(prompt, K('Cancel.MaterialsStaySpent')),
         says,
         `${usedMaterials}/${refund}`
       );
@@ -978,85 +1187,14 @@ describe('The action card’s Preview materials', () => {
   });
   before(async () => {
     await cardHarness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => cardHarness.remount());
-  after(() => cardHarness.teardown());
+  after(() => teardown(cardHarness));
 
-  const HAMMER = {
-    action: 'hammer',
-    state: 'ready',
-    note: 'rolls',
-    label: 'Hammer',
-    name: 'Hammer',
-    meta: 'Draw the metal out.',
-    noteText: 'Rolls the crafting check',
-    chips: ['Integrity −2', 'Heat −10'],
-    badge: true,
-    disabled: false,
-  };
-  const STOKE = {
-    action: 'stoke',
-    state: 'ready',
-    note: 'hazard',
-    label: 'Stoke the forge',
-    name: 'Stoke the forge',
-    meta: 'Feed the fire.',
-    noteText: 'Heat 40 is at or above 30: also Integrity −1',
-    chips: ['Integrity −1'],
-    badge: false,
-    disabled: false,
-  };
-  const CARDS = {
-    ready: HAMMER,
-    busy: {
-      ...HAMMER,
-      state: 'busy',
-      note: 'working',
-      label: `${K('Card.Busy')}:{"action":"Hammer"}`,
-      noteText: 'Working session 2… waiting for the save',
-    },
-    disabled: { ...STOKE, state: 'disabled', disabled: true },
-    materials: { ...STOKE, chips: ['Integrity −1', 'Uses Coal ×1'] },
-    'all-hammer': HAMMER,
-    'all-planish': {
-      action: 'planish',
-      state: 'ready',
-      note: 'cost',
-      label: 'Planish',
-      name: 'Planish',
-      meta: 'Even the surface with light blows.',
-      noteText: 'Needs 50 Heat; the piece has 40',
-      chips: ['Heat −50'],
-      badge: true,
-      disabled: false,
-    },
-    'all-stoke': STOKE,
-    'all-normalise': {
-      action: 'normalise',
-      state: 'ready',
-      note: 'needs',
-      label: 'Normalise',
-      name: 'Normalise',
-      meta: 'Relax the stress in the steel.',
-      noteText: 'Needs Shape ≥ 40',
-      chips: ['Heat −30'],
-      badge: false,
-      disabled: false,
-    },
-    'all-fitHilt': {
-      action: 'fitHilt',
-      state: 'ready',
-      note: 'setup',
-      label: 'Fit the hilt',
-      name: 'Fit the hilt',
-      meta: 'Seat the hilt on the tang.',
-      noteText: 'Ask your GM to review this action',
-      chips: [],
-      badge: false,
-      disabled: false,
-    },
-  };
+  const USES = 'Uses Coal ×1';
+  const lost = (amount, counter) => L('Chip.Subtract', { amount, counter });
+  const CARDS = workpieceCardRows({ L, lost, USES });
   const SUPPLY_OR_REST = /^data-iterative-.*(supply|rest)/;
   /** A card as its open button reads it: described by its meta, its note and its costs. */
   function readCard(root) {
@@ -1088,7 +1226,7 @@ describe('The action card’s Preview materials', () => {
         meta: meta.textContent.trim(),
         noteText: note.textContent.trim(),
         chips: all(costs, '.manager-chip').map((chip) => chip.textContent.trim()),
-        badge: open.textContent.includes(K('Card.CheckTag')),
+        badge: mentions(open.textContent, K('Card.CheckTag')),
         disabled: open.hasAttribute('disabled'),
       },
     };
@@ -1103,15 +1241,14 @@ describe('The action card’s Preview materials', () => {
       assert.equal(nodes.open.getAttribute('aria-disabled'), 'true');
       assert.notEqual(nodes.icon.className, readyIcon, 'the busy glyph replaces the action’s');
     },
-    materials: (nodes) =>
-      assert.ok(chip(nodes, 'Uses Coal ×1').hasAttribute('data-iterative-preview-uses')),
+    materials: (nodes) => assert.ok(chip(nodes, USES).hasAttribute('data-iterative-preview-uses')),
     'all-stoke': (nodes) => {
       assert.ok(nodes.note.classList.contains('is-danger'), 'a danger note');
-      const hazard = chip(nodes, 'Integrity −1').classList;
+      const hazard = chip(nodes, lost('1', 'Integrity')).classList;
       assert.ok(hazard.contains('is-danger') && hazard.contains('is-lit'), 'a lit danger chip');
     },
     'all-planish': (nodes) => {
-      const short = chip(nodes, 'Heat −50').classList;
+      const short = chip(nodes, lost(50, 'Heat')).classList;
       assert.ok(short.contains('is-danger') && !short.contains('is-lit'), 'an unlit danger chip');
     },
   };
@@ -1127,7 +1264,7 @@ describe('The action card’s Preview materials', () => {
       materials: {
         card: stoke,
         state: 'ready',
-        materials: [{ id: 'fuel', label: 'Uses Coal ×1', options: null }],
+        materials: [{ id: 'fuel', label: USES, options: null }],
       },
       ...Object.fromEntries(
         cards.map((entry) => [`all-${entry.actionId}`, { card: entry, state: 'ready' }])
@@ -1152,7 +1289,7 @@ describe('The action card’s Preview materials', () => {
     assert.equal(note(await cardHarness.mount({ card: hammer, rest: null })), '');
     cardHarness.remount();
     const rest = { label: 'Tempering', due: false, note: 'Tempering until Day 5' };
-    assert.equal(note(await cardHarness.mount({ card: hammer, rest })), 'Tempering until Day 5');
+    assert.equal(note(await cardHarness.mount({ card: hammer, rest })), rest.note);
   });
 
   it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
@@ -1162,10 +1299,10 @@ describe('The action card’s Preview materials', () => {
     const root = await cardHarness.mount({
       card: stoke,
       state: 'ready',
-      materials: [{ id: 'fuel', label: 'Uses Coal ×1', options: null }],
+      materials: [{ id: 'fuel', label: USES, options: null }],
     });
     const uses = query(root, '[data-iterative-preview-uses]');
-    assert.equal(uses.textContent.trim(), 'Uses Coal ×1');
+    assert.equal(uses.textContent.trim(), USES);
     assert.ok(!query(root, '[data-iterative-material]'), 'it is no material chip');
     assert.ok(!query(root, '[data-iterative-material-choice]'), 'it is no choice');
     assert.ok(!query(root, '.is-aside-controls'), 'no picker, no lift');
@@ -1180,10 +1317,10 @@ const setNow = (now) => harness.setProps({ now });
 describe('The Workpiece view under a Session Supply', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const HOUR = 3600;
   /** The `scenario` run over a lab supply `iterative` state, its character holding `entry`. */
@@ -1205,7 +1342,7 @@ describe('The Workpiece view under a Session Supply', () => {
     const journal = journalFor(run);
     const root = await mountAt(run, WORKPIECE_NOW, journal);
     assert.deepEqual([noteOf(root, 'hammer'), stateOf(root, 'hammer')], ['noSessions', 'disabled']);
-    assert.match(card(root, 'hammer').textContent, /Card\.NoSessions/);
+    assert.ok(mentions(card(root, 'hammer').textContent, K('Card.NoSessions')));
     assert.ok(
       Boolean(query(card(root, 'hammer'), '.workpiece-action-note.is-warning')),
       'the warning ink'
@@ -1238,7 +1375,10 @@ describe('The Workpiece view under a Session Supply', () => {
     resting.iterative.nextSession = 3;
     const root = await mountAt(resting, WORKPIECE_NOW);
     assert.ok(!query(root, '[data-iterative-actions-caption]'), 'no supply caption or notice');
-    assert.match(root.textContent, /Workpiece\.ActionsCaption/, 'the shipped caption reads');
+    assert.ok(
+      mentions(root.textContent, K('Workpiece.ActionsCaption')),
+      'the shipped caption reads'
+    );
     harness.remount();
     const ended = suppliedRun('iterative-cards', 'supplyEmpty');
     ended.iterative.nextSession = null;
@@ -1256,7 +1396,7 @@ describe('The Workpiece view under a Session Supply', () => {
       [noteOf(root, 'hammer'), stateOf(root, 'hammer')],
       ['supplyUnavailable', 'disabled']
     );
-    assert.match(card(root, 'hammer').textContent, /Card\.SupplyUnavailable/);
+    assert.ok(mentions(card(root, 'hammer').textContent, K('Card.SupplyUnavailable')));
     assert.equal(stateOf(root, 'fitHilt'), 'ready', 'a free action stays takeable');
   });
 
@@ -1264,13 +1404,13 @@ describe('The Workpiece view under a Session Supply', () => {
     const run = suppliedRun('iterative-cards', 'supply');
     const root = await mountAt(run, WORKPIECE_NOW);
     const caption = query(root, '[data-iterative-actions-caption="limited"]');
-    assert.match(caption.textContent, /Workpiece\.CaptionLimitedMany:\{"n":3\}/);
+    assert.equal(caption.textContent.trim(), L('Workpiece.CaptionLimitedMany', { n: 3 }));
     assert.ok(!query(root, '[data-iterative-actions-caption="empty"]'));
     harness.remount();
     const emptied = await mountAt(suppliedRun('iterative-cards', 'supplyEmpty'), WORKPIECE_NOW);
     const hint = query(emptied, '[data-iterative-actions-caption="empty"] .fab-notice.is-warning');
     assert.ok(Boolean(hint), 'a non-blocking warning notice');
-    assert.match(hint.textContent, /Workpiece\.CaptionEmpty/);
+    assert.ok(mentions(hint.textContent, K('Workpiece.CaptionEmpty')));
     assert.notEqual(hint.getAttribute('role'), 'alert', 'non-blocking');
     assert.ok(!query(emptied, '[data-iterative-actions-caption="limited"]'));
   });
@@ -1278,11 +1418,15 @@ describe('The Workpiece view under a Session Supply', () => {
   it('keeps the shipped caption for an unlimited supply', async () => {
     const root = await mountAt(suppliedRun('iterative-cards', 'supplyUnlimited'), WORKPIECE_NOW);
     assert.ok(!query(root, '[data-iterative-actions-caption]'));
-    assert.match(root.textContent, /Workpiece\.ActionsCaption/);
+    assert.ok(mentions(root.textContent, K('Workpiece.ActionsCaption')));
   });
 
   it('states a take refused for want of a session in the shipped refusal notice', async () => {
-    for (const reason of ['session-supply-empty', 'session-supply-unavailable']) {
+    const REFUSALS = {
+      'session-supply-empty': 'Refusal.SessionSupplyEmpty',
+      'session-supply-unavailable': 'Refusal.SessionSupplyUnavailable',
+    };
+    for (const [reason, key] of Object.entries(REFUSALS)) {
       const run = suppliedRun('iterative-cards', 'supply');
       const hammer = run.iterative.cards.find((entry) => entry.actionId === 'hammer');
       const notice = refusalNotice(
@@ -1290,7 +1434,7 @@ describe('The Workpiece view under a Session Supply', () => {
         {
           card: hammer,
           counters: run.iterative.counterLabels,
-          localize: workpieceLocalize,
+          localize: workpieceKeyedLocalize,
           generic: 'x',
         }
       );
@@ -1300,7 +1444,10 @@ describe('The Workpiece view under a Session Supply', () => {
         `[data-iterative-notice="refusal"][data-iterative-reason="${reason}"]`
       );
       assert.ok(Boolean(shown), reason);
-      assert.match(shown.textContent, /Nothing was spent and the session wasn’t counted\./);
+      assert.ok(mentions(shown.textContent, K(key)), reason);
+      const other = Object.values(REFUSALS).find((entry) => entry !== key);
+      assert.ok(!mentions(shown.textContent, K(other)), `${reason} is not the other reason`);
+      assert.ok(mentions(shown.textContent, K('Refusal.Unspent')));
       harness.remount();
     }
   });
@@ -1309,12 +1456,14 @@ describe('The Workpiece view under a Session Supply', () => {
 describe('The Workpiece view of a step resting after its goal', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const HOUR = 3600;
+  const HOURS_LEFT = L('Supply.HourMany', { n: 18 });
+  const DAY_FIVE = localized('FABRICATE.App.Journal.Time.DayWithClock', { day: 5, time: '09:30' });
   const restRun = (scenario, iterative) => workpieceModel(scenario, { iterative });
   const verdict = (root) => query(root, '[data-iterative-notice="verdict"]');
   const cancelControl = (root) => query(root, '[data-run-action="cancel-arm"]');
@@ -1329,33 +1478,31 @@ describe('The Workpiece view of a step resting after its goal', () => {
     });
     const shown = verdict(root);
     assert.equal(shown.getAttribute('data-iterative-verdict'), 'resting');
-    assert.match(
-      shown.textContent,
-      /Verdict\.Resting:\{"counter":"Shape","n":60,"label":"Tempering"\}/
-    );
-    assert.match(shown.textContent, /Quenched, then left to temper\./);
-    assert.match(
-      shown.textContent,
-      /Verdict\.RestReady:.*DayWithClock.*HourMany:\\?\{\\?"n\\?":18/
-    );
-    assert.match(shown.textContent, /Verdict\.RestNoSpeedGives:\{"set":"Tempered blank"\}/);
+    const reads = (text) => assert.ok(shown.textContent.includes(text), text);
+    reads(L('Verdict.Resting', { counter: 'Shape', label: REST_LABEL, n: 60 }));
+    reads(run.iterative.rest.description);
+    reads(L('Verdict.RestReady', { left: HOURS_LEFT, when: DAY_FIVE }));
+    reads(L('Verdict.RestNoSpeedGives', { set: 'Tempered blank' }));
     assert.ok(!query(root, '[data-time-remaining]'), 'no TimeRemainingBox');
     assert.ok(!query(shown, '[data-list-row]'), 'no yield chips while resting');
   });
 
   it('words the verdict by the time left alone when no calendar can name the ready moment', async () => {
     const shown = verdict(await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW));
-    assert.match(shown.textContent, /Verdict\.RestReadyIn.*HourMany:\\?\{\\?"n\\?":18/);
-    assert.doesNotMatch(shown.textContent, /Verdict\.RestReady:/);
+    assert.ok(shown.textContent.includes(L('Verdict.RestReadyIn', { left: HOURS_LEFT, when: '' })));
+    assert.ok(!mentions(shown.textContent, K('Verdict.RestReady')));
   });
 
   it('shows a rest name exactly as authored in the verdict, tag and cards', async () => {
     const run = restRun('iterative-resting', 'resting');
     run.iterative.rest = { ...run.iterative.rest, label: 'Slow TEMPERING' };
     const root = await mountAt(run, WORKPIECE_NOW);
-    assert.match(verdict(root).textContent, /"label":"Slow TEMPERING"/);
-    assert.match(query(root, '[data-iterative-step-tag="resting"]').textContent, /Slow TEMPERING/);
-    assert.match(card(root, 'hammer').textContent, /"label":"Slow TEMPERING"/);
+    const label = run.iterative.rest.label;
+    assert.ok(
+      verdict(root).textContent.includes(L('Verdict.Resting', { counter: 'Shape', label, n: 60 }))
+    );
+    assert.ok(query(root, '[data-iterative-step-tag="resting"]').textContent.includes(label));
+    assert.ok(card(root, 'hammer').textContent.includes(L('Card.Resting', { label, when: '' })));
     assert.doesNotMatch(root.textContent, /slow tempering/);
   });
 
@@ -1363,13 +1510,12 @@ describe('The Workpiece view of a step resting after its goal', () => {
     const run = restRun('iterative-resting', 'resting');
     const root = await mountAt(run, WORKPIECE_NOW);
     const tagged = query(root, '[data-iterative-step-tag="resting"]');
-    assert.match(tagged.textContent, /Tempering/);
-    assert.match(tagged.textContent, /Step\.RestingOne:\{"n":1,"label":"Tempering"/);
-    await setNow(WORKPIECE_NOW + 18 * HOUR);
-    assert.match(
-      query(root, '[data-iterative-step-tag="resting"]').textContent,
-      /Status\.restOver:\{"label":"Tempering"\}/
+    assert.match(tagged.textContent, new RegExp(REST_LABEL));
+    assert.ok(
+      tagged.textContent.includes(L('Step.RestingOne', { label: REST_LABEL, n: 1, when: '' }))
     );
+    await setNow(WORKPIECE_NOW + 18 * HOUR);
+    assert.ok(query(root, '[data-iterative-step-tag="resting"]').textContent.includes(OVER));
   });
 
   it('reads each card as "{rest} until {when}", and "is over" once due', async () => {
@@ -1377,10 +1523,10 @@ describe('The Workpiece view of a step resting after its goal', () => {
     for (const element of all(root, '[data-iterative-action]')) {
       assert.equal(element.getAttribute('data-iterative-card-note'), 'resting');
       assert.equal(element.getAttribute('data-iterative-card-state'), 'disabled');
-      assert.match(element.textContent, /Card\.Resting:\{"label":"Tempering"/);
+      assert.ok(element.textContent.includes(L('Card.Resting', { label: REST_LABEL, when: '' })));
     }
     await setNow(WORKPIECE_NOW + 19 * HOUR);
-    assert.match(card(root, 'hammer').textContent, /Status\.restOver:\{"label":"Tempering"\}/);
+    assert.ok(card(root, 'hammer').textContent.includes(OVER));
   });
 
   it('offers no cancel while the rest is pending, and the cancel returns once it is due', async () => {
@@ -1396,8 +1542,12 @@ describe('The Workpiece view of a step resting after its goal', () => {
     const root = await mountAt(restRun('iterative-rest-due', 'restDue'), WORKPIECE_NOW);
     const shown = verdict(root);
     assert.equal(shown.getAttribute('data-iterative-verdict'), 'restDue');
-    assert.match(shown.textContent, /Status\.restOver:\{"label":"Tempering"\}/);
-    assert.match(shown.textContent, /Verdict\.RestDue/);
+    assert.ok(
+      query(root, '.fab-stage-card-heading').textContent.includes(OVER),
+      'the step heading says the rest is over'
+    );
+    assert.ok(shown.textContent.includes(OVER));
+    assert.ok(mentions(shown.textContent, K('Verdict.RestDue')));
     assert.ok(Boolean(cancelControl(root)));
   });
 
@@ -1405,17 +1555,23 @@ describe('The Workpiece view of a step resting after its goal', () => {
     const run = restRun('iterative-resting', 'resting');
     const root = await mountAt(run, WORKPIECE_NOW);
     const badge = () => query(root, '[data-player-detail-header] [data-run-attention="resting"]');
-    assert.match(badge().textContent, /Status\.restLabel:.*"label":"Tempering"/);
+    assert.ok(badge().textContent.includes(J('Status.restLabel', { label: REST_LABEL })));
     await setNow(WORKPIECE_NOW + 18 * HOUR);
-    assert.match(badge().textContent, /Status\.restOver:.*"label":"Tempering"/);
+    assert.ok(badge().textContent.includes(OVER));
   });
 
   it('draws the hint naming the rest ahead, only while the step is worked', async () => {
     const root = await mountAt(restRun('iterative-rest-ahead', 'restAhead'), WORKPIECE_NOW);
     const hint = query(root, '[data-iterative-hint-rest]');
-    assert.match(
-      hint.textContent,
-      /When Shape reaches 60, the piece rests 1 day \(Tempering\) before it’s ready\./
+    assert.ok(
+      hint.textContent.includes(
+        L('Workpiece.RestHint', {
+          counter: 'Shape',
+          duration: localized('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestDayOne'),
+          label: REST_LABEL,
+          n: 60,
+        })
+      )
     );
     harness.remount();
     const resting = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
@@ -1426,8 +1582,11 @@ describe('The Workpiece view of a step resting after its goal', () => {
     const root = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
     await click(query(root, '[data-stage-nav-index="1"]'));
     const fact = query(root, '[data-iterative-step-view="future"] [data-stage-fact="rest"]');
-    assert.match(fact.textContent, /Step\.ThenRests/);
-    assert.match(fact.textContent, /Step\.RestValue:\{"label":"Cooling"/);
+    assert.ok(mentions(fact.textContent, K('Step.ThenRests')));
+    const duration = localized('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestHourMany', {
+      count: 2,
+    });
+    assert.ok(fact.textContent.includes(L('Step.RestValue', { duration, label: 'Cooling' })));
   });
 
   it('shows the shipped success verdict with its yield once the rest has settled', async () => {
@@ -1444,7 +1603,7 @@ describe('The Workpiece view of a step resting after its goal', () => {
     const run = restRun('iterative-resting', 'resting');
     const notice = refusalNotice(
       { success: false, reason: 'step-ended' },
-      { card: null, counters: {}, localize: workpieceLocalize, generic: 'x' }
+      { card: null, counters: {}, localize: workpieceKeyedLocalize, generic: 'x' }
     );
     const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
     assert.ok(Boolean(query(root, '[data-iterative-notice="refusal"]')));
@@ -1455,10 +1614,10 @@ describe('The Workpiece view of a step resting after its goal', () => {
 describe('The Workpiece statuses and every-session effects', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const statusRun = (state) => workpieceModel(state, { iterative: 'statuses' });
   const thenNotice = (run) => {
@@ -1468,7 +1627,7 @@ describe('The Workpiece statuses and every-session effects', () => {
       row,
       fallback: { action: row.action, session: row.sessionNumber },
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
   };
 
@@ -1477,14 +1636,10 @@ describe('The Workpiece statuses and every-session effects', () => {
     const row = query(root, '[data-iterative-step-card] [data-iterative-statuses]');
     assert.ok(Boolean(row), 'the row is drawn');
     assert.equal(row.getAttribute('role'), 'group');
-    assert.equal(row.getAttribute('aria-label'), K('Statuses.Label'));
+    assert.equal(row.getAttribute('aria-label'), L('Statuses.Label'));
     assert.equal(row.getAttribute('data-iterative-statuses-empty'), null);
     const kicker = row.querySelector(':scope > [aria-hidden="true"]');
-    assert.match(
-      kicker.textContent,
-      new RegExp(K('Statuses.Kicker')),
-      'the kicker is not re-announced'
-    );
+    assert.ok(mentions(kicker.textContent, K('Statuses.Kicker')), 'the kicker is not re-announced');
     assert.ok(before_(query(root, '[data-iterative-counter]'), row), 'after the counters');
     assert.ok(before_(row, card(root, 'hammer')), 'before the actions');
     const chips = all(row, '[data-iterative-status-chip]');
@@ -1492,7 +1647,8 @@ describe('The Workpiece statuses and every-session effects', () => {
       chips.map((chip) => chip.getAttribute('data-iterative-status-chip')),
       ['roaring', 'veneration', 'sealed']
     );
-    assert.match(chips[1].textContent, /Veneration ×2 · 3 sessions left/);
+    const stacked = L('Statuses.Stacked', { stacks: 2, status: 'Veneration' });
+    assert.ok(chips[1].textContent.includes(L('Statuses.Left', { n: 3, status: stacked })));
     assert.equal(chips[0].getAttribute('title'), 'The forge roars, and the iron takes heat fast.');
     assert.equal(chips[2].getAttribute('title'), null, 'no description, no title');
     for (const chip of chips) {
@@ -1508,7 +1664,7 @@ describe('The Workpiece statuses and every-session effects', () => {
     assert.ok(Boolean(row), 'the empty row is drawn');
     assert.equal(all(row, '[data-iterative-status-chip]').length, 0);
     assert.ok(Boolean(query(row, '.manager-chip.is-subtle.is-bare')), 'a subtle bare chip');
-    assert.match(row.textContent, new RegExp(K('Statuses.None')));
+    assert.ok(mentions(row.textContent, K('Statuses.None')));
     harness.remount();
     const plain = await mount(workpieceModel('iterative-cards'));
     assert.ok(Boolean(query(plain, '[data-iterative-step-card]')), 'the step card is drawn');
@@ -1520,14 +1676,18 @@ describe('The Workpiece statuses and every-session effects', () => {
     const root = await mount(run, journalFor(run, { notice: thenNotice(run) }));
     const shown = query(root, '[data-iterative-notice="result"][data-iterative-status-sentences]');
     assert.ok(Boolean(shown), 'the notice carries the sentences hook');
-    assert.match(shown.textContent, /Roaring is active for the next 2 sessions\./);
+    assert.ok(shown.textContent.includes(L('Statuses.AppliedFor', { n: 2, status: 'Roaring' })));
     const facts = all(shown, '[data-iterative-ledger] [data-journal-fact]');
     assert.equal(facts.length, 4, 'check, paid, changed and then');
-    assert.match(facts[3].textContent, new RegExp(K('Ledger.Then')));
+    assert.ok(mentions(facts[3].textContent, K('Ledger.Then')));
     const chips = all(facts[3], '[data-iterative-ledger-then] .manager-chip');
     // A named chip hides its visible label from assistive technology and reads its name instead.
     const visible = (chip) => (query(chip, '[aria-hidden="true"]') ?? chip).textContent.trim();
-    assert.deepEqual(chips.map(visible), ['Heat −3', 'Integrity −2']);
+    const cools = L('Chip.Subtract', { amount: 3, counter: 'Heat' });
+    assert.deepEqual(chips.map(visible), [
+      cools,
+      L('Chip.Subtract', { amount: 2, counter: 'Integrity' }),
+    ]);
     assert.ok(chips.every((chip) => chip.classList.contains('is-info')));
     assert.equal(
       chips[0].getAttribute('title'),
@@ -1535,7 +1695,11 @@ describe('The Workpiece statuses and every-session effects', () => {
     );
     assert.ok(
       chips[0].textContent.includes(
-        'Heat −3. The piece cools between sessions. The roaring fire draws heat out of the piece.'
+        L('Statuses.Named', {
+          description:
+            'The piece cools between sessions. The roaring fire draws heat out of the piece.',
+          text: cools,
+        })
       ),
       'the chip is named by its label and its title'
     );
@@ -1571,7 +1735,16 @@ describe('The Workpiece statuses and every-session effects', () => {
     const root = await mount(statusRun('iterative-statuses-then'));
     const marked = all(root, '[data-iterative-sessions] tr[data-iterative-session-then]');
     assert.equal(marked.length, 1);
-    assert.match(marked[0].textContent, /Heat \+25, Integrity −1 · then Heat −3, Integrity −2/);
+    const chip = (counter, amount, key = 'Subtract') => L(`Chip.${key}`, { amount, counter });
+    const comma = (first, next) => L('List.Comma', { first, next });
+    assert.ok(
+      marked[0].textContent.includes(
+        L('Attempts.Then', {
+          changed: comma(chip('Heat', 25, 'Add'), chip('Integrity', 1)),
+          list: comma(chip('Heat', 3), chip('Integrity', 2)),
+        })
+      )
+    );
     harness.remount();
     const plain = await mount(workpieceModel('iterative-resume'));
     assert.equal(all(plain, '[data-iterative-session-then]').length, 0);
@@ -1581,10 +1754,10 @@ describe('The Workpiece statuses and every-session effects', () => {
 describe('The Workpiece circumstance', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv();
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const WORLDS = { resting: 'resting', due: 'restDue' };
   const circumstanceRun = (state) =>
@@ -1604,7 +1777,7 @@ describe('The Workpiece circumstance', () => {
       row,
       fallback: { action: row.action, session: row.sessionNumber },
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
   };
 
@@ -1622,9 +1795,9 @@ describe('The Workpiece circumstance', () => {
     assert.equal(strip.getAttribute('data-iterative-circumstance-state'), 'working');
     assert.equal(strip.getAttribute('data-iterative-circumstance-next'), 'always');
     assert.equal(strip.getAttribute('role'), 'group');
-    assert.equal(strip.getAttribute('aria-label'), K('Circumstance.Kicker'));
+    assert.equal(strip.getAttribute('aria-label'), L('Circumstance.Kicker'));
     assert.equal(all(strip, '.fab-well-label').length, 1);
-    assert.equal(query(strip, '.fab-well-label .fab-kicker').textContent, K('Circumstance.Kicker'));
+    assert.equal(query(strip, '.fab-well-label .fab-kicker').textContent, L('Circumstance.Kicker'));
     assert.ok(!query(strip, '.fabricate-info-strip'), 'no InfoStrip');
     const statuses = query(root, '[data-iterative-statuses]');
     assert.ok(statuses, 'the status row is drawn');
@@ -1638,8 +1811,8 @@ describe('The Workpiece circumstance', () => {
     assert.match(chip.getAttribute('style'), /--fab-tag-sage/);
     const [note, follow] = bannerParas(strip);
     assert.equal(bannerParas(strip).length, 2);
-    assert.equal(note.textContent, 'A hot spot glows.');
-    assert.equal(follow.textContent, K('Circumstance.Then:{"label":"Normal"}'));
+    assert.equal(note.textContent, run.iterative.circumstance.current.description);
+    assert.equal(follow.textContent, L('Circumstance.Then', { label: 'Normal' }));
     assert.ok(!query(strip, '.fa-forward'), 'no glyph');
     assert.ok(before_(chip, note), 'chip before the note');
     assert.ok(before_(note, follow), 'note before the follow line');
@@ -1647,9 +1820,9 @@ describe('The Workpiece circumstance', () => {
 
   it('carries the ended, resting and due state as the well’s title, with no kicker or chip', async () => {
     for (const [state, hook, title, paras] of [
-      ['ended', 'ended', K('Card.Ended'), 1],
-      ['resting', 'resting', K('Card.Resting:{"label":"Tempering","when":""}'), 1],
-      ['due', 'due', 'FABRICATE.App.Journal.Status.restOver:{"label":"Tempering"}', 0],
+      ['ended', 'ended', L('Card.Ended'), 1],
+      ['resting', 'resting', L('Card.Resting', { label: REST_LABEL, when: '' }), 1],
+      ['due', 'due', OVER, 0],
     ]) {
       const root = await mountAt(circumstanceRun(state), WORKPIECE_NOW);
       const strip = banner(root);
@@ -1657,7 +1830,7 @@ describe('The Workpiece circumstance', () => {
       assert.deepEqual(classesOf(strip), ['fab-well'], `${state} draws no tone`);
       assert.ok(!query(strip, '.fab-kicker, .fab-well-label'), `${state} draws no kicker`);
       assert.equal(strip.getAttribute('role'), 'group', state);
-      assert.equal(strip.getAttribute('aria-label'), K('Circumstance.Kicker'), 'named still');
+      assert.equal(strip.getAttribute('aria-label'), L('Circumstance.Kicker'), 'named still');
       assert.equal(query(strip, '.fab-well-title').textContent, title, `${state} is titled`);
       assert.ok(!query(strip, '.manager-chip'), `${state} draws no chip`);
       assert.equal(strip.getAttribute('data-iterative-circumstance-next'), null);
@@ -1671,7 +1844,8 @@ describe('The Workpiece circumstance', () => {
   });
 
   // The ready moment as the calendar words it, interpolated into each rest sentence.
-  const MOMENT = String.raw`"when":"FABRICATE.App.Journal.Time.DayWithClock:{\"day\":5,\"time\":\"09:30\"}"`;
+  const MOMENT = J('Time.DayWithClock', { day: 5, time: '09:30' });
+  const restsAt = (when) => L('Card.Resting', { label: REST_LABEL, when });
   const restingTag = (root) => query(root, '[data-iterative-step-tag="resting"]');
 
   it('words the ready moment through the calendar in the tag, every card and the badge', async () => {
@@ -1682,15 +1856,19 @@ describe('The Workpiece circumstance', () => {
       services: services({ getWorldTimeComponents: () => CALENDAR_DAY }),
       now: WORKPIECE_NOW,
     });
-    assert.ok(restingTag(root).textContent.includes(MOMENT), restingTag(root).textContent);
-    assert.match(restingTag(root).textContent, /Step\.RestingOne/);
+    assert.ok(
+      restingTag(root).textContent.includes(
+        L('Step.RestingOne', { label: REST_LABEL, n: 1, when: MOMENT })
+      ),
+      restingTag(root).textContent
+    );
     const cards = all(root, '[data-iterative-action]');
     assert.ok(cards.length > 0);
     for (const element of cards) {
-      assert.ok(element.textContent.includes(`Card.Resting:{"label":"Tempering",${MOMENT}}`));
+      assert.ok(element.textContent.includes(restsAt(MOMENT)));
     }
     assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'resting');
-    assert.ok(banner(root).textContent.includes(`Card.Resting:{"label":"Tempering",${MOMENT}}`));
+    assert.ok(banner(root).textContent.includes(restsAt(MOMENT)));
   });
 
   it('reads the rest as over in the tag, every card and the badge at exactly its ready moment', async () => {
@@ -1698,30 +1876,33 @@ describe('The Workpiece circumstance', () => {
     const root = await mountAt(run, run.iterative.rest.readyAt - 1);
     assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'resting');
     await setNow(run.iterative.rest.readyAt);
-    const over = /Status\.restOver:\{"label":"Tempering"\}/;
-    assert.match(restingTag(root).textContent, over);
+    assert.ok(restingTag(root).textContent.includes(OVER));
     for (const element of all(root, '[data-iterative-action]')) {
-      assert.match(element.textContent, over);
+      assert.ok(element.textContent.includes(OVER));
     }
     assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'due');
-    assert.match(banner(root).textContent, over);
+    assert.ok(banner(root).textContent.includes(OVER));
   });
 
   it('words an empty moment in the tag, every card and the badge with no calendar', async () => {
     const root = await mountAt(circumstanceRun('resting'), WORKPIECE_NOW);
-    assert.match(restingTag(root).textContent, /"when":""/);
+    assert.ok(
+      restingTag(root).textContent.includes(
+        L('Step.RestingOne', { label: REST_LABEL, n: 1, when: '' })
+      )
+    );
     for (const element of all(root, '[data-iterative-action]')) {
-      assert.match(element.textContent, /Card\.Resting:\{"label":"Tempering","when":""\}/);
+      assert.ok(element.textContent.includes(restsAt('')));
     }
-    assert.match(banner(root).textContent, /Card\.Resting:\{"label":"Tempering","when":""\}/);
+    assert.ok(banner(root).textContent.includes(restsAt('')));
   });
 
   it('turns the resting badge to "is over" once the journal’s world time reaches the rest', async () => {
     const root = await mountAt(circumstanceRun('resting'), WORKPIECE_NOW);
-    assert.match(banner(root).textContent, /Card\.Resting:\{"label":"Tempering"/);
+    assert.ok(banner(root).textContent.includes(restsAt('')));
     await setNow(WORKPIECE_NOW + 18 * 3600);
     assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'due');
-    assert.match(banner(root).textContent, /Status\.restOver:\{"label":"Tempering"\}/);
+    assert.ok(banner(root).textContent.includes(OVER));
   });
 
   /** The notice, ledger, counters and sessions a Workpiece with no circumstances draws. */
@@ -1733,7 +1914,10 @@ describe('The Workpiece circumstance', () => {
       [query(notice, '.fab-notice-title'), query(notice, '.fab-notice-detail')].map((node) =>
         node.textContent.trim()
       ),
-      ['Session 1 · Hammer · Success (14)', 'Saved. The workpiece below shows the new state.']
+      [
+        L('Notice.ResultTitle', { action: 'Hammer', outcome: 'Success', session: 1, value: 14 }),
+        L('Notice.ResultSaved'),
+      ]
     );
     assert.ok(Boolean(query(notice, '[data-iterative-ledger]')), 'the ledger is drawn');
     const named = (node, name) =>
@@ -1741,6 +1925,11 @@ describe('The Workpiece circumstance', () => {
         .getAttribute(name)
         .split(/\s+/)
         .map((id) => query(root, `[id="${id}"]`)?.textContent.trim());
+    const reading = (value, scale, bound, limit) =>
+      L('List.Comma', {
+        first: L('Counter.Value', { scale, value }),
+        next: L(`Counter.${bound}`, { value: limit }),
+      });
     assert.deepEqual(
       all(workpiece, '[role="meter"]').map((meter) => [
         ...named(meter, 'aria-labelledby'),
@@ -1749,13 +1938,13 @@ describe('The Workpiece circumstance', () => {
         ),
       ]),
       [
-        ['Shape', '0', '100', '20', '20 of 100, Done at 60'],
-        ['Integrity', '0', '12', '12', '12 of 12, Breaks at 0'],
-        ['Heat', '0', '100', '60', '60 of 100, Max 100'],
+        ['Shape', '0', '100', '20', reading(20, 100, 'DoneAt', 60)],
+        ['Integrity', '0', '12', '12', reading(12, 12, 'BreaksAt', 0)],
+        ['Heat', '0', '100', '60', reading(60, 100, 'Max', 100)],
       ]
     );
     const sessions = query(workpiece, '[data-iterative-sessions] table');
-    assert.deepEqual(named(sessions, 'aria-labelledby'), [K('Attempts.Heading'), '1']);
+    assert.deepEqual(named(sessions, 'aria-labelledby'), [L('Attempts.Heading'), '1']);
   }
 
   it('draws an off system’s Workpiece, its ledger and its sessions as before circumstances', async () => {
@@ -1781,7 +1970,7 @@ describe('The Workpiece circumstance', () => {
         row,
         fallback: { action: row.action, session: row.sessionNumber },
         replayed: false,
-        localize: workpieceLocalize,
+        localize: workpieceKeyedLocalize,
       });
       const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
       const workpiece = query(root, '[data-workpiece]');
@@ -1789,7 +1978,7 @@ describe('The Workpiece circumstance', () => {
       for (const node of all(workpiece, '*')) {
         for (const { name: hook } of node.attributes) assert.doesNotMatch(hook, /circumstance/);
       }
-      assert.doesNotMatch(workpiece.textContent, /Circumstance/, name);
+      assert.ok(!mentions(workpiece.textContent, K('Circumstance.Kicker')), name);
       if (name === 'absent') assertOffWorkpiece(root, workpiece);
       harness.remount();
     }
@@ -1812,10 +2001,21 @@ describe('The Workpiece circumstance', () => {
     const root = await mount(run, journalFor(run, { notice: noticeOf(run) }));
     const shown = query(root, '[data-iterative-notice="result"]');
     assert.equal(shown.getAttribute('data-iterative-next-circumstance'), 'normal');
-    assert.match(shown.textContent, /The next session is Normal\./);
+    assert.ok(shown.textContent.includes(L('Circumstance.Next', { label: 'Normal' })));
     const chip = query(shown, '[data-iterative-ledger] [data-iterative-ledger-bonus]');
     assert.equal(chip.getAttribute('data-iterative-ledger-bonus'), '2');
-    assert.equal(chip.textContent, 'Success · 12 + 2 Good = 14');
+    const { outcome } = run.iterative.attempts[0].check;
+    const checked = { outcome, circumstance: 'Good', value: 14 };
+    assert.equal(chip.textContent, L('Ledger.CheckBonus', { ...checked, raw: 12, bonus: 2 }));
+    harness.remount();
+    const penalised = pressed('penalty', -2);
+    const lowered = await mount(penalised, journalFor(penalised, { notice: noticeOf(penalised) }));
+    const cut = query(lowered, '[data-iterative-ledger] [data-iterative-ledger-bonus]');
+    assert.equal(cut.getAttribute('data-iterative-ledger-bonus'), '-2');
+    assert.equal(
+      cut.textContent,
+      L('Ledger.CheckPenalty', { ...checked, circumstance: 'Poor', raw: 16, bonus: 2 })
+    );
   });
 
   it('names each session’s circumstance in the action cell, the check cell left plain', async () => {
@@ -1825,11 +2025,15 @@ describe('The Workpiece circumstance', () => {
     assert.equal(named.getAttribute('data-iterative-session-circumstance'), 'good');
     assert.equal(
       named.textContent,
-      `${K('Attempts.Circumstance')}:{"action":"Hammer","circumstance":"Good"}`,
+      L('Attempts.Circumstance', { action: 'Hammer', circumstance: 'Good' }),
       'the action and its circumstance, in the hooked span'
     );
-    assert.match(rows[0].textContent, /Success · 14/);
-    assert.doesNotMatch(rows[0].textContent, /12 \+ 2/, 'the ledger’s sum stays out of the table');
+    const { outcome } = pressed('ledger', 2).iterative.attempts[0].check;
+    assert.ok(rows[0].textContent.includes(L('Attempts.Check', { outcome, value: 14 })));
+    assert.ok(
+      !mentions(rows[0].textContent, K('Ledger.CheckBonus')),
+      'the ledger’s sum stays out of the table'
+    );
     assert.equal(
       query(rows[1], '[data-iterative-session-circumstance]').getAttribute(
         'data-iterative-session-circumstance'
@@ -1870,13 +2074,24 @@ describe('The Workpiece circumstance', () => {
 describe('The Workpiece prerequisites, contributions and Modifiers', () => {
   before(async () => {
     await harness.setup();
-    installWorkpieceEnv();
+    installEnv({ fillSlots: true });
   });
   afterEach(() => harness.remount());
-  after(() => harness.teardown());
+  after(() => teardown());
 
   const selectorOf = (id) =>
     VIEW_LAB_CASES.find((entry) => entry.id === `player-journal-iterative-${id}`).expectSelector;
+  /** The text a key draws once the product fills its slots from `data`. */
+  const R = (key, data = {}) => rendered(K(key), data);
+  const named = (counter, value) => R('Counter.Named', { counter, value });
+  /** Whether each piece is drawn, in order, in `text`; the list joiners fold into the slots around them. */
+  const drawnInOrder = (text, pieces) =>
+    pieces.every((piece, index) => {
+      const at = text.indexOf(piece);
+      return at !== -1 && (index === 0 || at > text.indexOf(pieces[index - 1]));
+    });
+  const heatPart = (value, parts = R('Meta.StartPart', { component: 'Iron bar', delta: '+4' })) =>
+    R('Meta.StartParts', { counter: 'Heat', parts, value });
   /** The boundary run once its next step began through the lab's own command, Iron bar adding 4. */
   const begun = () =>
     workpieceModel('iterative-step-started-rules', {
@@ -1901,7 +2116,7 @@ describe('The Workpiece prerequisites, contributions and Modifiers', () => {
       row,
       fallback: { action: row.action, session: row.sessionNumber },
       replayed: false,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
     });
   };
 
@@ -1912,7 +2127,7 @@ describe('The Workpiece prerequisites, contributions and Modifiers', () => {
     const planish = card(root, 'planish');
     assert.equal(planish.getAttribute('data-iterative-card-note'), 'prerequisite');
     assert.equal(planish.getAttribute('data-iterative-card-state'), 'disabled');
-    assert.match(planish.textContent, /Needs Guild crafter/);
+    assert.ok(planish.textContent.includes(R('Card.Needs', { needs: 'Guild crafter' })));
     query(planish, 'button').click();
     assert.deepEqual(journal.calls.takeAction, [], 'a gated card takes nothing');
     assert.equal(card(root, 'hammer').getAttribute('data-iterative-card-state'), 'ready');
@@ -1929,47 +2144,49 @@ describe('The Workpiece prerequisites, contributions and Modifiers', () => {
     const notice = refusalNotice(reply, {
       card: hammer,
       counters: run.iterative.counterLabels,
-      localize: workpieceLocalize,
+      localize: workpieceKeyedLocalize,
       generic: 'Crafting failed.',
     });
     const root = await mount(run, journalFor(run, { notice }));
     const shown = query(root, '[data-iterative-notice="refusal"]');
     assert.equal(shown.getAttribute('data-iterative-reason'), 'prerequisite-unmet');
-    assert.match(shown.textContent, /You don’t meet this action’s requirements\./);
+    assert.ok(
+      mentions(shown.textContent, 'FABRICATE.App.Journal.Reason.IterativePrerequisiteUnmet')
+    );
     assert.doesNotMatch(shown.textContent, /lab-guild-crafter/, 'never the raw id');
   });
 
   it('names a contribution in "Started with", the contributed counter its own node', async () => {
     const root = await mount(workpieceModel('iterative-start-rules'));
     const line = query(root, '[data-iterative-started-with]');
-    assert.equal(
-      line.textContent,
-      'Started with Shape 0, Integrity 12 and Heat 64 (Iron bar +4).',
-      'the caption’s sentence, unchanged in its words'
+    assert.ok(mentions(line.textContent, K('Meta.StartedWith')));
+    assert.ok(
+      drawnInOrder(line.textContent, [named('Shape', 0), named('Integrity', 12), heatPart(64)]),
+      'the caption names the counters in order'
     );
     const parts = [...line.querySelectorAll('[data-start-part]')];
     assert.deepEqual(
       parts.map((part) => [part.getAttribute('data-start-part'), part.textContent]),
-      [['heat', 'Heat 64 (Iron bar +4)']]
+      [['heat', heatPart(64)]]
     );
-    assert.match(line.parentElement.textContent, /\. 1 counter is hidden by the GM\. /);
+    assert.ok(line.parentElement.textContent.includes(R('Meta.HiddenOne', { count: 1 })));
     assert.doesNotMatch(line.parentElement.textContent, /Qzx|7731/);
   });
 
   it('names a contribution in the step-started notice', async () => {
     const run = begun();
-    const notice = startedNotice(run.iterative, workpieceLocalize);
+    const notice = startedNotice(run.iterative, workpieceKeyedLocalize);
     const root = await mount(run, journalFor(run, { notice }));
     const shown = query(root, '[data-iterative-notice="started"]');
     const part = query(shown, '[data-start-part="heat"]');
-    assert.equal(part.textContent, 'Heat 39 (Iron bar +4)');
+    assert.equal(part.textContent, heatPart(39));
     // The prose stays the detail; only the counter clause is evidence.
     const detail = query(shown, '.fab-notice-detail');
-    assert.equal(detail.textContent.trim(), 'Its inputs were taken once, now.');
-    assert.equal(
-      query(shown, '[data-iterative-started-with]').textContent,
-      'Step 2 starts with Shape 60, Integrity 9 and Heat 39 (Iron bar +4).'
-    );
+    assert.equal(detail.textContent.trim(), R('Notice.StartedDetailBare'));
+    const started = query(shown, '[data-iterative-started-with]').textContent;
+    assert.ok(mentions(started, K('Notice.StartedCounters')));
+    assert.ok(drawnInOrder(started, [named('Shape', 60), named('Integrity', 9), heatPart(39)]));
+    assert.ok(started.includes('"index":"2"'), 'the step it starts');
     assert.ok(!detail.querySelector('[data-iterative-started-with]'), 'not inside the detail');
   });
 
@@ -1983,7 +2200,15 @@ describe('The Workpiece prerequisites, contributions and Modifiers', () => {
         chip.getAttribute('data-iterative-ledger-adjusted'),
         chip.textContent,
       ]),
-      [['heat', 'Heat +26 (Bellows)']]
+      [
+        [
+          'heat',
+          R('Ledger.Adjusted', {
+            adjustments: 'Bellows',
+            delta: R('Chip.Add', { amount: 26, counter: 'Heat' }),
+          }),
+        ],
+      ]
     );
     assert.equal((ledger.textContent.match(/Bellows/g) ?? []).length, 1, 'only that delta');
   });
@@ -1999,11 +2224,11 @@ describe('The Workpiece prerequisites, contributions and Modifiers', () => {
         refused,
         refusalNotice(
           { success: false, reason: 'prerequisite-unmet', detail: {} },
-          { localize: workpieceLocalize, generic: '' }
+          { localize: workpieceKeyedLocalize, generic: '' }
         ),
       ],
       ['start-rules', workpieceModel('iterative-start-rules')],
-      ['step-started-rules', started, startedNotice(started.iterative, workpieceLocalize)],
+      ['step-started-rules', started, startedNotice(started.iterative, workpieceKeyedLocalize)],
       ['modifier-ledger', pressed, resultOf(pressed)],
     ];
     for (const [id, run, notice = null] of frames) {

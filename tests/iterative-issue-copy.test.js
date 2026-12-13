@@ -13,6 +13,7 @@ import * as fieldFaults from '../src/ui/svelte/apps/manager/iterative/iterativeF
 import { overviewIssueGroup } from '../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 
 import { FIELD_GOLDEN, NAME_GOLDEN } from './helpers/faultCopyGolden.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 const { ITERATIVE_ISSUE_KEYS, ITERATIVE_ISSUE_NAMED_KEYS, iterativeIssueSentence } = faultCopy;
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
@@ -57,15 +58,13 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
   const table = [
     [{ kind: 'system', entityKind: 'counter' }, 'counter'],
     [{ kind: 'system', entityKind: 'action' }, 'action'],
-    // Action Adjustments and Recipe Values list under the shared
-    // `statusesAdjustmentsAndValues` group.
-    [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statusesAdjustmentsAndValues'],
-    [{ kind: 'system', entityKind: 'recipeValue' }, 'statusesAdjustmentsAndValues'],
+    // Action Adjustments list under the shared `statusesAndAdjustments` group.
+    [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statusesAndAdjustments'],
     [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
     [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
-    // Statuses list under the shared `statusesAdjustmentsAndValues` group, every-session effects
-    // under Sessions.
-    [{ kind: 'system', entityKind: 'status' }, 'statusesAdjustmentsAndValues'],
+    // Statuses list under the shared `statusesAndAdjustments` group, every-session effects under
+    // Sessions.
+    [{ kind: 'system', entityKind: 'status' }, 'statusesAndAdjustments'],
     [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
     [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],
     // A circumstance is a Sessions setting, so its issues list under Sessions.
@@ -110,6 +109,8 @@ test('iterativeIssueSentence localizes an iterative code and falls back to the i
 
 /** A localizer that reads `en.json`, as the shell's does, and gives `fallback` for an unknown key. */
 const english = (key, fallback) => lookup(key) ?? fallback;
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const slotted = (key) => SLOTTED.localize(key);
 const nameFields = (code, name) => {
   if (code === 'iterativeActionCheckUnavailable') return { kind: 'system', entityName: name };
   const isAction = code.endsWith('Action') || code === 'iterativeCheckUnavailable';
@@ -118,39 +119,24 @@ const nameFields = (code, name) => {
 const named = (code, name) => ({ code, message: 'headless', ...nameFields(code, name) });
 
 test('a named issue reads its counter or action in each of the eight sentences', () => {
-  const sentence = (code, name) => iterativeIssueSentence(named(code, name), english);
-  assert.equal(
-    sentence('iterativeUnknownCounter', 'Rust'),
-    'Rust is not a counter this recipe can use.'
-  );
-  assert.equal(
-    sentence('iterativeInvalidNumber', 'Heat'),
-    'Heat has a start, start formula, bound or target that cannot be read.'
-  );
-  assert.equal(
-    sentence('iterativeBoundsInverted', 'Heat'),
-    'The minimum of Heat is above its maximum.'
-  );
-  assert.equal(
-    sentence('iterativeStartOutOfBounds', 'Heat'),
-    'Heat starts outside its minimum or maximum.'
-  );
-  assert.equal(
-    sentence('iterativeExpressionBoundUnset', 'Heat'),
-    'An expression reads the minimum, maximum or target of Heat that is not set.'
-  );
-  assert.equal(
-    sentence('iterativeUnknownAction', 'anneal'),
-    'anneal is not a crafting action in this system.'
-  );
-  assert.equal(
-    sentence('iterativeCheckUnavailable', 'Stoke'),
-    'Stoke rolls a check, but the routed crafting check has no roll formula.'
-  );
-  assert.equal(
-    sentence('iterativeActionCheckUnavailable', 'Stoke'),
-    'Stoke rolls a check, but the routed crafting check has no roll formula.'
-  );
+  const sentence = (code, name) => iterativeIssueSentence(named(code, name), slotted);
+  const namedCopy = (suffix, slot, name) =>
+    rendered(`FABRICATE.Admin.Manager.SystemOverview.IssueIterative${suffix}Named`, {
+      [slot]: name,
+    });
+  const cases = [
+    ['iterativeUnknownCounter', 'UnknownCounter', 'counter', 'Rust'],
+    ['iterativeInvalidNumber', 'InvalidNumber', 'counter', 'Heat'],
+    ['iterativeBoundsInverted', 'BoundsInverted', 'counter', 'Heat'],
+    ['iterativeStartOutOfBounds', 'StartOutOfBounds', 'counter', 'Heat'],
+    ['iterativeExpressionBoundUnset', 'ExpressionBoundUnset', 'counter', 'Heat'],
+    ['iterativeUnknownAction', 'UnknownAction', 'action', 'anneal'],
+    ['iterativeCheckUnavailable', 'CheckUnavailable', 'action', 'Stoke'],
+    ['iterativeActionCheckUnavailable', 'ActionCheckUnavailable', 'action', 'Stoke'],
+  ];
+  for (const [code, suffix, slot, name] of cases) {
+    assert.equal(sentence(code, name), namedCopy(suffix, slot, name), code);
+  }
 });
 
 test('an unnamed issue, or a named code with no name, reads the unnamed sentence', () => {
@@ -311,7 +297,7 @@ test('each library-name fault words its golden sentence, and none words nothing'
 
 test('the step-scope sentence names the counter', () => {
   assert.equal(
-    faultCopy.untrackedCounterSentence('Heat', english),
-    "Heat isn't tracked in this step."
+    faultCopy.untrackedCounterSentence('Heat', slotted),
+    rendered('FABRICATE.Admin.Manager.Iterative.RuleCounterUntracked', { counter: 'Heat' })
   );
 });

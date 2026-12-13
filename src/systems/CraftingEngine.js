@@ -38,6 +38,7 @@ import { automaticStageBlocker, stageIngredientSet } from './automaticStageBlock
 import { AWARD_CHOICE_PENDING, AwardChoiceSettler } from './awardChoiceSettle.js';
 import { evaluatePrerequisite } from './characterPrerequisites.js';
 import { authoredOfferOptions } from './checkAdvantage.js';
+import { misconfiguredCheckRefusal } from './checkFormulaRefusal.js';
 import {
   buildCheckModifierChoice,
   buildCheckModifierContext,
@@ -160,6 +161,7 @@ import {
   receiptQuantity,
   splitHistoryReceipts,
   unconfirmedHistoryError,
+  HISTORY_EFFECT_CODES,
   linkResultGroups,
   assertNativeEffectsUninvoked,
   hasInvokedNativeEffects,
@@ -179,6 +181,7 @@ import {
   resolveSalvageFailure,
   resolveSalvageRunRecord,
   runSalvageCheck,
+  misconfiguredSalvageRefusal,
   salvageRefusal,
   settleSalvageRefusal,
   settleSalvageRoll,
@@ -219,7 +222,11 @@ import {
   resolvedTargetTerms,
 } from './versionedCheckDescriptor.js';
 import {
+  alchemySystemUnavailableFailure,
   authorityUnavailableResult,
+  VERSIONED_REFUSAL_CODES,
+  restoreSourceOutOfReachFailure,
+  versionedErrorFailure,
   versionedFailure,
   versionedTransitionResult,
 } from './versionedCommandResults.js';
@@ -555,7 +562,7 @@ export class CraftingEngine {
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     const system = systemManager?.getSystem?.(craftingSystemId) ?? null;
     if (!system || system.resolutionMode !== 'alchemy') {
-      return versionedFailure('No alchemy-mode crafting system found.');
+      return alchemySystemUnavailableFailure('No alchemy-mode crafting system found.');
     }
     const recipeManager = this.recipeManager || game.fabricate?.getRecipeManager?.();
     const recipes = recipeManager?.getRecipes?.({ craftingSystemId, enabled: true }) ?? [];
@@ -835,8 +842,7 @@ export class CraftingEngine {
   async _discardFailedVersionedStart(actor, runId, error) {
     const discarded = await this._craftingRunManager().discardUnappliedRun(actor, runId);
     if (!discarded) throw error;
-    const failure = versionedFailure(error?.message || 'The crafting stage could not be started.');
-    return error?.reason ? { ...failure, reason: error.reason } : failure;
+    return versionedErrorFailure(error, 'The crafting stage could not be started.');
   }
 
   /** Why a versioned run may not start, `null` when it may: no recipe or actor, a viewer it is not
@@ -892,7 +898,7 @@ export class CraftingEngine {
 
   /** The gate a stage start arms: its duration, unless the system ignores time requirements. */
   _stageStartSeconds(recipe, step) {
-    const seconds = this._craftingRunManager().durationToSeconds(step.timeRequirement);
+    const seconds = this._craftingRunManager().durationToSeconds(step?.timeRequirement);
     return this._timeRequirementsEnabled(recipe) ? seconds : 0;
   }
 
@@ -1011,7 +1017,7 @@ export class CraftingEngine {
       selectedSet,
       selectionPlan,
       historySnapshots,
-      requiredSeconds: this._craftingRunManager().durationToSeconds(step.timeRequirement),
+      requiredSeconds: this._stageStartSeconds(recipe, step),
       trusted,
       requestId,
     });
@@ -1460,8 +1466,7 @@ export class CraftingEngine {
    * beginning and resolving it stay one act. */
   _versionedStageNeedsStart(recipe, step) {
     if (this._getRecipeSystem(recipe)?.resolutionMode === 'iterative') return true;
-    const seconds = this._craftingRunManager()?.durationToSeconds?.(step?.timeRequirement) ?? 0;
-    return seconds > 0 && this._timeRequirementsEnabled(recipe);
+    return this._stageStartSeconds(recipe, step) > 0;
   }
 
   /** A check may only be rolled once EVERY other stage requirement is met: the stage has started,
@@ -2534,7 +2539,7 @@ export class CraftingEngine {
     if (!system || system.resolutionMode !== 'alchemy') {
       throw new CraftingLifecycleExecutionError(
         'No alchemy-mode crafting system found',
-        'ALCHEMY_SYSTEM_UNAVAILABLE'
+        VERSIONED_REFUSAL_CODES.ALCHEMY_SYSTEM_UNAVAILABLE
       );
     }
     const recipeManager = this.recipeManager || game.fabricate?.getRecipeManager?.();
@@ -2998,7 +3003,7 @@ export class CraftingEngine {
       };
     } catch (error) {
       if (isDefiniteEffectRefusal(error)) await ctx.restoreNativeStage?.();
-      if (error.code === 'HISTORY_EFFECT_UNCERTAIN') {
+      if (error.code === HISTORY_EFFECT_CODES.UNCERTAIN) {
         ctx.resolved = true;
         await this._recordNativeStageUncertainty(craftingActor, ctx.runManager, ctx.run, error);
       }
@@ -3791,7 +3796,7 @@ export class CraftingEngine {
         });
       }
     } catch (consumptionError) {
-      if (consumptionError.code === 'HISTORY_EFFECT_UNCERTAIN') throw consumptionError;
+      if (consumptionError.code === HISTORY_EFFECT_CODES.UNCERTAIN) throw consumptionError;
       console.error(
         'Fabricate | Error during alchemy failure-result consumption:',
         consumptionError
@@ -3883,9 +3888,7 @@ export class CraftingEngine {
     const system = systemManager?.getSystem(systemId);
     if (!system || system.resolutionMode !== 'alchemy') {
       return {
-        success: false,
-        results: null,
-        message: 'No alchemy-mode crafting system found',
+        ...alchemySystemUnavailableFailure('No alchemy-mode crafting system found'),
         disposition: 'error',
       };
     }
@@ -4554,7 +4557,7 @@ export class CraftingEngine {
       return {
         valid: true,
         tools: states.map((state, index) => {
-          const tool = tools[index];
+          const tool = state?.contributionInput?.tool ?? tools[index];
           const item = state?.contributionInput?.matchedItem ?? null;
           return {
             tool,
@@ -5332,14 +5335,9 @@ export class CraftingEngine {
       }
       if (alchemyCheckMode === 'simple') {
         if (!activeCheck.checkUsable) {
-          return {
-            success: false,
-            misconfigured: true,
-            outcome: null,
-            value: null,
-            data: {},
-            message: 'alchemy simple check mode requires a configured crafting check roll formula',
-          };
+          return misconfiguredCheckRefusal(
+            'alchemy simple check mode requires a configured crafting check roll formula'
+          );
         }
         return this._runSimpleCheck(system, recipe, ingredientSet, craftingActor, {
           interactive,
@@ -5347,15 +5345,9 @@ export class CraftingEngine {
         });
       }
       if (!activeCheck.checkUsable) {
-        return {
-          success: false,
-          misconfigured: true,
-          outcome: null,
-          value: null,
-          data: {},
-          message:
-            'alchemy tiered check mode requires a configured routed crafting check roll formula',
-        };
+        return misconfiguredCheckRefusal(
+          'alchemy tiered check mode requires a configured routed crafting check roll formula'
+        );
       }
       // `minSuccessOutcomeId` is `routedByCheck`-only, and its control hides for alchemy, so a
       // carried id would be unclearable; `applyMinSuccessOutcome: false` keeps it inert.
@@ -5418,14 +5410,9 @@ export class CraftingEngine {
     // No usable formula applied: a required check (progressive, routedByCheck) fails loudly,
     // and an optional one is a no-op success.
     if (checkRequired) {
-      return {
-        success: false,
-        misconfigured: true,
-        outcome: null,
-        value: null,
-        data: {},
-        message: `${mode} mode requires a configured crafting check roll formula`,
-      };
+      return misconfiguredCheckRefusal(
+        `${mode} mode requires a configured crafting check roll formula`
+      );
     }
     return { success: true, outcome: null, value: null, data: {} };
   }
@@ -5745,9 +5732,10 @@ export class CraftingEngine {
     return withAcceptedCraftingCheck(system, recipe, manager, this.recipeManager);
   }
 
-  /** Whether the recipe's system applies time requirements; only an explicit `false` disables. */
+  /** Time requirements apply unless the system turns them off, and never to an iterative recipe. */
   _timeRequirementsEnabled(recipe) {
-    return this._getRecipeSystem(recipe)?.requirements?.time?.enabled !== false;
+    const system = this._getRecipeSystem(recipe);
+    return system?.resolutionMode !== 'iterative' && system?.requirements?.time?.enabled !== false;
   }
 
   /** True when a recipe must run as a collapsed atomic chain: it carries authored
@@ -6284,11 +6272,7 @@ export class CraftingEngine {
 
     const validation = validateSalvage(ctx, this.resolutionModeService);
     if (!validation.valid) {
-      // The `misconfigured` discriminator keeps a caller from reading a config error as a rolled failure.
-      ctx.refusal = salvageRefusal(
-        `Invalid salvage configuration: ${validation.errors.join(', ')}`,
-        { misconfigured: true }
-      );
+      ctx.refusal = misconfiguredSalvageRefusal(validation);
     }
     return ctx;
   }
@@ -6877,7 +6861,7 @@ function cancelRefusal(run, actor, runManager) {
     .flatMap((step) => step.preparedConsumption.consumedSummary)
     .some((entry) => entry?.actorUuid && !allowed.has(entry.actorUuid));
   if (!outside) return null;
-  return versionedFailure('This craft names a source this character cannot restore to.');
+  return restoreSourceOutOfReachFailure();
 }
 
 const runNotFound = () => ({ success: false, reason: 'run-not-found' });

@@ -46,6 +46,12 @@ const every = (id, counterId, op, amount, rules = []) => ({
   op,
   amount,
 });
+/** A status `in` rule, which is what owns an Action Adjustment; one no status owns is ignored. */
+const whileHeld = (statusId) => ({
+  combine: 'all',
+  rules: [{ source: 'status', op: 'in', statusIds: [statusId] }],
+});
+/** An adjustment Steady owns; `extra` overrides any key. */
 const modifier = (id, op, target, amount, extra = {}) => ({
   id,
   name: id,
@@ -54,9 +60,10 @@ const modifier = (id, op, target, amount, extra = {}) => ({
   counterId: null,
   from: { kind: 'all' },
   amount,
-  when: { combine: 'all', rules: [] },
+  when: whileHeld('steady'),
   ...extra,
 });
+const STEADY_HELD = Object.freeze({ statuses: [held('steady', null)] });
 const rolled = (value, extra = {}) => ({ success: true, outcomeId: 'hit', value, ...extra });
 const LANDED = Object.freeze({ success: true, outcomeId: 'hit', value: null, landed: true });
 
@@ -137,23 +144,10 @@ const session = (extra = {}) => ({
   stateExtra: { circumstanceId: 'normal', ...extra.stateExtra },
 });
 
-/** One recipe-valued stepTerms: Recipe Values, a step value, bounded instances with a target, a status, circumstances. */
-const ROOTED = () => ({
-  recipeValues: [
-    { id: 'power', label: 'Power', defaultValue: 100 },
-    { id: 'grain', label: 'Grain', defaultValue: 1 },
-  ],
-  circumstances: table(),
-  stepValues: [{ recipeValueId: 'grain', value: 4 }],
-});
-const rootedLib = (extra = {}) => ({
-  recipeValues: ROOTED().recipeValues,
-  circumstances: table(),
-  step: step({ ...OPEN, values: ROOTED().stepValues }),
-  ...extra,
-});
+/** One rooted stepTerms: bounded instances with a target, a status, circumstances. */
+const rootedLib = (extra = {}) => ({ circumstances: table(), ...extra });
 const SUM_ALL =
-  '@counter.heat + 10*@counter.ember + 100*@min.heat + 1000*@max.heat + 10000*@target.heat + 100000*@recipe.grain + 1000000*@status.molten + 10000000*@circumstance.good + 100000000*@sessionCount';
+  '@counter.heat + 10*@counter.ember + 100*@min.heat + 1000*@max.heat + 10000*@target.heat + 100000*4 + 1000000*@status.molten + 10000000*@circumstance.good + 100000000*@sessionCount';
 
 const CASES = {
   'entry free no-check action': () => go({ act: { usesSession: false } }),
@@ -174,6 +168,7 @@ const CASES = {
     }),
   'adjustments cost and effect evidence with check value': () =>
     go({
+      stateExtra: STEADY_HELD,
       check: rolled(4),
       act: {
         check: 'roll',
@@ -190,6 +185,7 @@ const CASES = {
     }),
   'adjustments landed check skips an amount reading check': () =>
     go({
+      stateExtra: STEADY_HELD,
       check: LANDED,
       act: {
         check: 'roll',
@@ -508,7 +504,8 @@ const CASES = {
             'm1',
             'add',
             'cost',
-            '@status.molten + 10*@circumstance.good + 100*@sessionCount + 1000*@counter.heat'
+            '@status.molten + 10*@circumstance.good + 100*@sessionCount + 1000*@counter.heat',
+            { when: whileHeld('molten') }
           ),
         ],
       },
@@ -564,14 +561,12 @@ const instances = (extra = {}) => [
 ];
 
 /** The terms of a one-step recipe from the fixture library, with `componentRules`. */
-function termsOf({ lib = {}, rules = [], stepValues } = {}) {
+function termsOf({ lib = {}, rules = [] } = {}) {
   const held = library({ ...lib });
   const { instances: counters, step: stepConfig, resultGroups: _groups, ...iterative } = held;
   return {
     iterative: { ...iterative, componentRules: rules },
-    recipe: {
-      iterative: { counters, step: { ...stepConfig, ...(stepValues && { values: stepValues }) } },
-    },
+    recipe: { iterative: { counters, step: stepConfig } },
   };
 }
 
@@ -602,19 +597,17 @@ const START = {
       }),
       script: [20, 3, 4],
     }),
-  'start formula reads min max target and recipe': () =>
+  'start formula reads min max and target': () =>
     prepare({
       terms: termsOf({
         lib: {
-          recipeValues: [{ id: 'grain', label: 'Grain', defaultValue: 1 }],
           instances: instances({
             heat: {
-              startFormula: '@min.heat + 10*@max.heat + 100*@target.heat + 1000*@recipe.grain',
+              startFormula: '@min.heat + 10*@max.heat + 100*@target.heat + 1000*4',
               max: 90_000,
             },
           }),
         },
-        stepValues: [{ recipeValueId: 'grain', value: 4 }],
       }),
     }),
   'start formula failing refuses with draws counted': () =>
@@ -654,14 +647,12 @@ const START = {
       ],
     }),
   'start run without iterative terms': () => prepare({ terms: { recipe: {} } }),
-  'start contributions read recipe min max target and keep dice order': () =>
+  'start contributions read min max target and keep dice order': () =>
     prepare({
       terms: termsOf({
         lib: {
-          recipeValues: [{ id: 'grain', label: 'Grain', defaultValue: 1 }],
           instances: instances({ heat: { startFormula: '1d6' }, ember: { startFormula: '1d6' } }),
         },
-        stepValues: [{ recipeValueId: 'grain', value: 4 }],
         rules: [
           {
             componentId: 'ore',
@@ -670,7 +661,7 @@ const START = {
                 id: 'r1',
                 counterId: 'heat',
                 op: 'add',
-                amount: '1d4 + @recipe.grain',
+                amount: '1d4 + 4',
                 per: 'unit',
               },
               {
@@ -939,7 +930,7 @@ const WANT = {
           { counterId: 'ember', value: 2 },
           { counterId: 'fuel', value: 3 },
         ],
-        statuses: [],
+        statuses: [{ statusId: 'steady', remaining: null, stacks: 1 }],
         attemptCount: 1,
         sessionCount: 1,
         startedWith: [],
@@ -980,7 +971,7 @@ const WANT = {
           { counterId: 'ember', value: 5 },
           { counterId: 'fuel', value: 3 },
         ],
-        statuses: [],
+        statuses: [{ statusId: 'steady', remaining: null, stacks: 1 }],
         attemptCount: 1,
         sessionCount: 1,
         startedWith: [],
@@ -2600,7 +2591,7 @@ const WANT = {
     },
     requested: [20, 4, 4],
   },
-  'start formula reads min max target and recipe': {
+  'start formula reads min max and target': {
     result: {
       state: {
         version: 4,
@@ -2695,7 +2686,7 @@ const WANT = {
     requested: [],
   },
   'start run without iterative terms': { result: null, requested: [] },
-  'start contributions read recipe min max target and keep dice order': {
+  'start contributions read min max target and keep dice order': {
     result: {
       state: {
         version: 4,

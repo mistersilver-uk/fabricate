@@ -98,6 +98,7 @@ export const DOMAIN_LAYER_ROOTS = Object.freeze([
   'src/config',
   'src/migration',
   'src/models',
+  'src/publishing',
   'src/systems',
   'src/utils',
 ]);
@@ -458,6 +459,26 @@ export default [
     rules: { 'no-restricted-globals': ['error', ...DOMAIN_RESTRICTED_GLOBALS] },
   },
 
+  // 5d-bis. `src/publishing/` builds a publication in the browser, so it imports no Node built-in
+  //     (`node:crypto`, `node:zlib`, `node:fs`): Node tests would pass and the browser build would
+  //     fail at run time. A dynamic `import()` is not seen by this rule.
+  {
+    files: ['src/publishing/**/*.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', 'crypto', 'fs', 'path', 'zlib', 'buffer', 'stream', 'util'],
+              message: 'src/publishing runs in the browser: import no Node built-in.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // 5e. Fabricate's OWN macro global (issue 2153). `src/main.js` assigns `globalThis.fabricate`
   //     for macros, and module code must not read it back: it carries only the macro API, so a
   //     service read through it is always undefined. Module code reads `game.fabricate`. The bare
@@ -571,6 +592,8 @@ export default [
       // registry, the loop and the cleanup — is deliberately excluded: it holds no in-page body.
       'scripts/foundry-smoke/pageOps/*.mjs',
       'scripts/foundry-smoke/scenarios/*.mjs',
+      // The world lifecycle (issue 2720): Setup, world creation and join are driven by page bodies.
+      'scripts/foundry-smoke/worldLifecycle.mjs',
       // The parity capture (issue 3187): its seed and row drivers are `page.evaluate` bodies.
       'scripts/foundry-smoke/parity/*.mjs',
       // Not a `page.evaluate` user: a GM world script, pasted into Foundry and run there, so the

@@ -154,9 +154,10 @@ describe('the published StatusToggle names', () => {
   });
 
   it('writes an ariaLabel that holds the label’s words as the name, and still draws the label', async () => {
-    const { handle, button } = mountToggle(labelled({ ariaLabel: 'Required ingredients' }));
+    const ariaLabel = 'Required ingredients';
+    const { handle, button } = mountToggle(labelled({ ariaLabel }));
     await settle();
-    assert.equal(button().getAttribute('aria-label'), 'Required ingredients');
+    assert.equal(button().getAttribute('aria-label'), ariaLabel);
     assert.equal(button().querySelector(NAME_SPAN).textContent, LABEL);
     handle.destroy();
   });
@@ -192,10 +193,11 @@ describe('the published StatusToggle names', () => {
     await settle();
     const node = button();
     node.focus();
-    assert.equal(handle.update(labelled({ label: 'Hidden' })), true);
+    const label = 'Hidden';
+    assert.equal(handle.update(labelled({ label })), true);
     await settle();
     assert.ok(button() === node && document.activeElement === node, 'same node, focus kept');
-    assert.equal(node.querySelector(NAME_SPAN).textContent, 'Hidden');
+    assert.equal(node.querySelector(NAME_SPAN).textContent, label);
     handle.destroy();
   });
 

@@ -10,6 +10,8 @@ import {
 import { CHECK_READINESS_ISSUE_IDS } from '../src/ui/svelte/apps/manager/checks/checksReadiness.js';
 import { CHECK_TICK_LABELS } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const check = (id, satisfied) => ({ id, satisfied });
 const issue = (id, severity = 'warning', data = null) => ({ id, severity, data });
 
@@ -158,7 +160,10 @@ describe('checksValidationRowStates', () => {
 });
 
 describe('allChecksDetail', () => {
-  const text = (_key, fallback) => fallback;
+  const SLOTTED = createKeyedI18n({ fillSlots: true });
+  const text = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
+  const COUNT = 'FABRICATE.Admin.Manager.Checks.Count';
+  const each = rendered(`${COUNT}.InsetEach`);
   const pool = { die: 10, base: '6', threshold: '8', required: 2 };
   const detail = (check) => allChecksDetail({ authoredMode: 'Simple', check }, text);
   const counting = (direction, overrides = {}) => ({
@@ -169,12 +174,13 @@ describe('allChecksDetail', () => {
 
   it('names an exceed comparison with >, and the meet default with ≥', () => {
     const evaluation = counting('over');
-    assert.equal(detail({ thresholdMode: 'exceed', evaluation }), 'Simple · 6d10 each > 8');
-    assert.equal(detail({ evaluation }), 'Simple · 6d10 each ≥ 8');
+    assert.equal(detail({ thresholdMode: 'exceed', evaluation }), `Simple · 6d10 ${each} > 8`);
+    assert.equal(detail({ evaluation }), `Simple · 6d10 ${each} ≥ 8`);
   });
 
   it('names a roll-under pool with ≤', () => {
-    assert.equal(detail({ evaluation: counting('under', { threshold: '3' }) }), 'Simple · 6d10 each ≤ 3');
+    const evaluation = counting('under', { threshold: '3' });
+    assert.equal(detail({ evaluation }), `Simple · 6d10 ${each} ≤ 3`);
   });
 
   it('joins the explode and cancel clauses with the same separator', () => {
@@ -184,7 +190,11 @@ describe('allChecksDetail', () => {
     });
     assert.equal(
       detail({ rollFormula: '1d20+@abilities.int.mod', evaluation }),
-      'Simple · 6d10 each ≥ 8 · explodes on 10 · 1 cancels a success'
+      [
+        `Simple · 6d10 ${each} ≥ 8`,
+        rendered(`${COUNT}.InsetExplodes`, { faces: '10' }),
+        rendered(`${COUNT}.InsetCancels`, { faces: '1' }),
+      ].join(' · ')
     );
   });
 
