@@ -217,11 +217,11 @@ test('submitAlchemyAttempt: NON-OWNER is refused with disposition:error and NO e
   });
   assert.equal(result.disposition, 'error', 'the non-owner submit is an error');
   assert.equal(result.success, false);
-  assert.equal(
-    result.message,
-    'No crafting actor selected',
-    'refused before any component resolution'
-  );
+  const absent = await facade.submitAlchemyAttempt({
+    actorId: 'nobody',
+    craftingSystemId: 'sys-a',
+  });
+  assert.deepEqual(result, absent, 'refused exactly as an absent actor is, before any resolution');
   assert.equal(
     craftAlchemyCalls.length,
     0,

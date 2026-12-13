@@ -6,6 +6,7 @@ import {
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
+import { CRAFT_REFUSAL_CODES, craftRefusal } from './craftRefusalCodes.js';
 import { iterativeCraftRefusal } from './iterative/iterativeCraftGate.js';
 import { modeValidationFlags } from './recipeValidation.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
@@ -100,11 +101,12 @@ const playerChooserRefusal = () =>
 
 /** A group whose chooser is the player is settled by the Journal's `chooseAward`, which only a
  *  versioned run has. */
-const playerChooserRefusals = (groups) =>
+const playerChooserGroups = (groups) =>
   groups
     .flatMap((group) => group?.results ?? [])
-    .filter((result) => isChoiceGroup(result) && result.chooser !== 'rolled')
-    .map(() => playerChooserRefusal());
+    .filter((result) => isChoiceGroup(result) && result.chooser !== 'rolled');
+
+const playerChooserRefusals = (groups) => playerChooserGroups(groups).map(playerChooserRefusal);
 
 /**
  * Every refusal `groups` raise for `actor` before anything is consumed or awarded: a formula that
@@ -162,8 +164,18 @@ export function validateCraft(recipe, actor, modeService, refusals = {}) {
   ];
   const errors = resultGroupRefusals(groups, { actor, recipe, progressive, ...refusals });
   if (progressive && errors.length === 0) return validation;
-  return { valid: errors.length === 0, errors };
+  const playerChoice =
+    refusals.refusePlayerChoices === true && playerChooserGroups(groups).length > 0;
+  const code = CRAFT_REFUSAL_CODES.PLAYER_CHOICE_UNVERSIONED;
+  return { valid: errors.length === 0, errors, ...(playerChoice && { code }) };
 }
+
+/** An unversioned craft's refusal of a failed `validateCraft`, keeping any narrower `code`. */
+export const invalidCraftRefusal = (validation) =>
+  craftRefusal(
+    validation.code || CRAFT_REFUSAL_CODES.INVALID_RECIPE,
+    `Invalid recipe: ${validation.errors.join(', ')}`
+  );
 
 /** The `quantityFormulaErrors` floor over every result `salvage` authors; no `Roll` reports none. */
 export function salvageResultAmountErrors(salvage, Roll) {

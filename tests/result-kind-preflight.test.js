@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { ActorPropertyCoinSpender } from '../src/systems/CoinSpenders.js';
+import { CRAFT_REFUSAL_CODES } from '../src/systems/craftRefusalCodes.js';
 
 import { makeWorldActor } from './helpers/companionRewardWorld.js';
 import { craftProbe, PROBE_CURRENCY_UNITS } from './helpers/craftPipelineProbe.js';
@@ -222,10 +223,7 @@ for (const [where, build] of Object.entries(PLAYER_CHOOSER_WORLDS)) {
       const world = build();
       const result = await world.craftWith(world.crafter, [world.sourceActor]);
       assert.equal(result.success, false);
-      assert.match(
-        result.message,
-        /only a versioned crafting run can settle\. Nothing was consumed\./
-      );
+      assert.equal(result.code, CRAFT_REFUSAL_CODES.PLAYER_CHOICE_UNVERSIONED);
       assert.equal(wood(world), 5, 'the wood is all still there');
       assert.equal(world.crafter.updates.length, 0, 'nothing was credited or granted');
       assert.equal(

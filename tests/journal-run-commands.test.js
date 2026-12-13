@@ -13,6 +13,7 @@ import {
   createJournalEffectSequence,
   setJournalWriteProgressSink,
 } from '../src/systems/journalEffectSequence.js';
+import { JOURNAL_RUN_ADAPTER_CODES } from '../src/systems/journalRunAdapterGuard.js';
 import { JOURNAL_RUN_PROGRESS_INTERVAL_MS } from '../src/systems/journalRunReplyWaiter.js';
 import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
 import { resolveRunRecipe, snapshotRunTerms } from '../src/systems/runTerms.js';
@@ -1587,12 +1588,8 @@ describe('journal run command protocol', () => {
       { engineEvaluated: true }
     );
     assert.throws(
-      () => installGatheringJournalRunAuthority({
-        engine: {},
-        service,
-        evaluatePreparedRunCheck,
-      }),
-      /adapter is unavailable/,
+      () => installGatheringJournalRunAuthority({ engine: {}, service, evaluatePreparedRunCheck }),
+      { name: 'TypeError', code: JOURNAL_RUN_ADAPTER_CODES.ENGINE_ADAPTER_UNAVAILABLE },
       'a missing production engine adapter must fail during composition'
     );
   });
@@ -1879,7 +1876,7 @@ describe('journal run command protocol', () => {
     }
   });
 
-  it('answers a count check that cannot roll with its refusal sentence, and executes nothing', async () => {
+  it('answers a count check that cannot roll with its refusal, and executes nothing', async () => {
     const run = { id: 'count-run', lifecycleVersion: 1, runRevision: 3, status: 'waiting' };
     const prepared = preparedCountCheck({
       toolContributions: [{ source: 'tool', label: 'Hammer', form: 'scalar', value: 2 }],
@@ -1906,11 +1903,9 @@ describe('journal run command protocol', () => {
         actorUuid: 'Actor.a', runType: 'crafting', runId: run.id,
         expectedRevision: 3, action: 'execute',
       });
-      assert.deepEqual(response, {
-        success: false,
-        reason: 'roll-unavailable',
-        message: 'Crafting check cannot roll: its dice pool is more than 999 dice once modifiers apply.',
-      });
+      const { message, ...refusal } = response;
+      assert.deepEqual(refusal, { success: false, reason: 'roll-unavailable' });
+      assert.equal(typeof message, 'string', 'the refusal carries its sentence');
       assert.deepEqual(dice.constructed, [], 'the 1000-die pool never rolls');
     } finally {
       dice.restore();

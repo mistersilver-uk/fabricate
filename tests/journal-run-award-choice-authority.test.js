@@ -262,7 +262,7 @@ test('a second settle while one is planned is refused, and the authority never e
   assert.equal(model.awardChoiceBlocker, 'executionInProgress', 'the face holds its confirm');
   assert.equal(model.actions.chooseAward, false);
   assert.equal(second.success, false);
-  assert.match(second.message, /still in progress/);
+  assert.equal(second.code, 'AWARD_CHOICE_REFUSED');
   assert.equal(second.recoveryRequired, undefined);
   assert.equal(availability.available, true, 'every other command stays available');
   assert.equal(request.status, 'settled', 'the ledger settled the refusal');

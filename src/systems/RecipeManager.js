@@ -29,7 +29,7 @@ import {
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidationDomains.js';
 import { assertGameMaster } from './manager/gmGate.js';
-import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
+import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { RecipeActivationError } from './RecipeActivationError.js';
 import {
   buildEssencePool,
@@ -1759,14 +1759,14 @@ export class RecipeManager {
     const passes = [];
     if (runManager) {
       passes.push({
-        label: 'orphaned crafting runs',
+        ...MUTATION_CLEANUP_PASSES.craftingRuns,
         sweep: () => runManager.cleanupInvalidRuns(validRecipes, validSystems),
         targeted: removed.length > 0 ? () => runManager.removeRunsForRecipes?.(removed) : null,
       });
     }
     if (visibilityService) {
       passes.push({
-        label: 'orphaned learned recipes',
+        ...MUTATION_CLEANUP_PASSES.learnedRecipes,
         sweep: () => visibilityService.cleanupLearnedRecipes(validRecipes),
         targeted:
           removed.length > 0 ? () => visibilityService.forgetDeletedRecipes?.(removed) : null,

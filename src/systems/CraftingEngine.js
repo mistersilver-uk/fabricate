@@ -100,6 +100,7 @@ import {
   runCraftCheck,
   runResolutionPreflight,
 } from './craftPipeline.js';
+import { SALVAGE_REFUSAL_CODES as SALVAGE_CODES, craftInputRefusal } from './craftRefusalCodes.js';
 import {
   buildCurrencyAffordProbe,
   checkCurrencySpends,
@@ -140,6 +141,7 @@ import {
 import { resultMacroRuns, trustedSystem } from './resultMacroTrust.js';
 import { applyResultMacro, runResultPropertyMacro } from './resultPropertyMacro.js';
 import {
+  invalidCraftRefusal,
   resolveRolledAmount,
   rolledAwardRecord,
   stageResultRefusal,
@@ -182,7 +184,7 @@ import {
   resolveSalvageRunRecord,
   runSalvageCheck,
   misconfiguredSalvageRefusal,
-  salvageRefusal,
+  salvageGateRefusal,
   settleSalvageRefusal,
   settleSalvageRoll,
   validateSalvageTools,
@@ -2514,7 +2516,7 @@ export class CraftingEngine {
     if (!actor || !Array.isArray(sourceActors) || sourceActors.length === 0) {
       throw new CraftingLifecycleExecutionError(
         'The crafting actor and component sources are required',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
     const sourceUuids = new Set(sourceActors.map((source) => source?.uuid).filter(Boolean));
@@ -2528,7 +2530,7 @@ export class CraftingEngine {
     ) {
       throw new CraftingLifecycleExecutionError(
         'The submitted alchemy ingredients are stale',
-        'STALE_ALCHEMY_SUBMISSION'
+        VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
       );
     }
   }
@@ -2570,7 +2572,7 @@ export class CraftingEngine {
       if (!sourceItems.has(entry.item)) {
         throw new CraftingLifecycleExecutionError(
           'The submitted alchemy ingredients are stale',
-          'STALE_ALCHEMY_SUBMISSION'
+          VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
         );
       }
       counts.set(entry.item, (counts.get(entry.item) || 0) + 1);
@@ -2579,7 +2581,7 @@ export class CraftingEngine {
       if (readStoredStackQuantity(item, { absentDefault: 1 }) < count) {
         throw new CraftingLifecycleExecutionError(
           'The submitted alchemy quantity is no longer available',
-          'STALE_ALCHEMY_SUBMISSION'
+          VERSIONED_REFUSAL_CODES.STALE_ALCHEMY_SUBMISSION
         );
       }
     }
@@ -2863,29 +2865,14 @@ export class CraftingEngine {
       // but unresolved run is a phantom the caller's `finally` discards.
       createdThisCall: false,
       resolved: false,
-      refusal: null,
+      refusal: craftInputRefusal(craftingActor, componentSourceActors),
     };
 
-    if (!craftingActor) {
-      ctx.refusal = { success: false, results: null, message: 'No crafting actor selected' };
-      return ctx;
-    }
-    if (!componentSourceActors || componentSourceActors.length === 0) {
-      ctx.refusal = {
-        success: false,
-        results: null,
-        message: 'No component source actors selected',
-      };
-      return ctx;
-    }
+    if (ctx.refusal) return ctx;
     const refusals = { ...this._refusals(), refusePlayerChoices: true };
     const validation = validateCraft(recipe, craftingActor, ctx.resolutionService, refusals);
     if (!validation.valid) {
-      ctx.refusal = {
-        success: false,
-        results: null,
-        message: `Invalid recipe: ${validation.errors.join(', ')}`,
-      };
+      ctx.refusal = invalidCraftRefusal(validation);
       return ctx;
     }
 
@@ -6232,14 +6219,14 @@ export class CraftingEngine {
       refusal: null,
     };
     if (!ctx.actor) {
-      ctx.refusal = salvageRefusal('Actor not found');
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.ACTOR_NOT_FOUND, ctx);
       return ctx;
     }
 
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     ctx.system = systemManager?.getSystem(craftingSystemId);
     if (!ctx.system) {
-      ctx.refusal = salvageRefusal(`Crafting system "${craftingSystemId}" not found`);
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.SYSTEM_NOT_FOUND, ctx);
       return ctx;
     }
 
@@ -6255,18 +6242,16 @@ export class CraftingEngine {
         }
       : null;
     if (!ctx.component) {
-      ctx.refusal = salvageRefusal(`Component "${componentId}" not found in system`);
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.COMPONENT_NOT_FOUND, ctx);
       return ctx;
     }
 
     if (!ctx.system.features?.salvage) {
-      ctx.refusal = salvageRefusal('Salvage feature is not enabled on this crafting system');
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.FEATURE_DISABLED, ctx);
       return ctx;
     }
     if (!ctx.component.salvage?.enabled) {
-      ctx.refusal = salvageRefusal(
-        `Salvage is not enabled for component "${ctx.component.name || componentId}"`
-      );
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.COMPONENT_DISABLED, ctx);
       return ctx;
     }
 

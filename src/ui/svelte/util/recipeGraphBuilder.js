@@ -203,6 +203,11 @@ function _interleave(left, right) {
 /** Every scope name {@link buildBoundedRecipeGraph} accepts. */
 export const GRAPH_SCOPE_NAMES = Object.freeze(Object.keys(GRAPH_SCOPES));
 
+/** The stable `code` of each reason a bounded graph query is refused. */
+export const RECIPE_GRAPH_CODES = Object.freeze({
+  UNKNOWN_SCOPE: 'RECIPE_GRAPH_SCOPE_UNKNOWN',
+});
+
 /**
  * Choose the node set for one scope, stopping at `maxNodes`.
  *
@@ -327,8 +332,11 @@ function _linkNodeEdges(nodes, edges) {
 export function buildBoundedRecipeGraph(index, options = {}) {
   const scope = options.scope || { type: 'all' };
   if (!GRAPH_SCOPES[scope.type]) {
-    throw new Error(
-      `Unknown recipe graph scope "${scope.type}". Known scopes: ${GRAPH_SCOPE_NAMES.join(', ')}`
+    throw Object.assign(
+      new Error(
+        `Unknown recipe graph scope "${scope.type}". Known scopes: ${GRAPH_SCOPE_NAMES.join(', ')}`
+      ),
+      { code: RECIPE_GRAPH_CODES.UNKNOWN_SCOPE }
     );
   }
   const unbounded = options.unbounded === true;

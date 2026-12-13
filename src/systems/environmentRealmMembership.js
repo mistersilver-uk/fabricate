@@ -27,20 +27,15 @@ function resolveBaseline(environmentId, baselineById, findPersisted) {
   return findPersisted(environmentId);
 }
 
-/** The rejection of a realm id that names no realm in the world library. */
-function unknownRealmErrors(environment, label, knownRealmIds) {
-  const errors = [];
-  for (const realmId of environment.includedRealmIds) {
-    if (!knownRealmIds.has(realmId)) {
-      errors.push(`Environment "${label}" includedRealmIds references unknown realm "${realmId}"`);
+/** The realm ids an environment names that the world library does not have, per list. */
+function unknownRealmRefs(environment, knownRealmIds) {
+  const refs = [];
+  for (const field of ['includedRealmIds', 'excludedRealmIds']) {
+    for (const realmId of environment[field]) {
+      if (!knownRealmIds.has(realmId)) refs.push({ field, realmId });
     }
   }
-  for (const realmId of environment.excludedRealmIds) {
-    if (!knownRealmIds.has(realmId)) {
-      errors.push(`Environment "${label}" excludedRealmIds references unknown realm "${realmId}"`);
-    }
-  }
-  return errors;
+  return refs;
 }
 
 /**
@@ -101,10 +96,10 @@ export function createRealmMembership({
       const [pruned] = prune([cloneJson(environment)], { baselineById, notify: false });
       return pruned;
     },
-    /** One error per realm id the world library does not have. */
-    unknownRealmErrors(environment, label) {
+    /** One `{ field, realmId }` per realm id the world library does not have. */
+    unknownRealmRefs(environment) {
       const known = knownRealmIds();
-      return known ? unknownRealmErrors(environment, label, known) : [];
+      return known ? unknownRealmRefs(environment, known) : [];
     },
   };
 }

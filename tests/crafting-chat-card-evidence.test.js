@@ -187,7 +187,7 @@ test('a public roll-under card reads pill, dice line, then the evidence rows', (
   assert.ok(
     html.includes(
       `<i class="fa-solid fa-circle-check" aria-hidden="true"></i>${rendered(`${EVIDENCE}.Success`)}</div>` +
-        `<div class="fabricate-craft-chat__dice">${inCard(`${EVIDENCE}.DiceLineUnder`, { formula: '3d6 (2 + 4 + 3)', total: '9' })}</div>` +
+        `<div class="fabricate-craft-chat__dice" data-check-compared-as-rolled>${inCard(`${EVIDENCE}.DiceLineUnder`, { formula: '3d6 (2 + 4 + 3)', total: '9' })}</div>` +
         '<dl class="fabricate-craft-chat__evidence">'
     )
   );

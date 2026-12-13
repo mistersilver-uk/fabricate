@@ -1,8 +1,10 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { SETTING_KEYS } from '../src/config/settings.js';
-import { GatheringPartyStore, GatheringPartyValidationError } from '../src/systems/GatheringPartyStore.js';
+import { GATHERING_PARTY_ISSUE_CODES, GatheringPartyStore } from '../src/systems/GatheringPartyStore.js';
+
+import { hasIssue } from './helpers/issueAssertions.js';
 
 function makeStore({ saved = [], now = () => 1000, userId = 'user-1' } = {}) {
   const settings = new Map([[SETTING_KEYS.GATHERING_PARTIES, saved]]);
@@ -46,13 +48,13 @@ test('an actor still cannot be a member of two enabled travel-actor-less parties
   const a = await store.create({ name: 'A', memberActorUuids: ['Actor.alice'] });
   await store.setEnabled(a.id, true);
   const b = await store.create({ name: 'B', memberActorUuids: ['Actor.alice'] });
-  // The MESSAGE too, not just the class: every validation failure throws this one error
+  // The issue code too, not just the class: every validation failure throws this one error
   // type, so a class-only assertion would keep passing if some future rule rejected the
   // save first and the uniqueness branch stopped running.
-  await assert.rejects(() => store.setEnabled(b.id, true), {
-    name: 'GatheringPartyValidationError',
-    message: /associated with more than one enabled party/,
-  });
+  await assert.rejects(
+    () => store.setEnabled(b.id, true),
+    hasIssue(GATHERING_PARTY_ISSUE_CODES.ACTOR_IN_MULTIPLE_ENABLED_PARTIES, { actorUuid: 'Actor.alice' })
+  );
 });
 
 test('composite invariant: travel actor may also be a member of its own party', async () => {
@@ -68,7 +70,7 @@ test('composite invariant: an actor cannot be a member of two enabled parties', 
   const a = await store.create({ name: 'A', memberActorUuids: ['Actor.alice'], travelActorUuid: 'Actor.t1' });
   await store.setEnabled(a.id, true);
   const b = await store.create({ name: 'B', memberActorUuids: ['Actor.alice'], travelActorUuid: 'Actor.t2' });
-  await assert.rejects(() => store.setEnabled(b.id, true), GatheringPartyValidationError);
+  await assert.rejects(() => store.setEnabled(b.id, true), hasIssue(GATHERING_PARTY_ISSUE_CODES.ACTOR_IN_MULTIPLE_ENABLED_PARTIES, { actorUuid: 'Actor.alice' }));
 });
 
 test('composite invariant: travel actor of enabled A cannot be a member of enabled B', async () => {
@@ -76,7 +78,7 @@ test('composite invariant: travel actor of enabled A cannot be a member of enabl
   const a = await store.create({ name: 'A', travelActorUuid: 'Actor.shared', memberActorUuids: [] });
   await store.setEnabled(a.id, true);
   const b = await store.create({ name: 'B', travelActorUuid: 'Actor.t2', memberActorUuids: ['Actor.shared'] });
-  await assert.rejects(() => store.setEnabled(b.id, true), GatheringPartyValidationError);
+  await assert.rejects(() => store.setEnabled(b.id, true), hasIssue(GATHERING_PARTY_ISSUE_CODES.ACTOR_IN_MULTIPLE_ENABLED_PARTIES, { actorUuid: 'Actor.shared' }));
 });
 
 test('membership in a disabled party does not block enabled-party membership', async () => {
@@ -110,7 +112,7 @@ test('duplicate party ids keep first on read and are rejected at save', async ()
   await assert.rejects(() => store.save([
     { id: 'dup', name: 'First' },
     { id: 'dup', name: 'Second' }
-  ]), GatheringPartyValidationError);
+  ]), hasIssue(GATHERING_PARTY_ISSUE_CODES.DUPLICATE_PARTY_ID, { id: 'dup' }));
 });
 
 test('stale member and travel actor uuids remain readable', () => {

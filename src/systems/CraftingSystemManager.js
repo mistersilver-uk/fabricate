@@ -73,6 +73,7 @@ import {
   resolveStoreSeam as _resolveStoreSeam,
 } from './manager/scopeStoreSeams.js';
 import { sourceSnapshotCollaborators } from './manager/sourceSnapshotCollaborators.js';
+import { assertValidSystemId } from './manager/systemIdGuard.js';
 import { deleteTool, toolSourcesCollaborators, upsertTool } from './manager/toolSources.js';
 import {
   registerWorldScopeIdentities,
@@ -80,7 +81,7 @@ import {
   worldScopeIdentityCollaborators,
 } from './manager/worldScopeIdentitySave.js';
 import { migrateRecipeForModeChange } from './migrateRecipeForModeChange.js';
-import { runGatedMutationCleanup } from './mutationCleanupComposition.js';
+import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { normalizeComponent } from './normalize/components.js';
 import {
   convertDiceCritsToTriggers,
@@ -354,11 +355,7 @@ export class CraftingSystemManager {
    * nested by `expandObject` on a dotted id and missed by the reader. Fails loudly, and the id
    * is never rewritten, because recipes, tools and gathering config reference it. */
   _assertValidSystemId(id) {
-    if (!isSafeFlagKeySegment(id)) {
-      throw new Error(
-        `Invalid crafting system id "${id}": a system id must match /^[A-Za-z0-9_-]+$/ (no dots or spaces), because it is used as a durable-flag map key.`
-      );
-    }
+    assertValidSystemId(id);
   }
 
   /** The component identity flag key `roles.<systemId>.componentId`, or `null` for an unsafe id,
@@ -1710,7 +1707,7 @@ export class CraftingSystemManager {
     await runGatedMutationCleanup({
       passes: [
         {
-          label: 'orphaned crafting preferences',
+          ...MUTATION_CLEANUP_PASSES.craftingPreferences,
           sweep: () =>
             cleanupStalePreferences(validSystemIds, validRecipeIds, getSetting, setSetting, {
               resolveGatheringActor: (actorId) => game.actors?.get?.(actorId) ?? null,

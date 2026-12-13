@@ -423,12 +423,13 @@ test('the single-component confirmation states how many Crafting Actions and nam
     calls.push({ key, data });
     return key;
   };
-  const content = componentDeleteDialogContent('Coal', impact, { localize, escape });
-  assert.equal(
-    content,
-    'Delete component Coal? Deleting is permanent — a component you recreate is a new component. ' +
-      '2 crafting actions use it as a material: Stoke &lt;the&gt; forge and Bank the fire will need ' +
-      'another component. Workpieces in progress keep the materials they started with.'
+  const name = 'Coal';
+  const content = componentDeleteDialogContent(name, impact, { localize, escape });
+  // The unlocalized fallback names the component, counts the two actions and lists them escaped.
+  const actions = calls.at(-1).data?.actions;
+  assert.deepEqual(
+    [content.includes(name), content.includes(actions), content.match(/\d+/g)],
+    [true, true, ['2']]
   );
   assert.deepEqual(calls.at(-1), {
     key: 'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentActions',

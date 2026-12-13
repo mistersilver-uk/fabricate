@@ -12,6 +12,7 @@ import { fill } from '../src/utils/fillPlaceholders.js';
 
 import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
 import { countEvaluation } from './helpers/countFixtures.js';
+import { localized } from './helpers/localizedCopy.js';
 
 test('display DC shares override and fallback arithmetic with the listing', () => {
   assert.equal(salvageDisplayDc({ mode: 'simple', config: { dc: 16 }, component: { salvage: { dcOverride: 21.8 } } }), 21);
@@ -125,9 +126,16 @@ test('a count check names its successes needed and the salvager\'s per-die test'
     direction: 'over',
     text: 'Salvage check · 2 successes needed · d10s, success on ≥ 7',
   });
+  const single = salvageCheckTarget({
+    mode: 'simple',
+    config: { thresholdMode: 'exceed', evaluation: normalizeCheckEvaluation(countEvaluation({ direction: 'under', die: 6 })) },
+    component: { salvage: { successesOverride: 1 } },
+    actor,
+    localize: localized,
+  });
   assert.equal(
-    target({ direction: 'under', die: 6 }, { component: { salvage: { successesOverride: 1 } }, thresholdMode: 'exceed' }).text,
-    'Salvage check · 1 success needed · d6s, success on < 8',
+    single.text,
+    localized('FABRICATE.Check.CountEvidence.SalvageLineOne', { count: 1, die: 6, symbol: '<', threshold: 8 }),
     "the component's override, singular, and the per-die strictness"
   );
   assert.deepEqual(target({ threshold: '@skills.none.value' }), {

@@ -255,6 +255,8 @@ describe('QE gap tests (A3)', () => {
   });
 
   it('notifies the fallback sentence for a failure with no message', async () => {
+    // The fallback is hardcoded English (no key yet): one non-empty sentence for every shape.
+    const notified = [];
     for (const thrown of [{ message: '' }, {}]) {
       const { actions, calls } = harness({
         update: async () => {
@@ -262,9 +264,11 @@ describe('QE gap tests (A3)', () => {
         },
       });
       assert.equal(await actions.setResolutionMode('iterative'), false);
-      assert.deepEqual(calls.errors, ['Failed to change the resolution mode']);
+      assert.equal(calls.errors.length, 1);
+      notified.push(calls.errors[0]);
       assert.equal(calls.refresh, 1);
     }
+    assert.ok(notified[0] && notified[0] === notified[1], `one fallback: ${notified}`);
   });
 
   it('previews only the selected system recipes', () => {
