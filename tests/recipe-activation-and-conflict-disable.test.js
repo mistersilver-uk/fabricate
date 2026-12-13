@@ -19,7 +19,7 @@ const { settings: settingsStore } = installFoundryEnv({
   },
 });
 
-const { Recipe } = await import('../src/models/Recipe.js');
+const { Recipe, RECIPE_STRUCTURE_ISSUE_CODES } = await import('../src/models/Recipe.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 
 function completeRecipe(id, name, componentId, extra = {}) {
@@ -95,7 +95,12 @@ describe('recipe activation gate', () => {
     // waives completeness and the activation gate is what rejects the enable.
     await assert.rejects(
       () => manager.updateRecipe(shell.id, { enabled: true }, { allowIncomplete: true }),
-      /Cannot enable.*at least one ingredient set/
+      (error) =>
+        error.name === 'RecipeActivationError' &&
+        error.recipeName === 'Draft' &&
+        error.activationIssues.some(
+          (issue) => issue.code === RECIPE_STRUCTURE_ISSUE_CODES.INGREDIENT_SET_REQUIRED
+        )
     );
   });
 
@@ -161,4 +166,13 @@ describe('RecipeManager.disableSignatureConflicts', () => {
     assert.deepEqual(disabled, [], 'nothing to disable — the enabled residual is collision-free');
     assert.equal(manager.recipes.get('r-b').enabled, true, 'the enabled recipe stays enabled');
   });
+});
+
+it('pins the recipe structure issue codes', () => {
+  assert.deepEqual(RECIPE_STRUCTURE_ISSUE_CODES, {
+    NAME_REQUIRED: 'RECIPE_NAME_REQUIRED',
+    INGREDIENT_SET_REQUIRED: 'RECIPE_INGREDIENT_SET_REQUIRED',
+    RESULT_GROUP_REQUIRED: 'RECIPE_RESULT_GROUP_REQUIRED',
+  });
+  assert.ok(Object.isFrozen(RECIPE_STRUCTURE_ISSUE_CODES));
 });

@@ -10,6 +10,7 @@ import { CraftingSystemManager } from '../src/systems/CraftingSystemManager.js';
 import { Pf2eInventoryCoinAdapter } from '../src/systems/Pf2eInventoryCoinAdapter.js';
 import {
   CURRENCY_MACRO_KEYS,
+  CURRENCY_PROFILE_CODES,
   buildCurrencySpendUpdates,
   canAddCurrencySubUnit,
   currencySubUnitOptions,
@@ -236,7 +237,48 @@ test('validateCurrencyProfile enforces macro config and actorInventory denominat
   // actorProperty still requires an actor path.
   const propertyMode = validateCurrencyProfile(units, { spendStrategy: 'actorProperty' });
   assert.equal(propertyMode.valid, false);
-  assert.match(propertyMode.errors.join('; '), /actor data path/i);
+  assert.deepEqual(
+    propertyMode.issues.map(({ code, params }) => ({ code, params })),
+    [{ code: CURRENCY_PROFILE_CODES.MISSING_ACTOR_PATH, params: { label: 'Gold' } }]
+  );
+});
+
+test('validateCurrencyProfile renders its errors from one recorded issue per distinct message', () => {
+  const twins = [
+    { id: 'gp', label: 'Gold', abbreviation: 'gp' },
+    { id: 'gp', label: 'Gold', abbreviation: 'gp' },
+  ];
+  const profile = validateCurrencyProfile(twins, { spendStrategy: 'actorProperty' });
+  assert.deepEqual(
+    profile.issues.map((issue) => issue.code),
+    [CURRENCY_PROFILE_CODES.DUPLICATE_UNIT_ID, CURRENCY_PROFILE_CODES.MISSING_ACTOR_PATH]
+  );
+  assert.deepEqual(
+    profile.errors,
+    profile.issues.map((issue) => issue.message)
+  );
+});
+
+test('the currency profile codes keep their stable values', () => {
+  assert.deepEqual(
+    { ...CURRENCY_PROFILE_CODES },
+    {
+      NO_UNITS: 'CURRENCY_NO_UNITS',
+      DUPLICATE_UNIT_ID: 'CURRENCY_UNIT_ID_DUPLICATE',
+      INVALID_SUB_UNIT_AMOUNT: 'CURRENCY_SUB_UNIT_AMOUNT_INVALID',
+      MISSING_ABBREVIATION: 'CURRENCY_UNIT_ABBREVIATION_MISSING',
+      INVALID_DENOMINATION: 'CURRENCY_UNIT_DENOMINATION_INVALID',
+      MISSING_ACTOR_PATH: 'CURRENCY_UNIT_ACTOR_PATH_MISSING',
+      SELF_CONTAINED: 'CURRENCY_UNIT_CONTAINS_ITSELF',
+      UNKNOWN_SUB_UNIT: 'CURRENCY_SUB_UNIT_UNKNOWN',
+      CONFLICTING_PATHS: 'CURRENCY_CONVERSION_PATHS_CONFLICT',
+      MIXED_BASE_UNITS: 'CURRENCY_BASE_UNITS_MIXED',
+      UNRESOLVED_BASE_UNIT: 'CURRENCY_BASE_UNIT_UNRESOLVED',
+      CIRCULAR_REFERENCE: 'CURRENCY_CIRCULAR_REFERENCE',
+      CAN_AFFORD_MACRO_REQUIRED: 'CURRENCY_CAN_AFFORD_MACRO_REQUIRED',
+      DECREMENT_MACRO_REQUIRED: 'CURRENCY_DECREMENT_MACRO_REQUIRED',
+    }
+  );
 });
 
 test('CraftingSystemManager defaults time requirements ON, honouring an explicit opt-out', () => {
@@ -403,7 +445,10 @@ test('validateCurrencyProfile applies the conditional actorPath vs denomination 
     { spendStrategy: 'actorProperty' }
   );
   assert.equal(actorPropertyMissing.valid, false);
-  assert.match(actorPropertyMissing.errors.join('; '), /actor data path/i);
+  assert.deepEqual(
+    actorPropertyMissing.issues.map((issue) => issue.code),
+    [CURRENCY_PROFILE_CODES.MISSING_ACTOR_PATH]
+  );
 
   // actorInventory: actorPath not required; a valid denomination passes.
   const inventoryValid = validateCurrencyProfile(

@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { AWARD_PICK_CODES } from '../src/systems/choiceGroupAward.js';
 import { createJournalRunCommandService } from '../src/systems/journalRunCommands.js';
 import { serializedOperationResult } from '../src/systems/journalRunReply.js';
 
@@ -337,7 +338,7 @@ test('the owner settles through the Journal, once, and the replay awards nothing
     }
   );
   assert.equal(tooMany.success, false, 'three picks against a ceiling of two');
-  assert.match(tooMany.message, /Too many rewards/);
+  assert.equal(tooMany.code, AWARD_PICK_CODES.TOO_MANY);
   assert.equal(first.success, true, first.message ?? first.reason);
   assert.equal(replay.success, true, 'the same request answers its committed outcome');
   assert.equal(settledAgain.reason, 'award-choice-settled');

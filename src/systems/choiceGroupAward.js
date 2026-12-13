@@ -47,6 +47,16 @@ export function selectFromLadder(ladder, total) {
   );
 }
 
+/** The stable `code` of each reason a rolled group cannot draw its awards. */
+export const AWARD_DRAW_CODES = Object.freeze({
+  SELECTION_FORMULA_REQUIRED: 'AWARD_DRAW_SELECTION_FORMULA_REQUIRED',
+});
+
+const selectionFormulaRequired = () =>
+  Object.assign(new TypeError('Fabricate | A rolled choice group needs a selection formula'), {
+    code: AWARD_DRAW_CODES.SELECTION_FORMULA_REQUIRED,
+  });
+
 /**
  * A rolled group's draws for `count` awards. Without repeats each later roll reads only the
  * members not yet awarded, so a count above the members awards each once and rolls no more.
@@ -63,7 +73,7 @@ export async function drawRolledAwards(group, actor, { Roll, count }) {
       actor,
       { Roll }
     );
-    if (!rolled) throw new TypeError('Fabricate | A rolled choice group needs a selection formula');
+    if (!rolled) throw selectionFormulaRequired();
     const member = selectFromLadder(ladder, rolled.total);
     draws.push({ member, rolled, roll });
     if (!repeats) ladder = ladder.filter((entry) => entry !== member);
