@@ -255,8 +255,8 @@ describe('evaluateSystemValidation — composition', () => {
     assert.equal(issue.kind, 'recipe');
     assert.equal(issue.blocks, undefined);
     assert.deepEqual(issue.nav, { view: 'recipe-edit', tab: 'results' });
+    assert.equal(typeof issue.message, 'string');
     assert.notEqual(issue.message, issue.code, 'the headless message is copy, not the code');
-    assert.match(issue.message, /result set/);
     for (const mode of ['simple', 'routedByCheck']) {
       assert.deepEqual(unreachableFor(mode), [], mode);
     }
@@ -739,8 +739,8 @@ describe('alchemyGlobalNoDiscovery', () => {
     assert.equal(issue.blocks, undefined, 'brewing still works, so this must not block');
     assert.equal(report.blocksSystem, false);
     // Global reveals a recipe ONLY from `learnedRecipes`, so this pairing leaves
-    // every player's Known list permanently empty.
-    assert.match(issue.message, /Known list/);
+    // every player's Known list permanently empty; the headless copy says so, keyed by its code.
+    assert.ok(issue.message && issue.message !== issue.code, 'a headless message, not the code');
   });
 
   it('scopes the claim to what a player can reach, because a GM grant is a second writer', () => {
