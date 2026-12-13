@@ -193,21 +193,25 @@ test('normalizeMatch folds legacy systemItem/componentId/systemItemId into compo
 });
 
 // Plan-review case 1: stacked validate via Ingredient
-test('plan-review 1: an incomplete tags match stacks both the shared and tag errors', () => {
-  const ingredient = new Ingredient({ quantity: 1, match: { type: 'tags', tags: [] } });
-  const { valid, errors } = ingredient.validate({ requireComplete: true });
+const INCOMPLETE = { tags: { type: 'tags', tags: [] }, currency: { type: 'currency', unit: '', amount: 0 } };
+const strictErrors = (match) => {
+  const { valid, errors } = new Ingredient({ quantity: 1, match }).validate({ requireComplete: true });
   assert.equal(valid, false);
-  assert.ok(errors.includes('Ingredient must include a match rule or specific item UUID'), errors.join(', '));
-  assert.ok(errors.includes('Tag-based ingredient match requires at least one tag'), errors.join(', '));
-});
+  return errors;
+};
 
-test('plan-review 1: an incomplete currency match stacks both the shared and currency errors', () => {
-  const ingredient = new Ingredient({ quantity: 1, match: { type: 'currency', unit: '', amount: 0 } });
-  const { valid, errors } = ingredient.validate({ requireComplete: true });
-  assert.equal(valid, false);
-  assert.ok(errors.includes('Ingredient must include a match rule or specific item UUID'), errors.join(', '));
-  assert.ok(errors.includes('Currency ingredient match requires a unit and a positive amount'), errors.join(', '));
-});
+for (const [type, match] of Object.entries(INCOMPLETE)) {
+  test(`plan-review 1: an incomplete ${type} match stacks both the shared and ${type} errors`, () => {
+    const [shared, ...own] = strictErrors(match);
+    const handlerOwn = getMatchHandler(match).validate(match, { requireComplete: true });
+    assert.equal(handlerOwn.length, 1, 'the handler reports its own incompleteness');
+    assert.deepEqual(own, handlerOwn, 'the type error stacks after the shared one');
+    const other = type === 'tags' ? INCOMPLETE.currency : INCOMPLETE.tags;
+    const [otherShared, ...otherOwn] = strictErrors(other);
+    assert.equal(shared, otherShared, 'the shared error is the same for every match type');
+    assert.notDeepEqual(own, otherOwn, 'and each type adds its own');
+  });
+}
 
 test('plan-review 1: requireComplete:false waives both completeness errors', () => {
   for (const match of [{ type: 'tags', tags: [] }, { type: 'currency', unit: '', amount: 0 }]) {

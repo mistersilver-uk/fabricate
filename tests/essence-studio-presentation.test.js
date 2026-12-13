@@ -51,9 +51,12 @@ test('the Effects pill reports a BROKEN source, not merely a configured one', ()
   // The single Effects pill's two states each carry a DISTINCT
   // title, so "linked and working" versus "source no longer resolves" is legible without a
   // colour or glyph the reader must already know how to decode.
-  assert.match(
-    healthy.title,
-    /currently resolves/,
+  const keyedHealthy = essenceCapabilityPills({ ...CONFIGURED, enabled: true }, BOTH_GATES, (key) =>
+    localized(key)
+  )[0];
+  assert.equal(
+    keyedHealthy.title,
+    localized('FABRICATE.Admin.Manager.Essence.Capability.EffectsLinked'),
     'a working link states that it resolves, rather than explaining nothing'
   );
 
@@ -115,7 +118,10 @@ test('the arithmetic row is unconditional and comes FIRST', () => {
     text,
     format
   );
-  assert.deepEqual(facts.map((fact) => fact.id), ['counted']);
+  assert.deepEqual(
+    facts.map((fact) => fact.id),
+    ['counted']
+  );
   assert.equal(
     facts[0].suppressed,
     false,
@@ -137,7 +143,10 @@ test('both behaviour rows state the SUPPRESSION in the same words, and neither m
     format
   );
 
-  assert.deepEqual(suppressed.map((fact) => fact.id), ['counted', 'effects', 'macro']);
+  assert.deepEqual(
+    suppressed.map((fact) => fact.id),
+    ['counted', 'effects', 'macro']
+  );
   const [effects, macro] = suppressed.slice(1);
   assert.equal(effects.subtitle, macro.subtitle, 'one sentence, one reason, both behaviours');
   assert.deepEqual([effects.suppressed, macro.suppressed], [true, true]);
@@ -200,11 +209,14 @@ test('an informational check never paints as a warning, and a warning does', () 
     // theme accent by design) and description is a WARNING.
     { name: 'Fire', icon: 'fas fa-fire' },
     {},
-    text
+    (key) => localized(key)
   );
   const rows = new Map(groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
   assert.equal(rows.get('colour').status, 'pass');
-  assert.match(rows.get('colour').detail, /theme accent/);
+  assert.equal(
+    rows.get('colour').detail,
+    localized('FABRICATE.Admin.Manager.Essence.Validation.ColourUnset')
+  );
   assert.equal(
     rows.get('description').status,
     'warn',

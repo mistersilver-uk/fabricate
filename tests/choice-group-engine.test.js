@@ -217,7 +217,7 @@ test('a crash between the award and the settle never awards twice', async () => 
     },
   });
   assert.equal(fresh.success, false);
-  assert.match(fresh.message, /still in progress/);
+  assert.equal(fresh.code, 'AWARD_CHOICE_REFUSED');
   assert.equal(retried.success, true, retried.message);
   assert.equal(gp, 4, 'the coin was credited once across all three requests');
   const [step] = record.steps;
@@ -381,7 +381,7 @@ test('a started stage refuses a group formula that cannot total for the crafter'
     extremes: { '@details.name': [NaN, NaN] },
   });
   assert.equal(executed.success, false);
-  assert.match(executed.message, /"@details.name" cannot be rolled for this character/);
+  assert.ok(executed.message.includes(group.selectionFormula), executed.message);
   assert.ok(!record.steps[0].groupAwards, 'nothing was drawn');
 });
 
@@ -456,7 +456,11 @@ test('a settle refuses before it writes when a picked amount cannot be rolled', 
     },
   });
   assert.equal(refused.success, false);
-  assert.match(refused.message, /totalled NaN/);
+  assert.equal(refused.code, 'AWARD_CHOICE_REFUSED');
+  assert.ok(
+    ['1d6', 'NaN'].every((named) => refused.message.includes(named)),
+    refused.message
+  );
   assert.equal(settled.success, true, settled.message);
   assert.equal(gp, 4);
 });
@@ -475,7 +479,8 @@ test('a settle runs the craft-time formula pre-flight over its picks', async () 
     },
   });
   assert.equal(refused.success, false);
-  assert.match(refused.message, /"1d6" cannot be rolled for this character/);
+  assert.equal(refused.code, 'AWARD_CHOICE_REFUSED');
+  assert.ok(refused.message.includes('1d6'), refused.message);
   assert.equal(counts['1d6'], undefined, 'refused before anything was rolled');
 });
 

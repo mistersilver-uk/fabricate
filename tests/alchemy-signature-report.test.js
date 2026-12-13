@@ -145,8 +145,8 @@ describe('the cached alchemy signature gate agrees with the full-audit oracle', 
     const blocked = gateMessages(manager, 'r-e');
     assert.equal(blocked.length, 3, 'r-e collides with r-a, r-b and r-d’s second set once enabled');
     assert.ok(
-      blocked.every((issue) => /Overlapping signatures/.test(issue.message)),
-      'the refusal keeps its localizable collision issue'
+      blocked.every(({ params }) => [params.recipeA, params.recipeB].includes('Recipe r-e')),
+      'every collision issue names the recipe being enabled'
     );
   });
 
@@ -185,13 +185,12 @@ describe('the cached alchemy signature gate agrees with the full-audit oracle', 
     const { manager, systemManager } = makeManager({ recipes: COLLIDING_CORPUS });
     const candidate = new Recipe(recipePayload('r-new', [['c1']]));
 
-    const expected = oracleConflicts(manager, systemManager, candidate).map((c) => c.message);
+    const audit = oracleConflicts(manager, systemManager, candidate);
+    const expected = audit.map((c) => c.message);
     assert.equal(expected.length, 3, 'r-new collides with r-a, r-b and r-d’s second set');
     assert.deepEqual(manager._validateSignatures(candidate).errors, expected);
-    assert.ok(
-      expected.every((message) => /and "Recipe r-new"/.test(message)),
-      `an appended candidate is the SECOND side of every pair: ${expected.join(' | ')}`
-    );
+    const sides = audit.map(({ params }) => params.recipeB);
+    assert.deepEqual(sides, [candidate.name, candidate.name, candidate.name], 'appended second');
     assert.ok(!manager.recipes.has('r-new'), 'the gate stores nothing');
   });
 

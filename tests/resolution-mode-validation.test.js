@@ -11,6 +11,10 @@ const { RECIPE_MODE_ISSUE_CODES: MODE } =
 
 // Helper builders
 
+/** The coded issues `validateRecipe` reports, as `{ code, params }`. */
+const coded = (result) => result.issues.map(({ code, params }) => ({ code, params }));
+const STEP = 'Step One';
+
 /** Build a mock crafting system config. */
 function buildSystem(overrides = {}) {
   return {
@@ -104,10 +108,9 @@ test('simple mode — 2 ingredient sets → invalid with error mentioning "ingre
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /ingredient set/i.test(e)),
-    `expected an error mentioning "ingredient set", got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'stepIngredientSetCountExact', params: { step: STEP, mode: 'simple' } },
+  ]);
 });
 
 test('simple mode — 2 result groups → invalid with error mentioning "result set"', () => {
@@ -124,10 +127,9 @@ test('simple mode — 2 result groups → invalid with error mentioning "result 
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result set/i.test(e)),
-    `expected an error mentioning "result set", got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'stepResultGroupCountExact', params: { step: STEP, mode: 'simple' } },
+  ]);
 });
 
 test('simple mode — zero ingredient sets → invalid', () => {
@@ -180,10 +182,9 @@ test('routedByIngredients — resultGroupId references non-existent group → in
   assert.equal(result.valid, false);
   // The reference-integrity failure is surfaced id-free: it names the set by position
   // and never echoes the missing group id or the internal `resultGroupId` field name.
-  assert.ok(
-    result.errors.some((e) => /result set/i.test(e)),
-    `expected error about a missing result set, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'ingredientSetInvalidResultGroup', params: { set: '1' } },
+  ]);
   assert.ok(
     !result.errors.some((e) => e.includes('rg-does-not-exist')),
     `must not leak the missing group id, got: ${JSON.stringify(result.errors)}`
@@ -297,10 +298,9 @@ test('routedByCheck — reserved ResultGroup.name (hazard family) → invalid', 
     { id: 'rg-bad', name: 'Hazard', results: [] },
   ]);
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /reserved routing keyword/i.test(e)),
-    `expected reserved-name error, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'routedGroupNameReserved', params: { groupName: 'Hazard', step: STEP } },
+  ]);
 });
 
 test('routedByCheck — duplicate ResultGroup.name (case-insensitive) → invalid', () => {
@@ -309,10 +309,9 @@ test('routedByCheck — duplicate ResultGroup.name (case-insensitive) → invali
     { id: 'rg-2', name: 'fine', results: [] },
   ]);
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /unique names/i.test(e) || /Duplicate result group name/i.test(e)),
-    `expected duplicate-name error, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'routedGroupNameDuplicate', params: { groupName: 'fine', step: STEP } },
+  ]);
 });
 
 // routedByIngredients keys on the resultGroupId, NOT the group name, so reserved/
@@ -453,20 +452,14 @@ test('progressive mode — difficulty < 1 on a result → invalid', () => {
   const result = validateProgressiveDifficulty('item-herb', 0.5);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /difficulty|system item|component/i.test(e)),
-    `expected error about invalid difficulty, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [{ code: 'stepResultDifficulty', params: { result: 1 } }]);
 });
 
 test('progressive mode — difficulty = 0 → invalid', () => {
   const result = validateProgressiveDifficulty('item-zero', 0);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /difficulty|system item|component/i.test(e)),
-    `expected error about difficulty = 0, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [{ code: 'stepResultDifficulty', params: { result: 1 } }]);
 });
 
 test('progressive mode — multiple results all with valid difficulty → valid', () => {
@@ -504,10 +497,7 @@ test('progressive mode — one result with invalid difficulty among valid ones �
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result-2|difficulty|system item/i.test(e)),
-    `expected error about the invalid result, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [{ code: 'stepResultDifficulty', params: { result: 2 } }]);
 });
 
 test('progressive mode — exactly 1 result group required; multiple → invalid', () => {
@@ -525,10 +515,9 @@ test('progressive mode — exactly 1 result group required; multiple → invalid
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result set/i.test(e)),
-    `expected error about too many result sets, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'stepResultGroupCountExact', params: { step: STEP, mode: 'progressive' } },
+  ]);
 });
 
 test('progressive mode — no system found → early-return valid (no errors)', () => {
@@ -552,10 +541,7 @@ test('progressive mode — result componentId not found in managedItems → inva
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /result-1|difficulty|system item/i.test(e)),
-    `expected error about missing component difficulty, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [{ code: 'stepResultDifficulty', params: { result: 1 } }]);
 });
 
 test('progressive mode — difficulty exactly 1 is valid (boundary check)', () => {
@@ -579,10 +565,9 @@ test('progressive mode — empty results array in the single group → invalid',
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some((e) => /ordered results|progressive/i.test(e)),
-    `expected error about empty results in progressive mode, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(coded(result), [
+    { code: 'stepRequiresOrderedResults', params: { step: STEP } },
+  ]);
 });
 
 test('progressive mode — _getDifficulty reads difficulty from system.components', () => {
@@ -655,10 +640,14 @@ test('alchemy mode — completeness (sets/groups) waived when incomplete, requir
 
 // Alchemy mode — the simple/routed/progressive step-level loop NEVER runs for alchemy.
 
-// Matches the spurious step-loop cardinality messages that must never appear for
-// an alchemy recipe ("...in simple/routed/progressive mode", "ordered results").
-const STEP_LOOP_CARDINALITY =
-  /in (simple|routedByIngredients|routedByCheck|progressive) mode|requires ordered results/i;
+// The step-loop cardinality codes the simple/routed/progressive tests above prove fire.
+const STEP_LOOP_CODES = new Set([
+  'stepIngredientSetCountExact',
+  'stepResultGroupCountExact',
+  'stepIngredientSetCountMin',
+  'stepResultGroupCountMin',
+  'stepRequiresOrderedResults',
+]);
 
 test('alchemy mode — an implicit step carrying multiple sets/groups is NOT subjected to step-level cardinality checks', () => {
   const system = buildSystem({ resolutionMode: 'alchemy' });
@@ -686,7 +675,7 @@ test('alchemy mode — an implicit step carrying multiple sets/groups is NOT sub
 
   assert.equal(result.valid, true, result.errors.join(', '));
   assert.ok(
-    !result.errors.some((e) => STEP_LOOP_CARDINALITY.test(e)),
+    !result.issues.some((issue) => STEP_LOOP_CODES.has(issue.code)),
     `alchemy must not emit step-level cardinality errors, got: ${JSON.stringify(result.errors)}`
   );
 });
@@ -730,7 +719,7 @@ test('alchemy mode — explicit (non-implicit) steps fail alchemy own check, not
     `expected the alchemy explicit-steps error, got: ${JSON.stringify(result.errors)}`
   );
   assert.ok(
-    !result.errors.some((e) => STEP_LOOP_CARDINALITY.test(e)),
+    !result.issues.some((issue) => STEP_LOOP_CODES.has(issue.code)),
     `alchemy must not emit step-level cardinality errors, got: ${JSON.stringify(result.errors)}`
   );
 });
@@ -749,8 +738,5 @@ test('alchemy mode — a leftover resultSelection.provider is IGNORED', () => {
   const result = service.validateRecipe(recipe);
 
   assert.equal(result.valid, true, result.errors.join(', '));
-  assert.ok(
-    !result.errors.some((e) => /provider/i.test(e)),
-    `no provider error expected, got: ${JSON.stringify(result.errors)}`
-  );
+  assert.deepEqual(result.issues, [], 'no provider issue');
 });

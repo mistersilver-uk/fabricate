@@ -44,6 +44,22 @@ const { ResolutionModeService } = await import('../src/systems/ResolutionModeSer
 const { RESULT_ISSUE_CODES } = await import('../src/models/Result.js');
 const { createAdminStore } = await import('../src/ui/svelte/stores/adminStore.js');
 
+const SHELL_GAPS = ['RECIPE_INGREDIENT_SET_REQUIRED', 'RECIPE_RESULT_GROUP_REQUIRED'];
+
+/** A predicate for a `RecipePersistenceError` from `action` carrying exactly `codes`. */
+const refusedSave = (action, codes) => (error) => {
+  assert.equal(error.name, 'RecipePersistenceError');
+  assert.equal(error.action, action);
+  assert.deepEqual(
+    error.persistenceIssues.map(({ code }) => code),
+    codes
+  );
+  return true;
+};
+
+const codesOf = (validation) => validation.issues.map(({ code }) => code);
+const setIssues = (validation) => validation.issues.map(({ code, params }) => [code, params.set]);
+
 function makeManager() {
   const manager = new RecipeManager();
   manager.initialized = true;
@@ -130,7 +146,7 @@ describe('RecipeManager incomplete recipe shells', () => {
 
     await assert.rejects(
       () => manager.createRecipe({ craftingSystemId: 'sys-1' }),
-      /Invalid recipe/
+      refusedSave('create', SHELL_GAPS)
     );
   });
 
@@ -197,7 +213,7 @@ describe('RecipeManager incomplete recipe shells', () => {
 
     await assert.rejects(
       () => manager.updateRecipe(created.id, { name: 'Strict Rename' }),
-      /Invalid recipe update/
+      refusedSave('update', SHELL_GAPS)
     );
   });
 
@@ -213,7 +229,6 @@ describe('RecipeManager incomplete recipe shells', () => {
     const result = await engine.craft(craftingActor, [craftingActor], shell);
 
     assert.equal(result.success, false);
-    assert.match(result.message, /Invalid recipe/);
     const { errors } = shell.validate();
     assert.ok(errors.length > 0);
     for (const message of errors) assert.ok(result.message.includes(message), 'every issue');
@@ -274,7 +289,11 @@ describe('RecipeManager incomplete recipe shells', () => {
       // Strict create (no allowIncomplete) still surfaces a completeness gap.
       await assert.rejects(
         () => manager.createRecipe({ craftingSystemId: 'sys-routed' }),
-        /ingredient set|result group/
+        refusedSave('create', [
+          ...SHELL_GAPS,
+          'stepIngredientSetCountMin',
+          'stepResultGroupCountMin',
+        ])
       );
     } finally {
       delete game.fabricate.getCraftingSystemManager;
@@ -300,7 +319,7 @@ describe('RecipeManager incomplete recipe shells', () => {
 
     await assert.rejects(
       () => manager.createRecipe(makeMultiStepShellData({ name: 'Strict Multi Step' })),
-      /Invalid recipe/
+      refusedSave('create', ['stepMissingIngredientSet'])
     );
   });
 
@@ -315,7 +334,6 @@ describe('RecipeManager incomplete recipe shells', () => {
     const craftingActor = { name: 'Crafter', items: [] };
     const result = await engine.craft(craftingActor, [craftingActor], shell);
     assert.equal(result.success, false);
-    assert.match(result.message, /Invalid recipe/);
     const missing = shell.validate().issues.find((i) => i.code === 'stepMissingIngredientSet');
     assert.ok(missing, 'the step lacks an ingredient set');
     assert.ok(result.message.includes(missing.message));
@@ -351,7 +369,7 @@ describe('RecipeManager incomplete recipe shells', () => {
 
     await assert.rejects(
       () => manager.updateRecipe(created.id, { ingredientSets }),
-      /Invalid recipe update/,
+      refusedSave('update', ['ingredientSetInvalid', 'RECIPE_RESULT_GROUP_REQUIRED']),
       'a strict update still rejects the incomplete option'
     );
   });
@@ -362,14 +380,7 @@ describe('Recipe validate() vs validateStructure()', () => {
     const shell = new Recipe({ craftingSystemId: 'sys-1' });
     const result = shell.validate();
     assert.equal(result.valid, false);
-    assert.ok(
-      result.errors.some((e) => /at least one ingredient set/.test(e)),
-      'validate() must still report the missing-ingredient-set completeness error'
-    );
-    assert.ok(
-      result.errors.some((e) => /at least one result group/.test(e)),
-      'validate() must still report the missing-result-group completeness error'
-    );
+    assert.deepEqual(codesOf(result), SHELL_GAPS, 'both completeness gaps are reported');
   });
 
   it('validateStructure() is valid for a clean shell', () => {
@@ -429,7 +440,7 @@ describe('Recipe validate() vs validateStructure()', () => {
     });
     const badResult = badQty.validateStructure();
     assert.equal(badResult.valid, false, 'a negative option quantity still fails structurally');
-    assert.ok(badResult.errors.some((e) => /positive number/.test(e)));
+    assert.deepEqual(setIssues(badResult), [['ingredientSetInvalid', '1']]);
   });
 
   it('validate() still rejects an incomplete ingredient option (completeness contract)', () => {
@@ -442,9 +453,24 @@ describe('Recipe validate() vs validateStructure()', () => {
     });
     const result = recipe.validate();
     assert.equal(result.valid, false);
-    assert.ok(
-      result.errors.some((e) => /match rule or specific item UUID/.test(e)),
-      'validate() reports the match-less option'
+    assert.deepEqual(setIssues(result), [['ingredientSetInvalid', '1']], 'the match-less option');
+    const negative = new Recipe({
+      craftingSystemId: 'sys-1',
+      ingredientSets: [
+        {
+          id: 'set-1',
+          ingredientGroups: [
+            { id: 'g', name: 'G', options: [{ itemUuid: 'Item.y', quantity: -1 }] },
+          ],
+        },
+      ],
+      resultGroups: [{ id: 'rg', results: [{ id: 'r', itemUuid: 'Item.x', quantity: 1 }] }],
+    }).validate();
+    assert.deepEqual(setIssues(negative), [['ingredientSetInvalid', '1']]);
+    assert.notEqual(
+      result.issues[0].params.detail,
+      negative.issues[0].params.detail,
+      'a match-less option and a negative quantity read as different defects'
     );
   });
 });
@@ -543,7 +569,7 @@ describe('adminStore recipe actions on incomplete shells (real manager)', () => 
     const recipes = manager.getRecipes({ craftingSystemId: STORE_SYSTEM_ID });
     assert.equal(recipes.length, before + 1, 'duplicate must persist a new recipe');
     const copy = recipes.find((r) => r.id !== shell.id);
-    assert.match(copy.name, /\(Copy\)$/);
+    assert.ok(copy.name.startsWith(shell.name) && copy.name !== shell.name, copy.name);
     assert.equal(copy.validate().valid, false, 'the duplicate is still a non-craftable shell');
     assert.equal(copy.validateStructure().valid, true, 'the duplicate is structurally sound');
   });

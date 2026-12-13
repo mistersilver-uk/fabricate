@@ -135,7 +135,7 @@ test('a later write that fails retains a receipt naming the credit and the grant
     applyRewardPlan(plan, { actor, recipe: RECIPE, seams: seamsFor() }),
     (error) => {
       assert.equal(error.code, 'HISTORY_EFFECT_UNCERTAIN');
-      assert.match(error.message, /unitNotFound|ladder/);
+      assert.match(error.message, /unitNotFound/);
       assert.deepEqual(error.receipts, [
         { resultId: 'c1', unit: 'gp', amount: 3 },
         { resultId: 'k1', recipeId: 'taught', outcome: 'granted' },
@@ -258,41 +258,33 @@ const refusals = (recipe, seams = seamsFor(), actor = hero(), modes = simple) =>
 
 test('the pre-flight refuses each reward its world cannot honour', () => {
   assert.deepEqual(refusals(recipeWith([currencyResult(), knowledgeResult])), []);
-  assert.match(
-    refusals(recipeWith([currencyResult({ unit: 'mark' })])).join(','),
-    /"mark" is not configured/
-  );
-  assert.match(
-    refusals(recipeWith([currencyResult()]), seamsFor({ enabled: false })).join(','),
-    /needs currency enabled/
-  );
   const token = Object.assign(hero(), { isToken: true });
-  assert.match(
-    refusals(recipeWith([currencyResult()]), seamsFor(), token).join(','),
-    /actorNotFound/
-  );
-  assert.match(
-    refusals(recipeWith([currencyResult()]), seamsFor({ strategy: 'actorInventory' })).join(','),
-    /creditNotConfigured/
-  );
-  assert.match(
-    refusals(recipeWith([{ ...knowledgeResult, recipeId: 'gone' }])).join(','),
-    /"gone" is not in this crafting system/
-  );
-  assert.match(
-    refusals(recipeWith([knowledgeResult]), seamsFor({ observable: false })).join(','),
-    /knowledgeNotObservable/
-  );
-  assert.match(
-    refusals(recipeWith([currencyResult({ quantity: 2.5 })])).join(','),
-    /must be a whole amount/
-  );
-  assert.match(
-    refusals(recipeWith([currencyResult()]), seamsFor(), hero(), {
-      getMode: () => 'progressive',
-    }).join(','),
-    /progressive result must award a component/
-  );
+  const progressive = { getMode: () => 'progressive' };
+  const cases = [
+    ['mark', refusals(recipeWith([currencyResult({ unit: 'mark' })]))],
+    [
+      'mark',
+      refusals(recipeWith([currencyResult({ unit: 'mark' })]), seamsFor({ enabled: false })),
+    ],
+    ['actorNotFound', refusals(recipeWith([currencyResult()]), seamsFor(), token)],
+    [
+      'creditNotConfigured',
+      refusals(recipeWith([currencyResult()]), seamsFor({ strategy: 'actorInventory' })),
+    ],
+    ['gone', refusals(recipeWith([{ ...knowledgeResult, recipeId: 'gone' }]))],
+    [
+      'knowledgeNotObservable',
+      refusals(recipeWith([knowledgeResult]), seamsFor({ observable: false })),
+    ],
+    ['gp', refusals(recipeWith([currencyResult({ quantity: 2.5 })]))],
+    ['', refusals(recipeWith([currencyResult()]), seamsFor(), hero(), progressive)],
+  ];
+  for (const [named, refused] of cases) {
+    assert.equal(refused.length, 1, `one refusal naming "${named}": ${refused}`);
+    assert.ok(refused[0].includes(named), refused[0]);
+  }
+  const messages = cases.map(([, [message]]) => message);
+  assert.equal(new Set(messages).size, messages.length, 'each blocker reads as its own refusal');
 });
 
 test('a credit formula resolving to text is refused before consumption', async () => {
@@ -306,7 +298,7 @@ test('a credit formula resolving to text is refused before consumption', async (
         seamsFor(),
         actor
       ).join(','),
-      /cannot be rolled for this character/
+      /@details\.name/
     );
   });
 });

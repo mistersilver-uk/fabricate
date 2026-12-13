@@ -589,14 +589,14 @@ function makeTollManager() {
 }
 
 
-function tollDescriptions(manager, craftingActor, sourceActors) {
+function tollRows(manager, craftingActor, sourceActors) {
   const aggregate = aggregateShoppingList(
     [{ recipeId: 'r-toll', quantity: 1 }],
     manager,
     sourceActors,
     { craftingActor }
   );
-  return aggregate.ingredients.map((ingredient) => ingredient.description);
+  return aggregate.ingredients.map((entry) => [entry.isCurrency, entry.totalNeed, entry.missing]);
 }
 
 describe('aggregateShoppingList currency affordability', () => {
@@ -605,8 +605,8 @@ describe('aggregateShoppingList currency affordability', () => {
     const rich = makePurseActor({ id: 'rich', gp: 1000 });
 
     assert.deepEqual(
-      tollDescriptions(manager, rich, [{ id: 'bag', items: [] }, rich]),
-      ['100 gp'],
+      tollRows(manager, rich, [{ id: 'bag', items: [] }, rich]),
+      [[true, 100, 0]],
       'the coin settles the group, so nothing has to be bought'
     );
   });
@@ -616,8 +616,8 @@ describe('aggregateShoppingList currency affordability', () => {
     const poor = makePurseActor({ id: 'poor', gp: 3 });
 
     assert.deepEqual(
-      tollDescriptions(manager, poor, [{ id: 'bag', items: [] }, poor]),
-      ['2x specific item'],
+      tollRows(manager, poor, [{ id: 'bag', items: [] }, poor]),
+      [[false, 2, 2]],
       'with no coin and no plank the player is told to buy planks'
     );
   });
@@ -628,7 +628,7 @@ describe('aggregateShoppingList currency affordability', () => {
     const manager = makeTollManager();
     const rich = makePurseActor({ id: 'rich', gp: 1000 });
 
-    assert.deepEqual(tollDescriptions(manager, null, [rich]), ['2x specific item']);
+    assert.deepEqual(tollRows(manager, null, [rich]), [[false, 2, 2]]);
   });
 
   it('forwards the crafting actor down the evaluateCraftability fallback too', () => {

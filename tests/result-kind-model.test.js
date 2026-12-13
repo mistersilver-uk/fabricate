@@ -189,14 +189,13 @@ test('replace mode keeps every kind, copy mode remaps a taught recipe', async ()
 });
 
 test('a raw gathering or salvage payload carrying another kind is refused', () => {
-  const groups = (result) => [{ id: 'g', results: [result] }];
-  assert.deepEqual(gatheringResultAmountErrors(groups({ id: 'r', componentId: 'ore' }), null), []);
-  assert.deepEqual(gatheringResultAmountErrors(groups(currency()), null), [
-    'Gathering result must award a component',
-  ]);
-  assert.deepEqual(gatheringResultAmountErrors(groups({ id: 'r', alternatives: [] }), null), [
-    'Gathering result cannot be a choice group',
-  ]);
+  const errorsOf = (result) => gatheringResultAmountErrors([{ id: 'g', results: [result] }], null);
+  assert.deepEqual(errorsOf({ id: 'r', componentId: 'ore' }), []);
+  const [notComponent, ...moreKind] = errorsOf(currency());
+  const [choiceGroup, ...moreGroup] = errorsOf({ id: 'r', alternatives: [] });
+  assert.deepEqual([moreKind, moreGroup], [[], []], 'one refusal each');
+  assert.notEqual(notComponent, choiceGroup, 'another kind and a choice group read differently');
+  assert.deepEqual(errorsOf(currency({ alternatives: [] })), [notComponent, choiceGroup]);
 
   assert.equal(normalizeSalvageResult({ id: 'r', componentId: 'ore' })?.componentId, 'ore');
   assert.equal(normalizeSalvageResult(currency()), null, 'a currency salvage row never enters');
@@ -225,7 +224,10 @@ test('a progressive result group refuses a non-component kind', () => {
   assert.equal(service.validateRecipe(recipe([{ id: 'r', componentId: 'ore' }])).valid, true);
   for (const reward of [currency(), knowledge()]) {
     const result = service.validateRecipe(recipe([{ id: 'r', componentId: 'ore' }, reward]));
-    assert.deepEqual(result.errors, ['Progressive result 2 must award a component']);
+    assert.deepEqual(
+      result.issues.map(({ code, params }) => ({ code, params })),
+      [{ code: 'RECIPE_PROGRESSIVE_RESULT_NOT_COMPONENT', params: { result: 2 } }]
+    );
   }
 });
 

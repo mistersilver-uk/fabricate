@@ -110,9 +110,9 @@ describe('name-only telemetry — warn-once + fires only on a name match', () =>
     matchComponentByName(item, component, { caseSensitive: false, systemId: 'sys-a' });
 
     assert.equal(warnCalls.length, 1, 'the warn-once guard collapses repeats to one line');
-    assert.match(warnCalls[0], /name-only match/);
-    assert.match(warnCalls[0], /Iron Ingot/);
-    assert.match(warnCalls[0], /sys-a/);
+    for (const named of ['Iron Ingot', component.id, 'sys-a']) {
+      assert.ok(warnCalls[0].includes(named), `the notice names ${named}: ${warnCalls[0]}`);
+    }
   });
 
   it('does NOT warn when the name does not match', () => {

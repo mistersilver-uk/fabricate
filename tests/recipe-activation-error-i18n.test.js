@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+import { createKeyedI18n, mentions, rendered } from './helpers/localizedCopy.js';
 
 const { SignatureValidator } = await import('../src/systems/SignatureValidator.js');
 const { RecipeActivationError } = await import('../src/systems/RecipeActivationError.js');
@@ -77,11 +77,11 @@ test('signature conflict carries a stable code and human-readable params, never 
   }
 });
 
-test('default (headless) message keeps recipe names and the "Overlapping signatures" phrase', () => {
+test('default (headless) collision message names both colliding recipes', () => {
   const { system, recipes, components } = collidingSystem();
   const result = buildValidator(system, recipes, components).validateSystem('sys-alch');
   const msg = result.conflicts[0].message;
-  assert.match(msg, /Overlapping signatures/);
+  assert.equal(result.conflicts[0].code, 'signatureCollision');
   assert.ok(msg.includes('Healing Potion') && msg.includes('Mana Potion'));
 });
 
@@ -177,9 +177,9 @@ test('an UNNAMED shared component is dropped from the collision label — no id 
   assert.ok(!conflict.params.components.includes('nZ8kLq2pWv4tYr6b'));
   assert.doesNotMatch(conflict.message, FOUNDRY_ID_RE, `message leaked an id: ${conflict.message}`);
   assert.ok(!conflict.message.includes('nZ8kLq2pWv4tYr6b'));
-  // The default message drops the "(shared components: …)" clause entirely when
-  // there are no named components, so no empty-parens artifact surfaces.
-  assert.ok(!conflict.message.includes('shared components'));
+  // With no named components the default message drops its components clause, so no
+  // empty labelled parenthetical surfaces.
+  assert.doesNotMatch(conflict.message, /\([^()]*:\s*\)/);
 
   // The localized toast is likewise id-free even though the component is unnamed.
   const error = new RecipeActivationError('Beta', [
@@ -249,9 +249,10 @@ test('localizeRecipeActivationParts splits the refusal into a title and its reas
     parts.title,
     rendered('FABRICATE.Admin.Manager.RecipeActivation.CannotEnableTitle', { name: 'Mana Potion' })
   );
-  assert.ok(!parts.title.includes('share components'), 'no reason text rides the title');
+  const REASON = 'FABRICATE.Admin.Manager.RecipeActivation.IssueSignatureCollision';
+  assert.ok(mentions(parts.detail, REASON) && !mentions(parts.title, REASON), 'reason in detail');
   assert.ok(parts.detail.includes('Ember Essence'), 'the detail carries the reasons');
-  assert.ok(!parts.detail.includes('Cannot enable'), 'and does not restate the title clause');
+  assert.ok(!parts.detail.includes(parts.title), 'and does not restate the title clause');
   const data = parts.detail.replace(/⟦[^\s⟦⟧]+/g, '');
   assert.doesNotMatch(data, FOUNDRY_ID_RE, `detail leaked an id: ${parts.detail}`);
 });

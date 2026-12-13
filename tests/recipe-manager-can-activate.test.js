@@ -198,8 +198,9 @@ describe('RecipeManager.canActivateRecipe', () => {
     const result = manager.canActivateRecipe(data.id);
 
     assert.equal(result.valid, false, 'the enabled peer collides with the candidate');
-    assert.ok(
-      result.errors.some((message) => message.includes('Overlapping signatures')),
+    assert.deepEqual(
+      result.issues.map(({ code }) => code),
+      ['signatureCollision'],
       'the refusal is the signature collision, not some other blocker'
     );
     assert.ok(manager.recipes.get(data.id) === stored, 'the stored recipe is not replaced');
@@ -241,13 +242,16 @@ describe('RecipeManager.canActivateRecipe', () => {
     const shell = buildManager({ data: shellData(), peers: [] }).canActivateRecipe('r-main');
     const broken = buildManager({ data: brokenData(), peers: [] }).canActivateRecipe('r-main');
 
+    const codes = (result) => result.issues.map(({ code }) => code);
     assert.ok(
-      shell.errors.some((message) => message.includes('ingredient set')),
+      codes(shell).includes('RECIPE_INGREDIENT_SET_REQUIRED'),
       'the shell is refused for incompleteness'
     );
-    assert.ok(
-      broken.errors.some((message) => message.includes('Outcome routing')),
+    assert.deepEqual(
+      codes(broken),
+      ['outcomeRoutingInvalidResultGroup'],
       'the broken recipe is refused for its dangling routing reference'
     );
+    assert.ok(!codes(shell).includes('outcomeRoutingInvalidResultGroup'), 'and not the shell');
   });
 });
