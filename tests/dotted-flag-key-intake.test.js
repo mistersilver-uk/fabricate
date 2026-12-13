@@ -3,8 +3,10 @@
  * (`src/systems/recipeKeyedFlagEntries.js`) is best-effort, for worlds that already carry such an
  * id.
  */
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
 
 let idSeq = 0;
 const settingsStore = new Map();
@@ -61,7 +63,7 @@ test('createRecipe REFUSES a dotted recipe id at intake', async () => {
 
   await assert.rejects(
     () => manager.createRecipe(recipeData('imported.recipe.id'), draft),
-    /Invalid recipe id "imported\.recipe\.id"/,
+    plainErrorNaming('recipe id', 'imported.recipe.id'),
     'the id is named in the error so an import report can point at the offending recipe'
   );
   assert.equal(manager.getRecipes().length, 0, 'and nothing is persisted');
@@ -72,7 +74,10 @@ test('createRecipe refuses every unsafe id shape, and accepts a generated one', 
 
   for (const id of UNSAFE_IDS) {
     assert.equal(isSafeFlagKeySegment(id), false, `${id} is an unsafe flag key segment`);
-    await assert.rejects(() => manager.createRecipe(recipeData(id), draft), /Invalid recipe id/);
+    await assert.rejects(
+      () => manager.createRecipe(recipeData(id), draft),
+      plainErrorNaming('recipe id', id)
+    );
   }
 
   // `foundry.utils.randomID()` always satisfies the pattern, so the normal path is
@@ -99,7 +104,7 @@ test('createSystem REFUSES a dotted crafting-system id at intake', async () => {
 
   await assert.rejects(
     () => manager.createSystem({ id: 'imported.system.id', name: 'Imported System' }),
-    /Invalid crafting system id "imported\.system\.id"/
+    plainErrorNaming('system id', 'imported.system.id')
   );
   assert.equal(manager.getSystems().length, 0);
 });

@@ -3,13 +3,13 @@ import { describe, it } from 'node:test';
 
 import { InventoryListingBuilder } from '../src/ui/presenters/InventoryListingBuilder.js';
 import { simpleYieldRows } from '../src/ui/svelte/util/salvageYieldRows.js';
-import { fill } from '../src/utils/fillPlaceholders.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import * as copy from './helpers/checkTargetCopy.js';
 import {
   REPORTER_ENRICHER_DESCRIPTION,
   REPORTER_RESOLVED_EXPECTED,
 } from './helpers/enricherDescriptionFixtures.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 // Components are matched to actor items by name fallback (no source flags in these
 // fakes), so an item whose `name` equals a component's `name` is "owned".
@@ -1294,16 +1294,13 @@ describe('InventoryListingBuilder — recipe-item books', () => {
       ],
     };
     const actor = bookActor('a1', 'Akra', [bookItem('Item.book1', 1)]);
-    const row = bookRow(
-      bookBuilder({ system, recipes, recipeVisibility }).buildListing({
-        craftingActor: actor,
-        viewer: { isGM: false },
-      })
-    );
+    const builder = bookBuilder({ system, recipes, recipeVisibility });
+    builder.localize = createKeyedI18n().format;
+    const row = bookRow(builder.buildListing({ craftingActor: actor, viewer: { isGM: false } }));
     const secret = row.requirements.find((r) => r.id === 'r-secret');
     assert.ok(secret, 'the undiscovered required recipe is still a requirement');
     assert.equal(secret.met, false, 'still counts as unmet');
-    assert.equal(secret.name, 'a hidden recipe', 'its name is redacted to the generic label');
+    assert.equal(secret.name, localized('FABRICATE.App.Inventory.Detail.HiddenRecipe'), 'redacted');
     assert.ok(!/Forbidden Ritual/.test(secret.name), 'the real teaser name is not disclosed');
     assert.ok(
       row.recipes.every((r) => r.learnBlocked === true),
@@ -2247,7 +2244,6 @@ describe('InventoryListingBuilder — item-sourced tools', () => {
 });
 
 describe('InventoryListingBuilder - a roll-under or character-value salvage target', () => {
-  const format = (key, data = {}) => fill(shippedLocalize(key), data);
   const salvageFor = (
     mode,
     check,
@@ -2256,13 +2252,14 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     const system = salvageSystem({ mode, check, salvage, tools });
     if (modifiers) system.modifiers = modifiers;
     const { builder } = makeBuilder({ systems: [system] });
-    builder.localize = format;
+    builder.localize = createKeyedI18n().format;
     if (toolStates) builder.recipeManager.resolveToolStates = toolStates;
     const akra = actor('a1', 'Akra', [item('Iron', 1)], skills ? { system: { skills } } : {});
     const listing = builder.buildListing({ craftingActor: akra, viewer: { isGM: true, id: 'gm' } });
     return rowByComponent(listing, 'c1').salvage;
   };
   const under = { direction: 'under' };
+  const comparison = localized('FABRICATE.App.Crafting.Check.StayAtOrUnder');
   const skill = { source: 'attribute', expression: '@skills.craft.value' };
 
   it('states a fixed roll-under target and rule in place of the DC', () => {
@@ -2271,9 +2268,9 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     });
     assert.equal(salvage.dc, null, 'no DC to meet on a roll-under check');
     assert.deepEqual(salvage.target, {
-      rule: 'Roll to break this down. The total must stay at or under the target to recover the materials below.',
+      rule: localized('FABRICATE.App.Inventory.Salvage.BannerSimpleRuleTarget', { comparison }),
       direction: 'under',
-      text: 'Target 13 · stay at or under',
+      text: copy.line(13),
       source: '',
     });
   });
@@ -2285,8 +2282,9 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
       { salvage: { adjustmentOverride: -2 }, skills: { craft: { value: 12 } } }
     );
     assert.equal(salvage.dc, null);
-    assert.equal(salvage.target.text, 'Target 10 · stay under');
-    assert.equal(salvage.target.source, 'Akra @skills.craft.value 12 · difficulty −2');
+    assert.equal(salvage.target.text, copy.line(10, 'StayUnder'));
+    const basis = copy.source('Akra', '@skills.craft.value', 12);
+    assert.equal(salvage.target.source, copy.facts(basis, copy.difficulty('−2')));
   });
 
   it('states the base target of a relative routed roll-under check, and none for a fixed range', () => {
@@ -2295,7 +2293,7 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
       routed: { type: 'relative', rollFormula: '1d100', dc: 50, evaluation: under, ...outcomes },
     });
     assert.equal(relative.dc, null);
-    assert.equal(relative.target.text, 'Target 50 · stay at or under');
+    assert.equal(relative.target.text, copy.line(50));
     const fixed = salvageFor('routed', {
       routed: { type: 'fixed', rollFormula: '1d100', evaluation: under, fixedOutcomes: [] },
     });
@@ -2317,10 +2315,10 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
         { id: 'luck', label: 'Luck', expression: '1d4' },
       ];
       const flat = salvageFor('simple', check(['steady']), { modifiers }).target;
-      assert.equal(flat.text, 'Target 13 · stay at or under');
-      assert.equal(flat.source, 'Base 12 · modifiers +1');
+      assert.equal(flat.text, copy.line(13));
+      assert.equal(flat.source, copy.facts(copy.base(12), copy.modifiers('+1')));
       const rolled = salvageFor('simple', check(['steady', 'luck']), { modifiers }).target;
-      assert.equal(rolled.text, 'Target 13 + 1d4 · stay at or under', 'a rolled one is pending');
+      assert.equal(rolled.text, copy.line(copy.pending(13, '1d4')), 'a rolled one is pending');
     } finally {
       if (original === undefined) delete globalThis.Roll;
       else globalThis.Roll = original;
@@ -2340,13 +2338,14 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
       tools: [tongs],
       toolStates: states(true),
     }).target;
-    assert.deepEqual([held.text, held.source], ['Target 14 · stay at or under', 'Base 12 · tools +2']);
+    const heldSource = copy.facts(copy.base(12), copy.tools('+2'));
+    assert.deepEqual([held.text, held.source], [copy.line(14), heldSource]);
     const missing = salvageFor('simple', { simple: { rollFormula: '3d6', dc: 12, evaluation: under } }, {
       salvage: { toolIds: ['t-tongs'] },
       tools: [tongs],
       toolStates: states(false),
     }).target;
-    assert.equal(missing.text, 'Target 12 · stay at or under');
+    assert.equal(missing.text, copy.line(12));
   });
 
   it('leaves a sum/over fixed salvage its DC and no target', () => {
@@ -2356,6 +2355,7 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
   });
 
   it("states a count check's successes needed at the salvager's threshold", () => {
+    const evidence = { count: 3, die: 10, symbol: '≥', threshold: 8 };
     const evaluation = {
       product: 'count',
       direction: 'over',
@@ -2367,9 +2367,9 @@ describe('InventoryListingBuilder - a roll-under or character-value salvage targ
     });
     assert.equal(salvage.dc, null, 'a count check grades successes, never a DC');
     assert.deepEqual(salvage.target, {
-      rule: 'Roll to break this down. The count must reach the successes needed to recover the materials below.',
+      rule: localized('FABRICATE.App.Inventory.Salvage.Count.BannerSimpleRule'),
       direction: 'over',
-      text: 'Salvage check · 3 successes needed · d10s, success on ≥ 8',
+      text: localized('FABRICATE.Check.CountEvidence.SalvageLine', evidence),
     });
   });
 

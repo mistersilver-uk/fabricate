@@ -1,7 +1,9 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { createRouteChromeChannel } from '../src/ui/svelte/apps/manager/downtime/routeChromeChannel.js';
+
+import { errorNaming } from './helpers/plainErrorNaming.js';
 
 // A context stands in for the frozen object Core mints per mount.
 const contextFor = (tabId) => Object.freeze({ tabId });
@@ -99,7 +101,7 @@ test('a malformed update is refused at the boundary and changes nothing', () => 
 
   assert.throws(
     () => channel.setChrome(context, { title: 'Crew', subtitel: 'Three projects' }),
-    /does not accept "subtitel"/,
+    errorNaming(TypeError, '"subtitel"'),
     'the TypeError travels back to the companion’s own call stack'
   );
   assert.equal(channel.chrome, before, 'and the header keeps showing what it showed already');
@@ -108,7 +110,7 @@ test('a malformed update is refused at the boundary and changes nothing', () => 
   // Validation happens BEFORE liveness, so the same mistake reports the same way whoever made
   // it — a companion debugging a typo is not also told its mount was stale.
   channel.endMount(context);
-  assert.throws(() => channel.setChrome(context, { nope: 1 }), /does not accept "nope"/);
+  assert.throws(() => channel.setChrome(context, { nope: 1 }), errorNaming(TypeError, '"nope"'));
 });
 
 test('re-activation reaches the live mount and keeps reaching it', () => {
@@ -182,7 +184,10 @@ test('the channel refuses a non-function handler and is itself frozen', () => {
   const { channel } = recordingChannel();
   const context = contextFor('ledger');
   channel.beginMount(context);
-  assert.throws(() => channel.onReselect(context, 'pop'), /requires a function/);
+  assert.throws(
+    () => channel.onReselect(context, 'pop'),
+    errorNaming(TypeError, 'onRouteReselect')
+  );
   assert.ok(Object.isFrozen(channel));
 });
 
@@ -361,7 +366,10 @@ test('the channel refuses a non-function navigation guard', () => {
   const { channel } = recordingChannel();
   const context = contextFor('ledger');
   channel.beginMount(context);
-  assert.throws(() => channel.onBeforeNavigate(context, 'nope'), /requires a function/);
+  assert.throws(
+    () => channel.onBeforeNavigate(context, 'nope'),
+    errorNaming(TypeError, 'onBeforeNavigate')
+  );
 });
 
 /** What this channel owns of `navigateToTab`, and what it deliberately does not. */
