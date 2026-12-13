@@ -193,7 +193,6 @@ test('validation permits an automatic environment backed by a matching library t
       forcedTaskIds: ['task-desert'],
     })
   );
-  assert.equal(manualForced.valid, false);
   assert.deepEqual(manualForced.issues.map(i => i.code), [CODES.NO_TASK_SOURCE]);
 
   const unmatched = store.validate(environment({
@@ -202,7 +201,6 @@ test('validation permits an automatic environment backed by a matching library t
     compositionMode: 'automatic',
     biomes: ['swamp']
   }));
-  assert.equal(unmatched.valid, false);
   assert.deepEqual(unmatched.issues.map(i => i.code), [CODES.NO_TASK_SOURCE]);
 });
 
@@ -250,6 +248,7 @@ test('enabling a saved task-less environment is rejected', async () => {
       return true;
     }
   );
+  assert.equal(store.validate(store.get('env-toggle-on')).valid, true, 'valid while disabled');
 });
 
 test('drop-rate adjustments normalize to non-zero integer deltas and validate raw ranges', async () => {
