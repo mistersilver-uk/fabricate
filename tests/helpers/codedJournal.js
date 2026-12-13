@@ -3,6 +3,9 @@
 export const byCode = (entries) =>
   entries.map(([effect, value, ...rest]) => {
     if (effect !== 'returned' || !value?.code) return [effect, value, ...rest];
-    const { message: _message, ...coded } = value;
-    return [effect, coded, ...rest];
+    return [
+      effect,
+      Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'message')),
+      ...rest,
+    ];
   });
