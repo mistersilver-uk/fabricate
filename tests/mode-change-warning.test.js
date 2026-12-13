@@ -6,12 +6,14 @@ import { prepareModeChange } from '../src/systems/manager/resolutionModeChange.j
 import { summarizeModeChange } from '../src/systems/migrateRecipeForModeChange.js';
 import { modeChangeWarning } from '../src/ui/svelte/apps/manager/crafting-settings/modeChangeWarning.js';
 
-import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
+import { installKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
-const BLOCKED = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Blocked';
+const MODE_CHANGE = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.';
+const BLOCKED = `${MODE_CHANGE}Blocked`;
+const SETTINGS = 'FABRICATE.Admin.SystemSettings.';
 let restoreI18n;
 before(() => {
-  restoreI18n = installKeyedI18n();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => restoreI18n());
 
@@ -26,9 +28,14 @@ const EMPTY = Object.freeze({
   incompleteAfter: 0,
   multiStepOff: false,
 });
-const english = (key, fallback) => fallback;
+const keyed = (key) => game.i18n.localize(key);
+/** The keyed text a mode-change string renders, its `{slot}`s filled from `data`. */
+const copy = (suffix, data = {}) => rendered(`${MODE_CHANGE}${suffix}`, data);
+const settings = (suffix, data = {}) => rendered(`${SETTINGS}${suffix}`, data);
+const modeName = (name) => settings(`Resolution${name}`);
+const setLabel = (index) => `${rendered('FABRICATE.Admin.Manager.Recipe.SetLabel')} ${index}`;
 
-/** The warning for `fromMode` → `toMode` over `summary`, in English. */
+/** The warning for `fromMode` → `toMode` over `summary`, as keyed copy. */
 function warn(fromMode, toMode, summary = {}, runCount = 0) {
   return modeChangeWarning({
     summary: { ...EMPTY, ...summary },
@@ -36,13 +43,12 @@ function warn(fromMode, toMode, summary = {}, runCount = 0) {
     toMode,
     systemName: 'Forge',
     runCount,
-    text: english,
+    text: keyed,
   });
 }
 const rowIds = (warning) => warning.rows.map((row) => row.id);
 const rowOf = (warning, id) => warning.rows.find((row) => row.id === id);
-const RESULT_SETS =
-  'Result sets stay. Any failure result set with no line is given a failure line, so it is produced when a step fails. Other result sets are produced only once they have a line.';
+const RESULT_SETS = copy('ResultSets');
 const line = (row) => [row.head, row.text].filter(Boolean).join(' ');
 
 describe('a switch into Iterative', () => {
@@ -54,14 +60,14 @@ describe('a switch into Iterative', () => {
       droppedIngredientSets: [{ recipe: 'Multi', step: 1, sets: [{ name: 'b2', index: 1 }] }],
     });
     assert.equal(warning.direction, 'into');
-    assert.equal(warning.title, 'Switch Forge to Iterative?');
-    assert.equal(
-      warning.body,
-      'Fabricate doesn’t guess an iterative setup. Recipes keep everything Iterative can use and are flagged until you finish them.'
-    );
+    assert.equal(warning.title, copy('Title', { system: 'Forge', mode: modeName('Iterative') }));
+    assert.equal(warning.body, copy('IntoBody'));
     assert.deepEqual(
       [warning.keepLabel, warning.applyLabel],
-      ['Keep Routed by check', 'Switch to Iterative']
+      [
+        copy('KeepLabel', { mode: modeName('RoutedByCheck') }),
+        copy('ApplyLabel', { mode: modeName('Iterative') }),
+      ]
     );
     assert.deepEqual(rowIds(warning), [
       'kept',
@@ -83,27 +89,27 @@ describe('a switch into Iterative', () => {
       ]
     );
     assert.deepEqual(warning.rows.map(line), [
-      '3 recipes kept with their steps, ingredients, tools, time gates and result sets.',
-      'Every recipe is marked Needs iterative setup. A recipe can’t be crafted until it has counters and each step has a success rule.',
-      '1 recipe(s) will keep only their first ingredient set; these ingredient sets will be dropped: Multi, step 2 (b2).',
+      `${copy('KeptMany', { count: 3 })} ${copy('KeptTextMany')}`,
+      `${copy('NeedsSetupAll')} ${copy('NeedsSetupText')}`,
+      settings('ResolutionModeChangeDroppedSets', {
+        count: 1,
+        sets: `${copy('StepScope', { recipe: 'Multi', step: 2 })} (b2)`,
+      }),
       RESULT_SETS,
-      'Outcome-tier assignments are kept, unused: 7 links from check tiers to result sets.',
-      'Next: add counters, then actions, then set up each recipe step.',
+      `${copy('TierLinksHead')} ${copy('TierLinksMany', { count: 7 })}`,
+      `${copy('NextHead')} ${copy('NextText')}`,
     ]);
     assert.equal(warning.blocked, '');
   });
 
   it('counts the recipes needing setup when not every kept recipe does, with its singulars', () => {
     const many = warn('simple', 'iterative', { migrated: 3, needsSetup: 2 });
-    assert.equal(rowOf(many, 'needsSetup').head, '2 recipes are marked Needs iterative setup.');
+    assert.equal(rowOf(many, 'needsSetup').head, copy('NeedsSetupMany', { count: 2 }));
     const one = warn('simple', 'iterative', { migrated: 2, needsSetup: 1, inertTierLinks: 1 });
-    assert.equal(rowOf(one, 'needsSetup').head, '1 recipe is marked Needs iterative setup.');
-    assert.equal(rowOf(one, 'tierLinks').text, '1 link from check tiers to result sets.');
+    assert.equal(rowOf(one, 'needsSetup').head, copy('NeedsSetupOne'));
+    assert.equal(rowOf(one, 'tierLinks').text, copy('TierLinksOne'));
     const single = warn('simple', 'iterative', { migrated: 1 });
-    assert.equal(
-      line(rowOf(single, 'kept')),
-      '1 recipe kept with its steps, ingredients, tools, time gates and result sets.'
-    );
+    assert.equal(line(rowOf(single, 'kept')), `${copy('KeptOne')} ${copy('KeptTextOne')}`);
   });
 
   it('omits the setup, tier-link and run rows at zero', () => {
@@ -140,16 +146,13 @@ describe('a switch into Iterative', () => {
       [
         'danger',
         'fas fa-hourglass-half',
-        '2 crafting runs are in progress. They can’t continue under Iterative.',
+        `${copy('RunsIntoMany', { count: 2 })} ${copy('RunsIntoTextMany')}`,
       ]
     );
-    assert.equal(many.blocked, localized(`${BLOCKED}IntoMany`, { count: 2 }));
+    assert.equal(many.blocked, rendered(`${BLOCKED}IntoMany`, { count: 2 }));
     const one = warn('simple', 'iterative', { migrated: 1 }, 1);
-    assert.equal(
-      line(rowOf(one, 'runs')),
-      '1 crafting run is in progress. It can’t continue under Iterative.'
-    );
-    assert.equal(one.blocked, localized(`${BLOCKED}IntoOne`));
+    assert.equal(line(rowOf(one, 'runs')), `${copy('RunsIntoOne')} ${copy('RunsIntoTextOne')}`);
+    assert.equal(one.blocked, rendered(`${BLOCKED}IntoOne`));
   });
 });
 
@@ -161,19 +164,25 @@ describe('a switch out of Iterative', () => {
       inertLibrary: { counters: 3, actions: 5 },
     });
     assert.equal(warning.direction, 'out');
-    assert.equal(warning.title, 'Switch Forge to Simple?');
-    assert.equal(warning.body, 'Switching back restores the iterative setup.');
+    assert.equal(warning.title, copy('Title', { system: 'Forge', mode: modeName('Simple') }));
+    assert.equal(warning.body, copy('OutBody'));
     assert.deepEqual(
       [warning.keepLabel, warning.applyLabel],
-      ['Keep Iterative', 'Switch to Simple']
+      [
+        copy('KeepLabel', { mode: modeName('Iterative') }),
+        copy('ApplyLabel', { mode: modeName('Simple') }),
+      ]
     );
     assert.deepEqual(rowIds(warning), ['library', 'stepFields', 'incomplete', 'migrate', 'runs']);
     assert.deepEqual(warning.rows.map(line), [
-      '3 counters and 5 actions kept, unused. They return if you switch back to Iterative.',
-      'Each step’s counters, end rules and routes kept, unused. Ingredients, tools, time gates and result sets carry over to Simple.',
-      '2 recipes marked Incomplete for Simple until they have what that mode needs.',
-      '4 recipe(s) will be migrated to Simple.',
-      'No workpieces in progress.',
+      `${copy('LibraryHead', {
+        counters: copy('CountersMany', { count: 3 }),
+        actions: copy('ActionsMany', { count: 5 }),
+      })} ${copy('LibraryText')}`,
+      `${copy('StepFieldsHead')} ${copy('StepFieldsText', { mode: modeName('Simple') })}`,
+      `${copy('IncompleteHeadMany', { count: 2 })} ${copy('IncompleteTextMany', { mode: modeName('Simple') })}`,
+      settings('ResolutionModeChangeContent', { count: 4, mode: modeName('Simple') }),
+      copy('RunsOutNone'),
     ]);
     assert.deepEqual(
       [rowOf(warning, 'migrate').tone, rowOf(warning, 'migrate').icon],
@@ -188,35 +197,29 @@ describe('a switch out of Iterative', () => {
 
   it('reads one counter, one action and one Incomplete recipe in the singular, and omits Incomplete at zero', () => {
     const warning = warn('iterative', 'progressive', { inertLibrary: { counters: 1, actions: 1 } });
-    assert.equal(rowOf(warning, 'library').head, '1 counter and 1 action kept, unused.');
+    assert.equal(
+      rowOf(warning, 'library').head,
+      copy('LibraryHead', { counters: copy('CountersOne'), actions: copy('ActionsOne') })
+    );
     assert.ok(!rowOf(warning, 'incomplete'));
     const one = warn('iterative', 'simple', { incompleteAfter: 1 });
     assert.equal(
       line(rowOf(one, 'incomplete')),
-      '1 recipe marked Incomplete for Simple until it has what that mode needs.'
+      `${copy('IncompleteHeadOne')} ${copy('IncompleteTextOne', { mode: modeName('Simple') })}`
     );
   });
 
   it('qualifies the restore claim and the kept row when the switch deletes recipes', () => {
     const warning = warn('iterative', 'simple', { migrated: 5, deleted: ['Etched Sword'] });
-    assert.equal(
-      warning.body,
-      'Switching back restores the iterative setup, except for the recipes deleted below.'
-    );
-    assert.equal(
-      rowOf(warning, 'stepFields').head,
-      'Each step’s counters, end rules and routes kept, unused, except for the deleted recipes’ steps.'
-    );
+    assert.equal(warning.body, copy('OutBodyDeletes'));
+    assert.equal(rowOf(warning, 'stepFields').head, copy('StepFieldsHeadDeletes'));
     assert.equal(rowIds(warning)[0], 'migrate');
   });
 
   it('leaves the restore claim and the kept row unchanged when nothing is deleted', () => {
     const warning = warn('iterative', 'simple', { migrated: 5 });
-    assert.equal(warning.body, 'Switching back restores the iterative setup.');
-    assert.equal(
-      rowOf(warning, 'stepFields').head,
-      'Each step’s counters, end rules and routes kept, unused.'
-    );
+    assert.equal(warning.body, copy('OutBody'));
+    assert.equal(rowOf(warning, 'stepFields').head, copy('StepFieldsHead'));
     assert.equal(rowIds(warning)[0], 'library');
   });
 
@@ -224,7 +227,7 @@ describe('a switch out of Iterative', () => {
     const warning = warn(
       'iterative',
       'progressive',
-      { migrated: 1, deleted: ['Iron Bar'], droppedFailureSets: ['Fizzle'] },
+      { migrated: 1, deleted: ['Iron Bar', 'Etched Sword'], droppedFailureSets: ['Fizzle'] },
       2
     );
     assert.deepEqual(rowIds(warning), [
@@ -243,24 +246,30 @@ describe('a switch out of Iterative', () => {
       [
         'danger',
         'fas fa-trash',
-        '1 recipe(s) will be migrated to Progressive; 1 cannot be migrated and will be deleted: Iron Bar.',
+        settings('ResolutionModeChangeContentDelete', {
+          count: 1,
+          mode: modeName('Progressive'),
+          deleteCount: 2,
+          names: 'Iron Bar, Etched Sword',
+        }),
       ]
     );
     assert.equal(
       rowOf(warning, 'droppedFailureSets').text,
-      '1 recipe(s) will lose their failure result set, which Progressive does not have: Fizzle.'
+      settings('ResolutionModeChangeDroppedFailureSets', {
+        count: 1,
+        mode: modeName('Progressive'),
+        names: 'Fizzle',
+      })
     );
     assert.equal(
       line(rowOf(warning, 'runs')),
-      '2 workpieces are in progress. They can’t continue under another mode.'
+      `${copy('RunsOutMany', { count: 2 })} ${copy('RunsOutTextMany')}`
     );
-    assert.equal(warning.blocked, localized(`${BLOCKED}OutMany`, { count: 2 }));
+    assert.equal(warning.blocked, rendered(`${BLOCKED}OutMany`, { count: 2 }));
     const one = warn('iterative', 'simple', {}, 1);
-    assert.equal(
-      line(rowOf(one, 'runs')),
-      '1 workpiece is in progress. It can’t continue under another mode.'
-    );
-    assert.equal(one.blocked, localized(`${BLOCKED}OutOne`));
+    assert.equal(line(rowOf(one, 'runs')), `${copy('RunsOutOne')} ${copy('RunsOutTextOne')}`);
+    assert.equal(one.blocked, rendered(`${BLOCKED}OutOne`));
   });
 });
 
@@ -268,11 +277,17 @@ describe('a switch on neither side of Iterative', () => {
   it('states only the migration, with no body, and never blocks', () => {
     const warning = warn('simple', 'routedByCheck', { migrated: 2 }, 3);
     assert.equal(warning.direction, 'other');
-    assert.equal(warning.title, 'Switch Forge to Routed by check?');
+    assert.equal(
+      warning.title,
+      copy('Title', { system: 'Forge', mode: modeName('RoutedByCheck') })
+    );
     assert.equal(warning.body, '');
     assert.deepEqual(
       [warning.keepLabel, warning.applyLabel],
-      ['Keep Simple', 'Switch to Routed by check']
+      [
+        copy('KeepLabel', { mode: modeName('Simple') }),
+        copy('ApplyLabel', { mode: modeName('RoutedByCheck') }),
+      ]
     );
     assert.deepEqual(rowIds(warning), ['migrate']);
     assert.equal(warning.blocked, '');
@@ -295,7 +310,10 @@ describe('a switch on neither side of Iterative', () => {
     });
     assert.equal(
       rowOf(warning, 'droppedSets').text,
-      '2 recipe(s) will keep only their first ingredient set; these ingredient sets will be dropped: Recipe A (Gold route, Set 3); Recipe B (Set 4).'
+      settings('ResolutionModeChangeDroppedSets', {
+        count: 2,
+        sets: `Recipe A (Gold route, ${setLabel(3)}); Recipe B (${setLabel(4)})`,
+      })
     );
   });
 
@@ -306,9 +324,15 @@ describe('a switch on neither side of Iterative', () => {
         { recipe: 'Multi', step: 1, sets: [{ name: 'b2', index: 1 }] },
       ],
     });
-    assert.ok(rowOf(warning, 'droppedSets').text.startsWith('1 recipe(s) will keep only'));
-    assert.ok(
-      rowOf(warning, 'droppedSets').text.endsWith('Multi, step 1 (a2); Multi, step 2 (b2).')
+    assert.equal(
+      rowOf(warning, 'droppedSets').text,
+      settings('ResolutionModeChangeDroppedSets', {
+        count: 1,
+        sets: [
+          `${copy('StepScope', { recipe: 'Multi', step: 1 })} (a2)`,
+          `${copy('StepScope', { recipe: 'Multi', step: 2 })} (b2)`,
+        ].join('; '),
+      })
     );
   });
 });
@@ -316,7 +340,13 @@ describe('a switch on neither side of Iterative', () => {
 describe('the remaining rows', () => {
   it('reads zero counters and zero actions in the many form', () => {
     const warning = warn('iterative', 'simple', { inertLibrary: { counters: 0, actions: 0 } });
-    assert.equal(rowOf(warning, 'library').head, '0 counters and 0 actions kept, unused.');
+    assert.equal(
+      rowOf(warning, 'library').head,
+      copy('LibraryHead', {
+        counters: copy('CountersMany', { count: 0 }),
+        actions: copy('ActionsMany', { count: 0 }),
+      })
+    );
   });
 
   it('draws every out-of-Iterative row in its tone and icon', () => {
@@ -347,11 +377,7 @@ describe('the alchemy clamp', () => {
       const row = rowOf(warning, 'multiStep');
       assert.deepEqual(
         [row.tone, row.icon, line(row)],
-        [
-          'info',
-          'fas fa-lock',
-          'Multi-step recipes are turned off. Alchemy recipes have no steps, and the switch stays off if you leave Alchemy.',
-        ],
+        ['info', 'fas fa-lock', `${copy('MultiStepHead')} ${copy('MultiStepText')}`],
         fromMode
       );
     }
@@ -372,9 +398,9 @@ describe('names and localization', () => {
       fromMode: 'iterative',
       toMode: 'progressive',
       systemName: name,
-      text: english,
+      text: keyed,
     });
-    assert.equal(warning.title, `Switch ${name} to Progressive?`);
+    assert.equal(warning.title, copy('Title', { system: name, mode: modeName('Progressive') }));
     for (const id of ['migrate', 'droppedSets', 'droppedFailureSets']) {
       assert.ok(rowOf(warning, id).text.includes(name), id);
       assert.ok(!rowOf(warning, id).text.includes('&amp;'), `${id} is not escaped`);
@@ -383,9 +409,9 @@ describe('names and localization', () => {
 
   it('reads every string through the localizer, the mode labels included', () => {
     const asked = [];
-    const text = (key, fallback) => {
+    const text = (key) => {
       asked.push(key);
-      return key === 'FABRICATE.Admin.SystemSettings.ResolutionIterative' ? 'Itératif' : fallback;
+      return key === `${SETTINGS}ResolutionIterative` ? 'Itératif' : keyed(key);
     };
     const warning = modeChangeWarning({
       summary: { ...EMPTY, migrated: 1 },
@@ -394,8 +420,8 @@ describe('names and localization', () => {
       systemName: 'Forge',
       text,
     });
-    assert.equal(warning.title, 'Switch Forge to Itératif?');
-    assert.ok(asked.includes('FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.NextText'));
+    assert.equal(warning.title, copy('Title', { system: 'Forge', mode: 'Itératif' }));
+    assert.ok(asked.includes(`${MODE_CHANGE}NextText`));
   });
 
   it('renders summarizeModeChange output end to end', () => {
@@ -412,11 +438,11 @@ describe('names and localization', () => {
       fromMode: 'simple',
       toMode: 'alchemy',
       systemName: 'Forge',
-      text: english,
+      text: keyed,
     });
     assert.deepEqual(warning.rows.map(line), [
-      '1 recipe(s) will be migrated to Alchemy.',
-      '1 recipe(s) will keep only their first ingredient set; these ingredient sets will be dropped: Recipe A (Gold route).',
+      settings('ResolutionModeChangeContent', { count: 1, mode: modeName('Alchemy') }),
+      settings('ResolutionModeChangeDroppedSets', { count: 1, sets: 'Recipe A (Gold route)' }),
     ]);
   });
 });
@@ -442,7 +468,12 @@ describe('the run block', () => {
     ]) {
       for (const count of [1, 2]) {
         const { blocked } = warn(fromMode, toMode, {}, count);
-        assert.ok(blocked.startsWith(`⟦${BLOCKED}`), `${fromMode} → ${toMode} at ${count}`);
+        const direction = toMode === 'iterative' ? 'Into' : 'Out';
+        const expected =
+          count === 1
+            ? rendered(`${BLOCKED}${direction}One`)
+            : rendered(`${BLOCKED}${direction}Many`, { count });
+        assert.strictEqual(blocked, expected, `${fromMode} → ${toMode} at ${count}`);
         assert.strictEqual(blocked, refusalMessage(fromMode, toMode, count));
       }
       assert.strictEqual(warn(fromMode, toMode, {}, 0).blocked, '');
