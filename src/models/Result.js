@@ -129,7 +129,7 @@ const MESSAGES = Object.freeze({
 });
 
 /** One coded issue; an alternative's message leads with its 1-based position. */
-function issue(code, params = {}) {
+export function resultIssue(code, params = {}) {
   const lead = params.alternative ? `Alternative ${params.alternative}: ` : '';
   return { code, params, message: lead + MESSAGES[code](params) };
 }
@@ -137,13 +137,13 @@ function issue(code, params = {}) {
 /** An amount expression's floor problem as an issue naming `field`. */
 function formulaIssues(formula, Roll, field) {
   const problem = quantityFormulaProblem(formula, Roll);
-  return problem ? [issue(FORMULA_CODES[problem], { field })] : [];
+  return problem ? [resultIssue(FORMULA_CODES[problem], { field })] : [];
 }
 
 /** The kind-specific half of `Result.validate`. */
 function kindIssues(result) {
   const { kind } = result;
-  if (!RESULT_KINDS.includes(kind)) return [issue(CODES.KIND_UNKNOWN, { kind })];
+  if (!RESULT_KINDS.includes(kind)) return [resultIssue(CODES.KIND_UNKNOWN, { kind })];
   const codes = [];
   if (kind === 'component' && !result.itemUuid && !result.componentId) {
     codes.push(CODES.COMPONENT_MISSING);
@@ -153,7 +153,7 @@ function kindIssues(result) {
   if (kind === 'knowledge' && result.quantityFormula) codes.push(CODES.KNOWLEDGE_AMOUNT_ROLLED);
   if (kind !== 'currency' && (result.label || result.reason)) codes.push(CODES.LABEL_NOT_CURRENCY);
   if (kind !== 'component' && result.propertyMacroUuid) codes.push(CODES.MACRO_NOT_COMPONENT);
-  return codes.map((code) => issue(code));
+  return codes.map((code) => resultIssue(code));
 }
 
 const LADDER_CODES = Object.freeze({
@@ -167,22 +167,22 @@ const LADDER_CODES = Object.freeze({
 function ladderIssues(members) {
   const problems = ladderProblems(members);
   return (problems.includes('unranged') ? ['unranged'] : problems).map((problem) =>
-    issue(LADDER_CODES[problem])
+    resultIssue(LADDER_CODES[problem])
   );
 }
 
 /** Two or more distinct, un-nested members, each valid as a result in its own right. */
 function memberIssues(members, Roll) {
-  const issues = members.length < 2 ? [issue(CODES.GROUP_TOO_FEW)] : [];
+  const issues = members.length < 2 ? [resultIssue(CODES.GROUP_TOO_FEW)] : [];
   if (new Set(members.map((member) => member.id)).size !== members.length) {
-    issues.push(issue(CODES.GROUP_DUPLICATE_IDS));
+    issues.push(resultIssue(CODES.GROUP_DUPLICATE_IDS));
   }
   for (const [index, member] of members.entries()) {
     const alternative = index + 1;
     const own = member.alternatives
       ? [{ code: CODES.ALTERNATIVE_NESTED, params: {} }]
       : member.validate({ Roll }).issues;
-    issues.push(...own.map((inner) => issue(inner.code, { ...inner.params, alternative })));
+    issues.push(...own.map((inner) => resultIssue(inner.code, { ...inner.params, alternative })));
   }
   return issues;
 }
@@ -190,8 +190,8 @@ function memberIssues(members, Roll) {
 /** `upTo` takes exactly one of a positive whole count and a count formula. */
 function countIssues(group, Roll) {
   const problem = countProblem(group);
-  if (problem === 'notWhole') return [issue(CODES.COUNT_NOT_WHOLE)];
-  if (problem) return [issue(CODES.COUNT_AMBIGUOUS)];
+  if (problem === 'notWhole') return [resultIssue(CODES.COUNT_NOT_WHOLE)];
+  if (problem) return [resultIssue(CODES.COUNT_AMBIGUOUS)];
   return formulaIssues(group.awardCountFormula, Roll, 'awardCount');
 }
 
@@ -199,7 +199,7 @@ function countIssues(group, Roll) {
 function rolledIssues(group, Roll) {
   const issues = group.selectionFormula
     ? formulaIssues(group.selectionFormula, Roll, 'selection')
-    : [issue(CODES.SELECTION_FORMULA_MISSING)];
+    : [resultIssue(CODES.SELECTION_FORMULA_MISSING)];
   return [...issues, ...ladderIssues(group.alternatives)];
 }
 
@@ -207,10 +207,10 @@ function rolledIssues(group, Roll) {
 function groupIssues(group, Roll) {
   const issues = memberIssues(group.alternatives, Roll);
   if (!knownSetting(group.chooser, GROUP_CHOOSERS)) {
-    issues.push(issue(CODES.CHOOSER_UNKNOWN, { chooser: group.chooser }));
+    issues.push(resultIssue(CODES.CHOOSER_UNKNOWN, { chooser: group.chooser }));
   }
   if (!knownSetting(group.awardStrategy, GROUP_AWARD_STRATEGIES)) {
-    issues.push(issue(CODES.AWARD_STRATEGY_UNKNOWN, { awardStrategy: group.awardStrategy }));
+    issues.push(resultIssue(CODES.AWARD_STRATEGY_UNKNOWN, { awardStrategy: group.awardStrategy }));
   }
   if (group.awardStrategy === 'upTo') issues.push(...countIssues(group, Roll));
   if (group.chooser === 'rolled') issues.push(...rolledIssues(group, Roll));
@@ -222,7 +222,7 @@ function fromIssues(issues) {
   return { valid: issues.length === 0, errors: issues.map((each) => each.message), issues };
 }
 
-/** A selecting range as authored, or `null`; its bounds are checked by `ladderErrors`. */
+/** A selecting range as authored, or `null`; its bounds are checked by `ladderIssues`. */
 function rangeOrNull(range) {
   return range && typeof range === 'object' ? { from: range.from, to: range.to } : null;
 }
@@ -281,13 +281,13 @@ export class Result {
     const issues = kindIssues(this);
 
     if (typeof this.quantity !== 'number' || this.quantity <= 0) {
-      issues.push(issue(CODES.QUANTITY_NOT_POSITIVE));
+      issues.push(resultIssue(CODES.QUANTITY_NOT_POSITIVE));
     }
 
     issues.push(...formulaIssues(this.quantityFormula, Roll, 'quantity'));
 
     if (this.propertyMacroUuid !== null && typeof this.propertyMacroUuid !== 'string') {
-      issues.push(issue(CODES.MACRO_UUID_INVALID));
+      issues.push(resultIssue(CODES.MACRO_UUID_INVALID));
     }
 
     return fromIssues(issues);

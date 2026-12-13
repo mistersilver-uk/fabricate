@@ -5,8 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ResolutionModeService, RECIPE_MODE_ISSUE_CODES: MODE } =
-  await import('../src/systems/ResolutionModeService.js');
+const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RECIPE_MODE_ISSUE_CODES: MODE } =
+  await import('../src/systems/resolutionModeIssueCodes.js');
 
 // Helper builders
 

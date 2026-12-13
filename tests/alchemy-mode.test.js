@@ -61,7 +61,9 @@ globalThis.fromUuid = async () => null;
 
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 const { CraftingEngine } = await import('../src/systems/CraftingEngine.js');
-const { ResolutionModeService, RECIPE_MODE_ISSUE_CODES: MODE } = await import('../src/systems/ResolutionModeService.js');
+const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RECIPE_MODE_ISSUE_CODES: MODE } =
+  await import('../src/systems/resolutionModeIssueCodes.js');
 const { RecipeVisibilityService } = await import('../src/systems/RecipeVisibilityService.js');
 const { SignatureValidator } = await import('../src/systems/SignatureValidator.js');
 const { getItemSourceReferences } = await import('../src/utils/sourceUuid.js');
@@ -196,9 +198,7 @@ test('CraftingSystemManager normalizes alchemy config with defaults', () => {
   const system = manager._normalizeSystem({ resolutionMode: 'alchemy', cauldron: {} });
   assert.ok(system.alchemy, 'alchemy config should be set');
   assert.equal(system.alchemy.checkMode, 'none', 'checkMode defaults to none');
-  // learnOnCraft defaults on: `global` visibility reveals a recipe only
-  // from `learnedRecipes`, which only this flag writes, so an off default made the
-  // most permissive-sounding visibility mode reveal nothing to anyone.
+  // learnOnCraft defaults on: `global` visibility reveals only `learnedRecipes`, which this writes.
   assert.equal(system.alchemy.learnOnCraft, true);
   assert.equal(system.alchemy.consumeOnFail, true);
   assert.equal(system.alchemy.showAttemptHistoryToPlayers, true);

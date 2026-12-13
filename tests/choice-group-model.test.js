@@ -165,7 +165,9 @@ test('Result.validate refuses every malformed group', () => {
   assert.deepEqual(rolled([ranged('a', 1, 4), ranged('b', 4, 6)]), [CODES.LADDER_OVERLAP]);
   assert.deepEqual(rolled([ranged('a', 3, 1), ranged('b', 4, 6)]), [CODES.LADDER_INVERTED]);
   assert.deepEqual(rolled([ranged('a', 1, 3.5), ranged('b', 4, 6)]), [CODES.LADDER_FRACTION]);
-  assert.deepEqual(issues({ ...CELLS.playerAnyOne, chooser: 'gm' })[0].params, { chooser: 'gm' });
+  assert.deepEqual(codedOnly(issues({ ...CELLS.playerAnyOne, chooser: 'gm' })), [
+    { code: CODES.CHOOSER_UNKNOWN, params: { chooser: 'gm' } },
+  ]);
   const nested = new Result({
     ...CELLS.playerAnyOne,
     alternatives: [member('a'), { id: 'b', quantity: 1 }],

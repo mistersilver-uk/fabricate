@@ -5,9 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ResolutionModeService, SALVAGE_MODE_ISSUE_CODES: CODES } =
-  await import('../src/systems/ResolutionModeService.js');
-const { RECIPE_MODE_ISSUE_CODES } = await import('../src/systems/resolutionModeIssueCodes.js');
+const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
+const { RECIPE_MODE_ISSUE_CODES, SALVAGE_MODE_ISSUE_CODES: CODES } =
+  await import('../src/systems/resolutionModeIssueCodes.js');
 
 /** The issue carrying `code`, failing when absent. */
 function issueOf(result, code) {
@@ -570,7 +570,8 @@ test('unnamed component — simple mode message uses a name-free phrase, not the
   assert.equal(result.valid, false);
   assertNoComponentIdLeak(result.errors);
   const { component: label } = issueOf(result, CODES.SIMPLE_GROUP_COUNT).params;
-  assert.ok(label && !label.includes(SECRET_COMPONENT_ID), 'a name-free phrase');
+  assert.equal(label, service._salvageComponentLabel({ name: undefined }), 'the name-free label');
+  assert.ok(!label.includes(SECRET_COMPONENT_ID), 'never the id');
 });
 
 test('unnamed component — routed mode messages never leak the id', () => {
@@ -607,4 +608,38 @@ test('unnamed component — progressive result reported by position, no componen
     `message leaked the internal result id: ${difficulty.message}`
   );
   assert.equal(difficulty.params.result, 1, 'the result is reported by 1-based position');
+});
+
+test('routed mode — 0 result groups carries the component in its params', () => {
+  const service = buildService();
+  const system = buildRoutedSystem();
+  const component = buildRoutedComponent({});
+  component.salvage.resultGroups = [];
+
+  const result = service.validateSalvage(component, system);
+
+  assert.deepEqual(issueOf(result, CODES.ROUTED_GROUP_COUNT).params, {
+    component: component.name,
+  });
+});
+
+test('progressive mode — 2 result groups is refused with the component in its params', () => {
+  const service = buildService();
+  const system = buildProgressiveSystem([{ id: 'scrap', difficulty: 2 }]);
+  const component = buildComponent({
+    salvage: {
+      enabled: true,
+      ingredientQuantity: 1,
+      resultGroups: [
+        { id: 'rg-1', results: [{ id: 'r1', componentId: 'scrap' }] },
+        { id: 'rg-2', results: [{ id: 'r2', componentId: 'scrap' }] },
+      ],
+    },
+  });
+
+  const result = service.validateSalvage(component, system);
+
+  assert.deepEqual(issueOf(result, CODES.PROGRESSIVE_GROUP_COUNT).params, {
+    component: component.name,
+  });
 });
