@@ -4,7 +4,7 @@ import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 // The shipped array transform the store publishes hydrated cards through. The
 // DOM guards below drive the REAL one rather than restating it, so a revert to re-wrapping
@@ -12,6 +12,7 @@ import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterative
 // leaf with no `.svelte` and no Foundry globals in its graph, and this is the test file's own
 // module scope rather than the compiled mount closure.
 import { republishHydratedItemCards } from '../../src/ui/svelte/stores/adminComponentRowProjection.js';
+import { createKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
@@ -22,6 +23,7 @@ import {
   titledIconButtons,
   assertNoTitledIconButton,
   settleRouteExit,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 import {
   assertSelectHasResolvedName,
@@ -49,6 +51,18 @@ const { mountManager } = createManagerMounts({
     mountedStore = store;
   },
 });
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const MANAGER = 'FABRICATE.Admin.Manager';
+const COMPONENT = `${MANAGER}.Component`;
+const navTo = (key) => navButton(rendered(`${MANAGER}.Nav.${key}`));
+const keysIn = (node) => localizedIn(node.textContent).map(({ key }) => key);
+const shows = (key) => mentions(target.textContent, key);
+/** The one control whose accessible name is exactly `name`. */
+const labelled = (name) =>
+  [...target.querySelectorAll('[aria-label]')].find(
+    (node) => node.getAttribute('aria-label') === name
+  );
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerComponentsCases() {
@@ -74,23 +88,14 @@ export function registerComponentsCases() {
     const dropped = [];
     const edited = [];
     const copied = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: {
-          openCurrentAdmin: () => {},
-          onDropItem: (data) => dropped.push(data),
-          onEditComponent: (id) => edited.push(id),
-          onCopySourceUuid: (uuid) => copied.push(uuid),
-        },
-      },
-    });
-    flushSync();
-
-    navButton('Component Rules').click();
+    useKeyedCopy();
+    const services = {
+      onDropItem: (data) => dropped.push(data),
+      onEditComponent: (id) => edited.push(id),
+      onCopySourceUuid: (uuid) => copied.push(uuid),
+    };
+    mountManager(calls, {}, services);
+    navTo('ComponentRules').click();
     await tick();
     flushSync();
 
@@ -101,15 +106,20 @@ export function registerComponentsCases() {
       target.querySelector('.manager-main .manager-section-header') === null,
       'the browser renders no second page header'
     );
-    assert.ok(target.textContent.includes('Drop items to add components'));
+    const dropTitle = ':scope .manager-component-drop-zone .fab-drop-target-title';
+    assert.equal(
+      target.querySelector(dropTitle)?.textContent.trim(),
+      rendered(`${COMPONENT}.DropZoneTitle`)
+    );
     assert.ok(target.textContent.includes('Iron Ore'));
     // The source-origin pill is absent from the row.
     assert.ok(
       !target.querySelector('[data-component-id="c1"] .manager-chip.is-accent'),
       'no `Compendium` / `Items Directory` pill on a system rules row'
     );
-    assert.ok(
-      target.textContent.includes('Recipes'),
+    assert.equal(
+      target.querySelector(':scope [data-component-id="c1"] .manager-component-recipes-label').textContent,
+      rendered(`${COMPONENT}.RecipesStat`),
       'and the trailing cluster states the stat the reference draws in its place'
     );
     const compactEssenceChip = target.querySelector(
@@ -125,22 +135,34 @@ export function registerComponentsCases() {
       'Earth 2',
       'compact essence chip should expose the essence name and quantity accessibly'
     );
-    assert.equal(target.textContent.includes('Usage evidence'), false);
-    assert.equal(target.textContent.includes('Evidence'), false);
-    assert.equal(target.textContent.includes('Progressive difficulty'), false);
+    // A closed key set: no evidence panel and no progressive difficulty column join the row.
+    assert.deepEqual(
+      keysIn(target.querySelector('[data-component-id="c1"]')),
+      ['SalvagePill', 'RecipesStat', 'EditRules'].map((key) => `${COMPONENT}.${key}`)
+    );
+    assert.ok(shows(`${COMPONENT}.DropZoneTitle`), 'the keyed negative below can see a token');
+    assert.ok(!shows(`${COMPONENT}.ProgressiveDifficulty`));
 
     const search = target.querySelector('.fabricate-filter-bar input[type="search"]');
     search.value = 'iron';
     search.dispatchEvent(new Event('input', { bubbles: true }));
 
     // Components group and filter by category.
-    assert.ok(
-      target.querySelector('[aria-label="Filter components by tag"]') === null,
-      'the legacy tag dropdown is gone'
-    );
-    assert.ok(
-      target.querySelector('[aria-label="Search component tags"]') === null,
-      'the tag search facet is gone — category is the grouping axis now'
+    // A closed set of named filter controls: neither the legacy tag dropdown nor the tag search
+    // facet is among them — category is the grouping axis now.
+    assert.deepEqual(
+      [...target.querySelectorAll(':scope .fabricate-filter-bar [aria-label]')].map((node) =>
+        node.getAttribute('aria-label')
+      ),
+      [
+        'Component.SearchLabel',
+        'Component.CategoryFilterLabel',
+        'Component.EssenceFilterLabel',
+        'Component.MembershipFilterLabel',
+        'BulkEdit.SelectAll',
+        'Component.SortLabel',
+        'Component.SortDirection',
+      ].map((key) => rendered(`${MANAGER}.${key}`))
     );
     assert.ok(
       target.querySelector('[data-component-tag-search]') === null,
@@ -202,7 +224,7 @@ export function registerComponentsCases() {
     // computed over the rows the body is drawing.
     assert.equal(
       target.querySelector('[data-component-count]').textContent.trim(),
-      '2 of 2 catalogue entries'
+      rendered(`${COMPONENT}.CountCatalogueEntries`, { shown: '2', total: '2' })
     );
 
     target.querySelector('[data-component-id="c1"] .manager-component-identity').click();
@@ -221,11 +243,10 @@ export function registerComponentsCases() {
     const menuLabels = [...target.querySelectorAll('[role="menuitem"]')].map((item) =>
       item.textContent.trim()
     );
-    assert.deepEqual(menuLabels, [
-      'Copy source UUID',
-      'Unlink component',
-      'Delete component',
-    ]);
+    assert.deepEqual(
+      menuLabels,
+      ['CopySource', 'UnlinkAction', 'Delete'].map((key) => rendered(`${COMPONENT}.${key}`))
+    );
     [...target.querySelectorAll('[role="menuitem"]')][0].click();
     flushSync();
     assert.ok(
@@ -242,7 +263,10 @@ export function registerComponentsCases() {
     assert.equal(componentInspector.querySelectorAll('[data-component-fact]').length, 0);
     assert.equal(
       componentInspector.querySelector('[data-component-inspector-subline]').textContent.trim(),
-      '2 tags · 1 essence',
+      [
+        rendered(`${COMPONENT}.InspectorTags`, { count: '2' }),
+        rendered(`${COMPONENT}.InspectorEssencesOne`, { count: '1' }),
+      ].join(' · '),
       'the subline states both numbers, which is what the two tiles were for'
     );
 
@@ -252,7 +276,7 @@ export function registerComponentsCases() {
     });
     target.querySelector('.manager-component-drop-zone').dispatchEvent(dropEvent);
 
-    target.querySelector('[data-component-id="c1"] [aria-label="Edit Iron Ore"]').click();
+    labelled(rendered(`${COMPONENT}.EditNamed`, { name: 'Iron Ore' })).click();
     flushSync();
     await tick();
     flushSync();
@@ -261,9 +285,9 @@ export function registerComponentsCases() {
       'component-edit',
       'row Edit action should route into the manager component-edit view'
     );
-    // 'Component Rules': the crumb takes the screen's own title.
+    // The crumb takes the screen's own title.
     Array.from(target.querySelectorAll('.manager-breadcrumbs button'))
-      .find((button) => button.textContent.trim() === 'Component Rules')
+      .find((button) => button.textContent.trim() === rendered(`${MANAGER}.Nav.ComponentRules`))
       .click();
     flushSync();
     await tick();
@@ -275,7 +299,7 @@ export function registerComponentsCases() {
     );
     // Delete now fires from the INSPECTOR, not the row: the row carries one action.
     assert.ok(
-      target.querySelector('[data-component-id="c1"] [aria-label="Delete Iron Ore"]') === null,
+      !labelled(rendered(`${COMPONENT}.DeleteNamed`, { name: 'Iron Ore' })),
       'the row no longer carries a delete icon'
     );
     assert.equal(
@@ -289,7 +313,7 @@ export function registerComponentsCases() {
     target.querySelector('[data-component-inspector-menu]').click();
     flushSync();
     [...target.querySelectorAll('[role="menuitem"]')]
-      .find((item) => item.textContent.trim() === 'Delete component')
+      .find((item) => item.textContent.trim() === rendered(`${COMPONENT}.Delete`))
       .click();
     flushSync();
 
@@ -374,32 +398,13 @@ export function registerComponentsCases() {
     const replaced = [];
     const unlinked = [];
     const opened = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: {
-          openCurrentAdmin: () => {},
-          onDropItem: () => {},
-          onCopySourceUuid: () => {},
-          onReplaceSource: (itemId, data) => replaced.push({ itemId, data }),
-          onUnlinkSource: (itemId) => unlinked.push(itemId),
-          onOpenSource: (uuid) => opened.push(uuid),
-        },
-      },
+    useKeyedCopy();
+    await openComponentEditor(calls, {}, {
+      onCopySourceUuid: () => {},
+      onReplaceSource: (itemId, data) => replaced.push({ itemId, data }),
+      onUnlinkSource: (itemId) => unlinked.push(itemId),
+      onOpenSource: (uuid) => opened.push(uuid),
     });
-    flushSync();
-
-    navButton('Component Rules').click();
-    await tick();
-    flushSync();
-
-    target.querySelector('[data-component-id="c1"] [aria-label="Edit Iron Ore"]').click();
-    flushSync();
-    await tick();
-    flushSync();
 
     const root = target.querySelector('.fabricate-manager');
     assert.equal(
@@ -425,7 +430,11 @@ export function registerComponentsCases() {
     // linked Item is world data stated on the world entry.
     assert.equal(
       editHeading.querySelector('[data-component-edit-subline]').textContent.trim(),
-      'Alchemy rules · Reagent · Simple',
+      rendered(`${COMPONENT}.RulesSubtitle`, {
+        system: 'Alchemy',
+        category: 'Reagent',
+        mode: rendered('FABRICATE.Admin.SystemSettings.SalvageResolutionSimple'),
+      }),
       'the subline reads "{system} rules · {category} · {mode}"'
     );
     // The breadcrumb names the component too.
@@ -494,9 +503,10 @@ export function registerComponentsCases() {
       'Iron Ore'
     );
     assert.ok(!callout.querySelector('[data-component-world-pill]'));
-    assert.match(
-      callout.querySelector('[data-component-identity-unlinked-hint]').textContent,
-      /no world catalogue entry/
+    assert.equal(
+      callout.querySelector('[data-component-identity-unlinked-hint]').textContent.trim(),
+      // With no world row src passes the selected system's id where it should pass its name.
+      rendered(`${COMPONENT}.Identity.NoCatalogueEntry`, { system: get(createStore([]).viewState).selectedSystem.id })
     );
 
     // Tags and essences are cards on the `Component rules` tab.
@@ -530,8 +540,9 @@ export function registerComponentsCases() {
       'true',
       'clicking the pill applies the tag'
     );
-    assert.ok(
-      target.textContent.includes('Unsaved'),
+    assert.equal(
+      target.querySelector('[data-component-edit-dirty]')?.textContent.trim(),
+      rendered(`${COMPONENT}.Dirty`),
       'dirty indicator should appear after a tag change'
     );
 
@@ -579,23 +590,13 @@ export function registerComponentsCases() {
 
   // Mount the manager and open c1's component-edit route. Hoisted so the
   // difficulty-inspector tests stay DRY (Sonar new-code gate).
-  async function openComponentEditor(calls, storeOptions = {}) {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, storeOptions),
-        services: { openCurrentAdmin: () => {}, onDropItem: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Component Rules').click();
+  async function openComponentEditor(calls, storeOptions = {}, services = {}) {
+    mountManager(calls, storeOptions, { onDropItem: () => {}, ...services });
+    target.querySelector('#manager-nav-component-rules').click();
     await tick();
     flushSync();
 
-    target.querySelector('[data-component-id="c1"] [aria-label="Edit Iron Ore"]').click();
+    target.querySelector('[data-component-edit="c1"]').click();
     flushSync();
     await tick();
     flushSync();
@@ -693,15 +694,12 @@ export function registerComponentsCases() {
     // `component.difficulty`. The badge composes `${label} ${difficulty}`, so pointing
     // the card's <h3> at the shared `Component.ProgressiveDifficulty` key would render
     // "This component's Progressive DC 2" in the list. They must stay separate keys.
+    useKeyedCopy();
     await openComponentEditor([], { alchemyResolutionMode: 'progressive' });
     const card = target.querySelector('[data-component-edit-section="difficulty"]');
-    assert.equal(card.querySelector('h3').textContent.trim(), 'This component’s Progressive DC');
-    assert.ok(
-      card
-        .querySelector('p')
-        .textContent.includes(
-          'shown read-only wherever this component appears as a progressive result'
-        )
+    assert.deepEqual(
+      ['h3', 'p'].map((tag) => card.querySelector(tag).textContent.trim()),
+      ['CardTitle', 'Hint'].map((key) => rendered(`${COMPONENT}.ProgressiveDifficulty${key}`))
     );
   });
 
@@ -1390,7 +1388,7 @@ export function registerComponentsCases() {
         props: { store, services: { openCurrentAdmin: () => {}, onDropItem: () => {} } },
       });
       flushSync();
-      navButton('Component Rules').click();
+      target.querySelector('#manager-nav-component-rules').click();
       await tick();
       flushSync();
       return { fill };
@@ -1405,6 +1403,7 @@ export function registerComponentsCases() {
         .textContent.trim();
 
     it('replaces the inspector prose and flips the source pill from Linked to Missing', async () => {
+      useKeyedCopy();
       const { fill } = await openComponentStudioWithLinkedCard();
 
       // CONTROL, same fixture: the pre-hydration reading. The un-hydrated card still reads as a
@@ -1426,9 +1425,9 @@ export function registerComponentsCases() {
         'the resolved verdict REACHES the inspector — a fill the GM never sees is the whole ' +
           'defect, and every spy in this repo stays green through it'
       );
-      assert.match(
-        inspectorRemediation().textContent,
-        /no longer resolves/,
+      assert.equal(
+        inspectorRemediation().textContent.trim(),
+        rendered(`${COMPONENT}.SourceMissingHint`),
         'and it is the sentence that tells the GM what to do about it'
       );
     });
