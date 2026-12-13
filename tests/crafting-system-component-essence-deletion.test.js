@@ -5,8 +5,8 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 // The panel's side of the contract.
 import { describeComponentDeleteImpact } from '../src/utils/recipeComponentReferences.js';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 const { notifications } = installFoundryEnv();
-
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
 /**
@@ -970,12 +970,12 @@ test('a NON-GM caller writes nothing through either delete', async () => {
   try {
     await assert.rejects(
       () => manager.deleteComponents('sys', ['iron']),
-      /GM permissions required/,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'the set delete is GM-gated'
     );
     await assert.rejects(
       () => manager.deleteItem('sys', 'iron'),
-      /GM permissions required/,
+      { code: PERMISSION_CODES.GM_REQUIRED },
       'and so is the singular delete it shares a body with'
     );
   } finally {

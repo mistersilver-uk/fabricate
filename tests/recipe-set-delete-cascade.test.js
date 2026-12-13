@@ -9,6 +9,7 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import { describeRecipeDeleteImpact } from '../src/utils/recipeDeleteImpact.js';
 
+const { PERMISSION_CODES } = await import('../src/systems/manager/gmGate.js');
 installFoundryEnv();
 
 const { SETTING_KEYS } = await import('../src/config/settings.js');
@@ -301,7 +302,7 @@ describe('CraftingSystemManager.deleteRecipes — the bounded write', () => {
     game.user.isGM = false;
     await assert.rejects(
       () => fixture.manager.deleteRecipes(SYSTEM_ID, ['r1']),
-      /GM permissions required/
+      { code: PERMISSION_CODES.GM_REQUIRED }
     );
     assert.equal(fixture.env.writes.length, 0);
     game.user.isGM = true;

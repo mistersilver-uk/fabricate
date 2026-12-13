@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const {
+  EXPORT_REFUSAL_CODES,
   buildExportPayload,
   validateImportData,
   prepareForImport,
@@ -143,14 +144,14 @@ test('buildExportPayload: retains canonical system fields', () => {
 test('buildExportPayload: throws on missing system', () => {
   assert.throws(
     () => buildExportPayload(null, [], '1.0.0'),
-    /Cannot export: system is missing/
+    { code: EXPORT_REFUSAL_CODES.SYSTEM_MISSING }
   );
 });
 
 test('buildExportPayload: throws on system without id', () => {
   assert.throws(
     () => buildExportPayload({ name: 'No ID' }, [], '1.0.0'),
-    /Cannot export: system is missing or has no id/
+    { code: EXPORT_REFUSAL_CODES.SYSTEM_MISSING }
   );
 });
 
