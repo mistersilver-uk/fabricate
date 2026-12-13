@@ -20,12 +20,7 @@ import { atLeast } from './helpers/iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import { action, effect, IDRIN, system } from './helpers/iterativePreviewWorld.js';
 import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
-import { shippedString } from './helpers/manager/managerLocalization.js';
 
-const text = (key, fallback) => {
-  const shipped = shippedString(key);
-  return shipped === key ? fallback : shipped;
-};
 const SLOTTED = createKeyedI18n({ fillSlots: true });
 const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
 const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
@@ -35,6 +30,15 @@ const counted = (count, amount = '2') =>
   `${rendered(`${SUMMARY}.EffectSummaryAdd`, { counter: 'Heat', amount })} · ${
     count === 1 ? rendered(`${SUMMARY}.WhenOne`) : rendered(`${SUMMARY}.WhenMany`, { count })
   }`;
+const said = (key, data = {}) => rendered(`${SUMMARY}.${key}`, data);
+const add = said('EffectSummaryAdd', { counter: 'Heat', amount: '2' });
+const addLine = (when) => `${add} · ${when}`;
+const named = (conditions) => said('WhenNamed', { conditions });
+const and = (first, last) => said('WhenJoinAnd', { first, last });
+const or = (first, last) => said('WhenJoinOr', { first, last });
+const heatAtLeast = (value, op = '≥') =>
+  rendered('FABRICATE.App.Journal.Iterative.Rule.Counter', { counter: 'Heat', op, value });
+const total = (op, value) => `${said('CheckTotal')} ${op} ${value}`;
 const NAMES = { fail: 'Failure', ok: 'Success', great: 'Great Success' };
 const names = (extra = {}) => ({
   counterLabel: 'Heat',
@@ -47,25 +51,22 @@ const summaryOf = (when, extra = {}) =>
   effectSummary(
     { op: 'add', amount: '2', target: { counterId: 'heat' }, when },
     names(extra),
-    text
+    slotted
   );
 const HEAT_RULE = { source: 'counter', counterId: 'heat', op: '>=', value: 3 };
 
 describe('an effect summary naming its conditions', () => {
   test('reads "every session" with no condition', () => {
-    assert.equal(summaryOf({ combine: 'all' }), 'Increment Heat by 2 · every session');
-    assert.equal(summaryOf(undefined), 'Increment Heat by 2 · every session');
+    assert.equal(summaryOf({ combine: 'all' }), addLine(said('WhenEvery')));
+    assert.equal(summaryOf(undefined), addLine(said('WhenEvery')));
   });
 
   test('names one condition of each kind', () => {
-    assert.equal(summaryOf({ checkOutcomeIds: ['fail'] }), 'Increment Heat by 2 · when Failure');
-    assert.equal(summaryOf({ success: true }), 'Increment Heat by 2 · when Succeeded');
-    assert.equal(summaryOf({ success: false }), 'Increment Heat by 2 · when Failed');
-    assert.equal(
-      summaryOf({ value: { op: '>=', value: 4 } }),
-      'Increment Heat by 2 · when Check total ≥ 4'
-    );
-    assert.equal(summaryOf({ rules: [HEAT_RULE] }), 'Increment Heat by 2 · when Heat ≥ 3');
+    assert.equal(summaryOf({ checkOutcomeIds: ['fail'] }), addLine(named('Failure')));
+    assert.equal(summaryOf({ success: true }), addLine(named(said('WhenSucceeded'))));
+    assert.equal(summaryOf({ success: false }), addLine(named(said('WhenFailed'))));
+    assert.equal(summaryOf({ value: { op: '>=', value: 4 } }), addLine(named(total('≥', 4))));
+    assert.equal(summaryOf({ rules: [HEAT_RULE] }), addLine(named(heatAtLeast(3))));
   });
 
   test('joins an outcome condition’s tiers by "or" and different conditions by "and" under All', () => {
@@ -76,24 +77,26 @@ describe('an effect summary naming its conditions', () => {
         success: true,
         rules: [HEAT_RULE],
       }),
-      'Increment Heat by 2 · when Success or Great Success and Succeeded and Heat ≥ 3'
+      addLine(
+        named(and(and(or('Success', 'Great Success'), said('WhenSucceeded')), heatAtLeast(3)))
+      )
     );
   });
 
   test('joins the conditions by "or" under Any, the tiers still by "or"', () => {
     assert.equal(
       summaryOf({ combine: 'any', checkOutcomeIds: ['fail', 'ok'], success: false }),
-      'Increment Heat by 2 · when Failure or Success or Failed'
+      addLine(named(or(or('Failure', 'Success'), said('WhenFailed'))))
     );
     assert.equal(
       summaryOf({ combine: 'any', success: true, rules: [HEAT_RULE] }),
-      'Increment Heat by 2 · when Succeeded or Heat ≥ 3'
+      addLine(named(or(said('WhenSucceeded'), heatAtLeast(3))))
     );
   });
 
   test('never renders "undefined" for an outcome id the check lacks', () => {
     const summary = summaryOf({ checkOutcomeIds: ['gone'] }, { outcomeName: () => undefined });
-    assert.equal(summary, 'Increment Heat by 2 · when gone');
+    assert.equal(summary, addLine(named('gone')));
     assert.ok(!summary.includes('undefined'));
   });
 
@@ -111,11 +114,7 @@ describe('an effect summary naming its conditions', () => {
   test('reads each check-value comparison through its own symbol', () => {
     const glyphs = { '<=': '≤', '>': '>', '<': '<', '=': '=' };
     for (const [op, glyph] of Object.entries(glyphs)) {
-      assert.equal(
-        summaryOf({ value: { op, value: 4 } }),
-        `Increment Heat by 2 · when Check total ${glyph} 4`,
-        op
-      );
+      assert.equal(summaryOf({ value: { op, value: 4 } }), addLine(named(total(glyph, 4))), op);
     }
   });
 
@@ -138,7 +137,7 @@ describe('an effect summary naming its conditions', () => {
     const below = { source: 'counter', counterId: 'heat', op: '<', value: 1 };
     assert.equal(
       summaryOf({ combine: 'any', rules: [HEAT_RULE, below] }),
-      'Increment Heat by 2 · when Heat ≥ 3 or Heat < 1'
+      addLine(named(or(heatAtLeast(3), heatAtLeast(1, '<'))))
     );
   });
 });
