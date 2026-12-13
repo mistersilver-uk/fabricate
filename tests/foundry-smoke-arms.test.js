@@ -14,6 +14,7 @@ import {
 } from '../scripts/lib/foundryImagePin.js';
 import {
   DEFAULT_SMOKE_ARM,
+  SMOKE_ARM_CODES,
   SMOKE_ARM_ENV_VAR,
   SMOKE_ARM_IDS,
   deriveWorldManifest,
@@ -176,7 +177,7 @@ test('an unknown arm name is refused rather than defaulted', () => {
   assert.equal(normalizeSmokeArmName('V13'), 'v13');
   assert.throws(
     () => normalizeSmokeArmName('v12'),
-    /unknown Foundry smoke arm/,
+    { code: SMOKE_ARM_CODES.ARM_UNKNOWN },
     'a typo must fail loudly: silently defaulting boots the arm you were trying NOT to run'
   );
 });
