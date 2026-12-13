@@ -30,8 +30,16 @@ import {
 } from '../src/ui/svelte/apps/manager/checks/checkTargetStatus.js';
 
 import { CHIP_TONES } from './helpers/chipTone.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 const fallback = (_key, text) => text;
+const i18n = createKeyedI18n({ fillSlots: true });
+const keyed = (key) => i18n.localize(key);
+const EVALUATION = 'FABRICATE.Admin.Manager.Checks.Evaluation.';
+const BANDS = 'FABRICATE.Admin.Manager.Checks.Count.Bands.';
+const evaluationCopy = (name, data = null) => rendered(`${EVALUATION}${name}`, data);
+const refusalCopy = (name) =>
+  rendered(`FABRICATE.Check.TargetRefusal.${name}`, { label: evaluationCopy('RefusalSubject') });
 const NAMES = { success: 'Success', failure: 'Failure' };
 const UNDER_FIXED = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
 const attribute = (direction, adjustmentKind = 'add', baseAdjustment = null) => ({
@@ -298,9 +306,9 @@ describe('the read-only strip copy', () => {
     assert.equal(
       describeBandScale(
         { direction: 'under', comparison: 'exceed', target: 12, cmp: 'under' },
-        fallback
+        keyed
       ),
-      'Target 12. Success sits at the low end: a total under 12 succeeds.'
+      evaluationCopy('ScaleUnder', { target: 12, cmp: 'under' })
     );
     assert.equal(
       describeBandScale(
@@ -311,35 +319,39 @@ describe('the read-only strip copy', () => {
           source: 'Idrin 55, Hard ×½',
           cmp: 'at or under',
         },
-        fallback
+        keyed
       ),
-      'Target 27 (Idrin 55, Hard ×½). Success sits at the low end: a total at or under 27 succeeds.'
+      evaluationCopy('ScaleUnderSourced', {
+        target: 27,
+        source: 'Idrin 55, Hard ×½',
+        cmp: 'at or under',
+      })
     );
     assert.equal(
       describeBandScale(
         { direction: 'over', comparison: 'meet', target: 14, source: 'Idrin 14' },
-        fallback
+        keyed
       ),
-      'Target 14 (Idrin 14). Success sits at the high end: a total of 14 or more succeeds.'
+      evaluationCopy('ScaleOverMeetSourced', { target: 14, source: 'Idrin 14' })
     );
     assert.equal(
-      describeBandScale({ direction: 'over', comparison: 'exceed', target: 14 }, fallback),
-      'Target 14. Success sits at the high end: a total above 14 succeeds.'
+      describeBandScale({ direction: 'over', comparison: 'exceed', target: 14 }, keyed),
+      evaluationCopy('ScaleOverExceed', { target: 14 })
     );
   });
 
   it('names the missing actor or value instead of charting a zero', () => {
-    assert.match(
-      describeBandsUnavailable({ state: 'needs-actor' }, {}, fallback),
-      /Choose a character/
+    assert.equal(
+      describeBandsUnavailable({ state: 'needs-actor' }, {}, keyed),
+      evaluationCopy('BandsNeedActor')
     );
     assert.equal(
       describeBandsUnavailable(
         { state: 'unresolved', reason: 'unresolved-path' },
         { character: { name: 'Vosk' }, expression: '@skills.craft.value' },
-        fallback
+        keyed
       ),
-      'Vosk is missing a value this check reads (@skills.craft.value), so it cannot resolve for them.'
+      evaluationCopy('BandsUnresolved', { actor: 'Vosk', path: '@skills.craft.value' })
     );
   });
 
@@ -351,34 +363,26 @@ describe('the read-only strip copy', () => {
           character: { name: 'Idrin', rollData: { skills: { craft: { value: 55 } } } },
           expression: '@skills.craft.value + @skills.nope.mod + @skills.nope.mod',
         },
-        fallback
+        keyed
       ),
-      'Idrin is missing a value this check reads (@skills.nope.mod), so it cannot resolve for them.'
+      evaluationCopy('BandsUnresolved', { actor: 'Idrin', path: '@skills.nope.mod' })
     );
   });
 
   it('gives every other refusal its own sentence, with or without a character', () => {
     const vosk = { name: 'Vosk', rollData: {} };
     const cases = [
-      ['expression-missing', null, 'This check cannot roll: no target formula is set.'],
-      ['expression-missing', vosk, 'This check cannot roll: no target formula is set.'],
-      [
-        'dice',
-        null,
-        'This check cannot roll: its target formula rolls dice, but a target must be a fixed number.',
-      ],
-      [
-        'adjustment-invalid',
-        vosk,
-        'This check cannot roll: its difficulty adjustment is invalid; a multiplier must be above zero.',
-      ],
+      ['expression-missing', null, refusalCopy('ExpressionMissing')],
+      ['expression-missing', vosk, refusalCopy('ExpressionMissing')],
+      ['dice', null, refusalCopy('Dice')],
+      ['adjustment-invalid', vosk, refusalCopy('AdjustmentInvalid')],
     ];
     for (const [reason, character, sentence] of cases) {
       assert.equal(
         describeBandsUnavailable(
           { state: 'unresolved', reason },
           { character, expression: '' },
-          fallback
+          keyed
         ),
         sentence,
         reason
@@ -390,16 +394,13 @@ describe('the read-only strip copy', () => {
     const idrin = { name: 'Idrin', rollData: { skills: { craft: { value: 55 } } } };
     const blank = { ...attribute('under'), target: { source: 'attribute', expression: '' } };
     const dice = { ...attribute('under'), target: { source: 'attribute', expression: '1d4 + 10' } };
-    for (const [evaluation, character, pattern] of [
-      [blank, null, /no target formula is set/],
-      [blank, idrin, /no target formula is set/],
-      [dice, null, /rolls dice/],
+    for (const [evaluation, character, expected] of [
+      [blank, null, refusalCopy('ExpressionMissing')],
+      [blank, idrin, refusalCopy('ExpressionMissing')],
+      [dice, null, refusalCopy('Dice')],
     ]) {
       const state = resolvePreviewTarget({ evaluation, anchor: 12, character });
-      assert.match(
-        describeBandsUnavailable(state, { character, expression: '' }, fallback),
-        pattern
-      );
+      assert.equal(describeBandsUnavailable(state, { character, expression: '' }, keyed), expected);
     }
   });
 });
@@ -479,12 +480,12 @@ describe('targetValueStatus', () => {
 
   it('names only the missing paths, and states any other refusal as the runtime does', () => {
     assert.equal(
-      targetValueStatus('@skills.nope.mod + 40', idrin, fallback).text,
-      'Idrin has no value at @skills.nope.mod. The check cannot resolve for them.'
+      targetValueStatus('@skills.nope.mod + 40', idrin, keyed).text,
+      evaluationCopy('ValueUnresolved', { actor: 'Idrin', path: '@skills.nope.mod' })
     );
-    assert.deepEqual(targetValueStatus('1d4 + 10', null, fallback), {
+    assert.deepEqual(targetValueStatus('1d4 + 10', null, keyed), {
       tone: 'unresolved',
-      text: 'This check cannot roll: its target formula rolls dice, but a target must be a fixed number.',
+      text: refusalCopy('Dice'),
     });
     assert.deepEqual(missingTargetPaths('@a + @{b.c} + @a', { a: 1 }), ['@{b.c}']);
   });
@@ -632,12 +633,12 @@ describe('count bands', () => {
 
   it('states the scale in successes, with the zero-pool and botch clauses', () => {
     assert.equal(
-      countBandScale({ required: 2 }, fallback),
-      'Measured in successes. The count must reach 2.'
+      countBandScale({ required: 2 }, keyed),
+      rendered(`${BANDS}Scale`, { required: 2 })
     );
     assert.equal(
-      countBandScale({ required: 2, zeroPool: true, cancels: true }, fallback),
-      'Measured in successes. The count must reach 2; this pool is reduced to zero, so the check fails automatically. A net below zero is a botch.'
+      countBandScale({ required: 2, zeroPool: true, cancels: true }, keyed),
+      `${rendered(`${BANDS}ScaleZero`, { required: 2 })} ${rendered(`${BANDS}ScaleBotch`)}`
     );
   });
 
