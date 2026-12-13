@@ -11,6 +11,7 @@ globalThis.game = { user: { isGM: false }, system: { id: 'dnd5e' }, actors: [], 
 globalThis.ui = { notifications: { info: () => {}, warn: () => {}, error: () => {} } };
 
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
+const { assertGmRefusalsNameTheirActions } = await import('../helpers/gmGateRefusals.js');
 
 function recipeFake(calls, ids = ['r1', 'r2']) {
   return {
@@ -59,18 +60,11 @@ test('non-GM: each bulk writer rejects at the GM gate naming its own action', as
   globalThis.game.user.isGM = false;
   const manager = bulkManager();
 
-  await assert.rejects(
-    manager.applyBulkEditToComponents('sysB', ['c1'], { category: 'Ore' }),
-    refusal('apply a bulk edit to components')
-  );
-  await assert.rejects(
-    manager.applyBulkEditToRecipes('sysB', ['r1'], { locked: true }),
-    refusal('apply a bulk edit to recipes')
-  );
-  await assert.rejects(
-    manager.applyBulkEditToEssences('sysB', ['fire'], { enabled: false }),
-    refusal('apply a bulk edit to essences')
-  );
+  await assertGmRefusalsNameTheirActions([
+    () => manager.applyBulkEditToComponents('sysB', ['c1'], { category: 'Ore' }),
+    () => manager.applyBulkEditToRecipes('sysB', ['r1'], { locked: true }),
+    () => manager.applyBulkEditToEssences('sysB', ['fire'], { enabled: false }),
+  ]);
 });
 
 test('GM: each refusal names the system or tier it could not find', async () => {
