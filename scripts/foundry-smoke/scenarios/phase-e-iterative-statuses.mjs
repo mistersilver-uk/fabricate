@@ -62,7 +62,9 @@ export const STATUS_PROBE_CODES = Object.freeze({
   LIBRARY_UNRESTORED: 'LIBRARY_UNRESTORED',
 });
 
-const refusal = (code, message) => Object.assign(new Error(message), { code });
+function refusal(code, message) {
+  return Object.assign(new Error(message), { code });
+}
 
 function fail(what, read) {
   throw refusal(STATUS_PROBE_CODES.STATE_READ_WRONG, `${what} read ${JSON.stringify(read)}`);
