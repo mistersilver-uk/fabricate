@@ -240,6 +240,15 @@ test('the stage that left a pick answers awardChoicePending through the reply', 
   assert.ok(!('awardChoicePending' in plain), 'a stage owing nothing says nothing');
 });
 
+test('the reply carries a refusal code through, and only a non-empty one', () => {
+  const refusal = { success: false, code: 'AWARD_PICK_UNKNOWN', run: terminalRun() };
+  assert.equal(serializedOperationResult(refusal).code, 'AWARD_PICK_UNKNOWN');
+  for (const code of ['', undefined, null, 7]) {
+    const reply = serializedOperationResult({ ...refusal, code });
+    assert.ok(!('code' in reply), `a ${JSON.stringify(code)} code is left out`);
+  }
+});
+
 /** The real engine behind the command service, the sender owning the crafter unless a GM. */
 function realService(world, { senderId }) {
   const { engine, actor, manager } = world;
