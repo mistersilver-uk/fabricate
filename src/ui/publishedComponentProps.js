@@ -29,7 +29,17 @@ export const RESERVED_ON_A_CONTROL =
  */
 export const RESERVED_ON_A_TOOLTIP = /^data-locked$/;
 
-export const refuse = (message) => new TypeError(PREFIX + message);
+/** Stable `code`s a refusal carries where a caller branches on its reason. */
+export const PUBLISHED_PROP_REFUSAL_CODES = Object.freeze({
+  REQUIRED_EMPTY: 'PUBLISHED_PROP_REQUIRED_EMPTY',
+});
+
+/** The seam's refusal; `code`, when given, is one of {@link PUBLISHED_PROP_REFUSAL_CODES}. */
+export const refuse = (message, code = null) => {
+  const error = new TypeError(PREFIX + message);
+  if (code !== null) error.code = code;
+  return error;
+};
 
 /** M10: a function anywhere but as the whole value of a `callback` key, named by its top-level key. */
 const refuseFunction = (key) => refuse(`"${key}" must not hold a function`);
@@ -275,7 +285,10 @@ function assertRequiredKey(entry, key, waivedBy, copy) {
   const missing = (waivedBy ?? []).filter((name) => !isNonBlank(copy[name]));
   if (waivedBy !== undefined && missing.length === 0) return;
   if (waivedBy === undefined || missing.length === waivedBy.length) {
-    throw refuse(`${entry.name} requires a non-empty "${key}"`);
+    throw refuse(
+      `${entry.name} requires a non-empty "${key}"`,
+      PUBLISHED_PROP_REFUSAL_CODES.REQUIRED_EMPTY
+    );
   }
   throw refuse(`${entry.name} requires a non-blank "${missing[0]}" when "${key}" is empty`);
 }
