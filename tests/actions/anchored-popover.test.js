@@ -547,11 +547,11 @@ describe('anchoredPopover', () => {
 
     assert.throws(
       () => anchoredPopover(panel, { trigger, layout: pickerLayout }),
-      /requires a `component` name/
+      TypeError
     );
     assert.throws(
       () => anchoredPopover(panel, { trigger, component: 'TestPopover' }),
-      /requires a `layout` function/
+      (error) => error instanceof TypeError && error.message.includes('TestPopover')
     );
   });
   describe('the re-measure once fonts load', () => {

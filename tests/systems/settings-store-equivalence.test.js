@@ -8,13 +8,17 @@ import { describe, it } from 'node:test';
 import { SETTING_KEYS } from '../../src/config/settings.js';
 import { CharacterLibrariesStore } from '../../src/systems/CharacterLibrariesStore.js';
 import { CurrencyConfigStore } from '../../src/systems/CurrencyConfigStore.js';
-import { GatheringEnvironmentStore } from '../../src/systems/GatheringEnvironmentStore.js';
-import { GatheringPartyStore } from '../../src/systems/GatheringPartyStore.js';
+import {
+  GATHERING_ENVIRONMENT_ISSUE_CODES,
+  GatheringEnvironmentStore,
+} from '../../src/systems/GatheringEnvironmentStore.js';
+import { GATHERING_PARTY_ISSUE_CODES, GatheringPartyStore } from '../../src/systems/GatheringPartyStore.js';
 import { GatheringRealmStore } from '../../src/systems/GatheringRealmStore.js';
 import {
   createWorldVocabularyStore,
   WORLD_VOCABULARY_SETTING_KEY,
 } from '../../src/systems/WorldVocabularyStore.js';
+import { hasIssue } from '../helpers/issueAssertions.js';
 import { makeSettingsSeam } from '../helpers/settings.js';
 
 const GATHERING_SYSTEMS = Object.freeze([{ id: 'system-a', features: { gathering: true } }]);
@@ -96,7 +100,7 @@ const STORES = Object.freeze([
     before: 'Alpha',
     after: 'Beta',
     invalidSave: (store) => store.save([{ id: 'party-a' }, { id: 'party-a' }]),
-    invalidMessage: /Duplicate party id/,
+    invalidMessage: hasIssue(GATHERING_PARTY_ISSUE_CODES.DUPLICATE_PARTY_ID, { id: 'party-a' }),
   },
   {
     name: 'GatheringEnvironmentStore',
@@ -120,7 +124,7 @@ const STORES = Object.freeze([
     before: 1,
     after: 0,
     invalidSave: (store) => store.save([{ id: 'env-b', name: 'Bad' }]),
-    invalidMessage: /missing craftingSystemId/,
+    invalidMessage: hasIssue(GATHERING_ENVIRONMENT_ISSUE_CODES.MISSING_CRAFTING_SYSTEM_ID),
   },
   {
     name: 'WorldVocabularyStore',

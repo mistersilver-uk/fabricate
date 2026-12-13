@@ -103,6 +103,7 @@ test('CraftingSystemManager.deleteSystem emits one summary and suppresses per-re
     ]
   }));
 
+  const { name } = manager.getSystem('sys-delete');
   await manager.deleteSystem('sys-delete');
 
   assert.equal(manager.getSystem('sys-delete'), null);
@@ -111,9 +112,8 @@ test('CraftingSystemManager.deleteSystem emits one summary and suppresses per-re
     { recipeId: 'recipe-1', options: { notify: false, cleanupFlags: false } },
     { recipeId: 'recipe-2', options: { notify: false, cleanupFlags: false } }
   ]);
-  assert.deepEqual(notifications, [
-    'Deleted crafting system "Alchemy" and 6 related entities.'
-  ]);
+  // One summary naming the system and counting its two recipes and four other related entities.
+  assert.deepEqual(notifications.map(n => [n.includes(`"${name}"`), n.match(/\d+/g)]), [[true, ['6']]]);
 });
 
 test('CraftingSystemManager.deleteSystem stays resilient when one recipe deletion fails', async () => {
@@ -139,6 +139,7 @@ test('CraftingSystemManager.deleteSystem stays resilient when one recipe deletio
       name: 'Alchemy'
     }));
 
+    const { name } = manager.getSystem('sys-delete');
     await manager.deleteSystem('sys-delete');
 
     // (a) the system is still removed from the map despite the failure
@@ -158,7 +159,8 @@ test('CraftingSystemManager.deleteSystem stays resilient when one recipe deletio
     // the summary reflects the partial failure via the themed warn path
     assert.equal(notifications.length, 0, 'no info notification when a deletion failed');
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /1 recipe could not be auto-deleted/);
+    // naming the system, its two related entities, and the one recipe left behind
+    assert.deepEqual([warnings[0].includes(`"${name}"`), warnings[0].match(/\d+/g)], [true, ['2', '1']]);
   } finally {
     ui.notifications.warn = originalWarn;
     console.error = originalError;

@@ -409,8 +409,8 @@ test('removing a component from a system REPAIRS the recipes that name it', asyn
       'to players as permanently unsatisfiable'
   );
   assert.ok(
-    sanctioned.infos.some((message) => message.includes('updated 1 recipe(s)')),
-    'and the GM is TOLD how far it reached — the cascade the bulk panel copy must disclose'
+    sanctioned.infos.some((message) => message.match(/\d+/g)?.join(',') === '1,1'),
+    'and the GM is TOLD how far it reached (one component, one recipe) — the cascade disclosed'
   );
   assert.deepEqual(
     sanctioned.calls,
@@ -1282,11 +1282,9 @@ test('the essence card and the delete dialog COUNT what the system resolves', as
     return false;
   };
   await store.deleteEssence('fire');
-  assert.match(
-    harness.confirmations.at(-1).content,
-    /1 component/,
-    'and the delete dialog states the carrier it would strip the essence from'
-  );
+  const asked = harness.localizations.findLast(({ key }) => key.includes('.Essence.DeleteConfirm.'));
+  assert.deepEqual([asked?.key.split('.').at(-1), asked?.data?.components], ['ContentComponents', 1],
+    'and the delete dialog states the carrier it would strip the essence from');
 });
 
 test('the world Essence Catalogue’s own `used by` figure resolves too', async () => {

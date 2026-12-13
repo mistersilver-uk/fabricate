@@ -87,6 +87,7 @@ test('deleteSystem cascades cleanup to every system-scoped service', async () =>
     })
   );
 
+  const { name } = manager.getSystem('sys-delete');
   await manager.deleteSystem('sys-delete');
 
   const methods = calls.map((c) => c.method);
@@ -126,7 +127,7 @@ test('deleteSystem cascades cleanup to every system-scoped service', async () =>
 
   assert.equal(manager.getSystem('sys-delete'), null);
   assert.equal(notifications.length, 1, 'single summary notification preserved');
-  assert.match(notifications[0], /Deleted crafting system "Mythwright"/);
+  assert.ok(notifications[0].includes(`"${name}"`), 'naming the deleted system');
 });
 
 test('deleteSystem succeeds when no fabricate services are registered', async () => {
@@ -229,7 +230,12 @@ test('deleteSystem still prunes the other scopes when one membership write fails
   assert.deepEqual(scopes.essence.payload.membership, {});
   assert.deepEqual(scopes.tool.payload.membership, {});
   assert.equal(errors.length, 1, 'the failed scope is logged');
-  assert.match(String(errors[0][0]), /component membership cleanup failed/);
+  const [, systemId, error] = errors[0];
+  assert.deepEqual(
+    [systemId, error.message],
+    ['sys-delete', 'component save refused'],
+    'naming it'
+  );
   assert.equal(notifications.length, 1, 'and the delete still completes');
 });
 

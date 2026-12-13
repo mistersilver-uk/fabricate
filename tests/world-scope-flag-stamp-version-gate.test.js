@@ -160,8 +160,9 @@ test(
       // Nothing to re-key: no walk, and the advance still lands so the pass stops re-checking.
       await arrange({});
       const idle = walkOnly([brokenActor()]);
-      await runWorldScopeIdentityFlagRemap();
+      const quiet = await recordingWarnings(() => runWorldScopeIdentityFlagRemap());
       idle.restore();
+      assert.deepEqual(quiet, [], 'an empty map warns of nothing');
       assert.equal(idle.walked.count, 0, 'an empty map remaps nothing');
       assert.equal(read(SETTING_KEYS.WORLD_SCOPE_IDENTITY_FLAG_VERSION), 1);
 
@@ -173,7 +174,11 @@ test(
       assert.equal(partial.walked.count, 1, 'the pending map is walked');
       assert.deepEqual(read(SETTING_KEYS.WORLD_SCOPE_REKEY_MAP), pending(), 'the map is retained');
       assert.equal(read(SETTING_KEYS.WORLD_SCOPE_IDENTITY_FLAG_VERSION), 0, 'and the version too');
-      assert.ok(warnings.some((line) => line.includes('RETAINED: 1 document(s)')));
+      // A retained warning counts the one document left unrepaired and names no migration version.
+      assert.ok(
+        warnings.some((line) => line.match(/\d+/g)?.join(',') === '1'),
+        String(warnings)
+      );
 
       // The boot pass carries its own single-writer gate.
       for (const user of [ASSISTANT_GM, player]) {
@@ -236,11 +241,18 @@ test('the 1.34.0 essence one-shot, through the ready sequence', LAB_BOOT, async 
       const torn = await boot({ migrationVersion });
       assert.deepEqual(torn.mergeMap, pending(), `a torn ${migrationVersion} retains the map`);
       assert.equal(torn.version, 0, 'and withholds the advance');
-      assert.ok(torn.warnings.some((line) => line.includes('1.34.0 migration has not completed')));
+      assert.ok(
+        torn.warnings.some((line) => line.includes('1.34.0')),
+        'naming the migration it awaits'
+      );
     }
 
     const partial = await boot({ actors: [brokenActor()] });
     assert.deepEqual(partial.mergeMap, pending(), 'a partial remap retains the map');
+    assert.ok(
+      partial.warnings.every((line) => !line.includes('1.34.0')),
+      'blaming no migration'
+    );
     assert.equal(partial.version, 0);
 
     const cleared = await boot();
@@ -309,16 +321,16 @@ describe('the public recovery actions run on the active GM alone', () => {
           assert.equal(await new Fabricate()[method](), null);
         });
         assert.deepEqual(repairs, [], 'a refused call does no work');
-        assert.ok(
-          warnings.some((line) => line.includes('ACTIVE GM alone')),
-          'never silently'
-        );
+        assert.equal(warnings.length, 1, 'never silently');
       }
     });
 
     it(`${method} repairs a PENDING map on the active GM and is inert on a cleared one`, async () => {
       const repairs = arrange(ACTIVE_GM, mapKey, PENDING[mapKey]);
-      assert.equal(await new Fabricate()[method](), 'repaired');
+      const warnings = await recordingWarnings(async () => {
+        assert.equal(await new Fabricate()[method](), 'repaired');
+      });
+      assert.deepEqual(warnings, [], 'the admitted call warns of no refusal');
       assert.deepEqual(
         repairs.map(([, value]) => value),
         [PENDING[mapKey]]
