@@ -248,7 +248,7 @@ test('refundCurrencySpends reports EVERY group unrefunded when the spender has n
   });
 
   assert.equal(result.valid, false);
-  assert.match(result.message, /not available/i);
+  assert.ok(result.groups.every((group) => group.message === result.message), 'one shared reason');
   assert.equal(result.groups.length, 2, 'missing detail must never read as "all refunded"');
   assert.ok(
     result.groups.every((group) => group.refunded === false && group.attempted === false),

@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { attemptRows } from '../src/ui/presenters/iterative/iterativeAttempts.js';
 import { counterUseLines } from '../src/ui/svelte/apps/manager/iterative/iterativeCounterCopy.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { shippedString } from './helpers/manager/managerLocalization.js';
 
 const ADJUSTED = 'FABRICATE.App.Journal.Iterative.Ledger.Adjusted';
@@ -62,7 +63,7 @@ test('the ledger names an adjusted delta "{delta} ({adjustments})" with exactly 
     Object.keys(adjusted[0][1]).toSorted((a, b) => a.localeCompare(b)),
     placeholders(ADJUSTED)
   );
-  assert.equal(row.changed[0].ledgerLabel, 'Heat +25 (Bellows)');
+  assert.equal(row.changed[0].ledgerLabel, format(shippedString(ADJUSTED), adjusted[0][1]));
   assert.equal(row.changed[0].adjustments, 'Bellows');
 });
 
@@ -72,7 +73,8 @@ test('a counter use by an Action Adjustment reads "{name} · adjustment", shippe
     shippedString(key) === key ? fallback : shippedString(key)
   );
   const fallback = counterUseLines(uses, (_key, value) => value);
+  const keyed = counterUseLines(uses, createKeyedI18n({ fillSlots: true }).localize);
   assert.deepEqual(placeholders(USE), ['name']);
-  assert.deepEqual(shipped, ['Thrift · adjustment']);
+  assert.deepEqual(keyed, [rendered(USE, { name: 'Thrift' })]);
   assert.deepEqual(fallback, shipped);
 });

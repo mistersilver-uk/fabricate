@@ -112,6 +112,69 @@ function normalizeRepairRequirements(input) {
   );
 }
 
+/** Stable identity of each Tool validation failure, independent of its message wording. */
+export const TOOL_VALIDATION_CODES = Object.freeze({
+  SOURCE_REQUIRED: 'SOURCE_REQUIRED',
+  REQUIREMENT_FORMULA_REQUIRED: 'REQUIREMENT_FORMULA_REQUIRED',
+  BREAKAGE_MAX_USES_INVALID: 'BREAKAGE_MAX_USES_INVALID',
+  BREAKAGE_CHANCE_INVALID: 'BREAKAGE_CHANCE_INVALID',
+  BREAKAGE_FORMULA_REQUIRED: 'BREAKAGE_FORMULA_REQUIRED',
+  BREAKAGE_THRESHOLD_INVALID: 'BREAKAGE_THRESHOLD_INVALID',
+  BREAKAGE_MODE_INVALID: 'BREAKAGE_MODE_INVALID',
+  ON_BREAK_MODE_INVALID: 'ON_BREAK_MODE_INVALID',
+  ON_BREAK_REPLACEMENT_REQUIRED: 'ON_BREAK_REPLACEMENT_REQUIRED',
+  ON_BREAK_REPLACEMENT_SAME: 'ON_BREAK_REPLACEMENT_SAME',
+  PREREQUISITES_REQUIRED: 'PREREQUISITES_REQUIRED',
+  BONUS_EXPRESSION_REQUIRED: 'BONUS_EXPRESSION_REQUIRED',
+  REPAIR_GROUP_INVALID: 'REPAIR_GROUP_INVALID',
+});
+
+function toolIssue(code, message, params = {}) {
+  return { code, params, message };
+}
+
+function validateBreakage(breakage, add) {
+  const C = TOOL_VALIDATION_CODES;
+  if (!BREAKAGE_MODES.has(breakage.mode)) {
+    add(
+      C.BREAKAGE_MODE_INVALID,
+      'breakage.mode must be one of limitedUses, breakageChance, or diceExpression'
+    );
+    return;
+  }
+  switch (breakage.mode) {
+    case 'limitedUses': {
+      if (
+        breakage.maxUses !== null &&
+        (!Number.isInteger(breakage.maxUses) || breakage.maxUses < 1)
+      ) {
+        add(C.BREAKAGE_MAX_USES_INVALID, 'breakage.maxUses must be null or a positive integer');
+      }
+      break;
+    }
+    case 'breakageChance': {
+      const value = breakage.breakageChance;
+      if (!Number.isInteger(value) || value < 0 || value > 100) {
+        add(
+          C.BREAKAGE_CHANCE_INVALID,
+          'breakage.breakageChance must be an integer between 0 and 100'
+        );
+      }
+      break;
+    }
+    case 'diceExpression': {
+      if (!breakage.formula) {
+        add(C.BREAKAGE_FORMULA_REQUIRED, 'breakage.formula is required for diceExpression mode');
+      }
+      if (!Number.isFinite(breakage.threshold)) {
+        add(C.BREAKAGE_THRESHOLD_INVALID, 'breakage.threshold must be a finite number');
+      }
+      break;
+    }
+    // No default
+  }
+}
+
 export class Tool {
   constructor(data = {}) {
     this.id = typeof data.id === 'string' && data.id.trim() ? data.id.trim() : null;
@@ -170,84 +233,69 @@ export class Tool {
   }
 
   validate() {
-    const errors = [];
+    const issues = [];
+    const C = TOOL_VALIDATION_CODES;
+    const add = (code, message, params = {}) => {
+      issues.push(toolIssue(code, message, params));
+    };
 
     // Needs a `componentId` or its own source references, or it cannot be matched.
     const hasSourceRefs = !!(this.registeredItemUuid || this.originItemUuid);
     if (!this.componentId && !hasSourceRefs) {
-      errors.push('a tool requires either a componentId or its own source references');
+      add(C.SOURCE_REQUIRED, 'a tool requires either a componentId or its own source references');
     }
 
     if (this.requirement && !this.requirement.formula) {
-      errors.push('requirement.formula is required');
+      add(C.REQUIREMENT_FORMULA_REQUIRED, 'requirement.formula is required');
     }
 
-    if (BREAKAGE_MODES.has(this.breakage.mode)) {
-      switch (this.breakage.mode) {
-        case 'limitedUses': {
-          if (
-            this.breakage.maxUses !== null &&
-            (!Number.isInteger(this.breakage.maxUses) || this.breakage.maxUses < 1)
-          ) {
-            errors.push('breakage.maxUses must be null or a positive integer');
-          }
-
-          break;
-        }
-        case 'breakageChance': {
-          const value = this.breakage.breakageChance;
-          if (!Number.isInteger(value) || value < 0 || value > 100) {
-            errors.push('breakage.breakageChance must be an integer between 0 and 100');
-          }
-
-          break;
-        }
-        case 'diceExpression': {
-          if (!this.breakage.formula) {
-            errors.push('breakage.formula is required for diceExpression mode');
-          }
-          if (!Number.isFinite(this.breakage.threshold)) {
-            errors.push('breakage.threshold must be a finite number');
-          }
-
-          break;
-        }
-        // No default
-      }
-    } else {
-      errors.push('breakage.mode must be one of limitedUses, breakageChance, or diceExpression');
-    }
+    validateBreakage(this.breakage, add);
 
     if (!ON_BREAK_MODES.has(this.onBreak.mode)) {
-      errors.push('onBreak.mode must be one of destroy, flagBroken, or replaceWith');
+      add(
+        C.ON_BREAK_MODE_INVALID,
+        'onBreak.mode must be one of destroy, flagBroken, or replaceWith'
+      );
     } else if (this.onBreak.mode === 'replaceWith') {
       const target = this.onBreak.replacementTarget;
       if (!target) {
-        errors.push('onBreak.replacementTarget is required for replaceWith mode');
+        add(
+          C.ON_BREAK_REPLACEMENT_REQUIRED,
+          'onBreak.replacementTarget is required for replaceWith mode'
+        );
       } else if (
         target.type === 'component' &&
         this.componentId &&
         target.componentId === this.componentId
       ) {
         // An item-sourced tool has no component id to collide with.
-        errors.push('onBreak.replacementTarget componentId must differ from componentId');
+        add(
+          C.ON_BREAK_REPLACEMENT_SAME,
+          'onBreak.replacementTarget componentId must differ from componentId'
+        );
       }
     }
 
     if (this.prerequisites.enabled && this.prerequisites.ids.length === 0) {
-      errors.push('prerequisites.ids must include at least one shared prerequisite when enabled');
+      add(
+        C.PREREQUISITES_REQUIRED,
+        'prerequisites.ids must include at least one shared prerequisite when enabled'
+      );
     }
     if (this.bonus.enabled && !this.bonus.expression) {
-      errors.push('bonus.expression is required when bonus is enabled');
+      add(C.BONUS_EXPRESSION_REQUIRED, 'bonus.expression is required when bonus is enabled');
     }
     for (const [index, group] of this.repairRequirements.entries()) {
       const result = group.validate({ requireComplete: true });
       if (!result.valid) {
-        errors.push(...result.errors.map((error) => `repairRequirements[${index}]: ${error}`));
+        for (const error of result.errors) {
+          add(C.REPAIR_GROUP_INVALID, `repairRequirements[${index}]: ${error}`, { index });
+        }
       }
     }
 
-    return { valid: errors.length === 0, errors };
+    const errors = issues.map((issue) => issue.message);
+    return { valid: errors.length === 0, errors, issues };
   }
 
   /** Only spec-defined fields. */

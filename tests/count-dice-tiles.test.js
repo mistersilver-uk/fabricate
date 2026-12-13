@@ -15,7 +15,7 @@ import {
   tileTone,
 } from '../src/ui/presenters/countDiceTiles.js';
 import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
-import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized, mentions, rendered } from './helpers/localizedCopy.js';
 
 const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
 
@@ -198,8 +198,9 @@ describe('renderDiceTilesHtml', () => {
 
   it('adds the legend only when asked, and the overflow as its own item', () => {
     const results = Array.from({ length: 43 }, (_, index) => ({ index, face: 2 }));
-    const html = renderDiceTilesHtml(tileModel({ results }), shippedLocalize);
-    assert.match(html, /<li class="fabricate-dice-tiles__more" data-dice-tiles-more="3">\+3 more<\/li>/);
+    const html = renderDiceTilesHtml(tileModel({ results }), keyed);
+    const more = attr(rendered('FABRICATE.Common.DiceTiles.More', { count: '3' }));
+    assert.ok(html.includes(`<li class="fabricate-dice-tiles__more" data-dice-tiles-more="3">${more}</li>`), html);
     assert.doesNotMatch(html, /legend/);
     const legend = renderDiceTilesHtml(tileModel(smithing()), keyed, { legend: true });
     assert.ok(legend.endsWith(`${LEGEND_OPEN}${LEGEND_KEYS}</p></div>`), legend);
@@ -306,9 +307,9 @@ describe('bought dice', () => {
     assert.ok(html.includes(`${LEGEND_OPEN}${LEGEND_KEYS}${LEGEND_SEPARATOR}${DASHED_KEY}</p>`), html);
     const glyphs = html.split('<li ', 4)[3].match(/<i class="[^"]*"/g);
     assert.deepEqual(glyphs, ['<i class="fa-solid fa-check"', '<i class="fa-solid fa-rotate"'], 'no glyph for bought');
-    assert.doesNotMatch(
-      renderDiceTilesHtml(tileModel(boughtPool(0)), shippedLocalize, { legend: true }),
-      /bought/
-    );
+    const unbought = renderDiceTilesHtml(tileModel(boughtPool(0)), keyed, { legend: true });
+    assert.doesNotMatch(unbought, /bought/, 'no bought tile class or hook');
+    assert.ok(!mentions(unbought, 'FABRICATE.Check.BoughtDice.Legend'), 'no dashed key');
+    assert.ok(!mentions(unbought, 'FABRICATE.Check.BoughtDice.TileLabel'), 'no bought label');
   });
 });

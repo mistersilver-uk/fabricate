@@ -18,14 +18,26 @@ import {
 
 import { promptCheckRoll } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 
-import { createCoreDice, renderCoreTemplate, TOOLTIP_TEMPLATE } from './helpers/coreDice.js';
+import { createCoreDice, escapeText, renderCoreTemplate, TOOLTIP_TEMPLATE } from './helpers/coreDice.js';
 import { countEvaluation, deepFreeze } from './helpers/countFixtures.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
-import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+import { createKeyedI18n, localized, mentions } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { repoRoot } from './helpers/sourceScan.js';
 
 const i18n = createLangBackedI18n(repoRoot);
+
+/** The count description in keyed copy: the pool clause of 2d10 (or `pool`d10), then each face clause. */
+const countClause = (name, data) => localized(`FABRICATE.Check.CountRoll.${name}`, data);
+const described = (comparison, threshold, { pool = 2, explode, explodeOnce, cancel } = {}) =>
+  [
+    countClause('Pool', { pool, die: 10, comparison, threshold }),
+    explode && countClause('Explode', { faces: explode }),
+    explodeOnce && countClause('ExplodeOnce', { faces: explodeOnce }),
+    cancel && countClause('Cancel', { faces: cancel }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 const SETTLED = Object.freeze({ poolDelta: 0, thresholdDelta: 0, preRolls: [] });
 const thresholdBenefit = (thresholdDelta) => ({ poolDelta: 0, thresholdDelta, preRolls: [] });
@@ -130,7 +142,7 @@ test('the init handler registers the count Roll, wired to game.i18n and renderTe
     Hooks: { on: record, once: record },
     CONFIG: config,
     foundry: { dice: { Roll }, applications: { handlebars: { renderTemplate } } },
-    game: { i18n },
+    game: { i18n: createKeyedI18n() },
   });
   const originalLog = console.log;
   console.log = () => {};
@@ -146,10 +158,10 @@ test('the init handler registers the count Roll, wired to game.i18n and renderTe
 
     const roll = await CountRoll.fromPolicy(settledPolicy()).evaluate();
     const context = await roll._prepareChatRenderContext({});
-    assert.equal(context.formula, '2d10 · each ≥ 8', 'described through game.i18n');
+    assert.equal(context.formula, described('≥', 8), 'described through game.i18n');
     assert.deepEqual(
       rendered.map(({ path, data }) => [path, data.parts[0].formula]),
-      [[TOOLTIP_TEMPLATE, '2d10 · each ≥ 8']],
+      [[TOOLTIP_TEMPLATE, described('≥', 8)]],
       'the tooltip went through Foundry renderTemplate'
     );
   } finally {
@@ -325,7 +337,7 @@ test('the tooltip stays on core dice.tooltip.hbs even when the game system patch
   const CountRoll = registerCountRoll({
     config,
     BaseRoll: Roll,
-    i18n: () => i18n,
+    i18n: () => createKeyedI18n(),
     renderTemplate: async (path, data) => {
       rendered.push({ path, data });
       return `<rendered path="${path}">`;
@@ -342,7 +354,7 @@ test('the tooltip stays on core dice.tooltip.hbs even when the game system patch
   );
   assert.equal(
     rendered[0].data.parts[0].formula,
-    '2d10 · each ≥ 8',
+    described('≥', 8),
     'the tooltip context carries the count description'
   );
   assert.match(html, /templates\/dice\/tooltip\.hbs/);
@@ -520,7 +532,7 @@ test('render and toMessage on an unevaluated roll take the count path', async ()
 });
 
 test('after reload a player sees the count description, tooltip totals equal the net', async () => {
-  const dice = countDice({ faces: [9, 1, 8, 10, 4] });
+  const dice = countDice({ faces: [9, 1, 8, 10, 4], keyed: true });
   const policy = settledPolicy({
     die: 10,
     base: '4',
@@ -546,21 +558,23 @@ test('after reload a player sees the count description, tooltip totals equal the
   assert.equal(reloaded.content, String(rolled.total));
 
   const html = await roll.render();
-  const description = '4d10 · each ≥ 8 · explodes on 10 · 1 cancels a success';
-  assert.match(html, new RegExp(`<div class="dice-formula">${description}</div>`));
+  const description = escapeText(described('≥', 8, { pool: 4, explode: '10', cancel: '1' }));
+  assert.ok(html.includes(`<div class="dice-formula">${description}</div>`), html);
   assert.doesNotMatch(html, /dice-formula">4d10x/, 'the raw formula is not paired with the net');
   assert.deepEqual(tooltipTotals(html), [String(rolled.total)]);
-  assert.match(html, new RegExp(`part-formula">${description}<`));
+  assert.ok(html.includes(`part-formula">${description}<`), html);
   assert.equal(roll._formula, '4d10x=10', 'the stored formula stays parseable');
   assert.equal(dice.rng.draws, draws, 'rendering an evaluated roll draws nothing');
 });
 
 test('a private render hides the description and the tooltip as core does', async () => {
-  const dice = countDice({ faces: [9, 9] });
+  const dice = countDice({ faces: [9, 9], keyed: true });
   const roll = await dice.CountRoll.fromPolicy(settledPolicy()).evaluate();
   const html = await roll.render({ isPrivate: true });
   assert.match(html, /dice-formula">\?\?\?</);
-  assert.doesNotMatch(html, /each|dice-tooltip/);
+  assert.doesNotMatch(html, /dice-tooltip/);
+  assert.ok(mentions(await roll.render(), 'FABRICATE.Check.CountRoll.Pool'), 'a public render describes it');
+  assert.ok(!mentions(html, 'FABRICATE.Check.CountRoll.Pool'), 'a private one does not');
 });
 
 test('a stored message with a missing or later-version policy still loads, renders and refuses reroll', async () => {
@@ -595,8 +609,8 @@ test('with the count Roll unregistered, a message drops the roll and keeps its p
 
 test('the description states direction, strictness, a rounded threshold and possible faces', async () => {
   const cases = [
-    [{ direction: 'under', thresholdMode: 'exceed', threshold: '7.5' }, '2d10 · each < 7.5'],
-    [{ direction: 'over', thresholdMode: 'exceed', threshold: '-1' }, '2d10 · each > -1'],
+    [{ direction: 'under', thresholdMode: 'exceed', threshold: '7.5' }, described('<', 7.5)],
+    [{ direction: 'over', thresholdMode: 'exceed', threshold: '-1' }, described('>', -1)],
     [
       {
         direction: 'under',
@@ -604,20 +618,20 @@ test('the description states direction, strictness, a rounded threshold and poss
         explode: explodeRule({ kind: 'from', value: 2 }, true),
         cancel: cancelRule({ kind: 'from', value: 9 }),
       },
-      '2d10 · each ≤ 3 · explodes once on ≤ 2 · ≥ 9 cancels a success',
+      described('≤', 3, { explodeOnce: '≤ 2', cancel: '≥ 9' }),
     ],
-    [{ threshold: '8', explode: explodeRule({ kind: 'from', value: 12 }) }, '2d10 · each ≥ 8'],
+    [{ threshold: '8', explode: explodeRule({ kind: 'from', value: 12 }) }, described('≥', 8)],
     // A cancel face beyond the die cancels no face under, and every face over.
-    [{ direction: 'under', cancel: cancelRule({ kind: 'from', value: 12 }) }, '2d10 · each ≤ 8'],
+    [{ direction: 'under', cancel: cancelRule({ kind: 'from', value: 12 }) }, described('≤', 8)],
     [
       { cancel: cancelRule({ kind: 'from', value: 12 }) },
-      '2d10 · each ≥ 8 · ≤ 12 cancels a success',
+      described('≥', 8, { cancel: '≤ 12' }),
     ],
-    [{ threshold: '0', placement: thresholdBenefit(0.1 + 0.2) }, '2d10 · each ≥ 0.3'],
-    [{ threshold: '7', placement: thresholdBenefit(1 / 3) }, '2d10 · each ≥ 7.33'],
+    [{ threshold: '0', placement: thresholdBenefit(0.1 + 0.2) }, described('≥', 0.3)],
+    [{ threshold: '7', placement: thresholdBenefit(1 / 3) }, described('≥', 7.33)],
   ];
   for (const [pool, description] of cases) {
-    const dice = countDice({ faces: [5, 5] });
+    const dice = countDice({ faces: [5, 5], keyed: true });
     const roll = await dice.CountRoll.fromPolicy(settledPolicy(pool)).evaluate();
     const context = await roll._prepareChatRenderContext({});
     assert.equal(context.formula, description);

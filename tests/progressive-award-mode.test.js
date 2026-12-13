@@ -637,9 +637,15 @@ test('a progressive system validates no amount formula, because its award drops 
     resultGroups: [{ id: 'rg', results: [{ id: 'res', componentId: 'item-A', quantityFormula: 'max(, 2)' }] }],
   });
   const formulaErrors = (validation) =>
-    validation.errors.filter((error) => error.includes('quantity formula'));
+    validation.issues
+      .flatMap((issue) => issue.issues ?? [])
+      .filter(({ code }) => code === 'RESULT_FORMULA_UNROLLABLE');
 
-  assert.equal(formulaErrors(recipe.validate({ Roll })).length, 1, 'any other mode refuses it');
+  const [refused, ...others] = formulaErrors(recipe.validate({ Roll }));
+  assert.equal(others.length, 0, 'any other mode refuses it once');
+  const { QUANTITY_FORMULA_PROBLEMS } = await import('../src/utils/rollFormulaRollability.js');
+  const { unrollable, neverPositive } = QUANTITY_FORMULA_PROBLEMS;
+  assert.ok(refused.message.includes(unrollable) && !refused.message.includes(neverPositive));
   assert.deepEqual(formulaErrors(recipe.validate({ Roll, progressive: true })), []);
   assert.deepEqual(formulaErrors(recipe.validateStructure({ Roll, progressive: true })), []);
 

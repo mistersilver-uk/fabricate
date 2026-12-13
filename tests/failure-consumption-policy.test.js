@@ -327,9 +327,10 @@ async function runValidationFailureScenario({
   };
 
   // resolutionModeService that makes validateCheckResult return false
+  const rejected = [];
   const mockResolutionService = {
     validateRecipe() { return { valid: true, errors: [] }; },
-    validateCheckResult() { return false; },
+    validateCheckResult() { rejected.push(true); return false; },
     resolveResultGroups() { return { groups: [], meta: {} }; },
     getMode() { return 'simple'; }
   };
@@ -356,16 +357,16 @@ async function runValidationFailureScenario({
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
-  return { result, ingredientItem, toolUsed };
+  return { result, ingredientItem, toolUsed, rejected };
 }
 
 test('craft() applies failure consumption policy when check result validation fails (both true)', async () => {
-  const { result, ingredientItem, toolUsed } = await runValidationFailureScenario({
+  const { result, ingredientItem, toolUsed, rejected } = await runValidationFailureScenario({
     consumeIngredientsOnFail: true,
     breakToolsOnFail: true
   });
   assert.equal(result.success, false);
-  assert.match(result.message, /resolution mode requirements/i);
+  assert.ok(rejected.length > 0, 'the passing check was refused by mode validation');
   assert.equal(ingredientItem.updateCalled, true, 'ingredient should have been partially consumed via update');
   assert.equal(ingredientItem.deleteCalled, false, 'ingredient should not have been deleted (quantity > requested)');
   assert.equal(toolUsed.value, true, 'tool should have been used/broken');
@@ -390,14 +391,14 @@ test('craft(): a refused validation-failure consumption still breaks tools, cons
       failure = payload;
     }
   });
-  const { result, ingredientItem, toolUsed } = await runValidationFailureScenario({
+  const { result, ingredientItem, toolUsed, rejected } = await runValidationFailureScenario({
     consumeIngredientsOnFail: true,
     breakToolsOnFail: true,
     runManager,
     vetoFirstUpdate: true
   });
   assert.equal(result.success, false);
-  assert.match(result.message, /resolution mode requirements/i);
+  assert.ok(rejected.length > 0, 'the passing check was refused by mode validation');
   assert.equal(toolUsed.value, true, 'breakage still applied');
   assert.equal(ingredientItem.system.quantity, 3, 'the vetoed write changed nothing');
   const stage = runManager.inspectRun().steps[0];
@@ -443,7 +444,7 @@ test('craft() does not consume on pre-check failure (missing ingredients)', asyn
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.match(result.message, /Missing required items/i);
+  assert.ok(result.message.split('\n', 2)[1]?.startsWith('Herb'), 'the refusal lists the missing item');
   assert.equal(ingredientItem.deleteCalled, false, 'ingredient should NOT be consumed on pre-check failure');
   assert.equal(toolUsed.value, false, 'tool should NOT be used/broken on pre-check failure');
 });

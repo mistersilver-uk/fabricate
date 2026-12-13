@@ -956,7 +956,6 @@
         "NoMatches": "No character matches your search.",
         "DialogLabel": "Select a character",
         "TimeOfDay": {
-          "Label": "Time of day",
           "dawn": "Dawn",
           "day": "Day",
           "dusk": "Dusk",
@@ -964,7 +963,6 @@
           "Unknown": "Unknown time of day"
         },
         "Weather": {
-          "Label": "Weather",
           "clear": "Clear",
           "cloudy": "Cloudy",
           "rain": "Rain",
@@ -7329,7 +7327,6 @@
           "InspectorBonusHeading": "Adds to the check",
           "InspectorNoBonus": "Adds nothing to the check",
           "Untitled": "Untitled Tool",
-          "Back": "Back",
           "BackToTools": "Back to tools",
           "BackToToolRules": "Back to Tool Rules",
           "SaveRules": "Save rules",
