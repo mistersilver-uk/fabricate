@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { CREATED_BY_NAME_CODES } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 import { seedRewardForge } from '../scripts/foundry-smoke/scenarios/phase-e-reward-kind-cards.mjs';
 
 import { REWARD_FORGE } from './helpers/smokeForgeGoldenCases.js';
@@ -44,7 +45,7 @@ for (const [op, nth] of [
 test('a reply holding no token fails, leaving nothing behind', async () => {
   const world = createShortReplyWorld();
   const { cleanup, error } = await seedIn(world, seed);
-  assert.match(error.message, /expected one created Smoke Reward Token, found 0/);
+  assert.equal(error.code, CREATED_BY_NAME_CODES.CREATED_NOT_ONE);
   assert.equal(cleanup.executionSystemIds, undefined);
   assert.deepEqual(world.holdings(), EMPTY);
 });

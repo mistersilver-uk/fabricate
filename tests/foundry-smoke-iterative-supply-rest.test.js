@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  SUPPLY_REST_CODES,
   installSpendProbe,
   judgeResting,
   judgeRestSettled,
@@ -98,7 +99,7 @@ test('a flattened V13 spelling reads as the same single write', async () => {
 
 test('the spend landing in a second updateActor diff is rejected', async () => {
   const diffs = await probeDiffs([fabricate(runs), fabricate(spend(0))]);
-  assert.throws(() => judgeSessionSpend(diffs, 1), /the spend from 1 was written as/);
+  assert.throws(() => judgeSessionSpend(diffs, 1), { code: SUPPLY_REST_CODES.SPEND_MISWRITTEN });
 });
 
 test('two spends, each beside a run write, are rejected', async () => {
@@ -261,7 +262,7 @@ test('the settle counted by a game.messages.size delta is not used', async () =>
   // One new message, as a size delta would accept, but it is another settlement's card.
   const state = await settledWith([GATHER_CARD]);
   assert.equal(state.messages, 0);
-  assert.throws(() => judgeRestSettled(state), /the rest settled as/);
+  assert.throws(() => judgeRestSettled(state), { code: SUPPLY_REST_CODES.REST_NOT_SETTLED });
 });
 
 test('a card from before the advance is never counted', async () => {
@@ -320,7 +321,9 @@ test('each settled clause is required', () => {
     { messages: 0 },
     { messages: 2 },
   ]) {
-    assert.throws(() => judgeRestSettled({ ...SETTLED, ...broken }), /the rest settled as/);
+    assert.throws(() => judgeRestSettled({ ...SETTLED, ...broken }), {
+      code: SUPPLY_REST_CODES.REST_NOT_SETTLED,
+    });
   }
 });
 

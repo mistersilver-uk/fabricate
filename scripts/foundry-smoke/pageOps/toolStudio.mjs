@@ -743,7 +743,10 @@ export async function releaseToolLibraryPagerHold(page) {
 export async function overrideInheritedToolSection(editor, section) {
   const card = editor.locator(`[data-tool-rule-card="${section}"][data-tool-rule-state]`);
   if ((await card.count()) !== 1) {
-    throw new Error(`the Tool ${section} section must state exactly one inheritance state`);
+    throw Object.assign(
+      new Error(`the Tool ${section} section must state exactly one inheritance state`),
+      { code: TOOL_STUDIO_REFUSAL_CODES.SECTION_STATE_AMBIGUOUS }
+    );
   }
   if ((await card.getAttribute('data-tool-rule-state')) !== 'inheriting') return;
   await editor.locator(`[data-scoped-inherit-toggle="${section}"]`).click();
