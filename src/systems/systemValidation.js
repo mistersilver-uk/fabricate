@@ -99,6 +99,13 @@ export function isRecipeIncomplete(recipe, raw, mode) {
   return isIncompleteByCounts(raw, mode);
 }
 
+/** The reveal sources the `alchemyGlobalNoDiscovery` message names and its escape hatch. */
+export const ALCHEMY_GLOBAL_NO_DISCOVERY_FACTS = Object.freeze({
+  revealSources: Object.freeze(['brewDiscovery', 'gmGrant']),
+  brewDiscoveryEnabled: false,
+  gmGrantRestoresVisibility: true,
+});
+
 /** Headless English per code; the Validation tab localizes by `code`. */
 const READINESS_ISSUE_MESSAGES = {
   noName: 'Recipe has no name.',
@@ -431,6 +438,7 @@ function collectSystemBlockers(system, recipes, components) {
         entityName: trimmed(system?.name) || system?.id || 'system',
         severity: 'warning',
         code: 'alchemyGlobalNoDiscovery',
+        facts: ALCHEMY_GLOBAL_NO_DISCOVERY_FACTS,
         message:
           'Global visibility reveals alchemy recipes only through discovery by brewing or a GM grant, but "Learn a recipe when its ingredients are matched" is off; no player will see a recipe in their Known list unless a GM grants it.',
         nav: { view: 'system-overview' },

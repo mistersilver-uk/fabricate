@@ -20,6 +20,33 @@ const CHECK_ROUTED_SOURCES = new Set(['routedByCheck', 'iterative']);
 const SEEDED_FAILURE_LINE = Object.freeze({ end: 'failure', rules: [] });
 const SINGLE_GROUP_MODES = new Set(['simple', 'progressive']);
 
+/** The stable `code` of each reason a mode change reports; `reasons` renders the same entries. */
+export const MODE_CHANGE_REASON_CODES = Object.freeze({
+  MODE_UNCHANGED: 'MODE_UNCHANGED',
+  MULTI_STEP_NOT_MIGRATABLE: 'MULTI_STEP_NOT_MIGRATABLE',
+  NARROWING_IMPOSSIBLE: 'NARROWING_IMPOSSIBLE',
+  INGREDIENT_SETS_COLLAPSED: 'INGREDIENT_SETS_COLLAPSED',
+  RESULT_SELECTION_CLEARED: 'RESULT_SELECTION_CLEARED',
+  RESULT_SELECTION_ABSENT: 'RESULT_SELECTION_ABSENT',
+  NO_ALCHEMY_RESHAPING: 'NO_ALCHEMY_RESHAPING',
+  ROUTING_CARRIED: 'ROUTING_CARRIED',
+  ROUTING_CARRIED_REAUTHOR: 'ROUTING_CARRIED_REAUTHOR',
+  ROUTING_REAUTHOR: 'ROUTING_REAUTHOR',
+  FAILURE_LINE_SEEDED: 'FAILURE_LINE_SEEDED',
+  FAILURE_GROUP_DROPPED: 'FAILURE_GROUP_DROPPED',
+  NO_ITERATIVE_RESHAPING: 'NO_ITERATIVE_RESHAPING',
+  NO_SELECTION_TO_CLEAR: 'NO_SELECTION_TO_CLEAR',
+});
+
+const _issue = (code, message, params = {}) => ({ code, params, message });
+
+/** A result carrying both the structured `issues` and the `reasons` rendered from them. */
+const _result = (base, issues) => ({
+  ...base,
+  reasons: issues.map((issue) => issue.message),
+  issues,
+});
+
 /**
  * Classify a mode change for one recipe WITHOUT mutating it, for the UI dry run that reports
  * migrate and delete counts before committing.
@@ -34,55 +61,66 @@ export function classifyModeChange(recipeJSON, fromMode, toMode, system = {}) {
  */
 export function migrateRecipeForModeChange(recipeJSON, fromMode, toMode, _system = {}) {
   if (!isPlainObject(recipeJSON)) {
-    return { outcome: 'carry', recipe: recipeJSON, reasons: [] };
+    return _result({ outcome: 'carry', recipe: recipeJSON }, []);
   }
   if (fromMode === toMode) {
-    return { outcome: 'lossless', recipe: recipeJSON, reasons: ['mode unchanged'] };
+    return _result({ outcome: 'lossless', recipe: recipeJSON }, [
+      _issue(MODE_CHANGE_REASON_CODES.MODE_UNCHANGED, 'mode unchanged'),
+    ]);
   }
   if (toMode === 'iterative') return _migrateIntoIterative(recipeJSON);
 
   // Structural deletion: alchemy does not support multi-step recipes.
   if (toMode === 'alchemy' && _stepCount(recipeJSON) > 1) {
-    return {
-      outcome: 'delete',
-      recipe: null,
-      reasons: ['multi-step recipe cannot be migrated into alchemy mode'],
-    };
+    return _result({ outcome: 'delete', recipe: null }, [
+      _issue(
+        MODE_CHANGE_REASON_CODES.MULTI_STEP_NOT_MIGRATABLE,
+        'multi-step recipe cannot be migrated into alchemy mode',
+        { toMode }
+      ),
+    ]);
   }
 
   // Structural deletion: narrowing into a single-group mode requires exactly one ingredient set AND
   // one success result group, which seed or clear alone cannot reshape.
   if (SINGLE_GROUP_MODES.has(toMode) && !_isOneByOne(recipeJSON)) {
-    return {
-      outcome: 'delete',
-      recipe: null,
-      reasons: [
+    return _result({ outcome: 'delete', recipe: null }, [
+      _issue(
+        MODE_CHANGE_REASON_CODES.NARROWING_IMPOSSIBLE,
         `recipe has multiple ingredient sets or success result groups and cannot be narrowed to ${toMode} mode`,
-      ],
-    };
+        { toMode }
+      ),
+    ]);
   }
 
   // Migrating INTO alchemy clears any stale `resultSelection` and collapses a multi-INGREDIENT-SET
   // recipe to its first set; multi-STEP was already deleted above. The system-level `checkMode` is
   // seeded separately, and this per-recipe pass never seeds a provider.
   if (toMode === 'alchemy') {
-    const reasons = [];
+    const issues = [];
     let changed = false;
     if (Array.isArray(recipeJSON.ingredientSets) && recipeJSON.ingredientSets.length > 1) {
       recipeJSON.ingredientSets = recipeJSON.ingredientSets.slice(0, 1);
       changed = true;
-      reasons.push('collapsed multiple ingredient sets to the first set for alchemy mode');
+      issues.push(
+        _issue(
+          MODE_CHANGE_REASON_CODES.INGREDIENT_SETS_COLLAPSED,
+          'collapsed multiple ingredient sets to the first set for alchemy mode',
+          { toMode }
+        )
+      );
     }
     if (recipeJSON.resultSelection != null) {
       recipeJSON.resultSelection = null;
       changed = true;
-      reasons.push('cleared resultSelection for alchemy mode');
+      issues.push(_clearedIssue('alchemy'));
     }
-    return {
-      outcome: changed ? 'cleared' : 'lossless',
-      recipe: recipeJSON,
-      reasons: reasons.length > 0 ? reasons : ['no alchemy reshaping required'],
-    };
+    return _result(
+      { outcome: changed ? 'cleared' : 'lossless', recipe: recipeJSON },
+      issues.length > 0
+        ? issues
+        : [_issue(MODE_CHANGE_REASON_CODES.NO_ALCHEMY_RESHAPING, 'no alchemy reshaping required')]
+    );
   }
 
   // A routed target derives its basis from the system mode and never carries a `resultSelection`.
@@ -95,41 +133,51 @@ export function migrateRecipeForModeChange(recipeJSON, fromMode, toMode, _system
     const fromRouted = ROUTED_SOURCES.has(fromMode);
     if (fromRouted) {
       // RI↔RC, and out of iterative: carry verbatim (and reconcile stale routing).
-      return {
-        outcome: 'carry',
-        recipe: recipeJSON,
-        reconcile,
-        reasons: reconcile
-          ? [`carried into ${toMode}; routing data must be re-authored for the new basis`]
-          : ['routing carried for the new mode'],
-      };
+      return _result({ outcome: 'carry', recipe: recipeJSON, reconcile }, [
+        reconcile
+          ? _issue(
+              MODE_CHANGE_REASON_CODES.ROUTING_CARRIED_REAUTHOR,
+              `carried into ${toMode}; routing data must be re-authored for the new basis`,
+              { toMode }
+            )
+          : _issue(MODE_CHANGE_REASON_CODES.ROUTING_CARRIED, 'routing carried for the new mode'),
+      ]);
     }
     const cleared = recipeJSON.resultSelection != null;
     if (cleared) recipeJSON.resultSelection = null;
-    return {
-      outcome: cleared ? 'cleared' : 'carry',
-      recipe: recipeJSON,
-      reconcile,
-      reasons: [
-        cleared
-          ? `cleared resultSelection for ${toMode} mode`
-          : `no resultSelection to clear for ${toMode} mode`,
-        ...(reconcile ? [`routing data must be re-authored for ${toMode}`] : []),
-      ],
-    };
+    return _result({ outcome: cleared ? 'cleared' : 'carry', recipe: recipeJSON, reconcile }, [
+      cleared
+        ? _clearedIssue(toMode)
+        : _issue(
+            MODE_CHANGE_REASON_CODES.RESULT_SELECTION_ABSENT,
+            `no resultSelection to clear for ${toMode} mode`,
+            { toMode }
+          ),
+      ...(reconcile
+        ? [
+            _issue(
+              MODE_CHANGE_REASON_CODES.ROUTING_REAUTHOR,
+              `routing data must be re-authored for ${toMode}`,
+              { toMode }
+            ),
+          ]
+        : []),
+    ]);
   }
 
   // The target routes via no recipe-level provider: clear any selection so the recipe conforms.
-  const reasons = [];
+  const issues = [];
   if (recipeJSON.resultSelection != null) {
     recipeJSON.resultSelection = null;
-    reasons.push(`cleared resultSelection for ${toMode} mode`);
+    issues.push(_clearedIssue(toMode));
   }
   const dropped = toMode === 'progressive' ? _dropFailureGroupForProgressive(recipeJSON) : null;
-  if (dropped) reasons.push(dropped);
-  return reasons.length > 0
-    ? { outcome: 'cleared', recipe: recipeJSON, reasons }
-    : { outcome: 'lossless', recipe: recipeJSON, reasons: ['no routed selection to clear'] };
+  if (dropped) issues.push(dropped);
+  return issues.length > 0
+    ? _result({ outcome: 'cleared', recipe: recipeJSON }, issues)
+    : _result({ outcome: 'lossless', recipe: recipeJSON }, [
+        _issue(MODE_CHANGE_REASON_CODES.NO_SELECTION_TO_CLEAR, 'no routed selection to clear'),
+      ]);
 }
 
 /**
@@ -138,26 +186,40 @@ export function migrateRecipeForModeChange(recipeJSON, fromMode, toMode, _system
  * failure line; `checkOutcomeIds`, `outcomeRouting` and `resultGroupId` stay, unread.
  */
 function _migrateIntoIterative(recipeJSON) {
-  const reasons = [];
+  const issues = [];
   for (const scope of [recipeJSON, ...arrayOrEmpty(recipeJSON.steps)]) {
     if (!isPlainObject(scope)) continue;
     if (scope.resultSelection != null) {
       scope.resultSelection = null;
-      reasons.push('cleared resultSelection for iterative mode');
+      issues.push(_clearedIssue('iterative'));
     }
     if (Array.isArray(scope.ingredientSets) && scope.ingredientSets.length > 1) {
       scope.ingredientSets = scope.ingredientSets.slice(0, 1);
-      reasons.push('collapsed multiple ingredient sets to the first set for iterative mode');
+      issues.push(
+        _issue(
+          MODE_CHANGE_REASON_CODES.INGREDIENT_SETS_COLLAPSED,
+          'collapsed multiple ingredient sets to the first set for iterative mode',
+          { toMode: 'iterative' }
+        )
+      );
     }
     for (const group of arrayOrEmpty(scope.resultGroups)) {
       if (!_isFailureGroup(group) || arrayOrEmpty(group.producedWhen).length > 0) continue;
       group.producedWhen = [structuredClone(SEEDED_FAILURE_LINE)];
-      reasons.push('seeded the failure line on the failure result set for iterative mode');
+      issues.push(
+        _issue(
+          MODE_CHANGE_REASON_CODES.FAILURE_LINE_SEEDED,
+          'seeded the failure line on the failure result set for iterative mode',
+          { toMode: 'iterative' }
+        )
+      );
     }
   }
-  return reasons.length > 0
-    ? { outcome: 'cleared', recipe: recipeJSON, reasons }
-    : { outcome: 'lossless', recipe: recipeJSON, reasons: ['no iterative reshaping required'] };
+  return issues.length > 0
+    ? _result({ outcome: 'cleared', recipe: recipeJSON }, issues)
+    : _result({ outcome: 'lossless', recipe: recipeJSON }, [
+        _issue(MODE_CHANGE_REASON_CODES.NO_ITERATIVE_RESHAPING, 'no iterative reshaping required'),
+      ]);
 }
 
 /**
@@ -253,11 +315,24 @@ const _isFailureGroup = (group) => group?.role === 'failure';
 const _hasFailureGroup = (recipe) =>
   Array.isArray(recipe?.resultGroups) && recipe.resultGroups.some(_isFailureGroup);
 
-/** `progressive` has no failure set: remove every one, returning the reason or `null`. */
+const _clearedIssue = (toMode) =>
+  _issue(
+    MODE_CHANGE_REASON_CODES.RESULT_SELECTION_CLEARED,
+    `cleared resultSelection for ${toMode} mode`,
+    {
+      toMode,
+    }
+  );
+
+/** `progressive` has no failure set: remove every one, returning the issue or `null`. */
 function _dropFailureGroupForProgressive(recipeJSON) {
   if (!_hasFailureGroup(recipeJSON)) return null;
   recipeJSON.resultGroups = recipeJSON.resultGroups.filter((group) => !_isFailureGroup(group));
-  return 'dropped the failure result set for progressive mode';
+  return _issue(
+    MODE_CHANGE_REASON_CODES.FAILURE_GROUP_DROPPED,
+    'dropped the failure result set for progressive mode',
+    { toMode: 'progressive' }
+  );
 }
 
 function _clone(value) {
