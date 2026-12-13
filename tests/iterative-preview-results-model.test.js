@@ -37,7 +37,7 @@ installFoundryUtilsEnv();
 
 const KEYED = createKeyedI18n();
 const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
-const preview = (draft, options) => worldPreview(draft, { ...options, localize: keyed });
+const preview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 
 const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 const heatRule = (value) =>

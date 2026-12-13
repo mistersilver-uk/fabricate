@@ -55,8 +55,9 @@ const EFFECT = 'FABRICATE.Admin.Manager.Iterative';
 const line = (key, data, when) =>
   `${rendered(`${EFFECT}.${key}`, data)} · ${rendered(`${EFFECT}.${when}`)}`;
 const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
-const slottedPreview = (draft, options) => worldPreview(draft, { ...options, localize: slotted });
-const keyedPreview = (draft, options) => worldPreview(draft, { ...options, localize: keyed });
+const slottedPreview = (draft, options = {}) =>
+  worldPreview(draft, { ...options, localize: slotted });
+const keyedPreview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 
 describe('Start', () => {
   it('reads the ready note, and the label by step', () => {

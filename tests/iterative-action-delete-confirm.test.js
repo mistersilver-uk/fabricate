@@ -11,7 +11,7 @@ const text = (key) => createKeyedI18n({ fillSlots: true }).localize(key);
 const DELETE = 'FABRICATE.Admin.Manager.Iterative';
 /** The dialog markup escapes the quotes in a keyed token's data. */
 const html = (copy) => copy.replaceAll('"', '&quot;');
-const line = (key, data) => html(rendered(`${DELETE}.${key}`, data));
+const line = (key, data = undefined) => html(rendered(`${DELETE}.${key}`, data));
 const list = (items) => `<ul data-iterative-delete-uses="action">${items.join('')}</ul>`;
 const LIBRARY = { actions: [{ id: 'hammer', label: 'Hammer' }] };
 const overriding = (id, name, actionId = 'hammer') => ({

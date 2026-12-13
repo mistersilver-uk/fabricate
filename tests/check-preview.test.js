@@ -25,9 +25,10 @@ import {
   enumeratePassFailOdds,
 } from '../src/ui/svelte/apps/manager/checks/checkOdds.js';
 import { MacroExecutor } from '../src/utils/MacroExecutor.js';
-import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { reduceRollExpression } from '../src/utils/rollExpressionAverage.js';
+
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 

@@ -37,7 +37,7 @@ installFoundryUtilsEnv();
 
 const KEYED = createKeyedI18n();
 const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
-const preview = (draft, options) => worldPreview(draft, { ...options, localize: keyed });
+const preview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 
 /** The facade's keys as they stood before the split, each present on every face even when null. */

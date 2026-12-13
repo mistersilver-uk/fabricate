@@ -36,7 +36,7 @@ const KEYED = createKeyedI18n();
 const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
 const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 const UNRESOLVED = localized('FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved');
-const keyedPreview = (draft, options) => worldPreview(draft, { ...options, localize: keyed });
+const keyedPreview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 
 describe('title, status and step chips', () => {
   it('reads each phase of a multi-step recipe', () => {
