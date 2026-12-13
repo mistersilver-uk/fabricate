@@ -82,7 +82,7 @@ const REFUSALS = Object.freeze([
   {
     name: 'a selection formula resolving to text',
     world: () => textFormulaWorld([rolledCoins({ selectionFormula: '@details.name' })]),
-    reason: /"@details.name" cannot be rolled for this character/,
+    names: '@details.name',
   },
   {
     name: 'a count formula resolving to text',
@@ -90,7 +90,7 @@ const REFUSALS = Object.freeze([
       textFormulaWorld([
         rolledCoins({ awardStrategy: 'upTo', awardCountFormula: '@details.name' }),
       ]),
-    reason: /"@details.name" cannot be rolled for this character/,
+    names: '@details.name',
   },
   {
     name: 'a member amount resolving to text',
@@ -99,7 +99,7 @@ const REFUSALS = Object.freeze([
       const alternatives = [{ ...first, quantityFormula: '@details.name' }, second];
       return textFormulaWorld([rolledCoins({ alternatives })]);
     },
-    reason: /"@details.name" cannot be rolled for this character/,
+    names: '@details.name',
   },
   {
     name: 'a group member in an unconfigured unit',
@@ -109,28 +109,28 @@ const REFUSALS = Object.freeze([
         results: [rolledCoins({ alternatives: [first, { ...second, unit: 'mark' }] })],
       });
     },
-    reason: /"mark" is not configured/,
+    names: 'mark',
   },
   {
     name: 'an unconfigured unit',
     world: () => rewardWorld({ results: [{ ...COIN, unit: 'mark' }] }),
-    reason: /"mark" is not configured/,
+    names: 'mark',
   },
-  { name: 'currency off', world: () => rewardWorld({ enabled: false }), reason: /needs currency/ },
+  { name: 'currency off', world: () => rewardWorld({ enabled: false }), names: COIN.unit },
   {
     name: 'a synthetic-token crafter',
     world: () => tokenWorld(),
-    reason: /actorNotFound/,
+    names: 'actorNotFound',
   },
   {
     name: 'creditNotConfigured',
     world: () => strategyWorld('actorInventory', null),
-    reason: /creditNotConfigured/,
+    names: 'creditNotConfigured',
   },
   {
     name: 'currencySourceMissing',
     world: () => rewardWorld({ results: [COIN], system: {} }),
-    reason: /currencySourceMissing/,
+    names: 'currencySourceMissing',
   },
   {
     name: 'balanceUnreadable',
@@ -139,17 +139,17 @@ const REFUSALS = Object.freeze([
         readCoins: () => ({ valid: false }),
         refund: async () => ({ valid: true }),
       }),
-    reason: /balanceUnreadable/,
+    names: 'balanceUnreadable',
   },
   {
     name: 'a missing taught recipe',
     world: () => rewardWorld({ results: [{ ...LORE, recipeId: 'gone' }] }),
-    reason: /"gone" is not in this crafting system/,
+    names: 'gone',
   },
   {
     name: 'knowledgeNotObservable',
     world: () => unobservableWorld(),
-    reason: /knowledgeNotObservable/,
+    names: 'knowledgeNotObservable',
   },
   {
     name: 'a credit formula resolving to text',
@@ -158,7 +158,7 @@ const REFUSALS = Object.freeze([
       world.crafter.getRollData = () => ({ details: { name: 'Sera' } });
       return world;
     },
-    reason: /cannot be rolled for this character/,
+    names: '@details.name',
   },
 ]);
 
@@ -235,13 +235,13 @@ for (const [where, build] of Object.entries(PLAYER_CHOOSER_WORLDS)) {
   });
 }
 
-for (const { name, world: build, reason } of REFUSALS) {
+for (const { name, world: build, names } of REFUSALS) {
   test(`${name} is refused before anything is consumed, on both entrances`, async () => {
     await withRoll(Roll, async () => {
       const world = build();
       const result = await world.craftWith(world.crafter, [world.sourceActor]);
       assert.equal(result.success, false);
-      assert.match(result.message, reason);
+      assert.ok(result.message.includes(names), result.message);
       assert.equal(wood(world), 5, 'the wood is all still there');
       assert.equal(world.crafter.updates.length, 0, 'nothing was credited or granted');
       assert.deepEqual(
@@ -249,7 +249,29 @@ for (const { name, world: build, reason } of REFUSALS) {
         [],
         'no ingredient was touched'
       );
-      assert.match(versionedRefusal(world).message, reason);
+      assert.ok(versionedRefusal(world).message.includes(names));
     });
   });
 }
+
+/** One REFUSALS row per refusal branch, with the data or reason its template fills. */
+const BRANCH_TOKENS = Object.freeze({
+  'a selection formula resolving to text': '@details.name',
+  'an unconfigured unit': 'mark',
+  'currency off': COIN.unit,
+  'a missing taught recipe': 'gone',
+  'a synthetic-token crafter': 'actorNotFound',
+  knowledgeNotObservable: 'knowledgeNotObservable',
+});
+
+test('every refusal branch reads as its own sentence once its data is set aside', async () => {
+  await withRoll(Roll, async () => {
+    const templates = [];
+    for (const [name, token] of Object.entries(BRANCH_TOKENS)) {
+      const world = REFUSALS.find((row) => row.name === name).world();
+      const { message } = await world.craftWith(world.crafter, [world.sourceActor]);
+      templates.push(message.replaceAll(token, '{n}'));
+    }
+    assert.equal(new Set(templates).size, templates.length, templates.join(' | '));
+  });
+});

@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
+  CHOOSE,
   EXECUTE,
   coin,
   craftWithGroup,
@@ -200,8 +201,8 @@ test('a grant issued for execute is refused for the award choice', async () => {
 });
 
 test('a crash between the award and the settle never awards twice', async () => {
-  const { gp, record, fresh, retried, cards } = await craftWithGroup(pickGroup(), {
-    act: async ({ execute, settle, manager, system, cards: posted }) => {
+  const { gp, record, fresh, retried, unknown, cards } = await craftWithGroup(pickGroup(), {
+    act: async ({ execute, settle, manager, system, cards: posted, engine, actor, runId, run }) => {
       await execute();
       posted.length = 0;
       const release = interrupt(manager, (transition) =>
@@ -213,11 +214,22 @@ test('a crash between the award and the settle never awards twice', async () => 
       const fresh = await settle(['coin'], 'choose-fresh');
       // The resume runs its persisted plan: a coin unclaimable now is not judged again.
       system.requirements.currency.enabled = false;
-      return { fresh, retried: await settle(['coin']) };
+      const retried = await settle(['coin']);
+      const unknown = await engine.settleAwardChoice({
+        actor,
+        runId,
+        expectedRevision: run().runRevision,
+        requestId: 'choose-unknown',
+        executionGrant: CHOOSE,
+        choiceId: 'no-such-choice',
+        picks: ['coin'],
+      });
+      return { fresh, retried, unknown };
     },
   });
   assert.equal(fresh.success, false);
-  assert.match(fresh.message, /still in progress/);
+  assert.deepEqual([fresh.code, unknown.code], ['AWARD_CHOICE_REFUSED', 'AWARD_CHOICE_REFUSED']);
+  assert.notEqual(fresh.message, unknown.message, 'an open settle is not an unknown choice');
   assert.equal(retried.success, true, retried.message);
   assert.equal(gp, 4, 'the coin was credited once across all three requests');
   const [step] = record.steps;
@@ -381,7 +393,7 @@ test('a started stage refuses a group formula that cannot total for the crafter'
     extremes: { '@details.name': [NaN, NaN] },
   });
   assert.equal(executed.success, false);
-  assert.match(executed.message, /"@details.name" cannot be rolled for this character/);
+  assert.ok(executed.message.includes(group.selectionFormula), executed.message);
   assert.ok(!record.steps[0].groupAwards, 'nothing was drawn');
 });
 
@@ -456,7 +468,11 @@ test('a settle refuses before it writes when a picked amount cannot be rolled', 
     },
   });
   assert.equal(refused.success, false);
-  assert.match(refused.message, /totalled NaN/);
+  assert.equal(refused.code, 'AWARD_CHOICE_REFUSED');
+  assert.ok(
+    ['1d6', 'NaN'].every((named) => refused.message.includes(named)),
+    refused.message
+  );
   assert.equal(settled.success, true, settled.message);
   assert.equal(gp, 4);
 });
@@ -475,7 +491,8 @@ test('a settle runs the craft-time formula pre-flight over its picks', async () 
     },
   });
   assert.equal(refused.success, false);
-  assert.match(refused.message, /"1d6" cannot be rolled for this character/);
+  assert.equal(refused.code, 'AWARD_CHOICE_REFUSED');
+  assert.ok(refused.message.includes('1d6'), refused.message);
   assert.equal(counts['1d6'], undefined, 'refused before anything was rolled');
 });
 

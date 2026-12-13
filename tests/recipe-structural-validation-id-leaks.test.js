@@ -9,6 +9,14 @@ import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 const PREFIX = 'FABRICATE.Admin.Manager.RecipeActivation';
 const echo = createKeyedI18n().format;
+/**
+ * A keyed token's data, with its key names removed: a key segment is as long as an id, and only
+ * the params can carry a leaked one.
+ */
+const withoutKeys = (text) => String(text).replaceAll(/FABRICATE(?:\.\w+)+/g, '');
+/** The save toast for one issue, read under its own issue key with the issue's params. */
+const savedAs = (issueKey, issue) =>
+  localized(`${PREFIX}.CannotSave`, { errors: localized(`${PREFIX}.${issueKey}`, issue.params) });
 
 // A Foundry-shaped random id (16 alphanumerics) — the shape a leaked id takes.
 const FOUNDRY_ID_RE = /\b[A-Za-z0-9]{16}\b/;
@@ -71,9 +79,15 @@ function unnamedFailingStep() {
   return { id: STEP_ID, ingredientSets: [], resultGroups: [{ id: 'rg-1', results: [] }] };
 }
 
-const NON_ALCHEMY_MODES = ['simple', 'routedByIngredients', 'routedByCheck', 'progressive'];
+/** Each mode's ingredient-set cardinality code: exactly one set, or at least one when routed. */
+const SET_CARDINALITY = {
+  simple: 'stepIngredientSetCountExact',
+  routedByIngredients: 'stepIngredientSetCountMin',
+  routedByCheck: 'stepIngredientSetCountMin',
+  progressive: 'stepIngredientSetCountExact',
+};
 
-for (const mode of NON_ALCHEMY_MODES) {
+for (const [mode, code] of Object.entries(SET_CARDINALITY)) {
   test(`${mode} — an UNNAMED step's cardinality error is coded, id-free, and reports a 1-based position`, () => {
     const system = {
       id: 'sys-1',
@@ -88,14 +102,9 @@ for (const mode of NON_ALCHEMY_MODES) {
     assert.ok(Array.isArray(result.issues), 'validateRecipe must expose structured issues');
 
     // The ingredient-set cardinality failure carries a stable code + a position label.
-    const coded = result.issues.find(
-      (issue) => issue.code && issue.params?.step === '1' && /ingredient set/i.test(issue.message)
-    );
-    assert.ok(
-      coded,
-      `expected a coded ingredient-set cardinality issue with step position 1, got: ${JSON.stringify(result.issues)}`
-    );
-    assert.match(coded.message, /Step "1"/, 'unnamed step must render as its 1-based position');
+    const coded = result.issues.find((issue) => issue.code === code);
+    assert.ok(coded, `expected ${code}, got: ${JSON.stringify(result.issues)}`);
+    assert.deepEqual(coded.params, { step: '1', mode }, 'the unnamed step is its 1-based position');
 
     // No issue message (nor param) may leak the internal step id on ANY mode.
     for (const issue of result.issues) {
@@ -216,7 +225,7 @@ test('RecipeManager.updateRecipe — a save-time invalid result-group reference 
     coded,
     `expected the coded reference issue, got: ${JSON.stringify(thrown.persistenceIssues)}`
   );
-  assert.match(thrown.message, /Invalid recipe update/, 'headless prefix preserved');
+  assert.equal(thrown.action, 'update', 'an update, not a create');
   assert.doesNotMatch(thrown.message, FOUNDRY_ID_RE, `save error leaked an id: ${thrown.message}`);
   assert.ok(!thrown.message.includes(SET_ID) && !thrown.message.includes(GHOST_GROUP_ID));
 
@@ -236,15 +245,6 @@ test('localizeRecipePersistenceError returns null for a plain (non-persistence) 
 
 // Base MODEL structural strings: these ride the same save path +
 // RecipePersistenceError toast as the resolution-mode strings, so they must be id-free too.
-
-/**
- * A keyed token's data, with its key names removed: a key segment is as long as an id, and only
- * the params can carry a leaked one.
- */
-const withoutKeys = (text) => String(text).replaceAll(/FABRICATE(?:\.\w+)+/g, '');
-/** The save toast for one issue, read under its own issue key with the issue's params. */
-const savedAs = (issueKey, issue) =>
-  localized(`${PREFIX}.CannotSave`, { errors: localized(`${PREFIX}.${issueKey}`, issue.params) });
 
 function makeManagerWithSystem(system) {
   const csm = { getSystem: (id) => (id === system.id ? system : null) };

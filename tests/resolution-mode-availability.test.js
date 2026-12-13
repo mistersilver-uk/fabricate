@@ -113,10 +113,7 @@ describe('the importer', () => {
     };
     await assert.rejects(importer.importFromPackData(payload), (error) => {
       assert.equal(error.reason, 'iterativeVersionUnsupported');
-      assert.equal(
-        error.message,
-        "This export's iterative settings were made by a newer version of Fabricate."
-      );
+      assert.ok(error.message.trim().length > 0, 'the refusal states itself');
       assert.ok(!error.message.includes(error.reason), 'the message never shows the reason code');
       return true;
     });

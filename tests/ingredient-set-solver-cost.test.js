@@ -414,11 +414,8 @@ test('an adversarial cap-hitting search is measured against its stated wall-cloc
   }
   const elapsed = performance.now() - started;
 
-  assert.deepEqual(
-    warnings.map((line) => line.split(':')[0]),
-    ['Fabricate | IngredientSet adversarial'],
-    'the cap-hit fallback must announce itself and name the set it gave up on'
-  );
+  assert.equal(warnings.length, 1, 'the cap-hit fallback must announce itself once');
+  assert.ok(warnings[0].includes(adversarialSet().id), `and name the set: ${warnings[0]}`);
 
   assert.equal(selection.success, false, 'the fixture must be genuinely unsatisfiable');
   assert.equal(

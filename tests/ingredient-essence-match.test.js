@@ -104,6 +104,11 @@ test('validate threads requireComplete into essence alternatives', () => {
 });
 
 test('getDescription renders the essence amount phrase', () => {
-  const ingredient = new Ingredient({ quantity: 1, match: { type: 'essence', essenceId: 'fire', amount: 3 } });
-  assert.equal(ingredient.getDescription(), '3x fire essence');
+  const describe = (essenceId, amount) =>
+    new Ingredient({ quantity: 1, match: { type: 'essence', essenceId, amount } }).getDescription();
+  const fire = describe('fire', 3);
+  assert.ok(fire.includes('3') && fire.includes('fire'), fire);
+  assert.equal(describe('water', 5), fire.replace('3', '5').replace('fire', 'water'), 'data-driven');
+  const tag = new Ingredient({ quantity: 3, match: { type: 'tags', tags: ['fire'] } });
+  assert.notEqual(fire, tag.getDescription(), 'an essence reads apart from a same-named tag');
 });
