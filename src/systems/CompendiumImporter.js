@@ -32,7 +32,7 @@ const CHARACTER_LIBRARIES_KEY = 'characterLibraries';
 /** World-setting key for the last completed migration (mirrors SETTING_KEYS.MIGRATION_VERSION). */
 const MIGRATION_VERSION_KEY = 'migrationVersion';
 
-/** How often (in recipes processed) Phase 4 emits an interim progress tick. */
+/** How often (in recipes processed) the recipe import emits an interim progress tick. */
 const RECIPE_PROGRESS_INTERVAL = 10;
 
 /** Cached for a pack whose `getIndex` rejected, skipping it once per run, not per component. */
@@ -263,7 +263,7 @@ export class CompendiumImporter {
     // Every exit after the `pct: 0` emit ends the toast: a throw dismisses THIS run's reporter and
     // re-throws the original error, so the UI still surfaces the real failure.
     try {
-      // --- Phase 1: Resolve existing system ---
+      // --- Resolve existing system ---
       const existingSystem = this._findExistingSystem(systemData);
 
       if (existingSystem && !overwriteExisting) {
@@ -284,7 +284,7 @@ export class CompendiumImporter {
         return summary;
       }
 
-      // --- Phase 2: Remap component UUIDs ---
+      // --- Remap component UUIDs ---
       const components = Array.isArray(systemData.components) ? systemData.components : []; // ratchet-exempt(world-scope): import
       summary.components.total = components.length; // ratchet-exempt(world-scope): import
 
@@ -303,7 +303,7 @@ export class CompendiumImporter {
         summary
       );
 
-      // --- Phase 3: Create or overwrite system ---
+      // --- Create or overwrite system ---
       this._emitProgress({ pct: 0.2, phase: 'system', message: `Saving ${systemLabel}…` });
       const systemInput = { ...systemData, components: remappedComponents };
       await this._validateGatheringConfig(systemInput);
@@ -342,7 +342,7 @@ export class CompendiumImporter {
       // what makes the next reinstall's pruning correct; else the new id (copy mode, inert).
       const packSystemId = systemData.id || system.id;
 
-      // --- Phase 4: Import recipes ---
+      // --- Import recipes ---
       // Each recipe writes the map only (`persist: false`) and fails alone; one `save()` follows.
       const iterative = system.resolutionMode === 'iterative';
       let processedRecipes = 0;
@@ -407,7 +407,7 @@ export class CompendiumImporter {
         this._maybeEmitRecipeProgress(processedRecipes, recipesData.length);
       }
 
-      // --- Phase 4b: Prune provenance-matched orphans (overwrite of an existing system) ---
+      // --- Prune provenance-matched orphans (overwrite of an existing system) ---
       // Only an overwrite can orphan a recipe; the deletes fold into the one save below.
       if (existingSystem && overwriteExisting) {
         this._emitProgress({
@@ -442,7 +442,7 @@ export class CompendiumImporter {
         systemId: system.id,
       });
 
-      // --- Phase 5: Gathering authoring (environments + config) ---
+      // --- Gathering authoring (environments + config) ---
       this._emitProgress({ pct: 0.95, phase: 'gathering', message: 'Saving gathering data…' });
       await this._importGatheringAuthoring(packData, system, recipesData, summary);
 

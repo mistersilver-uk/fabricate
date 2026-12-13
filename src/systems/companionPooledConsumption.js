@@ -118,7 +118,7 @@ function startRow(cost) {
   };
 }
 
-// Phase 1a: planning the component costs. Nothing here writes or awaits.
+// Planning the component costs. Nothing here writes or awaits.
 
 /**
  * One component cost's candidates: the order is `pooledItemOrder`'s (first-fit, so a read and a
@@ -205,7 +205,7 @@ function planComponentCosts(actors, rows, seams) {
   return buckets;
 }
 
-// Phase 1b: pricing the currency costs. Reads the pool; writes nothing.
+// Pricing the currency costs. Reads the pool; writes nothing.
 
 /**
  * Ask `consumePooledCurrency`, the one home of the rule, for its configuration refusals with an
@@ -295,7 +295,7 @@ function precheckRefusal(rows) {
     : COMPANION_OUTCOMES.consumeFailed;
 }
 
-// Phase 2: the component arm, batched per actor and snapshot-backed.
+// The component arm, batched per actor and snapshot-backed.
 
 /**
  * One embedded write, with an absent method, a short answer and a rejection all answered `[]`:
@@ -437,7 +437,7 @@ async function takeComponentCosts(buckets, undo) {
   return true;
 }
 
-// Phase 3: the currency arm.
+// The currency arm.
 
 /**
  * One currency settlement's take lines. `quantity` is in the terminal base unit while `requested`

@@ -5391,7 +5391,7 @@ const labMountSource = sourceOf(LAB_MOUNT_PATH);
 const selectedIds = (files, options) =>
   mapChangedFilesToCases(files, options).map((viewCase) => viewCase.id);
 
-/** The 1-based line holding an exact piece of text, asserted so a rename fails loudly, not as line 0. */
+/** The 1-based line holding an exact piece of text, asserted so a rename fails loudly, not as a missing line. */
 function lineOf(source, text, where) {
   const index = source.indexOf(text);
   assert.notEqual(index, -1, `${where} no longer contains the line: ${text}`);
@@ -6462,7 +6462,7 @@ function shiftHunkHeaders(patch, delta) {
 
 /**
  * Shifts that keep every header a positive line number, including the most extreme negative one
- * available — which moves the first hunk to line 1.
+ * available — which moves the first hunk to the first line.
  *
  * @param {string} patch A unified diff.
  * @returns {number[]} Deltas to apply.

@@ -2792,7 +2792,7 @@ describe('journal run command protocol', () => {
     assert.equal(failedRoll.check.evidence.target, 14, 'a resolved failure shows its rows too');
   });
 
-  it('fails closed when the entitlement lookup throws: no evidence and no handoff (QE r3 2)', async () => {
+  it('fails closed when the entitlement lookup throws: no evidence and no handoff', async () => {
     const entitledReply = await evidenceReply({ entitled: true, handoff: true });
     assert.ok(Object.hasOwn(entitledReply, 'check'), 'positive control: evidence when entitled');
     assert.ok(Object.hasOwn(entitledReply, 'rollHandoff'), 'positive control: and the handoff');

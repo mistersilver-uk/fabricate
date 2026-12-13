@@ -10,29 +10,29 @@ import {
   sortLabelOf,
 } from '../src/ui/svelte/apps/manager/recipes/recipeBrowserLabels.js';
 
+import { localized } from './helpers/localizedCopy.js';
+
 const text = (key, fallback) => fallback;
 const format = (key, fallback, values) =>
   fallback.replaceAll(/\{(\w+)\}/g, (_, name) => String(values[name]));
+const keyedText = (key) => localized(key);
+const keyedFormat = (key, _fallback, values) => localized(key, values);
+const R = 'FABRICATE.Admin.Manager.Recipe';
 
 describe('recipeBrowserLabels', () => {
   it('names a sort key, and an unknown one as Name', () => {
-    assert.equal(sortLabelOf('attention', text), 'Needs attention');
-    assert.equal(sortLabelOf('results', text), 'Results');
-    assert.equal(sortLabelOf('nonsense', text), 'Name');
+    assert.equal(sortLabelOf('attention', keyedText), localized(`${R}.SortAttention`));
+    assert.equal(sortLabelOf('results', keyedText), localized(`${R}.SortResults`));
+    assert.equal(sortLabelOf('nonsense', keyedText), localized(`${R}.SortName`));
   });
 
   it('labels a chip, and names a category chip through the caller', () => {
     const category = (value) => `<${value}>`;
-    assert.equal(filterChipLabel({ id: 'status', value: 'off' }, format, category), 'Status: off');
-    assert.equal(
-      filterChipLabel({ id: 'lock', value: 'locked' }, format, category),
-      'Lock: locked'
-    );
-    assert.equal(filterChipLabel({ id: 'search', value: 'ore' }, format, category), 'Search: ore');
-    assert.equal(
-      filterChipLabel({ id: 'category', value: 'smith' }, format, category),
-      'Category: <smith>'
-    );
+    const chip = (id, value) => filterChipLabel({ id, value }, keyedFormat, category);
+    assert.equal(chip('status', 'off'), localized(`${R}.ChipStatus`, { value: 'off' }));
+    assert.equal(chip('lock', 'locked'), localized(`${R}.ChipLock`, { value: 'locked' }));
+    assert.equal(chip('search', 'ore'), localized(`${R}.ChipSearch`, { value: 'ore' }));
+    assert.equal(chip('category', 'smith'), localized(`${R}.ChipCategory`, { value: '<smith>' }));
   });
 
   it('draws no setup notice for a count that is not a positive number', () => {
@@ -42,12 +42,11 @@ describe('recipeBrowserLabels', () => {
   });
 
   it('words one recipe in the singular, and every other count in the plural', () => {
-    assert.equal(iterativeSetupNotice(1, text, format).title, '1 recipe needs iterative setup.');
-    assert.equal(iterativeSetupNotice(2, text, format).title, '2 recipes need iterative setup.');
-    assert.equal(
-      iterativeSetupNotice(1, text, format).detail,
-      iterativeSetupNotice(7, text, format).detail
-    );
+    const notice = (count) => iterativeSetupNotice(count, keyedText, keyedFormat);
+    assert.equal(notice(1).title, localized(`${R}.SetupNoticeOne`));
+    assert.equal(notice(2).title, localized(`${R}.SetupNoticeMany`, { count: 2 }));
+    assert.equal(notice(1).detail, localized(`${R}.SetupNoticeDetail`));
+    assert.equal(notice(7).detail, notice(1).detail);
   });
 
   // Foundry shows lang/en.json, the tests above show the in-code fallbacks: they must read alike.

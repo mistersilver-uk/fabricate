@@ -296,7 +296,7 @@ describe('world Tools Catalogue', () => {
     );
   });
 
-  it('titles the on-break default with its in-sentence action key (#3459)', async () => {
+  it('titles the on-break default with its in-sentence action key', async () => {
     for (const [mode, key] of Object.entries({ flagBroken: 'Flag', replaceWith: 'Replace' })) {
       const scope = scopeFor({ onBreak: { mode } });
       const root = await harness.mount({ scope, systems: SYSTEMS, actions: {} });

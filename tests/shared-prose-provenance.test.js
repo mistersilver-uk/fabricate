@@ -30,8 +30,8 @@ const SHARED_PROSE_FILES = [
 ];
 
 /**
- * A work-item citation: `issue 2540`, `issues #2456`, `epic 1495`, `PR 167`, `pull request 12`, a
- * bare `#2540`, or an ISO date. A `#` preceded by `&` or a word character is an HTML entity or a
+ * A work-item citation: `issue N`, `issues #N`, `epic N`, `PR N`, `pull request N`, a
+ * bare `#N`, or an ISO date. A `#` preceded by `&` or a word character is an HTML entity or a
  * fragment, not an issue, and three to five digits after `#` leave `#fff`-style hex colours alone.
  */
 const PROVENANCE = [

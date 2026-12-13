@@ -1383,7 +1383,7 @@ test('a nonzero run where every recipe is skipped writes nothing (imported=0 gat
   resetGame();
   globalThis.fromUuid = async () => null;
 
-  // A NEW system (so the run reaches Phase 4) but both recipes already exist and
+  // A NEW system (so the run reaches the recipe import) but both recipes already exist and
   // overwriteExisting is false — every recipe is skipped, so imported stays 0 and the
   // `imported > 0` gate must suppress the batch save exactly as the unbatched path did.
   const saveCalls = [];
@@ -1579,7 +1579,7 @@ test('an existing system imported WITHOUT overwrite never enters the prune path 
 
   const summary = await importer.importFromPackData(makePackData(), { overwriteExisting: false });
 
-  assert.equal(summary.system.skipped, true, 'the existing system is skipped before Phase 4');
+  assert.equal(summary.system.skipped, true, 'the existing system is skipped before the recipe import');
   assert.equal(summary.recipes.pruned, 0);
   assert.equal(getRecipesCalls.length, 0, 'the other false-limb of the prune gate also never enumerates');
   assert.equal(deletedRecipeIds.length, 0);

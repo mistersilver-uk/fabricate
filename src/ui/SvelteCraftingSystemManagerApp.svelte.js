@@ -321,7 +321,7 @@ export class SvelteCraftingSystemManagerApp extends SvelteApplicationMixin(
           const systemManager = game.fabricate.getCraftingSystemManager();
           const systemId = get(this._adminStore.selectedSystemId) || '';
 
-          // Phase 2: Bulk compendium pack drop
+          // Bulk compendium pack drop
           // Foundry v13 shape: { type: "Compendium", collection: "world.pack-name" }
           if (data?.type === 'Compendium' && data?.collection && !data?.uuid) {
             const packId = data.collection;

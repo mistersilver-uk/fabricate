@@ -30,7 +30,7 @@ export function createSvelteApplicationMixin(Base, { createReactiveProps, mountF
     //   1. _renderHTML  — prepares data (context / props); no DOM work.
     //   2. _replaceHTML — handles DOM insertion into the window content area.
     //
-    // Svelte's mount() must be called here (phase 2), not in _renderHTML,
+    // Svelte's mount() must be called here (the DOM-insertion step), not in _renderHTML,
     // because the target element only exists and is safe to write into during
     // the DOM-insertion phase.  On subsequent renders the props object is
     // already reactive, so no re-mount is needed.

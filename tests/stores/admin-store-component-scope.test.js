@@ -1119,8 +1119,8 @@ test('a REFUSED flag write stops that pair, and the values are not written', asy
   installReadUnion(harness, scope);
   const calls = installBulkComponentWrite(harness, scope);
   await seedInheritingPair(store, scope);
-  // A refused world-setting write REJECTS rather than answering false (Foundry integrator round
-  // 5): `SocketInterface.dispatch` toasts and then rejects, so the stop must catch as well as test.
+  // A refused world-setting write REJECTS rather than answering false (Foundry integrator review):
+  // `SocketInterface.dispatch` toasts and then rejects, so the stop must catch as well as test.
   scope.store.save = async () => {
     throw new Error('The requested Setting update was refused');
   };
