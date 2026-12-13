@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { CREATED_BY_NAME_CODES } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 import {
   ITERATIVE_FORGE_CODES,
   cleanupRegister,
@@ -433,6 +434,35 @@ test('a batch reply short of entries that share a name fails, and its one item i
   assert.equal(error.code, ITERATIVE_FORGE_CODES.ITEMS_SHORT);
   assert.deepEqual(cleanup.executionItemIds, ['item-1']);
   assert.deepEqual(world.holdings(), EMPTY);
+});
+
+test('an in-page picker error keeps its code across the page boundary', async () => {
+  const world = createSmokeWorld();
+  const entry = { name: 'Smoke Twin Ingot', img: 'ingot.webp' };
+  const { cleanup, error } = await seedIn(world, (page, register) =>
+    createWorldItems(page, [entry, entry], register)
+  );
+  assert.equal(error.code, CREATED_BY_NAME_CODES.CREATED_NOT_ONE);
+  assert.deepEqual(registered(cleanup), createdIds(world));
+});
+
+test('an in-page error without a code crosses the page boundary with no code property', async () => {
+  const world = createSmokeWorld({
+    reorder: (created) =>
+      created.map((item) =>
+        Object.defineProperty({ ...item }, 'name', {
+          get() {
+            throw new Error('name unreadable');
+          },
+        })
+      ),
+  });
+  const entry = { name: 'Smoke Twin Ingot', img: 'ingot.webp' };
+  const { error } = await seedIn(world, (page, register) =>
+    createWorldItems(page, [entry], register)
+  );
+  assert.equal(error.message, 'name unreadable');
+  assert.equal(Object.hasOwn(error, 'code'), false);
 });
 
 test('a held reply short of its entries fails after tracking the copies it holds', async () => {
