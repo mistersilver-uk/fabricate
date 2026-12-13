@@ -19,8 +19,12 @@ import {
   preview,
   system,
 } from './helpers/iterativePreviewWorld.js';
+import { createKeyedI18n, localized, localizedIn } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
+
+const KEYED = createKeyedI18n();
+const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
 
 const relative = (extra = {}) => ({ ...structuredClone(RELATIVE_ROUTED_CHECK), ...extra });
 const UNDER = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
@@ -74,9 +78,27 @@ describe('the sub-line', () => {
   });
 
   it('leads with a hazard that holds, before the costs, in the danger tone', () => {
-    const hazard = effect('hiss', 'heat', '1', { combine: 'all', rules: [atLeast('heat', 0)] });
-    const read = cardOf([rolls({ costs: cost('3'), effects: [hazard] })]);
-    assert.equal(read.note, 'Heat 0 is at or above 0: also Heat +1 · Costs Fuel 3 · Rolls DC 10');
+    const holds = effect('hiss', 'heat', '1', { combine: 'all', rules: [atLeast('heat', 0)] });
+    const read = cardOf([rolls({ costs: cost('3'), effects: [holds] })], relative(), {
+      localize: keyed,
+    });
+    const card = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+    const hazard = localized('FABRICATE.App.Journal.Iterative.Card.HazardAtLeast', {
+      counter: 'Heat',
+      value: 0,
+      threshold: 0,
+      effects: localized('FABRICATE.App.Journal.Iterative.Chip.Add', {
+        counter: 'Heat',
+        amount: '1',
+      }),
+    });
+    const costs = localized(`${card}.CardCosts`, {
+      costs: localized(`${card}.CardCost`, { counter: 'Fuel', amount: 3 }),
+    });
+    assert.equal(
+      read.note,
+      [hazard, costs, localized(`${card}.CardRollsDc`, { dc: 10 })].join(' · ')
+    );
     assert.equal(read.card.noteTone, 'danger');
   });
 
@@ -96,8 +118,11 @@ describe('the sub-line', () => {
   });
 
   it('shows the disabled reason, not the costs, for a cost the piece cannot pay', () => {
-    const read = cardOf([rolls({ costs: cost('99') })]);
-    assert.match(read.note, /^Needs 99 Fuel; the piece has \d+$/);
+    const read = cardOf([rolls({ costs: cost('99') })], relative(), { localize: keyed });
+    const [{ key, data }] = localizedIn(read.note);
+    assert.equal(key, 'FABRICATE.App.Journal.Iterative.Card.Short');
+    assert.deepEqual([data.counter, data.amount], ['Fuel', 99]);
+    assert.equal(typeof data.value, 'number');
     assert.equal(read.card.enabled, false);
   });
 });
