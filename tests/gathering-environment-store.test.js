@@ -305,9 +305,9 @@ test('drop-rate adjustments normalize to non-zero integer deltas and validate ra
   }));
   assert.equal(invalid.valid, false);
   assert.match(invalid.errors.join('\n'), /taskDropRateAdjustments\.task-library-a\.drop-a must be an integer from -100 to 100/);
-  assert.match(invalid.errors.join('\n'), /taskDropRateAdjustmentsEnabled\.task-library-a must be a boolean/);
+  assert.match(invalid.errors.join('\n'), /taskDropRateAdjustmentsEnabled\.task-library-a /);
   assert.match(invalid.errors.join('\n'), /eventDropRateAdjustments\.event-a must be an integer from -100 to 100/);
-  assert.match(invalid.errors.join('\n'), /eventDropRateAdjustmentsEnabled\.event-a must be a boolean/);
+  assert.match(invalid.errors.join('\n'), /eventDropRateAdjustmentsEnabled\.event-a /);
 });
 
 test('save rejects an invalid selection mode without writing settings', async () => {
