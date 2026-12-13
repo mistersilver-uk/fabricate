@@ -21,14 +21,22 @@ import {
   twoSteps,
   oneStep,
   preview,
+  preview as worldPreview,
   press,
   pressUntil,
   addEdge,
   materialPreview,
   REWARDS,
 } from './helpers/iterativePreviewWorld.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
+
+const KEYED = createKeyedI18n();
+const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const UNRESOLVED = localized('FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved');
+const keyedPreview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 
 describe('title, status and step chips', () => {
   it('reads each phase of a multi-step recipe', () => {
@@ -153,16 +161,18 @@ describe('the goal', () => {
       json.iterative.step.success = [atLeast('edge', 0)];
       json.iterative.step.failure = [];
     });
-    const { dryRun, goalModel } = preview(draft);
+    const { dryRun, goalModel } = keyedPreview(draft);
     const [success, failure] = goalModel(dryRun).goal.ends;
-    assert.deepEqual(success.rules, [ruleOf('Edge', '—', 'needs ≥ 0')]);
+    const notYet = { ...NOT_YET, state: localized(`${PREVIEW}.GoalNotYet`) };
+    const needs = localized(`${PREVIEW}.GoalNeeds`, { op: '≥', value: 0 });
+    assert.deepEqual(success.rules, [ruleOf('Edge', '—', needs, notYet)]);
     assert.deepEqual(
       [failure.label, failure.rules, failure.none],
-      ['Fails when', [], 'No failure rule.']
+      [localized(`${PREVIEW}.FailsWhen`), [], localized(`${PREVIEW}.NoFailureRule`)]
     );
-    const tongs = preview(oneStep((json) => (json.iterative.step.success = [])));
+    const tongs = keyedPreview(oneStep((json) => (json.iterative.step.success = [])));
     const [none] = tongs.goalModel(tongs.dryRun).goal.ends;
-    assert.deepEqual([none.rules, none.none], [[], 'No success rule, so it can’t succeed.']);
+    assert.deepEqual([none.rules, none.none], [[], localized(`${PREVIEW}.NoSuccessRule`)]);
   });
 });
 
@@ -223,13 +233,13 @@ describe('the counters', () => {
 
   it('reads a formula start as unresolved, beside the plain starts it does not block', () => {
     const draft = twoSteps(addEdge('5 + 1d6'));
-    const { dryRun, goalModel } = preview(draft);
+    const { dryRun, goalModel } = keyedPreview(draft);
     const ready = goalModel(dryRun);
     assert.deepEqual(
       ready.counters.rows.map(({ value }) => value),
-      ['0', '6', 'Rolls when the step starts']
+      ['0', '6', UNRESOLVED]
     );
-    assert.equal(ready.counters.empty, 'This step tracks no counters.');
+    assert.equal(ready.counters.empty, localized(`${PREVIEW}.CountersEmptyStep`));
   });
 
   it('reads a carried start by the counters the previous step ended with', () => {
@@ -245,12 +255,12 @@ describe('the counters', () => {
   it('reads every start of a refused dry start as unresolved', () => {
     const lib = library();
     lib.version = 99;
-    const { dryRun, goalModel } = preview(oneStep(), { sys: system(lib) });
+    const { dryRun, goalModel } = keyedPreview(oneStep(), { sys: system(lib) });
     assert.deepEqual(
       goalModel(dryRun).counters.rows.map(({ value, resolved }) => [value, resolved]),
       [
-        ['Rolls when the step starts', false],
-        ['Rolls when the step starts', false],
+        [UNRESOLVED, false],
+        [UNRESOLVED, false],
       ]
     );
   });
@@ -346,9 +356,9 @@ describe('the route strip', () => {
   });
 
   it('draws no tier when nothing is set to be produced', () => {
-    const { dryRun, goalModel } = preview(oneStep((json) => (json.resultGroups = [])));
+    const { dryRun, goalModel } = keyedPreview(oneStep((json) => (json.resultGroups = [])));
     const produces = goalModel(dryRun).produces;
-    assert.deepEqual([produces.rows, produces.empty], [[], 'Nothing is set to be produced.']);
+    assert.deepEqual([produces.rows, produces.empty], [[], localized(`${PREVIEW}.ProducesEmpty`)]);
   });
 });
 
@@ -405,10 +415,16 @@ describe('the active statuses and a step’s pre-start rules', () => {
     const draft = oneStep((json) => {
       json.iterative.step.success = [...json.iterative.step.success, neither];
     });
-    const { dryRun, goalModel } = preview(draft, { sys: system(lib) });
+    const { dryRun, goalModel } = keyedPreview(draft, { sys: system(lib) });
     const fact = listRuleFact(goalModel(startDryRunStep(dryRun)));
     assert.equal(fact.holds, true);
-    assert.match(fact.text, /Neither Glowing nor Chilled is active/);
+    assert.equal(
+      fact.text,
+      localized('FABRICATE.App.Journal.Iterative.Rule.StatusNeither', {
+        first: 'Glowing',
+        second: 'Chilled',
+      })
+    );
   });
 
   it('judges a first step’s pre-start circumstance rule against the circumstance it starts in', () => {

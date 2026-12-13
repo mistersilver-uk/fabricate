@@ -22,11 +22,16 @@ import { previewCheckControls } from '../src/ui/svelte/apps/manager/recipe/itera
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
 import { repoRoot } from './helpers/sourceScan.js';
 
 installFoundryUtilsEnv();
 const LANG = createLangBackedI18n(repoRoot);
 const localize = (key, data) => (data ? LANG.format(key, data) : LANG.localize(key));
+
+const KEYED = createKeyedI18n();
+const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
 
 const IDRIN = Object.freeze({ id: 'idrin', name: 'Idrin', getRollData: () => ({}) });
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 14 });
@@ -62,7 +67,7 @@ const system = (routed = structuredClone(ROUTED_CHECK), check = null) => ({
 });
 
 /** A running dry run of a one-step Forge recipe, and the model of any state of it. */
-function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check } = {}) {
+function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check, words } = {}) {
   const sys = system(routed, check);
   const draft = forgeRecipe({ steps: 1 }).toJSON();
   const terms = dryRunTerms(draft, sys);
@@ -73,7 +78,7 @@ function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check } =
       system: sys,
       plan,
       actorName,
-      localize,
+      localize: words ?? localize,
       currencyUnits: () => [],
       taughtName: () => null,
     });
@@ -173,7 +178,7 @@ describe('the latest press', () => {
   });
 
   it('states a chosen hit as a success Result and a chosen miss as a warning one', () => {
-    const { running, model } = world();
+    const { running, model } = world({ words: keyed });
     const choose = (check) =>
       model(takeDryRunAction(running, 'hammer', check, { checkResult: { mode: 'chosen' } })).last;
     const hit = choose(HIT);
@@ -183,10 +188,10 @@ describe('the latest press', () => {
         'chosen',
         'success',
         'fas fa-dice-d20',
-        'Session 1 · Hammer',
-        'Hit, counts as success.',
+        localized(`${PREVIEW}.ResultTitle`, { action: 'Hammer', session: 1 }),
+        localized(`${PREVIEW}.ResultSuccess`, { outcome: 'Hit' }),
         null,
-        'Outcome chosen: Hit',
+        localized(`${PREVIEW}.OutcomeChosen`, { outcome: 'Hit' }),
       ]
     );
     assert.deepEqual(hit.outcome, { label: 'Hit', tone: 'positive' });
@@ -194,7 +199,13 @@ describe('the latest press', () => {
     assert.deepEqual(miss.outcome, { label: 'Miss', tone: 'danger' });
     assert.deepEqual(
       [miss.check, miss.tone, miss.icon, miss.detail, miss.chosen],
-      ['chosen', 'warning', 'fas fa-dice-d20', 'Miss, counts as failure.', 'Outcome chosen: Miss']
+      [
+        'chosen',
+        'warning',
+        'fas fa-dice-d20',
+        localized(`${PREVIEW}.ResultFailure`, { outcome: 'Miss' }),
+        localized(`${PREVIEW}.OutcomeChosen`, { outcome: 'Miss' }),
+      ]
     );
   });
 
@@ -211,34 +222,43 @@ describe('the latest press', () => {
   });
 
   it('words what a rolled check was measured against beside its raw result', () => {
-    const { running, model } = world();
+    const { running, model } = world({ words: keyed });
     const against = (kind) => {
       const checkResult = { mode: 'rolled', raw: {}, against: kind };
       return model(takeDryRunAction(running, 'hammer', HIT, { checkResult })).last.against;
     };
+    const meet = localized('FABRICATE.Check.Evidence.MeetOrBeat');
     assert.equal(
       against({ kind: 'over', target: 14, comparison: 'meet' }),
-      'Against DC 14, meet or beat'
+      localized(`${PREVIEW}.AgainstDc`, { target: 14, comparison: meet })
     );
-    assert.equal(against({ kind: 'count', required: 2 }), 'Needed 2 successes');
-    assert.equal(against({ kind: 'count', required: 1 }), 'Needed 1 success');
+    assert.equal(
+      against({ kind: 'count', required: 2 }),
+      localized(`${PREVIEW}.AgainstCount`, { count: 2 })
+    );
+    assert.equal(
+      against({ kind: 'count', required: 1 }),
+      localized(`${PREVIEW}.AgainstCountOne`, { count: 1 })
+    );
     const under = { kind: 'under', target: 14, attr: '@dex', value: 12 };
+    const underCopy = (target, adjustment) =>
+      localized(`${PREVIEW}.AgainstUnder`, { attr: '@dex', value: 12, adjustment, target });
     assert.equal(
       against({ ...under, adjustment: { kind: 'add', value: 2 } }),
-      'Rolled under @dex 12 + 2 = 14'
+      underCopy(14, '+ 2')
     );
     assert.equal(
       against({ ...under, target: 10, adjustment: { kind: 'add', value: -2 } }),
-      'Rolled under @dex 12 − 2 = 10'
+      underCopy(10, '− 2')
     );
     assert.equal(
       against({ ...under, target: 24, adjustment: { kind: 'multiply', value: 2 } }),
-      'Rolled under @dex 12 × 2 = 24'
+      underCopy(24, '× 2')
     );
   });
 
   it('states a landed press as a check-off Result with no value and the check-off sentence', () => {
-    const { running, model } = world({ check: { enabled: false } });
+    const { running, model } = world({ words: keyed, check: { enabled: false } });
     const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
     const { last } = model(
       takeDryRunAction(running, 'hammer', landed, { checkResult: { mode: 'landed' } })
@@ -248,8 +268,8 @@ describe('the latest press', () => {
       [
         'landed',
         'success',
-        'The crafting check is off, so every session succeeds.',
-        { value: '—', label: 'Check off' },
+        localized(`${PREVIEW}.CheckOff`),
+        { value: '—', label: localized(`${PREVIEW}.CheckOffLabel`) },
         null,
         '',
       ]
@@ -266,7 +286,7 @@ describe('the latest press', () => {
   });
 
   it('states a refusal in the GM’s words, as a danger Notice that changes no session', () => {
-    const { running, model } = world();
+    const { running, model } = world({ words: keyed });
     const refused = model(
       refuseDryRun(running, dryRunRefusal('expression-invalid', { counterId: 'heat' }))
     );
@@ -274,10 +294,10 @@ describe('the latest press', () => {
       [refused.last.state, refused.last.check, refused.last.tone, refused.last.icon],
       ['refusal', 'none', 'danger', 'fas fa-ban']
     );
-    assert.equal(refused.last.title, 'Couldn’t take that action');
+    assert.equal(refused.last.title, localized(`${PREVIEW}.RefusalTitle`));
     assert.equal(
       refused.last.detail,
-      'One of this action’s amounts doesn’t work out. Fix it in the recipe or the system. Nothing was spent and the session wasn’t counted.'
+      localized('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid')
     );
     assert.deepEqual(refused.attempts.rows, []);
   });

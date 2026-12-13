@@ -31,6 +31,7 @@ import {
   twoSteps,
   oneStep,
   preview,
+  preview as worldPreview,
   press,
   addEdge,
   card,
@@ -40,8 +41,24 @@ import {
   STEADY_HAND,
   requiring,
 } from './helpers/iterativePreviewWorld.js';
+import { createKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
 installFoundryUtilsEnv();
+
+const KEYED = createKeyedI18n();
+const keyed = (key, data) => (data ? KEYED.format(key, data) : KEYED.localize(key));
+const PREVIEW = 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview';
+const NO_SUCCESS_ISSUE = 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeNoSuccessRule';
+const tab = (name) => localized(`FABRICATE.Admin.Manager.Recipe.Tabs.${name}`);
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const EFFECT = 'FABRICATE.Admin.Manager.Iterative';
+const JOURNAL_CARD = 'FABRICATE.App.Journal.Iterative.Card';
+const line = (key, data, when) =>
+  `${rendered(`${EFFECT}.${key}`, data)} · ${rendered(`${EFFECT}.${when}`)}`;
+const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
+const slottedPreview = (draft, options = {}) =>
+  worldPreview(draft, { ...options, localize: slotted });
+const keyedPreview = (draft, options = {}) => worldPreview(draft, { ...options, localize: keyed });
 
 describe('Start', () => {
   it('reads the ready note, and the label by step', () => {
@@ -58,29 +75,41 @@ describe('Start', () => {
   });
 
   it('is disabled by a blocker, naming the issue, its step and its tab', () => {
-    const recipe = preview(oneStep((json) => (json.iterative.step.success = [])));
+    const recipe = keyedPreview(oneStep((json) => (json.iterative.step.success = [])));
     assert.deepEqual(recipe.startModel(recipe.dryRun).start, {
-      label: 'Start crafting',
+      label: localized(`${PREVIEW}.StartCrafting`),
       disabled: true,
       noteState: 'blocked',
-      note: 'This recipe has a blocking issue: A step has no success rule yet, so it needs iterative setup. Fix it on the Overview tab first.',
+      note: localized(`${PREVIEW}.StartBlockedRecipe`, {
+        issue: localized(NO_SUCCESS_ISSUE),
+        tab: tab('Overview'),
+      }),
       refusal: null,
     });
-    const step = preview(twoSteps((json) => (json.steps[1].iterative.success = [])));
+    const step = keyedPreview(twoSteps((json) => (json.steps[1].iterative.success = [])));
     assert.equal(
       step.startModel(step.dryRun).start.note,
-      'Step 2 has a blocking issue: A step has no success rule yet, so it needs iterative setup. Fix it on the Overview tab first.'
+      localized(`${PREVIEW}.StartBlockedStep`, {
+        index: 2,
+        issue: localized(NO_SUCCESS_ISSUE),
+        tab: tab('Overview'),
+      })
     );
     assert.equal(step.startModel(step.dryRun).start.disabled, true);
   });
 
   it('sends a recipe-scoped unknown prerequisite to the Requirements tab', () => {
-    const recipe = preview(oneStep((json) => (json.iterative.prerequisiteIds = ['ghost'])));
+    const recipe = keyedPreview(oneStep((json) => (json.iterative.prerequisiteIds = ['ghost'])));
     const { disabled, note } = recipe.startModel(recipe.dryRun).start;
     assert.equal(disabled, true);
-    assert.match(
+    assert.equal(
       note,
-      /^This recipe has a blocking issue: .* Fix it on the Requirements tab first\.$/
+      localized(`${PREVIEW}.StartBlockedRecipe`, {
+        issue: localized(
+          'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownPrerequisite'
+        ),
+        tab: tab('Requirements'),
+      })
     );
   });
 
@@ -95,54 +124,47 @@ describe('Start', () => {
 
   it('carries a refused start in the GM voice, naming the counter whose start fails', () => {
     const draft = oneStep(addEdge('@abilities.str.mod'));
-    const { dryRun, startModel } = preview(draft, { actor: null });
+    const { dryRun, startModel } = keyedPreview(draft, { actor: null });
     const refused = startDryRunStep(dryRun);
     assert.deepEqual(startModel(refused).start.refusal, {
-      title: 'Couldn’t start crafting',
-      text: 'Edge’s start value doesn’t work out with No actor. Choose a character, or fix it in the recipe or the system.',
+      title: localized(`${PREVIEW}.StartRefusedRecipe`),
+      text: localized(`${PREVIEW}.StartRefusedAmountNoActor`, { counter: 'Edge' }),
     });
     assert.equal(startModel(dryRun).start.refusal, null);
     const valueless = { id: 'a-valueless', getRollData: () => ({}) };
-    const character = preview(draft, { actor: valueless });
+    const character = keyedPreview(draft, { actor: valueless });
     assert.equal(
       character.startModel(startDryRunStep(character.dryRun)).start.refusal.text,
-      'Edge’s start value doesn’t work out for this character. Choose another character, or fix it in the recipe or the system.'
+      localized(`${PREVIEW}.StartRefusedAmount`, { counter: 'Edge' })
     );
-    const multi = preview(twoSteps(addEdge('@abilities.str.mod')), { actor: null });
+    const multi = keyedPreview(twoSteps(addEdge('@abilities.str.mod')), { actor: null });
     assert.equal(
       multi.startModel(startDryRunStep(multi.dryRun)).start.refusal.title,
-      'Couldn’t start the step'
+      localized(`${PREVIEW}.StartRefused`)
     );
   });
 
   it('reads any other refusal of a start by its code alone, in the GM voice', () => {
-    const { dryRun, startModel } = preview(oneStep());
+    const { dryRun, startModel } = keyedPreview(oneStep());
     const read = (refusal) => startModel(refuseDryRun(dryRun, refusal)).start.refusal;
-    const code =
-      'One of this action’s amounts doesn’t work out. Fix it in the recipe or the system.';
+    const code = localized('FABRICATE.App.Journal.Reason.IterativeExpressionInvalid');
     assert.equal(
       read(dryRunRefusal('expression-invalid', { entryId: 'ghost' })).text,
-      `${code} Nothing was spent and the session wasn’t counted.`,
+      code,
       'a counter the library does not know is not named'
     );
-    assert.equal(read(dryRunRefusal('expression-invalid')).text.startsWith(code), true);
+    assert.equal(read(dryRunRefusal('expression-invalid')).text, code);
     const notReady = read(dryRunRefusal('iterative-not-ready', { entryId: 'heat' })).text;
     const dice = read(dryRunRefusal('roll-unavailable', { entryId: 'heat' })).text;
     assert.deepEqual(
       [notReady, dice],
-      [
-        'This recipe isn’t ready to run. Fix the issues on its Validation tab first.',
-        'A start value’s dice couldn’t be rolled. Restart the preview, or fix it in the recipe or the system.',
-      ],
+      [localized(`${PREVIEW}.StartRefusedNotReady`), localized(`${PREVIEW}.StartRefusedDice`)],
       'the Preview words its own start refusals, and only an unreadable amount names its counter'
     );
-    for (const text of [notReady, dice]) {
-      assert.doesNotMatch(text, /workpiece|Nothing was spent/);
-    }
   });
 
   it('shows a refusal as the start notice only on the ready face', () => {
-    const { dryRun, startModel } = preview(oneStep());
+    const { dryRun, startModel } = keyedPreview(oneStep());
     const refusal = dryRunRefusal('expression-invalid', { entryId: 'heat' });
     assert.equal(typeof startModel(refuseDryRun(dryRun, refusal)).start.refusal.text, 'string');
     const running = refuseDryRun(startDryRunStep(dryRun), refusal);
@@ -164,35 +186,56 @@ const EXPECTED_REFUSAL_NOTES = {
 };
 
 describe('the cards', () => {
-  const running = () => {
-    const { dryRun, startModel } = preview(oneStep());
-    return { dry: startDryRunStep(dryRun), startModel };
-  };
-
   it('reads each sub-line', () => {
-    const { dry, startModel } = running();
+    const world = slottedPreview(oneStep());
+    const { startModel } = world;
+    const dry = startDryRunStep(world.dryRun);
     const ready = startModel(dry);
     const notes = Object.fromEntries(
       ready.cards.map((entry) => [entry.actionId, [entry.note, entry.card.noteTone]])
     );
+    const costs = (amount) =>
+      rendered(`${PREVIEW}.CardCosts`, {
+        costs: rendered(`${PREVIEW}.CardCost`, { counter: 'Fuel', amount: String(amount) }),
+      });
+    const sub = (cost, check) => `${cost} · ${check}`;
+    const noCost = rendered(`${JOURNAL_CARD}.NoCost`);
+    const noCheck = rendered(`${JOURNAL_CARD}.NoCheck`);
+    const rolls = rendered(`${PREVIEW}.CardRollsDc`, { dc: '0' });
+    const needsHeat = rendered(`${JOURNAL_CARD}.Needs`, {
+      needs: rendered('FABRICATE.App.Journal.Iterative.Rule.Counter', {
+        counter: 'Heat',
+        op: '≥',
+        value: '2',
+      }),
+    });
+    const hazard = rendered(`${JOURNAL_CARD}.HazardAtLeast`, {
+      counter: 'Heat',
+      effects: rendered('FABRICATE.App.Journal.Iterative.Chip.Add', {
+        counter: 'Heat',
+        amount: '1',
+      }),
+      threshold: '0',
+      value: '0',
+    });
     assert.deepEqual(notes, {
-      stoke: ['Costs Fuel 1 · No check', 'muted'],
-      hammer: ['No cost · Rolls DC 0', 'muted'],
-      idle: ['No cost · No check', 'muted'],
-      blast: ['No cost · No check', 'muted'],
-      heave: ['Costs Fuel 5 · No check', 'muted'],
-      grind: ['No cost · No check', 'muted'],
-      warp: ['No cost · No check', 'muted'],
-      temper: ['Needs Heat ≥ 2', 'muted'],
-      quench: ['Heat 0 is at or above 0: also Heat +1 · No check', 'danger'],
-      chase: ['No cost · Rolls DC 0', 'muted'],
-      polish: ['No cost · Rolls DC 0', 'muted'],
-      flare: ['No cost · Rolls DC 0', 'muted'],
+      stoke: [sub(costs(1), noCheck), 'muted'],
+      hammer: [sub(noCost, rolls), 'muted'],
+      idle: [sub(noCost, noCheck), 'muted'],
+      blast: [sub(noCost, noCheck), 'muted'],
+      heave: [sub(costs(5), noCheck), 'muted'],
+      grind: [sub(noCost, noCheck), 'muted'],
+      warp: [sub(noCost, noCheck), 'muted'],
+      temper: [needsHeat, 'muted'],
+      quench: [sub(hazard, noCheck), 'danger'],
+      chase: [sub(noCost, rolls), 'muted'],
+      polish: [sub(noCost, rolls), 'muted'],
+      flare: [sub(noCost, rolls), 'muted'],
     });
     const short = startModel(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
       [card(short, 'heave').note, card(short, 'heave').card.noteTone],
-      ['Needs 5 Fuel; the piece has 4', 'danger']
+      [rendered(`${JOURNAL_CARD}.Short`, { amount: '5', counter: 'Fuel', value: '4' }), 'danger']
     );
     assert.equal(card(short, 'heave').card.enabled, false);
     assert.equal(
@@ -203,32 +246,45 @@ describe('the cards', () => {
   });
 
   it('reads each effect line from the dry resolutions', () => {
-    const ready = running().startModel(running().dry);
+    const world = slottedPreview(oneStep());
+    const ready = world.startModel(startDryRunStep(world.dryRun));
     const effects = Object.fromEntries(ready.cards.map((entry) => [entry.actionId, entry.effect]));
-    assert.deepEqual(effects.stoke, { line: 'Heat +1', detail: 'Heat +1' });
-    assert.deepEqual(effects.idle, { line: 'No change', detail: 'No change' });
+    const add = (amount) =>
+      rendered('FABRICATE.App.Journal.Iterative.Chip.Add', { counter: 'Heat', amount });
+    const fuelDown = rendered('FABRICATE.App.Journal.Iterative.Chip.Subtract', {
+      counter: 'Fuel',
+      amount: '1',
+    });
+    const none = rendered(`${PREVIEW}.NoChange`);
+    const outcome = (name, changes) =>
+      rendered(`${PREVIEW}.EffectOutcome`, { outcome: name, changes });
+    const summary = (amount, when = 'WhenEvery') =>
+      line('EffectSummaryAdd', { counter: 'Heat', amount }, when);
+    assert.deepEqual(effects.stoke, { line: add('1'), detail: add('1') });
+    assert.deepEqual(effects.idle, { line: none, detail: none });
     assert.deepEqual(effects.hammer, {
-      line: 'Heat 0 / +1',
-      detail: 'Miss: No change\nHit: Heat +1',
+      line: rendered(`${PREVIEW}.EffectSingle`, { counter: 'Heat', values: '0 / +1' }),
+      detail: `${outcome('Miss', none)}\n${outcome('Hit', add('1'))}`,
     });
-    assert.deepEqual(effects.polish, { line: 'Heat +2', detail: 'Miss: Heat +2\nHit: Heat +2' });
+    assert.deepEqual(effects.polish, {
+      line: add('2'),
+      detail: `${outcome('Miss', add('2'))}\n${outcome('Hit', add('2'))}`,
+    });
     assert.deepEqual(effects.chase, {
-      line: 'Miss: Fuel −1 · Hit: Heat +1',
-      detail: 'Miss: Fuel −1\nHit: Heat +1',
+      line: `${outcome('Miss', fuelDown)} · ${outcome('Hit', add('1'))}`,
+      detail: `${outcome('Miss', fuelDown)}\n${outcome('Hit', add('1'))}`,
     });
+    const flareHit = outcome('Hit', summary('1d4', 'WhenOne'));
     assert.deepEqual(effects.flare, {
-      line: 'Miss: Heat +1 · Hit: Increment Heat by 1d4 · when 1 condition holds',
-      detail: 'Miss: Heat +1\nHit: Increment Heat by 1d4 · when 1 condition holds',
+      line: `${outcome('Miss', add('1'))} · ${flareHit}`,
+      detail: `${outcome('Miss', add('1'))}\n${flareHit}`,
     });
-    assert.equal(effects.grind.line, 'Increment Heat by 1d4 · every session');
-    assert.equal(effects.warp.line, 'Increment Heat by 1 / 0 · every session');
-    assert.equal(
-      ready.fxKey,
-      'Amounts that depend on the roll read Miss / Hit. Hover an action for details.'
-    );
+    assert.equal(effects.grind.line, summary('1d4'));
+    assert.equal(effects.warp.line, summary('1 / 0'));
+    assert.equal(ready.fxKey, rendered(`${PREVIEW}.FxKey`, { outcomes: 'Miss / Hit' }));
     assert.deepEqual(card(ready, 'stoke').ariaLabel, {
-      ready: 'Take Stoke',
-      busy: 'Take Stoke, working…',
+      ready: rendered(`${PREVIEW}.Take`, { action: 'Stoke' }),
+      busy: rendered(`${PREVIEW}.TakeBusy`, { action: 'Stoke' }),
     });
   });
 
@@ -246,13 +302,16 @@ describe('the cards', () => {
       action('light', { effects: [applies('kindle', 'roaring', '1 / 0')] }),
       action('lost', { effects: [applies('fade', 'ghost', '2')] })
     );
-    const { dryRun, startModel } = preview(oneStep(), { sys: system(lib) });
+    const { dryRun, startModel } = slottedPreview(oneStep(), { sys: system(lib) });
     const ready = startModel(startDryRunStep(dryRun));
     assert.equal(
       card(ready, 'light').effect.line,
-      'Apply Roaring for 1 / 0 sessions · every session'
+      line('EffectSummaryApplyFor', { status: 'Roaring', amount: '1 / 0' }, 'WhenEvery')
     );
-    assert.equal(card(ready, 'lost').effect.line, 'Apply ghost for 2 sessions · every session');
+    assert.equal(
+      card(ready, 'lost').effect.line,
+      line('EffectSummaryApplyFor', { status: 'ghost', amount: '2' }, 'WhenEvery')
+    );
   });
 
   it('reads each rolling card at the one Landing Outcome while the terms check is off', () => {
@@ -381,43 +440,40 @@ ${hit}`,
   it('reads a short cost on a counter with no label as the hidden-cost note', () => {
     const lib = library();
     lib.counters.find((entry) => entry.id === 'fuel').label = '';
-    const { dryRun, startModel } = preview(oneStep(), { sys: system(lib) });
+    const { dryRun, startModel } = keyedPreview(oneStep(), { sys: system(lib) });
     const short = startModel(press(startDryRunStep(dryRun), 'stoke', 'stoke'));
     assert.deepEqual(
       [card(short, 'heave').note, card(short, 'heave').card.noteTone],
-      ['The workpiece can’t cover this yet', 'danger']
+      [localized('FABRICATE.App.Journal.Iterative.Card.ShortHidden'), 'danger']
     );
   });
 
   it('draws no key with no usable check, and names a step that allows no actions', () => {
     const sys = system(library(), null);
-    const { dryRun, startModel } = preview(oneStep(), { sys });
+    const { dryRun, startModel } = slottedPreview(oneStep(), { sys });
     const ready = startModel(startDryRunStep(dryRun));
     assert.equal(ready.fxKey, '');
     assert.equal(
       card(ready, 'hammer').effect.line,
-      'Increment Heat by 1 · when 1 condition holds',
+      line('EffectSummaryAdd', { counter: 'Heat', amount: '1' }, 'WhenOne'),
       'a refused tier reads its effects'
     );
     const empty = { sys: system({ ...library(), actions: [] }) };
-    const none = preview(
+    const none = slottedPreview(
       oneStep((json) => (json.iterative.step.actions = { mode: 'all', actionIds: [] })),
       empty
     );
     assert.equal(none.startModel(none.dryRun).start.disabled, false, 'nothing blocks the start');
     const blank = none.startModel(startDryRunStep(none.dryRun));
-    assert.deepEqual(
-      [blank.cards, blank.noActions],
-      [[], 'This recipe allows no actions, so it can’t be worked.']
-    );
-    const multi = preview(
+    assert.deepEqual([blank.cards, blank.noActions], [[], rendered(`${PREVIEW}.NoActionsRecipe`)]);
+    const multi = slottedPreview(
       twoSteps((json) => (json.steps[0].iterative.actions = { mode: 'all', actionIds: [] })),
       { sys: { ...empty.sys, features: { multiStepRecipes: true } } }
     );
     assert.equal(multi.startModel(multi.dryRun).start.disabled, false, 'nothing blocks step 1');
     assert.equal(
       multi.startModel(startDryRunStep(multi.dryRun)).noActions,
-      'This step allows no actions, so it can’t be worked.'
+      rendered(`${PREVIEW}.NoActionsStep`)
     );
     assert.equal(startModel(dryRun).cards.length, 0, 'no card before the step starts');
   });
@@ -474,7 +530,7 @@ describe('the requirements and Start', () => {
       dryRun: bare,
       startModel,
       gate,
-    } = preview(twoSteps(requiring), {
+    } = keyedPreview(twoSteps(requiring), {
       prerequisites,
       sys: multi,
     });
@@ -486,22 +542,24 @@ describe('the requirements and Start', () => {
     );
     assert.deepEqual([ready.start.disabled, ready.start.noteState], [false, 'ready']);
     assert.deepEqual(ready.prerequisites.warning, {
-      title: 'Requirements not met',
-      detail:
-        'Idrin doesn’t meet: Steady hand. They would need these to craft this recipe for real; the simulation goes ahead anyway.',
+      title: localized(`${PREVIEW}.RequirementsWarning`),
+      detail: localized(`${PREVIEW}.RequirementsWarningDetail`, {
+        name: 'Idrin',
+        requirements: 'Steady hand',
+      }),
     });
     assert.equal(startDryRunStep(dryRun).phase, 'running', 'the start goes ahead');
   });
 
   it('states No actor’s unmet requirements without a name', () => {
-    const { dryRun, startModel } = preview(twoSteps(requiring), {
+    const { dryRun, startModel } = keyedPreview(twoSteps(requiring), {
       prerequisites,
       actor: null,
       sys: multi,
     });
     assert.equal(
       startModel(dryRun).prerequisites.warning.detail,
-      'With no character, nothing meets: Steady hand. A real crafter would need these; the simulation goes ahead anyway.'
+      localized(`${PREVIEW}.RequirementsWarningNoActor`, { name: '', requirements: 'Steady hand' })
     );
   });
 

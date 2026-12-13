@@ -28,6 +28,8 @@ import { MacroExecutor } from '../src/utils/MacroExecutor.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { reduceRollExpression } from '../src/utils/rollExpressionAverage.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const repoRoot = resolve(import.meta.dirname, '..');
 
 /** A `Roll` that evaluates a resolved formula deterministically — no entropy anywhere. */
@@ -428,6 +430,9 @@ describe('checkPreview: the terse breakdown line', () => {
     data: { total, diceGroups: [{ groupId: 0, group: '3d6', results: [5, 5, 3] }] },
   });
   const breakdown = (result, context) => readoutBreakdown(result, context, words);
+  const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
+  const keyedWords = (key) => createKeyedI18n({ fillSlots: true }).localize(key);
+  const counted = (result, context) => readoutBreakdown(result, context, keyedWords);
 
   it('reads a fixed DC’s faces and signed remainder, not the full resolved formula', () => {
     const result = {
@@ -457,11 +462,18 @@ describe('checkPreview: the terse breakdown line', () => {
   it('reads a count’s qualified and cancelled dice, or a pool reduced to zero', () => {
     const rolled = { data: { total: -3, successes: 1, cancelled: 4, diceGroups: [] } };
     assert.equal(
-      breakdown(rolled, { plan: COUNT, actorName: 'Idrin' }),
-      '1 qualified − 4 cancelled = −3 net · Idrin'
+      counted(rolled, { plan: COUNT, actorName: 'Idrin' }),
+      `${rendered(`${SIMULATOR}.CountNet`, {
+        qualified: '1',
+        cancelled: '4',
+        net: '−3',
+      })} · Idrin`
     );
     const zero = { data: { total: null, zeroPool: true, diceGroups: [] } };
-    assert.equal(breakdown(zero, { plan: COUNT, actorName: 'Idrin' }), 'pool reduced to 0 · Idrin');
+    assert.equal(
+      counted(zero, { plan: COUNT, actorName: 'Idrin' }),
+      `${rendered(`${SIMULATOR}.PoolZero`)} · Idrin`
+    );
   });
 
   it('says nothing at all when there is no result to describe', () => {

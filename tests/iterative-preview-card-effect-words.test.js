@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
-import { interpolate } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 import { statusChangeLine } from '../src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js';
 import {
   createDryRun,
@@ -19,7 +18,21 @@ import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import { action, effect, IDRIN, system } from './helpers/iterativePreviewWorld.js';
-import { shippedString } from './helpers/manager/managerLocalization.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const slotted = (key, data) => (data ? SLOTTED.format(key, data) : SLOTTED.localize(key));
+
+const EFFECT = 'FABRICATE.Admin.Manager.Iterative';
+const CHIP = 'FABRICATE.App.Journal.Iterative.Chip';
+const chip = (op, amount) => rendered(`${CHIP}.${op}`, { counter: 'Heat', amount });
+const status = (key, data = {}) =>
+  rendered(`${EFFECT}.${key}`, { status: 'Roaring forge', ...data });
+const applyFor = status('EffectSummaryApplyFor', { amount: '2' });
+const applyUntil = status('EffectSummaryApplyUntil');
+const comma = (first, next) =>
+  rendered('FABRICATE.App.Journal.Iterative.List.Comma', { first, next });
+const every = rendered(`${EFFECT}.WhenEvery`);
 
 const statusEffect = (id, op, amount) => ({
   id,
@@ -61,7 +74,7 @@ function cardOf(effects, { refused, check = 'none' }) {
     planFor: planOf,
     names: new Map(),
     terms,
-    localize: (key, data) => interpolate(shippedString(key), data),
+    localize: slotted,
   });
   return preview.cards.find((entry) => entry.actionId === 'gated');
 }
@@ -72,7 +85,7 @@ describe('the Recipe Preview card’s effect words', () => {
       [effect('up', 'heat', '8'), effect('down', 'heat', '3', { combine: 'all' }, 'subtract')],
       { refused: true }
     );
-    assert.equal(card.effect.detail, 'Heat +8, Heat −3');
+    assert.equal(card.effect.detail, comma(chip('Add', '8'), chip('Subtract', '3')));
   });
 
   test('a refused card keeps the full summary for a formula or a condition', () => {
@@ -83,39 +96,40 @@ describe('the Recipe Preview card’s effect words', () => {
       ],
       { refused: true }
     );
-    assert.match(card.effect.detail, /Increment Heat by 1d4 · every session/);
-    assert.match(card.effect.detail, /Increment Heat by 2 · when 1 condition holds/);
+    const add = (amount) => rendered(`${EFFECT}.EffectSummaryAdd`, { counter: 'Heat', amount });
+    const when = rendered(`${EFFECT}.WhenOne`);
+    assert.equal(card.effect.detail, comma(`${add('1d4')} · ${every}`, `${add('2')} · ${when}`));
   });
 
   test('an open card states the status it applies, beside the counter deltas', () => {
     const card = cardOf([effect('up', 'heat', '2'), statusEffect('burn', 'apply', '2')], {
       refused: false,
     });
-    assert.equal(card.effect.detail, 'Heat +2, Apply Roaring forge for 2 sessions');
+    assert.equal(card.effect.detail, comma(chip('Add', '2'), applyFor));
   });
 
   test('an open card states an indefinite status as until removed', () => {
     const card = cardOf([statusEffect('burn', 'apply', '')], { refused: false });
-    assert.equal(card.effect.detail, 'Apply Roaring forge until removed');
+    assert.equal(card.effect.detail, applyUntil);
   });
 
   test('a refused card states a numeric set effect in the set wording', () => {
     const card = cardOf([effect('fix', 'heat', '5', { combine: 'all' }, 'set')], {
       refused: true,
     });
-    assert.equal(card.effect.detail, 'Heat = 5');
+    assert.equal(card.effect.detail, chip('Set', '5'));
   });
 
   test('a refused card summarises a status effect and reads no status change', () => {
     const card = cardOf([statusEffect('burn', 'apply', '2')], { refused: true });
-    assert.equal(card.effect.detail, 'Apply Roaring forge for 2 sessions · every session');
+    assert.equal(card.effect.detail, `${applyFor} · ${every}`);
   });
 
   test('an open card states a removed status', () => {
     const card = cardOf([statusEffect('burn', 'apply', ''), statusEffect('douse', 'remove', '')], {
       refused: false,
     });
-    assert.equal(card.effect.detail, 'Apply Roaring forge until removed, Remove Roaring forge');
+    assert.equal(card.effect.detail, comma(applyUntil, status('EffectSummaryRemove')));
   });
 
   test('keeps a status beside a varying counter instead of collapsing to the key', () => {
@@ -124,8 +138,15 @@ describe('the Recipe Preview card’s effect words', () => {
       refused: false,
       check: 'roll',
     });
-    assert.match(card.effect.line, /Apply Roaring forge for 2 sessions/);
-    assert.ok(!card.effect.line.startsWith('Heat 0 / '), card.effect.line);
+    const outcome = (name, changes) =>
+      rendered('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectOutcome', {
+        outcome: name,
+        changes,
+      });
+    assert.equal(
+      card.effect.line,
+      `${outcome('Miss', applyFor)} · ${outcome('Hit', comma(chip('Add', '5'), applyFor))}`
+    );
   });
 });
 
