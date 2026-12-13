@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { CREATED_BY_NAME_CODES } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 import {
   ledgerFault,
   observerFault,
@@ -343,7 +344,7 @@ describe('seedAwardForge rollback', () => {
   it('a batch reply short of the charm fails naming it, and the token is rolled back', async () => {
     const world = createShortReplyWorld();
     const { error } = await seedIn(world, seed);
-    assert.match(error.message, /expected one created Smoke Award Charm, found 0/);
+    assert.equal(error.code, CREATED_BY_NAME_CODES.CREATED_NOT_ONE);
     assert.deepEqual(world.holdings(), EMPTY);
   });
 });

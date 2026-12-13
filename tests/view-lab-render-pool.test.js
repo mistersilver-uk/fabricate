@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import {
   MAX_RENDER_CONCURRENCY,
+  RENDER_POOL_CODES,
   mapInPool,
   rejectDuplicateEvidence,
   resolveRenderConcurrency,
@@ -88,7 +89,7 @@ test('a malformed concurrency fails the capture rather than guessing', () => {
   for (const raw of ['0', '-2', '2.5', 'four', '4x']) {
     assert.throws(
       () => resolveRenderConcurrency(raw, 4),
-      /VIEW_LAB_CONCURRENCY/,
+      { code: RENDER_POOL_CODES.CONCURRENCY_MALFORMED },
       `"${raw}" must be refused`
     );
   }

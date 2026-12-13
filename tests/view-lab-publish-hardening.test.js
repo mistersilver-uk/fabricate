@@ -13,6 +13,7 @@ import {
   buildScreenshotMarkdown,
   uploadScreenshotObjects,
 } from '../scripts/ui-pr-screenshot-evidence.mjs';
+import { COLLECT_ERROR_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
 import { evidenceNoteForCaseId, labelForCaseId } from '../scripts/lib/viewLabCases.js';
 
 const S3_CONFIG = {
@@ -165,6 +166,6 @@ test('uploadScreenshotObjects rejects an invalid headSha segment (no prefix esca
         config: S3_CONFIG,
         putObject: async () => {},
       }),
-    /Invalid head SHA segment/,
+    { code: COLLECT_ERROR_CODES.INVALID_HEAD_SHA },
   );
 });

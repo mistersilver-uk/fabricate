@@ -220,25 +220,33 @@ function openDirectorySource(fromDir) {
   };
 }
 
+/** Stable identity for the refusal to record provenance from a source CI cannot reproduce. */
+export const CHROME_CACHE_CODES = Object.freeze({
+  PROVENANCE_UNREPRODUCIBLE: 'PROVENANCE_UNREPRODUCIBLE',
+});
+
 /** Refuse to record provenance for a source whose bytes CI cannot reproduce. */
 export function assertProvenanceWritable(cache) {
   const { kind } = cache.manifest.source;
   if (kind === 'release-archive') return;
-  throw new Error(
-    [
-      `refusing to write ${PROVENANCE_PATH} from a ${kind} harvest.`,
-      '',
-      'Provenance digests are verified on the CI runner, which harvests the release archive.',
-      "A desktop installation is the same Foundry but not the same bytes (Windows' installer",
-      'rewrites line endings), so a record written from one pins digests CI can never reproduce',
-      'and fails the frame-builder drift gate on every later pull request.',
-      '',
-      `Harvest from the archive instead, then re-run with --write-provenance:`,
-      '  npm run test:foundry:up      # caches .foundry-e2e/cache/foundryvtt-<version>.zip',
-      '  npm run viewlab:chrome:harvest -- --force --write-provenance',
-      '',
-      '--from-dir remains fine for rendering: the frames it draws are identical.',
-    ].join('\n')
+  throw Object.assign(
+    new Error(
+      [
+        `refusing to write ${PROVENANCE_PATH} from a ${kind} harvest.`,
+        '',
+        'Provenance digests are verified on the CI runner, which harvests the release archive.',
+        "A desktop installation is the same Foundry but not the same bytes (Windows' installer",
+        'rewrites line endings), so a record written from one pins digests CI can never reproduce',
+        'and fails the frame-builder drift gate on every later pull request.',
+        '',
+        `Harvest from the archive instead, then re-run with --write-provenance:`,
+        '  npm run test:foundry:up      # caches .foundry-e2e/cache/foundryvtt-<version>.zip',
+        '  npm run viewlab:chrome:harvest -- --force --write-provenance',
+        '',
+        '--from-dir remains fine for rendering: the frames it draws are identical.',
+      ].join('\n')
+    ),
+    { code: CHROME_CACHE_CODES.PROVENANCE_UNREPRODUCIBLE }
   );
 }
 

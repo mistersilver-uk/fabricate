@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { seedChatCardForge } from '../scripts/foundry-smoke/pageOps/chatCardCrafts.mjs';
+import { CREATED_BY_NAME_CODES } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 
 import { CHAT_ROUTED_FORGE } from './helpers/smokeForgeGoldenCases.js';
 import {
@@ -40,7 +41,7 @@ for (const [op, nth] of [
 test('a batch reply short of the charm fails naming it, and the token is rolled back', async () => {
   const world = createShortReplyWorld();
   const { cleanup, error } = await seedIn(world, seed);
-  assert.match(error.message, /expected one created Smoke Chat Charm, found 0/);
+  assert.equal(error.code, CREATED_BY_NAME_CODES.CREATED_NOT_ONE);
   assert.deepEqual(cleanup.executionItemIds, ['item-1']);
   assert.deepEqual(world.holdings(), EMPTY);
 });

@@ -42,6 +42,11 @@ export const DEFAULT_CAPTURE_WORKFLOW = 'pr-screenshots.yml';
 /** Stable identities for the errors evidence collection throws, so a caller need not match prose. */
 export const COLLECT_ERROR_CODES = Object.freeze({
   MISSING_SMOKE_SCREENSHOTS: 'MISSING_SMOKE_SCREENSHOTS',
+  TOOL_STUDIO_PNG_DIMENSIONS: 'TOOL_STUDIO_PNG_DIMENSIONS',
+  INVALID_PR_NUMBER: 'INVALID_PR_NUMBER',
+  INVALID_HEAD_SHA: 'INVALID_HEAD_SHA',
+  CAPTURE_ELIGIBLE_INVALID: 'CAPTURE_ELIGIBLE_INVALID',
+  CAPTURE_TIMEOUT_INVALID: 'CAPTURE_TIMEOUT_INVALID',
 });
 
 /** An error carrying a stable `code`; the message is unchanged. */
