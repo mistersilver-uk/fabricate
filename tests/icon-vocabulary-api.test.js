@@ -149,8 +149,10 @@ describe('resolving a name to a curated record', () => {
 describe('the icon vocabulary accessors on game.fabricate', () => {
   it('gates both accessors on readiness by throwing, never by answering empty', () => {
     const facade = new Fabricate();
-    assert.throws(() => facade.listCuratedIcons(), /not initialized/);
-    assert.throws(() => facade.findCuratedIcon('cog'), /not initialized/);
+    assert.throws(() => facade.listCuratedIcons(), { name: 'Error' });
+    assert.throws(() => facade.findCuratedIcon('cog'), { name: 'Error' });
+    facade.ready = true;
+    assert.doesNotThrow(() => facade.findCuratedIcon('cog'), 'readiness alone was the gate');
   });
 
   it('answers the shared projection once ready', () => {

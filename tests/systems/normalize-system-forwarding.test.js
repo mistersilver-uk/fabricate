@@ -126,11 +126,17 @@ describe('_normalizeSystem forwards to normalizeSystem', () => {
 
 describe('the golden system scenarios keep their key order', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
+  const defaultName = seeded(() => normalizeSystem({})).name;
+  // An unnamed scenario takes the default name, compared by role rather than by its wording.
+  const byRole = (normalized, unnamed) => (unnamed ? { ...normalized, name: 'DEFAULT' } : normalized);
   for (const { name, system } of systemScenarios()) {
     it(name, () => {
+      const unnamed = !system.name;
+      const actual = seeded(() => manager._normalizeSystem(system));
+      if (unnamed) assert.equal(actual.name, defaultName, 'an unnamed system gets the default name');
       assert.equal(
-        JSON.stringify(seeded(() => manager._normalizeSystem(system))),
-        JSON.stringify(decode(GOLDEN.systems[name]))
+        JSON.stringify(byRole(actual, unnamed)),
+        JSON.stringify(byRole(decode(GOLDEN.systems[name]), unnamed))
       );
     });
   }

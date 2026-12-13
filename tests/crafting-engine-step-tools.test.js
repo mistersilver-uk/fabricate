@@ -190,7 +190,7 @@ test('(b) _validateTools enforces the step-tier tool resolved from the merged vi
 
   const missing = await engine._validateTools([{ items: [] }], forgeView, tools);
   assert.equal(missing.valid, false);
-  assert.match(missing.message, /Missing required tool/);
+  assert.ok(missing.message.includes('Hammer'), 'the refusal names the missing tool');
 
   const hammer = new FakeItem('h1', { name: 'Hammer' });
   const present = await engine._validateTools([{ items: [hammer] }], forgeView, tools);
@@ -250,7 +250,7 @@ test('(c) craft() of the step-tier step is blocked when the tool is absent', asy
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, false);
   // Gated by canCraft (missing tool) before the explicit _validateTools call.
-  assert.match(result.message, /Missing required items|Missing required tool/);
+  assert.ok(result.message.includes('Hammer'), 'the refusal names the missing tool');
 });
 
 test('(c) failure-path: a failed check breaks the step-tier tool when breakToolsOnFail is set', async () => {

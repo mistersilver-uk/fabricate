@@ -568,19 +568,14 @@ describe('the world identity drift report', () => {
   it('composes a notice that NAMES the records and fields, never a bare count', () => {
     const { craftingSystems, scopeCorpus } = driftedCorpus();
 
-    const message = buildWorldIdentityDriftNotice(
-      reportWorldIdentityDrift(craftingSystems, scopeCorpus),
-      null
-    );
+    const report = reportWorldIdentityDrift(craftingSystems, scopeCorpus);
+    const [{ key, data }] = localizedIn(buildWorldIdentityDriftNotice(report, localized));
 
-    assert.equal(
-      message,
-      "Fabricate's world catalogue snapshot is out of date for 1 record(s) across 2 field(s): " +
-        'comp-1 (components: name, description) in sys-a. ' +
-        "Each crafting system's own copy is what every reader answers from, so nothing is wrong " +
-        'and nothing has been changed - this is identity only (names, images, descriptions and ' +
-        'source links), not behaviour.'
-    );
+    assert.equal(key, 'FABRICATE.Migration.WorldScopeEntities.IdentityDrift');
+    assert.deepEqual([data.records, data.fields], [1, 2], 'one record across two fields');
+    const named = ['comp-1', 'components', SYSTEM_ID, ...report.map((entry) => entry.field)];
+    assert.deepEqual(named.filter((id) => !data.entities.includes(id)), [], 'naming each of them');
+    assert.ok(buildWorldIdentityDriftNotice(report, null).includes(data.entities), 'unlocalized too');
   });
 
   it('CAPS the enumeration and says how many it withheld', () => {
@@ -651,7 +646,8 @@ describe('the world identity drift report', () => {
       const boot = async (user) => {
         const { logged, posted } = await recordNoticeOutput(() => asLabUser(user, ready));
         return {
-          drift: logged.filter(([, , detail]) => String(detail).startsWith('world identity drift')),
+          drift: logged.filter(([, message, detail]) =>
+            message === MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE && String(detail).includes(component.id)),
           toasted: posted.filter(([, message]) => String(message).includes(component.id)),
         };
       };

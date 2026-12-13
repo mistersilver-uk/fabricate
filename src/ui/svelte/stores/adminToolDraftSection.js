@@ -223,7 +223,7 @@ export function createToolDraftSection({
     if (String(tool?.id || '') !== id) return { valid: false, errors: ['missing'] };
     if (!tool) return { valid: false, errors: ['missing'] };
     const result = Tool.fromJSON(tool).validate();
-    return { valid: result.valid, errors: result.errors };
+    return { valid: result.valid, errors: result.errors, issues: result.issues };
   }
 
   function isToolDraftDirty(toolId = get(toolDraft)?.id) {
