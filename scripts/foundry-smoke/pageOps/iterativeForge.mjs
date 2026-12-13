@@ -147,7 +147,7 @@ export async function writeGpLadder(page, prior, gpUnit, onRollback) {
  */
 export async function createWorldItems(page, entries, track) {
   await installCreatedPicker(page);
-  const { ids, picked, error } = await page.evaluate(async (entries) => {
+  const { ids, picked, error, code } = await page.evaluate(async (entries) => {
     const types = [...(game.documentTypes?.Item ?? [])];
     const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
     const made = (await Item.createDocuments(entries.map((entry) => ({ ...entry, type })))) ?? [];
@@ -159,11 +159,11 @@ export async function createWorldItems(page, entries, track) {
       });
       return { ids, picked };
     } catch (error) {
-      return { ids, error: error.message };
+      return { ids, error: error.message, code: error.code };
     }
   }, entries);
   track('item', ids);
-  if (error) throw new Error(error);
+  if (error) throw Object.assign(new Error(error), { code });
   if (ids.length < entries.length) throw new Error(`made ${ids.length} of ${entries.length} items`);
   return picked;
 }
