@@ -204,6 +204,7 @@ export class AwardChoiceSettler {
     const { runManager, consumeExecutionGrant } = this;
     const executor = new CraftingLifecycleExecutor({ runManager, consumeExecutionGrant });
     const chosen = list(picks).map(String);
+    const progress = { written: false };
     try {
       const execution = await executor.settleAwardChoice({
         actor,
@@ -211,12 +212,16 @@ export class AwardChoiceSettler {
         expectedRevision,
         requestId,
         executionGrant,
-        operation: ({ run }) => this._operation({ actor, run, requestId, choiceId, picks: chosen }),
+        operation: ({ run }) =>
+          this._operation({ actor, run, requestId, choiceId, picks: chosen, progress }),
       });
       return versionedTransitionResult(execution.run, execution.outcome);
     } catch (error) {
       if (error?.code === 'AUTHORITY_UNAVAILABLE') return authorityUnavailableResult();
-      if (error?.code === REFUSED || PRE_PLAN_CODES.has(error?.code)) {
+      // A pre-plan code refuses only while nothing was written. Once an effect has applied, the
+      // same code (a commit persist refused after the awards landed) must not read as "no change".
+      const prePlan = PRE_PLAN_CODES.has(error?.code) && !progress.written;
+      if (error?.code === REFUSED || prePlan) {
         return versionedFailure(error.message);
       }
       throw error;
@@ -255,9 +260,12 @@ export class AwardChoiceSettler {
    * resume runs the plan it persisted, with no claim check. Until `award-choice` has started,
    * every pick is resolved here, so it only writes.
    */
-  async _operation({ actor, run, requestId, choiceId, picks }) {
+  async _operation({ actor, run, requestId, choiceId, picks, progress }) {
     const journal = run.awardChoiceJournal;
     const planned = journal?.status === 'planned';
+    if (list(journal?.effects).some((effect) => effect?.phase === 'applied')) {
+      progress.written = true;
+    }
     const resuming = planned && journal.requestId === String(requestId ?? '').trim();
     if (planned && !resuming) throw refusal(SETTLE_IN_PROGRESS);
     const located = locateChoice(run, choiceId, resuming ? journal.intent?.stepIndex : null);
@@ -266,7 +274,18 @@ export class AwardChoiceSettler {
     const recipe = this._recipeOf(run);
     const members = picks.map((id) => list(choice.alternatives).find((entry) => entry.id === id));
     const outcome = picks.length > 0 ? 'awarded' : 'forfeited';
-    const settle = { actor, run, recipe, stepIndex, choice, picks, members, outcome, state: {} };
+    const settle = {
+      actor,
+      run,
+      recipe,
+      stepIndex,
+      choice,
+      picks,
+      members,
+      outcome,
+      state: {},
+      progress,
+    };
     if (!resuming) this._refuseUnpreparedPicks(settle);
     const award = journal?.effects?.find((effect) => effect.effectId === AWARD_CHOICE_EFFECT_ID);
     if (!resuming || award?.phase === 'planned') {
@@ -322,7 +341,7 @@ export class AwardChoiceSettler {
   }
 
   /** `award-choice` writes the picks, `settle-choice` records them on the step, `post-chat` posts. */
-  _effects({ actor, run, recipe, stepIndex, choice, picks, state, outcome }) {
+  _effects({ actor, run, recipe, stepIndex, choice, picks, state, outcome, progress }) {
     const { choiceId } = choice;
     return [
       {
@@ -330,6 +349,7 @@ export class AwardChoiceSettler {
         kind: 'awardChoice',
         planned: { choiceId, picks },
         apply: async () => {
+          progress.written = true;
           state.items = await this._awardPicks(state.resolved, { actor, recipe, run, stepIndex });
           state.receipt = {
             createdResults: awardReceipts(state.items),
