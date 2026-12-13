@@ -13,6 +13,7 @@ import postcssScss from 'postcss-scss';
 import stylelint from 'stylelint';
 
 import {
+  STYLESHEET_CODES,
   STYLESHEET_ENTRY,
   checkoutReader,
   locateStylesheetLine,
@@ -58,15 +59,13 @@ test('no entry reads as nothing; a missing, foreign or mixed import throws', () 
   assert.equal(readStylesheet(mapReader({})), undefined);
   assert.deepEqual(stylesheetParts(mapReader({})), []);
   const missing = { ...SPLIT, 'styles/fabricate-rules.css': undefined };
-  assert.throws(
-    () => readStylesheet(mapReader(missing)),
-    /imports styles\/fabricate-rules\.css, which is missing/
-  );
-  assert.throws(() => stylesheetImports('@import url("../other.css");\n'), /not a sibling/);
-  assert.throws(
-    () => stylesheetImports('@import url("fabricate-a.css");\n.x {}\n'),
-    /rules beside/
-  );
+  assert.throws(() => readStylesheet(mapReader(missing)), { code: STYLESHEET_CODES.PART_MISSING });
+  assert.throws(() => stylesheetImports('@import url("../other.css");\n'), {
+    code: STYLESHEET_CODES.IMPORT_NOT_SIBLING,
+  });
+  assert.throws(() => stylesheetImports('@import url("fabricate-a.css");\n.x {}\n'), {
+    code: STYLESHEET_CODES.RULES_BESIDE_IMPORTS,
+  });
   assert.deepEqual(stylesheetImports('/* @import url("fabricate-a.css"); */\n.x {}\n'), []);
   for (const form of [
     '@import "x.css";',
@@ -76,7 +75,7 @@ test('no entry reads as nothing; a missing, foreign or mixed import throws', () 
   ]) {
     assert.throws(
       () => stylesheetImports(`${form}\n.x {}\n`),
-      /holds an @import the loader cannot read/,
+      { code: STYLESHEET_CODES.IMPORT_UNREADABLE },
       form
     );
   }
@@ -106,10 +105,18 @@ test('a checkout reader reads another tree, and a partial path maps to the entry
       'styles//fabricate.css',
       'styles/../styles/fabricate-x.css',
     ]) {
-      assert.throws(() => checkoutReader(root)(file), /read through readStylesheet\(\)/, file);
+      assert.throws(
+        () => checkoutReader(root)(file),
+        { code: STYLESHEET_CODES.SHEET_READ_DIRECT },
+        file
+      );
     }
     for (const file of ['../outside.css', '/etc/hosts', 'styles/../../outside.css']) {
-      assert.throws(() => checkoutReader(root)(file), /is outside/, file);
+      assert.throws(
+        () => checkoutReader(root)(file),
+        { code: STYLESHEET_CODES.PATH_OUTSIDE_ROOT },
+        file
+      );
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

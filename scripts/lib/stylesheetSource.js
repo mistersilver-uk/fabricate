@@ -9,6 +9,18 @@ import { relative, resolve, sep } from 'node:path';
 
 export const STYLESHEET_ENTRY = 'styles/fabricate.css';
 
+/** Stable identities for the refusals the loader throws, so a test tells one from another. */
+export const STYLESHEET_CODES = Object.freeze({
+  PATH_OUTSIDE_ROOT: 'PATH_OUTSIDE_ROOT',
+  SHEET_READ_DIRECT: 'SHEET_READ_DIRECT',
+  IMPORT_UNREADABLE: 'IMPORT_UNREADABLE',
+  IMPORT_NOT_SIBLING: 'IMPORT_NOT_SIBLING',
+  RULES_BESIDE_IMPORTS: 'RULES_BESIDE_IMPORTS',
+  PART_MISSING: 'PART_MISSING',
+});
+
+const refusal = (code, message) => Object.assign(new Error(message), { code });
+
 /** A partial's repo-relative path. A pattern, so a deleted or renamed partial still matches. */
 export const STYLESHEET_PART_PATTERN = /^styles\/fabricate-[a-z0-9-]+\.css$/u;
 
@@ -40,9 +52,14 @@ export function checkoutReader(root = REPO_ROOT) {
   const base = resolve(root);
   return (file) => {
     const target = resolve(base, file);
-    if (!target.startsWith(base + sep)) throw new Error(`${file} is outside ${base}`);
+    if (!target.startsWith(base + sep)) {
+      throw refusal(STYLESHEET_CODES.PATH_OUTSIDE_ROOT, `${file} is outside ${base}`);
+    }
     if (loaderReads === 0 && isSheetPath(relative(base, target).split(sep).join('/'))) {
-      throw new Error(`${file} is read through readStylesheet(), not a checkout reader`);
+      throw refusal(
+        STYLESHEET_CODES.SHEET_READ_DIRECT,
+        `${file} is read through readStylesheet(), not a checkout reader`
+      );
     }
     try {
       return readFileSync(target, 'utf8');
@@ -67,14 +84,25 @@ export function logicalStylesheetPath(file) {
 export function stylesheetImports(entryText) {
   const code = String(entryText).replaceAll(COMMENT, '');
   if (ANY_IMPORT.test(code.replaceAll(IMPORT_RULE, ''))) {
-    throw new Error(`${STYLESHEET_ENTRY} holds an @import the loader cannot read`);
+    throw refusal(
+      STYLESHEET_CODES.IMPORT_UNREADABLE,
+      `${STYLESHEET_ENTRY} holds an @import the loader cannot read`
+    );
   }
   const names = [...code.matchAll(IMPORT_RULE)].map((match) => match[2]);
   if (names.length === 0) return [];
   const bad = names.find((name) => !PART_NAME.test(name));
-  if (bad) throw new Error(`${STYLESHEET_ENTRY} imports "${bad}", not a sibling fabricate-*.css`);
+  if (bad) {
+    throw refusal(
+      STYLESHEET_CODES.IMPORT_NOT_SIBLING,
+      `${STYLESHEET_ENTRY} imports "${bad}", not a sibling fabricate-*.css`
+    );
+  }
   if (code.replaceAll(IMPORT_RULE, '').trim() !== '') {
-    throw new Error(`${STYLESHEET_ENTRY} holds rules beside its @import lines`);
+    throw refusal(
+      STYLESHEET_CODES.RULES_BESIDE_IMPORTS,
+      `${STYLESHEET_ENTRY} holds rules beside its @import lines`
+    );
   }
   return names.map((name) => `styles/${name}`);
 }
@@ -100,8 +128,12 @@ function partTexts(readFile) {
   if (entry === undefined) return;
   if (parts.length === 0) return [{ file: STYLESHEET_ENTRY, text: entry }];
   for (const { file, text } of parts) {
-    if (text === undefined)
-      throw new Error(`${STYLESHEET_ENTRY} imports ${file}, which is missing`);
+    if (text === undefined) {
+      throw refusal(
+        STYLESHEET_CODES.PART_MISSING,
+        `${STYLESHEET_ENTRY} imports ${file}, which is missing`
+      );
+    }
   }
   return parts;
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { assertViewLabLayout } from '../scripts/lib/viewLabLayoutAssertion.js';
+import { VIEW_LAB_LAYOUT_CODES as CODES } from '../scripts/lib/viewLabLayoutCodes.js';
 
 const EXPECTATION = {
   containerSelector: '.layout-container',
@@ -58,7 +59,7 @@ test('accepts an exact 960px content box and one resolved grid track', async () 
 test('rejects a content box wider than the declared maximum', async () => {
   await assert.rejects(
     assertViewLabLayout(layoutFrame({ containerWidth: 961 }), EXPECTATION, 'over-width'),
-    /content-box inline size 961px exceeds 960px/
+    { code: CODES.CONTENT_BOX_TOO_WIDE }
   );
 });
 
@@ -75,12 +76,11 @@ test('measures the content box rather than the padded and bordered border box', 
 test('rejects multi-track and none computed grids', async () => {
   await assert.rejects(
     assertViewLabLayout(layoutFrame({ columns: '480px 480px' }), EXPECTATION, 'multi-track'),
-    /exactly 1 resolved grid track/
+    { code: CODES.GRID_TRACK_COUNT }
   );
-  await assert.rejects(
-    assertViewLabLayout(layoutFrame({ columns: 'none' }), EXPECTATION, 'none'),
-    /resolved to "none"/
-  );
+  await assert.rejects(assertViewLabLayout(layoutFrame({ columns: 'none' }), EXPECTATION, 'none'), {
+    code: CODES.GRID_TRACKS_NONE,
+  });
 });
 
 // The track count is an INPUT. The five 1024px responsive cases assert "this stacked",
@@ -107,7 +107,7 @@ test('accepts the declared track count and rejects any other', async () => {
       FULL_WIDTH_EXPECTATION,
       'three-track'
     ),
-    /exactly 2 resolved grid track/
+    { code: CODES.GRID_TRACK_COUNT }
   );
 });
 
@@ -120,10 +120,9 @@ test('rejects a route that released its column but still renders the aside', asy
     '.layout-grid': element({ width: 1280, gridTemplateColumns: '220px 1040px' }),
     '.manager-inspector': element({ width: 300 }),
   });
-  await assert.rejects(
-    assertViewLabLayout(withAside, FULL_WIDTH_EXPECTATION, 'dead-strip'),
-    /must not be rendered on this route/
-  );
+  await assert.rejects(assertViewLabLayout(withAside, FULL_WIDTH_EXPECTATION, 'dead-strip'), {
+    code: CODES.ASIDE_RENDERED,
+  });
 });
 
 test('skips the width bound when a case declares none', async () => {
@@ -139,17 +138,16 @@ test('skips the width bound when a case declares none', async () => {
 });
 
 test('rejects missing container and grid selectors', async () => {
-  await assert.rejects(
-    assertViewLabLayout(frame({}), EXPECTATION, 'missing-container'),
-    /container selector ".layout-container" was not found/
-  );
+  await assert.rejects(assertViewLabLayout(frame({}), EXPECTATION, 'missing-container'), {
+    code: CODES.SELECTOR_NOT_FOUND,
+  });
   await assert.rejects(
     assertViewLabLayout(
       frame({ '.layout-container': element({ width: 960 }) }),
       EXPECTATION,
       'missing-grid'
     ),
-    /grid selector ".layout-grid" was not found/
+    { code: CODES.SELECTOR_NOT_FOUND }
   );
 });
 
@@ -186,18 +184,18 @@ test('accepts a fill element whose bottom is within 1px of the grid bottom', asy
 test('rejects a fill element that stops short of or overhangs the grid bottom', async () => {
   await assert.rejects(
     assertViewLabLayout(fillFrame({ railBottom: 898 }), FILL_EXPECTATION, 'short'),
-    /\.layout-rail bottom 898px must reach \.layout-grid bottom 900px/
+    { code: CODES.FILL_SHORT }
   );
   await assert.rejects(
     assertViewLabLayout(fillFrame({ railBottom: 902 }), FILL_EXPECTATION, 'overhang'),
-    /\.layout-rail bottom 902px must reach \.layout-grid bottom 900px/
+    { code: CODES.FILL_SHORT }
   );
 });
 
 test('rejects a fill selector that matches nothing', async () => {
   await assert.rejects(
     assertViewLabLayout(fillFrame({ rail: false }), FILL_EXPECTATION, 'no-rail'),
-    /fill selector "\.layout-rail" was not found/
+    { code: CODES.SELECTOR_NOT_FOUND }
   );
 });
 
@@ -270,48 +268,42 @@ test('accepts rows on one line, shared edges and a name at its minimum, with no 
 
 test('rejects a row whose child wrapped to a second line', async () => {
   const wrapped = rowsFrame({ '.row': [row(box({ top: 0 }), box({ top: 34 }))] });
-  await assert.rejects(assertViewLabLayout(wrapped, ROWS, 'wrapped'), /.row #1 wraps/);
+  await assert.rejects(assertViewLabLayout(wrapped, ROWS, 'wrapped'), { code: CODES.ROW_WRAPS });
 });
 
 test('rejects a wrapped child even when a tall sibling spans both lines', async () => {
   const tall = rowsFrame({
     '.row': [row(box({ top: 0 }), box({ top: 0, height: 80 }), box({ top: 34 }))],
   });
-  await assert.rejects(assertViewLabLayout(tall, ROWS, 'tall'), /.row #1 wraps/);
+  await assert.rejects(assertViewLabLayout(tall, ROWS, 'tall'), { code: CODES.ROW_WRAPS });
 });
 
 test('rejects a child that overlaps the first by a pixel only', async () => {
   const overlap = rowsFrame({ '.row': [row(box({ top: 0 }), box({ top: 29 }))] });
-  await assert.rejects(assertViewLabLayout(overlap, ROWS, 'overlap'), /.row #1 wraps/);
+  await assert.rejects(assertViewLabLayout(overlap, ROWS, 'overlap'), { code: CODES.ROW_WRAPS });
 });
 
 test('rejects a row with no visible children', async () => {
   const empty = rowsFrame({ '.row': [row(), row(box({ top: 0 }))] });
-  await assert.rejects(
-    assertViewLabLayout(empty, ROWS, 'empty'),
-    /.row #1 has no visible children/
-  );
+  await assert.rejects(assertViewLabLayout(empty, ROWS, 'empty'), { code: CODES.ROW_EMPTY });
 });
 
 test('rejects a remove or a toggle off the shared edge', async () => {
   const removeDropped = rowsFrame({ '.remove': [box({ left: 770 }), box({ left: 560 })] });
-  await assert.rejects(
-    assertViewLabLayout(removeDropped, ROWS, 'remove'),
-    /.remove must share one right edge; got 800, 590px/
-  );
+  await assert.rejects(assertViewLabLayout(removeDropped, ROWS, 'remove'), {
+    code: CODES.EDGE_MISALIGNED,
+  });
   const toggleShifted = rowsFrame({ '.toggle': [box({ left: 600 }), box({ left: 592 })] });
-  await assert.rejects(
-    assertViewLabLayout(toggleShifted, ROWS, 'toggle'),
-    /.toggle must share one left edge/
-  );
+  await assert.rejects(assertViewLabLayout(toggleShifted, ROWS, 'toggle'), {
+    code: CODES.EDGE_MISALIGNED,
+  });
 });
 
 test('rejects a name field under its minimum', async () => {
   const squeezed = rowsFrame({ '.name': [box({ width: 139 })] });
-  await assert.rejects(
-    assertViewLabLayout(squeezed, ROWS, 'squeezed'),
-    /.name is 139px wide, under its 140px minimum/
-  );
+  await assert.rejects(assertViewLabLayout(squeezed, ROWS, 'squeezed'), {
+    code: CODES.WIDTH_BELOW_MINIMUM,
+  });
 });
 
 test('accepts a label whose text fits its box, and rejects one cut to an ellipsis', async () => {
@@ -320,25 +312,20 @@ test('accepts a label whose text fits its box, and rejects one cut to an ellipsi
   const fits = rowsFrame({ '.kind': [label(104, 104), label(60, 104)] });
   await assert.doesNotReject(assertViewLabLayout(fits, UNCLIPPED, 'fits'));
   const cut = rowsFrame({ '.kind': [label(60, 104), label(118, 104)] });
-  await assert.rejects(
-    assertViewLabLayout(cut, UNCLIPPED, 'cut'),
-    /.kind #2 is clipped by 14px of its text/
-  );
-  await assert.rejects(
-    assertViewLabLayout(rowsFrame({ '.kind': [] }), UNCLIPPED, 'none'),
-    /".kind" matched 0, fewer than the 1 it measures/
-  );
+  await assert.rejects(assertViewLabLayout(cut, UNCLIPPED, 'cut'), { code: CODES.TEXT_CLIPPED });
+  await assert.rejects(assertViewLabLayout(rowsFrame({ '.kind': [] }), UNCLIPPED, 'none'), {
+    code: CODES.SELECTOR_TOO_FEW,
+  });
 });
 
 test('rejects a geometry selector too thin to measure anything', async () => {
   await assert.rejects(
     assertViewLabLayout(rowsFrame({ '.remove': [box({ left: 770 })] }), ROWS, 'one'),
-    /".remove" matched 1, fewer than the 2 it measures/
+    { code: CODES.SELECTOR_TOO_FEW }
   );
-  await assert.rejects(
-    assertViewLabLayout(rowsFrame({ '.row': [] }), ROWS, 'none'),
-    /".row" matched 0, fewer than the 1 it measures/
-  );
+  await assert.rejects(assertViewLabLayout(rowsFrame({ '.row': [] }), ROWS, 'none'), {
+    code: CODES.SELECTOR_TOO_FEW,
+  });
 });
 
 // A wrapped row's lines: each line's boxes share its first box's band, each below the line before.
@@ -373,21 +360,19 @@ test('rejects a wrapped row whose second line rides up onto the first', async ()
   const oneLine = twoLines({ '.toggle': box({ top: 0 }), '.amount': box({ top: 1, height: 28 }) });
   await assert.rejects(
     assertViewLabLayout(wrappedFrame([twoLines(), oneLine]), WRAPPED, 'one-line'),
-    /.row #2: line 2 starts at 0px, above line 1's 30px end/
+    { code: CODES.LINE_RIDES_UP }
   );
 });
 
 test('rejects a control off its stated line, and a row missing one', async () => {
   const dropped = twoLines({ '.remove': box({ top: 38 }) });
-  await assert.rejects(
-    assertViewLabLayout(wrappedFrame([dropped]), WRAPPED, 'dropped'),
-    /.row #1: .remove is off line 1/
-  );
+  await assert.rejects(assertViewLabLayout(wrappedFrame([dropped]), WRAPPED, 'dropped'), {
+    code: CODES.CONTROL_OFF_LINE,
+  });
   const missing = twoLines({ '.amount': undefined });
-  await assert.rejects(
-    assertViewLabLayout(wrappedFrame([missing]), WRAPPED, 'missing'),
-    /.row #1 has no visible .amount/
-  );
+  await assert.rejects(assertViewLabLayout(wrappedFrame([missing]), WRAPPED, 'missing'), {
+    code: CODES.CONTROL_MISSING,
+  });
 });
 
 test('rejects one-line and wrapped row geometry declared without a container', async () => {
@@ -396,10 +381,9 @@ test('rejects one-line and wrapped row geometry declared without a container', a
     [WRAPPED, wrappedFrame([twoLines()])],
   ]) {
     const { containerSelector: _container, ...uncontained } = layout;
-    await assert.rejects(
-      assertViewLabLayout(page, uncontained, 'uncontained'),
-      /uncontained: a layout expectation needs a containerSelector/
-    );
+    await assert.rejects(assertViewLabLayout(page, uncontained, 'uncontained'), {
+      code: CODES.CONTAINER_REQUIRED,
+    });
   }
 });
 
@@ -460,11 +444,11 @@ test('accepts a control whose computed styles resolve to the declared values', a
   assert.ok(probes.length === 1 && probes[0].removed, 'the probe is removed before the capture');
 });
 
-test('rejects a control whose computed style differs, naming each property', async () => {
+test('rejects a control whose computed style differs on more than one property', async () => {
   const measured = { ...ON_RUNG, 'min-height': '36px', 'background-color': 'rgb(200, 120, 90)' };
   await assert.rejects(
     assertViewLabLayout(controlFrame(measured), PRIMARY_VERB, 'accent-primary'),
-    /min-height is 36px, not 34px \(34px\); background-color is rgb\(200, 120, 90\), not var\(--fab-success\)/
+    { code: CODES.CONTROL_STYLE_MISMATCH }
   );
 });
 
@@ -477,7 +461,7 @@ test('checks controls without a grid when the case declares none', async () => {
 test('rejects a declaration the browser does not parse, not comparing two blanks', async () => {
   await assert.rejects(
     assertViewLabLayout(controlFrame(ON_RUNG), verbStyled('min-heigth: 34px'), 'misspelt'),
-    /misspelt: \[data-verb\] min-heigth: 34px does not parse/
+    { code: CODES.CONTROL_STYLE_MISMATCH }
   );
 });
 
@@ -489,7 +473,7 @@ test('rejects a var() naming an unset custom property, not comparing two initial
       verbStyled('background-color: var(--fab-sucess)'),
       'misnamed'
     ),
-    /misnamed: \[data-verb\] --fab-sucess is unset/
+    { code: CODES.CONTROL_STYLE_MISMATCH }
   );
 });
 
@@ -497,22 +481,20 @@ test('rejects a control that declares no styles to measure', async () => {
   for (const styles of [undefined, '', ' ; ']) {
     await assert.rejects(
       assertViewLabLayout(controlFrame(ON_RUNG), verbStyled(styles), 'unstyled'),
-      /unstyled: control \[data-verb\] declares no styles to measure/
+      { code: CODES.CONTROL_STYLES_EMPTY }
     );
   }
 });
 
 test('rejects a control selector that matches nothing', async () => {
-  await assert.rejects(
-    assertViewLabLayout(frame({}), PRIMARY_VERB, 'absent'),
-    /absent: control selector "\[data-verb\]" was not found/
-  );
+  await assert.rejects(assertViewLabLayout(frame({}), PRIMARY_VERB, 'absent'), {
+    code: CODES.SELECTOR_NOT_FOUND,
+  });
 });
 
 test('rejects a control selector that matches more than one element', async () => {
   const twice = frame({ '[data-verb]': [verbControl(ON_RUNG), verbControl(ON_RUNG)] });
-  await assert.rejects(
-    assertViewLabLayout(twice, PRIMARY_VERB, 'twice'),
-    /twice: control selector "\[data-verb\]" matched 2 elements/
-  );
+  await assert.rejects(assertViewLabLayout(twice, PRIMARY_VERB, 'twice'), {
+    code: CODES.SELECTOR_AMBIGUOUS,
+  });
 });
