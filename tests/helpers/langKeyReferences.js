@@ -8,8 +8,11 @@
  * the whole subtree. A leaf under a composed base is credited only when the suffix it would need
  * is spelled somewhere the composing site can see — its own file or a file it imports by relative
  * path — and every composed base is reported by name so the unverified surface stays visible.
+ * Comments never count; only code and string text is read.
  */
 import { dirname, posix } from 'node:path';
+
+import { stripComments } from './sourceScan.js';
 
 /** Capture a maximal `FABRICATE.<seg>(.<seg>)*` dotted literal. */
 export const REFERENCE = /FABRICATE\.\w+(?:\.\w+)*/g;
@@ -61,6 +64,12 @@ function spelledIn(token, visibleText) {
   return false;
 }
 
+/** A source file's text with comments blanked, so prose naming a key is not a reference to it. */
+export function withoutComments(file, text) {
+  const markup = file.endsWith('.svelte') ? text.replaceAll(/<!--[\s\S]*?-->/g, '') : text;
+  return stripComments(markup);
+}
+
 /** The listed `.js`/`.svelte` files a source file imports by relative path. */
 function importedFiles(file, text, fileSet) {
   const found = [];
@@ -85,8 +94,9 @@ export function scanReferences(files, readFile) {
   const composed = [];
   const texts = new Map();
   for (const file of files) {
-    const text = readFile(file);
-    if (text === undefined) continue;
+    const raw = readFile(file);
+    if (raw === undefined) continue;
+    const text = withoutComments(file, raw);
     texts.set(file, text);
     for (const match of text.matchAll(REFERENCE)) {
       const kind = composition(text, match.index + match[0].length);
