@@ -24,11 +24,15 @@ import { MacroExecutor } from '../src/utils/MacroExecutor.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
 import { stubI18n, stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { foldTargetTerms } from '../src/ui/presenters/checkDisplay.js';
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import {
   GatheringDocumentActor,
   gatheringFixture,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
+
+const PROMPT = 'FABRICATE.App.RollPrompt.';
+const SUBTITLE = rendered(`${PROMPT}ActorSubject`, { actor: 'Scavenger', subject: 'Forage' });
 
 /** A `Roll` that records every construction; a constant formula totals itself, dice total 12. */
 function installCountingRoll() {
@@ -1087,80 +1091,72 @@ test('the gathering versioned descriptor names no formula for a count check', ()
   assert.equal(publicPrompt.actorName, 'Scavenger', 'a count check still names the actor');
 });
 
-test('a Journal-prompted roll-under gathering check shows its target chip and roll-under help', async () => {
+/** Prompt a Journal gathering check under keyed copy; returns its descriptor, view and target. */
+async function promptGathering({ evaluation, actor, taskOverride }) {
   const engine = new GatheringEngine({ localize: (key) => key });
   const { system, environment, task } = gatheringFixture({ mode: 'routed' });
-  Object.assign(system.gatheringCraftingCheck.routed, {
-    evaluation: attribute('@skills.craft.value', { direction: 'under', adjustmentKind: 'add' }),
-  });
-  const descriptor = engine._versionedCheckDescriptor({
-    actor: { uuid: 'Actor.g', name: 'Scavenger', getRollData: () => ({ skills: SKILLS }) },
+  if (evaluation) Object.assign(system.gatheringCraftingCheck.routed, { evaluation });
+  const { publicPrompt } = engine._versionedCheckDescriptor({
+    actor: { uuid: 'Actor.g', name: 'Scavenger', ...actor },
     run: { taskId: task.id },
     system,
     environment,
-    task: { ...task, resolutionMode: 'routed', adjustmentOverride: -2 },
+    task: { ...task, resolutionMode: 'routed', ...taskOverride },
   });
   const surface = stubPromptSurface(() => null);
+  const restoreI18n = installKeyedI18n({ fillSlots: true });
   try {
-    await promptJournalStageCheck({ subject: descriptor.publicPrompt.label, ...descriptor.publicPrompt });
+    await promptJournalStageCheck({ subject: publicPrompt.label, ...publicPrompt });
+    return { publicPrompt, view: surface.view, target: rollPromptTarget(surface.view, []) };
   } finally {
+    restoreI18n();
     surface.restore();
   }
-  const { chipText, source } = rollPromptTarget(surface.view, []);
-  assert.equal(chipText, 'Target 12 · stay at or under');
-  assert.equal(source, 'Scavenger @skills.craft.value 14 · difficulty −2', 'the ruled form');
+}
+
+const withSkills = { getRollData: () => ({ skills: SKILLS }) };
+const chip = (target, comparison) => `${target} · ${localized(`${PROMPT}${comparison}`)}`;
+
+test('a Journal-prompted roll-under gathering check shows its target chip and roll-under help', async () => {
+  const { view, target } = await promptGathering({
+    evaluation: attribute('@skills.craft.value', { direction: 'under', adjustmentKind: 'add' }),
+    actor: withSkills,
+    taskOverride: { adjustmentOverride: -2 },
+  });
+  const value = rendered(`${PROMPT}TargetValue`, { target: 12 });
+  assert.equal(target.chipText, chip(value, 'StayAtOrUnder'));
+  const basis = { actor: 'Scavenger', source: '@skills.craft.value', value: 14 };
   assert.equal(
-    surface.view.labels.bonusHelp,
-    'A bonus raises the target. A rolled bonus such as 1d4 is rolled first, and its result is applied.'
+    target.source,
+    [
+      rendered(`${PROMPT}TargetValueOf`, basis),
+      rendered(`${PROMPT}TargetDifficulty`, { value: '−2' }),
+    ].join(' · '),
+    'the ruled form'
   );
-  assert.equal(surface.view.subtitle, 'Scavenger · Forage', 'the Journal subtitle names the actor and task');
-  assert.equal(surface.view.formula, '1d20', 'the retained formula reaches the prompt untouched');
+  assert.equal(view.labels.bonusHelp, localized(`${PROMPT}BonusHelpUnder`));
+  assert.equal(view.subtitle, SUBTITLE, 'the Journal subtitle names the actor and task');
+  assert.equal(view.formula, '1d20', 'the retained formula reaches the prompt untouched');
 });
 
 test('a Journal-prompted roll-high gathering check shows its DC chip, subtitle and formula', async () => {
-  const engine = new GatheringEngine({ localize: (key) => key });
   // The fixture's default routed check names a fixed DC 15, `meet`, and no evaluation override
   // (sum/over/fixed), so this is a roll-high (DC) check, not the roll-under case above.
-  const { system, environment, task } = gatheringFixture({ mode: 'routed' });
-  const descriptor = engine._versionedCheckDescriptor({
-    actor: { uuid: 'Actor.g', name: 'Scavenger', system: {} },
-    run: { taskId: task.id },
-    system,
-    environment,
-    task: { ...task, resolutionMode: 'routed' },
-  });
-  const surface = stubPromptSurface(() => null);
-  try {
-    await promptJournalStageCheck({ subject: descriptor.publicPrompt.label, ...descriptor.publicPrompt });
-  } finally {
-    surface.restore();
-  }
-  assert.equal(surface.view.subtitle, 'Scavenger · Forage', 'the Journal subtitle names the actor and task');
-  assert.equal(surface.view.formula, '1d20', 'the retained formula reaches the prompt untouched');
-  assert.equal(surface.view.chipText, 'DC 15 · meet or beat', 'a roll-high check still names its DC');
+  const { view } = await promptGathering({ actor: { system: {} } });
+  assert.equal(view.subtitle, SUBTITLE, 'the Journal subtitle names the actor and task');
+  assert.equal(view.formula, '1d20', 'the retained formula reaches the prompt untouched');
+  const dc = rendered(`${PROMPT}DcValue`, { dc: 15 });
+  assert.equal(view.chipText, chip(dc, 'MeetOrBeat'), 'a roll-high check still names its DC');
 });
 
 test('a Journal-prompted roll-high gathering check against a character value names its target, not a DC', async () => {
-  const engine = new GatheringEngine({ localize: (key) => key });
-  const { system, environment, task } = gatheringFixture({ mode: 'routed' });
-  Object.assign(system.gatheringCraftingCheck.routed, {
+  const { publicPrompt, view } = await promptGathering({
     evaluation: attribute('@skills.craft.value', { direction: 'over' }),
+    actor: withSkills,
   });
-  const descriptor = engine._versionedCheckDescriptor({
-    actor: { uuid: 'Actor.g', name: 'Scavenger', getRollData: () => ({ skills: SKILLS }) },
-    run: { taskId: task.id },
-    system,
-    environment,
-    task: { ...task, resolutionMode: 'routed' },
-  });
-  assert.equal(descriptor.publicPrompt.targetSource, 'attribute');
-  const surface = stubPromptSurface(() => null);
-  try {
-    await promptJournalStageCheck({ subject: descriptor.publicPrompt.label, ...descriptor.publicPrompt });
-  } finally {
-    surface.restore();
-  }
-  assert.equal(surface.view.chipText, 'Target 14 · meet or beat');
+  assert.equal(publicPrompt.targetSource, 'attribute');
+  const value = rendered(`${PROMPT}TargetValue`, { target: 14 });
+  assert.equal(view.chipText, chip(value, 'MeetOrBeat'));
 });
 
 // ── the prepared evaluator ────────────────────────────────────────────────────
