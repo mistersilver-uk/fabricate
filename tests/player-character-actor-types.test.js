@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { readStylesheet } from '../scripts/lib/stylesheetSource.js';
 import {
   ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES_KEY,
   ALWAYS_PLAYER_CHARACTER_TYPE,
@@ -390,8 +391,7 @@ describe('buildActorTypeDialogContent', () => {
 
   it('does not read a `--fab-*` COLOUR token, which would be the dark theme against Foundry light', () => {
     const tokens = [...content().matchAll(/var\(\s*(--fab-[a-z0-9-]+)/gi)].map((m) => m[1]);
-    const css = readFileSync(new URL('../styles/fabricate-tokens.css', import.meta.url), 'utf8');
-    const mono = /(--fab-font-[a-z-]+):[^;]*\bmonospace\b/.exec(css)[1];
+    const mono = /(--fab-font-[a-z-]+):[^;]*\bmonospace\b/.exec(readStylesheet())[1];
     assert.deepEqual([...new Set(tokens)], [mono]);
   });
 
