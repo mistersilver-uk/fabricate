@@ -1,4 +1,6 @@
 /** Shared fixtures for the Tool Studio editor suites: module closure, world libraries and props. */
+import { TOOL_VALIDATION_CODES } from '../../src/models/Tool.js';
+
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
 import {
   CHOICE_GROUP_RAW_MODULES,
@@ -288,6 +290,19 @@ export const OVERRIDES_EVERYTHING = Object.freeze({
   prerequisites: false,
   bonus: false,
 });
+
+/**
+ * A failed validation carrying the named failures by CODE. The message is deliberately unrelated
+ * wording: routing may read the code and nothing else.
+ */
+export function failedValidation(...codeNames) {
+  const issues = codeNames.map((name) => ({
+    code: TOOL_VALIDATION_CODES[name],
+    params: {},
+    message: 'unrelated wording',
+  }));
+  return { valid: false, errors: issues.map((issue) => issue.message), issues };
+}
 
 export function props(overrides = {}) {
   return {

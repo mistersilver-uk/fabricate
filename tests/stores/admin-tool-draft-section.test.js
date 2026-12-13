@@ -97,7 +97,11 @@ describe('adminStore tool draft section corpus', () => {
         false,
         'patching back to the baseline clears dirty rather than latching it'
       );
-      assert.deepStrictEqual(harness.state().toolDraftValidation, { valid: true, errors: [] });
+      assert.deepStrictEqual(harness.state().toolDraftValidation, {
+        valid: true,
+        errors: [],
+        issues: [],
+      });
     } finally {
       harness.dispose();
     }
@@ -115,7 +119,11 @@ describe('adminStore tool draft section corpus', () => {
         errors: [{ id: '', errors: ['missing'] }],
       });
       harness.store.openToolDraft('t1');
-      assert.deepStrictEqual(harness.store.validateToolDraft(), { valid: true, errors: [] });
+      assert.deepStrictEqual(harness.store.validateToolDraft(), {
+        valid: true,
+        errors: [],
+        issues: [],
+      });
       assert.deepStrictEqual(harness.store.validateToolsDraft(), { valid: true, errors: [] });
       assert.deepStrictEqual(harness.store.validateToolDraft('other'), {
         valid: false,
