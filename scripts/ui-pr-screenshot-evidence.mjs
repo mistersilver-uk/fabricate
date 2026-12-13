@@ -1464,10 +1464,7 @@ function validateToolStudioCaptureRules(view, capture, actual) {
       );
     }
     if (actual.width !== width || actual.height !== height) {
-      throw withCollectCode(
-        `Wrong Tool Studio PNG dimensions for ${view.id}: ${actual.width}x${actual.height}; expected ${width}x${height}`,
-        COLLECT_ERROR_CODES.TOOL_STUDIO_PNG_DIMENSIONS
-      );
+      throw withCollectCode(`Wrong Tool Studio PNG dimensions for ${view.id}: ${actual.width}x${actual.height}; expected ${width}x${height}`, COLLECT_ERROR_CODES.TOOL_STUDIO_PNG_DIMENSIONS);
     }
   }
 }
@@ -2127,10 +2124,7 @@ function parseCaptureEligible(value) {
   if (value === undefined || value === '') return false;
   if (value === 'true') return true;
   if (value === 'false') return false;
-  throw withCollectCode(
-    `--capture-eligible must be the literal 'true' or 'false', not '${value}'`,
-    COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID
-  );
+  throw withCollectCode(`--capture-eligible must be the literal 'true' or 'false', not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID);
 }
 
 // `--capture-timeout-minutes` pins the gate's capture deadline to the summed stage
@@ -2140,10 +2134,7 @@ function parseCaptureTimeoutMs(value) {
   if (value === undefined || value === '') return undefined;
   const minutes = Number(value);
   if (!Number.isFinite(minutes) || minutes <= 0) {
-    throw withCollectCode(
-      `--capture-timeout-minutes must be a positive number of minutes, not '${value}'`,
-      COLLECT_ERROR_CODES.CAPTURE_TIMEOUT_INVALID
-    );
+    throw withCollectCode(`--capture-timeout-minutes must be a positive number of minutes, not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_TIMEOUT_INVALID);
   }
   return minutes * 60_000;
 }

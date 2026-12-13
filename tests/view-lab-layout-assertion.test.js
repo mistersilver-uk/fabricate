@@ -444,7 +444,7 @@ test('accepts a control whose computed styles resolve to the declared values', a
   assert.ok(probes.length === 1 && probes[0].removed, 'the probe is removed before the capture');
 });
 
-test('rejects a control whose computed style differs, naming each property', async () => {
+test('rejects a control whose computed style differs on more than one property', async () => {
   const measured = { ...ON_RUNG, 'min-height': '36px', 'background-color': 'rgb(200, 120, 90)' };
   await assert.rejects(
     assertViewLabLayout(controlFrame(measured), PRIMARY_VERB, 'accent-primary'),

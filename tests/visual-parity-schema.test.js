@@ -69,9 +69,16 @@ test('an alignment group is the rule a per-region measurement cannot express', a
       problems.some((problem) => problem.includes('at least two regions')),
       'one box shares an edge with nothing'
     );
-    assert.equal(problems.length, 2, 'an unknown edge would silently assert nothing');
     spec.alignments[0].regions = ['card-body', 'tier-body'];
+    assert.equal(
+      alignmentProblems(spec).length,
+      1,
+      'an unknown edge alone would silently assert nothing'
+    );
     spec.alignments[0].edges = [ALIGNABLE_EDGES[0]];
+    spec.alignments[0].regions = ['card-body'];
+    assert.equal(alignmentProblems(spec).length, 1, 'a lone region fails on its own');
+    spec.alignments[0].regions = ['card-body', 'tier-body'];
     assert.deepEqual(alignmentProblems(spec), [], 'a known edge needs no problem');
   });
 

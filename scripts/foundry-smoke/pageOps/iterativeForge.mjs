@@ -175,7 +175,7 @@ export async function createWorldItems(page, entries, track) {
     }
   }, entries);
   track('item', ids);
-  if (error) throw Object.assign(new Error(error), { code });
+  if (error) throw Object.assign(new Error(error), code === undefined ? {} : { code });
   if (ids.length < entries.length) {
     throw refusal(
       ITERATIVE_FORGE_CODES.ITEMS_SHORT,

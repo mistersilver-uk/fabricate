@@ -5,7 +5,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The click modifiers Playwright accepts. */
 /** Stable identities for the refusals a case's steps meet, so a test tells one from another. */
 export const VIEW_LAB_STEP_CODES = Object.freeze({
   SELECTOR_UNMATCHED: 'SELECTOR_UNMATCHED',
@@ -18,6 +17,7 @@ export const VIEW_LAB_STEP_CODES = Object.freeze({
 
 const refusal = (code, message) => Object.assign(new Error(message), { code });
 
+/** The click modifiers Playwright accepts. */
 export const CLICK_MODIFIERS = ['Alt', 'Control', 'ControlOrMeta', 'Meta', 'Shift'];
 export const PRESS_KEYS = [
   'ArrowDown',

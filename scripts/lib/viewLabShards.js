@@ -7,6 +7,8 @@
 /** Stable identity for the refusal to merge no shard manifests. */
 export const SHARD_CODES = Object.freeze({
   MANIFESTS_NONE: 'MANIFESTS_NONE',
+  SHARDS_DISAGREE: 'SHARDS_DISAGREE',
+  SHARDS_UNACCOUNTED: 'SHARDS_UNACCOUNTED',
 });
 
 /** Past this, each runner's fixed setup (install, build, harvest) outweighs the frames it saves. */
@@ -107,8 +109,11 @@ export function mergeShardManifests(ids, manifests) {
   }
   for (const field of ['foundryVersion', 'head']) {
     const values = [...new Set(manifests.map((manifest) => manifest[field]))];
-    if (values.length > 1)
-      throw new Error(`the shards disagree about ${field}: ${values.join(', ')}`);
+    if (values.length > 1) {
+      throw Object.assign(new Error(`the shards disagree about ${field}: ${values.join(', ')}`), {
+        code: SHARD_CODES.SHARDS_DISAGREE,
+      });
+    }
   }
 
   const frames = manifests.flatMap((manifest) => manifest.frames ?? []);
@@ -118,10 +123,13 @@ export function mergeShardManifests(ids, manifests) {
   const unaccounted = ids.filter((id) => !seen.includes(id));
   const unselected = seen.filter((id) => !ids.includes(id));
   if (duplicated.length + unaccounted.length + unselected.length > 0) {
-    throw new Error(
-      'the shards do not account for the selection exactly once: ' +
-        `duplicated [${duplicated.join(', ')}], missing [${unaccounted.join(', ')}], ` +
-        `unselected [${unselected.join(', ')}]`
+    throw Object.assign(
+      new Error(
+        'the shards do not account for the selection exactly once: ' +
+          `duplicated [${duplicated.join(', ')}], missing [${unaccounted.join(', ')}], ` +
+          `unselected [${unselected.join(', ')}]`
+      ),
+      { code: SHARD_CODES.SHARDS_UNACCOUNTED }
     );
   }
 
