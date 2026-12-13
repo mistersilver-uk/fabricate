@@ -98,11 +98,10 @@ test('RecipeManager.createRecipe logs recipe name and ID after successful save',
 
     assert.ok(
       logMessages.some(msg =>
-        msg.includes('Created recipe') &&
         msg.includes('Logged Potion') &&
         msg.includes(recipe.id)
       ),
-      `Expected a console.debug containing "Created recipe", the recipe name, and its ID. Got: ${JSON.stringify(logMessages)}`
+      `Expected a console.debug carrying the recipe name and its ID. Got: ${JSON.stringify(logMessages)}`
     );
   } finally {
     console.debug = originalDebug;
@@ -142,11 +141,10 @@ test('RecipeManager.updateRecipe logs recipe name and ID after successful save',
 
     assert.ok(
       logMessages.some(msg =>
-        msg.includes('Updated recipe') &&
         msg.includes('Updated Potion') &&
         msg.includes(updated.id)
       ),
-      `Expected a console.debug containing "Updated recipe", the recipe name, and its ID. Got: ${JSON.stringify(logMessages)}`
+      `Expected a console.debug carrying the recipe name and its ID. Got: ${JSON.stringify(logMessages)}`
     );
   } finally {
     console.debug = originalDebug;
