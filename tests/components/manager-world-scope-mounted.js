@@ -25,6 +25,7 @@ import {
 } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { createKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
+import { pagerPage } from '../helpers/manager/managerLocalization.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { parseUuidDouble } from '../helpers/manager/parseUuidDouble.js';
@@ -32,6 +33,7 @@ import { choosePageSize } from '../helpers/page-size-control.js';
 import {
   labCaseSelector,
   managerComponents,
+  managerLocalizer,
   settle,
   settleBetweenTests,
   titledIconButtons,
@@ -43,12 +45,14 @@ import {
 let Component;
 let mounted;
 let target;
+let mountedStore;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
 // Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 const MANAGER = 'FABRICATE.Admin.Manager';
+const AUTHORITY = `${MANAGER}.Tools.Authority`;
 const PARTIES_SUBTITLE = `${MANAGER}.World.Parties.Subtitle`;
 const keysIn = (node) => localizedIn(node.textContent).map(({ key }) => key);
 const {
@@ -67,7 +71,10 @@ const { mountManager, mountWorldRulesDestination } = createManagerMounts({
     mounted = nextMounted;
     target = nextTarget;
   },
-  adoptStore: () => {},
+  adoptStore: (store) => {
+    mountedStore = store;
+  },
+  context: managerLocalizer,
 });
 const railCounts = () => sharedRailCounts(target);
 
@@ -284,6 +291,7 @@ export function registerWorldScopeCases() {
   });
 
   it('returns to the first page and the top of the party scroller when the page size changes', async () => {
+    useKeyedCopy();
     await openLabMirrorParties();
     const parties = target.querySelector('.manager-travel-parties');
     const scroller = parties.querySelector('.manager-travel-parties-content');
@@ -295,7 +303,7 @@ export function registerWorldScopeCases() {
     flushSync();
     assert.equal(
       pagination.querySelector('[data-pagination-page]').textContent.trim(),
-      'Page 2 of 2',
+      pagerPage(2, 2),
       'precondition: the last party is on the later default-size page'
     );
     assert.equal(scroller.scrollTop, 160, 'precondition: the party scroller has moved');
@@ -307,7 +315,7 @@ export function registerWorldScopeCases() {
 
     assert.equal(
       pagination.querySelector('[data-pagination-page]').textContent.trim(),
-      'Page 1 of 1',
+      pagerPage(1, 1),
       'a page-size mutation always returns the party list to its first page'
     );
     // The load-bearing half. The walk left the pane on page TWO.
@@ -503,6 +511,7 @@ export function registerWorldScopeCases() {
   });
 
   it('keeps World controls named and reachable in the persisted 56px rail', () => {
+    useKeyedCopy();
     mountManager(
       [],
       { gatheringRealmsEnabled: true },
@@ -510,8 +519,9 @@ export function registerWorldScopeCases() {
     );
 
     assert.ok(target.querySelector('.manager-body').classList.contains('is-rail-collapsed'));
-    assert.equal(worldNavItem('parties').getAttribute('aria-label'), 'Parties');
-    assert.equal(worldTravelItem('travel').getAttribute('aria-label'), 'Realms & travel');
+    const label = (item) => item.getAttribute('aria-label');
+    assert.equal(label(worldNavItem('parties')), rendered(`${MANAGER}.Travel.Tabs.Parties`));
+    assert.equal(label(worldTravelItem('travel')), rendered(`${MANAGER}.World.TravelNav`));
     assert.equal(worldNavItem('parties').tagName, 'BUTTON');
     assert.equal(worldTravelItem('travel').tagName, 'BUTTON');
   });
@@ -544,13 +554,7 @@ export function registerWorldScopeCases() {
   // The toggle states participation.
   it('flips Travel & Realms from the System Settings tile while World Travel stays put', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    mountManager(calls);
 
     assert.ok(worldTravelItem('travel'), 'World Travel is present before any system opts in');
     assert.ok(
@@ -946,14 +950,8 @@ export function registerWorldScopeCases() {
   });
 
   it('routes a World Parties store validation failure to the card that caused it', async () => {
-    const store = createStore([], { noSystems: true });
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    mountManager([], { noSystems: true });
+    const store = mountedStore;
     worldNavItem('parties').click();
     await tick();
     flushSync();
@@ -995,14 +993,8 @@ export function registerWorldScopeCases() {
   });
 
   it('renders a context-free World Parties rejection once above the card list', async () => {
-    const store = createStore([], { noSystems: true });
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    mountManager([], { noSystems: true });
+    const store = mountedStore;
     worldNavItem('parties').click();
     await tick();
     flushSync();
@@ -1084,7 +1076,7 @@ export function registerWorldScopeCases() {
       [
         'component-catalogue',
         'world-components',
-        'Component catalogue',
+        'ComponentCatalogueTitle',
         // `data-scoped-list` is the shell's own hook and the route token pins it to this screen
         // rather than to any scoped list, exactly as the tool row below does - so this row fails
         // if the body ever reverts to delegating.
@@ -1096,12 +1088,12 @@ export function registerWorldScopeCases() {
       [
         'vocabulary',
         'world-vocabulary',
-        'Tags & Categories',
+        'VocabularyTitle',
         '[data-vocabulary-panel="componentCategories"]',
       ],
-      ['essence-catalogue', 'world-essences', 'Essence Catalogue', '[data-scoped-list]'],
+      ['essence-catalogue', 'world-essences', 'EssenceCatalogueTitle', '[data-scoped-list]'],
       // `data-scoped-list` is the shell's own hook.
-      ['tool-catalogue', 'world-tools', 'Tools Catalogue', '[data-scoped-list="world-tools"]'],
+      ['tool-catalogue', 'world-tools', 'ToolCatalogueTitle', '[data-scoped-list="world-tools"]'],
     ];
 
     async function settleRoute() {
@@ -1113,21 +1105,17 @@ export function registerWorldScopeCases() {
     }
 
     async function mountRail() {
-      target = document.createElement('div');
-      document.body.appendChild(target);
-      mounted = mount(Component, {
-        target,
-        props: { store: createStore([]), services: { openCurrentAdmin: () => {} } },
-      });
-      flushSync();
+      mountManager([]);
       await tick();
       flushSync();
     }
 
     it('commits its own route, page hook and title from the rail — with no system selected', async () => {
+      useKeyedCopy();
       await mountRail();
       const seenPages = new Set();
-      for (const [leaf, token, title, bodySelector] of RAIL_REACHABLE_ROUTES) {
+      for (const [leaf, token, titleKey, bodySelector] of RAIL_REACHABLE_ROUTES) {
+        const title = rendered(`${MANAGER}.Scoped.${titleKey}`);
         worldNavItem(leaf).click();
         await settleRoute();
         assert.equal(
@@ -1486,7 +1474,7 @@ export function registerWorldScopeCases() {
     // resolved token cannot tell apart.
     describe('tool-breakage authority resolution', () => {
       async function openToolStudio() {
-        navButton('Tool Rules').click();
+        target.querySelector('#manager-nav-tool-rules').click();
         await tick();
         flushSync();
         const segments = target.querySelectorAll('[data-tool-authority-segment]');
@@ -1518,8 +1506,12 @@ export function registerWorldScopeCases() {
           .querySelector(`[data-tool-authority-segment="${value}"]`)
           ?.textContent?.trim();
       }
+      /** The inherit segment's keyed label: `template` filled with the token it names. */
+      const inheritLabel = (template, token) =>
+        rendered(`${AUTHORITY}Inherit${template}`, { label: rendered(`${AUTHORITY}${token}`) });
 
       it('a WORLD authority reaches the card when the system authored none', async () => {
+        useKeyedCopy();
         const store = await mountWithRealStore({
           worldToolBreakage: { authority: 'checkDriven' },
         });
@@ -1533,9 +1525,9 @@ export function registerWorldScopeCases() {
         // The inherit segment names the WORLD's token. This fixture is the right one
         // precisely because deriving the label off `breakageAuthority` would read the same
         // value here - so the disagreeing fixture below is what actually catches it.
-        assert.match(
+        assert.equal(
           segmentLabel('inherit'),
-          /Check-driven/,
+          inheritLabel('World', 'CheckDriven'),
           'the inherit segment names what the world actually says'
         );
         assert.deepEqual(publishedToolBreakage(store), {
@@ -1545,6 +1537,7 @@ export function registerWorldScopeCases() {
       });
 
       it('a system OVERRIDE still wins over the same world authority', async () => {
+        useKeyedCopy();
         const store = await mountWithRealStore({
           worldToolBreakage: { authority: 'checkDriven' },
           systemToolBreakage: { authority: 'toolSpecific' },
@@ -1557,9 +1550,9 @@ export function registerWorldScopeCases() {
         // On the fixture where the two values disagree. A label derived from
         // `breakageAuthority` renders `Tool-specific` here and is wrong; only the world's own
         // token, carried on the `scope` leg of the bundle, answers `Check-driven`.
-        assert.match(
+        assert.equal(
           segmentLabel('inherit'),
-          /Check-driven/,
+          inheritLabel('World', 'CheckDriven'),
           'the inherit segment names the WORLD token, not the resolved one'
         );
         assert.deepEqual(publishedToolBreakage(store), {
@@ -1569,6 +1562,7 @@ export function registerWorldScopeCases() {
       });
 
       it('neither scope authoring a token falls to the default, and says so', async () => {
+        useKeyedCopy();
         const store = await mountWithRealStore();
         assert.equal(
           selectedAuthority(await openToolStudio()),
@@ -1578,8 +1572,7 @@ export function registerWorldScopeCases() {
         // AND THE LABEL DOES NOT CALL IT A WORLD DEFAULT. `DEFAULT_TOOL_BREAKAGE_AUTHORITY` is
         // a shipped fallback, not a GM's choice, so copy crediting the world with it would be
         // a lie the `default` branch exists to prevent.
-        assert.match(segmentLabel('inherit'), /\(default\)/);
-        assert.doesNotMatch(segmentLabel('inherit'), /World default/);
+        assert.equal(segmentLabel('inherit'), inheritLabel('Default', 'ToolSpecific'));
         assert.deepEqual(
           publishedToolBreakage(store),
           { authority: 'toolSpecific', source: 'default' },
