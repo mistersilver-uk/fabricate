@@ -10,6 +10,7 @@ import { cardRollsKey, settleCardRolls } from './checkCardRolls.js';
 import { refusalData } from './checkTarget.js';
 import { carryAdditionalDice, checkRequest } from './countCheckRoll.js';
 import { checkDisplayForCard, rollTotalForCard, tierStepForCard } from './craftCardFields.js';
+import { SALVAGE_REFUSAL_CODES as CODES } from './craftRefusalCodes.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import {
   assertNativeEffectsUninvoked,
@@ -39,6 +40,18 @@ export const misconfiguredSalvageRefusal = ({ errors, code }) =>
   });
 
 const refuse = (message, extras = {}) => ({ result: salvageRefusal(message, extras) });
+
+const GATE_MESSAGES = Object.freeze({
+  [CODES.ACTOR_NOT_FOUND]: () => 'Actor not found',
+  [CODES.SYSTEM_NOT_FOUND]: (ctx) => `Crafting system "${ctx.craftingSystemId}" not found`,
+  [CODES.COMPONENT_NOT_FOUND]: (ctx) => `Component "${ctx.componentId}" not found in system`,
+  [CODES.FEATURE_DISABLED]: () => 'Salvage feature is not enabled on this crafting system',
+  [CODES.COMPONENT_DISABLED]: (ctx) =>
+    `Salvage is not enabled for component "${ctx.component.name || ctx.componentId}"`,
+});
+
+/** The refusal of `salvage()`'s opening gate `code`, worded from the salvage context `ctx`. */
+export const salvageGateRefusal = (code, ctx) => salvageRefusal(GATE_MESSAGES[code](ctx), { code });
 
 /** Narrow a resolution's fired complications to the four keys the salvage run record stores.
  * Redaction happens here, at the write, through `publicComplications`, keyed on
@@ -101,7 +114,7 @@ export async function resolveSalvageRunRecord(engine, ctx) {
   ctx.salvageRunCreatedThisCall = false;
 
   if (options?.runId && !salvageRun && salvageRunManager) {
-    return refuse('Active salvage run not found');
+    return refuse('Active salvage run not found', { code: CODES.RUN_NOT_FOUND });
   }
 
   const ingredientQuantity = Number(component.salvage.ingredientQuantity) || 1;
@@ -116,7 +129,7 @@ export async function resolveSalvageRunRecord(engine, ctx) {
         failureReason: message,
       });
     }
-    return refuse(message, { salvageRun: ctx.salvageRun });
+    return refuse(message, { salvageRun: ctx.salvageRun, code: CODES.INSUFFICIENT_QUANTITY });
   }
   return null;
 }
@@ -143,7 +156,10 @@ export async function validateSalvageTools(engine, ctx) {
         failureReason: toolValidation.message,
       });
     }
-    return refuse(toolValidation.message, { salvageRun: ctx.salvageRun });
+    return refuse(toolValidation.message, {
+      salvageRun: ctx.salvageRun,
+      code: CODES.TOOLS_UNAVAILABLE,
+    });
   }
   return null;
 }

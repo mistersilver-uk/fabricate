@@ -1609,7 +1609,6 @@ export function registerToolsCases() {
     const calls = await mountToolRoute({
       storeOptions: {
         saveToolDraftResult: false,
-        saveFailureValidation: { valid: false, errors: ['Item source is required'] },
       },
     });
     await openFixtureToolEditor(calls);
