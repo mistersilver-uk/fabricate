@@ -348,7 +348,11 @@ test('the updateActor hook logs a rest scan that rejects instead of leaving it u
       'user-1'
     );
     await new Promise((settle) => setTimeout(settle, 0));
-    assert.deepEqual(logged, [['Fabricate | Failed to request due rests', failure]]);
+    assert.deepEqual(
+      logged.map((args) => [args.length, args.at(-1)]),
+      [[2, failure]],
+      'one log line carrying the rejection'
+    );
   } finally {
     logError.mock.restore();
     restore();

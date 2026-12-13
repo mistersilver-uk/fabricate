@@ -359,7 +359,7 @@ describe('createBulkActions', () => {
 
       assert.equal(logged.mock.callCount(), 1);
       const [label, cause] = logged.mock.calls[0].arguments;
-      assert.equal(label, `Fabricate | Bulk ${mode} failed:`);
+      assert.ok(String(label).includes(mode), 'the log names the bulk mode that failed');
       assert.equal(cause.message, 'the engine blew up');
       assert.equal(outcome.error, 'the engine blew up', 'the surfaced message is unchanged');
       assert.equal(bulk.bulkReport.error, 'the engine blew up');

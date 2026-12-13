@@ -111,7 +111,12 @@ test('updateSystem blocks an alchemy component edit that introduces a signature 
           { id: 'mithril', name: 'Mithril', tags: ['rare', 'metal'] },
         ],
       }),
-    /signature collision/i,
+    // A plain Error (no code yet) quoting the system and both colliding recipes.
+    (error) =>
+      error.constructor === Error &&
+      [manager.getSystem('sys-1').name, ...recipeManager.getRecipes().map((r) => r.name)].every(
+        (name) => error.message.includes(`"${name}"`)
+      ),
     'a collision-introducing alchemy update throws'
   );
 
