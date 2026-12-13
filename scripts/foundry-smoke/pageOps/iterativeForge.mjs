@@ -7,6 +7,16 @@
 
 import { installCreatedPicker } from './createdByName.mjs';
 
+/** Stable identities for the seed helpers' refusals, so a test tells one from another. */
+export const ITERATIVE_FORGE_CODES = Object.freeze({
+  CLEANUP_KIND_UNKNOWN: 'CLEANUP_KIND_UNKNOWN',
+  ITEMS_SHORT: 'ITEMS_SHORT',
+  HELD_SHORT: 'HELD_SHORT',
+  HELD_NOT_ONE: 'HELD_NOT_ONE',
+});
+
+const refusal = (code, message) => Object.assign(new Error(message), { code });
+
 /** The walk's cleanup list each registrable kind joins. */
 export const CLEANUP_KEYS = Object.freeze({
   system: 'executionSystemIds',
@@ -21,7 +31,9 @@ const SUCCESS = Object.freeze([{ end: 'success', rules: [] }]);
 export function cleanupRegister(cleanup) {
   return (kind, ids) => {
     const key = CLEANUP_KEYS[kind];
-    if (!key) throw new Error(`no cleanup list for ${kind}`);
+    if (!key) {
+      throw refusal(ITERATIVE_FORGE_CODES.CLEANUP_KIND_UNKNOWN, `no cleanup list for ${kind}`);
+    }
     cleanup[key] = [...(cleanup[key] || []), ...ids];
   };
 }
@@ -164,7 +176,12 @@ export async function createWorldItems(page, entries, track) {
   }, entries);
   track('item', ids);
   if (error) throw Object.assign(new Error(error), { code });
-  if (ids.length < entries.length) throw new Error(`made ${ids.length} of ${entries.length} items`);
+  if (ids.length < entries.length) {
+    throw refusal(
+      ITERATIVE_FORGE_CODES.ITEMS_SHORT,
+      `made ${ids.length} of ${entries.length} items`
+    );
+  }
   return picked;
 }
 
@@ -366,7 +383,10 @@ export async function giveHeld(page, crafterId, entries, track) {
     { crafterId }
   );
   if (held.length < entries.length) {
-    throw new Error(`gave ${held.length} of ${entries.length} held copies`);
+    throw refusal(
+      ITERATIVE_FORGE_CODES.HELD_SHORT,
+      `gave ${held.length} of ${entries.length} held copies`
+    );
   }
   return held;
 }

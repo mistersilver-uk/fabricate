@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
+  ITERATIVE_FORGE_CODES,
   cleanupRegister,
   createWorldItems,
   patchSystem,
@@ -273,7 +274,9 @@ test('cleanupRegister appends to each list, keeps duplicates, and refuses an unk
     executionSystemIds: ['s1'],
     executionItemIds: ['i1', 'i2'],
   });
-  assert.throws(() => register('held', ['h1']), /no cleanup list for held/);
+  assert.throws(() => register('held', ['h1']), {
+    code: ITERATIVE_FORGE_CODES.CLEANUP_KIND_UNKNOWN,
+  });
 });
 
 const ITERATIVE_PATCH = Object.freeze({
@@ -416,7 +419,7 @@ test('an attempts seed whose held Coal count is wrong rolls back whole', async (
   const { cleanup, error } = await seedIn(world, (page, register) =>
     seedAttemptsForge(page, 'crafter', register)
   );
-  assert.equal(error.message, 'expected one held Smoke Iterative Coal, found 2');
+  assert.equal(error.code, ITERATIVE_FORGE_CODES.HELD_NOT_ONE);
   assert.deepEqual(world.holdings(), EMPTY);
   assert.deepEqual(registered(cleanup), createdIds(world));
 });
@@ -427,7 +430,7 @@ test('a batch reply short of entries that share a name fails, and its one item i
   const { cleanup, error } = await seedIn(world, (page, register) =>
     seedWithRollback(page, register, (track) => createWorldItems(page, [entry, entry], track))
   );
-  assert.equal(error.message, 'made 1 of 2 items');
+  assert.equal(error.code, ITERATIVE_FORGE_CODES.ITEMS_SHORT);
   assert.deepEqual(cleanup.executionItemIds, ['item-1']);
   assert.deepEqual(world.holdings(), EMPTY);
 });
@@ -441,7 +444,7 @@ test('a held reply short of its entries fails after tracking the copies it holds
     return held.slice(0, -1);
   };
   const { error } = await seedIn(world, seedOwnForge);
-  assert.equal(error.message, 'gave 1 of 2 held copies');
+  assert.equal(error.code, ITERATIVE_FORGE_CODES.HELD_SHORT);
   assert.deepEqual(world.holdings(), EMPTY);
   const deletes = world.worldOps().filter((entry) => entry.op === 'actor.deleteEmbeddedDocuments');
   assert.deepEqual(

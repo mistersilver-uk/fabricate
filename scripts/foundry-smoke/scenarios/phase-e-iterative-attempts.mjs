@@ -20,7 +20,12 @@ import {
   forgeLibraryWithFeed,
 } from '../fixtures/iterativeLibrary.mjs';
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
-import { cleanupRegister, seedForgeOn, seedWithRollback } from '../pageOps/iterativeForge.mjs';
+import {
+  ITERATIVE_FORGE_CODES,
+  cleanupRegister,
+  seedForgeOn,
+  seedWithRollback,
+} from '../pageOps/iterativeForge.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
   assertNoScreenshotOverlays,
@@ -90,7 +95,10 @@ export async function seedAttemptsForge(page, crafterId, register) {
     // Foundry does not promise the reply keeps the request's order.
     const heldCoals = forge.held.filter((item) => item.name === FORGE.coalName);
     if (heldCoals.length !== 1) {
-      throw new Error(`expected one held ${FORGE.coalName}, found ${heldCoals.length}`);
+      throw Object.assign(
+        new Error(`expected one held ${FORGE.coalName}, found ${heldCoals.length}`),
+        { code: ITERATIVE_FORGE_CODES.HELD_NOT_ONE }
+      );
     }
     return {
       systemId: forge.systemId,
