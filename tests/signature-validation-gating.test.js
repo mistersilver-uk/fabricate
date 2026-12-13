@@ -162,7 +162,10 @@ describe('RecipeManager signature gating for a not-yet-stored candidate', () => 
 
     await assert.rejects(
       () => manager.createRecipe(makeRecipeData('r-c', 'Forge a Pike')),
-      /Cannot enable recipe "Forge a Pike".*Overlapping signatures/,
+      (error) =>
+        error.name === 'RecipeActivationError' &&
+        error.recipeName === 'Forge a Pike' &&
+        error.activationIssues.some((issue) => issue.code === 'signatureCollision'),
       'a create that introduces an alchemy signature collision must be refused'
     );
     assert.ok(!manager.recipes.has('r-c'), 'the refused recipe must not be stored');
