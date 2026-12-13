@@ -1640,7 +1640,7 @@ function normalizeHeadShaSegment(headSha) {
   if (headSha === undefined || headSha === null || headSha === '') return '';
   const value = String(headSha).trim();
   if (!/^[0-9a-zA-Z._-]+$/.test(value) || value.includes('..')) {
-    throw new Error(`Invalid head SHA segment: ${headSha}`);
+    throw withCollectCode(`Invalid head SHA segment: ${headSha}`, COLLECT_ERROR_CODES.INVALID_HEAD_SHA);
   }
   return value;
 }

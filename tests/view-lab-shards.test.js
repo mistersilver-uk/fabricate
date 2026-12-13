@@ -9,6 +9,7 @@ import test from 'node:test';
 import {
   CASES_PER_SHARD,
   MAX_CAPTURE_SHARDS,
+  SHARD_CODES,
   mergeShardManifests,
   renderMatrix,
   shardCountFor,
@@ -141,7 +142,7 @@ test('a merge refuses shards that lose, repeat or invent a case, or disagree abo
     () => mergeShardManifests(ids, [manifest(['a']), manifest(['b', 'c'], [], 'other')]),
     /disagree about head/
   );
-  assert.throws(() => mergeShardManifests(ids, []), /no shard manifest/);
+  assert.throws(() => mergeShardManifests(ids, []), { code: SHARD_CODES.MANIFESTS_NONE });
 });
 
 test('an unrendered selection has no shard, and a rendered one numbers its shards from one', () => {
