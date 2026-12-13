@@ -100,6 +100,7 @@ import {
   runCraftCheck,
   runResolutionPreflight,
 } from './craftPipeline.js';
+import { SALVAGE_REFUSAL_CODES as SALVAGE_CODES, craftInputRefusal } from './craftRefusalCodes.js';
 import {
   buildCurrencyAffordProbe,
   checkCurrencySpends,
@@ -183,7 +184,7 @@ import {
   resolveSalvageRunRecord,
   runSalvageCheck,
   misconfiguredSalvageRefusal,
-  salvageRefusal,
+  salvageGateRefusal,
   settleSalvageRefusal,
   settleSalvageRoll,
   validateSalvageTools,
@@ -2864,21 +2865,10 @@ export class CraftingEngine {
       // but unresolved run is a phantom the caller's `finally` discards.
       createdThisCall: false,
       resolved: false,
-      refusal: null,
+      refusal: craftInputRefusal(craftingActor, componentSourceActors),
     };
 
-    if (!craftingActor) {
-      ctx.refusal = { success: false, results: null, message: 'No crafting actor selected' };
-      return ctx;
-    }
-    if (!componentSourceActors || componentSourceActors.length === 0) {
-      ctx.refusal = {
-        success: false,
-        results: null,
-        message: 'No component source actors selected',
-      };
-      return ctx;
-    }
+    if (ctx.refusal) return ctx;
     const refusals = { ...this._refusals(), refusePlayerChoices: true };
     const validation = validateCraft(recipe, craftingActor, ctx.resolutionService, refusals);
     if (!validation.valid) {
@@ -6229,14 +6219,14 @@ export class CraftingEngine {
       refusal: null,
     };
     if (!ctx.actor) {
-      ctx.refusal = salvageRefusal('Actor not found');
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.ACTOR_NOT_FOUND, ctx);
       return ctx;
     }
 
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     ctx.system = systemManager?.getSystem(craftingSystemId);
     if (!ctx.system) {
-      ctx.refusal = salvageRefusal(`Crafting system "${craftingSystemId}" not found`);
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.SYSTEM_NOT_FOUND, ctx);
       return ctx;
     }
 
@@ -6252,18 +6242,16 @@ export class CraftingEngine {
         }
       : null;
     if (!ctx.component) {
-      ctx.refusal = salvageRefusal(`Component "${componentId}" not found in system`);
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.COMPONENT_NOT_FOUND, ctx);
       return ctx;
     }
 
     if (!ctx.system.features?.salvage) {
-      ctx.refusal = salvageRefusal('Salvage feature is not enabled on this crafting system');
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.FEATURE_DISABLED, ctx);
       return ctx;
     }
     if (!ctx.component.salvage?.enabled) {
-      ctx.refusal = salvageRefusal(
-        `Salvage is not enabled for component "${ctx.component.name || componentId}"`
-      );
+      ctx.refusal = salvageGateRefusal(SALVAGE_CODES.COMPONENT_DISABLED, ctx);
       return ctx;
     }
 
