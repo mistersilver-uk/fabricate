@@ -677,7 +677,7 @@ test('a vetoed stack update records no receipt and throws uncertain', async () =
     create(actor, system, [row(REGISTERED_COMPONENT.id, 2, 'hide')]),
     (error) =>
       error.code === 'HISTORY_EFFECT_UNCERTAIN' &&
-      /did not acknowledge/.test(error.cause?.message) &&
+      error.cause?.code === 'HISTORY_EFFECT_UNCERTAIN' &&
       error.receipts.length === 0
   );
   assert.equal(stack._source.system.quantity, 5);

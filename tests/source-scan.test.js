@@ -195,3 +195,23 @@ test('never rewrites a listing failure that is not ENOENT', () => {
     }
   );
 });
+
+test('reports each styles partial under its own path when joinModuleSheet is false', () => {
+  const tree = {
+    'styles/fabricate.css': '@import url("fabricate-part.css");\n',
+    'styles/fabricate-part.css': '.part { color: red; }\n',
+  };
+  const read = (options) =>
+    withTempTree(tree, (root) =>
+      collectWorkingTreeSources([path.join(root, 'styles')], ['.css'], options)
+    );
+
+  const joined = Object.keys(read({}));
+  assert.equal(joined.length, 1, `the default joins the sheet into one file, got ${joined}`);
+
+  const apart = read({ joinModuleSheet: false });
+  const files = Object.keys(apart);
+  assert.equal(files.length, 2, `expected the entry and its partial, got ${files.join(', ')}`);
+  const part = files.find((file) => file.endsWith('styles/fabricate-part.css'));
+  assert.equal(apart[part], '.part { color: red; }\n');
+});

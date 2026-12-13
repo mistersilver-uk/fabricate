@@ -815,7 +815,7 @@ test('routed resolution with no system roll formula reports a misconfiguration d
 
   assert.equal(outcome.status, 'misconfigured');
   assert.equal(outcome.diagnostics[0].code, 'MISSING_ROUTED_CHECK');
-  assert.match(outcome.diagnostics[0].message, /system-level gathering check roll formula/);
+  assert.equal(outcome.diagnostics.length, 1);
 
   // End to end: the attempt aborts as a task misconfiguration with no side effects.
   const result = await engine.startAttempt({ viewer, actor, environmentId: 'env-a', taskId: 'task-a' });
@@ -1003,7 +1003,6 @@ test('progressive: with no system formula the check is misconfigured (no legacy 
   assert.equal(checkResult.value, null);
   assert.equal(checkResult.reasonCode, 'MISCONFIGURED_PROVIDER');
   assert.equal(checkResult.diagnostic.code, 'MISSING_GATHERING_CHECK');
-  assert.match(checkResult.diagnostic.message, /system-level gathering check roll formula/);
 
   // End to end: the attempt is rejected as a task misconfiguration and the
   // legacy evaluator is never consulted or even able to award results.

@@ -429,11 +429,12 @@ sealed('a rejected crafting show does not escape openGrant as an unhandled rejec
     warnings.push(args);
   };
   try {
+    const failure = new Error('crafting show exploded');
     const { deps } = collaborators({
       getAppClass: () => ({
         show: (tab, options) => {
           shown.push({ tab, options });
-          return Promise.reject(new Error('crafting show exploded'));
+          return Promise.reject(failure);
         },
       }),
     });
@@ -453,7 +454,7 @@ sealed('a rejected crafting show does not escape openGrant as an unhandled rejec
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual(shown, [{ tab: 'crafting', options: { activeCanvasTool, actorId: 'a7' } }]);
     assert.equal(warnings.length, 1, 'a rejected crafting show is logged, not silently dropped');
-    assert.match(String(warnings[0][0]), /crafting/);
+    assert.equal(warnings[0][1], failure, 'the warning carries the rejection');
   } finally {
     console.warn = originalWarn;
   }
