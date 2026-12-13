@@ -458,7 +458,7 @@ test('simple mode: fails when ingredients missing', async () => {
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false, 'craft should fail when ingredients are missing');
-  assert.match(result.message, /Missing required items/i, 'message should mention missing items');
+  assert.ok(result.message.split('\n', 2)[1]?.startsWith('item'), 'the message lists what is missing');
   assert.equal(craftingActor._createdDocs.length, 0, 'no items should be created on failure');
 });
 
@@ -494,7 +494,7 @@ test('unknown resolution mode: craft fails instead of creating all result groups
 
   assert.equal(result.success, false, 'craft should fail for unknown resolution mode');
   assert.equal(result.results, null, 'failed craft should not return created results');
-  assert.equal(result.message, 'Unknown resolution mode');
+  assert.equal(result.disposition, 'error', 'the unknown mode refuses as a resolution error');
   assert.equal(
     createSingleResultCalled,
     false,
@@ -1009,7 +1009,7 @@ test('_createResultItems: an unmatched routed outcome returns no items and a mis
     'misconfiguration',
     'resolution meta carries the misconfiguration disposition'
   );
-  assert.match(resolutionMeta.error, /No result group matches outcome "partial"/);
+  assert.ok(resolutionMeta.error.includes('"partial"'), 'the error names the unmatched outcome');
   assert.equal(
     createSingleResultCalled,
     false,
@@ -1045,11 +1045,8 @@ test('routed check: a misconfiguration disposition fails the craft and returns a
 
   assert.equal(craftResult.success, false, 'a misconfiguration disposition must fail the craft');
   assert.equal(craftResult.results, null, 'no results are returned on a misconfiguration');
-  assert.match(
-    craftResult.message,
-    /No result group matches outcome "partial"/,
-    'the resolver error surfaces as the failure message'
-  );
+  assert.equal(craftResult.disposition, 'misconfiguration');
+  assert.ok(craftResult.message.includes('"partial"'), 'the resolver error is the message');
   assert.equal(
     createSingleResultCalled,
     false,
@@ -1129,9 +1126,8 @@ test('routed check: a misconfiguration aborts BEFORE consuming ingredients', asy
     'misconfiguration',
     'the result carries the misconfiguration disposition'
   );
-  assert.match(
-    craftResult.message,
-    /No result group matches outcome "partial"/,
+  assert.ok(
+    craftResult.message.includes('"partial"'),
     'the actionable GM diagnostic surfaces as the message'
   );
 
@@ -1211,7 +1207,7 @@ test('timed FINISH: an unrouted-tier misconfiguration fails the craft, never a f
   // START: arms the gate and consumes the input now.
   const startResult = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(startResult.success, false, 'START returns "still in progress"');
-  assert.match(startResult.message, /in progress/i);
+  assert.equal(startResult.disposition, 'timed-start');
   assert.equal(wood.system.quantity, 1, 'input is consumed at START (2 -> 1)');
   assert.equal(runManager.getActiveRuns(craftingActor).length, 1, 'one waiting run is armed');
 
@@ -1462,7 +1458,7 @@ test('run lifecycle: a time-gated single-step craft keeps exactly one active (wa
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
 
   assert.equal(result.success, false, 'craft returns "still in progress" while the gate matures');
-  assert.match(result.message, /in progress/i);
+  assert.equal(result.disposition, 'timed-start');
   assert.equal(
     runManager.getActiveRuns(craftingActor).length,
     1,

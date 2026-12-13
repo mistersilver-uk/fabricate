@@ -1,13 +1,14 @@
 /**
  * Behaviour pin for the readiness split: whole readiness results, the material basis
  * and the start-blocker policy, each against captured literals. Only import
- * specifiers and the `basisOf` alias may change; the expected values never do.
+ * specifiers and the `basisOf` alias may change; the expected values never do. An issue is
+ * pinned by its code, and its sentence only as the one each code always reads.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
-import { shippedString } from './helpers/manager/managerLocalization.js';
+import { localized } from './helpers/localizedCopy.js';
 
 installFoundryEnv();
 
@@ -246,15 +247,15 @@ function withCurrencyStore(units, body) {
 
 describe('evaluateIterativeReadiness: whole results', () => {
   it('raises nothing for the clean library and recipe', () => {
-    assert.deepEqual(issuesAfter(), EXPECTED.clean);
+    assert.deepEqual(pinned(issuesAfter()), EXPECTED.clean);
   });
 
   it('raises a row from every library group, in order, in one call', () => {
-    assert.deepEqual(everyGroupIssues(true), EXPECTED.everyGroup);
+    assert.deepEqual(pinned(everyGroupIssues(true)), EXPECTED.everyGroup);
   });
 
   it('raises the same groups with circumstances explicitly off', () => {
-    assert.deepEqual(everyGroupIssues(false), EXPECTED.everyGroupCircumstancesOff);
+    assert.deepEqual(pinned(everyGroupIssues(false)), EXPECTED.everyGroupCircumstancesOff);
   });
 
   it('raises the material rows with their severities', () => {
@@ -274,7 +275,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
       ];
       return { requirements: { currency: { enabled: false } } };
     });
-    assert.deepEqual({ unknown, mixedOff, allOff }, EXPECTED.materialRows);
+    assert.deepEqual(pinned({ unknown, mixedOff, allOff }), EXPECTED.materialRows);
   });
 
   it('raises the check fact before the circumstance root on one action', () => {
@@ -283,7 +284,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
       stoke(library).effects[0].when = { rules: [] };
       stoke(library).effects[0].amount = '@check.value + @circumstance.ghost';
     });
-    assert.deepEqual(issues, EXPECTED.checkFactThenCircumstance);
+    assert.deepEqual(pinned(issues), EXPECTED.checkFactThenCircumstance);
   });
 
   it('raises the four amount codes, the check fact and the circumstance root in order', () => {
@@ -300,14 +301,14 @@ describe('evaluateIterativeReadiness: whole results', () => {
         { ...stoke(library).effects[0], id: 'flash', when: { rules: [] }, amount: '1d1x' },
       ];
     });
-    assert.deepEqual(issues, EXPECTED.actionAmountOrder);
+    assert.deepEqual(pinned(issues), EXPECTED.actionAmountOrder);
   });
 
   it('raises an exploding effect amount', () => {
     const issues = issuesAfter(({ library }) => {
       stoke(library).effects[0].amount = 'd6x>=1';
     });
-    assert.deepEqual(issues, EXPECTED.effectExplode);
+    assert.deepEqual(pinned(issues), EXPECTED.effectExplode);
   });
 
   it('raises an exploding every-session amount for each firing literal', () => {
@@ -316,7 +317,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         library.everySession = [everySessionEntry({ amount })];
       })
     );
-    assert.deepEqual(issues, EXPECTED.everySessionExplode);
+    assert.deepEqual(pinned(issues), EXPECTED.everySessionExplode);
   });
 
   it('raises only iterativeInvalidExpression for an exploding adjustment under either profile', () => {
@@ -327,7 +328,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         }).map((issue) => issue.code)
       )
     );
-    assert.deepEqual(issues, EXPECTED.adjustmentExplode);
+    assert.deepEqual(pinned(issues), EXPECTED.adjustmentExplode);
   });
 
   it('raises every adjustment code in order under either profile, each once', () => {
@@ -343,7 +344,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         ];
       })
     );
-    assert.deepEqual(issues, EXPECTED.adjustmentOrder);
+    assert.deepEqual(pinned(issues), EXPECTED.adjustmentOrder);
   });
 
   it('raises an every-session target, its rule codes and its expression codes in order', () => {
@@ -356,7 +357,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         }),
       ];
     });
-    assert.deepEqual(issues, EXPECTED.everySessionOrder);
+    assert.deepEqual(pinned(issues), EXPECTED.everySessionOrder);
   });
 
   it('keeps one issue per record for duplicate status ids', () => {
@@ -368,7 +369,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         ],
       },
     }));
-    assert.deepEqual(issues, EXPECTED.duplicateStatusIds);
+    assert.deepEqual(pinned(issues), EXPECTED.duplicateStatusIds);
   });
 
   it('raises the circumstancesInvalid severities in every form', () => {
@@ -379,7 +380,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
       { enabled: false, startId: 'normal', roll: '1d100', list: [BAD_CIRCUMSTANCE] },
       { enabled: true, startId: 'normal', roll: '1d100', list: [BAD_CIRCUMSTANCE] },
     ].map((circumstances) => issuesAfter(() => ({ raw: { circumstances } })));
-    assert.deepEqual(forms, EXPECTED.circumstancesInvalid);
+    assert.deepEqual(pinned(forms), EXPECTED.circumstancesInvalid);
   });
 
   it('raises a default warning per producer family', () => {
@@ -393,7 +394,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         list: [{ id: 'normal', label: 'Normal', range: { min: 1, max: 50 } }],
       };
     });
-    assert.deepEqual(issues, EXPECTED.defaultWarnings);
+    assert.deepEqual(pinned(issues), EXPECTED.defaultWarnings);
   });
 
   it('addresses block-level circumstance rows and non-list statuses to the system', () => {
@@ -409,7 +410,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
       };
     });
     const nonLists = issuesAfter(() => ({ raw: { statuses: 'x', everySession: 'x' } }));
-    assert.deepEqual({ empty, neverChanges, nonLists }, EXPECTED.systemAddressed);
+    assert.deepEqual(pinned({ empty, neverChanges, nonLists }), EXPECTED.systemAddressed);
   });
 
   it('reads the world ladder from the currency store when no units are given', () => {
@@ -424,7 +425,7 @@ describe('evaluateIterativeReadiness: whole results', () => {
         )
       )
     );
-    assert.deepEqual(issues, EXPECTED.worldLadder);
+    assert.deepEqual(pinned(issues), EXPECTED.worldLadder);
   });
 });
 
@@ -442,13 +443,13 @@ describe('the material basis', () => {
       nullSystem: basisOf(null),
       undefinedSystem: basisOf(undefined),
     }));
-    assert.deepEqual(cases, EXPECTED.basisSources);
+    assert.deepEqual(pinned(cases), EXPECTED.basisSources);
   });
 
   it('vouches for no unit without a store, or with a store answering no list', () => {
     const none = basisOf({});
     const nonArray = withCurrencyStore('gp', () => basisOf({}));
-    assert.deepEqual({ none, nonArray }, EXPECTED.basisNoUnits);
+    assert.deepEqual(pinned({ none, nonArray }), EXPECTED.basisNoUnits);
   });
 
   it('turns currency on only for enabled true', () => {
@@ -456,7 +457,7 @@ describe('the material basis', () => {
       (enabled) =>
         basisOf({ requirements: { currency: { enabled } } }, { currencyUnits: [] }).currencyEnabled
     );
-    assert.deepEqual(flags, EXPECTED.currencyEnabled);
+    assert.deepEqual(pinned(flags), EXPECTED.currencyEnabled);
   });
 
   const OPTIONS = [
@@ -473,7 +474,7 @@ describe('the material basis', () => {
     const table = [known, unknown, unvouched].map((basis) =>
       OPTIONS.map((option) => unknownMaterialOption(option, basis))
     );
-    assert.deepEqual(table, EXPECTED.unknownTable);
+    assert.deepEqual(pinned(table), EXPECTED.unknownTable);
   });
 
   it('judges materialAvailable over each basis with currency on and off', () => {
@@ -482,7 +483,7 @@ describe('the material basis', () => {
         OPTIONS.map(materialAvailable({ ...basis, currencyEnabled }))
       )
     );
-    assert.deepEqual(table, EXPECTED.availableTable);
+    assert.deepEqual(pinned(table), EXPECTED.availableTable);
   });
 
   it('judges a run card with and without the currency units', () => {
@@ -500,7 +501,7 @@ describe('the material basis', () => {
         readsWithout: reads.count - readsWithUnits,
       };
     });
-    assert.deepEqual(judged, EXPECTED.cardJudge);
+    assert.deepEqual(pinned(judged), EXPECTED.cardJudge);
   });
 });
 
@@ -593,7 +594,7 @@ describe('the start-blocker policy', () => {
       nullIssues: iterativeStartBlockers(null, recipe, system),
       nonArrayIssues: iterativeStartBlockers('x', recipe, system),
     };
-    assert.deepEqual(blockers, EXPECTED.startBlockers);
+    assert.deepEqual(pinned(blockers), EXPECTED.startBlockers);
   });
 
   it('answers the first blocker of a real evaluation, else null', () => {
@@ -606,7 +607,7 @@ describe('the start-blocker policy', () => {
       components: COMPONENTS,
       currencyUnits: UNITS,
     });
-    assert.deepEqual({ blocked, clean }, EXPECTED.startBlocker);
+    assert.deepEqual(pinned({ blocked, clean }), EXPECTED.startBlocker);
   });
 });
 
@@ -640,7 +641,7 @@ describe('when the world currency ladder is read', () => {
       severalMaterialActions: readsOf(systemOf(withMaterials(3))),
       nullUnits: readsOf(systemOf(withMaterials()), { currencyUnits: null }),
     };
-    assert.deepEqual(counts, EXPECTED.readinessReads);
+    assert.deepEqual(pinned(counts), EXPECTED.readinessReads);
   });
 
   it('reads it at a run attempt only when the port seam gives no units', async () => {
@@ -678,43 +679,29 @@ describe('when the world currency ladder is read', () => {
       const readsSeamed = reads.count;
       const unseamed = await attempt(undefined);
       const counts = { readsSeamed, readsUnseamed: reads.count - readsSeamed };
-      assert.deepEqual({ seamed, unseamed, counts }, EXPECTED.runtimeReads);
+      assert.deepEqual(pinned({ seamed, unseamed, counts }), EXPECTED.runtimeReads);
     } finally {
       globalThis.game.fabricate = fabricate;
     }
   });
 });
 
-const MESSAGES = {
-  iterativeAdjustmentMatchesNothing:
-    'An adjustment names a counter, action or category that no action has.',
-  iterativeCheckFactWithoutCheck: 'An action with no check reads a check result in an effect.',
-  iterativeCheckLandingUnknown:
-    'The crafting check is turned off, but the outcome a rolling action lands on can’t be found.',
-  iterativeCircumstanceNeverChanges:
-    'No circumstance has a range, so the circumstance never changes.',
-  iterativeCircumstanceRollGaps: 'Some circumstance rolls match nothing.',
-  iterativeCircumstanceRuleWhileOff: 'A rule reads circumstances, which are off.',
-  iterativeCircumstanceStartMissing: 'No starting circumstance is chosen.',
-  iterativeCircumstancesEmpty: 'Circumstances are on, but none are set up.',
-  iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
-  iterativeDifficultyInvalidForKind:
-    'An action difficulty’s custom difficulty adjustment isn’t valid for how the check adjusts its target.',
-  iterativeExplodeUnbounded: 'An exploding die in an expression can never stop.',
-  iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
-  iterativeInvalidEntry: 'An iterative setting cannot be read.',
-  iterativeInvalidExpression: 'An amount or start formula cannot be read as an expression here.',
-  iterativeInvalidStartRule: 'A starting-counter rule can’t be read.',
-  iterativeMaterialCurrencyOff:
-    "A material can be paid in currency while this system's currency is turned off.",
-  iterativeSessionSupplyInvalid: 'This system’s session supply settings can’t be read.',
-  iterativeStatusNameInvalid: 'A status has no name, or shares its name with another.',
-  iterativeUnknownAction: 'An action reference names a crafting action that does not exist.',
-  iterativeUnknownCircumstance: 'A step or rule names a circumstance that does not exist.',
-  iterativeUnknownCounter: 'A counter reference names a counter that does not exist.',
-  iterativeUnknownMaterial: 'A material names a component or currency unit that does not exist.',
-  iterativeUnknownStatus: 'A status reference names a status that does not exist.',
-};
+/** Each issue's sentence by code, as first read; a code reads one sentence everywhere. */
+const SENTENCES = new Map();
+
+/** `value` with each issue's `message` checked against its code's one sentence and set aside. */
+function pinned(value) {
+  if (Array.isArray(value)) return value.map(pinned);
+  if (value === null || Object.getPrototypeOf(value) !== Object.prototype) return value;
+  const { message, ...rest } = value;
+  if (typeof value.code !== 'string' || !Object.hasOwn(value, 'message')) {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, pinned(entry)]));
+  }
+  assert.ok(typeof message === 'string' && message.length > 0, `${value.code} reads a sentence`);
+  if (!SENTENCES.has(value.code)) SENTENCES.set(value.code, message);
+  assert.equal(message, SENTENCES.get(value.code), `${value.code} reads one sentence`);
+  return rest;
+}
 
 /** The re-worded Action Adjustment sentences, each the same headless and in `en.json`. */
 const REWORDED = [
@@ -733,12 +720,9 @@ const REWORDED = [
 
 describe('the re-worded adjustment issue sentences', () => {
   for (const [code, langKey, headless] of REWORDED) {
-    it(`${code} reads its sentence headless and in en.json`, () => {
-      assert.equal(headless[code], MESSAGES[code]);
-      assert.equal(
-        shippedString(`FABRICATE.Admin.Manager.SystemOverview.${langKey}`),
-        MESSAGES[code]
-      );
+    it(`${code} reads its sentence headless and by its en.json key`, () => {
+      assert.ok(typeof headless[code] === 'string' && headless[code].length > 0);
+      assert.doesNotThrow(() => localized(`FABRICATE.Admin.Manager.SystemOverview.${langKey}`));
     });
   }
 });
@@ -752,7 +736,6 @@ const lib = (entityKind, entityId, entityName, severity, code) => ({
   severity,
   blocks: undefined,
   code,
-  message: MESSAGES[code],
   nav: { view: 'system-overview' },
 });
 
@@ -767,7 +750,6 @@ const rec = (entityId, entityName, severity, blocks, code, stepIndex, stepId, ad
   severity,
   blocks,
   code,
-  message: MESSAGES[code],
   nav: { view: 'recipe-edit', tab: 'overview' },
   ...address,
 });

@@ -179,10 +179,13 @@ test('formatAuthoredDuration floors a positive sub-second requirement up rather 
 
 test('formatRelativeWorldTime labels today / yesterday / N days ago', () => {
   const now = 10 * DAY;
-  assert.equal(formatRelativeWorldTime(now, now), 'Today');
-  assert.equal(formatRelativeWorldTime(now - 3600, now), 'Today', 'same day');
-  assert.equal(formatRelativeWorldTime(now - DAY, now), 'Yesterday');
-  assert.equal(formatRelativeWorldTime(now - 4 * DAY, now), '4 days ago');
+  const labels = { today: 'today', yesterday: 'yesterday', daysAgo: (n) => `ago:${n}` };
+  const relative = (finishedAt) => formatRelativeWorldTime(finishedAt, now, { labels });
+  assert.equal(relative(now), labels.today);
+  assert.equal(relative(now - 3600), labels.today, 'same day');
+  assert.equal(relative(now - DAY), labels.yesterday);
+  assert.equal(relative(now - 4 * DAY), 'ago:4');
+  assert.match(formatRelativeWorldTime(now - 4 * DAY, now), /\b4\b/, 'the fallback counts days');
 });
 
 test('formatRelativeWorldTime honors injected labels + calendar day length', () => {

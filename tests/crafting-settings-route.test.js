@@ -11,11 +11,17 @@ import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
 import { flushSync } from '../node_modules/svelte/src/index-client.js';
+import { resolutionModeLabel } from '../src/ui/svelte/apps/manager/resolutionModeOptions.js';
 
 import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
-import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
+const TITLE = 'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Title';
+/** The shell's `(key, fallback)` localizer in slots mode, so copy is compared by key and slots. */
+const keyedText = (key) => rendered(key);
+const titleFor = (system, mode) =>
+  rendered(TITLE, { system, mode: resolutionModeLabel(mode, keyedText) });
 
 const SUMMARY = Object.freeze({
   migrated: 2,
@@ -55,6 +61,7 @@ describe('createCraftingSettingsRoute', () => {
     lands = (_mode, answer) => answer === true,
     gate = null,
     counts = {},
+    text = (key, fallback) => fallback,
   } = {}) {
     const live = new SvelteMap([
       ['system', { id: 'sys1', name: 'Forge', resolutionMode: mode }],
@@ -111,7 +118,7 @@ describe('createCraftingSettingsRoute', () => {
       setView: (view) => {
         views.push(view);
       },
-      text: (key, fallback) => fallback,
+      text,
     });
     const writes = () =>
       calls.filter(([name]) => name === 'setResolutionMode' || name === 'updateSystem');
@@ -133,11 +140,11 @@ describe('createCraftingSettingsRoute', () => {
   });
 
   it('stages a mode with no write, and pressing the saved mode clears it', () => {
-    const { model, writes } = open();
+    const { model, writes } = open({ text: keyedText });
     model.stage('simple');
     flushSync();
     assert.deepEqual([model.mode, model.saved, model.isDirty], ['simple', 'routedByCheck', true]);
-    assert.equal(model.warning.title, 'Switch Forge to Simple?');
+    assert.equal(model.warning.title, titleFor('Forge', 'simple'));
     assert.deepEqual(writes(), []);
     model.stage('routedByCheck');
     assert.deepEqual([model.staged, model.warning, model.isDirty], [null, null, false]);
@@ -298,16 +305,16 @@ describe('createCraftingSettingsRoute', () => {
   });
 
   it('re-reads the preview on a republish that leaves the run count alone', () => {
-    const { model, live, calls } = open();
+    const { model, live, calls } = open({ text: keyedText });
     model.stage('iterative');
     flushSync();
-    assert.equal(model.warning.title, 'Switch Forge to Iterative?');
+    assert.equal(model.warning.title, titleFor('Forge', 'iterative'));
     const previews = () => calls.filter(([name]) => name === 'previewResolutionModeChange').length;
     const before = previews();
     live.set('system', { ...live.get('system'), name: 'Forge II' });
     live.set('republish', live.get('republish') + 1);
     flushSync();
-    assert.equal(model.warning.title, 'Switch Forge II to Iterative?');
+    assert.equal(model.warning.title, titleFor('Forge II', 'iterative'));
     assert.ok(previews() > before, 'asked again');
     assert.deepEqual([model.isDirty, model.mode], [true, 'iterative']);
   });

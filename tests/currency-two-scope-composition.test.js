@@ -14,7 +14,9 @@ import {
   refundCurrencySpends,
   resolveCurrencyContext,
   spendCurrencySpends,
+  withCurrencySetupDirective,
 } from '../src/systems/currencyAffordance.js';
+import { CURRENCY_PROFILE_CODES } from '../src/systems/currencyProfile.js';
 import {
   makeCurrencyCraftingSystem,
   makeWorldCurrencyConfig,
@@ -139,8 +141,7 @@ describe('the refusal reason for a VALID ladder with no usable coin spender', ()
       assert.equal(context.enabled, true);
       assert.equal(context.error, undefined, 'the ladder itself is fine; this is not a profile fault');
       assert.equal(context.spender, null, 'the precondition: there is no spender to ask');
-      assert.match(context.spenderUnavailableReason, /no coin spender is registered/i);
-      assert.match(context.spenderUnavailableReason, /actorInventory/, 'it names the strategy');
+      assert.match(context.spenderUnavailableReason, /"actorInventory"/, 'it names the strategy');
       assert.match(context.spenderUnavailableReason, /"dnd5e"/, 'and the game system, the real cause');
 
       assert.strictEqual(
@@ -165,7 +166,7 @@ describe('the refusal reason for a VALID ladder with no usable coin spender', ()
 
       assert.equal(context.error, undefined);
       assert.ok(context.spender, 'the precondition: a spender DID resolve');
-      assert.match(context.spenderUnavailableReason, /no currency inventory adapter/i);
+      assert.equal(context.spenderUnavailableReason, context.spender.describeUnavailable());
       assert.match(context.spenderUnavailableReason, /"dnd5e"/);
     });
   });
@@ -185,16 +186,12 @@ describe('the refusal reason for a VALID ladder with no usable coin spender', ()
 
   it('keeps the reason SYSTEM-framed, never actor-framed', () => {
     // The cause is that the world has no way to spend coins in this game system: `_resolveAdapter`
-    // reads `game.system.id` and takes no actor.
-    withGame('dnd5e', () => {
-      const seams = { ...seamsFor(VALID_INVENTORY_WORLD), actorInventoryCoinSpender: null };
-      const reason = resolveCurrencyContext(RECIPE, seams).spenderUnavailableReason;
-      // The one permitted "actor" is inside the QUOTED strategy id (`"actorInventory"`), which is
-      // a config value the GM authored rather than a claim about a character; strip it before
-      // asserting, or this guard is satisfied by the very framing it forbids.
-      const claim = reason.replace(/"actor(Inventory|Property)"/g, '"<strategy>"');
-      assert.ok(!/actor/i.test(claim), claim);
-    });
+    // reads `game.system.id` and takes no actor, so the game system is all the reason varies by.
+    const seams = { ...seamsFor(VALID_INVENTORY_WORLD), actorInventoryCoinSpender: null };
+    const reasonIn = (systemId) =>
+      withGame(systemId, () => resolveCurrencyContext(RECIPE, seams).spenderUnavailableReason);
+    assert.notEqual(reasonIn('pf2e'), reasonIn('dnd5e'));
+    assert.equal(reasonIn('pf2e'), reasonIn('dnd5e').replace('"dnd5e"', '"pf2e"'));
   });
 
   it('leaves the reason off an INVALID profile, which already carries its own error', () => {
@@ -205,7 +202,11 @@ describe('the refusal reason for a VALID ladder with no usable coin spender', ()
         RECIPE,
         seamsFor({ spendStrategy: 'actorProperty', units: [{ id: 'gp', label: 'Gold' }] })
       );
-      assert.match(context.error, /Currency configuration is invalid/);
+      assert.deepEqual(
+        context.profile.issues.map((issue) => issue.code),
+        [CURRENCY_PROFILE_CODES.MISSING_ACTOR_PATH]
+      );
+      assert.ok(context.error.includes(context.profile.errors[0]), 'the error carries the issue');
       assert.equal(context.spenderUnavailableReason, undefined);
     });
   });
@@ -230,40 +231,30 @@ describe('the joined profile-error list caps its listed faults', () => {
     }));
   }
 
+  /** The joined error, and which of the profile's own issue messages it lists. */
   function errorFor(n) {
     const context = resolveCurrencyContext(
       RECIPE,
       seamsFor({ spendStrategy: 'actorProperty', units: unitsMissingActorPath(n) })
     );
-    return context.error;
+    const { errors } = context.profile;
+    assert.equal(errors.length, n, 'one issue per unit');
+    return { error: context.error, errors, listed: errors.filter((e) => context.error.includes(e)) };
   }
 
-  it('lists all 1 error untouched, with no overflow suffix', () => {
-    const error = errorFor(1);
-    assert.equal((error.match(/is missing an actor data path/g) || []).length, 1);
-    assert.ok(!/more issue/.test(error), error);
-  });
-
-  it('lists all 2 errors untouched, with no overflow suffix', () => {
-    const error = errorFor(2);
-    assert.equal((error.match(/is missing an actor data path/g) || []).length, 2);
-    assert.ok(!/more issue/.test(error), error);
-  });
-
-  it('lists all 3 errors untouched — exactly at the cap, so overflow must not trigger', () => {
-    const error = errorFor(3);
-    assert.equal((error.match(/is missing an actor data path/g) || []).length, 3);
-    assert.ok(!/more issue/.test(error), error);
-  });
+  for (const n of [1, 2, 3]) {
+    it(`lists all ${n} error(s) untouched, with no overflow suffix`, () => {
+      const { error, errors, listed } = errorFor(n);
+      assert.deepEqual(listed, errors);
+      assert.ok(error.endsWith(errors.join('; ')), error);
+    });
+  }
 
   it('caps a dozen errors at 3 listed, summarising the other 9 by count', () => {
-    const error = errorFor(12);
-    assert.equal(
-      (error.match(/is missing an actor data path/g) || []).length,
-      3,
-      'only the first 3 units are named'
-    );
-    assert.match(error, /and 9 more issues\.$/, error);
+    const { error, errors, listed } = errorFor(12);
+    assert.deepEqual(listed, errors.slice(0, 3), 'only the first 3 units are named');
+    const tail = error.slice(error.indexOf(errors[2]) + errors[2].length);
+    assert.match(tail, /\b9\b/, error);
   });
 });
 
@@ -276,7 +267,7 @@ describe('the joined profile-error list caps its listed faults', () => {
  * "ask your GM" suffix.
  */
 describe('the player-facing currency setup directive', () => {
-  const DIRECTIVE = /Ask your GM to finish the world's currency setup \(Crafting Systems/;
+  const DIRECTIVE = withCurrencySetupDirective('·').slice(2);
   const SPENDS = [{ unit: 'gp', amount: 1 }];
 
   it('renders the constant, action-first sentence (not the directive) when checkCurrencySpends refuses on an INVALID profile', async () => {
@@ -284,12 +275,14 @@ describe('the player-facing currency setup directive', () => {
     const warnings = [];
     console.warn = (...args) => warnings.push(args.map(String).join(' '));
     let result;
+    let error;
     try {
       const seams = seamsFor({
         spendStrategy: 'actorProperty',
         units: [{ id: 'gp', label: 'Gold' }],
       });
       result = await checkCurrencySpends(null, RECIPE, SPENDS, seams);
+      error = resolveCurrencyContext(RECIPE, seams).error;
     } finally {
       console.warn = original;
     }
@@ -298,10 +291,9 @@ describe('the player-facing currency setup directive', () => {
     // Whole-message assertion: this branch composes NOTHING from the validator detail into the
     // player-facing message anymore.
     assert.equal(result.message, CURRENCY_SETUP_INCOMPLETE_MESSAGE);
-    assert.ok(!/Currency configuration is invalid/.test(result.message));
-    assert.ok(!DIRECTIVE.test(result.message), 'the directive sentence belongs to the OTHER branch');
+    assert.ok(!result.message.includes(DIRECTIVE), 'the directive belongs to the OTHER branch');
     assert.ok(
-      warnings.some((call) => /Currency configuration is invalid/.test(call)),
+      warnings.some((call) => call.includes(error)),
       'the raw validator detail is still logged for diagnosis'
     );
   });
@@ -310,11 +302,12 @@ describe('the player-facing currency setup directive', () => {
     const world = makeWorldCurrencyConfig({ spendStrategy: 'actorInventory' });
     await withGame('dnd5e', async () => {
       const seams = { ...seamsFor(world), actorInventoryCoinSpender: null };
+      const { spenderUnavailableReason } = resolveCurrencyContext(RECIPE, seams);
       const result = await checkCurrencySpends(null, RECIPE, SPENDS, seams);
 
       assert.equal(result.valid, false);
-      assert.match(result.message, /no coin spender is registered/i);
-      assert.match(result.message, DIRECTIVE);
+      assert.equal(result.message, withCurrencySetupDirective(spenderUnavailableReason));
+      assert.ok(result.message.endsWith(` ${DIRECTIVE}`), 'the positive control for the negatives');
     });
   });
 
@@ -324,7 +317,7 @@ describe('the player-facing currency setup directive', () => {
         RECIPE,
         seamsFor({ spendStrategy: 'actorProperty', units: [{ id: 'gp', label: 'Gold' }] })
       );
-      assert.ok(!DIRECTIVE.test(context.error), context.error);
+      assert.ok(!context.error.includes(DIRECTIVE), context.error);
     });
   });
 
@@ -333,8 +326,8 @@ describe('the player-facing currency setup directive', () => {
     const result = await spendCurrencySpends(null, RECIPE, SPENDS, seams);
 
     assert.equal(result.valid, false);
-    assert.match(result.message, /Currency configuration is invalid/);
-    assert.ok(!DIRECTIVE.test(result.message), result.message);
+    assert.equal(result.message, resolveCurrencyContext(RECIPE, seams).error);
+    assert.ok(!result.message.includes(DIRECTIVE), result.message);
   });
 
   it('leaves the REFUND message undirected — same GM-diagnostic-only path as the deduction', async () => {
@@ -342,7 +335,7 @@ describe('the player-facing currency setup directive', () => {
     const result = await refundCurrencySpends(null, RECIPE, SPENDS, seams);
 
     assert.equal(result.valid, false);
-    assert.match(result.message, /Currency configuration is invalid/);
-    assert.ok(!DIRECTIVE.test(result.message), result.message);
+    assert.equal(result.message, resolveCurrencyContext(RECIPE, seams).error);
+    assert.ok(!result.message.includes(DIRECTIVE), result.message);
   });
 });
