@@ -1683,14 +1683,14 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   );
   assert.match(
     HARNESS,
-    /async function assertToolLibraryPagination[\s\S]*?data-tool-library[\s\S]*?data-tool-library-scroll[\s\S]*?data-tool-browser-pagination[\s\S]*?await assertSelectionRetained\(\)[\s\S]*?DOCUMENT_POSITION_FOLLOWING[\s\S]*?footer moved when only the result list scrolled/,
+    /async function assertToolLibraryPagination[\s\S]*?data-tool-library[\s\S]*?data-tool-library-scroll[\s\S]*?data-tool-browser-pagination[\s\S]*?await assertSelectionRetained\(\)[\s\S]*?DOCUMENT_POSITION_FOLLOWING[\s\S]*?FOOTER_MOVED_ON_LIST_SCROLL/,
   );
   // The pager's selection check must keep firing on every page-1 call, and must be an identity
   // check: `selectedToolId` is mandatory there, so a caller that quietly stops passing it fails
   // loudly instead of skipping the assertion.
   assert.match(
     HARNESS,
-    /expectedPage === 1 && !selectedToolId[\s\S]*?Tool pagination page-1 checks need the Tool ID the walk selected/,
+    /expectedPage === 1 && !selectedToolId[\s\S]*?PAGINATION_SELECTION_ID_MISSING/,
     'the pager must refuse a page-1 check that was not told which Tool the walk selected',
   );
   assert.match(
@@ -1747,7 +1747,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(HARNESS, /editor\.locator\('\[data-tool-prerequisite-row\]'\)\.count\(\)\) !== 5/);
   assert.match(
     toolStudioWalk,
-    /const expectedPrerequisiteNames = \[[\s\S]*?'Expert Crafter'[\s\S]*?"Proficient with Smith's Tools"[\s\S]*?'Attuned to the Weave'[\s\S]*?'Strength 13 or higher'[\s\S]*?'Trained in Arcana'[\s\S]*?Tool Studio parity prerequisite order drifted/,
+    /const expectedPrerequisiteNames = \[[\s\S]*?'Expert Crafter'[\s\S]*?"Proficient with Smith's Tools"[\s\S]*?'Attuned to the Weave'[\s\S]*?'Strength 13 or higher'[\s\S]*?'Trained in Arcana'[\s\S]*?PREREQUISITE_ORDER_DRIFTED/,
   );
   assert.match(
     HARNESS,
@@ -1832,7 +1832,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.doesNotMatch(HARNESS, /\.manager-recipe-or-trigger/);
   assert.match(
     HARNESS,
-    /const componentTarget = replacementGrid\.locator\(\s*'\.manager-tool-replacement-component-trigger'\s*\);[\s\S]*?'Component replacement selection'[\s\S]*?\(\) => componentOption\.click\(\)[\s\S]*?Component replacement selection did not update the draft control/,
+    /const componentTarget = replacementGrid\.locator\(\s*'\.manager-tool-replacement-component-trigger'\s*\);[\s\S]*?'Component replacement selection'[\s\S]*?\(\) => componentOption\.click\(\)[\s\S]*?REPLACEMENT_SELECTION_NOT_APPLIED/,
   );
   assert.doesNotMatch(toolStudioWalk, /Direct Item replacement|data-tool-replacement-type|data-tool-replacement-picker/);
   assert.match(
@@ -1874,7 +1874,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   // all, and pinning the section makes that mistake fail here rather than late in a real run.
   assert.match(
     toolStudioWalk,
-    /const recipeToolRow = page\.locator\([\s\S]*?select, \[data-recipe-tool-bonus-mode\][\s\S]*?must not expose Tool breakage or check-bonus policy controls[\s\S]*?unexpectedly dirtied the Recipe draft[\s\S]*?openChecksActivity\(page, 'crafting', 'triggers'\)/,
+    /const recipeToolRow = page\.locator\([\s\S]*?select, \[data-recipe-tool-bonus-mode\][\s\S]*?RECIPE_TOOL_POLICY_CONTROLS_EXPOSED[\s\S]*?unexpectedly dirtied the Recipe draft[\s\S]*?openChecksActivity\(page, 'crafting', 'triggers'\)/,
     'the Recipe Tools check must prove policy-free rows without dirtying the Recipe draft',
   );
   assert.match(
@@ -2066,7 +2066,7 @@ test('the Knowledge walk seeds every projected state, proves the inert merge, an
   );
   assert.match(
     setup,
-    /a createItem consumer \(auto-learn consumeOnLearn\) destroyed it/,
+    /KNOWLEDGE_FIXTURE_COPY_LOST/,
     'seeding must fail loudly, naming the cause, if a copy is ever consumed again',
   );
   // Every actor the section can touch has its learned map snapshotted, not only the

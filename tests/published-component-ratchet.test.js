@@ -23,11 +23,12 @@ import {
 import { syntheticReader } from './helpers/publishedComponentGate.js';
 import {
   EXCLUSIONS_PATH,
+  EXCLUSION_FAILURE_CODES as ISSUE,
   PUBLISHED_MANIFEST_PATH,
   REMEDY,
   contextAt,
   contextOf,
-  exclusionFailures,
+  exclusionOutcome,
   itemSpreadIds,
   publishableFaults,
   ratchetReport,
@@ -86,7 +87,7 @@ function runRatchet({ cwd = REPO_ROOT, base } = {}) {
   });
   const head = contextAt(cwd);
   const report = ratchetReport(head);
-  return { result, head, report, failures: exclusionFailures(head, report) };
+  return { result, head, report, ...exclusionOutcome(head, report) };
 }
 
 describe('the publishable subset', () => {
@@ -94,7 +95,7 @@ describe('the publishable subset', () => {
   const ratchet = () => (ran ??= runRatchet());
 
   it('holds every publishable candidate published or listed, and no stale row', () => {
-    assert.deepEqual(ratchet().failures, [], REMEDY);
+    assert.deepEqual(ratchet().identities, [], ratchet().failures.join('\n') || REMEDY);
   });
 
   it('prints the report, and holds its invariants rather than its totals', (t) => {
@@ -190,9 +191,7 @@ describe('the ratchet against a base commit', () => {
         { [path('Alpha')]: COMPONENT('', '<p>y</p>') }
       )
     );
-    assert.deepEqual(outcome.failures, [
-      `${path('Alpha')} is publishable and neither published nor listed: ${REMEDY}`,
-    ]);
+    assert.deepEqual(outcome.identities, [[ISSUE.PUBLISHABLE_UNACCOUNTED, path('Alpha')]]);
   });
 
   it('passes a candidate that is published, and one that is listed', () => {
@@ -204,14 +203,14 @@ describe('the ratchet against a base commit', () => {
       ...files(),
     };
     const outcome = ratchetOf(repoWith(base, { [path('Alpha')]: COMPONENT('', '<p>y</p>') }));
-    assert.deepEqual(outcome.failures, []);
+    assert.deepEqual(outcome.identities, []);
     assert.deepEqual(outcome.result.failures, []);
   });
 
   it('seeds the list: no comparison when the base has none', () => {
     const outcome = ratchetOf(repoWith(files(), { [EXCLUSIONS_PATH]: LIST(['Alpha']) }));
     assert.deepEqual(outcome.result.failures, []);
-    assert.deepEqual(outcome.failures, []);
+    assert.deepEqual(outcome.identities, []);
   });
 
   it('measures one base and one head, and throws on a third side', () => {
@@ -226,7 +225,7 @@ describe('the ratchet against a base commit', () => {
     const repoState = repoWith({ [EXCLUSIONS_PATH]: LIST(['Alpha']), ...files() }, {});
     repoState.repo.git('rm', '-q', EXCLUSIONS_PATH);
     const outcome = ratchetOf(repoState);
-    assert.deepEqual(outcome.failures, [`${EXCLUSIONS_PATH} is missing`]);
+    assert.deepEqual(outcome.identities, [[ISSUE.EXCLUSIONS_MISSING, EXCLUSIONS_PATH]]);
   });
 
   it('fails a path added to the list that was publishable at the base', () => {
@@ -268,7 +267,7 @@ describe('the ratchet against a base commit', () => {
       )
     );
     assert.deepEqual(outcome.result.failures, []);
-    assert.deepEqual(outcome.failures, []);
+    assert.deepEqual(outcome.identities, []);
   });
 
   it('allows a path to be added that did not exist at the base', () => {
@@ -305,7 +304,7 @@ describe('the ratchet against a base commit', () => {
     );
     assert.equal(notes.length, 1);
     assert.match(notes[0], new RegExp(`^shrank: .*${path('Beta')}`));
-    assert.deepEqual(outcome.failures, []);
+    assert.deepEqual(outcome.identities, []);
   });
 
   it('fails an empty reason, a repeated path and a stale path', () => {
@@ -320,12 +319,12 @@ describe('the ratchet against a base commit', () => {
       [EXCLUSIONS_PATH]: LIST(['Alpha', ' '.repeat(3)], ['Alpha'], ['Beta'], ['Gamma'], ['Delta']),
     };
     const outcome = ratchetOf(repoWith({ ...base, [EXCLUSIONS_PATH]: LIST() }, head));
-    assert.deepEqual(outcome.failures, [
-      `${path('Alpha')} has no reason of the form "<code>: <text>"`,
-      `${path('Alpha')} is listed twice`,
-      `${path('Beta')} is listed and published`,
-      `${path('Gamma')} is listed and fails a static rule: ${path('Gamma')}: reads game`,
-      `${path('Delta')} is listed and is no design-system candidate`,
+    assert.deepEqual(outcome.identities, [
+      [ISSUE.REASON_MALFORMED, path('Alpha')],
+      [ISSUE.LISTED_TWICE, path('Alpha')],
+      [ISSUE.LISTED_AND_PUBLISHED, path('Beta')],
+      [ISSUE.LISTED_FAILS_STATIC_RULE, path('Gamma')],
+      [ISSUE.LISTED_NOT_A_CANDIDATE, path('Delta')],
     ]);
   });
 
@@ -345,11 +344,11 @@ describe('the ratchet against a base commit', () => {
       },
       { [EXCLUSIONS_PATH]: LIST(...rows) }
     );
-    const { failures } = ratchetOf(state);
-    assert.deepEqual(failures, [
-      `${path('Alpha')} has no reason of the form "<code>: <text>"`,
-      `${path('Beta')} is part of src/Nowhere.svelte, which is no design-system row`,
-      `${path('Gamma')} has no reason of the form "<code>: <text>"`,
+    const { identities } = ratchetOf(state);
+    assert.deepEqual(identities, [
+      [ISSUE.REASON_MALFORMED, path('Alpha')],
+      [ISSUE.PART_OF_NOT_A_ROW, path('Beta'), 'src/Nowhere.svelte'],
+      [ISSUE.REASON_MALFORMED, path('Gamma')],
     ]);
   });
 });

@@ -203,7 +203,7 @@ function enumerateThroughEntryPoint(payload, bySelector, tree) {
  * THE SHAPE THE ROOT SET EXISTS FOR, and it is this product's own. The prototype's screen root is
  * one `display: contents` wrapper over the header band and the body grid.
  *
- * @returns {object} `{ tree, bySelector }`.
+ * @returns {object} `{ tree, looseLabels, bySelector }`.
  */
 function shellScreen() {
   const label = (text, width) =>
@@ -215,14 +215,18 @@ function shellScreen() {
         node({ tag: 'h3', width, text: title, style: { fontWeight: '600', fontSize: '15px' } }),
       ],
     });
-  const header = node({ tag: 'header', width: 1398, children: [label('Add from catalogue', 200)] });
+  const headerText = 'Add from catalogue';
+  const inspectorText = 'Tags in effect';
+  const header = node({ tag: 'header', width: 1398, children: [label(headerText, 200)] });
   const rail = node({ tag: 'aside', width: 220, children: [label('Recipes', 195)] });
   const main = node({ tag: 'main', width: 878, children: [card('Iron Ore', 830)] });
-  const inspector = node({ tag: 'aside', width: 300, children: [label('Tags in effect', 275)] });
+  const inspector = node({ tag: 'aside', width: 300, children: [label(inspectorText, 275)] });
   const body = node({ width: 1398, children: [rail, main, inspector] });
   const tree = node({ width: 1398, children: [header, body] });
   return {
     tree,
+    // The loose labels the header band and the inspector draw, as the inventory normalises them.
+    looseLabels: [headerText, inspectorText].map((text) => text.toLowerCase()),
     bySelector: {
       'header.manager-header': header,
       'main.manager-main': main,
@@ -236,7 +240,7 @@ function shellScreen() {
 
 test('an inventory root may be a declared SET of boxes', async (subtests) => {
   await subtests.test('the set enumerates every part, and one part enumerates only its own', () => {
-    const { tree, bySelector } = shellScreen();
+    const { tree, bySelector, looseLabels } = shellScreen();
     const one = enumerateThroughEntryPoint(
       { locator: 'main.manager-main', pane: 'main.manager-main' },
       bySelector,
@@ -261,7 +265,7 @@ test('an inventory root may be a declared SET of boxes', async (subtests) => {
       bySelector,
       tree
     );
-    assert.deepEqual(set.loose.labels, ['add from catalogue', 'tags in effect']);
+    assert.deepEqual(set.loose.labels, looseLabels);
     assert.deepEqual(
       set.cards.map((entry) => entry.title),
       ['iron ore'],
