@@ -23,6 +23,7 @@ import {
   makeExportFilename,
 } from '../../../systems/CraftingSystemExporter.js';
 import { buildSystemExport, readExportSources } from '../../../systems/exportSources.js';
+import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
@@ -926,10 +927,8 @@ function _travelErrorState(err, localizeFn = null, fieldContext = null) {
   const errors = Array.isArray(err?.errors) ? err.errors : [];
   const fieldErrors = {};
   if (fieldContext === 'travelActor' || fieldContext === 'members') {
-    const hasUniquenessViolation = errors.some((message) =>
-      String(message).toLowerCase().includes('more than one enabled party')
-    );
-    if (hasUniquenessViolation) {
+    const issues = Array.isArray(err?.issues) ? err.issues : [];
+    if (issues.some((issue) => issue?.code === PARTY_ISSUE.ACTOR_IN_MULTIPLE_ENABLED_PARTIES)) {
       if (fieldContext === 'travelActor') {
         fieldErrors.travelActor =
           localizeFn?.('FABRICATE.Admin.Manager.Travel.DuplicateTravelActor') ||

@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { createKeyedI18n } from '../localizedCopy.js';
+import { createKeyedI18n, rendered } from '../localizedCopy.js';
 import { repoRoot } from '../sourceScan.js';
 
 // The mounted harness stubs `game.i18n.localize` as `(key) => key`, which makes the root's
@@ -52,7 +52,18 @@ function useKeyedLocalization(i18n = createKeyedI18n()) {
   return swapI18n({ localize: i18n.localize, format: i18n.format, has: i18n.has });
 }
 
+const PAGER = 'FABRICATE.Admin.Manager.Pagination';
+const slots = (data) =>
+  Object.fromEntries(Object.entries(data).map(([name, value]) => [name, String(value)]));
+/** The shared pager's page line under slots-mode keyed copy. */
+const pagerPage = (page, total) => rendered(`${PAGER}.PageOf`, slots({ page, total }));
+/** The shared pager's range line under slots-mode keyed copy. */
+const pagerRange = (first, last, total) =>
+  rendered(`${PAGER}.Range`, slots({ first, last, total }));
+
 export {
+  pagerPage,
+  pagerRange,
   SHIPPED_LANG,
   identityLocalize,
   shippedString,

@@ -756,7 +756,7 @@ for (const [from, to, name, reasons] of ROW_REASONS) {
 }
 
 test('a non-object recipe is carried', () => {
-  assert.deepEqual(migrateRecipeForModeChange(null, 'simple', 'iterative'), { outcome: 'carry', recipe: null, reasons: [] });
+  assert.deepEqual(migrateRecipeForModeChange(null, 'simple', 'iterative'), { outcome: 'carry', recipe: null, reasons: [], issues: [] });
 });
 
 test('migrating into iterative is idempotent and deletes nothing from any source', () => {
