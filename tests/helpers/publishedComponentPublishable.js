@@ -11,6 +11,11 @@ import { manifestRows } from './designSystemRatchet.js';
 import { readHeadFile } from './mergeBaseRatchet.js';
 import { parseModule, walkNodes, walkWithAncestors } from './moduleAst.js';
 import {
+  exclusionIdentity,
+  issuesOf,
+  renderExclusionIssue,
+} from './publishedComponentExclusionIssues.js';
+import {
   DYNAMIC_ELEMENTS,
   closureFocusables,
   componentTags,
@@ -24,6 +29,12 @@ import {
   relativeImports,
   syntheticReader,
 } from './publishedComponentGate.js';
+
+export {
+  EXCLUSION_FAILURE_CODES,
+  REMEDY,
+  exclusionIdentity,
+} from './publishedComponentExclusionIssues.js';
 
 export const EXCLUSIONS_PATH = 'scripts/lib/publishedComponentExclusions.json';
 export const PUBLISHED_MANIFEST_PATH = 'src/ui/publishedComponentManifest.js';
@@ -735,59 +746,16 @@ export function strippedMemberFaults({ manifest, reader }, stripped) {
   ];
 }
 
-/** A row's reason: a code from the closed set, then free text. */
-const REASON =
-  /^(?<code>no-consumer|domain-coupled|event-argument|item-spread|part-of:(?<part>\S+?)|pending:#\d+): (?<text>\S.*)$/u;
-
-/** The remedy every failure of a publishable component names. */
-export const REMEDY =
-  'publish it, or add it to scripts/lib/publishedComponentExclusions.json with a reason';
-
-/** What a row's `reason` breaks, or `null` when it holds a code and its text. */
-function reasonFault({ path, reason }, paths) {
-  const match = REASON.exec(typeof reason === 'string' ? reason.trim() : '');
-  if (!match) return `${path} has no reason of the form "<code>: <text>"`;
-  const part = match.groups.part;
-  return part && !paths.has(part)
-    ? `${path} is part of ${part}, which is no design-system row`
-    : null;
+/**
+ * What the exclusion list and the published set break at one side, as `{ code, path, … }` records.
+ * `report` is `ratchetReport(context)`, which a caller that also prints it computes once.
+ */
+export function exclusionIssues(context, report = ratchetReport(context)) {
+  return issuesOf(context, report, EXCLUSIONS_PATH);
 }
 
-/**
- * What the exclusion list and the published set break at one side: a missing list, a row with no
- * reason or a repeated path, a listed path that is published, is no candidate or fails a static
- * rule, and a publishable candidate that is neither published nor listed. `report` is
- * `ratchetReport(context)`, which a caller that also prints it computes once.
- */
-export function exclusionFailures(context, report = ratchetReport(context)) {
-  const { exclusions, rows } = context;
-  if (exclusions === null) return [`${EXCLUSIONS_PATH} is missing`];
-  const candidates = new Set(report.candidates);
-  const published = new Set(report.published);
-  const listed = new Set();
-  const paths = new Set(rows.map((row) => row.path));
-  const failures = [];
-  for (const row of exclusions) {
-    const fault = reasonFault(row, paths);
-    if (fault) failures.push(fault);
-    if (listed.has(row.path)) failures.push(`${row.path} is listed twice`);
-    listed.add(row.path);
-    if (published.has(row.path)) failures.push(`${row.path} is listed and published`);
-    if (!candidates.has(row.path))
-      failures.push(`${row.path} is listed and is no design-system candidate`);
-    if (Object.hasOwn(report.staticFailures, row.path)) {
-      failures.push(
-        `${row.path} is listed and fails a static rule: ${report.staticFailures[row.path][0]}`
-      );
-    }
-  }
-  const unaccounted = report.publishable.filter(
-    (path) => !published.has(path) && !listed.has(path)
-  );
-  return [
-    ...failures,
-    ...unaccounted.map(
-      (path) => `${path} is publishable and neither published nor listed: ${REMEDY}`
-    ),
-  ];
+/** `exclusionIssues` as identities to assert on, and as the failure strings a reader sees. */
+export function exclusionOutcome(context, report = ratchetReport(context)) {
+  const issues = exclusionIssues(context, report);
+  return { identities: issues.map(exclusionIdentity), failures: issues.map(renderExclusionIssue) };
 }
