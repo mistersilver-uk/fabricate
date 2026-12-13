@@ -3,13 +3,32 @@
  */
 
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 
 import {
   COMPLICATION_SUMMARY_STRINGS,
   complicationSummary,
 } from '../src/ui/model/complicationSummary.js';
 import { authoredComplications } from '../src/utils/componentComplications.js';
+
+import { installKeyedI18n, mentions, rendered } from './helpers/localizedCopy.js';
+
+const SUMMARY = 'FABRICATE.Admin.Manager.Component.Complications.Summary.';
+let restoreI18n;
+before(() => {
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => restoreI18n());
+
+/** The translator the product injects: the keyed template, its `{slot}`s left for the builder. */
+const keyed = (key) => game.i18n.localize(key);
+/** The summary over the keyed translator. */
+const summarize = (authored, options = {}) =>
+  complicationSummary(authored, { translate: keyed, ...options });
+/** The keyed text a summary string renders, its `{slot}`s filled from `data`. */
+const copy = (name, data = {}) => rendered(`${SUMMARY}${name}`, data);
+const sentence = (clauses) => copy('Sentence', { clauses });
+const rollClause = (expr, operator, value) => copy('RollCondition', { expr, operator, value });
 
 let minted = 0;
 
@@ -23,22 +42,22 @@ function complication(overrides = {}) {
 }
 
 /**
- * A translator that returns a DISTINGUISHABLE template per key, so an assertion cannot be satisfied
- * by the English fallback of some other clause.
+ * A translator that returns a DISTINGUISHABLE template for the named clauses and the keyed template
+ * for the rest, so an assertion cannot be satisfied by the template of some other clause.
  */
 function tagged(overrides = {}) {
   const byKey = new Map(
-    Object.entries(COMPLICATION_SUMMARY_STRINGS).map(([name, [key, fallback]]) => [
-      key,
-      overrides[name] ?? fallback,
+    Object.entries(overrides).map(([name, template]) => [
+      COMPLICATION_SUMMARY_STRINGS[name][0],
+      template,
     ])
   );
-  return (key, fallback) => byKey.get(key) ?? fallback;
+  return (key) => byKey.get(key) ?? keyed(key);
 }
 
 describe('complicationSummary: the clauses, and the conjunction that joins them', () => {
   it('renders the prototype clause order: missed, partial, awarded, trigger, roll', () => {
-    const sentence = complicationSummary(
+    const summary = summarize(
       complication({
         // Deliberately authored out of order: the ORDER is the builder's, not the record's.
         when: { checkTrigger: 'trig-1', stageAwarded: true, stagePartial: true, stageMissed: true },
@@ -48,19 +67,26 @@ describe('complicationSummary: the clauses, and the conjunction that joins them'
     );
 
     assert.equal(
-      sentence,
-      'When the award is missed or the award is only partly covered or the award is granted ' +
-        'or a check trigger fires or 1d20 = 1'
+      summary,
+      sentence(
+        [
+          copy('StageMissed'),
+          copy('StagePartial'),
+          copy('StageAwarded'),
+          copy('CheckTrigger'),
+          rollClause('1d20', '=', '1'),
+        ].join(copy('JoinAny'))
+      )
     );
   });
 
   it('joins with AND for `match: "all"` and with OR for `match: "any"`', () => {
     const clauses = { when: { stageMissed: true, stageAwarded: true } };
-    const all = complicationSummary(complication({ ...clauses, match: 'all' }));
-    const any = complicationSummary(complication({ ...clauses, match: 'any' }));
+    const all = summarize(complication({ ...clauses, match: 'all' }));
+    const any = summarize(complication({ ...clauses, match: 'any' }));
 
-    assert.equal(all, 'When the award is missed and the award is granted');
-    assert.equal(any, 'When the award is missed or the award is granted');
+    assert.equal(all, sentence([copy('StageMissed'), copy('StageAwarded')].join(copy('JoinAll'))));
+    assert.equal(any, sentence([copy('StageMissed'), copy('StageAwarded')].join(copy('JoinAny'))));
     assert.notEqual(all, any, 'ignoring `match` describes an all-clauses complication as any');
   });
 
@@ -73,16 +99,16 @@ describe('complicationSummary: the clauses, and the conjunction that joins them'
     });
     assert.equal(defaulted.match, 'any', 'the normalizer clamps an unknown mode');
     assert.equal(
-      complicationSummary(defaulted),
-      'When the award is missed or the award is granted'
+      summarize(defaulted),
+      sentence([copy('StageMissed'), copy('StageAwarded')].join(copy('JoinAny')))
     );
   });
 
   it('joins a single clause with nothing at all', () => {
     for (const match of ['any', 'all']) {
       assert.equal(
-        complicationSummary(complication({ match, when: { stageAwarded: true } })),
-        'When the award is granted',
+        summarize(complication({ match, when: { stageAwarded: true } })),
+        sentence(copy('StageAwarded')),
         `a lone clause takes no conjunction under match=${match}`
       );
     }
@@ -92,10 +118,10 @@ describe('complicationSummary: the clauses, and the conjunction that joins them'
 describe('complicationSummary: the check-trigger clause', () => {
   it('NAMES the trigger when the caller resolved a name for it', () => {
     assert.equal(
-      complicationSummary(complication({ when: { checkTrigger: 'trig-1' } }), {
+      summarize(complication({ when: { checkTrigger: 'trig-1' } }), {
         triggerName: 'Natural 1',
       }),
-      'When Natural 1 fires'
+      sentence(copy('CheckTriggerNamed', { name: 'Natural 1' }))
     );
   });
 
@@ -103,23 +129,23 @@ describe('complicationSummary: the check-trigger clause', () => {
     // A trigger the GM deleted still has its id on the complication; the row cannot name
     // it, and "a check trigger fires" is the honest sentence for that.
     const authored = complication({ when: { checkTrigger: 'trig-gone' } });
-    assert.equal(complicationSummary(authored), 'When a check trigger fires');
-    assert.equal(complicationSummary(authored, { triggerName: '' }), 'When a check trigger fires');
+    assert.equal(summarize(authored), sentence(copy('CheckTrigger')));
+    assert.equal(summarize(authored, { triggerName: '' }), sentence(copy('CheckTrigger')));
     assert.notEqual(
-      complicationSummary(authored, { triggerName: 'Natural 1' }),
-      complicationSummary(authored),
+      summarize(authored, { triggerName: 'Natural 1' }),
+      summarize(authored),
       'the named and unnamed forms must differ, or the named clause is dead'
     );
   });
 
   it('renders no trigger clause at all for a complication that names none', () => {
-    const sentence = complicationSummary(
-      complication({ when: { stageAwarded: true, checkTrigger: '   ' } }),
-      { triggerName: 'Natural 1' }
-    );
-    assert.equal(sentence, 'When the award is granted');
+    const summary = summarize(complication({ when: { stageAwarded: true, checkTrigger: '   ' } }), {
+      triggerName: 'Natural 1',
+    });
+    assert.equal(summary, sentence(copy('StageAwarded')));
     assert.equal(
-      sentence.includes('Natural 1'),
+      mentions(summary, `${SUMMARY}CheckTriggerNamed`) ||
+        mentions(summary, `${SUMMARY}CheckTrigger`),
       false,
       'a name the caller happens to hold cannot invent a clause the record does not carry'
     );
@@ -129,27 +155,21 @@ describe('complicationSummary: the check-trigger clause', () => {
 describe('complicationSummary: the roll condition', () => {
   it('renders the expression, the operator GLYPH and the comparand', () => {
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({ rollCondition: { enabled: true, expr: '1d20', cmp: 'gte', value: '15' } })
       ),
-      'When 1d20 ≥ 15'
+      sentence(rollClause('1d20', '≥', '15'))
     );
   });
 
   it('takes the glyph from the shared prerequisite table, for every numeric comparator', () => {
     const glyphs = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte'].map((cmp) =>
-      complicationSummary(
-        complication({ rollCondition: { enabled: true, expr: '1d20', cmp, value: '5' } })
-      )
+      summarize(complication({ rollCondition: { enabled: true, expr: '1d20', cmp, value: '5' } }))
     );
-    assert.deepEqual(glyphs, [
-      'When 1d20 = 5',
-      'When 1d20 ≠ 5',
-      'When 1d20 > 5',
-      'When 1d20 ≥ 5',
-      'When 1d20 < 5',
-      'When 1d20 ≤ 5',
-    ]);
+    assert.deepEqual(
+      glyphs,
+      ['=', '≠', '>', '≥', '<', '≤'].map((glyph) => sentence(rollClause('1d20', glyph, '5')))
+    );
   });
 
   it('renders an UNKNOWN comparator as its own id rather than as nothing', () => {
@@ -159,27 +179,27 @@ describe('complicationSummary: the roll condition', () => {
       rollCondition: { enabled: true, expr: '1d20', cmp: 'roughly', value: '15' },
     });
     assert.equal(authored.rollCondition.cmp, 'roughly', 'the normalizer preserved it');
-    assert.equal(complicationSummary(authored), 'When 1d20 roughly 15');
+    assert.equal(summarize(authored), sentence(rollClause('1d20', 'roughly', '15')));
   });
 
   it('renders the prototype `ne` alias through the same glyph as `neq`', () => {
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({ rollCondition: { enabled: true, expr: '1d20', cmp: 'ne', value: '1' } })
       ),
-      'When 1d20 ≠ 1'
+      sentence(rollClause('1d20', '≠', '1'))
     );
   });
 
   it('renders nothing for a roll condition that is authored but not enabled', () => {
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({
           when: { stageAwarded: true },
           rollCondition: { enabled: false, expr: '1d20', cmp: 'eq', value: '1' },
         })
       ),
-      'When the award is granted'
+      sentence(copy('StageAwarded'))
     );
   });
 });
@@ -187,7 +207,7 @@ describe('complicationSummary: the roll condition', () => {
 describe('complicationSummary: the effects tail', () => {
   it('names the effect roll and the macro, in that order, on one sentence', () => {
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({
           when: { stageMissed: true },
           effectRoll: { enabled: true, expr: '2d6' },
@@ -195,35 +215,42 @@ describe('complicationSummary: the effects tail', () => {
         }),
         { macroName: 'Shrapnel Burst' }
       ),
-      'When the award is missed · rolls 2d6, runs Shrapnel Burst'
+      copy('SentenceWithEffects', {
+        clauses: copy('StageMissed'),
+        effects: [
+          copy('EffectRoll', { expr: '2d6' }),
+          copy('EffectMacro', { name: 'Shrapnel Burst' }),
+        ].join(copy('EffectJoin')),
+      })
     );
   });
 
   it('renders the UNNAMED macro tail rather than a uuid the GM recognises nothing in', () => {
     assert.equal(
-      complicationSummary(
-        complication({ when: { stageMissed: true }, macroUuid: 'Macro.shrapnel' })
-      ),
-      'When the award is missed · runs a macro'
+      summarize(complication({ when: { stageMissed: true }, macroUuid: 'Macro.shrapnel' })),
+      copy('SentenceWithEffects', {
+        clauses: copy('StageMissed'),
+        effects: copy('EffectMacroUnnamed'),
+      })
     );
   });
 
   it('drops the effects half entirely when there is nothing to say', () => {
     assert.equal(
-      complicationSummary(complication({ when: { stageMissed: true } })),
-      'When the award is missed'
+      summarize(complication({ when: { stageMissed: true } })),
+      sentence(copy('StageMissed'))
     );
   });
 
   it('renders no effects for a complication whose effect roll is off', () => {
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({
           when: { stageMissed: true },
           effectRoll: { enabled: false, expr: '2d6' },
         })
       ),
-      'When the award is missed'
+      sentence(copy('StageMissed'))
     );
   });
 });
@@ -231,40 +258,37 @@ describe('complicationSummary: the effects tail', () => {
 describe('complicationSummary: a complication that can never fire says so', () => {
   it('returns the NO-TRIGGER sentence, never an empty string', () => {
     // The one string that tells a GM their complication is inert.
-    const sentence = complicationSummary(complication({}));
-    assert.equal(sentence, 'No trigger set — never fires');
-    assert.notEqual(sentence, '');
+    const summary = summarize(complication({}));
+    assert.equal(summary, copy('NoTrigger'));
+    assert.notEqual(summary, '');
   });
 
   it('says so even when the complication authors EFFECTS but no trigger', () => {
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({ effectRoll: { enabled: true, expr: '2d6' }, macroUuid: 'Macro.x' }),
         { macroName: 'Shrapnel Burst' }
       ),
-      'No trigger set — never fires',
+      copy('NoTrigger'),
       'effects without a trigger never happen, so the sentence must not describe them'
     );
   });
 
   it('says so for a null, undefined or junk complication rather than throwing', () => {
     for (const value of [null, undefined, 'nonsense', 42, []]) {
-      assert.equal(complicationSummary(value), 'No trigger set — never fires');
+      assert.equal(summarize(value), copy('NoTrigger'));
     }
   });
 
   it('reads a stage flag STRICTLY, so a truthy junk value is not a trigger', () => {
-    assert.equal(
-      complicationSummary({ when: { stageAwarded: 'yes' }, match: 'any' }),
-      'No trigger set — never fires'
-    );
+    assert.equal(summarize({ when: { stageAwarded: 'yes' }, match: 'any' }), copy('NoTrigger'));
   });
 });
 
 describe('complicationSummary: the injected translator', () => {
   it('asks for a TEMPLATE per key and substitutes here, so a missing key degrades intact', () => {
     const asked = [];
-    const sentence = complicationSummary(
+    const summary = complicationSummary(
       complication({
         when: { stageMissed: true },
         rollCondition: { enabled: true, expr: '1d20', cmp: 'eq', value: '1' },
@@ -278,7 +302,7 @@ describe('complicationSummary: the injected translator', () => {
       }
     );
 
-    assert.ok(sentence.includes('1d20 = 1'), 'the substitution happened in the module');
+    assert.ok(summary.includes('1d20 = 1'), 'the substitution happened in the module');
     assert.ok(
       asked.every((key) => key.startsWith('FABRICATE.Admin.Manager.Component.Complications.')),
       'every key is a FULL literal, which is what `ui-lang-keys-resolve` can see'
@@ -291,7 +315,7 @@ describe('complicationSummary: the injected translator', () => {
   });
 
   it('honours a LOCALIZED template, including one that reorders the placeholders', () => {
-    const sentence = complicationSummary(
+    const summary = complicationSummary(
       complication({ rollCondition: { enabled: true, expr: '1d20', cmp: 'gt', value: '15' } }),
       {
         translate: tagged({
@@ -300,19 +324,19 @@ describe('complicationSummary: the injected translator', () => {
         }),
       }
     );
-    assert.equal(sentence, 'Wenn 15 > 1d20');
+    assert.equal(summary, 'Wenn 15 > 1d20');
   });
 
   it('never rescans substituted TEXT for a placeholder of its own', () => {
     // Placeholder-by-placeholder substitution, not a regex over the data: an authored
     // expression carrying braces must land as text rather than being read as a slot.
     assert.equal(
-      complicationSummary(
+      summarize(
         complication({
           rollCondition: { enabled: true, expr: '{value}', cmp: 'eq', value: '{expr}' },
         })
       ),
-      'When {value} = {expr}',
+      sentence(rollClause('{value}', '=', '{expr}')),
       'the two authored strings must not swap places, nor consume one another'
     );
   });
@@ -322,9 +346,9 @@ describe('complicationSummary: the injected translator', () => {
     // and it must read as one.
     assert.equal(
       complicationSummary(complication({ when: { stageAwarded: true } }), {
-        translate: tagged({ Sentence: 'When {clauses} for {actor}' }),
+        translate: tagged({ Sentence: 'Under {clauses} for {actor}' }),
       }),
-      'When the award is granted for {actor}'
+      ['Under', copy('StageAwarded'), 'for {actor}'].join(' ')
     );
   });
 
@@ -339,10 +363,7 @@ describe('complicationSummary: the injected translator', () => {
   });
 
   it('inserts a `$` pattern in a substituted value literally', () => {
-    const summary = complicationSummary(
-      { when: { checkTrigger: true } },
-      { triggerName: '$& and $`' }
-    );
-    assert.ok(summary.includes('$& and $`'), summary);
+    const summary = summarize({ when: { checkTrigger: true } }, { triggerName: '$& and $`' });
+    assert.equal(summary, sentence(copy('CheckTriggerNamed', { name: '$& and $`' })));
   });
 });

@@ -3,9 +3,7 @@
  * per-action blocking and block note, the answer bound, the settled pool and the offer allowlist.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 
 import { publicAdditionalDiceOffer } from '../src/systems/additionalDiceReach.js';
 import { runFormulaPassFail } from '../src/systems/checkRoll.js';
@@ -31,12 +29,25 @@ import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarge
 
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
+import { installKeyedI18n, localizedIn, mentions, rendered } from './helpers/localizedCopy.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 
-const EN = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
-/** The shipped strings, so a missing or misspelt leaf reads as its fallback, never as a key. */
-const shipped = (key, fallback) =>
-  key.split('.').reduce((node, segment) => node?.[segment], EN) ?? fallback;
+const PROMPT = 'FABRICATE.App.RollPrompt.AdditionalDice.';
+const REFUSAL = 'FABRICATE.Check.AdditionalDiceRefusal.';
+let restoreI18n;
+before(() => {
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => restoreI18n());
+
+/** The localizer the product injects: the keyed template, its `{slot}`s left for the presenter. */
+const keyed = (key) => game.i18n.localize(key);
+/** The keyed prompt text for `name`, its `{slot}`s filled from `data`. */
+const prompt = (name, data = {}) => rendered(`${PROMPT}${name}`, data);
+/** The keyed refusal text for `name`, its `{slot}`s filled from `data`. */
+const refusal = (name, data = {}) => rendered(`${REFUSAL}${name}`, data);
+/** A reason, then the cause the presenter joins to it with one space. */
+const sentence = (...parts) => parts.join(' ');
 
 const reach = (over = {}) => ({
   needed: 2,
@@ -73,7 +84,7 @@ function promptOf({ offer = offerOf(), at = pool(2), deltas = SINGLE, chosen = 0
     deltas,
     pending,
     chosen,
-    labels: additionalDiceCopy(offer, shipped),
+    labels: additionalDiceCopy(offer, keyed),
     actorName: 'Brenna',
   });
 }
@@ -85,7 +96,7 @@ describe('the additional-dice prompt presenter', () => {
     const view = promptOf();
     assert.equal(
       `${view.resourceLine} · ${view.spendLine}`,
-      'Momentum 2 available · Spends 0 Momentum'
+      `${prompt('Available', { resource: 'Momentum', available: 2 })} · ${prompt('Spends', { n: 0, resource: 'Momentum' })}`
     );
     assert.equal(view.message, null);
     assert.deepEqual([view.disabled, view.blocked, view.blockNote], [false, NONE, '']);
@@ -95,19 +106,19 @@ describe('the additional-dice prompt presenter', () => {
     const short = promptOf({ offer: offerOf({ reach: reach({ needed: 3 }) }) });
     assert.deepEqual(short.message, {
       tone: 'warning',
-      text: 'At least 1 additional die needed to be able to succeed.',
+      text: prompt('ShortOne'),
     });
     const enough = promptOf({ offer: offerOf({ reach: reach({ needed: 3 }) }), chosen: 1 });
     assert.deepEqual(enough.message, {
       tone: 'success',
-      text: 'At least 1 additional die is needed. You have enough.',
+      text: prompt('EnoughOne'),
     });
-    assert.equal(enough.spendLine, 'Spends 1 Momentum');
+    assert.equal(enough.spendLine, prompt('Spends', { n: 1, resource: 'Momentum' }));
     const two = promptOf({
       offer: offerOf({ max: 2, limit: 2, reach: reach({ needed: 4 }) }),
       chosen: 1,
     });
-    assert.equal(two.message.text, 'At least 2 additional dice needed to be able to succeed.');
+    assert.equal(two.message.text, prompt('Short', { shortfall: 2 }));
   });
 
   it('disables only the actions that cannot reach, keeping Advantage when it can', () => {
@@ -116,16 +127,26 @@ describe('the additional-dice prompt presenter', () => {
       deltas: THREE,
     });
     assert.deepEqual(view.blocked, { disadvantage: true, normal: true, advantage: false });
-    assert.equal(view.blockNote, 'Only Advantage can reach the successes needed.');
+    assert.equal(view.blockNote, prompt('BlockedOnlyAdvantage'));
     assert.deepEqual(view.message, {
       tone: 'danger',
-      text: 'Without Advantage, these dice cannot reach 3 successes. 2 dice need at least 1 more, and you can afford 0.',
+      text: sentence(
+        prompt('UnreachableNormal', { needed: 3 }),
+        prompt('UnreachableAfford', { pool: 2, shortfall: 1, limit: 0 })
+      ),
     });
     assert.equal(view.disabled, true, 'nothing to buy');
     const single = promptOf({
       offer: offerOf({ available: 0, limit: 0, reach: reach({ needed: 3 }) }),
     });
-    assert.ok(single.message.text.startsWith('Cannot reach 3 successes.'), 'no Advantage to name');
+    assert.equal(
+      single.message.text,
+      sentence(
+        prompt('Unreachable', { needed: 3 }),
+        prompt('UnreachableAfford', { pool: 2, shortfall: 1, limit: 0 })
+      ),
+      'no Advantage to name'
+    );
     const disadvantageOnly = promptOf({
       offer: offerOf({ available: 0, limit: 0 }),
       deltas: THREE,
@@ -135,10 +156,10 @@ describe('the additional-dice prompt presenter', () => {
       normal: false,
       advantage: false,
     });
-    assert.equal(disadvantageOnly.blockNote, 'Disadvantage cannot reach the successes needed.');
+    assert.equal(disadvantageOnly.blockNote, prompt('BlockedDisadvantage'));
     assert.deepEqual(disadvantageOnly.message, {
       tone: 'info',
-      text: 'Not enough Momentum to buy a die.',
+      text: prompt('Unaffordable', { resource: 'Momentum' }),
     });
   });
 
@@ -146,32 +167,32 @@ describe('the additional-dice prompt presenter', () => {
     const impossible = offerOf({ reach: reach({ needed: 4 }) });
     const single = promptOf({ offer: impossible });
     assert.deepEqual(single.blocked, { disadvantage: false, normal: true, advantage: false });
-    assert.equal(
-      single.blockNote,
-      'Rolling is disabled: this attempt cannot reach the successes it needs.'
-    );
+    assert.equal(single.blockNote, prompt('BlockedAll'));
     assert.equal(
       single.message.text,
-      'Cannot reach 4 successes. 2 dice need at least 2 more, and at most 1 can ever be added.'
+      sentence(
+        prompt('Unreachable', { needed: 4 }),
+        prompt('UnreachableMax', { pool: 2, shortfall: 2, max: 1 })
+      )
     );
     const three = promptOf({
       offer: offerOf({ reach: reach({ needed: 5 }) }),
       deltas: THREE,
     });
     assert.deepEqual(three.blocked, { disadvantage: true, normal: true, advantage: true });
-    assert.equal(
-      three.blockNote,
-      'Rolling is disabled: this attempt cannot reach the successes it needs.'
-    );
+    assert.equal(three.blockNote, prompt('BlockedAll'));
     const lone = promptOf({ offer: impossible, at: pool(1) });
     assert.equal(
       lone.message.text,
-      'Cannot reach 4 successes. 1 die needs at least 3 more, and at most 1 can ever be added.'
+      sentence(
+        prompt('Unreachable', { needed: 4 }),
+        prompt('UnreachableMaxOne', { shortfall: 3, max: 1 })
+      )
     );
     const faces = promptOf({
       offer: offerOf({ reach: reach({ needed: 1, perDieMost: 0 }) }),
     });
-    assert.equal(faces.message.text, 'Cannot reach 1 success with these dice.');
+    assert.equal(faces.message.text, prompt('UnreachableFacesOne'));
   });
 
   it('keeps every action enabled under a rescuing trigger, with the danger message', () => {
@@ -182,7 +203,11 @@ describe('the additional-dice prompt presenter', () => {
     assert.deepEqual([view.blocked, view.blockNote], [NONE, '']);
     assert.deepEqual(view.message, {
       tone: 'danger',
-      text: 'Cannot reach 5 successes. 2 dice need at least 3 more, and at most 1 can ever be added. A trigger on this check can still succeed it.',
+      text: sentence(
+        prompt('Unreachable', { needed: 5 }),
+        prompt('UnreachableMax', { pool: 2, shortfall: 3, max: 1 }),
+        prompt('Rescued')
+      ),
     });
   });
 
@@ -193,7 +218,7 @@ describe('the additional-dice prompt presenter', () => {
     assert.deepEqual([view.blocked, view.blockNote], [NONE, '']);
     assert.deepEqual(view.message, {
       tone: 'warning',
-      text: 'At least 2 additional dice needed to succeed without exploding dice.',
+      text: prompt('ShortExplode', { shortfall: 2 }),
     });
   });
 
@@ -209,10 +234,7 @@ describe('the additional-dice prompt presenter', () => {
         { disadvantage: true, normal: true, advantage: true },
         String(needed)
       );
-      assert.equal(
-        view.blockNote,
-        'Rolling is disabled: the pool is reduced to zero, and the dice you can add cannot lift it.'
-      );
+      assert.equal(view.blockNote, prompt('BlockedZeroPool'));
     }
     const hidden = promptOf({
       offer: offerOf({ reach: reach({ needed: null }) }),
@@ -229,7 +251,10 @@ describe('the additional-dice prompt presenter', () => {
     });
     assert.deepEqual(zero.message, {
       tone: 'danger',
-      text: 'Cannot reach 2 successes. Modifiers reduce the pool below zero, so at least 4 dice are needed, and at most 1 can ever be added.',
+      text: sentence(
+        prompt('Unreachable', { needed: 2 }),
+        prompt('UnreachableMaxZero', { shortfall: 4, max: 1 })
+      ),
     });
     const broke = promptOf({
       offer: offerOf({ limit: 0, available: 0, max: 2, reach: reach({ needed: 1 }) }),
@@ -237,7 +262,10 @@ describe('the additional-dice prompt presenter', () => {
     });
     assert.equal(
       broke.message.text,
-      'Cannot reach 1 success. Modifiers reduce the pool below zero, so at least 2 dice are needed, and you can afford 0.'
+      sentence(
+        prompt('UnreachableOne'),
+        prompt('UnreachableAffordZero', { shortfall: 2, limit: 0 })
+      )
     );
     const liftable = promptOf({
       offer: offerOf({ reach: reach({ needed: 1 }) }),
@@ -252,12 +280,18 @@ describe('the additional-dice prompt presenter', () => {
     for (const at of [pool(0), pool(1, -1)]) {
       assert.equal(
         promptOf({ offer, at }).message.text,
-        'Cannot reach 3 successes. 0 dice need at least 3 more, and at most 1 can ever be added.'
+        sentence(
+          prompt('Unreachable', { needed: 3 }),
+          prompt('UnreachableMax', { pool: 0, shortfall: 3, max: 1 })
+        )
       );
     }
     assert.equal(
       promptOf({ offer, at: pool(1, -2) }).message.text,
-      'Cannot reach 3 successes. Modifiers reduce the pool below zero, so at least 4 dice are needed, and at most 1 can ever be added.'
+      sentence(
+        prompt('Unreachable', { needed: 3 }),
+        prompt('UnreachableMaxZero', { shortfall: 4, max: 1 })
+      )
     );
   });
 
@@ -269,7 +303,11 @@ describe('the additional-dice prompt presenter', () => {
         deltas: THREE,
       });
       assert.deepEqual([view.blocked, view.blockNote], [NONE, '']);
-      assert.ok(!/reach|needed/.test(view.message?.text ?? ''), String(limit));
+      assert.deepEqual(
+        localizedIn(view.message?.text ?? '').map(({ key }) => key),
+        limit === 0 ? [`${PROMPT}Unaffordable`] : [],
+        'no reach or needed-count sentence, only the affordability one'
+      );
     }
     assert.deepEqual(promptOf({ offer: offerOf({ reach: null }), at: pool(1, -2) }).blocked, NONE);
   });
@@ -281,13 +319,14 @@ describe('the additional-dice prompt presenter', () => {
     });
     assert.equal(
       `${view.resourceLine} · ${view.spendLine}`,
-      'Brenna has no Momentum value · Spends 0'
+      `${prompt('Unreadable', { actor: 'Brenna', resource: 'Momentum' })} · ${prompt('SpendsUnlabelled', { n: 0 })}`
     );
     assert.deepEqual(view.message, {
       tone: 'info',
-      text: 'Additional dice are unavailable: Brenna has no readable Momentum value.',
+      text: refusal('ResourceUnreadable', { actor: 'Brenna', resource: 'Momentum' }),
     });
-    assert.ok(!/available ·|\d available/.test(view.resourceLine));
+    assert.ok(!mentions(view.resourceLine, `${PROMPT}Available`), 'no amount is shown');
+    assert.ok(!mentions(view.resourceLine, `${PROMPT}AvailableUnlabelled`), 'no amount is shown');
     assert.equal(view.disabled, true);
     const unreadable = promptOf({
       offer: offerOf({
@@ -297,29 +336,40 @@ describe('the additional-dice prompt presenter', () => {
         unavailable: 'resourceUnreadable',
       }),
     });
-    assert.equal(unreadable.resourceLine, 'Brenna has no value to spend', 'unlabelled resource');
+    assert.equal(
+      unreadable.resourceLine,
+      prompt('UnreadableUnlabelled', { actor: 'Brenna' }),
+      'unlabelled resource'
+    );
     const notWritable = promptOf({
       offer: offerOf({ limit: 0, unavailable: 'resourceNotWritable' }),
     });
-    assert.equal(notWritable.resourceLine, 'Momentum unavailable', 'every other reason');
+    assert.equal(
+      notWritable.resourceLine,
+      prompt('Unavailable', { resource: 'Momentum' }),
+      'every other reason'
+    );
     const unlabelled = promptOf({
       offer: offerOf({ resourceLabel: '', unavailable: 'resourceOverridden', limit: 0 }),
     });
-    assert.equal(`${unlabelled.resourceLine} · ${unlabelled.spendLine}`, 'Unavailable · Spends 0');
     assert.equal(
-      unlabelled.message.text,
-      'Additional dice are unavailable: an active effect sets the value, so it cannot be spent.'
+      `${unlabelled.resourceLine} · ${unlabelled.spendLine}`,
+      `${prompt('UnavailableUnlabelled')} · ${prompt('SpendsUnlabelled', { n: 0 })}`
     );
+    assert.equal(unlabelled.message.text, refusal('ResourceOverriddenUnlabelled'));
   });
 
   it('names the resource when labelled and no noun at all when not', () => {
     const unlabelled = promptOf({ offer: offerOf({ resourceLabel: '', limit: 0 }) });
-    assert.equal(`${unlabelled.resourceLine} · ${unlabelled.spendLine}`, '2 available · Spends 0');
-    assert.equal(unlabelled.message.text, 'Not enough to buy a die.');
+    assert.equal(
+      `${unlabelled.resourceLine} · ${unlabelled.spendLine}`,
+      `${prompt('AvailableUnlabelled', { available: 2 })} · ${prompt('SpendsUnlabelled', { n: 0 })}`
+    );
+    assert.equal(unlabelled.message.text, prompt('UnaffordableUnlabelled'));
     const labelled = promptOf({ offer: offerOf({ limit: 0 }) });
-    assert.equal(labelled.message.text, 'Not enough Momentum to buy a die.');
+    assert.equal(labelled.message.text, prompt('Unaffordable', { resource: 'Momentum' }));
     for (const text of [unlabelled.resourceLine, unlabelled.spendLine, unlabelled.message.text]) {
-      assert.ok(!/undefined|null| {2}|\s$|\{/.test(text), text);
+      assert.ok(!/ {2}|\s$|"(?:\{\w+\}|undefined|null)"/.test(text), text);
     }
   });
 
@@ -335,7 +385,7 @@ describe('the additional-dice prompt presenter', () => {
     });
     assert.deepEqual(
       [reachable.blocked.normal, reachable.message.text],
-      [false, 'At least 1 additional die needed to be able to succeed.']
+      [false, prompt('ShortOne')]
     );
     const unknown = promptOf({
       offer: offerOf({ reach: reach({ needed: 9 }) }),
@@ -538,7 +588,7 @@ describe('the additional-dice answer and view', () => {
 });
 
 describe('the attempt notices an immediate surface raises', () => {
-  const localize = (key) => shipped(key, undefined);
+  const localize = keyed;
   const notice = (result) => additionalDiceNoticeText(result, { actorName: 'Brenna', localize });
   const refused = (additionalDiceRefusal, facts = {}) => ({
     success: false,
@@ -558,19 +608,19 @@ describe('the attempt notices an immediate surface raises', () => {
   it('words a refused choice or spend from its reason and the engine facts', () => {
     assert.equal(
       notice(refused('resourceChanged')),
-      "Brenna's Momentum changed before the roll, and 1 is fewer than the 2 chosen. Nothing was spent or rolled."
+      refusal('ResourceChanged', { actor: 'Brenna', resource: 'Momentum', available: 1, n: 2 })
     );
     assert.equal(
       notice(refused('spendRefused', { source: 'macro' })),
-      'The macro that spends Momentum failed, so the check was not rolled.'
+      refusal('SpendRefusedMacro', { resource: 'Momentum' })
     );
     assert.equal(
       notice(refused('choiceAboveLimit')),
-      '2 additional dice is more than the 1 that can be added.'
+      refusal('ChoiceAboveLimit', { n: 2, limit: 1 })
     );
     assert.equal(
       notice(refused('spendUnconfirmed', { label: '' })),
-      "The value that pays for Brenna's additional dice did not fall by 2 as expected, so the check was not rolled. Check the value on the character."
+      refusal('SpendUnconfirmedUnlabelled', { actor: 'Brenna', n: 2 })
     );
   });
 
@@ -581,7 +631,7 @@ describe('the attempt notices an immediate surface raises', () => {
       data: { boughtDice: { count: 1, source: 'path' } },
       additionalDiceNotice: { dice: 1, label: 'Momentum', source: 'path' },
     };
-    assert.equal(notice(misconfigured), '1 Momentum spent; the roll could not be completed.');
+    assert.equal(notice(misconfigured), prompt('Spent', { n: 1, resource: 'Momentum' }));
     const threw = {
       ...misconfigured,
       data: { ...misconfigured.data, targetRefusal: 'roll-failed' },
@@ -589,11 +639,7 @@ describe('the attempt notices an immediate surface raises', () => {
     assert.equal(notice(threw), notice(misconfigured), 'a main roll that threw after the spend');
     const { additionalDiceNotice, ...gathering } = misconfigured;
     assert.equal(additionalDiceNotice.dice, 1);
-    assert.equal(
-      notice(gathering),
-      '1 spent; the roll could not be completed.',
-      'no label survives'
-    );
+    assert.equal(notice(gathering), prompt('SpentUnlabelled', { n: 1 }), 'no label survives');
     assert.equal(notice({ success: false, cancelled: true }), null, 'a dismissal is quiet');
     assert.equal(
       notice({ success: false, data: { boughtDice: { count: 1 } } }),
@@ -624,12 +670,12 @@ describe('the attempt notices an immediate surface raises', () => {
   it('words the Journal-shaped replies, naming the character the authority read', () => {
     assert.equal(
       notice(journalRefused),
-      "Fabricate could not spend Hero's Focus, so the check was not rolled."
+      refusal('SpendRefused', { actor: 'Hero', resource: 'Focus' })
     );
-    assert.equal(notice(journalSpent), '2 Focus spent; the roll could not be completed.');
+    assert.equal(notice(journalSpent), prompt('Spent', { n: 2, resource: 'Focus' }));
     const { additionalDiceNotice, ...bare } = journalSpent;
     assert.equal(additionalDiceNotice.dice, 2);
-    assert.equal(notice(bare), '2 spent; the roll could not be completed.', 'the count alone');
+    assert.equal(notice(bare), prompt('SpentUnlabelled', { n: 2 }), 'the count alone');
     assert.equal(notice({ ...bare, boughtDice: 0 }), null, 'nothing was bought');
   });
 
@@ -671,21 +717,21 @@ describe('the attempt notices an immediate surface raises', () => {
       bulkAdditionalDiceNoticeText(result, { actorName: 'Brenna', localize });
     assert.equal(
       bulk(stopped('resourceNotWritable')),
-      "Additional dice are unavailable: you cannot change Brenna's Momentum."
+      refusal('ResourceNotWritable', { actor: 'Brenna', resource: 'Momentum' })
     );
     assert.equal(
       bulk(stopped('resourceOverridden')),
-      "Additional dice are unavailable: an active effect sets Brenna's Momentum, so it cannot be spent."
+      refusal('ResourceOverridden', { actor: 'Brenna', resource: 'Momentum' })
     );
     assert.equal(
       bulk(stopped('resourceMacroFailed', { additionalDiceNotice: { label: '' } })),
-      'Additional dice are unavailable: the macro that reads what can be spent did not return a number.'
+      refusal('ResourceMacroFailedUnlabelled')
     );
     assert.equal(
       bulk(stopped('resourceUnreadable', { additionalDiceNotice: null })),
-      'Additional dice are unavailable: Brenna has no readable Momentum value.'
+      refusal('ResourceUnreadable', { actor: 'Brenna', resource: 'Momentum' })
     );
-    const ranOut = 'Momentum ran out after 1 of 3 rolls. The rolls already made stand.';
+    const ranOut = prompt('Bulk.Exhausted', { resource: 'Momentum', done: 1, rolls: 3 });
     assert.equal(bulk(stopped('spendRefused')), ranOut, 'a spend that ran out still says so');
     assert.equal(bulk(stopped(undefined)), ranOut);
   });
