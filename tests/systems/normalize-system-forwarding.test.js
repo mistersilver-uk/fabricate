@@ -12,6 +12,7 @@ import { seeded } from '../helpers/seededNormalizeCounter.js';
 const { CraftingSystemManager } = await import('../../src/systems/CraftingSystemManager.js');
 const { normalizeSystem } = await import('../../src/systems/normalize/system.js');
 const { systemScenarios } = await import('../helpers/systemNormalizeCorpus.js');
+const { defaultNameKeyer } = await import('../helpers/normalizeDefaultNames.js');
 
 const GOLDEN = JSON.parse(
   readFileSync(new URL('../fixtures/systemNormalize.golden.json', import.meta.url), 'utf8')
@@ -126,10 +127,11 @@ describe('_normalizeSystem forwards to normalizeSystem', () => {
 
 describe('the golden system scenarios keep their key order', () => {
   const manager = new CraftingSystemManager({ getRecipes: () => [] });
+  const keyedDefaults = defaultNameKeyer(manager);
   for (const { name, system } of systemScenarios()) {
     it(name, () => {
       assert.equal(
-        JSON.stringify(seeded(() => manager._normalizeSystem(system))),
+        JSON.stringify(keyedDefaults(seeded(() => manager._normalizeSystem(system)))),
         JSON.stringify(decode(GOLDEN.systems[name]))
       );
     });

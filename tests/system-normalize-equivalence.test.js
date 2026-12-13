@@ -31,6 +31,7 @@ globalThis.ui = { notifications: { warn: () => {}, error: () => {} } };
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 const { memberScenarios, systemScenarios, clusterCounts, CORPUS_FLOORS } =
   await import('./helpers/systemNormalizeCorpus.js');
+const { DEFAULT_NAMES, defaultNameKeyer } = await import('./helpers/normalizeDefaultNames.js');
 
 const GOLDEN_URL = new URL('./fixtures/systemNormalize.golden.json', import.meta.url);
 const RECORD_ENV = 'UPDATE_SYSTEM_NORMALIZE_GOLDEN';
@@ -63,27 +64,7 @@ function decode(value) {
 
 const roundTrip = (value) => decode(JSON.parse(JSON.stringify(encode(value))));
 
-/** Each default name the normalizers give a nameless entity is copy, so the golden records a token. */
-const DEFAULT_NAMES = {
-  system: (manager) => manager._normalizeSystem({ id: 'nameless' }).name,
-  component: (manager) => manager._normalizeComponent({ id: 'nameless' }).name,
-  resultGroup: (manager) => manager._normalizeSalvageResultGroup({ id: 'nameless' }).name,
-  recipeItem: (manager) =>
-    manager._normalizeRecipeItemDefinition({ id: 'nameless' }, new Set()).name,
-};
-const tokenFor = (kind) => `__system-normalize-default-${kind}-name__`;
-let defaultTokens;
-
-function keyedDefaults(value) {
-  if (Array.isArray(value)) return value.map(keyedDefaults);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, inner]) => [
-      key,
-      key === 'name' && defaultTokens.has(inner) ? defaultTokens.get(inner) : keyedDefaults(inner),
-    ])
-  );
-}
+let keyedDefaults;
 
 /** A manager with no injected stores, so every Valid Id Basis is UNKNOWN unless a row passes one. */
 function freshManager() {
@@ -137,9 +118,7 @@ let golden;
 
 before(() => {
   const manager = freshManager();
-  defaultTokens = new Map(
-    Object.entries(DEFAULT_NAMES).map(([kind, sample]) => [sample(manager), tokenFor(kind)])
-  );
+  keyedDefaults = defaultNameKeyer(manager);
   actual = runCorpus();
   if (process.env[RECORD_ENV] === '1') {
     assert.deepStrictEqual(
@@ -237,8 +216,9 @@ for (const scenario of systemScenarios()) {
 }
 
 test('each nameless entity is given its own non-empty default name', () => {
-  const defaults = [...defaultTokens.keys()];
-  assert.equal(defaults.length, Object.keys(DEFAULT_NAMES).length, 'two defaults share a name');
+  const manager = freshManager();
+  const defaults = Object.values(DEFAULT_NAMES).map((sample) => sample(manager));
+  assert.equal(new Set(defaults).size, defaults.length, 'two defaults share a name');
   for (const name of defaults) assert.ok(typeof name === 'string' && name.trim() !== '', name);
 });
 
