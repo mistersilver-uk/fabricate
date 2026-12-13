@@ -2067,10 +2067,8 @@ test('duplicate run ids in history are de-duplicated (first kept) so the keyed J
     assert.deepEqual(ids, ['run-0'], 'only the first occurrence survives');
     assert.equal(listing.counts.history, 1, 'counts reflect the de-duplicated list');
     assert.equal(new Set(ids).size, ids.length, 'no repeated key remains');
-    assert.ok(
-      warnings.some((w) => w.includes('duplicate history run "run-0"')),
-      'a warning names the dropped duplicate'
-    );
+    const named = warnings.filter((w) => w.includes('"run-0"'));
+    assert.equal(named.length, 1, 'one warning names the dropped duplicate');
   } finally {
     console.warn = original;
   }

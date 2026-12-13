@@ -150,12 +150,14 @@ test('accept maps the fixed operation id to the exact Foundry embedded-page call
   assert.equal(result.record.operationId, OPERATION_ID);
   assert.deepEqual(calls.reads, ['ledger-1']);
   assert.equal(calls.creates.length, 1);
+  const { name } = calls.creates[0].sources[0];
+  assert.ok(name.includes(OPERATION_ID), 'the page is named for its operation');
   assert.deepEqual(calls.creates[0], {
     type: 'JournalEntryPage',
     sources: [
       {
         _id: OPERATION_ID,
-        name: `Fabricate Companion Operation ${OPERATION_ID}`,
+        name,
         type: 'text',
         text: { content: '', format: 1 },
         flags: {

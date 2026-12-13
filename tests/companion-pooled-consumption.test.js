@@ -129,7 +129,7 @@ class ConsumptionActor extends PooledActorFake {
 
   async deleteEmbeddedDocuments(type, ids, options) {
     this.itemWrites.push({ method: 'delete', type, ids: [...ids], options });
-    if (this.rejectDelete) throw new Error('The document [i1] does not exist in the Actor');
+    if (this.rejectDelete) throw DELETE_REJECTION;
     if (this.denyDelete) return [];
     const removed = [];
     for (const id of ids) {
@@ -205,6 +205,11 @@ const allWrites = (actors) => actors.flatMap((actor) => actor.itemWrites);
 
 /** The stack count an item currently stores at the configured path. */
 const stackOf = (item) => item.system.count.value;
+
+const DELETE_REJECTION = new Error('The document [i1] does not exist in the Actor');
+
+/** Whether a captured `console.error` line carries `error` as its structured argument. */
+const reports = (errors, error) => errors.some(([, logged]) => logged === error);
 
 /**
  * Run one call with `console.error` captured, so a logged throw is provable rather than assumed.
@@ -917,10 +922,7 @@ describe('the guards between a plan and a write', () => {
     assert.equal(result.consumed, 0);
     assert.equal(idrin.items.length, 2, 'the rejected delete removed nothing');
     assert.equal(stackOf(idrin.items[1]), 5, 'and the reduction that DID apply was restored');
-    assert.ok(
-      errors.some(([message]) => String(message).includes('could not deleteEmbeddedDocuments')),
-      'the rejection was reported rather than swallowed'
-    );
+    assert.ok(reports(errors, DELETE_REJECTION), 'the rejection was reported, not swallowed');
   });
 });
 
@@ -1084,8 +1086,9 @@ describe('a seam that THROWS', () => {
   it('becomes a refusal, on every bare seam the pre-check reaches', async () => {
     // `callActorWrite` and `unwind` carried the only `try`s in this module, so every other seam was
     // bare — and optional chaining guards an ABSENT method, never a throwing one.
+    const failure = new TypeError('actor.items is not iterable');
     const boom = () => {
-      throw new TypeError('actor.items is not iterable');
+      throw failure;
     };
     const CASES = [
       ['resolveSystem', { resolveSystem: boom }, [componentCost('hide', 1)]],
@@ -1106,12 +1109,7 @@ describe('a seam that THROWS', () => {
       assert.equal(result.ledger[0].outcome, COMPANION_OUTCOMES.notAttempted, label);
       assert.deepEqual(attempts(result), [false], label);
       assert.deepEqual(allWrites([idrin]), [], `${label}: nothing was written`);
-      assert.ok(
-        errors.some(([message]) =>
-          String(message).includes('Could not take pooled holdings from a set of actors')
-        ),
-        `${label}: the throw is reported rather than swallowed`
-      );
+      assert.ok(reports(errors, failure), `${label}: the throw is reported, not swallowed`);
     }
   });
 
@@ -1150,11 +1148,12 @@ describe('a seam that THROWS', () => {
     // `unwind`'s own `catch`, which nothing reached: every undo step runs through `callActorWrite`,
     // which catches for itself.
     const idrin = new ConsumptionActor('Idrin', { gp: 3 });
+    const vanished = new TypeError('the ladder vanished during the give-back');
     let spends = 0;
     let unwinding = false;
     const seams = makeSeams({
       getCurrencyConfig: () => {
-        if (unwinding) throw new TypeError('the ladder vanished during the give-back');
+        if (unwinding) throw vanished;
         return { spendStrategy: 'actorProperty', providerId: '', macros: {}, units: POOLED_LADDER };
       },
       actorPropertyCoinSpender: {
@@ -1179,12 +1178,7 @@ describe('a seam that THROWS', () => {
     );
 
     assertConsumeAnswer(result, COMPANION_OUTCOMES.consumeFailed);
-    assert.ok(
-      errors.some(([message]) =>
-        String(message).includes('A pooled holdings consume could not be given back')
-      ),
-      'the failed give-back is reported'
-    );
+    assert.ok(reports(errors, vanished), 'the failed give-back is reported');
     assert.equal(result.consumed, 100, 'the coin is genuinely still gone, and the ledger says so');
     assert.deepEqual(result.ledger[0].takes, [
       {

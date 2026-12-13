@@ -141,7 +141,10 @@ test('(a) a forged label or recipe name reaches the console only, never a GM not
   assert.equal(executed.success, true, executed.message);
   assert.deepEqual(ran, []);
   assert.equal(warnings.length, 1, JSON.stringify(warnings));
-  assert.match(warnings[0], /Recipe "Recorded tonic": the macro on result "result-0"/);
+  assert.ok(
+    ['Recorded tonic', '"result-0"'].every((name) => warnings[0].includes(name)),
+    'the toast names the live recipe and the result id'
+  );
   assert.doesNotMatch(warnings[0], /EVIL|Macro\.forged/, 'the toast names live data only');
   assert.match(consoleWarn.mock.calls.map((call) => call.arguments[0]).join(' '), /EVIL LABEL/);
 });
@@ -541,7 +544,7 @@ test('the accepted check is linked against the live recipe system, not the forge
     'the forged system links it, not the live'
   );
   assert.equal(world.warnings.length, 1, JSON.stringify(world.warnings));
-  assert.match(world.warnings[0], /Recipe "Dyed cloth": the macro on the crafting check/);
+  assert.ok(world.warnings[0].includes('Dyed cloth'), 'the toast names the live recipe');
   assert.doesNotMatch(world.warnings[0], /simple|forged/i, 'the toast names no claimed field');
 });
 

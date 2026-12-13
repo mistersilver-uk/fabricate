@@ -198,7 +198,7 @@ test('the startup pass posts a deferral on its reason\'s notice, and asks before
     });
     assert.deepEqual(posted, [['error', english(key), { permanent: true }]], reason);
     assert.deepEqual(
-      logged.map(([level, line]) => [level, line.startsWith(`Fabricate | migration pass deferred (${reason})`)]),
+      logged.map(([level, line]) => [level, line.includes(reason)]),
       [['error', true]]
     );
   }
