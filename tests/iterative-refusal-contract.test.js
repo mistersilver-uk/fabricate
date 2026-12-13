@@ -976,8 +976,8 @@ describe('the settling leg', () => {
       Object.keys(reply).sort((a, b) => a.localeCompare(b)),
       ['detail', 'reason', 'success']
     );
-    assert.deepStrictEqual(Object.keys(reply.detail), ['message']);
-    assert.match(reply.detail.message, /Nothing was changed/);
+    assert.deepStrictEqual(Object.keys(reply.detail), ['message', 'code']);
+    assert.equal(reply.detail.code, 'HISTORY_EFFECT_REFUSED');
   });
 });
 

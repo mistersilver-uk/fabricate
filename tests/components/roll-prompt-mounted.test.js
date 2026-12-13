@@ -56,11 +56,11 @@ const harness = createMountedComponentHarness({
 
 const RP = 'FABRICATE.App.RollPrompt';
 const labels = {
-  modifiers: 'Modifiers', modifierChoice: 'Check modifier', unnamedModifier: 'Unnamed modifier',
-  unnamedSubject: 'Unnamed item', dcValue: 'DC {dc}', pickUpTo: 'Pick up to 2',
+  modifiers: 'Modifiers', modifierChoice: 'Probe modifier', unnamedModifier: 'Probe unnamed',
+  unnamedSubject: 'Unnamed item', dcValue: 'DC {dc}', pickUpTo: 'Probe cap 2',
   eachAdds: 'Each adds', bonus: 'Situational bonus', bonusPlaceholder: '+2 or 1d4',
-  bonusHelp: 'A bonus adds', rollMode: 'Roll mode', meet: 'meet or beat', exceed: 'beat',
-  bulkNote: 'One choice applies to all', bulkRows: 'Rolls in this batch', noCheck: 'No check',
+  bonusHelp: 'A bonus adds', rollMode: 'Probe mode', meet: 'meet or beat', exceed: 'beat',
+  bulkNote: 'One choice applies to all', bulkRows: 'Probe batch', noCheck: 'No check',
   noSingleTarget: 'No single target', roll: 'Roll', advantage: 'Advantage', disadvantage: 'Disadvantage', close: 'Close',
 };
 const EXCEED_CHIP = dcChip(12, 'exceed');
@@ -72,7 +72,7 @@ const choices = [
 ];
 const noChoice = { options: [], maxPicks: 1, defaultSelectedIds: [] };
 const base = {
-  kind: 'single', title: 'Crafting check', subtitle: 'Brenna · Forge rivets', formula: '2d6 + 3',
+  kind: 'single', title: 'Probe check', subtitle: 'Brenna · Forge rivets', formula: '2d6 + 3',
   dc: 12, dcText: 'DC 12', chipText: 'DC 12 · meet or beat', comparison: 'meet', selectedModifiers: [], labels, rollModes: modes,
   defaultRollMode: 'publicroll', choicePlan: noChoice, allowAdvantage: false,
   actions: promptActions(null, labels),
@@ -80,8 +80,8 @@ const base = {
 const bulk = {
   ...base, kind: 'bulk', title: 'Salvage checks', subtitle: 'Brenna · 3 items', subjects: [
     { name: 'Ore', need: { kind: 'dc', dc: 18 }, needText: 'DC 18' },
-    { name: 'Scrap', need: { kind: 'noCheck' }, needText: 'No check' },
-    { name: 'Map', need: { kind: 'noSingleTarget' }, needText: 'No single target' },
+    { name: 'Scrap', need: { kind: 'noCheck' }, needText: 'Probe no check' },
+    { name: 'Map', need: { kind: 'noSingleTarget' }, needText: 'Probe no target' },
   ],
 };
 
@@ -107,7 +107,7 @@ describe('mounted roll prompt', () => {
     const dialog = dialogOf(root);
     assert.equal(dialog.parentElement, root, 'the modal layers inside the app it covers');
     assert.equal(dialog.querySelectorAll('h1, h2, h3, h4').length, 1, 'one header, no second title');
-    assert.equal(dialog.querySelector('.manager-modal-title').textContent, 'Crafting check');
+    assert.equal(dialog.querySelector('.manager-modal-title').textContent, base.title);
     assert.equal(dialog.querySelector('.manager-modal-subtitle').textContent, 'Brenna · Forge rivets');
     assert.equal(dialog.querySelector('.formula').textContent, '2d6 + 3');
     assert.ok(!dialog.querySelector('code'), 'the formula is not a core-styled code element');
@@ -122,7 +122,7 @@ describe('mounted roll prompt', () => {
     assert.equal(mode.getAttribute('name'), 'rollMode');
     assert.equal(mode.textContent.trim(), modes[0].label);
     const caption = dialog.querySelector(`[id="${mode.getAttribute('aria-labelledby')}"]`);
-    assert.equal(caption?.textContent, 'Roll mode', 'the caption names the roll-mode Select');
+    assert.equal(caption?.textContent, labels.rollMode, 'the caption names the roll-mode Select');
   });
 
   it('shows the exact selected modifiers, naming an unlabelled one and zeroing a non-finite value', async () => {
@@ -132,7 +132,7 @@ describe('mounted roll prompt', () => {
     } });
     assert.ok(root.textContent.includes(EXCEED_CHIP));
     const chips = [...root.querySelectorAll('.static-modifiers .manager-chip')];
-    assert.deepEqual(chips.map((chip) => chip.textContent.trim()), ['B +1d4', 'Unnamed modifier +3', 'Odd 0']);
+    assert.deepEqual(chips.map((chip) => chip.textContent.trim()), ['B +1d4', `${labels.unnamedModifier} +3`, 'Odd 0']);
     assert.ok(chips[1].querySelector('i.fa-dice-d20'), 'an icon-less modifier takes the d20 glyph');
   });
 
@@ -144,12 +144,12 @@ describe('mounted roll prompt', () => {
     radios[0].click();
     flushSync();
     assert.equal(radios.find((input) => input.checked)?.value, 'a');
-    assert.equal(root.querySelector('fieldset legend').textContent, 'Check modifier');
+    assert.equal(root.querySelector('fieldset legend').textContent, labels.modifierChoice);
   });
 
   it('caps multipick checkboxes, then releases and replaces a choice', async () => {
     const root = await harness.mount({ data: { ...base, choicePlan: { options: choices, maxPicks: 2, defaultSelectedIds: ['a', 'b'] } } });
-    assert.equal(root.querySelector('fieldset legend').textContent, 'Check modifier · Pick up to 2');
+    assert.equal(root.querySelector('fieldset legend').textContent, `${labels.modifierChoice} · ${labels.pickUpTo}`);
     const inputs = [...root.querySelectorAll('input[type="checkbox"][name="craftingModifier"]')];
     assert.equal(inputs.length, 3);
     assert.equal(inputs[2].disabled, true);
@@ -169,9 +169,9 @@ describe('mounted roll prompt', () => {
       row.querySelector('.bulk-name').textContent,
       row.querySelector('.bulk-need').textContent,
     ]);
-    assert.deepEqual(rows, [['Ore', 'DC 18'], ['Scrap', 'No check'], ['Map', 'No single target']]);
+    assert.deepEqual(rows, bulk.subjects.map((subject) => [subject.name, subject.needText]));
     const group = root.querySelector('.bulk-group');
-    assert.equal(group.firstElementChild.textContent, 'Rolls in this batch', 'the kicker sits above the list');
+    assert.equal(group.firstElementChild.textContent, labels.bulkRows, 'the kicker sits above the list');
     assert.ok(group.querySelector('.bulk-list + .bulk-note'));
     harness.remount();
     const empty = await harness.mount({ data: { ...bulk, subtitle: '3 items', subjects: [] } });
@@ -552,15 +552,15 @@ describe('mounted roll prompt', () => {
       if (offer === false) {
         assert.ok(!input, 'no bonus input');
         assert.ok(!dialog.querySelector('.bonus-group'), 'and no group around one');
-        assert.doesNotMatch(dialog.textContent, /Situational bonus|A bonus adds/, 'no caption or help');
+        assert.ok(['SituationalBonus', 'BonusHelp', 'BonusHelpUnder', 'BonusHelpDice', 'BonusHelpThreshold'].every((name) => !mentions(dialog.textContent, `${RP}.${name}`)), 'no caption or help');
         assert.ok(
           document.activeElement === dialog.querySelector('button[type="submit"]'),
           'focus is on the submit button'
         );
       } else {
         assert.ok(
-          document.activeElement === input,
-          'positive control: the offer focuses the field'
+          document.activeElement === input && mentions(dialog.textContent, `${RP}.SituationalBonus`),
+          'positive control: the offer focuses the field under its caption'
         );
       }
       dialog.querySelector('form').requestSubmit();

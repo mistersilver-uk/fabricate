@@ -1480,7 +1480,7 @@ describe('The Workpiece view of a step resting after its goal', () => {
     assert.equal(shown.getAttribute('data-iterative-verdict'), 'resting');
     const reads = (text) => assert.ok(shown.textContent.includes(text), text);
     reads(L('Verdict.Resting', { counter: 'Shape', label: REST_LABEL, n: 60 }));
-    assert.match(shown.textContent, /Quenched, then left to temper\./);
+    reads(run.iterative.rest.description);
     reads(L('Verdict.RestReady', { left: HOURS_LEFT, when: DAY_FIVE }));
     reads(L('Verdict.RestNoSpeedGives', { set: 'Tempered blank' }));
     assert.ok(!query(root, '[data-time-remaining]'), 'no TimeRemainingBox');
@@ -1811,7 +1811,7 @@ describe('The Workpiece circumstance', () => {
     assert.match(chip.getAttribute('style'), /--fab-tag-sage/);
     const [note, follow] = bannerParas(strip);
     assert.equal(bannerParas(strip).length, 2);
-    assert.equal(note.textContent, 'A hot spot glows.');
+    assert.equal(note.textContent, run.iterative.circumstance.current.description);
     assert.equal(follow.textContent, L('Circumstance.Then', { label: 'Normal' }));
     assert.ok(!query(strip, '.fa-forward'), 'no glyph');
     assert.ok(before_(chip, note), 'chip before the note');
