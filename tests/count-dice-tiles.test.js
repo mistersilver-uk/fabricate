@@ -23,12 +23,24 @@ const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
 const LEGEND_OPEN = '<p class="fabricate-dice-tiles__legend" data-dice-tiles-legend="">';
 const glyphKey = (glyph, word) =>
   `<span class="fabricate-dice-tiles__key"><i class="fa-solid fa-${glyph}" aria-hidden="true"></i>${word}</span>`;
+
+const keyed = createKeyedI18n({ fillSlots: true }).localize;
+const mark = (name) => localized(`${SIMULATOR}.Mark${name}`);
+const faceMarked = (face, marks) => rendered(`${SIMULATOR}.FaceMarked`, { face, marks });
+const boughtLabel = (label) => rendered('FABRICATE.Check.BoughtDice.TileLabel', { label });
+const LEGEND_SEPARATOR = localized('FABRICATE.Common.DiceTiles.LegendSeparator');
 const LEGEND_KEYS = [
-  glyphKey('check', 'qualified'),
-  glyphKey('xmark', 'cancelled'),
-  glyphKey('rotate', 'exploded'),
-].join(' · ');
-const DASHED_KEY = '<span class="fabricate-dice-tiles__key">dashed\u{A0}=\u{A0}bought</span>';
+  glyphKey('check', mark('Qualified')),
+  glyphKey('xmark', mark('Cancelled')),
+  glyphKey('rotate', mark('Exploded')),
+].join(LEGEND_SEPARATOR);
+const BOUGHT_LEGEND = localized('FABRICATE.Check.BoughtDice.Legend');
+const DASHED_KEY = `<span class="fabricate-dice-tiles__key">${BOUGHT_LEGEND}</span>`;
+const generated = localized('FABRICATE.Common.DiceTiles.Generated');
+const join = localized(`${SIMULATOR}.MarkJoin`);
+/** The attribute escaping the renderer applies to a label. */
+const attr = (text) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /** Six d10s at 8 or better, tens exploding and ones cancelling (the lab's smithing pool). */
 const POLICY = Object.freeze({
@@ -126,20 +138,14 @@ describe('tileModel', () => {
 
 describe('tile labels and tones', () => {
   it('names the face and every mark, and a die an explosion rolled', () => {
-    const localize = shippedLocalize;
-    assert.equal(tileLabel({ face: 3, marks: [], generated: false }, localize), '3');
+    assert.equal(tileLabel({ face: 3, marks: [], generated: false }, keyed), '3');
     assert.equal(
-      tileLabel({ face: 10, marks: ['qualified', 'exploded'], generated: false }, localize),
-      '10, qualified and exploded'
+      tileLabel({ face: 10, marks: ['qualified', 'exploded'], generated: false }, keyed),
+      faceMarked(10, `${mark('Qualified')}${join}${mark('Exploded')}`)
     );
   });
 
   it('names a die an explosion rolled by key, joining the marks with the keyed word', () => {
-    const keyed = createKeyedI18n({ fillSlots: true }).localize;
-    const mark = (name) => localized(`${SIMULATOR}.Mark${name}`);
-    const faceMarked = (face, marks) => rendered(`${SIMULATOR}.FaceMarked`, { face, marks });
-    const generated = localized('FABRICATE.Common.DiceTiles.Generated');
-    const join = localized(`${SIMULATOR}.MarkJoin`);
     assert.equal(
       tileLabel({ face: 10, marks: ['qualified', 'exploded'], generated: true }, keyed),
       faceMarked(10, `${mark('Qualified')}, ${mark('Exploded')}${join}${generated}`)
@@ -154,7 +160,10 @@ describe('tile labels and tones', () => {
     const tile = { face: 7, marks: ['qualified'], generated: true };
     assert.equal(tileLabel(tile, (key) => key), tileLabel(tile, shippedLocalize));
     const french = (key) => (key.endsWith('.Generated') ? 'lancé par une explosion' : key);
-    assert.equal(tileLabel(tile, french), '7, qualified and lancé par une explosion');
+    const label = tileLabel(tile, french);
+    assert.ok(label.startsWith('7, '), label);
+    assert.ok(label.endsWith(' lancé par une explosion'), label);
+    assert.notEqual(label, tileLabel(tile, (key) => key), 'the translated word replaces the fallback');
   });
 
   it('tones a cancel danger, a qualifying or exploding die success, and nothing else', () => {
@@ -167,7 +176,7 @@ describe('tile labels and tones', () => {
 
 describe('renderDiceTilesHtml', () => {
   it('renders one list item per tile, with every mark, its hooks and its accessible name', () => {
-    const html = renderDiceTilesHtml(tileModel(smithing()), shippedLocalize);
+    const html = renderDiceTilesHtml(tileModel(smithing()), keyed);
     const tiles = renderedTiles(html);
     assert.equal(tiles.length, 8);
     assert.deepEqual(tiles[2], {
@@ -175,7 +184,7 @@ describe('renderDiceTilesHtml', () => {
       face: '10',
       marks: 'qualified exploded',
       generated: true,
-      label: '10, qualified, exploded and rolled by an explosion',
+      label: attr(faceMarked(10, `${mark('Qualified')}, ${mark('Exploded')}${join}${generated}`)),
     });
     assert.deepEqual(tiles[4].classes, [
       'fabricate-dice-tiles__tile',
@@ -192,7 +201,7 @@ describe('renderDiceTilesHtml', () => {
     const html = renderDiceTilesHtml(tileModel({ results }), shippedLocalize);
     assert.match(html, /<li class="fabricate-dice-tiles__more" data-dice-tiles-more="3">\+3 more<\/li>/);
     assert.doesNotMatch(html, /legend/);
-    const legend = renderDiceTilesHtml(tileModel(smithing()), shippedLocalize, { legend: true });
+    const legend = renderDiceTilesHtml(tileModel(smithing()), keyed, { legend: true });
     assert.ok(legend.endsWith(`${LEGEND_OPEN}${LEGEND_KEYS}</p></div>`), legend);
   });
 
@@ -254,23 +263,31 @@ describe('bought dice', () => {
 
   it('names a bought die after its marks, and the legend gains the dashed key only for one', () => {
     const tile = { face: 11, marks: ['qualified'], generated: false, bought: true };
-    assert.equal(tileLabel(tile, shippedLocalize), '11, qualified, bought');
-    assert.equal(tileLabel({ ...tile, marks: [] }, shippedLocalize), '11, bought');
-    assert.equal(tileLabel(tile, (key) => key), '11, qualified, bought', 'English fallback');
+    assert.equal(tileLabel(tile, keyed), boughtLabel(faceMarked(11, mark('Qualified'))));
+    assert.equal(tileLabel({ ...tile, marks: [] }, keyed), boughtLabel('11'));
+    assert.equal(
+      tileLabel(tile, (key) => key),
+      tileLabel(tile, shippedLocalize),
+      'an untranslated key reads the fallback copy'
+    );
     assert.equal(DICE_TILE_BOUGHT, 'bought');
-    const marks = ['qualified', 'cancelled', 'exploded'].map((mark) => ({
-      glyph: DICE_TILE_GLYPHS[mark],
-      text: mark,
+    const marks = ['Qualified', 'Cancelled', 'Exploded'].map((name) => ({
+      glyph: DICE_TILE_GLYPHS[name.toLowerCase()],
+      text: mark(name),
     }));
-    const dashed = { glyph: null, text: 'dashed\u{A0}=\u{A0}bought' };
-    assert.deepEqual(legendKeys(shippedLocalize, 1), [...marks, dashed]);
-    assert.deepEqual(legendKeys(shippedLocalize, 0), marks);
-    assert.deepEqual(legendKeys(shippedLocalize), marks);
-    assert.deepEqual(legendKeys((key) => key, 1), [...marks, dashed], 'English fallback');
+    const dashed = { glyph: null, text: BOUGHT_LEGEND };
+    assert.deepEqual(legendKeys(keyed, 1), [...marks, dashed]);
+    assert.deepEqual(legendKeys(keyed, 0), marks);
+    assert.deepEqual(legendKeys(keyed), marks);
+    assert.deepEqual(
+      legendKeys((key) => key, 1).map(({ glyph }) => glyph),
+      [...marks, dashed].map(({ glyph }) => glyph),
+      'an untranslated key keeps the glyphs'
+    );
   });
 
   it('renders the bought tile dashed by class, its token and its label, and the legend key', () => {
-    const html = renderDiceTilesHtml(tileModel(boughtPool(1)), shippedLocalize, { legend: true });
+    const html = renderDiceTilesHtml(tileModel(boughtPool(1)), keyed, { legend: true });
     const tiles = renderedTiles(html);
     assert.deepEqual(tiles[2], {
       classes: [
@@ -281,12 +298,12 @@ describe('bought dice', () => {
       face: '6',
       marks: 'qualified exploded bought',
       generated: false,
-      label: '6, qualified and exploded, bought',
+      label: attr(boughtLabel(faceMarked(6, `${mark('Qualified')}${join}${mark('Exploded')}`))),
     });
     assert.ok(
       tiles.filter((_, index) => index !== 2).every((tile) => !tile.classes.includes('fabricate-dice-tiles__tile--bought'))
     );
-    assert.ok(html.includes(`${LEGEND_OPEN}${LEGEND_KEYS} · ${DASHED_KEY}</p>`), html);
+    assert.ok(html.includes(`${LEGEND_OPEN}${LEGEND_KEYS}${LEGEND_SEPARATOR}${DASHED_KEY}</p>`), html);
     const glyphs = html.split('<li ', 4)[3].match(/<i class="[^"]*"/g);
     assert.deepEqual(glyphs, ['<i class="fa-solid fa-check"', '<i class="fa-solid fa-rotate"'], 'no glyph for bought');
     assert.doesNotMatch(

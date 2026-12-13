@@ -1592,7 +1592,7 @@ describe('journal run command protocol', () => {
         service,
         evaluatePreparedRunCheck,
       }),
-      TypeError,
+      /adapter is unavailable/,
       'a missing production engine adapter must fail during composition'
     );
   });

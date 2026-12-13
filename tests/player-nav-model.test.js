@@ -265,8 +265,9 @@ test('a provider tab omitting the optional fields projects them as null, never a
 });
 
 test('buildPlayerNavTabs refuses to run without a localizer rather than rendering lang keys', () => {
-  assert.throws(() => buildPlayerNavTabs({ coreTabs: CORE_TABS }), TypeError);
-  assert.throws(() => buildPlayerNavTabs({ coreTabs: CORE_TABS, localize: 'nope' }), TypeError);
+  // An empty Core table leaves nothing else that could call the localizer, so only the guard throws.
+  assert.throws(() => buildPlayerNavTabs({ coreTabs: [] }), TypeError);
+  assert.throws(() => buildPlayerNavTabs({ coreTabs: [], localize: 'nope' }), TypeError);
   assert.deepEqual(buildPlayerNavTabs({ localize }), [], 'no Core table derives no Core tabs');
 });
 

@@ -18,6 +18,11 @@ function playerProvider({ id = SURFACE, ids = ['board'], ...overrides } = {}) {
   };
 }
 
+// A TypeError that quotes the rejected id back, whatever the surrounding wording.
+function rejectsId(id) {
+  return (error) => error instanceof TypeError && error.message.includes(`"${id}"`);
+}
+
 function quietRegistry(options = {}) {
   return createPlayerExtensionsRegistry({ emitHook: () => {}, ...options });
 }
@@ -168,7 +173,8 @@ test('registerPlayerNavProvider rejects malformed providers deterministically', 
       `expected ${expected} for ${JSON.stringify(Object.keys(overrides))}`
     );
   }
-  assert.throws(() => register(null), TypeError);
+  // A function carries a valid provider shape yet is not an object, so only the object check refuses it.
+  assert.throws(() => register(Object.assign(() => {}, playerProvider())), TypeError);
 });
 
 // D1: `accessibleName` and `tooltip` are the two optional tab fields, and they are optional because
@@ -230,12 +236,12 @@ test('the permitted id charset is enforced on both the surface id and every tab 
   for (const id of rejected) {
     assert.throws(
       () => register(playerProvider({ id })),
-      { name: 'TypeError', message: /surface id/ },
+      rejectsId(id),
       `surface id "${id}" must be rejected`
     );
     assert.throws(
       () => register(playerProvider({ ids: [id] })),
-      { name: 'TypeError', message: /tab id/ },
+      rejectsId(id),
       `tab id "${id}" must be rejected`
     );
   }

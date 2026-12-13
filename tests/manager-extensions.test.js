@@ -186,7 +186,7 @@ test('registerWorldNavProvider rejects malformed providers deterministically', (
   assert.throws(
     () =>
       createManagerExtensionsRegistry({ emitHook: () => {} }).publicApi.registerWorldNavProvider(
-        null
+        Object.assign(() => {}, provider())
       ),
     TypeError
   );

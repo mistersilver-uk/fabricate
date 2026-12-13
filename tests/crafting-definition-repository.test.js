@@ -380,7 +380,7 @@ describe('the abstract contract', () => {
     await assert.rejects(bare.loadAll(), /loadAll/);
     await assert.rejects(bare.get('x'), /get\(x\)/);
     await assert.rejects(bare.listSummaries(), /listSummaries/);
-    await assert.rejects(bare.put({}), /put/);
+    await assert.rejects(bare.put({}), /\bput\(/);
     await assert.rejects(bare.delete('x'), /delete\(x\)/);
     await assert.rejects(bare.putAll([]), /putAll/);
     await assert.rejects(bare.runBatch(() => {}), /runBatch/);
