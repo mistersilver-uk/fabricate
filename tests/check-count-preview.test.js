@@ -25,7 +25,6 @@ import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
-const text = (_key, fallback) => fallback;
 const i18n = createKeyedI18n({ fillSlots: true });
 const keyed = (key) => i18n.localize(key);
 const SIM = 'FABRICATE.Admin.Manager.Checks.Simulator.';
@@ -147,18 +146,21 @@ describe('a count preview plan', () => {
   it('labels each record by its successes needed, and a progressive record by name alone', () => {
     const evaluation = normalizeCheckEvaluation(SMITHING.evaluation);
     const records = buildPreviewRecords({ check: SMITHING, defaultLabel: 'Default' });
+    const PREVIEW_AS = 'FABRICATE.Admin.Manager.Checks.PreviewAs.';
+    const successes = (count) => rendered(`${PREVIEW_AS}RecordSuccesses`, { count });
+    const oneSuccess = rendered(`${PREVIEW_AS}RecordSuccessOne`);
     assert.deepEqual(
-      labelPreviewRecords(records, { evaluation }, text).map((record) => record.label),
+      labelPreviewRecords(records, { evaluation }, keyed).map((record) => record.label),
       [
-        'Default · 2 successes',
-        'Simple Work · 1 success',
-        'Fine Craft · 2 successes',
-        'Masterwork · 4 successes',
-        'Unset Work · 2 successes',
+        `Default · ${successes(2)}`,
+        `Simple Work · ${oneSuccess}`,
+        `Fine Craft · ${successes(2)}`,
+        `Masterwork · ${successes(4)}`,
+        `Unset Work · ${successes(2)}`,
       ]
     );
     assert.deepEqual(
-      labelPreviewRecords(records, { evaluation, progressive: true }, text).map((r) => r.label),
+      labelPreviewRecords(records, { evaluation, progressive: true }, keyed).map((r) => r.label),
       ['Default', 'Simple Work', 'Fine Craft', 'Masterwork', 'Unset Work']
     );
   });
@@ -224,7 +226,7 @@ describe('count abstention', () => {
     const abstention = previewAbstention(previewPlan, null);
     assert.equal(abstention.reason, PREVIEW_ABSTENTIONS.targetInvalid);
     assert.equal(abstention.refusal.refusedInput, 'threshold');
-    const readout = buildReadoutModel({ plan: previewPlan, result: null, abstention }, text);
+    const readout = buildReadoutModel({ plan: previewPlan, result: null, abstention }, keyed);
     assert.match(readout.abstain.hint, /threshold/i);
   });
 });
@@ -253,6 +255,16 @@ describe('count odds', () => {
     ]);
   });
 
+  it('labels a routed pool with no tier to land in as unrouted', () => {
+    const evaluation = count({ die: 10, base: '6', threshold: '8' });
+    const draft = { ...FORAGING, evaluation, relativeOutcomes: [] };
+    const odds = oddsFor(plan({ draft, activity: 'gathering', mode: 'routed', actor: null }));
+    assert.deepEqual(
+      odds.rows.map((row) => [row.id, row.label]),
+      [['unrouted', rendered('FABRICATE.Admin.Manager.Checks.Odds.Unrouted')]]
+    );
+  });
+
   it('charts a literal roll-under pool with no actor, exactly', () => {
     const draft = {
       thresholdMode: 'meet',
@@ -268,6 +280,13 @@ describe('count odds', () => {
       ['success', 42.3],
     ]);
     assert.equal(odds.domain, oddsCopy('CountExact', '1.30'));
+    assert.deepEqual(
+      odds.rows.map((row) => [row.id, row.label]),
+      [
+        ['failure', FAILURE],
+        ['success', SUCCESS],
+      ]
+    );
   });
 
   it('splits no Botch without cancelling, nor when a net below zero can still succeed', () => {

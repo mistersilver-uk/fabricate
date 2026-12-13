@@ -640,6 +640,18 @@ describe('roll prompt adapter', () => {
     assert.deepEqual(await target({ dc: 15, target: 15, selectedModifiers: [{ label: 'Die', display: '+1d4', value: null }] }), {
       chipText: targetChip(15, 'StayAtOrUnder', '1d4'), source: '',
     }, 'a rolled modifier is named as pending, never averaged in, and shows no line');
+    const typed = await open(
+      { dc: 15, target: 15, direction: 'under', selectedModifiers: [{ value: 1 }] },
+      null
+    );
+    assert.deepEqual(rollPromptTarget(typed.view, [], '+3'), {
+      chipText: targetChip(19, 'StayAtOrUnder'),
+      source: source(
+        rp('TargetBase', { value: 15 }),
+        MODIFIERS('+1'),
+        rp('TargetSituational', { value: '+3' })
+      ),
+    }, 'a typed bonus is named situational, apart from the flat modifiers');
     const choicePlan = { options: [{ id: 'a', value: 1 }, { id: 'b', value: null }, { id: 'c', value: 3 }] };
     const { view } = await open({ dc: 10, target: 10, direction: 'under', targetBasis: hardWork }, null);
     const live = (ids) => rollPromptTarget({ ...view, choicePlan }, ids).chipText;

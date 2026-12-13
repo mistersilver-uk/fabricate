@@ -240,8 +240,7 @@ describe('the note', () => {
     assert.equal(stepped('up', 2).text, sim('NoteStepsUp', { steps: 2 }));
     assert.equal(stepped('down', 1).text, sim('NoteStepDown', { steps: 1 }));
     assert.equal(stepped('down', 3).text, sim('NoteStepsDown', { steps: 3 }));
-    assert.equal(stepped('target', 2).text,
-      sim('NoteStepTarget', { tier: 'Masterwork' }));
+    assert.equal(stepped('target', 2).text, sim('NoteStepTarget', { tier: 'Masterwork' }));
   });
 
   it('explains a trigger-forced outcome in its kind’s own words', () => {
@@ -587,7 +586,9 @@ describe('the Preview’s additional dice', () => {
   it('bounds a path source by the Preview-as actor’s stored balance and the per-roll most', () => {
     assert.deepEqual(bounds(paid()), {
       limit: 2,
-      note: { kind: 'path', text: dice('NotePath', {
+      note: {
+        kind: 'path',
+        text: dice('NotePath', {
           limit: 2,
           actor: 'Sera Vane',
           resource: 'Momentum',
@@ -598,7 +599,9 @@ describe('the Preview’s additional dice', () => {
     });
     assert.deepEqual(bounds(paid({ max: 1, label: '' }), stored(2.7)), {
       limit: 1,
-      note: { kind: 'path', text: dice('NotePathUnlabelled', {
+      note: {
+        kind: 'path',
+        text: dice('NotePathUnlabelled', {
           limit: 1,
           actor: 'Sera Vane',
           available: 2,
