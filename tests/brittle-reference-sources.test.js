@@ -164,9 +164,9 @@ test('marks a template title chunk after the first as not leading', () => {
 
 test('reads a pathological line of backticks in linear time', () => {
   const started = performance.now();
-  const found = segmentsOf('docs/a.md', `${'` ``'.repeat(25_000)}\n`);
+  const found = segmentsOf('docs/a.md', `${'` ``'.repeat(100_000)}\n`);
   assert.ok(found.length > 0);
-  assert.ok(performance.now() - started < 200, 'a backtick run must not backtrack');
+  assert.ok(performance.now() - started < 1000, 'a backtick run must not backtrack');
 });
 
 test('reads a pathological unclosed HTML tag in linear time', () => {

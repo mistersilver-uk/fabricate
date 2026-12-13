@@ -240,8 +240,9 @@ function splitCodeSpans(raw) {
     next[at] = seen.get(size);
     seen.set(size, at);
   }
-  let prose = raw;
+  const parts = [];
   const spans = [];
+  let cursor = 0;
   let at = 0;
   while (at < runs.length) {
     const close = next[at];
@@ -250,12 +251,12 @@ function splitCodeSpans(raw) {
       continue;
     }
     spans.push(raw.slice(runs[at].end, runs[close].start));
-    const covered = raw.slice(runs[at].start, runs[close].end);
-    prose =
-      prose.slice(0, runs[at].start) + ' '.repeat(covered.length) + prose.slice(runs[close].end);
+    parts.push(raw.slice(cursor, runs[at].start), ' '.repeat(runs[close].end - runs[at].start));
+    cursor = runs[close].end;
     at = close + 1;
   }
-  return { prose, spans };
+  parts.push(raw.slice(cursor));
+  return { prose: parts.join(''), spans };
 }
 
 /** Markdown: code spans and fences are `string`, everything else is `prose` joined per paragraph. */
