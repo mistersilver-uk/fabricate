@@ -14,7 +14,8 @@ export const JOINED_CLIENT_CODES = Object.freeze({
   GM_NOT_PLAYABLE: 'GM_NOT_PLAYABLE',
 });
 
-const refusal = (code, message, options) => Object.assign(new Error(message, options), { code });
+const refusal = (code, message, options = {}) =>
+  Object.assign(new Error(message, options), { code });
 
 /** A cold client parses Foundry and every module uncached while the GM page shares the CPU. */
 export const JOINED_CLIENT_TIMEOUTS = Object.freeze({ navigation: 120_000, ready: 180_000 });

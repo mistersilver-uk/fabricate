@@ -21,8 +21,8 @@ import {
   compactListMarkdown,
   largestFittingPrefix,
 } from '../scripts/lib/screenshotBodyBudget.js';
-import { labelForCaseId } from '../scripts/lib/viewLabCases.js';
 import { COLLECT_ERROR_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
+import { labelForCaseId } from '../scripts/lib/viewLabCases.js';
 
 // CODE POINT, not `localeCompare`: a recipe-id list compared by equality must order identically
 // on every machine, and `localeCompare` is locale-dependent.
@@ -2233,8 +2233,7 @@ describe('UI PR screenshot evidence', () => {
     const noop = await deletePrScreenshotsFromS3({ prNumber: 251, config: { bucket: '', prefix: 'pr-screenshots' }, listAndDelete });
     assert.equal(noop.skipped, true);
 
-    // Invalid PR number throws before any deletion.
-    await assert.rejects(() => deletePrScreenshotsFromS3({ prNumber: '../../251', config, listAndDelete }), { code: COLLECT_ERROR_CODES.INVALID_PR_NUMBER });
+    await assert.rejects(() => deletePrScreenshotsFromS3({ prNumber: '../../251', config, listAndDelete }), { code: COLLECT_ERROR_CODES.INVALID_PR_NUMBER }); // before any deletion
   });
 
   it('builds attachment markdown that satisfies the check once placed in the managed block', () => {

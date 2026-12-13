@@ -3,12 +3,12 @@
  * driver carries it as the `theme` query flag, and the page applies it through the production
  * `applyFabricateTheme` rather than a copy of what that function does.
  */
+import { VIEW_LAB_THEME_CODES } from '../../scripts/lib/viewLabThemeCodes.js';
 import {
   FABRICATE_THEME_ATTRIBUTE,
   applyFabricateTheme,
   normalizeFabricateTheme,
 } from '../../src/ui/theme.js';
-import { VIEW_LAB_THEME_CODES } from '../../scripts/lib/viewLabThemeCodes.js';
 
 /**
  * @param {URLSearchParams} params The page's query.
