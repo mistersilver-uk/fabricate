@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { getModifierExpressionSuggestions } from '../../src/config/modifierExpressionSuggestions.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
+import { createKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import {
@@ -16,6 +17,7 @@ import {
   assertNoTitledIconButton,
   settleRouteExit,
   compareStrings,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 // A converted control's value is read off its trigger rather than off a `.value`.
 import {
@@ -49,6 +51,12 @@ const { mountManager, mountWorldRulesDestination, openRecipeEditor } = createMan
     checksStore = store;
   },
 });
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const navTo = (key) => navButton(localized(key));
+const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+const CRAFTING_ROUTED = 'FABRICATE.Admin.Manager.ResolutionRoutedByCheck';
+const SALVAGE_ROUTED = 'FABRICATE.Admin.SystemSettings.SalvageResolutionRouted';
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerChecksCases() {
@@ -77,18 +85,10 @@ export function registerChecksCases() {
 
 
   it('routes the Checks nav to a four-tab view with a tab-aware context menu', async () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager();
 
-    const checksNav = navButton('Checks');
+    const checksNav = navTo('FABRICATE.Admin.Manager.Nav.Checks');
     assert.ok(checksNav, 'a real Checks nav button should render');
     assert.equal(
       checksNav.disabled,
@@ -109,7 +109,9 @@ export function registerChecksCases() {
         // label, so the label is read off its own span rather than off the whole button.
         button.querySelector('.manager-nav-label').textContent.trim()
       ),
-      ['Crafting', 'Salvage', 'Gathering', 'Validation']
+      ['Crafting', 'Salvage', 'Gathering', 'Validation'].map((tab) =>
+        rendered(`${CHECKS}.Tabs.${tab}`)
+      )
     );
 
     // The Crafting route renders a single editor (the default fixture is alchemy mode,
@@ -180,10 +182,10 @@ export function registerChecksCases() {
     );
     assert.equal(
       gatheringPanel.querySelector('.manager-checks-card-title').textContent.trim(),
-      'Fixed d100 roll'
+      rendered(`${CHECKS}.Gathering.D100Title`)
     );
     assert.ok(
-      gatheringPanel.textContent.includes('d100'),
+      mentions(gatheringPanel.textContent, `${CHECKS}.Gathering.D100Lead`),
       'the gathering page explains the d100 roll is the check'
     );
     assert.ok(
@@ -598,23 +600,13 @@ export function registerChecksCases() {
   });
 
   it('Checks: failure consumption policy renders two toggles reflecting stored values and persists via saveCraftingCheckConsumption', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          alchemyResolutionMode: 'simple',
-          craftingCheck: {
-            consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: true },
-          },
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
+    mountManager(calls, {
+      alchemyResolutionMode: 'simple',
+      craftingCheck: { consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: true } },
     });
-    flushSync();
-    navButton('Checks').click();
+    navTo('FABRICATE.Admin.Manager.Nav.Checks').click();
     await tick();
     flushSync();
     await openChecksSection('on-failure');
@@ -675,7 +667,7 @@ export function registerChecksCases() {
       Boolean(note.querySelector('i.fa-circle-info')),
       'glyph-led, as the prototype has it'
     );
-    assert.match(note.textContent, /Salvage failures follow their own separate policy/);
+    assert.equal(note.textContent.trim(), rendered(`${CHECKS}.Crafting.FailureSalvageNote`));
   });
 
   it('points each Checks help card at the matching documentation page', () => {
@@ -2630,6 +2622,7 @@ export function registerChecksCases() {
 
   // What marking an entry MEANS depends on the rule.
   it('checks view: the default-set intro follows the combination rule', () => {
+    useKeyedCopy();
     const introText = (craftingDefaultModifierPolicy) => {
       mountChecksView(
         {
@@ -2646,24 +2639,13 @@ export function registerChecksCases() {
       target.remove();
       return text;
     };
-    assert.ok(
-      introText('bySubject').includes('the recipe may choose from'),
-      'under By recipe the sentence names the RECORD that does the choosing'
-    );
-    assert.ok(
-      introText('playerPicks').includes('the player may choose from'),
-      'under Player picks it names the PLAYER — the same sentence, a different chooser'
-    );
-    assert.ok(
-      introText('highest').includes('only the largest of them applies'),
-      'under Highest it states the reduction, because marking an entry enters it into a comparison'
-    );
-    for (const locked of ['addAll', 'highest']) {
-      assert.ok(
-        !introText(locked).includes('may choose from'),
-        `at ${locked} nobody chooses, so the sentence must not promise a control that is not there`
-      );
-    }
+    // By recipe names the RECORD that chooses, Player picks the PLAYER, Highest the reduction;
+    // at Apply all and Highest nobody chooses, so neither promises a control that is not there.
+    const intro = (suffix) => rendered(`${CHECKS}.Crafting.ModifierEligibilityIntro${suffix}`);
+    assert.equal(introText('bySubject'), intro('BySubjectCrafting'));
+    assert.equal(introText('playerPicks'), intro('PlayerPicks'));
+    assert.equal(introText('highest'), intro('Highest'));
+    assert.equal(introText('addAll'), intro('AddAll'));
   });
 
   it('the routed editor renders the tier-step row in BOTH tier types', () => {
@@ -3217,7 +3199,7 @@ export function registerChecksCases() {
 
   async function mountChecks(calls = [], storeOptions = {}) {
     mountManager(calls, storeOptions);
-    navButton('Checks').click();
+    target.querySelector('#manager-nav-checks').click();
     await tick();
     flushSync();
     return target;
@@ -3329,6 +3311,7 @@ export function registerChecksCases() {
 
   it('states a result for a Validation group with neither a tick nor an issue', async () => {
     // Gathering in `d100` with no eligible modifiers evaluates to nothing at all.
+    useKeyedCopy();
     await mountChecks([], { gatheringResolutionMode: 'd100' });
     await openChecksActivity('validation');
     const group = target.querySelector('[data-checks-validation-section="gathering"]');
@@ -3339,7 +3322,10 @@ export function registerChecksCases() {
       group.querySelector('[data-checks-no-issues="gathering"]'),
       'and that row is the stated "no issues" result'
     );
-    assert.match(rows[0].textContent, /No issues detected/i);
+    assert.equal(
+      rows[0].querySelector('.manager-recipe-val-title').textContent,
+      rendered(`${CHECKS}.Validation.NoIssues`)
+    );
   });
 
   it('honours a REPEATED deep link to a section the GM has since left', async () => {
@@ -3383,12 +3369,14 @@ export function registerChecksCases() {
 
   it('reads the locked activation state in the SAME words the live switch uses', async () => {
     // ONE vocabulary across both slots.
+    useKeyedCopy();
     await mountChecks([], { alchemyResolutionMode: 'simple' });
     await openChecksActivity('crafting');
     const live = target.querySelector('[data-checks-active-toggle] .manager-status-toggle-label');
     assert.ok(Boolean(live), 'a simple crafting check offers the live switch');
     const liveReading = live.textContent.trim();
-    assert.equal(liveReading, 'Check is on', 'the live switch reads the card sentence');
+    const on = rendered(`${CHECKS}.Active.LockedOn`);
+    assert.equal(liveReading, on, 'the live switch reads the card sentence');
 
     // routedByCheck REQUIRES its check, so the same slot renders the locked indicator.
     await mountChecks([], routedCraftingOptions('1d20'));
@@ -3405,7 +3393,10 @@ export function registerChecksCases() {
       'the locked reading is the live switch’s own word'
     );
     // The locked MEANING still reaches assistive tech, which is why the reading can drop it.
-    assert.match(locked.getAttribute('aria-label'), /Check is on — locked by the resolution mode/);
+    assert.equal(
+      locked.getAttribute('aria-label'),
+      `${on} — ${rendered(`${CHECKS}.Active.LockedSuffix`)}`
+    );
   });
 
   it('reads the digest counts in their singular at exactly 1 and their plural otherwise', () => {
@@ -3633,15 +3624,17 @@ export function registerChecksCases() {
     }
   });
 
-  it('names each mode in the ALL CHECKS rail the way its own picker names it', async () => {
+  it('names each mode in the ALL CHECKS rail by its GM-facing label, never its raw token', async () => {
     // The rail read the AUTHORED tokens straight out of the system.
+    useKeyedCopy();
+    const formula = '1d20';
     await mountChecks([], {
-      ...routedCraftingOptions('1d20'),
+      ...routedCraftingOptions(formula),
       salvageResolutionMode: 'routed',
       salvageCraftingCheck: {
         enabled: true,
         routed: {
-          rollFormula: '1d20',
+          rollFormula: formula,
           type: 'relative',
           relativeOutcomes: [{ id: 's1', name: 'Scrap', success: true, dc: 0 }],
         },
@@ -3657,12 +3650,7 @@ export function registerChecksCases() {
     assert.ok(Boolean(card), 'the Validation rail renders the All checks card');
     const cardText = card.textContent;
 
-    // The GM-facing name, on BOTH rows, and it is the SAME words for the same mode.
-    assert.match(
-      cardText,
-      /Routed by check/,
-      'the routed modes are named as the pickers name them'
-    );
+    // The GM-facing label on BOTH rows, each activity's own.
     assert.ok(
       !/routedByCheck/.test(cardText),
       `no internal identifier reaches the card:\n${cardText}`
@@ -3671,13 +3659,17 @@ export function registerChecksCases() {
       !/\brouted\b/.test(cardText),
       `and the salvage row does not print its raw token either:\n${cardText}`
     );
-    assert.match(detailOf('crafting'), /Routed by check/, 'the crafting row names its mode');
-    assert.match(detailOf('salvage'), /Routed by check/, 'and the salvage row the same one');
+    for (const [id, mode] of [['crafting', CRAFTING_ROUTED], ['salvage', SALVAGE_ROUTED]]) {
+      assert.equal(detailOf(id), `${rendered(mode)} · ${formula}`, `the ${id} row names its mode`);
+    }
   });
 
   it('names the pool a counting check rolls in the ALL CHECKS rail, never its retained formula', async () => {
+    useKeyedCopy();
+    const pool = { die: 10, base: '6', threshold: '8', required: 2 };
+    const formula = '1d20';
     await mountChecks([], {
-      ...routedCraftingOptions('1d20'),
+      ...routedCraftingOptions(formula),
       salvageResolutionMode: 'routed',
       salvageCraftingCheck: {
         enabled: true,
@@ -3688,7 +3680,7 @@ export function registerChecksCases() {
           evaluation: {
             product: 'count',
             direction: 'over',
-            pool: { die: 10, base: '6', threshold: '8', required: 2 },
+            pool,
           },
         },
       },
@@ -3699,11 +3691,13 @@ export function registerChecksCases() {
         .querySelector(`[data-checks-all-checks-row="${id}"]`)
         .querySelector('.manager-checks-rail-row-detail');
     const detailOf = (id) => detailNode(id).textContent.trim();
-    assert.equal(detailOf('salvage'), 'Routed by check · 6d10 each ≥ 8');
-    assert.equal(detailOf('crafting'), 'Routed by check · 1d20', 'a summing check keeps its formula');
+    const each = rendered(`${CHECKS}.Count.InsetEach`);
+    const salvage = `${rendered(SALVAGE_ROUTED)} · ${pool.base}d${pool.die} ${each} ≥ ${pool.threshold}`;
+    assert.equal(detailOf('salvage'), salvage);
+    assert.equal(detailOf('crafting'), `${rendered(CRAFTING_ROUTED)} · ${formula}`, 'a summing check keeps its formula');
     assert.equal(
       detailNode('salvage').getAttribute('title'),
-      'Routed by check · 6d10 each ≥ 8',
+      salvage,
       'the line ellipsises in the rail, so it carries its full text'
     );
   });
@@ -3796,6 +3790,7 @@ export function registerChecksCases() {
     return target.ownerDocument.activeElement;
   }
 
+  const noticeTitle = (notice) => notice.querySelector('.fab-notice-title').textContent.trim();
   const noticeIds = () =>
     [...target.querySelectorAll('[data-checks-section-notice]')].map((notice) =>
       notice.getAttribute('data-checks-section-notice')
@@ -3804,15 +3799,16 @@ export function registerChecksCases() {
   it('explains the open section’s warning dot IN the panel, as an amber notice first', async () => {
     // The dot's legend. Without it the only route to the sentence is to leave for
     // Validation and deep-link back. Every issue is a titled amber notice.
+    useKeyedCopy();
     await mountChecks([], routedCraftingOptions(''));
     await openChecksActivity('crafting');
     const notice = target.querySelector('[data-checks-section-notice="noRollFormula"]');
     assert.ok(Boolean(notice), 'the roll section explains its own dot');
     assert.equal(notice.getAttribute('data-notice-tone'), 'warning', 'amber, as the prototype draws it');
-    assert.equal(notice.querySelector('.fab-notice-title').textContent.trim(), 'The check has no roll formula');
+    assert.equal(noticeTitle(notice), rendered(`${CHECKS}.Validation.IssueNoRollFormulaTitle`));
     assert.equal(
       notice.querySelector('.fab-notice-detail').textContent.trim(),
-      'Nothing is rolled, so this check cannot resolve until you enter a formula.'
+      rendered(`${CHECKS}.Validation.IssueNoRollFormula`)
     );
     const panel = target.querySelector('[role="tabpanel"]');
     assert.ok(
@@ -3864,6 +3860,7 @@ export function registerChecksCases() {
   });
 
   it('focuses the section itself when a notice’s issue names no control', async () => {
+    useKeyedCopy();
     await mountChecks([], {
       ...routedCraftingOptions('1d20'),
       craftingCheck: {
@@ -3879,7 +3876,7 @@ export function registerChecksCases() {
     await openChecksSection('outcomes');
     const notice = target.querySelector('[data-checks-section-notice="unnamedOutcome"]');
     assert.ok(Boolean(notice), 'Outcomes explains its unnamed tier');
-    assert.equal(notice.querySelector('.fab-notice-title').textContent.trim(), 'An outcome tier has no name');
+    assert.equal(noticeTitle(notice), rendered(`${CHECKS}.Validation.IssueUnnamedOutcomeTitle`));
     const focused = await reviewNotice('unnamedOutcome');
     assert.ok(focused === target.querySelector('[role="tabpanel"]'), 'Review focuses the Outcomes panel');
   });
