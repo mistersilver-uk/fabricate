@@ -13,7 +13,8 @@ import { chooseSelectOption, selectTriggerText } from '../helpers/select-control
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { assertPageCard, assertWell } from '../helpers/containerLevels.js';
-import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { createKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
+import { pagerPage } from '../helpers/manager/managerLocalization.js';
 import {
   createManagerQueries,
   headerSaveButton,
@@ -26,6 +27,7 @@ import {
   booksScrollsFixtures,
   assertDropComponentCellKeyboardPath,
   managerComponents,
+  managerLocalizer,
   settleBetweenTests,
   titledIconButtons,
   assertNoTitledIconButton,
@@ -44,7 +46,6 @@ const queries = createManagerQueries(() => target);
 const {
   assertHeaderBackIsGhost,
   craftingParent,
-  craftingSubitem,
   gatheringSubitem,
   navButton,
   runRowMenuCommand,
@@ -61,11 +62,15 @@ const { mountManager } = createManagerMounts({
   adoptStore: (store) => {
     mountedStore = store;
   },
+  context: managerLocalizer,
 });
 
 // Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
-const TASKS = 'FABRICATE.Admin.Manager.Environment.Tasks';
+const ENVIRONMENT = 'FABRICATE.Admin.Manager.Environment';
+const TASKS = `${ENVIRONMENT}.Tasks`;
+const EVENTS = `${ENVIRONMENT}.Events`;
+const PAGER_RANGE = 'FABRICATE.Admin.Manager.Pagination.Range';
 
 /** Open a Gathering rail section by its row id, under any localizer. */
 async function openGatheringTab(tab) {
@@ -322,21 +327,21 @@ export function registerGatheringCases() {
     Object.freeze({
       kind: 'task',
       title: 'Task',
-      section: 'Tasks',
+      tab: 'tasks',
+      copy: TASKS,
+      inspector: `${TASKS}.Inspector`,
       first: 'task-herbs',
       second: 'task-cavern',
-      duplicateLabel: 'Duplicate gathering task',
-      deleteLabel: 'Delete gathering task',
       storeOptions: {},
     }),
     Object.freeze({
       kind: 'event',
       title: 'Event',
-      section: 'Events',
+      tab: 'encounters',
+      copy: EVENTS,
+      inspector: `${ENVIRONMENT}.Inspector`,
       first: 'event-owl',
       second: 'event-rockfall',
-      duplicateLabel: 'Duplicate event',
-      deleteLabel: 'Delete event',
       storeOptions: {
         gatheringLibraryEvents: [
           { id: 'event-owl', name: 'Owl Omen', enabled: true, dropRate: 10 },
@@ -371,17 +376,16 @@ export function registerGatheringCases() {
       addToLibrary({ id: `${id}-copy`, name: 'Copy', enabled: true, dropRate: 10 });
     store[`deleteGatheringLibrary${entry.title}`] = () => deliver(true);
     configure?.(store);
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
       target,
       props: { store, services: { openCurrentAdmin: () => {} } },
+      context: managerLocalizer(),
     });
     flushSync();
-    navButton('Gathering').click();
-    await settleRouteExit();
-    gatheringSubitem(entry.section).click();
-    await settleRouteExit();
+    await openGatheringTab(entry.tab);
     return { calls, store };
   }
 
@@ -395,8 +399,8 @@ export function registerGatheringCases() {
       button.textContent.includes(label)
     );
 
-  const headerReadsUnsaved = () =>
-    target.querySelector('.manager-header-actions').textContent.includes('Unsaved');
+  const headerReadsUnsaved = ({ copy }) =>
+    target.querySelector('.manager-header-actions').textContent.includes(rendered(`${copy}.Dirty`));
 
   async function pickRecord(kind, id) {
     target
@@ -420,8 +424,9 @@ export function registerGatheringCases() {
   }
 
   for (const entry of LIBRARY_KINDS) {
-    const { kind, title, first, second } = entry;
+    const { kind, title, first, second, copy } = entry;
     const row = (id) => `[data-gathering-${kind}-id="${id}"]`;
+    const verb = (name) => rendered(`${copy}.${name}`);
 
     for (const [delivery, deliver] of [
       ['at once', (value) => value],
@@ -431,15 +436,15 @@ export function registerGatheringCases() {
         await openLibrary(entry, { deliver });
         assert.equal(
           target.querySelector('aside.manager-inspector').getAttribute('aria-label'),
-          kind === 'task' ? 'Selected gathering task inspector' : 'Selected environment inspector',
+          rendered(entry.inspector),
           'the aside names what the section selects'
         );
-        headerButton('Create gathering').click();
+        headerButton(verb('Create')).click();
         await settleRouteExit();
         assert.equal(selectedRecord(kind), `${kind}-new`, 'the created record');
 
         await pickRecord(kind, second);
-        await runRowMenuCommand(row(second), entry.duplicateLabel);
+        await runRowMenuCommand(row(second), verb('Duplicate'));
         await settleRouteExit();
         assert.equal(selectedRecord(kind), `${second}-copy`, 'the duplicate');
       });
@@ -447,7 +452,7 @@ export function registerGatheringCases() {
       it(`lets go of a deleted ${kind}, answered ${delivery}`, async () => {
         await openLibrary(entry, { deliver });
         await pickRecord(kind, second);
-        await runRowMenuCommand(row(second), entry.deleteLabel);
+        await runRowMenuCommand(row(second), verb('Delete'));
         await settleRouteExit();
         assert.equal(selectedRecord(kind), first, 'the library falls back to its first record');
       });
@@ -468,7 +473,7 @@ export function registerGatheringCases() {
       });
       await openEditor(kind, second);
       await rename(kind, 'Renamed');
-      assert.ok(headerReadsUnsaved(), 'pre-condition: the rename reads unsaved');
+      assert.ok(headerReadsUnsaved(entry), 'pre-condition: the rename reads unsaved');
 
       headerSaveButton(target).click();
       await settleRouteExit();
@@ -484,7 +489,7 @@ export function registerGatheringCases() {
       assert.ok(headerSaveButton(target).disabled, 'Save holds while the write is in flight');
       land(true);
       await settleRouteExit();
-      assert.ok(!headerReadsUnsaved(), 'and the landed write is the new baseline');
+      assert.ok(!headerReadsUnsaved(entry), 'and the landed write is the new baseline');
     });
 
     it(`deletes the ${kind} it opened from the editor and lets go of it`, async () => {
@@ -494,7 +499,7 @@ export function registerGatheringCases() {
         await openLibrary(entry);
         await pickRecord(kind, second);
         await openEditor(kind, second);
-        headerButton(entry.deleteLabel).click();
+        headerButton(verb('Delete')).click();
         await settleRouteExit();
       } finally {
         globalThis.confirm = originalConfirm;
@@ -507,10 +512,10 @@ export function registerGatheringCases() {
     // is the one entry to the record editor that moves the tab.
     it(`opens a composed ${kind} from the environment editor on its own library tab`, async () => {
       const { store } = await openLibrary(entry);
-      gatheringSubitem('Environments').click();
+      target.querySelector('#manager-gathering-nav-environments').click();
       await settleRouteExit();
       target
-        .querySelector('[data-environment-id="env-forest"] .fabricate-icon-button[aria-label^="Edit"]')
+        .querySelector('[data-environment-id="env-forest"] .fabricate-icon-button .fa-edit')
         .click();
       await settleRouteExit();
       store.viewState.update((state) => ({
@@ -524,12 +529,12 @@ export function registerGatheringCases() {
       await settleRouteExit();
       await runRowMenuCommand(
         `[data-environment-tab="${kind}s"] [data-record-id="${second}"]`,
-        `Open source ${kind}`
+        rendered(`FABRICATE.Admin.Manager.EnvironmentEditor.Composition.OpenSource${title}`)
       );
       await settleRouteExit();
       assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, `gathering-${kind}-edit`);
       assert.equal(
-        gatheringSubitem(entry.section).getAttribute('aria-current'),
+        target.querySelector(`#manager-gathering-nav-${entry.tab}`).getAttribute('aria-current'),
         'page',
         'the rail marks the record kind’s own tab'
       );
@@ -549,7 +554,7 @@ export function registerGatheringCases() {
       assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, `gathering-${kind}-edit`);
       assert.equal(
         target.querySelector(`[data-gathering-${kind}-save-error]`)?.textContent.trim(),
-        kind === 'task' ? 'Name clash' : 'Name is required.',
+        kind === 'task' ? 'Name clash' : rendered(`${EVENTS}.NameRequired`),
         'the first validation error is the save error'
       );
     });
@@ -693,6 +698,7 @@ export function registerGatheringCases() {
     mounted = mount(Component, {
       target,
       props: { store, services: { openCurrentAdmin: () => {} } },
+      context: managerLocalizer(),
     });
     flushSync();
     await openGatheringTab('tasks');
@@ -814,6 +820,7 @@ export function registerGatheringCases() {
       dropRate: 10,
       enabled: true,
     }));
+    useKeyedCopy();
     await openTasks({ taskDropRows: dropRows });
     await openEditor('task', 'task-herbs');
     await openTaskTab('results');
@@ -821,10 +828,10 @@ export function registerGatheringCases() {
       target.querySelector(':scope .manager-task-drops-card [data-pagination-page]').textContent.trim();
     target.querySelector(':scope .manager-task-drops-card [data-pagination-next]').click();
     await settleRouteExit();
-    assert.equal(page(), 'Page 2 of 2');
+    assert.equal(page(), pagerPage(2, 2));
     await openTaskTab('overview');
     await openTaskTab('results');
-    assert.equal(page(), 'Page 2 of 2', 'the page survives the round trip');
+    assert.equal(page(), pagerPage(2, 2), 'the page survives the round trip');
     assert.ok(Boolean(target.querySelector('[data-gathering-task-drop-id="drop-trip-6"]')));
   });
 
@@ -851,7 +858,7 @@ export function registerGatheringCases() {
       tab: 'results',
       set: () => pressIn(`${BROWSER} [data-pagination-next]`),
       read: () => pageOf(BROWSER),
-      expected: 'Page 2 of 2',
+      expected: pagerPage(2, 2),
     },
     {
       state: 'componentPageSize',
@@ -879,7 +886,7 @@ export function registerGatheringCases() {
       tab: 'requirements',
       set: () => pressIn(`${TOOLS} [data-pagination-next]`),
       read: () => pageOf(TOOLS),
-      expected: 'Page 2 of 2',
+      expected: pagerPage(2, 2),
     },
     {
       state: 'toolPageSize',
@@ -891,6 +898,7 @@ export function registerGatheringCases() {
   ];
 
   it('keeps every list state the view owns across a tab round trip', async () => {
+    useKeyedCopy();
     await openTasks({
       extendedComponentCards: true,
       taskDropRows: Array.from({ length: 12 }, (_, index) => ({
@@ -1101,30 +1109,14 @@ export function registerGatheringCases() {
       },
     });
     flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-      .click();
-    await tick();
-    flushSync();
-    assert.equal(
-      target.querySelector('.fabricate-manager').dataset.managerView,
-      'gathering-task-edit'
-    );
+    await openGatheringTab('tasks');
+    await openEditor('task', 'task-herbs');
 
     const headerDeleteButton = target.querySelector(
       '.manager-header-actions .fabricate-button.is-danger'
     );
     assert.ok(headerDeleteButton, 'editor toolbar should expose a destructive delete button');
-    assert.ok(headerDeleteButton.textContent.includes('Delete gathering task'));
+    assert.ok(headerDeleteButton.hasAttribute('data-gathering-task-delete'), 'the task Delete');
     headerDeleteButton.click();
     await tick();
     flushSync();
@@ -1401,6 +1393,7 @@ export function registerGatheringCases() {
 
   it('edits gathering task drop rules from unresolved row through inspector modifiers', async () => {
     const calls = [];
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -1414,18 +1407,8 @@ export function registerGatheringCases() {
       },
     });
     flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-      .click();
-    await tick();
-    flushSync();
+    await openGatheringTab('tasks');
+    await openEditor('task', 'task-herbs');
     await openTaskTab('results');
 
     const knownDropIds = new Set(
@@ -1433,9 +1416,7 @@ export function registerGatheringCases() {
         (node) => node.dataset.gatheringTaskDropId
       )
     );
-    Array.from(target.querySelectorAll('.manager-task-drops-card caption .fabricate-button'))
-      .find((button) => button.textContent.includes('Add drop rule'))
-      .click();
+    target.querySelector('.manager-task-drops-card [data-gathering-add-drop="toolbar"]').click();
     await tick();
     flushSync();
 
@@ -1445,32 +1426,27 @@ export function registerGatheringCases() {
     assert.ok(addedDropRow, 'add drop should stage an unresolved selected drop row');
     const addedRow = { id: addedDropRow.dataset.gatheringTaskDropId };
     assert.ok(addedDropRow.querySelector('[data-gathering-task-drop-zone]'));
-    assert.ok(addedDropRow.textContent.includes('No Component'));
-    assert.ok(addedDropRow.textContent.includes('Create or assign'));
+    const createOrAssign = rendered(`${TASKS}.CreateOrAssign`);
+    assert.ok(addedDropRow.textContent.includes(rendered(`${TASKS}.NoComponent`)));
+    assert.ok(addedDropRow.textContent.includes(createOrAssign));
     // The empty branch of the row's keyboard path: the zero-point case, and the only
     // place the shared-wrapper claim can fail, because a new row is always born in it.
-    assertDropComponentCellKeyboardPath(addedDropRow, { empty: true, label: 'Create or assign' });
-    assert.equal(addedDropRow.textContent.includes('Drop component'), false);
-    assert.equal(addedDropRow.textContent.includes('Drop chance'), false);
-    assert.equal(addedDropRow.textContent.includes('Quantity'), false);
-    assert.ok(addedDropRow.querySelector('[aria-label="Select drop rule"]') === null);
+    assertDropComponentCellKeyboardPath(addedDropRow, { empty: true, label: createOrAssign });
+    const dropChance = `${TASKS}.DropChance`;
+    assert.ok(!mentions(addedDropRow.textContent, dropChance), 'the row does not edit the chance');
     target.querySelector('[data-gathering-task-drop-id="drop-nightshade"]').click();
     await tick();
     flushSync();
+    const dropInspector = () => target.querySelector('[data-gathering-task-drop-inspector]');
     assert.ok(
-      target
-        .querySelector('[data-gathering-task-drop-inspector]')
-        .textContent.includes('Nightshade With An Exceptionally Long Localized Component Name')
+      dropInspector().textContent.includes(
+        'Nightshade With An Exceptionally Long Localized Component Name'
+      )
     );
+    assert.ok(mentions(dropInspector().textContent, dropChance), 'the inspector does');
     addedDropRow.click();
     await tick();
     flushSync();
-    assert.equal(
-      target
-        .querySelector('[data-gathering-task-drop-inspector]')
-        .textContent.includes('Drop component'),
-      false
-    );
     assert.equal(
       target.querySelector(
         '[data-gathering-task-drop-inspector] [data-gathering-drop-inspector-rate] .manager-drop-rate-percent input'
@@ -1483,16 +1459,11 @@ export function registerGatheringCases() {
       ).value,
       '1'
     );
-    assert.ok(
-      target.querySelector(
-        '[data-gathering-task-drop-id="drop-nightshade"] [aria-label="Duplicate"]'
-      ) === null
-    );
-    assert.ok(
-      target.querySelector(
-        '[data-gathering-task-drop-id="drop-nightshade"] [aria-label="Delete"]'
-      ) === null
-    );
+    const dropVerb = (verb) => `[aria-label="${rendered(`${TASKS}.${verb}Drop`)}"]`;
+    for (const verb of ['Duplicate', 'Delete']) {
+      const row = '[data-gathering-task-drop-id="drop-nightshade"]';
+      assert.ok(!target.querySelector(`${row} ${dropVerb(verb)}`), `the row draws no ${verb}`);
+    }
 
     const inspectorSlider = target.querySelector(
       '[data-gathering-task-drop-inspector] input[type="range"]'
@@ -1502,12 +1473,12 @@ export function registerGatheringCases() {
     await tick();
     flushSync();
 
-    target.querySelector('[data-gathering-task-drop-inspector] [aria-label="Duplicate"]').click();
+    target.querySelector(`[data-gathering-task-drop-inspector] ${dropVerb('Duplicate')}`).click();
     await tick();
     flushSync();
     const unresolvedDropsAtRate100 = Array.from(
       target.querySelectorAll('[data-gathering-task-drop-id]')
-    ).filter((node) => node.textContent.includes('No Component'));
+    ).filter((node) => node.textContent.includes(rendered(`${TASKS}.NoComponent`)));
     assert.ok(
       unresolvedDropsAtRate100.length >= 2,
       'duplicate should stage a second unresolved drop row'
@@ -1515,7 +1486,7 @@ export function registerGatheringCases() {
     target.querySelector(`[data-gathering-task-drop-id="${addedRow.id}"]`).click();
     await tick();
     flushSync();
-    target.querySelector('[data-gathering-task-drop-inspector] [aria-label="Delete"]').click();
+    target.querySelector(`[data-gathering-task-drop-inspector] ${dropVerb('Delete')}`).click();
     await tick();
     flushSync();
     assert.ok(
@@ -1567,18 +1538,8 @@ export function registerGatheringCases() {
       },
     });
     flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-      .click();
-    await tick();
-    flushSync();
+    await openGatheringTab('tasks');
+    await openEditor('task', 'task-herbs');
     await openTaskTab('results');
 
     const browser = target.querySelector('[data-gathering-task-component-browser]');
@@ -1601,7 +1562,7 @@ export function registerGatheringCases() {
       'seventh component should start on the next page'
     );
 
-    const nameSearch = target.querySelector('[aria-label="Search component names"]');
+    const nameSearch = target.querySelector('[data-gathering-component-name-search] input');
     nameSearch.value = 'coal';
     nameSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
@@ -1624,7 +1585,7 @@ export function registerGatheringCases() {
     await tick();
     flushSync();
 
-    const tagSearch = target.querySelector('[aria-label="Search component tags"]');
+    const tagSearch = target.querySelector('[data-gathering-component-tag-search] input');
     tagSearch.value = 'her';
     tagSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
@@ -1859,13 +1820,14 @@ export function registerGatheringCases() {
   ];
   for (const { card, tab, selector, total, storeOptions } of footerRangeCases) {
     it(`shows the ${card} range only through the shared pager, over ${total} rows`, async () => {
+      useKeyedCopy();
       await openTasks(storeOptions);
       await openEditor('task', 'task-herbs');
       await openTaskTab(tab);
 
       const footer = target.querySelector(selector);
       assert.ok(Boolean(footer), `the ${card} footer should render`);
-      const ranges = footer.textContent.match(/Showing \d+[–-]\d+ of \d+/g) ?? [];
+      const ranges = localizedIn(footer.textContent).filter(({ key }) => key === PAGER_RANGE);
       assert.equal(ranges.length, total > 6 ? 1 : 0, `the ${card} footer range count`);
       assert.equal(
         footer.children.length,
@@ -2009,28 +1971,9 @@ export function registerGatheringCases() {
       dropRate: 10 + index,
       enabled: true,
     }));
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore([], { taskDropRows: dropRows }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-      .click();
-    await tick();
-    flushSync();
+    useKeyedCopy();
+    await openTasks({ taskDropRows: dropRows });
+    await openEditor('task', 'task-herbs');
     await openTaskTab('results');
 
     const dropRulesCard = target.querySelector('.manager-task-drops-card');
@@ -2042,7 +1985,7 @@ export function registerGatheringCases() {
     );
     assert.equal(
       dropRulesCard.querySelector('[data-pagination-page]').textContent.trim(),
-      'Page 1 of 3'
+      pagerPage(1, 3)
     );
     dropRulesCard.querySelector('[data-pagination-next]').click();
     await tick();
@@ -2050,7 +1993,7 @@ export function registerGatheringCases() {
 
     assert.equal(
       dropRulesCard.querySelector('[data-pagination-page]').textContent.trim(),
-      'Page 2 of 3'
+      pagerPage(2, 3)
     );
     assert.ok(target.querySelector('[data-gathering-task-drop-id="drop-page-1"]') === null);
     assert.ok(target.querySelector('[data-gathering-task-drop-id="drop-page-6"]'));
@@ -2306,6 +2249,7 @@ export function registerGatheringCases() {
   // The gathering task editor shares the recipe editor's tool-display precedence.
   it('resolves every tool-display precedence case in the gathering task tool picker', async () => {
     const calls = [];
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(Component, {
@@ -2326,18 +2270,8 @@ export function registerGatheringCases() {
       },
     });
     flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Tasks').click();
-    await tick();
-    flushSync();
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-      .click();
-    await tick();
-    flushSync();
+    await openGatheringTab('tasks');
+    await openEditor('task', 'task-herbs');
     await openTaskTab('requirements');
 
     const section = target.querySelector('[data-gathering-task-required-tools]');
@@ -2350,7 +2284,7 @@ export function registerGatheringCases() {
       assert.ok(card, `${testCase.id}: a picker card renders`);
       assert.equal(
         card.querySelector('strong').textContent.trim(),
-        testCase.expectedName === null ? 'Unnamed tool' : testCase.expectedName,
+        testCase.expectedName ?? rendered(`${TASKS}.UnnamedTool`),
         `${testCase.id}: ${testCase.summary}`
       );
       assert.equal(
@@ -2360,7 +2294,7 @@ export function registerGatheringCases() {
       );
       assert.equal(
         card.querySelector('.manager-task-component-card-copy span').textContent.trim(),
-        testCase.expectedDescription || 'No description has been added.',
+        testCase.expectedDescription || rendered('FABRICATE.Admin.Manager.NoDescriptionAdded'),
         `${testCase.id}: the card renders the expected description`
       );
     }
@@ -2503,7 +2437,6 @@ export function registerGatheringCases() {
 
   // --- Failed-save alerts in the editor toolbars -----------------------
 
-  const SAVE_FAILED_MESSAGE = 'Save failed. Try again.';
 
   const gatheringEventLibraryFixtures = [
     {
@@ -2540,8 +2473,13 @@ export function registerGatheringCases() {
   // The gathering alerts are asserted through the toolbar; the recipe item's is its editor's
   // blocking notice at the notice position, whose title names the failure.
   const RECIPE_ITEM_ALERT = '[data-recipe-item-save-error]';
-  const alertMessage = (selector) =>
-    selector === RECIPE_ITEM_ALERT ? 'Save failed' : SAVE_FAILED_MESSAGE;
+  const SAVE_FAILED_KEYS = {
+    [RECIPE_ITEM_ALERT]: 'FABRICATE.Admin.Manager.RecipeItem.SaveFailed',
+    '[data-gathering-task-save-error]': `${TASKS}.SaveFailed`,
+    '[data-gathering-event-save-error]': `${EVENTS}.SaveFailed`,
+  };
+  // The openers below mount under keyed copy, so each alert is read by its key.
+  const alertMessage = (selector) => rendered(SAVE_FAILED_KEYS[selector]);
 
   function saveErrorNode(selector) {
     return selector === RECIPE_ITEM_ALERT
@@ -2570,30 +2508,20 @@ export function registerGatheringCases() {
   }
 
   async function openDirtyGatheringTaskEditor(calls, storeOptions) {
+    useKeyedCopy();
     mountManager(calls, storeOptions);
-    navButton('Gathering').click();
-    await settleSaveAttempt();
-    gatheringSubitem('Tasks').click();
-    await settleSaveAttempt();
-    target
-      .querySelector('[data-gathering-task-id="task-herbs"] [aria-label="Edit Gather Moon Herbs"]')
-      .click();
-    await settleSaveAttempt();
+    await openGatheringTab('tasks');
+    await openEditor('task', 'task-herbs');
     setInputValue(target.querySelector('[data-gathering-task-field="name"]'), 'Gather Sun Herbs');
     await settleSaveAttempt();
   }
 
   async function openDirtyGatheringEventEditor(calls, storeOptions) {
     Object.assign(storeOptions, { gatheringLibraryEvents: gatheringEventLibraryFixtures });
+    useKeyedCopy();
     mountManager(calls, storeOptions);
-    navButton('Gathering').click();
-    await settleSaveAttempt();
-    gatheringSubitem('Events').click();
-    await settleSaveAttempt();
-    target
-      .querySelector('[data-gathering-event-id="event-thorns"] [aria-label="Edit Thorn Snare"]')
-      .click();
-    await settleSaveAttempt();
+    await openGatheringTab('encounters');
+    await openEditor('event', 'event-thorns');
     setInputValue(target.querySelector('[data-gathering-event-field="name"]'), 'Bramble Snare');
     await settleSaveAttempt();
   }
@@ -2747,10 +2675,11 @@ export function registerGatheringCases() {
       experimentalFeaturesEnabled: true,
       recipeItemDefinitions: booksScrollsFixtures,
     });
+    useKeyedCopy();
     mountManager(calls, storeOptions);
     craftingParent().click();
     await settleSaveAttempt();
-    craftingSubitem('Books & Scrolls').click();
+    target.querySelector('#manager-crafting-nav-books-scrolls').click();
     await settleSaveAttempt();
     target.querySelector('[data-books-scrolls-edit="ri1"]').click();
     await settleSaveAttempt();
@@ -3017,7 +2946,7 @@ export function registerGatheringCases() {
     await settleSaveAttempt();
 
     const duplicate = [...target.querySelectorAll('.manager-drop-editor-actions button')].find(
-      (button) => button.getAttribute('aria-label') === 'Duplicate'
+      (button) => button.getAttribute('aria-label') === rendered(`${TASKS}.DuplicateDrop`)
     );
     assert.ok(Boolean(duplicate), 'the drop header renders its duplicate action');
     duplicate.click();

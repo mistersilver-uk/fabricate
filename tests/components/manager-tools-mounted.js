@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
-import { createManagerQueries } from '../helpers/manager/managerQueries.js';
+import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
+import { Tool } from '../../src/models/Tool.js';
 import { createToolsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
 import { createKeyedI18n, localizedIn, rendered } from '../helpers/localizedCopy.js';
+import { pagerPage, pagerRange } from '../helpers/manager/managerLocalization.js';
 import {
   assertSelectHasResolvedName,
   chooseSelectOption,
@@ -18,6 +20,7 @@ import {
 import {
   labCaseSelector,
   managerComponents,
+  managerLocalizer,
   settleBetweenTests,
   settleRouteExit,
   titledIconButtons,
@@ -589,6 +592,7 @@ export function registerToolsCases() {
         systemId: 'sys-forge',
         ...props,
       },
+      context: managerLocalizer(),
     });
     flushSync();
   }
@@ -936,11 +940,8 @@ export function registerToolsCases() {
       'twelve world Tools over eight rows a page is two pages, so the bar must RENDER — ' +
         'asserting only its absence at three rows is satisfied by never rendering the slot'
     );
-    assert.equal(
-      bar.querySelector('[data-pagination-summary]').textContent.trim(),
-      'Showing 1–8 of 12'
-    );
-    assert.equal(bar.querySelector('[data-pagination-page]').textContent.trim(), 'Page 1 of 2');
+    const read = (part) => bar.querySelector(`[data-pagination-${part}]`).textContent.trim();
+    assert.deepEqual([read('summary'), read('page')], [pagerRange(1, 8, 12), pagerPage(1, 2)]);
     assertResultCountMatchesRows('on page one of a widened ghost-only cohort');
 
     // AND PAGE TWO IS REACHABLE, which is the half a rendered-but-inert bar would fail. The
@@ -1609,13 +1610,12 @@ export function registerToolsCases() {
     const calls = await mountToolRoute({
       storeOptions: {
         saveToolDraftResult: false,
-        saveFailureValidation: { valid: false, errors: ['Item source is required'] },
+        // The model's own refusal for a Tool that names no source.
+        saveFailureValidation: new Tool({ id: 'sourceless' }).validate(),
       },
     });
     await openFixtureToolEditor(calls);
-    const input = target.querySelector('[data-tool-label]');
-    input.value = 'Changed';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setInputValue(target.querySelector('[data-tool-label]'), 'Changed');
     await tick();
     target.querySelector('[data-tool-editor-save]').click();
     await Promise.resolve();

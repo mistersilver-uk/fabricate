@@ -26,6 +26,7 @@ const identityFormat = (key) => key;
 
 let tempRoot;
 let preparing;
+let localizerContext;
 
 async function prepareManagerSuite() {
   setupDOM();
@@ -52,6 +53,9 @@ async function prepareManagerSuite() {
   // hang reported as `# cancelled`.
   assertCompiledSvelteClosure(compiledSveltePaths);
   const load = (sourcePath) => importCompiledComponent(tempRoot, sourcePath);
+  const localizerModule = join(tempRoot, 'src/ui/svelte/util/appLocalizer.js');
+  const { APP_LOCALIZER } = await import(pathToFileURL(localizerModule));
+  localizerContext = new Map([[APP_LOCALIZER, (key) => globalThis.game.i18n.localize(key)]]);
   return {
     Component: await load(MANAGER_ROOT),
     EnvironmentEditViewComponent: await load(
@@ -114,6 +118,12 @@ export async function managerModule(sourcePath) {
   const file = sourcePath.endsWith('.svelte.js') ? `${sourcePath}.js` : sourcePath;
   return import(pathToFileURL(join(tempRoot, file)));
 }
+
+/**
+ * The `APP_LOCALIZER` mount context a production root carries, once `managerComponents()` resolved.
+ * It reads `game.i18n.localize` at call time, so shared primitives follow the swapped localizer.
+ */
+export const managerLocalizer = () => localizerContext;
 
 export { swapI18n, useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 

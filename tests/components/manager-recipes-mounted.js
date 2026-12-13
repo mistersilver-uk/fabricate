@@ -17,6 +17,7 @@ import {
 } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import {
+  act,
   createManagerQueries,
   editRecipeName,
   headerSaveButton,
@@ -44,7 +45,6 @@ const {
   activeCraftingSubitemIds,
   assertHeaderBackIsGhost,
   craftingParent,
-  craftingSubitem,
   switchScopeSystemTo,
 } = queries;
 const { mountManager, openRecipeEditor } = createManagerMounts({
@@ -61,7 +61,18 @@ const { mountManager, openRecipeEditor } = createManagerMounts({
 // Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 const RECIPE = 'FABRICATE.Admin.Manager.Recipe';
+const NAV = 'FABRICATE.Admin.Manager.Nav';
 const openCrafting = () => target.querySelector('#manager-nav-crafting');
+const craftingTab = (id) => target.querySelector(`#manager-crafting-nav-${id}`);
+/** The recipe editor's header Back, by its keyed label; the mount needs `useKeyedCopy()`. */
+const backToRecipes = () =>
+  [...target.querySelectorAll('.manager-header-actions .fabricate-button')].find((button) =>
+    button.textContent.includes(rendered(`${RECIPE}.BackToBrowse`))
+  );
+const recipeRange = (...range) => {
+  const [start, end, total] = range.map(String);
+  return rendered(`${RECIPE}.CountRange`, { start, end, total });
+};
 
 // Mount with per-system modes, open the Crafting group.
 async function openCraftingEntry(calls, systemCraftingModes, tab, storeOptions = {}) {
@@ -498,17 +509,8 @@ export function registerRecipesCases() {
   // store; this proves the other controls do too — open Edit from the row pencil, return, and
   // find the same view.
   it('preserves the recipe browser filters and sort across an edit round-trip', async () => {
-    const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { experimentalFeaturesEnabled: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager([], { experimentalFeaturesEnabled: true });
 
     craftingParent().click();
     await tick();
@@ -548,13 +550,8 @@ export function registerRecipesCases() {
     );
 
     // Return via Back to recipes.
-    const backButton = Array.from(
-      target.querySelectorAll('.manager-header-actions .fabricate-button')
-    ).find((button) => button.textContent.includes('Back to recipes'));
-    assert.ok(backButton, 'the editor offers Back to recipes');
-    backButton.click();
-    await tick();
-    flushSync();
+    assert.ok(backToRecipes(), 'the editor offers Back to recipes');
+    await act(backToRecipes());
 
     // The browser is back with the SAME filters and sort — not reset to defaults.
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
@@ -609,16 +606,8 @@ export function registerRecipesCases() {
       ingredients: new Array(2),
       tools: [],
     }));
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { experimentalFeaturesEnabled: true, recipes: potions }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager(calls, { experimentalFeaturesEnabled: true, recipes: potions });
 
     craftingParent().click();
     await tick();
@@ -642,7 +631,7 @@ export function registerRecipesCases() {
     flushSync();
     assert.equal(
       target.querySelector('[data-recipe-count]').textContent.trim(),
-      '11–12 of 12',
+      recipeRange(11, 12, 12),
       'the browser is on page 2 before opening the editor'
     );
 
@@ -652,12 +641,7 @@ export function registerRecipesCases() {
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipe-edit');
 
-    const backButton = Array.from(
-      target.querySelectorAll('.manager-header-actions .fabricate-button')
-    ).find((button) => button.textContent.includes('Back to recipes'));
-    backButton.click();
-    await tick();
-    flushSync();
+    await act(backToRecipes());
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'recipes');
     assert.ok(
@@ -666,7 +650,7 @@ export function registerRecipesCases() {
     );
     assert.equal(
       target.querySelector('[data-recipe-count]').textContent.trim(),
-      '11–12 of 12',
+      recipeRange(11, 12, 12),
       'the browser returned to page 2, not page 1'
     );
 
@@ -674,24 +658,19 @@ export function registerRecipesCases() {
     chooseSelectOption(target, '[data-recipe-category-filter]', 'all');
     await tick();
     flushSync();
-    assert.equal(target.querySelector('[data-recipe-count]').textContent.trim(), '1–10 of 12');
+    assert.equal(
+      target.querySelector('[data-recipe-count]').textContent.trim(),
+      recipeRange(1, 10, 12)
+    );
   });
 
   it('names and drives the recipe toolbar’s converted category filter and sort', async () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        // r1 yields three result items and r2 none, so the result order inverts the name order.
-        store: createStore([], {
-          experimentalFeaturesEnabled: true,
-          recipeOverrides: { resultItemCount: 3 },
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
+    useKeyedCopy();
+    // r1 yields three result items and r2 none, so the result order inverts the name order.
+    mountManager([], {
+      experimentalFeaturesEnabled: true,
+      recipeOverrides: { resultItemCount: 3 },
     });
-    flushSync();
     craftingParent().click();
     await tick();
     flushSync();
@@ -700,8 +679,8 @@ export function registerRecipesCases() {
     const SORT = '[data-recipe-sort]';
     // Category names are distinct names and drop the tick; the sort keys are cousins and keep it.
     for (const [hook, name, ticked] of [
-      [CATEGORY, 'Filter recipes by category', false],
-      [SORT, 'Sort recipes', true],
+      [CATEGORY, rendered(`${RECIPE}.CategoryFilterLabel`), false],
+      [SORT, rendered(`${RECIPE}.SortLabel`), true],
     ]) {
       assert.equal(assertSelectHasResolvedName(target, hook), name);
       assert.equal(target.querySelector(hook).getAttribute('data-select-size'), 'toolbar');
@@ -735,7 +714,7 @@ export function registerRecipesCases() {
     await tick();
     flushSync();
     assert.deepEqual(rows(), ['r2', 'r1'], 'by result count, none before three');
-    assert.equal(selectTriggerText(target, SORT), 'Results');
+    assert.equal(selectTriggerText(target, SORT), rendered(`${RECIPE}.SortResults`));
   });
 
   it('creates a recipe from the recipes header and opens the recipe-edit route', async () => {
@@ -1033,17 +1012,14 @@ export function registerRecipesCases() {
 
   it('does not prompt on navigation when only the enabled toggle changed', async () => {
     const calls = [];
+    useKeyedCopy();
     await openRecipeEditor(calls);
 
     target.querySelector('.manager-main [data-recipe-field="enabled"]').click();
     await tick();
     flushSync();
 
-    Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button'))
-      .find((button) => button.textContent.includes('Back to recipes'))
-      .click();
-    await tick();
-    flushSync();
+    await act(backToRecipes());
 
     assert.ok(
       !calls.some((call) => call[0] === 'confirmDiscardDirtyRecipeDraft'),
@@ -1058,17 +1034,14 @@ export function registerRecipesCases() {
 
   it('prompts the 3-way choice on dirty navigation and Saves on the save choice', async () => {
     const calls = [];
+    useKeyedCopy();
     const target = await openRecipeEditor(calls, { confirmDiscardRecipeResult: 'save' });
 
     editRecipeName(target, 'Save On Exit');
     await tick();
     flushSync();
 
-    Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button'))
-      .find((button) => button.textContent.includes('Back to recipes'))
-      .click();
-    await tick();
-    flushSync();
+    await act(backToRecipes());
 
     assert.ok(
       calls.some((call) => call[0] === 'confirmDiscardDirtyRecipeDraft'),
@@ -1090,17 +1063,14 @@ export function registerRecipesCases() {
 
   it('discards staged edits on the discard choice and does not persist them', async () => {
     const calls = [];
+    useKeyedCopy();
     const target = await openRecipeEditor(calls, { confirmDiscardRecipeResult: 'discard' });
 
     editRecipeName(target, 'Discard Me');
     await tick();
     flushSync();
 
-    Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button'))
-      .find((button) => button.textContent.includes('Back to recipes'))
-      .click();
-    await tick();
-    flushSync();
+    await act(backToRecipes());
 
     assert.ok(
       calls.some((call) => call[0] === 'confirmDiscardDirtyRecipeDraft'),
@@ -1119,17 +1089,14 @@ export function registerRecipesCases() {
 
   it('stays in the editor on the cancel (keep editing) choice', async () => {
     const calls = [];
+    useKeyedCopy();
     const target = await openRecipeEditor(calls, { confirmDiscardRecipeResult: 'cancel' });
 
     editRecipeName(target, 'Keep Editing');
     await tick();
     flushSync();
 
-    Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button'))
-      .find((button) => button.textContent.includes('Back to recipes'))
-      .click();
-    await tick();
-    flushSync();
+    await act(backToRecipes());
 
     assert.ok(
       calls.some((call) => call[0] === 'confirmDiscardDirtyRecipeDraft'),
@@ -1250,13 +1217,13 @@ export function registerRecipesCases() {
     craftingParent().click();
     await tick();
     flushSync();
-    craftingSubitem('Knowledge').click();
+    craftingTab('knowledge').click();
     await tick();
     flushSync();
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'knowledge');
-    assert.equal(craftingSubitem('Knowledge').getAttribute('aria-current'), 'page');
-    assert.equal(craftingSubitem('Knowledge').classList.contains('is-active'), true);
+    assert.equal(craftingTab('knowledge').getAttribute('aria-current'), 'page');
+    assert.equal(craftingTab('knowledge').classList.contains('is-active'), true);
     assert.ok(target.querySelector('[data-knowledge-view]'), 'the knowledge surface renders');
     assert.ok(target.querySelector('[data-knowledge-search]'), 'the roster search renders');
     assert.ok(
@@ -1358,6 +1325,7 @@ export function registerRecipesCases() {
 
   it('opens the recipe-item editor from a Books & Scrolls row and saves the staged draft', async () => {
     const calls = [];
+    useKeyedCopy();
     await openBooksScrolls(calls, { recipeItemDefinitions: booksScrollsFixtures });
 
     // The pen action opens the full-window recipe-item editor route.
@@ -1377,7 +1345,8 @@ export function registerRecipesCases() {
       Array.from(target.querySelectorAll('.manager-breadcrumbs > *'))
         .filter((node) => node.tagName.toLowerCase() !== 'i')
         .map((node) => node.textContent.trim()),
-      ['Crafting Systems', 'Alchemy', 'Crafting', 'Books & Scrolls', 'Alchemist Cook Book']
+      [rendered(`${NAV}.Systems`), 'Alchemy', rendered(`${NAV}.Crafting`)]
+        .concat(rendered(`${NAV}.BooksScrolls`), booksScrollsFixtures[0].name)
     );
     // The router owns the header + footer actions.
     assertHeaderBackIsGhost('[data-recipe-item-back]', 'recipe-item-edit');
@@ -1577,27 +1546,7 @@ export function registerRecipesCases() {
 
   it('creates a recipe item by dropping a world/compendium item and then opens its editor', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          experimentalFeaturesEnabled: true,
-          recipeItemDefinitions: booksScrollsFixtures,
-        }),
-        services: {
-          openCurrentAdmin: () => {},
-        },
-      },
-    });
-    flushSync();
-    craftingParent().click();
-    await tick();
-    flushSync();
-    craftingSubitem('Books & Scrolls').click();
-    await tick();
-    flushSync();
+    await openBooksScrolls(calls, { recipeItemDefinitions: booksScrollsFixtures });
 
     // Creation is a drop-zone; there is no blank-window create dialog.
     assert.ok(target.querySelector('[data-books-scrolls-create]') === null, 'no create button');
@@ -1648,14 +1597,10 @@ export function registerRecipesCases() {
     craftingParent().click();
     await tick();
     flushSync();
-    assert.ok(craftingSubitem('Access'), 'the Access sub-tab is shown under restricted visibility');
-    assert.equal(
-      craftingSubitem('Books & Scrolls'),
-      undefined,
-      'Books & Scrolls is hidden under restricted'
-    );
+    assert.ok(craftingTab('access'), 'the Access sub-tab is shown under restricted visibility');
+    assert.ok(!craftingTab('books-scrolls'), 'Books & Scrolls is hidden under restricted');
 
-    craftingSubitem('Access').click();
+    craftingTab('access').click();
     await tick();
     flushSync();
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'access');

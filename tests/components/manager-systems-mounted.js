@@ -19,7 +19,13 @@ import {
   selectTriggerText,
 } from '../helpers/select-control.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
-import { createKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
+import {
+  createKeyedI18n,
+  localized,
+  localizedIn,
+  mentions,
+  rendered,
+} from '../helpers/localizedCopy.js';
 import {
   assertResolutionCard,
   callsWithoutRouteScopedClear,
@@ -60,6 +66,7 @@ const { mountCurrencyEditor, mountManager, mountSystemSettings } = createManager
 });
 // Keyed copy filling slots, so a shell-composed `{name}` keeps its data; `afterEach` restores it.
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const MANAGER = 'FABRICATE.Admin.Manager';
 const shows = (key) => mentions(target.textContent, key);
 const navTo = (key) => navButton(localized(key));
 const GATHERING_TABS = 'FABRICATE.Admin.Manager.Environment.GatheringTabs';
@@ -315,34 +322,26 @@ export function registerSystemsCases() {
   });
 
   it('renders Systems Library current gathering condition shortcuts for enabled dimensions', () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls);
 
     const card = target.querySelector('[data-systems-gathering-conditions]');
     assert.ok(card, 'selected gathering system should show condition shortcut card');
     assert.equal(card.querySelectorAll('[data-systems-gathering-condition]').length, 2);
     assert.ok(card.querySelector('[data-systems-gathering-condition="timeOfDay"]'));
     assert.ok(card.querySelector('[data-systems-gathering-condition="weather"]'));
-    assert.ok(card.textContent.includes('Global conditions'));
-    assert.ok(card.textContent.includes('Current time of day'));
-    assert.ok(card.textContent.includes('Current weather'));
+    for (const key of ['GlobalConditions', 'CurrentTimeOfDay', 'CurrentWeather']) {
+      assert.ok(card.textContent.includes(rendered(`${MANAGER}.${key}`)), key);
+    }
     // Each shortcut is a `<Select>` named by its caption's stable id.
     const weather = '[data-systems-gathering-condition="weather"] .fabricate-select-trigger';
     assert.equal(card.querySelectorAll('select').length, 0, 'no native select is left');
     assert.deepEqual(selectOptionLabels(target, weather), ['Clear Sky', 'Storm Rain']);
     closeSelectPanel(target, weather);
     for (const [kind, name] of [
-      ['timeOfDay', 'Current time of day'],
-      ['weather', 'Current weather'],
+      ['timeOfDay', rendered(`${MANAGER}.CurrentTimeOfDay`)],
+      ['weather', rendered(`${MANAGER}.CurrentWeather`)],
     ]) {
       const trigger = `[data-systems-gathering-condition="${kind}"] .fabricate-select-trigger`;
       assert.equal(assertSelectHasResolvedName(target, trigger), name, `${kind} keeps its name`);
@@ -603,19 +602,17 @@ export function registerSystemsCases() {
   // toolbar holds one filter — so it is addressed by the `aria-label` its `<select>` carried and
   // which the trigger keeps, the demoted caption never having been its accessible name.
   it('narrows the systems library by status through the converted toolbar filter', async () => {
-    const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager([]);
 
-    const filter = '[aria-label="Filter systems by status"]';
-    assert.equal(assertSelectHasResolvedName(target, filter), 'Filter systems by status');
+    const name = rendered(`${MANAGER}.StatusFilterLabel`);
+    const filter = `[aria-label="${name}"]`;
+    assert.equal(assertSelectHasResolvedName(target, filter), name);
     assert.deepEqual(selectOptionValues(target, filter), ['all', 'active', 'disabled']);
-    assert.deepEqual(selectOptionLabels(target, filter), ['All systems', 'Active', 'Disabled']);
+    assert.deepEqual(
+      selectOptionLabels(target, filter),
+      ['StatusAll', 'StatusActive', 'StatusDisabled'].map((key) => rendered(`${MANAGER}.${key}`))
+    );
     assert.ok(
       !target.querySelector(filter).closest('label'),
       'the caption is a demoted `<span>`: inside a `<label>` its own mousedown would dismiss the ' +
@@ -640,54 +637,45 @@ export function registerSystemsCases() {
   });
 
   it('feature-gates selected-system placeholder navigation', () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore([], { selectedFeatures: {} }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    useKeyedCopy();
+    mountManager([], { selectedFeatures: {} });
 
     assert.deepEqual(
       Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
-        label.textContent.trim()
+        localizedIn(label.textContent).map(({ key }) => key.replace(`${MANAGER}.`, ''))
       ),
       [
-        'System Overview',
-        'Crafting',
-        'Component Rules',
-        'Tags & Categories',
-        'Tool Rules',
-        'Checks',
+        'SystemEdit.Nav',
+        'Nav.Crafting',
+        'Nav.ComponentRules',
+        'Nav.TagsCategories',
+        'Nav.ToolRules',
+        'Nav.Checks',
         // The four world scoped-entity leaves.
-        'Component catalogue',
-        'Tags & Categories',
-        'Essence Catalogue',
-        'Tools Catalogue',
+        'Scoped.ComponentCatalogueTitle',
+        'Scoped.VocabularyTitle',
+        'Scoped.EssenceCatalogueTitle',
+        'Scoped.ToolCatalogueTitle',
         // No 'Downtime' here: the World > Downtime group is gated behind
         // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
-        'Parties',
+        'Travel.Tabs.Parties',
         // World > Travel and World > Currency sit under Parties and
         // are ungated, like Downtime.
-        'Realms & travel',
-        'Rules & Resources',
-        'Downtime',
-      ]
+        'World.TravelNav',
+        'World.RulesNav',
+        'World.Downtime.Nav',
+      ].map((key) => [key])
     );
 
     const environmentFact = target.querySelector('[data-count-id="environments"]');
     assert.equal(
-      environmentFact.textContent.trim().replace(/\s+/g, ' '),
-      'Gathering environments Off'
+      environmentFact.querySelector('.manager-fact-label')?.textContent.trim(),
+      rendered(`${MANAGER}.GatheringEnvironments`)
     );
     assert.equal(
-      environmentFact.querySelector('.manager-fact-label')?.textContent.trim(),
-      'Gathering environments'
+      environmentFact.querySelector('strong.is-disabled')?.textContent.trim(),
+      rendered(`${MANAGER}.Off`)
     );
-    assert.equal(environmentFact.querySelector('strong.is-disabled')?.textContent.trim(), 'Off');
   });
 
   it('routes selected-system breadcrumb to settings and returns to system library without clearing selection', async () => {
@@ -2098,7 +2086,7 @@ export function registerSystemsCases() {
 
     // Expand the gp unit's editor.
     const card = target.querySelector('.manager-currency-unit-card');
-    card.querySelector('[data-world-currency-unit="gp"] [aria-label="Edit currency unit"]').click();
+    card.querySelector('[data-world-currency-unit-expand="gp"]').click();
     await tick();
     flushSync();
 
@@ -2142,11 +2130,7 @@ export function registerSystemsCases() {
       },
     });
     const card = target.querySelector('.manager-currency-unit-card');
-    card
-      .querySelector(
-        `[data-world-currency-unit="${expandUnitId}"] [aria-label="Edit currency unit"]`
-      )
-      .click();
+    card.querySelector(`[data-world-currency-unit-expand="${expandUnitId}"]`).click();
     await tick();
     flushSync();
     // NEITHER ABSENCE IS AN ANSWER. A missing builder or a missing trigger used to return `[]`,

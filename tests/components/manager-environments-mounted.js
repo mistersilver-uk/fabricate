@@ -52,7 +52,7 @@ const {
   gatheringSubitem,
   gatheringToggle,
   rowMenuCommands,
-  runRowMenuCommand,
+  runRowMenuIcon,
 } = queries;
 
 /** A gathering task or event toolbar filter, addressed by the caption id that names it. */
@@ -1075,8 +1075,8 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     target.querySelector('[data-gathering-task-id="task-herbs"] .fabricate-toggle').click();
-    await runRowMenuCommand('[data-gathering-task-id="task-herbs"]', 'Duplicate gathering task');
-    await runRowMenuCommand('[data-gathering-task-id="task-herbs"]', 'Delete gathering task');
+    await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-copy');
+    await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-trash');
     assert.ok(
       calls.some(
         (call) =>
@@ -2202,8 +2202,8 @@ export function registerEnvironmentsCases() {
     );
     assert.ok(calls.some((call) => call[0] === 'selectEnvironment' && call[1] === 'env-cavern'));
 
-    await runRowMenuCommand('[data-environment-id="env-cavern"]', 'Duplicate environment');
-    await runRowMenuCommand('[data-environment-id="env-cavern"]', 'Delete environment');
+    await runRowMenuIcon('[data-environment-id="env-cavern"]', 'fa-copy');
+    await runRowMenuIcon('[data-environment-id="env-cavern"]', 'fa-trash');
     assert.ok(
       calls.some((call) => call[0] === 'duplicateEnvironmentDraft' && call[1] === 'env-cavern')
     );
@@ -2413,9 +2413,7 @@ export function registerEnvironmentsCases() {
       'environment-edit'
     );
 
-    const backButton = Array.from(
-      target.querySelectorAll('.manager-header-actions .fabricate-button')
-    ).find((button) => button.textContent.includes('Back to environments'));
+    const backButton = target.querySelector('.manager-header-actions [data-environment-edit-back]');
     assert.ok(backButton, 'env-edit header should render a Back to environments button');
     backButton.click();
     await tick();
@@ -3860,6 +3858,7 @@ export function registerEnvironmentsCases() {
   // The rate and count editors are `Field` labels: each caption wraps and names its control, and
   // the rate's slider writes `dropRate` for the selected drop.
   it('writes the drop rate and names both drop editors through their Field labels', () => {
+    useKeyedCopy();
     const shell = modifierEditorShell('drop', []);
     const writes = [];
     mounted = mount(GatheringTaskInspectorComponent, {
@@ -3881,9 +3880,10 @@ export function registerEnvironmentsCases() {
     flushSync();
     const rate = target.querySelector('[data-gathering-drop-inspector-rate]');
     const count = target.querySelector('[data-gathering-drop-inspector-count]');
+    const task = (key) => rendered(`FABRICATE.Admin.Manager.Environment.Tasks.${key}`);
     for (const [field, caption, label] of [
-      [rate, 'Drop chance', 'Drop chance percent'],
-      [count, 'Count', 'Count'],
+      [rate, task('DropChance'), task('DropChancePercent')],
+      [count, task('DropQuantityColumn'), task('DropQuantityColumn')],
     ]) {
       assert.equal(field.tagName, 'LABEL', `${caption}: the Field host is the label`);
       assert.equal(field.querySelector(':scope > span').textContent.trim(), caption);
