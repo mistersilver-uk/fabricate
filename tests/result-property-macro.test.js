@@ -80,6 +80,7 @@ describe('runResultPropertyMacro', () => {
       assert.deepEqual(outcome.executed, []);
       assert.deepEqual(outcome.notified, []);
       assert.equal(outcome.warned.length, 1);
+      assert.ok(outcome.warned[0].includes('Macro.m'), 'the warning names the macro');
     });
   }
 
@@ -89,6 +90,7 @@ describe('runResultPropertyMacro', () => {
       const outcome = await run({ execute: async () => value });
       assert.equal(outcome.answer, null);
       assert.equal(outcome.warned.length, 1);
+      assert.ok(outcome.warned[0].includes('Macro.m'), 'the warning names the macro');
       assert.deepEqual(outcome.notified, []);
     }
   });

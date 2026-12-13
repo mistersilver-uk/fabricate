@@ -31,13 +31,14 @@ function register(provider, options) {
   return quietRegistry(options).publicApi.registerPlayerNavProvider(provider);
 }
 
-/** A malformed provider throws a `TypeError` and leaves a fresh registry holding nothing. */
-function assertRefused(provider, label) {
+/** A malformed provider is refused by a `TypeError` citing every id and key in `cited`, so a
+ * crash cannot pass, and a fresh registry holds nothing. */
+function assertRefused(provider, label, cited = []) {
   const registry = quietRegistry();
   assert.throws(
     () => registry.publicApi.registerPlayerNavProvider(provider),
-    TypeError,
-    `refused: ${JSON.stringify(label)}`
+    (error) => error instanceof TypeError && cited.every((token) => error.message.includes(token)),
+    `refused citing ${cited.join(' ')}: ${JSON.stringify(label)}`
   );
   assert.ok(!registry.getPlayerNavProvider(provider.id), 'a refused provider is not held');
 }
@@ -164,21 +165,23 @@ test('a throwing surface-set subscriber cannot take the registering caller down 
 
 test('registerPlayerNavProvider rejects malformed providers deterministically', () => {
   const cases = [
-    { apiVersion: 2 },
-    { apiVersion: undefined },
-    { id: '' },
-    { id: 42 },
-    { tabs: [] },
-    { tabs: 'board' },
-    { tabs: [null] },
-    { tabs: [{ label: 'x', icon: 'fas fa-x' }] },
-    { tabs: [{ id: 'board', icon: 'fas fa-x' }] },
-    { tabs: [{ id: 'board', label: 'Board' }] },
-    { ids: ['a', 'a'] },
-    { mount: async () => {} },
-    { mount: 'nope' },
+    [{ apiVersion: 2 }],
+    [{ apiVersion: undefined }],
+    [{ id: '' }],
+    [{ id: 42 }],
+    [{ tabs: [] }, `"${SURFACE}"`],
+    [{ tabs: 'board' }, `"${SURFACE}"`],
+    [{ tabs: [null] }],
+    [{ tabs: [{ label: 'x', icon: 'fas fa-x' }] }],
+    [{ tabs: [{ id: 'board', icon: 'fas fa-x' }] }, '"board"', 'label'],
+    [{ tabs: [{ id: 'board', label: 'Board' }] }, '"board"', 'icon'],
+    [{ ids: ['a', 'a'] }, '"a"'],
+    [{ mount: async () => {} }],
+    [{ mount: 'nope' }],
   ];
-  for (const overrides of cases) assertRefused(playerProvider(overrides), overrides);
+  for (const [overrides, ...cited] of cases) {
+    assertRefused(playerProvider(overrides), overrides, cited);
+  }
   // A function carries a valid provider shape yet is not an object, so only the object check refuses it.
   assert.throws(() => register(Object.assign(() => {}, playerProvider())), TypeError);
 });
@@ -213,7 +216,7 @@ test('accessibleName and tooltip are accepted when supplied and rejected when pr
   for (const tabOverrides of emptyCases) {
     const candidate = playerProvider({ ids: ['board'] });
     Object.assign(candidate.tabs[0], tabOverrides);
-    assertRefused(candidate, tabOverrides);
+    assertRefused(candidate, tabOverrides, ['"board"', ...Object.keys(tabOverrides)]);
   }
 });
 

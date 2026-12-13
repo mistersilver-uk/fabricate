@@ -749,7 +749,7 @@ test('the boot contract golden is not vacuous', () => {
     { activeGm: true, assistantGm: true, player: false },
     'the importer is GM-gated, not single-writer'
   );
-  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationsApplied > 0);
+  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0);
   assert.ok(golden.binding.every((row) => typeof row.length === 'number'));
   assert.ok(
     golden.binding.some((row) => row.failsDetached && !row.failsAttached),

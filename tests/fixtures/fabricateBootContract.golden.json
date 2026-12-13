@@ -2053,7 +2053,7 @@
     "depletionsApplied": 30,
     "depletionRateLimitRefusals": 1,
     "complicationDuplicateDropped": true,
-    "complicationsApplied": 99,
+    "complicationActorRefusals": 99,
     "complicationRateLimitRefusals": 2,
     "companionOperationKindsRouted": [
       "fabricate.companionOperation.request",

@@ -43,13 +43,17 @@ function recordingRegistry() {
   return { registry, hooks };
 }
 
-/** A malformed provider throws a `TypeError` and leaves a fresh registry holding nothing. */
-function assertRefusedProvider(candidate, label) {
+/** A `TypeError` whose message cites every id and key in `cited`, so a crash cannot pass. */
+const refusal = (cited) => (error) =>
+  error instanceof TypeError && cited.every((token) => error.message.includes(token));
+
+/** A malformed provider is refused citing `cited`, and a fresh registry holds nothing. */
+function assertRefusedProvider(candidate, label, cited = []) {
   const registry = createManagerExtensionsRegistry({ emitHook: () => {} });
   assert.throws(
     () => registry.publicApi.registerWorldNavProvider(candidate),
-    TypeError,
-    `refused: ${JSON.stringify(label)}`
+    refusal(cited),
+    `refused citing ${cited.join(' ')}: ${JSON.stringify(label)}`
   );
   assert.ok(!registry.getWorldNavProvider(candidate.id), 'a refused provider is not held');
 }
@@ -173,18 +177,21 @@ test('a throwing surface-set subscriber cannot take the registering caller down 
 });
 
 test('registerWorldNavProvider rejects malformed providers deterministically', () => {
+  const surface = `"${WORLD_DOWNTIME_SURFACE_ID}"`;
   const cases = [
-    { apiVersion: 2 },
-    { id: '' },
-    { id: 42 },
-    { tabs: [] },
-    { tabs: 'tracking' },
-    { tabs: [{ label: 'x', accessibleName: 'x', tooltip: 'x', icon: 'x' }] },
-    { ids: ['a', 'a'] },
-    { mount: async () => {} },
-    { mount: 'nope' },
+    [{ apiVersion: 2 }],
+    [{ id: '' }],
+    [{ id: 42 }],
+    [{ tabs: [] }, surface],
+    [{ tabs: 'tracking' }, surface],
+    [{ tabs: [{ label: 'x', accessibleName: 'x', tooltip: 'x', icon: 'x' }] }],
+    [{ ids: ['a', 'a'] }, '"a"'],
+    [{ mount: async () => {} }],
+    [{ mount: 'nope' }],
   ];
-  for (const overrides of cases) assertRefusedProvider(provider(overrides), overrides);
+  for (const [overrides, ...cited] of cases) {
+    assertRefusedProvider(provider(overrides), overrides, cited);
+  }
   assert.throws(
     () =>
       createManagerExtensionsRegistry({ emitHook: () => {} }).publicApi.registerWorldNavProvider(
@@ -201,7 +208,7 @@ test('accessibleName and tooltip stay required on a Manager tab', () => {
     for (const value of ['', '   ', null, undefined, 7]) {
       const broken = provider({ ids: ['board'] });
       broken.tabs[0][field] = value;
-      assertRefusedProvider(broken, { [field]: value });
+      assertRefusedProvider(broken, { [field]: value }, ['"board"', field]);
     }
   }
 });
@@ -224,29 +231,33 @@ test('route chrome and header actions are validated as shape, not as content', (
   assert.equal(tab.title, 'Company Board');
   assert.equal(tab.actions.length, 2);
 
+  // Every refusal names the tab; one about a field or an action names that too.
   const chromeCases = [
-    { title: '   ' },
-    { subtitle: 7 },
-    { breadcrumb: '' },
-    { actionsLabel: null },
-    { actions: {} },
-    { actions: [{ label: 'x', onSelect: () => {} }] },
-    { actions: [{ id: 'a', onSelect: () => {} }] },
-    { actions: [{ id: 'a', label: 'A' }] },
-    { actions: [{ id: 'a', label: 'A', href: 'https://x.test', onSelect: () => {} }] },
-    { actions: [{ id: 'a', label: 'A', href: 'javascript:alert(1)' }] },
-    { actions: [{ id: 'a', label: 'A', onSelect: 'go' }] },
-    {
-      actions: [
-        { id: 'a', label: 'A', href: 'https://x.test' },
-        { id: 'a', label: 'B', href: 'https://y.test' },
-      ],
-    },
+    [{ title: '   ' }, 'title'],
+    [{ subtitle: 7 }, 'subtitle'],
+    [{ breadcrumb: '' }, 'breadcrumb'],
+    [{ actionsLabel: null }, 'actionsLabel'],
+    [{ actions: {} }],
+    [{ actions: [{ label: 'x', onSelect: () => {} }] }],
+    [{ actions: [{ id: 'a', onSelect: () => {} }] }, '"a"'],
+    [{ actions: [{ id: 'a', label: 'A' }] }, '"a"'],
+    [{ actions: [{ id: 'a', label: 'A', href: 'https://x.test', onSelect: () => {} }] }, '"a"'],
+    [{ actions: [{ id: 'a', label: 'A', href: 'javascript:alert(1)' }] }, '"a"'],
+    [{ actions: [{ id: 'a', label: 'A', onSelect: 'go' }] }, '"a"'],
+    [
+      {
+        actions: [
+          { id: 'a', label: 'A', href: 'https://x.test' },
+          { id: 'a', label: 'B', href: 'https://y.test' },
+        ],
+      },
+      '"a"',
+    ],
   ];
-  for (const tabOverrides of chromeCases) {
+  for (const [tabOverrides, ...cited] of chromeCases) {
     const candidate = provider({ ids: ['board'] });
     Object.assign(candidate.tabs[0], tabOverrides);
-    assertRefusedProvider(candidate, tabOverrides);
+    assertRefusedProvider(candidate, tabOverrides, ['"board"', ...cited]);
   }
 });
 
@@ -286,17 +297,17 @@ test('an action tone renders the Manager button class Core uses for its own cont
 
 test('a header action treatment is validated like every other provider field', () => {
   const cases = [
-    { tone: 'destructive' },
-    { tone: '' },
-    { tone: 'primary', primary: true },
-    { tone: 'ghost', primary: false },
-    { primary: 'yes' },
-    { disabled: 1 },
+    [{ tone: 'destructive' }],
+    [{ tone: '' }],
+    [{ tone: 'primary', primary: true }],
+    [{ tone: 'ghost', primary: false }],
+    [{ primary: 'yes' }, 'primary'],
+    [{ disabled: 1 }, 'disabled'],
   ];
-  for (const overrides of cases) {
+  for (const [overrides, ...cited] of cases) {
     const candidate = provider({ ids: ['board'] });
     candidate.tabs[0].actions = [{ id: 'save', label: 'Save', onSelect: () => {}, ...overrides }];
-    assertRefusedProvider(candidate, overrides);
+    assertRefusedProvider(candidate, overrides, ['"board"', '"save"', ...cited]);
   }
 
   const accepted = provider({ ids: ['board'] });
@@ -353,32 +364,32 @@ test('a runtime chrome update normalizes to exactly what a companion stated', ()
   assert.deepEqual(empty.actions, [], 'an EMPTY action list is a statement, not an omission');
 });
 
-test('a malformed runtime chrome update is refused as a TypeError', () => {
+test('a malformed runtime chrome update is refused, citing the key or field at fault', () => {
   const cases = [
-    7,
-    [],
-    { title: '   ' },
-    { subtitle: 4 },
-    { breadcrumb: '' },
-    { actionsLabel: null },
-    { icon: '' },
-    { image: 12 },
-    { icon: 'fas fa-scroll', image: 'icons/svg/book.svg' },
+    [7],
+    [[]],
+    [{ title: '   ' }, 'title'],
+    [{ subtitle: 4 }, 'subtitle'],
+    [{ breadcrumb: '' }, 'breadcrumb'],
+    [{ actionsLabel: null }, 'actionsLabel'],
+    [{ icon: '' }, 'icon'],
+    [{ image: 12 }, 'image'],
+    [{ icon: 'fas fa-scroll', image: 'icons/svg/book.svg' }],
     // A typo has to be LOUD here. A chrome update happens on a drill-down click, where a
     // silently ignored key leaves the previous header on screen with nothing to say why.
-    { titel: 'Crew' },
-    { tabId: 'crew' },
-    { status: 'Unsaved' },
-    { status: {} },
-    { status: { label: 'Unsaved', tone: 'urgent' } },
-    { status: { label: 'Unsaved', tooltip: '' } },
-    { status: { label: 'Unsaved', text: 'x' } },
-    { actions: 'save' },
-    { actions: [{ id: 'save', label: 'Save' }] },
-    { actions: [{ id: 'guide', label: 'Guide', href: 'javascript:alert(1)' }] },
+    [{ titel: 'Crew' }, '"titel"'],
+    [{ tabId: 'crew' }, '"tabId"'],
+    [{ status: 'Unsaved' }],
+    [{ status: {} }],
+    [{ status: { label: 'Unsaved', tone: 'urgent' } }],
+    [{ status: { label: 'Unsaved', tooltip: '' } }],
+    [{ status: { label: 'Unsaved', text: 'x' } }, '"text"'],
+    [{ actions: 'save' }],
+    [{ actions: [{ id: 'save', label: 'Save' }] }, '"save"'],
+    [{ actions: [{ id: 'guide', label: 'Guide', href: 'javascript:alert(1)' }] }, '"guide"'],
   ];
-  for (const candidate of cases) {
-    assert.throws(() => normalizeRouteChrome(candidate), TypeError, JSON.stringify(candidate));
+  for (const [candidate, ...cited] of cases) {
+    assert.throws(() => normalizeRouteChrome(candidate), refusal(cited), JSON.stringify(candidate));
   }
 });
 
@@ -476,21 +487,21 @@ function badgedProvider({ badges = {}, ...options } = {}) {
 // runtime channel, so a refusal that differed between them would be a defect a companion
 // could only find by trying both.
 const REFUSED_BADGES = Object.freeze([
-  { count: 3, accessibleName: 'three', tone: 'warning' },
-  { count: 3, accessibleName: 'three', label: 'Claims' },
-  { count: 3 },
-  { count: 3, accessibleName: '' },
-  { count: 3, accessibleName: '   ' },
-  { count: 3, accessibleName: 7 },
-  { accessibleName: 'three' },
-  { count: -1, accessibleName: 'three' },
-  { count: 1.5, accessibleName: 'three' },
-  { count: '3', accessibleName: 'three' },
-  { count: Number.NaN, accessibleName: 'three' },
-  { count: Number.POSITIVE_INFINITY, accessibleName: 'three' },
-  { count: Number.MAX_SAFE_INTEGER + 1, accessibleName: 'three' },
-  7,
-  [{ count: 3, accessibleName: 'three' }],
+  [{ count: 3, accessibleName: 'three', tone: 'warning' }, '"tone"'],
+  [{ count: 3, accessibleName: 'three', label: 'Claims' }, '"label"'],
+  [{ count: 3 }],
+  [{ count: 3, accessibleName: '' }],
+  [{ count: 3, accessibleName: '   ' }],
+  [{ count: 3, accessibleName: 7 }],
+  [{ accessibleName: 'three' }],
+  [{ count: -1, accessibleName: 'three' }],
+  [{ count: 1.5, accessibleName: 'three' }],
+  [{ count: '3', accessibleName: 'three' }],
+  [{ count: Number.NaN, accessibleName: 'three' }],
+  [{ count: Number.POSITIVE_INFINITY, accessibleName: 'three' }],
+  [{ count: Number.MAX_SAFE_INTEGER + 1, accessibleName: 'three' }],
+  [7],
+  [[{ count: 3, accessibleName: 'three' }]],
 ]);
 
 const ACCEPTED_BADGES = Object.freeze([
@@ -541,8 +552,10 @@ test('a tab may declare a badge, and Core renders it back frozen and unchanged',
 });
 
 test('a malformed badge is refused at registration and the registry is unchanged', () => {
-  for (const badge of REFUSED_BADGES) {
-    assertRefusedProvider(badgedProvider({ ids: ['ledger'], badges: { ledger: badge } }), badge);
+  // A provider may declare seven tabs, so each refusal names the offending one.
+  for (const [badge, ...cited] of REFUSED_BADGES) {
+    const candidate = badgedProvider({ ids: ['ledger'], badges: { ledger: badge } });
+    assertRefusedProvider(candidate, badge, ['"ledger"', ...cited]);
   }
 
   for (const badge of ACCEPTED_BADGES) {
@@ -564,7 +577,7 @@ test('the tab key set is closed, and every key it names still registers', () => 
   mistyped.tabs[0].badgeCount = 3;
   assert.throws(
     () => registry.publicApi.registerWorldNavProvider(mistyped),
-    TypeError,
+    refusal(['"ledger"', '"badgeCount"']),
     'a key Core does not name is refused deterministically, not accepted and dropped'
   );
   assert.ok(
@@ -639,10 +652,14 @@ test('validation precedes the liveness check, and a refused call changes nothing
   const harness = badgeHarness();
 
   // The refusal is IDENTICAL whoever sent it.
-  for (const badge of REFUSED_BADGES) {
+  const unheld = new Map();
+  for (const [badge, ...cited] of REFUSED_BADGES) {
     assert.throws(
       () => harness.setBadge('nobody-holds-this', 'ledger', badge),
-      TypeError,
+      (error) => {
+        unheld.set(badge, error.message);
+        return refusal(cited)(error);
+      },
       `an unheld surface still throws for ${JSON.stringify(badge)}`
     );
   }
@@ -650,10 +667,10 @@ test('validation precedes the liveness check, and a refused call changes nothing
   harness.register(badgedProvider({ ids: ['ledger'] }));
   const stated = { count: 3, accessibleName: '3 claims waiting' };
   harness.setBadge(WORLD_DOWNTIME_SURFACE_ID, 'ledger', stated);
-  for (const badge of REFUSED_BADGES) {
+  for (const [badge] of REFUSED_BADGES) {
     assert.throws(
       () => harness.setBadge(WORLD_DOWNTIME_SURFACE_ID, 'ledger', badge),
-      TypeError,
+      (error) => error instanceof TypeError && error.message === unheld.get(badge),
       `a held surface refuses ${JSON.stringify(badge)} the same way`
     );
   }

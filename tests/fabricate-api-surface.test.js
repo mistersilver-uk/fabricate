@@ -1095,8 +1095,10 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
   it('spells the gate’s never-published ARIA names together in the spec and in the docs', () => {
     const spelling = (text) =>
       text.split('\n').filter((line) => NEVER_ARIA.every((name) => line.includes(`\`${name}\``)));
-    assert.equal(spelling(SPECIFIED).length, 1, 'one spec line names every never-published key');
-    assert.equal(spelling(DOCUMENTED).length, 1, 'and so does one docs line');
+    for (const text of [SPECIFIED, DOCUMENTED]) {
+      const spelled = spelling(text).map((line) => spelledBetween(line, '`'));
+      assert.deepEqual(spelled, [[...NEVER_ARIA]], 'one line spells every never-published key');
+    }
   });
 
   it('states the reserved rest names, their refusal and an aria key’s in the spec’s M13 row and the docs’ mounting section', () => {

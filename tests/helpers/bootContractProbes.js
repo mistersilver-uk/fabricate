@@ -364,7 +364,8 @@ export function probeSocketRoutes(facade, listener) {
       },
       sender
     );
-  // A refusal is told apart by the structured details it logs, never by its wording.
+  // A refusal is told apart by the structured details it logs, never by its wording. Both
+  // addressed-actor refusals (unresolvable, not owned) log `actorUuid`, so they count as one.
   const holds = (details, key) => typeof details === 'object' && Object.hasOwn(details, key);
   const count = (...keys) =>
     warned.filter((details) => keys.every((key) => holds(details, key))).length;
@@ -394,7 +395,7 @@ export function probeSocketRoutes(facade, listener) {
       depletionsApplied: depleted.length,
       depletionRateLimitRefusals: count('senderId', 'taskId'),
       complicationDuplicateDropped: appliedOnce === 1 && afterDuplicate === 1,
-      complicationsApplied: count('actorUuid'),
+      complicationActorRefusals: count('actorUuid'),
       complicationRateLimitRefusals: count('senderId', 'craftingSystemId'),
       companionOperationKindsRouted: companionKinds,
     };

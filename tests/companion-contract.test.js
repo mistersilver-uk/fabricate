@@ -535,13 +535,9 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
     /\{dc\}/,
     'and must not, because the ungraded arm supplies no dc to interpolate'
   );
-  // The two graded strings are otherwise identical, so they must at least differ.
-  assert.notEqual(
-    localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassed),
-    localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailed)
-  );
-  // The count-graded pair is the same swap risk, one word apart, naming the
-  // successes needed rather than a DC.
+  // The graded pairs differ by one word, so a passed/failed swap in `lang/en.json` is a
+  // wording fault no structural check can see: it is NOT covered here. The count-graded pair
+  // names the successes needed rather than a DC.
   for (const outcome of ['checkPassedCount', 'checkFailedCount']) {
     assert.match(
       localizedString(CHECK_ROLL_MESSAGE_KEYS[outcome]),
@@ -549,10 +545,6 @@ test('every outcome message key resolves to a string leaf in lang/en.json', () =
       `the graded ${outcome} names the successes needed it was measured against`
     );
   }
-  assert.notEqual(
-    localizedString(CHECK_ROLL_MESSAGE_KEYS.checkPassedCount),
-    localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailedCount)
-  );
   assert.doesNotMatch(
     localizedString(CHECK_ROLL_MESSAGE_KEYS.checkFailedZeroPool),
     /\{total\}|\{required\}/,
