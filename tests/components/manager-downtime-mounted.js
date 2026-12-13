@@ -276,7 +276,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(
       downtimeParentName(),
-      `${rendered(`${DOWNTIME}.Nav`)} ${rendered(`${DOWNTIME}.Premium`)}`,
+      ['Nav', 'Premium'].map((key) => rendered(`${DOWNTIME}.${key}`)).join(' '),
       'the preview name carries the chip'
     );
     assert.ok(

@@ -135,6 +135,24 @@ function searchCharacterModifiers(root, subject, term = 'herb') {
   return input;
 }
 
+/**
+ * Mount the manager root on `store` and open the Gathering route; returns the store. The
+ * component is the one `registerEnvironmentsCases`' `before` binds.
+ */
+async function mountOnGathering(store) {
+  target = document.createElement('div');
+  document.body.appendChild(target);
+  mounted = mount(Component, {
+    target,
+    props: { store, services: { openCurrentAdmin: () => {} } },
+  });
+  flushSync();
+  target.querySelector('#manager-nav-gathering').click();
+  await tick();
+  flushSync();
+  return store;
+}
+
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerEnvironmentsCases() {
   before(async () => {
@@ -158,21 +176,6 @@ export function registerEnvironmentsCases() {
     await settleBetweenTests();
     assertNoTitledIconButton(titled);
   });
-
-  /** Mount the manager root on `store` and open the Gathering route; returns the store. */
-  async function mountOnGathering(store) {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-    target.querySelector('#manager-nav-gathering').click();
-    await tick();
-    flushSync();
-    return store;
-  }
 
   /** Mount on the Gathering route, with a switch for the selected system's gathering feature. */
   async function mountGatheringToggle(storeOptions = {}) {
@@ -357,7 +360,7 @@ export function registerEnvironmentsCases() {
 
   it('offers the realm field in the environment editor only with Travel & Realms on', async () => {
     useKeyedCopy();
-    for (const enabled of [true, false]) {
+    const followsToggle = async (enabled) => {
       const store = await mountOnGathering(createStore([], { gatheringRealmsEnabled: enabled }));
       const { name } = get(store.viewState).environments.find(({ id }) => id === 'env-forest');
       const edit = rendered('FABRICATE.Admin.Manager.Environment.EditNamed', { name });
@@ -378,7 +381,9 @@ export function registerEnvironmentsCases() {
       unmount(mounted);
       mounted = null;
       target.remove();
-    }
+    };
+    await followsToggle(true);
+    await followsToggle(false);
   });
 
   // A party's realm override needs the selected system's gathering and its Travel & Realms.
@@ -461,7 +466,7 @@ export function registerEnvironmentsCases() {
       const trigger = `#manager-gathering-rule-${id}`;
       assert.equal(
         assertSelectHasResolvedName(target, trigger),
-        `${rendered(`${RULES}.${title}`)} ${rendered(`${RULES}.${description}Description`)}`,
+        [title, `${description}Description`].map((key) => rendered(`${RULES}.${key}`)).join(' '),
         `${field} keeps the name its native select's label gave it`
       );
       assert.equal(
@@ -587,8 +592,10 @@ export function registerEnvironmentsCases() {
       risk: 'RiskFilterLabel',
       biome: 'BiomeFilterLabel',
     };
-    const filter = (axis) =>
-      `.fabricate-select-trigger[aria-label="${rendered(`${env}.${axisKeys[axis]}`)}"]`;
+    const filter = (axis) => {
+      const label = rendered(`${env}.${axisKeys[axis]}`);
+      return `.fabricate-select-trigger[aria-label="${label}"]`;
+    };
     const rows = () =>
       [...target.querySelectorAll('.manager-environment-row')].map((row) =>
         row.getAttribute('data-environment-id')
@@ -2433,6 +2440,9 @@ export function registerEnvironmentsCases() {
   it('omits source and action controls from mounted task and event record inspectors', async () => {
     const updateCalls = [];
     const inspector = 'FABRICATE.Admin.Manager.EnvironmentEditor.Inspector';
+    const [baseRate, effectiveRate] = ['BaseRate', 'EffectiveRate'].map((key) =>
+      rendered(`${inspector}.${key}`)
+    );
     const herb = 'Moon Herb';
     useKeyedCopy();
     target = document.createElement('div');
@@ -2716,7 +2726,7 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(
       taskAdjustmentRow.querySelector('[data-drop-rate-adjustment-base]')?.textContent.trim(),
-      `${rendered(`${inspector}.BaseRate`)} 40%`,
+      `${baseRate} 40%`,
       'base rate should be its own one-row item'
     );
     const taskEffectiveRate = taskAdjustmentRow.querySelector(
@@ -2724,7 +2734,7 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(
       taskEffectiveRate?.textContent.trim(),
-      `${rendered(`${inspector}.EffectiveRate`)} 55%`,
+      `${effectiveRate} 55%`,
       'effective rate should be its own one-row item'
     );
     const taskClearButton = taskAdjustmentRow.querySelector(
@@ -2733,7 +2743,7 @@ export function registerEnvironmentsCases() {
     assert.ok(taskClearButton, 'task drop override should render an icon-only clear button');
     const clearHerb = rendered(`${inspector}.ClearAdjustmentNamed`, { name: herb });
     assert.equal(taskClearButton.getAttribute('aria-label'), clearHerb);
-    assert.equal(taskClearButton.getAttribute('data-tooltip-text'), clearHerb);
+    assert.equal(taskClearButton.dataset.tooltipText, clearHerb);
     assert.equal(
       taskClearButton.textContent.trim(),
       '',
@@ -2931,12 +2941,12 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(
       eventAdjustmentRow.querySelector('[data-drop-rate-adjustment-base]')?.textContent.trim(),
-      `${rendered(`${inspector}.BaseRate`)} 10%`,
+      `${baseRate} 10%`,
       'event base rate should be its own one-row item'
     );
     assert.equal(
       eventAdjustmentRow.querySelector('[data-drop-rate-adjustment-effective]')?.textContent.trim(),
-      `${rendered(`${inspector}.EffectiveRate`)} 10%`,
+      `${effectiveRate} 10%`,
       'event effective rate should be its own one-row item'
     );
     const eventAdjustmentInput = eventAdjustmentRow.querySelector(
@@ -3818,7 +3828,7 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(trigger.disabled, true, 'the trigger is off');
     assert.equal(
-      trigger.getAttribute('data-tooltip'),
+      trigger.dataset.tooltip,
       rendered('FABRICATE.Admin.Manager.Environment.Tasks.AllConditionsAdded')
     );
     trigger.click();
