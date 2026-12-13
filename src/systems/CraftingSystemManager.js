@@ -73,6 +73,7 @@ import {
   resolveStoreSeam as _resolveStoreSeam,
 } from './manager/scopeStoreSeams.js';
 import { sourceSnapshotCollaborators } from './manager/sourceSnapshotCollaborators.js';
+import { assertValidSystemId } from './manager/systemIdGuard.js';
 import { deleteTool, toolSourcesCollaborators, upsertTool } from './manager/toolSources.js';
 import {
   registerWorldScopeIdentities,
@@ -354,11 +355,7 @@ export class CraftingSystemManager {
    * nested by `expandObject` on a dotted id and missed by the reader. Fails loudly, and the id
    * is never rewritten, because recipes, tools and gathering config reference it. */
   _assertValidSystemId(id) {
-    if (!isSafeFlagKeySegment(id)) {
-      throw new Error(
-        `Invalid crafting system id "${id}": a system id must match /^[A-Za-z0-9_-]+$/ (no dots or spaces), because it is used as a durable-flag map key.`
-      );
-    }
+    assertValidSystemId(id);
   }
 
   /** The component identity flag key `roles.<systemId>.componentId`, or `null` for an unsafe id,
