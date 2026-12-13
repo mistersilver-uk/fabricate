@@ -15,6 +15,7 @@ import {
 } from '../src/systems/checkRoll.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { normalizeCheckEvaluation } from '../src/systems/normalize/checkEvaluation.js';
+import { ToolCheckEvidenceError } from '../src/systems/toolCheckBonus.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import { installTermBearingRoll } from './helpers/termBearingRoll.js';
@@ -174,7 +175,7 @@ test('Tool roll serialization failure aborts collection while expression failure
     const invalid = await engine._prepareToolCheckBonuses('1d20', [item('bad')]);
     assert.deepEqual(invalid.contributions.map(({ value }) => value), [0]);
     await assert.rejects(engine._prepareToolCheckBonuses('1d20', [item('1d4')]),
-      (error) => error.message === 'Tool roll evidence could not be serialized' &&
+      (error) => error instanceof ToolCheckEvidenceError &&
         error.cause?.message === 'tool serialization failed');
     assert.equal(evaluations, 2);
   } finally {

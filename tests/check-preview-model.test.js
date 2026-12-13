@@ -39,6 +39,8 @@ const text = (_key, fallback) => fallback;
 const SLOTTED = createKeyedI18n({ fillSlots: true });
 const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
 const keyedText = (key) => SLOTTED.localize(key);
+const EXACT = 'FABRICATE.Admin.Manager.Checks.Odds.Exact';
+const JOINT = rendered(`${EXACT}Joint`, { formula: '1d20', bonuses: '1d4' });
 
 const IDRIN = { name: 'Idrin', getRollData: () => ({ skills: { craft: { value: 55 } }, prof: 3 }) };
 const VOSK = { name: 'Vosk', getRollData: () => ({ skills: {}, prof: 3 }) };
@@ -80,7 +82,7 @@ function oddsOf(previewPlan) {
 /** The odds model the route builds, through the same enumeration it reads. */
 function previewEnumerated(previewPlan) {
   const enumeration = previewEnumeration(previewPlan, null, { Roll: LAB_ROLL });
-  return buildOddsModel({ plan: previewPlan, enumeration, sandbox: {} }, text);
+  return buildOddsModel({ plan: previewPlan, enumeration, sandbox: {} }, keyedText);
 }
 
 const percentOf = (odds, id) => odds.rows.find((row) => row.id === id)?.percent ?? 0;
@@ -357,13 +359,13 @@ describe('roll-under odds place the modifiers on the target', () => {
 
   it('heads roll-under odds with the formula, naming a separately rolled bonus', () => {
     const fixed = previewEnumerated(plan({ draft: SIMPLE_UNDER }));
-    assert.equal(fixed.caption, 'exact · 1d20');
+    assert.equal(fixed.caption, rendered(EXACT, { formula: '1d20' }));
     const joint = previewEnumerated(plan({ draft: SIMPLE_UNDER, system: systemWith('1d4') }));
-    assert.equal(joint.caption, 'exact · 1d20 with 1d4');
+    assert.equal(joint.caption, JOINT);
     const bounded = systemWith('1d4');
     Object.assign(bounded.modifiers[0], { min: -1, max: 5 });
     const clamped = previewEnumerated(plan({ draft: SIMPLE_UNDER, system: bounded }));
-    assert.equal(clamped.caption, 'exact · 1d20 with 1d4', 'the bounds clamp is not a die');
+    assert.equal(clamped.caption, JOINT, 'the bounds clamp is not a die');
     const over = previewEnumerated(plan({ draft: { rollFormula: '1d20', dc: 10 } }));
     assert.equal(over.caption, '', 'roll-over against a fixed DC counts its faces');
   });

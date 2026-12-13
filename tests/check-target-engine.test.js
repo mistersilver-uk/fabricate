@@ -30,6 +30,7 @@ import {
   gatheringFixture,
   runRealGatheringAttempt,
 } from './helpers/real-gathering-attempt.js';
+import { dcChip, promptCopy, targetChip } from './helpers/rollPromptCopy.js';
 
 const PROMPT = 'FABRICATE.App.RollPrompt.';
 const SUBTITLE = rendered(`${PROMPT}ActorSubject`, { actor: 'Scavenger', subject: 'Forage' });
@@ -75,8 +76,9 @@ const MISSING = attribute('@skills.missing.value');
 const VALID = attribute('@skills.craft.value');
 const SUM_UNDER = { product: 'sum', direction: 'under' };
 const SKILLS = { craft: { value: 14 } };
-const UNRESOLVED = 'check cannot roll: the character value its target reads was not found.';
-const PROGRESSIVE_UNDER = 'check cannot roll: a progressive check cannot roll under a target.';
+const refusal = (label, key) => localized(`FABRICATE.Check.TargetRefusal.${key}`, { label });
+const TOOLS_2 = ['TargetTools', { value: '+2' }];
+const basisLine = (...parts) => parts.map(([key, data]) => promptCopy(key, data)).join(' · ');
 
 /** Journal entries that consume, spend, award or post. */
 const EFFECT = /^(item\.|actor\.|chat\.|currency\.|itemPiles\.deduct|complication\.)/;
@@ -155,20 +157,17 @@ const CRAFT_SITES = [
 ];
 
 for (const site of CRAFT_SITES) {
-  test(`${site.name}: a missing character path refuses before any roll, spend or award`, async () => {
+  test(`${site.name}: a missing character path refuses before any roll, spend or award`, async (t) => {
     const world = craftingWorld({ ...site, config: site.config(MISSING) });
+    t.after(installKeyedI18n());
     const checks = recordChecks(world.engine);
     const constructed = installCountingRoll();
     const result = await world.craft();
     assert.equal(result.success, false);
-    assert.equal(result.message, `Crafting ${UNRESOLVED}`);
-    assert.deepEqual(
-      [result.misconfigured, result.data],
-      [true, { targetRefusal: 'unresolved-path' }],
-      'craft() carries the refusal channel and its reason'
-    );
-    assert.equal(checks[0].misconfigured, true);
-    assert.deepEqual(checks[0].data, { targetRefusal: 'unresolved-path' });
+    assert.equal(result.message, refusal('Crafting', 'UnresolvedPath'));
+    const channel = [true, { targetRefusal: 'unresolved-path' }];
+    assert.deepEqual([result.misconfigured, result.data], channel, 'craft() carries the refusal channel and its reason');
+    assert.deepEqual([checks[0].misconfigured, checks[0].data], channel);
     assert.deepEqual(constructed, [], 'no Tool die and no check roll');
     assert.deepEqual(effects(world.journal), []);
     assert.deepEqual(
@@ -297,7 +296,7 @@ test('crafting simple: each target refusal reason reaches the misconfigured chan
 
 // ── timed FINISH ──────────────────────────────────────────────────────────────
 
-test('timed FINISH: a refusal rolls and awards nothing and leaves the run resumable', async () => {
+test('timed FINISH: a refusal rolls and awards nothing and leaves the run resumable', async (t) => {
   const world = craftProbe({
     features: { craftingChecks: true },
     craftingCheck: { enabled: true, consumption: {}, simple: simpleCheck(VALID) },
@@ -312,25 +311,24 @@ test('timed FINISH: a refusal rolls and awards nothing and leaves the run resuma
     worldTime: 1000,
   });
   const constructed = installCountingRoll();
+  t.after(installKeyedI18n());
   await world.craft();
   const { id: runId } = world.runManager.getActiveRuns(world.craftingActor)[0];
   world.advanceClock(3600);
   const startEffects = effects(world.journal).length;
   const finished = await world.craft(null, { runId });
   assert.equal(finished.success, false);
-  assert.equal(finished.message, `Crafting ${UNRESOLVED}`);
-  assert.deepEqual(
-    [finished.misconfigured, finished.data],
-    [true, { targetRefusal: 'unresolved-path' }],
-    'FINISH carries the refusal channel and its reason'
-  );
+  assert.equal(finished.message, refusal('Crafting', 'UnresolvedPath'));
+  const channel = [true, { targetRefusal: 'unresolved-path' }];
+  assert.deepEqual([finished.misconfigured, finished.data], channel, 'FINISH carries the refusal channel and its reason');
   assert.deepEqual(constructed, []);
   assert.equal(effects(world.journal).length, startEffects, 'FINISH awards and posts nothing');
   assert.equal(world.runManager.getActiveRuns(world.craftingActor)[0]?.id, runId, 'still resumable');
 
   world.craftingActor.system.skills = SKILLS;
-  const resumed = await world.craft(null, { runId });
-  assert.equal(resumed.message, 'Crafting check failed', '12 misses the character value of 14');
+  const checks = recordChecks(world.engine);
+  assert.equal((await world.craft(null, { runId })).success, false);
+  assert.deepEqual([checks[0].success, checks[0].misconfigured], [false, undefined], '12 misses 14');
   assert.deepEqual(constructed, ['1d20'], 'the resumed FINISH rolls once');
   assert.deepEqual(world.runManager.getActiveRuns(world.craftingActor), []);
 });
@@ -388,7 +386,7 @@ test('a dynamic target macro runs only after validation and receives the adjuste
   }
 });
 
-test('a DC macro that moves a roll-under target hides its character-value basis', async () => {
+test('a DC macro that moves a roll-under target hides its character-value basis', async (t) => {
   const original = MacroExecutor.run;
   MacroExecutor.run = async (_uuid, payload) => payload.anchorDc + 3;
   const surface = stubPromptSurface(() => null);
@@ -396,6 +394,7 @@ test('a DC macro that moves a roll-under target hides its character-value basis'
     const evaluation = attribute('@skills.craft.value', { direction: 'under', adjustmentKind: 'add', baseAdjustment: -2 });
     const config = { ...simpleCheck(evaluation), dcMode: 'dynamic', macroUuid: 'Macro.dc' };
     const world = craftingWorld({ resolutionMode: 'simple', slot: 'simple', config });
+    t.after(installKeyedI18n({ fillSlots: true }));
     world.craftingActor.system.skills = SKILLS;
     installCountingRoll();
     const tool = { ...HAMMER, bonus: { enabled: true, expression: '2' } };
@@ -404,9 +403,8 @@ test('a DC macro that moves a roll-under target hides its character-value basis'
       world.recipe, world.craftingActor, [world.sourceActor], null, null, { interactive: true, toolItems }
     );
     assert.equal(surface.view.targetBasis, null, 'the macro moved 12 to 15, off what @skills.craft.value explains');
-    assert.deepEqual(rollPromptTarget(surface.view, []), {
-      chipText: 'Target 17 · stay at or under', source: 'Base 15 · tools +2',
-    });
+    const source = basisLine(['TargetBase', { value: 15 }], TOOLS_2);
+    assert.deepEqual(rollPromptTarget(surface.view, []), { chipText: targetChip({ target: 17 }), source });
   } finally {
     surface.restore();
     MacroExecutor.run = original;
@@ -431,7 +429,8 @@ test('salvage takes the component adjustmentOverride over the base, read from ge
   assert.deepEqual([result.data.dc, result.data.target, result.success], [null, 10, true]);
 });
 
-test('salvage and gathering roll-under prompts name the character value, never a Base', async () => {
+test('salvage and gathering roll-under prompts name the character value, never a Base', async (t) => {
+  t.after(installKeyedI18n({ fillSlots: true }));
   const actor = { name: 'Scavenger', system: {}, getRollData: () => ({ skill: 14 }) };
   const tool = { ...HAMMER, bonus: { enabled: true, expression: '2' } };
   const toolItems = [{ tool: HAMMER, contributionInput: { tool, primaryActor: actor } }];
@@ -449,11 +448,9 @@ test('salvage and gathering roll-under prompts name the character value, never a
       task: { name: 'Forage', adjustmentOverride: -4 }, interactive: true,
     }),
   };
-  const expected = {
-    'salvage simple': ['Target 12 · stay at or under', 'Scavenger @skill 14 · difficulty −4 · tools +2'],
-    'salvage routed': ['Target 12 · stay at or under', 'Scavenger @skill 14 · difficulty −4 · tools +2'],
-    'gathering routed': ['Target 10 · stay at or under', 'Scavenger @skill 14 · difficulty −4'],
-  };
+  const basis = [['TargetValueOf', { actor: actor.name, source: '@skill', value: 14 }], ['TargetDifficulty', { value: '−4' }]];
+  const salvaged = [targetChip({ target: 12 }), basisLine(...basis, TOOLS_2)];
+  const expected = { 'salvage simple': salvaged, 'salvage routed': salvaged, 'gathering routed': [targetChip({ target: 10 }), basisLine(...basis)] };
   for (const [site, run] of Object.entries(runs)) {
     installCountingRoll();
     const surface = stubPromptSurface(() => null);
@@ -516,7 +513,8 @@ test('a routed roll names no Target in its flavor, fixed range or not; relative 
   );
 });
 
-test('a pass/fail roll-under flavor names the final target, as the chip and data.target do', async () => {
+test('a pass/fail roll-under flavor names the final target, as the chip and data.target do', async (t) => {
+  t.after(installKeyedI18n({ fillSlots: true }));
   const actor = { name: 'Scavenger', system: {}, getRollData: () => ({}) };
   const tool = { ...HAMMER, bonus: { enabled: true, expression: '2' } };
   const toolItems = [{ tool: HAMMER, contributionInput: { tool, primaryActor: actor } }];
@@ -528,8 +526,8 @@ test('a pass/fail roll-under flavor names the final target, as the chip and data
     })
   );
   assert.equal(result.data.target, 12, '10 raised by the Tool bonus of 2');
-  assert.equal(rollPromptTarget(view, []).chipText, 'Target 12 · stay at or under');
-  assert.deepEqual(flavors, ['Scrap — Salvage check (Target 12)']);
+  assert.equal(rollPromptTarget(view, []).chipText, targetChip({ target: 12 }));
+  assert.deepEqual(flavors, [`Scrap — Salvage check (${rendered('FABRICATE.Check.Roll.FlavorTarget', { target: 12 })})`]);
 
   const over = await postedFlavors(() =>
     salvage._runSalvageSimpleCheck(simpleCheck({ product: 'sum', direction: 'over' }), { name: 'Scrap' }, actor, {
@@ -633,7 +631,8 @@ test('a Journal pass/fail roll hands back its final target, localized, and a sec
   }
 });
 
-test('the direct gathering prompt shows no DC for a fixed-range routed check, as crafting', async () => {
+test('the direct gathering prompt shows no DC for a fixed-range routed check, as crafting', async (t) => {
+  t.after(installKeyedI18n({ fillSlots: true }));
   const gathering = Object.create(GatheringEngine.prototype);
   const actor = { name: 'Ranger', system: {}, getRollData: () => ({}) };
   const fixed = {
@@ -657,7 +656,7 @@ test('the direct gathering prompt shows no DC for a fixed-range routed check, as
   }
   assert.deepEqual(seen, {
     fixed: [null, ''],
-    relative: [10, 'DC 10 · meet or beat'],
+    relative: [10, dcChip(10)],
   });
 });
 
@@ -739,12 +738,13 @@ function salvageWorld(mode, config) {
 }
 
 for (const { mode, check } of SALVAGE_SITES) {
-  test(`salvage ${mode}: a missing character path refuses with zero mutation`, async () => {
+  test(`salvage ${mode}: a missing character path refuses with zero mutation`, async (t) => {
     const world = salvageWorld(mode, check(MISSING));
+    t.after(installKeyedI18n());
     const constructed = installCountingRoll();
     const result = await world.salvage();
     assert.equal(result.misconfigured, true);
-    assert.equal(result.message, `Salvage ${UNRESOLVED}`);
+    assert.equal(result.message, refusal('Salvage', 'UnresolvedPath'));
     assert.deepEqual(result.data, { targetRefusal: 'unresolved-path' });
     assert.deepEqual(constructed, []);
     assert.deepEqual(effects(world.journal), []);
@@ -758,13 +758,14 @@ for (const { mode, check } of SALVAGE_SITES) {
   });
 }
 
-test('salvage progressive: sum/under refuses with zero mutation, sum/over rolls once', async () => {
+test('salvage progressive: sum/under refuses with zero mutation, sum/over rolls once', async (t) => {
   const progressive = (evaluation) => ({ rollFormula: '1d20', evaluation });
   const world = salvageWorld('progressive', progressive(SUM_UNDER));
+  t.after(installKeyedI18n());
   const constructed = installCountingRoll();
   const result = await world.salvage();
   assert.equal(result.misconfigured, true);
-  assert.equal(result.message, `Salvage ${PROGRESSIVE_UNDER}`);
+  assert.equal(result.message, refusal('Salvage', 'ProgressiveUnder'));
   assert.deepEqual(result.data, { targetRefusal: 'progressive-under' });
   assert.deepEqual(constructed, []);
   assert.deepEqual(effects(world.journal), []);
@@ -860,7 +861,8 @@ test('gathering progressive: sum/under answers CHECK_TARGET_INVALID before any r
   assert.deepEqual(control.constructed, ['1d20']);
 });
 
-test('the gathering versioned descriptor refuses a target and captures a resolved one', () => {
+test('the gathering versioned descriptor refuses a target and captures a resolved one', (t) => {
+  t.after(installKeyedI18n());
   const engine = new GatheringEngine({ localize: (key) => key });
   const { system, environment, task } = gatheringFixture({ mode: 'routed' });
   const describe = (evaluation, actor, mode = 'routed') => {
@@ -876,10 +878,7 @@ test('the gathering versioned descriptor refuses a target and captures a resolve
     });
   };
   const bare = { uuid: 'Actor.g', system: {} };
-  assert.throws(() => describe(MISSING, bare), {
-    code: 'CHECK_TARGET_INVALID',
-    message: `Gathering ${UNRESOLVED}`,
-  });
+  assert.throws(() => describe(MISSING, bare), { code: 'CHECK_TARGET_INVALID', message: refusal('Gathering', 'UnresolvedPath') });
   assert.throws(() => describe(SUM_UNDER, bare, 'progressive'), { code: 'CHECK_TARGET_INVALID' });
 
   const described = describe(VALID, { uuid: 'Actor.g', getRollData: () => ({ skills: SKILLS }) });
@@ -1259,7 +1258,8 @@ test('the typed formula is recorded after the retired-placeholder shim', async (
   }
 });
 
-test('the prepared evaluator refuses progressive sum/under before any roll', async () => {
+test('the prepared evaluator refuses progressive sum/under before any roll', async (t) => {
+  t.after(installKeyedI18n());
   const constructed = installCountingRoll();
   const prepared = (evaluation) => ({
     mode: 'progressive',
@@ -1271,14 +1271,14 @@ test('the prepared evaluator refuses progressive sum/under before any roll', asy
   const refused = await evaluatePreparedRunCheck(prepared(SUM_UNDER), { getRollData: () => ({}) });
   assert.equal(refused.misconfigured, true);
   assert.deepEqual(refused.data, { targetRefusal: 'progressive-under' });
-  assert.equal(refused.message, `Crafting ${PROGRESSIVE_UNDER}`, 'the activity, not "Prepared"');
+  assert.equal(refused.message, refusal('Crafting', 'ProgressiveUnder'), 'the activity, not "Prepared"');
   const gathering = new GatheringEngine({ localize: (key) => key });
   gathering.installVersionedRunAuthority({ evaluatePreparedRunCheck });
   const gathered = await gathering.evaluatePreparedVersionedCheck({
     actor: { getRollData: () => ({}) },
     privateEvaluation: prepared(SUM_UNDER),
   });
-  assert.equal(gathered.message, `Gathering ${PROGRESSIVE_UNDER}`);
+  assert.equal(gathered.message, refusal('Gathering', 'ProgressiveUnder'));
   assert.deepEqual(constructed, []);
 });
 

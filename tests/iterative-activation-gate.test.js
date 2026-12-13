@@ -112,14 +112,11 @@ describe('iterativeNotReady agrees with the editor', () => {
     );
     assert.deepEqual(counted, { ...COUNTS.authoring, ...COUNTS.chain });
     const off = await hydratedLabWorld('multiStepOff');
-    assert.deepEqual(iterativeActivationIssues(off.system, recipeOf(off, 'iw-r-sword')), [
-      {
-        code: 'iterativeNotReady',
-        params: { count: 2 },
-        message:
-          'Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them.',
-      },
-    ]);
+    const issues = iterativeActivationIssues(off.system, recipeOf(off, 'iw-r-sword'));
+    assert.deepEqual(
+      issues.map(({ code, params }) => ({ code, params })),
+      [{ code: 'iterativeNotReady', params: { count: 2 } }]
+    );
   });
 
   it('a library issue never blocks: inverted temper bounds leave Blade activatable', async () => {

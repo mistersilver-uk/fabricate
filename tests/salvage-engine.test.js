@@ -325,7 +325,7 @@ test('salvage() returns failure when component.salvage.enabled is false', async 
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
   assert.equal(result.success, false);
-  assert.match(result.message, /not enabled/i);
+  assert.ok(result.message.includes(component.name), 'the refusal names the component');
 });
 
 test('salvage() returns failure when validateSalvage reports errors', async () => {
@@ -361,7 +361,7 @@ test('salvage() returns failure when actor does not have enough component items'
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
   assert.equal(result.success, false);
-  assert.match(result.message, /not enough/i);
+  assert.ok([component.name, '3'].every((named) => result.message.includes(named)), result.message);
 });
 
 test('salvage() returns failure when required tool item is missing', async () => {
@@ -376,7 +376,7 @@ test('salvage() returns failure when required tool item is missing', async () =>
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
   assert.equal(result.success, false);
-  assert.match(result.message, /tool/i);
+  assert.ok(result.message.includes(tool.componentId), 'the refusal names the missing tool');
 });
 
 test('salvage() cannot consume and use the same physical Item as a Tool', async () => {
@@ -391,7 +391,7 @@ test('salvage() cannot consume and use the same physical Item as a Tool', async 
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
   assert.equal(result.success, false);
-  assert.match(result.message, /tool/i);
+  assert.ok(result.message.includes(tool.componentId), 'the refusal names the tool');
   assert.equal(sharedItem.deleteCalled, false, 'validation blocks before consuming the shared Item');
   assert.equal(sharedItem.updateCalled, false, 'validation blocks before mutating the shared Item');
 });
@@ -671,7 +671,7 @@ test('misconfigured required salvage check: salvage aborts with ZERO mutation (n
 
   assert.equal(result.success, false, 'a misconfigured required salvage check fails');
   assert.equal(result.results, null, 'no results on a misconfigured abort');
-  assert.match(result.message, /requires a configured salvage check roll formula/);
+  assert.ok(result.message.includes(system.salvageResolutionMode), 'the refusal names its mode');
   assert.equal(consumeCalled, false, 'the component must NOT be consumed on a misconfiguration');
   assert.equal(compItem.deleteCalled, false, 'source component item is untouched');
   assert.equal(compItem.updateCalled, false, 'source component quantity is unchanged');
@@ -716,7 +716,7 @@ test('misconfigured salvage on a call-created run leaves no active run and mutat
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
   assert.equal(result.success, false, 'a misconfigured required salvage check fails');
-  assert.match(result.message, /requires a configured salvage check roll formula/);
+  assert.ok(result.message.includes(system.salvageResolutionMode), 'the refusal names its mode');
   assert.equal(result.salvageRun, null, 'a call-created run is reported as discarded');
   assert.equal(
     salvageRunManager.getActiveRuns(actor).length,
@@ -2186,7 +2186,7 @@ test('a resumed timed salvage refused by the actor’s new roll data fails its r
   assert.equal(salvageRunManager.getActiveRuns(actor).length, 0, 'the run is no longer active');
   const [run] = salvageRunManager.getRunHistory(actor);
   assert.equal(run?.status, 'failed');
-  assert.match(run.failureReason, /Invalid salvage configuration: .*cannot be rolled for this character/);
+  assert.ok(run.failureReason.includes(rolled.quantityFormula), 'the failure names the formula');
 });
 
 // Group 7: the additive `salvage()` return flags, and `suppressChat`, each driven
@@ -2379,7 +2379,7 @@ test('an UNSUPPORTED salvage mode is refused on all three MUTATING engine paths'
 
   assert.equal(checkResult.misconfigured, true, 'the check reports a GM-side config defect');
   assert.equal(checkResult.success, false);
-  assert.match(checkResult.message, /Unsupported salvage resolution mode: tiered/);
+  assert.ok(checkResult.message.includes(system.salvageResolutionMode), 'it names the mode');
   assert.deepEqual(
     engine._resolveSalvageResultGroups(component, system, checkResult),
     [],
@@ -2392,12 +2392,13 @@ test('an UNSUPPORTED salvage mode is refused on all three MUTATING engine paths'
   );
 });
 
+const INVALID = 'two success groups in simple mode';
 test('salvage(): a validateSalvage ABORT returns misconfigured: true as well', async () => {
   // Branch two of two, and the one that actually fires in a wired world: this gate runs BEFORE the
   // check, so a GM-side config error never reaches the check's own misconfigured return.
   const engine = makeEngine({
     resolutionModeService: {
-      validateSalvage: () => ({ valid: false, errors: ['two success groups in simple mode'] }),
+      validateSalvage: () => ({ valid: false, errors: [INVALID] }),
       resolveResultGroups: () => ({ groups: [], meta: {} }),
     },
   });
@@ -2409,9 +2410,8 @@ test('salvage(): a validateSalvage ABORT returns misconfigured: true as well', a
 
   const result = await engine.salvage(actor.uuid, system.id, component.id);
 
-  assert.equal(result.success, false);
-  assert.equal(result.misconfigured, true);
-  assert.match(result.message, /Invalid salvage configuration/);
+  assert.deepEqual([result.success, result.misconfigured], [false, true]);
+  assert.ok(result.message.includes(INVALID), 'the validator error reaches the message');
   assert.equal(compItem.deleteCalled, false, 'and it aborts with ZERO mutation');
   assert.equal(compItem.updateCalled, false);
 });

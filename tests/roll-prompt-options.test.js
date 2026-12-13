@@ -696,12 +696,12 @@ describe('roll prompt adapter', () => {
     const previousDocument = globalThis.document;
     const previousError = console.error;
     const errors = [];
-    console.error = (...args) => errors.push(String(args[0]));
+    console.error = (...args) => errors.push(...args.filter((arg) => arg instanceof Error));
     globalThis.document = { body: {} };
     try {
       // Node cannot load the `.svelte` module, so the attempted open fails and reads as a dismissal.
       assert.deepEqual(await promptCheckRoll({ activity: 'Crafting' }), { confirmed: false });
-      assert.ok(errors.some((line) => line.includes('Roll prompt failed to load')), errors.join('\n'));
+      assert.deepEqual(errors.map(({ code }) => code), ['ERR_UNKNOWN_FILE_EXTENSION'], 'the open tried the component');
     } finally {
       globalThis.document = previousDocument;
       console.error = previousError;

@@ -109,7 +109,7 @@ test('a tool the actor does not hold refuses begin, so the projection must not o
   });
 
   assert.equal(fixture.refused.success, false);
-  assert.match(fixture.refused.message, /Missing required tool/);
+  assert.equal(fixture.refused.blocker, 'toolRequired');
   assert.equal(fixture.model.actions.atStageStart, true, 'the begin control still renders');
   assert.equal(fixture.model.actions.beginStep, false, 'but it is refused, not offered');
   assert.equal(fixture.model.actions.disabledReason, 'toolRequired');
@@ -136,9 +136,7 @@ test('an essence gap the ledger cannot cover reports essences, never an unmade c
   });
 
   assert.equal(fixture.refused.success, false);
-  // The refusal must not be the "Choose the crafting requirements" sentence.
-  assert.doesNotMatch(fixture.refused.message, /Choose the crafting requirements/);
-  assert.match(fixture.refused.message, /Missing required items/);
+  assert.equal(fixture.refused.blocker, 'essenceRequired', 'not an unmade choice');
   assert.equal(fixture.model.actions.beginStep, false);
   assert.equal(fixture.model.actions.disabledReason, 'essenceRequired');
   assert.equal(fixture.model.awaitingChoice, false, 'there is nothing to choose');
@@ -168,7 +166,7 @@ test('an unmade pick between two workable options refuses begin, so it is not of
   });
 
   assert.equal(fixture.refused.success, false);
-  assert.match(fixture.refused.message, /Choose the crafting requirements/);
+  assert.equal(fixture.refused.blocker, 'choiceRequired');
   assert.equal(fixture.model.actions.beginStep, false, 'the engine demands a persisted pick');
   assert.equal(fixture.model.actions.disabledReason, 'choiceRequired');
   assert.equal(fixture.model.actions.setSelection, true, 'and the player has a control to make it');
@@ -208,7 +206,7 @@ test('a tool sold while a started stage waits refuses its primary, so it is not 
   });
 
   assert.equal(fixture.refused.success, false);
-  assert.match(fixture.refused.message, /Missing required tool/);
+  assert.ok(fixture.refused.message.includes('Hammer'), 'the refusal names the missing tool');
   assert.equal(fixture.model.actions.execute, false, 'the started stage withholds its primary');
   assert.equal(fixture.model.actions.disabledReason, 'toolRequired');
 });
@@ -235,7 +233,7 @@ test('two prices affordable alone but not together refuse begin, so it is not of
   });
 
   assert.equal(fixture.refused.success, false, 'the engine refuses the aggregate');
-  assert.match(fixture.refused.message, /currency|Insufficient/i, fixture.refused.message);
+  assert.equal(fixture.refused.blocker, 'currencyRequired', fixture.refused.message);
   assert.equal(fixture.model.actions.beginStep, false, 'so the projection must not offer it');
   assert.equal(fixture.model.actions.disabledReason, 'currencyRequired');
   assert.equal(fixture.model.awaitingChoice, false, 'a price is not a choice');
@@ -309,7 +307,7 @@ test('an item that is both the selection and the tool is excluded from both prob
   });
 
   assert.equal(fixture.refused.success, false, 'the engine refuses: the item is spent, not held');
-  assert.match(fixture.refused.message, /Missing required tool/);
+  assert.equal(fixture.refused.blocker, 'toolRequired');
   assert.equal(fixture.model.actions.beginStep, false, 'so the projection must not offer begin');
   assert.equal(fixture.model.actions.disabledReason, 'toolRequired');
 });

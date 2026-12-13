@@ -12,7 +12,11 @@ import {
   rollReadingText,
 } from '../src/ui/svelte/apps/manager/iterative/circumstanceOdds.js';
 
-const text = (_key, fallback) => fallback;
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
+const { localize: text } = createKeyedI18n({ fillSlots: true });
+const copy = (key, data = {}) =>
+  rendered(`FABRICATE.Admin.Manager.Iterative.Circumstances.${key}`, data);
 
 /** A Twister class counting its builds and draws over a fixed uniform. */
 function countingTwister() {
@@ -33,7 +37,10 @@ test('a small exact roll is counted, and draws no die', () => {
   const { Twister, counts } = countingTwister();
   const read = createOddsReader(Twister);
   assert.equal(read('2d6').kind, 'exact');
-  assert.equal(rangeOddsText(read('2d6'), { min: 7, max: 7 }, text), '17%');
+  assert.equal(
+    rangeOddsText(read('2d6'), { min: 7, max: 7 }, text),
+    copy('OddsExact', { percent: '17' })
+  );
   assert.deepEqual(counts, { built: 0, draws: 0 });
 });
 
@@ -53,7 +60,7 @@ test('a roll reading workpiece state or a circumstance varies, drawing no die', 
   assert.equal(read('1d100 + @circumstance.good').kind, 'varies');
   assert.equal(
     rangeOddsText(read('1d100 + @circumstance.good'), { min: 1, max: 5 }, text),
-    'Varies'
+    copy('Varies')
   );
   assert.deepEqual(counts, { built: 0, draws: 0 });
 });
@@ -68,7 +75,7 @@ test('a constant roll reads exactly and a non-exact dice roll is sampled, the co
   const { Twister, counts } = countingTwister();
   const read = createOddsReader(Twister);
   assert.deepEqual(read('3 + 4'), { kind: 'exact', cells: [{ total: 7, p: 1 }] });
-  assert.equal(rollReadingText('3 + 4', text), 'Rolls 7 to 7');
+  assert.equal(rollReadingText('3 + 4', text), copy('RollReading', { lo: '7', hi: '7' }));
   assert.deepEqual(counts, { built: 0, draws: 0 });
   assert.equal(read('max(1d6, 2)').kind, 'sampled');
 });

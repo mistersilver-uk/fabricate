@@ -358,8 +358,11 @@ test('timed FINISH: a count refusal rolls and awards nothing and leaves the run 
     assert.equal(world.runManager.getActiveRuns(world.craftingActor)[0]?.id, runId, 'resumable');
 
     world.craftingActor.system.skills = { craft: { value: 8 } };
+    const checks = recordChecks(world.engine);
     const resumed = await world.craft(null, { runId });
-    assert.equal(resumed.message, 'Crafting check failed', 'faces 2 and 3 miss a threshold of 8');
+    assert.equal(resumed.success, false);
+    assert.deepEqual([checks[0].outcome, checks[0].value, checks[0].misconfigured], ['fail', 0, undefined],
+      'faces 2 and 3 miss a threshold of 8');
     assert.deepEqual(dice.formulas(), ['2d10'], 'the resumed FINISH rolls once');
     assert.equal(effects(world.journal).length > startEffects, true, 'the failure is recorded');
     assert.deepEqual(world.runManager.getActiveRuns(world.craftingActor), []);
@@ -1495,13 +1498,9 @@ test('every predicate consumer treats an empty-formula count as active and an em
     }
 
     const gathering = Object.create(GatheringEngine.prototype);
-    const task = { id: 't', name: 'T', resolutionMode: 'routed', resultGroups: [{ id: 'g', results: [{ id: 'r' }] }] };
-    const errors = gathering._validateStartTask(task, { gatheringCraftingCheck: { routed: slot } }).errors ?? [];
-    assert.equal(
-      errors.some((error) => /system-level gathering check roll formula/.test(error)),
-      !expected,
-      `gathering eligibility: ${label}`
-    );
+    const task = { id: 't', name: 'T', resolutionMode: 'routed', resultGroups: [{ id: 'g', name: 'G', results: [{ id: 'r' }] }] };
+    const { valid } = gathering._validateStartTask(task, { gatheringCraftingCheck: { routed: slot } });
+    assert.equal(valid, expected, `gathering eligibility: ${label}`);
   }
 });
 

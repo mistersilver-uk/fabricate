@@ -8,6 +8,8 @@ import {
 } from '../src/ui/svelte/apps/manager/checks/checksReadiness.js';
 import { checkIssueText, checkTickCopy } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
+
 const attribute = (expression, extra = {}) => ({
   product: 'sum',
   direction: 'under',
@@ -19,8 +21,11 @@ const VOSK = { name: 'Vosk', rollData: { skills: {} } };
 const ids = (list) => list.map((issue) => issue.id);
 const issue = (result, id) => [...result.issues, ...result.transient].find((row) => row.id === id);
 const tick = (result, id) => result.checks.find((row) => row.id === id);
-const english = (_key, fallback) => fallback;
-const sentence = (entry) => checkIssueText(entry.id, entry.data, english).detail;
+const { localize: keyed } = createKeyedI18n({ fillSlots: true });
+const sentence = (entry) => checkIssueText(entry.id, entry.data, keyed).detail;
+const VALIDATION = 'FABRICATE.Admin.Manager.Checks.Validation.';
+const RECORD = 'FABRICATE.Admin.Manager.Checks.Evaluation.Record';
+const copy = (key, data = {}) => rendered(`${VALIDATION}${key}`, data);
 
 const ROUTED_MULTIPLY = {
   rollFormula: '1d100',
@@ -40,7 +45,7 @@ function described(result, id, tickId) {
   return {
     severity: entry.severity,
     section: sectionForIssue(id),
-    tick: tickId ? checkTickCopy(tickId).fallback : null,
+    tick: tickId ? checkTickCopy(tickId).key : null,
     satisfied: tickId ? tick(result, tickId)?.satisfied : null,
     sentence: sentence(entry),
   };
@@ -55,10 +60,9 @@ describe('target readiness raises each id with its copy, section and severity', 
     assert.deepEqual(described(result, 'attributeTargetMissing', 'attributeTargetSet'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'Has a character value to measure against',
+      tick: `${VALIDATION}CheckAttributeTargetSet`,
       satisfied: false,
-      sentence:
-        'This check measures against a character value but names none. Enter a number or a character path.',
+      sentence: copy('IssueAttributeTargetMissing'),
     });
   });
 
@@ -71,10 +75,9 @@ describe('target readiness raises each id with its copy, section and severity', 
       assert.deepEqual(described(result, 'attributeTargetInvalid', 'attributeTargetReadable'), {
         severity: 'critical',
         section: 'roll',
-        tick: 'The character value can be worked out',
+        tick: `${VALIDATION}CheckAttributeTargetReadable`,
         satisfied: false,
-        sentence:
-          "This check's character value uses dice or cannot be read as arithmetic. Use a number, a character path, or arithmetic on them without dice.",
+        sentence: copy('IssueAttributeTargetInvalid'),
       });
       assert.deepEqual(ids(result.transient), [], 'a static fault is not the actor’s');
     }
@@ -101,10 +104,9 @@ describe('target readiness raises each id with its copy, section and severity', 
       {
         severity: 'critical',
         section: 'roll',
-        tick: 'Every recipe tier sets an adjustment',
+        tick: `${VALIDATION}CheckRecipeTiersSetAdjustment`,
         satisfied: false,
-        sentence:
-          'Plain, Easy set no difficulty adjustment, so they use the base adjustment and are no harder than the default. Give each tier its own adjustment.',
+        sentence: copy('IssueAttributeTierWithoutAdjustment', { names: 'Plain, Easy' }),
       }
     );
     const salvage = evaluateCheckReadiness(check, { mode: 'simple', activity: 'salvage' });
@@ -127,18 +129,18 @@ describe('target readiness raises each id with its copy, section and severity', 
     assert.deepEqual(described(result, 'adjustmentInvalidForKind', 'adjustmentsSuitKind'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'Every adjustment suits its kind',
+      tick: `${VALIDATION}CheckAdjustmentsSuitKind`,
       satisfied: false,
-      sentence:
-        'An added adjustment must be a finite number and a multiplier must be above zero; Base adjustment, Grim, Zeroed is not.',
+      sentence: copy('IssueAdjustmentInvalidForKind', {
+        names: `${rendered(`${RECORD}BaseAdjustment`)}, Grim, Zeroed`,
+      }),
     });
     const { data } = issue(result, 'adjustmentInvalidForKind');
     assert.deepEqual(data, { names: 'Grim, Zeroed', baseAdjustment: true }, 'no English in the data');
-    const german = (key, fallback) =>
-      key.endsWith('.RecordBaseAdjustment') ? 'Grundanpassung' : fallback;
-    assert.match(
+    const german = (key) => (key.endsWith('.RecordBaseAdjustment') ? 'Grundanpassung' : keyed(key));
+    assert.equal(
       checkIssueText('adjustmentInvalidForKind', data, german).detail,
-      /; Grundanpassung, Grim, Zeroed is not\.$/u,
+      copy('IssueAdjustmentInvalidForKind', { names: 'Grundanpassung, Grim, Zeroed' }),
       'the copy layer names the base adjustment in the reader’s language'
     );
     const added = evaluateCheckReadiness(
@@ -201,10 +203,9 @@ describe('target readiness raises each id with its copy, section and severity', 
     assert.deepEqual(described(none, 'otherwiseTierMissing', 'singleOtherwiseTier'), {
       severity: 'critical',
       section: 'outcomes',
-      tick: 'Exactly one Otherwise tier',
+      tick: `${VALIDATION}CheckSingleOtherwiseTier`,
       satisfied: false,
-      sentence:
-        'No outcome tier is marked Otherwise, so a roll that meets no multiplied threshold has nowhere to go. Leave exactly one tier without a multiplier.',
+      sentence: copy('IssueOtherwiseTierMissing'),
     });
     const two = evaluateCheckReadiness(
       {
@@ -219,9 +220,9 @@ describe('target readiness raises each id with its copy, section and severity', 
     assert.deepEqual(described(two, 'multipleOtherwiseTiers', 'singleOtherwiseTier'), {
       severity: 'critical',
       section: 'outcomes',
-      tick: 'Exactly one Otherwise tier',
+      tick: `${VALIDATION}CheckSingleOtherwiseTier`,
       satisfied: false,
-      sentence: 'Failure, Botch are all marked Otherwise. Leave exactly one tier without a multiplier.',
+      sentence: copy('IssueMultipleOtherwiseTiers', { names: 'Failure, Botch' }),
     });
     const one = evaluateCheckReadiness(ROUTED_MULTIPLY, { mode: 'routed' });
     assert.equal(tick(one, 'singleOtherwiseTier').satisfied, true);
@@ -238,10 +239,9 @@ describe('target readiness raises each id with its copy, section and severity', 
       {
         severity: 'critical',
         section: 'roll',
-        tick: 'Progressive checks use Higher is better',
+        tick: `${VALIDATION}CheckProgressiveHigherIsBetter`,
         satisfied: false,
-        sentence:
-          'A progressive check spends its total as a budget, so Lower is better cannot apply. Switch this check to Higher is better.',
+        sentence: copy('IssueProgressiveUnderUnsupported'),
       }
     );
     const count = evaluateCheckReadiness(
@@ -260,7 +260,10 @@ describe('the two transient warnings name the Preview-as actor and nothing count
       section: 'roll',
       tick: null,
       satisfied: null,
-      sentence: 'Vosk has no value at @skills.craft.value, so this check cannot roll for them.',
+      sentence: copy('IssueAttributePathUnresolvedForPreview', {
+        actor: VOSK.name,
+        path: '@skills.craft.value',
+      }),
     });
     assert.deepEqual(ids(result.issues), [], 'never in the counted issues');
   });
@@ -273,8 +276,7 @@ describe('the two transient warnings name the Preview-as actor and nothing count
       section: 'roll',
       tick: null,
       satisfied: null,
-      sentence:
-        'The value this check reads from Wren is not a number, so this check cannot roll for them.',
+      sentence: copy('IssueAttributeValueNotNumeric', { actor: words.name }),
     });
   });
 
@@ -336,26 +338,28 @@ describe('readiness validates only what the active mode reads', () => {
 describe('the new issues render a title over their sentence', () => {
   it('titles each new issue and keeps its sentence as the detail', () => {
     const data = { actor: 'Vosk', path: '@skills.craft.value' };
-    assert.deepEqual(checkIssueText('attributePathUnresolvedForPreview', data, english), {
-      title: 'A character path does not resolve',
-      detail: 'Vosk has no value at @skills.craft.value, so this check cannot roll for them.',
+    assert.deepEqual(checkIssueText('attributePathUnresolvedForPreview', data, keyed), {
+      title: copy('IssueAttributePathUnresolvedForPreviewTitle'),
+      detail: copy('IssueAttributePathUnresolvedForPreview', data),
     });
   });
 
   // The older issues take the same shape, a short title over their sentence.
   it('titles an older issue over its sentence rather than making the sentence its title', () => {
-    assert.deepEqual(checkIssueText('noRollFormula', undefined, english), {
-      title: 'The check has no roll formula',
-      detail: 'Nothing is rolled, so this check cannot resolve until you enter a formula.',
-    });
-    assert.deepEqual(checkIssueText('rangeOverlap', undefined, english), {
-      title: 'Two bands overlap',
-      detail: 'Bands must not overlap — a roll in the overlap has two possible tiers.',
-    });
+    for (const [id, key] of [
+      ['noRollFormula', 'IssueNoRollFormula'],
+      ['rangeOverlap', 'IssueRangeOverlap'],
+    ]) {
+      assert.deepEqual(checkIssueText(id, undefined, keyed), {
+        title: copy(`${key}Title`),
+        detail: copy(key),
+      });
+    }
   });
 
   it('degrades an id with no title to the id itself rather than throwing', () => {
-    assert.deepEqual(checkIssueText('notAnIssue', undefined, english), {
+    const fallback = (_key, english) => english;
+    assert.deepEqual(checkIssueText('notAnIssue', undefined, fallback), {
       title: 'notAnIssue',
       detail: 'notAnIssue',
     });

@@ -49,6 +49,9 @@ import {
 
 const SUPPLY_FLAG_PATH = 'flags.fabricate.fabricate.sessionSupply.forge';
 
+/** A reply with its message reduced to its type, so the shape is pinned and not the wording. */
+const withMessage = (reply) => ({ ...reply, message: typeof reply.message });
+const INACTIVE = { success: false, reason: 'lifecycle-refused', message: 'string' };
 const thrower = (error) => async () => {
   throw error;
 };
@@ -177,11 +180,7 @@ describe('the executor leg', () => {
   it('answers a run that is not active as lifecycle-refused with its message', async () => {
     const world = await worldOf();
     const reply = await executorLeg(world, { runId: 'gone' });
-    assert.deepStrictEqual(reply, {
-      success: false,
-      reason: 'lifecycle-refused',
-      message: 'The run is not active.',
-    });
+    assert.deepStrictEqual(withMessage(reply), INACTIVE);
   });
 
   it('answers a take on a completed run as lifecycle-refused with its message', async () => {
@@ -190,11 +189,7 @@ describe('the executor leg', () => {
     assert.equal((await world.take('stoke')).success, true);
     assert.equal(world.historyRun().status, 'succeeded');
     const reply = await executorLeg(world);
-    assert.deepStrictEqual(reply, {
-      success: false,
-      reason: 'lifecycle-refused',
-      message: 'The run is not active.',
-    });
+    assert.deepStrictEqual(withMessage(reply), INACTIVE);
   });
 
   it('answers a run with an open execution journal as recoveryRequired', async () => {
@@ -223,10 +218,8 @@ describe('the claim leg', () => {
   it('answers a missing run as inactive with a lifecycle-refused refusal', () => {
     const port = { runs: { invalidate: () => {}, active: () => null } };
     const claimed = claimedRun(port, { actor: { id: 'a' }, runId: 'r', expectedRevision: 1 });
-    assert.deepStrictEqual(claimed, {
-      refusal: { success: false, reason: 'lifecycle-refused', message: 'The run is not active.' },
-      inactive: true,
-    });
+    const { refusal, ...rest } = claimed;
+    assert.deepStrictEqual([withMessage(refusal), rest], [INACTIVE, { inactive: true }]);
   });
 });
 
@@ -985,13 +978,11 @@ describe('the craft gate', () => {
   it('refuses a start the readiness check blocks as iterative-not-ready', async () => {
     const world = iterativeCommandWorld();
     const system = { ...world.system, iterative: undefined };
-    assert.deepStrictEqual(iterativeStartRefusal(system, world.recipe, world.actor), {
-      success: false,
-      reason: 'iterative-not-ready',
-      detail: {
-        code: 'iterativeUnknownCounter',
-        message: 'A counter reference names a counter that does not exist.',
-      },
+    const { detail, ...refusal } = iterativeStartRefusal(system, world.recipe, world.actor);
+    assert.deepStrictEqual(refusal, { success: false, reason: 'iterative-not-ready' });
+    assert.deepStrictEqual(withMessage(detail), {
+      code: 'iterativeUnknownCounter',
+      message: 'string',
     });
   });
 

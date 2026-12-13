@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { seededRollClass } from './helpers/seededRoll.js';
+import { seededRollClass, withRoll } from './helpers/seededRoll.js';
 import { hasRollDataPath, maximisedTotal } from '../src/utils/rollFormulaRollability.js';
 
 globalThis.foundry = { utils: { randomID: () => 'rid' } };
@@ -13,6 +13,7 @@ const { resolveRolledAmount, rolledAwardRecord } = await import(
   '../src/systems/rolledAmountResolver.js'
 );
 
+const codesOf = (validation) => validation.issues.map(({ code }) => code);
 const fixed = (extra = {}) => new Result({ componentId: 'comp', quantity: 2, ...extra });
 
 test('a fixed result omits `quantityFormula` from its payload entirely', () => {
@@ -89,10 +90,10 @@ test('validate({ Roll }) refuses a path-free formula that can never award anythi
   const { Roll } = seededRollClass({ maxima: { '1d4 - 10': -6 }, unparsable: ['1d4]'] });
   const negative = fixed({ quantityFormula: '1d4 - 10' }).validate({ Roll });
   assert.equal(negative.valid, false);
-  assert.match(negative.errors.join(' '), /positive/);
+  assert.deepEqual(codesOf(negative), ['RESULT_FORMULA_NEVER_POSITIVE']);
   const broken = fixed({ quantityFormula: '1d4]' }).validate({ Roll });
   assert.equal(broken.valid, false);
-  assert.match(broken.errors.join(' '), /rolled/);
+  assert.deepEqual(codesOf(broken), ['RESULT_FORMULA_UNROLLABLE']);
 });
 
 test('validate() with no Roll injected reports nothing about the formula', () => {
@@ -164,16 +165,14 @@ test('a roll whose total is not finite is a refused award, never 0 and never `qu
 });
 
 test('the resolver throws rather than falling back to an ambient Roll', async () => {
-  const previous = globalThis.Roll;
-  delete globalThis.Roll;
-  try {
-    await assert.rejects(
+  const ambient = seededRollClass({ totals: { '1d4': 3 } });
+  await withRoll(ambient.Roll, () =>
+    assert.rejects(
       () => resolveRolledAmount({ quantity: 1, quantityFormula: '1d4' }, null, {}),
-      /Roll/
-    );
-  } finally {
-    if (previous !== undefined) globalThis.Roll = previous;
-  }
+      TypeError
+    )
+  );
+  assert.deepEqual(ambient.calls, [], 'the ambient Roll is never constructed');
 });
 
 test('an award record states the roll beside the integer awarded, zero included', () => {

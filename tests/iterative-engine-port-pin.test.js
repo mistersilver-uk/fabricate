@@ -25,16 +25,18 @@ const FIXTURE = JSON.parse(
   readFileSync(new URL('fixtures/iterative-engine-port-pin.json', import.meta.url), 'utf8')
 );
 
-/** The run manager stamps `updatedAt` from the wall clock; nothing else a scenario reads varies. */
+/** The wall-clock `updatedAt` and a reply's prose `message` are masked; codes carry the refusal. */
 function scrub(value) {
   if (Array.isArray(value)) return value.map(scrub);
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [
-      key,
-      key === 'updatedAt' ? '<wall-clock>' : scrub(entry),
-    ])
+    Object.entries(value).map(([key, entry]) => [key, masked(key, entry) ?? scrub(entry)])
   );
+}
+
+function masked(key, entry) {
+  if (key === 'updatedAt') return '<wall-clock>';
+  return key === 'message' && typeof entry === 'string' ? '<sentence>' : null;
 }
 
 /** Start-time subtrees every run records alike; the first scenario alone keeps them in full. */
