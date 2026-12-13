@@ -54,7 +54,7 @@ export function composeStartupPassList({
     [
       'phantom crafting runs',
       () => craftingRunManager.pruneInstantaneousActiveRuns((id) => recipeManager.getRecipe(id)),
-      'phantomCraftingRuns',
+      'legacyInstantRuns',
     ],
     [
       'salvage runs',

@@ -269,7 +269,7 @@ test('an import sweeps against the POST-import corpus and names no removed ids',
 const MUTATION_TO_STARTUP_ID = Object.freeze({
   orphanedCraftingRuns: 'craftingRuns',
   orphanedLearnedRecipes: 'learnedRecipes',
-  orphanedCraftingPreferences: 'stalePreferences',
+  orphanedPreferences: 'stalePreferences',
 });
 
 test('the mutation-time declarations mirror the startup ones pass for pass', () => {
@@ -492,7 +492,7 @@ test('the preference pass is omitted when the COMPONENT basis alone is incomplet
   const omissions = [];
   const candidates = [
     ['learned', () => ran.push('orphanedLearnedRecipes'), 'orphanedLearnedRecipes'],
-    ['prefs', () => ran.push('orphanedCraftingPreferences'), 'orphanedCraftingPreferences'],
+    ['prefs', () => ran.push('orphanedPreferences'), 'orphanedPreferences'],
   ];
 
   const emitted = buildStartupPassList({
@@ -510,7 +510,7 @@ test('the preference pass is omitted when the COMPONENT basis alone is incomplet
   );
   assert.deepEqual(omissions, [
     {
-      id: 'orphanedCraftingPreferences',
+      id: 'orphanedPreferences',
       label: 'prefs',
       incompleteKinds: ['components'],
       undeclared: false,
@@ -525,7 +525,7 @@ test('the preference pass is omitted when component ids are COMPLETE but not CUR
   const emitted = buildStartupPassList({
     candidates: [
       ['learned', () => {}, 'orphanedLearnedRecipes'],
-      ['prefs', () => {}, 'orphanedCraftingPreferences'],
+      ['prefs', () => {}, 'orphanedPreferences'],
     ],
     basis: { ...WHOLE_CORPUS_ID_BASIS, componentIdentityRemap: false },
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
@@ -538,7 +538,7 @@ test('the preference pass is omitted when component ids are COMPLETE but not CUR
   );
   assert.deepEqual(omissions, [
     {
-      id: 'orphanedCraftingPreferences',
+      id: 'orphanedPreferences',
       label: 'prefs',
       incompleteKinds: ['componentIdentityRemap'],
       undeclared: false,
@@ -552,7 +552,7 @@ test('a caller that supplies NO basis for the new kind omits the pass, rather th
   // question skips the sweep instead of pruning against ids that may have moved.
   const omissions = [];
   const emitted = buildStartupPassList({
-    candidates: [['prefs', () => {}, 'orphanedCraftingPreferences']],
+    candidates: [['prefs', () => {}, 'orphanedPreferences']],
     basis: WHOLE_CORPUS_ID_BASIS,
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
     onOmit: (omission) => omissions.push(omission),

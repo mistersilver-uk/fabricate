@@ -33,7 +33,7 @@ const { SalvageRunManager } = await import('../src/systems/SalvageRunManager.js'
 
 const EVERY_PASS = Object.freeze([
   'craftingRuns',
-  'phantomCraftingRuns',
+  'legacyInstantRuns',
   'salvageRuns',
   'learnedRecipes',
   'stalePreferences',
@@ -210,7 +210,7 @@ test('the salvage and stale-preference passes are WITHHELD while a re-key map is
   const { passes, warnings } = await bootThroughStartup();
   assert.deepEqual(
     passes.map((pass) => pass.at(2)),
-    ['craftingRuns', 'phantomCraftingRuns', 'learnedRecipes'],
+    ['craftingRuns', 'legacyInstantRuns', 'learnedRecipes'],
     'only the two passes that prune against COMPONENT ids are withheld; the rest still run, ' +
       'because crafting runs key on recipe and system ids and neither is ever re-keyed'
   );

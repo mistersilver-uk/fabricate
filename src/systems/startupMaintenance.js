@@ -8,7 +8,7 @@
  */
 export const STARTUP_PASS_ENTITY_KINDS = Object.freeze({
   craftingRuns: Object.freeze(['recipes', 'systems']),
-  phantomCraftingRuns: Object.freeze(['recipes']),
+  legacyInstantRuns: Object.freeze(['recipes']),
   salvageRuns: Object.freeze(['systems', 'components', 'componentIdentityRemap']),
   learnedRecipes: Object.freeze(['recipes']),
   stalePreferences: Object.freeze(['recipes', 'systems', 'components', 'componentIdentityRemap']),

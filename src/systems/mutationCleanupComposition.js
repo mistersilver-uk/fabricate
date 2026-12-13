@@ -21,7 +21,7 @@ import { buildStartupPassList, WHOLE_CORPUS_ID_BASIS } from './startupMaintenanc
 export const MUTATION_CLEANUP_ENTITY_KINDS = Object.freeze({
   orphanedCraftingRuns: Object.freeze(['recipes', 'systems']),
   orphanedLearnedRecipes: Object.freeze(['recipes']),
-  orphanedCraftingPreferences: Object.freeze([
+  orphanedPreferences: Object.freeze([
     'recipes',
     'systems',
     'components',
@@ -37,7 +37,7 @@ export const MUTATION_CLEANUP_PASSES = Object.freeze({
     label: 'orphaned learned recipes',
   }),
   craftingPreferences: Object.freeze({
-    id: 'orphanedCraftingPreferences',
+    id: 'orphanedPreferences',
     label: 'orphaned crafting preferences',
   }),
 });
