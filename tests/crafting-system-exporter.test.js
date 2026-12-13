@@ -258,7 +258,7 @@ test('validateImportData: reports invalid recipe objects', () => {
 
   assert.equal(result.valid, false);
   assert.equal(result.errors.length, 2, 'one error per invalid recipe, the valid one passes');
-  assert.equal(new Set(result.errors).size, 2, 'each error names its own index');
+  assert.equal(new Set(result.errors).size, 2, 'the two errors are told apart');
 });
 
 // prepareForImport

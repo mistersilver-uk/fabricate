@@ -396,7 +396,7 @@ test('1.21.0 is registered with the behaviour-lossy downgrade target', () => {
   const entry = runnerOver(new Map())._migrations.find(
     (migration) => migration.version === '1.21.0'
   );
-  assert.ok(entry, '1.21.0 is registered');
+  assert.ok(entry?.label, '1.21.0 is registered, with a label');
   assert.equal(entry.downgradeTo, '1.20.0', 'the last release before the retirement');
   const labels = runnerOver(new Map())._migrations.map((migration) => migration.label);
   assert.equal(labels.filter((label) => label === entry.label).length, 1, 'a label of its own, so the log is legible');

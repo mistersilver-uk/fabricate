@@ -161,7 +161,7 @@ test('non-GM: each delete rejects at the GM gate naming its own action', async (
     messages.every((message, index) => message.endsWith(actions[index])),
     'each refusal names the action its gate was given'
   );
-  assert.equal(new Set(actions).size, 5, 'and no two writers hand the gate the same action');
+  assert.ok(new Set(actions).size === 5 && actions[2].startsWith(actions[1]) && actions[4].startsWith(actions[3]), 'and no two writers hand the gate the same action');
   assert.deepEqual(calls, [], 'a refused delete writes nothing');
   assert.ok(manager.getSystem('sysB'), 'and the system survives');
 });
