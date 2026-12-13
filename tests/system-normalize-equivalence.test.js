@@ -29,9 +29,8 @@ globalThis.game = { user: { isGM: true }, system: { id: 'dnd5e' }, actors: [], f
 globalThis.ui = { notifications: { warn: () => {}, error: () => {} } };
 
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
-const { memberScenarios, systemScenarios, clusterCounts, CORPUS_FLOORS } = await import(
-  './helpers/systemNormalizeCorpus.js'
-);
+const { memberScenarios, systemScenarios, clusterCounts, CORPUS_FLOORS } =
+  await import('./helpers/systemNormalizeCorpus.js');
 
 const GOLDEN_URL = new URL('./fixtures/systemNormalize.golden.json', import.meta.url);
 const RECORD_ENV = 'UPDATE_SYSTEM_NORMALIZE_GOLDEN';
@@ -63,6 +62,15 @@ function decode(value) {
 }
 
 const roundTrip = (value) => decode(JSON.parse(JSON.stringify(encode(value))));
+
+/** The name the chokepoint gives a nameless system is copy, so the golden records it as this token. */
+const DEFAULT_NAME = '__system-normalize-default-name__';
+let defaultName;
+
+const keyedName = (system) =>
+  system?.name === defaultName ? { ...system, name: DEFAULT_NAME } : system;
+const keyedNames = (systems) =>
+  Object.fromEntries(Object.entries(systems).map(([name, system]) => [name, keyedName(system)]));
 
 /** A manager with no injected stores, so every Valid Id Basis is UNKNOWN unless a row passes one. */
 function freshManager() {
@@ -115,6 +123,7 @@ let actual;
 let golden;
 
 before(() => {
+  defaultName = freshManager()._normalizeSystem({ id: 'nameless' }).name;
   actual = runCorpus();
   if (process.env[RECORD_ENV] === '1') {
     assert.deepStrictEqual(
@@ -123,7 +132,10 @@ before(() => {
       'a normalized value does not survive a JSON round-trip, so the golden would record a shape ' +
         'the manager never emitted; fix the corpus or the normalizer before recording'
     );
-    const recorded = { members: encode(actual.members), systems: encode(actual.systems) };
+    const recorded = {
+      members: encode(actual.members),
+      systems: encode(keyedNames(actual.systems)),
+    };
     writeFileSync(GOLDEN_URL, `${JSON.stringify(recorded, null, 2)}\n`);
   }
   golden = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
@@ -155,7 +167,10 @@ test('every cluster still carries the scenarios the floors name', () => {
   const counts = clusterCounts();
   for (const [cluster, floor] of Object.entries(CORPUS_FLOORS)) {
     if (cluster === 'systems') continue;
-    assert.ok(counts[cluster] >= floor, `the ${cluster} matrix was gutted: ${counts[cluster]} < ${floor}`);
+    assert.ok(
+      counts[cluster] >= floor,
+      `the ${cluster} matrix was gutted: ${counts[cluster]} < ${floor}`
+    );
   }
   assert.ok(
     systemScenarios().length >= CORPUS_FLOORS.systems,
@@ -176,7 +191,7 @@ for (const scenario of memberScenarios()) {
 for (const scenario of systemScenarios()) {
   test(`_normalizeSystem emits the golden shape for ${scenario.name}`, () => {
     assert.deepStrictEqual(
-      actual.systems[scenario.name],
+      keyedName(actual.systems[scenario.name]),
       decode(golden.systems[scenario.name]),
       `the chokepoint's wiring of the moved normalizers changed for ${scenario.name}`
     );
@@ -204,6 +219,11 @@ for (const scenario of systemScenarios()) {
     );
   });
 }
+
+test('a nameless system is given a non-empty default name', () => {
+  assert.equal(typeof defaultName, 'string');
+  assert.notEqual(defaultName.trim(), '');
+});
 
 test('the re-feed discipline is not vacuous: some scenario mints ids on its first pass', () => {
   assert.ok(

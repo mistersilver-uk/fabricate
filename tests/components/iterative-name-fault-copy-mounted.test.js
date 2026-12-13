@@ -1,6 +1,6 @@
 /**
- * The library-name fault sentences the three name fields draw, pinned per kind and fault: the
- * `text` call each makes and the sentence read, so a shared resolver cannot reword one.
+ * The library-name fault sentences the three name fields draw, pinned per kind and fault: the lang
+ * key each asks for, its slots and the line drawn, so a shared resolver cannot swap one.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -8,6 +8,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 
 import { NAME_GOLDEN } from '../helpers/faultCopyGolden.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -21,13 +22,18 @@ const HOSTS = {
     list: 'list',
   },
 };
+const NAMES = { system: 'Ironworks', label: 'Heat' };
 const ENTRIES = {
   empty: [{ id: 'a', label: '' }],
   duplicate: [
-    { id: 'a', label: 'Heat' },
-    { id: 'b', label: 'Heat' },
+    { id: 'a', label: NAMES.label },
+    { id: 'b', label: NAMES.label },
   ],
 };
+
+const { localize } = createKeyedI18n({ fillSlots: true });
+const slotNames = (text) =>
+  [...new Set(String(text).match(/\{\w+\}/g))].sort((a, b) => a.localeCompare(b));
 
 const components = {};
 let mounted = null;
@@ -45,8 +51,8 @@ function mountWith(View, props) {
   document.body.appendChild(target);
   const calls = [];
   const text = (key, fallback) => {
-    calls.push({ key, fallback });
-    return fallback;
+    calls.push({ key, slots: slotNames(fallback) });
+    return localize(key);
   };
   mounted = mount(View, { target, props: { ...props, text } });
   return calls;
@@ -65,7 +71,7 @@ async function readHost(kind, fault) {
   const calls = mountWith(components[kind], {
     [host.entry]: entries[0],
     [host.list]: entries,
-    systemName: 'Ironworks',
+    systemName: NAMES.system,
   });
   await settle();
   return nameSentence(calls);
@@ -88,11 +94,11 @@ describe('the library-name fault sentences', () => {
 
   after(disposeManagerSuite);
 
-  for (const { kind, fault, key, fallback, output } of NAME_GOLDEN) {
+  for (const { kind, fault, key } of NAME_GOLDEN) {
     it(`words a ${fault} ${kind} name as captured`, async () => {
       const read = await readHost(kind, fault);
-      assert.deepEqual(read.call, { key, fallback });
-      assert.equal(read.line, output);
+      assert.deepEqual(read.call, { key, slots: slotNames(localize(key)) });
+      assert.equal(read.line, rendered(key, NAMES));
     });
   }
 });
