@@ -19,9 +19,9 @@ import { buildStartupPassList, WHOLE_CORPUS_ID_BASIS } from './startupMaintenanc
  * the startup table gives.
  */
 export const MUTATION_CLEANUP_ENTITY_KINDS = Object.freeze({
-  'orphaned crafting runs': Object.freeze(['recipes', 'systems']),
-  'orphaned learned recipes': Object.freeze(['recipes']),
-  'orphaned crafting preferences': Object.freeze([
+  orphanedCraftingRuns: Object.freeze(['recipes', 'systems']),
+  orphanedLearnedRecipes: Object.freeze(['recipes']),
+  orphanedCraftingPreferences: Object.freeze([
     'recipes',
     'systems',
     'components',
@@ -29,8 +29,21 @@ export const MUTATION_CLEANUP_ENTITY_KINDS = Object.freeze({
   ]),
 });
 
+/** Each mutation-time pass's stable `id` (keys the declarations) and its display `label`. */
+export const MUTATION_CLEANUP_PASSES = Object.freeze({
+  craftingRuns: Object.freeze({ id: 'orphanedCraftingRuns', label: 'orphaned crafting runs' }),
+  learnedRecipes: Object.freeze({
+    id: 'orphanedLearnedRecipes',
+    label: 'orphaned learned recipes',
+  }),
+  craftingPreferences: Object.freeze({
+    id: 'orphanedCraftingPreferences',
+    label: 'orphaned crafting preferences',
+  }),
+});
+
 /**
- * Run one mutation's flag cleanup through the shared builder. A pass is `{ label, sweep,
+ * Run one mutation's flag cleanup through the shared builder. A pass is `{ id, label, sweep,
  * targeted }`, and `targeted` runs in the sweep's place on an incomplete basis, or is `null` when
  * the mutation removed nothing to target (an import, or an id-less orphan sweep). An omission is
  * always warned, since callers discard the answer. The default basis answers completeness only, so
@@ -44,7 +57,7 @@ export async function runGatedMutationCleanup({
 } = {}) {
   const omissions = [];
   const permitted = buildStartupPassList({
-    candidates: passes.map((pass) => [pass.label, pass]),
+    candidates: passes.map((pass) => [pass.label, pass, pass.id]),
     basis,
     declarations: MUTATION_CLEANUP_ENTITY_KINDS,
     onOmit: (omission) => {
@@ -54,7 +67,7 @@ export async function runGatedMutationCleanup({
 
   const omitted = omissions.map((omission) => omission.label);
   const fallbacks = omissions
-    .map((omission) => passes.find((pass) => pass.label === omission.label))
+    .map((omission) => passes.find((pass) => pass.id === omission.id))
     .filter((pass) => typeof pass?.targeted === 'function');
 
   // Reported BEFORE anything runs, so a sweep that then rejects cannot swallow the

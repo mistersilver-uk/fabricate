@@ -44,18 +44,28 @@ export function composeStartupPassList({
   const validSalvageComponentsBySystem = componentIdsBySystem(craftingSystemManager.getSystems());
 
   const candidates = [
-    ['crafting runs', () => craftingRunManager.cleanupInvalidRuns(validRecipes, validSystems)],
+    [
+      'crafting runs',
+      () => craftingRunManager.cleanupInvalidRuns(validRecipes, validSystems),
+      'craftingRuns',
+    ],
     // A single-step recipe with no time requirement never legitimately persists an active run, so
     // such a run predates the craft() cleanup guard and is stranded.
     [
       'phantom crafting runs',
       () => craftingRunManager.pruneInstantaneousActiveRuns((id) => recipeManager.getRecipe(id)),
+      'phantomCraftingRuns',
     ],
     [
       'salvage runs',
       () => salvageRunManager.cleanupInvalidRuns(validSystems, validSalvageComponentsBySystem),
+      'salvageRuns',
     ],
-    ['learned recipes', () => recipeVisibilityService.cleanupLearnedRecipes(validRecipes)],
+    [
+      'learned recipes',
+      () => recipeVisibilityService.cleanupLearnedRecipes(validRecipes),
+      'learnedRecipes',
+    ],
     [
       'stale preferences',
       () =>
@@ -64,6 +74,7 @@ export function composeStartupPassList({
           isSelectableGatheringActor,
           validSalvageComponentsBySystem,
         }),
+      'stalePreferences',
     ],
   ];
 

@@ -1,22 +1,17 @@
 /**
  * The entity kinds each startup pass derives its "still valid" answer from, exported
  * so a test can read and extend it. Every pass is declared, even the keep-biased phantom-run prune.
- * `stale preferences` is declared on the UNION (DOMAIN.md "Valid Id Basis").
+ * `stalePreferences` is declared on the UNION (DOMAIN.md "Valid Id Basis").
  * `componentIdentityRemap` asks about CURRENCY: the `1.30.0` migration moves component
  * ids and the actor-side repair runs later in the same `ready` tick on the active GM alone, so the
  * two passes pruning against component ids declare it.
  */
 export const STARTUP_PASS_ENTITY_KINDS = Object.freeze({
-  'crafting runs': Object.freeze(['recipes', 'systems']),
-  'phantom crafting runs': Object.freeze(['recipes']),
-  'salvage runs': Object.freeze(['systems', 'components', 'componentIdentityRemap']),
-  'learned recipes': Object.freeze(['recipes']),
-  'stale preferences': Object.freeze([
-    'recipes',
-    'systems',
-    'components',
-    'componentIdentityRemap',
-  ]),
+  craftingRuns: Object.freeze(['recipes', 'systems']),
+  phantomCraftingRuns: Object.freeze(['recipes']),
+  salvageRuns: Object.freeze(['systems', 'components', 'componentIdentityRemap']),
+  learnedRecipes: Object.freeze(['recipes']),
+  stalePreferences: Object.freeze(['recipes', 'systems', 'components', 'componentIdentityRemap']),
 });
 
 /**
@@ -40,7 +35,8 @@ export function componentIdsBySystem(systems) {
 }
 
 /**
- * The candidates whose id basis is known-complete, in order (`data-models/spec.md`
+ * The candidates (`[label, run, id]`; `id` keys the declarations, `label` is display text only)
+ * whose id basis is known-complete, in order (`data-models/spec.md`
  * § Valid Id Basis). Pure, and it omits rather than throws, since `runStartupMaintenance` catches a
  * throw only after the destructive work landed. An undeclared pass, or a declared kind not
  * `=== true` in `basis`, is omitted and reported to `onOmit`. `mutationCleanupComposition.js`
@@ -54,15 +50,15 @@ export function buildStartupPassList({
 } = {}) {
   const emitted = [];
   for (const candidate of candidates || []) {
-    const [label] = candidate || [];
-    const declaredKinds = declarations?.[label];
+    const [label, , id] = candidate || [];
+    const declaredKinds = declarations?.[id];
     if (!Array.isArray(declaredKinds)) {
-      onOmit({ label, incompleteKinds: [], undeclared: true });
+      onOmit({ id, label, incompleteKinds: [], undeclared: true });
       continue;
     }
     const incompleteKinds = declaredKinds.filter((kind) => basis?.[kind] !== true);
     if (incompleteKinds.length > 0) {
-      onOmit({ label, incompleteKinds, undeclared: false });
+      onOmit({ id, label, incompleteKinds, undeclared: false });
       continue;
     }
     emitted.push(candidate);
