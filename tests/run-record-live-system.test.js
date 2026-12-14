@@ -458,6 +458,58 @@ test('a settle whose commit is refused after the award landed is not reported as
     `a refusal after an applied award must propagate, not report no change: ${JSON.stringify(result)}`
   );
   assert.equal(error.code, 'STALE_RUN_REVISION');
+  assert.equal(outcome.gold, 7, 'the award landed before the commit was refused');
+});
+
+test('a settle after an earlier committed settle still answers a pre-write stale refusal as no change', async () => {
+  const outcome = await runWithForgedSystem({
+    forge: false,
+    prepare: ({ steps }) => {
+      withReward(steps, pickGroup({ id: 'pick', alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] }));
+      withReward(steps, pickGroup({ id: 'pick2', alternatives: [{ ...choiceCoin, id: 'c3' }, { ...choiceCoin, id: 'c4' }] }));
+    },
+    around: async ({ execute, engine, actor, runId, manager }) => {
+      await execute();
+      const first = await engine.settleAwardChoice({
+        actor,
+        runId,
+        expectedRevision: manager().getRun(actor, runId).runRevision,
+        requestId: 'choose-1',
+        executionGrant: CHOOSE,
+        choiceId: 'pick',
+        picks: ['coin'],
+      });
+      assert.equal(first.success, true);
+      assert.equal(manager().getRun(actor, runId).awardChoiceJournal?.status, 'committed');
+      const live = manager();
+      const updateExecutionJournal = live.updateExecutionJournal.bind(live);
+      live.updateExecutionJournal = (actorArg, id, transition, options) => {
+        const transitions = Array.isArray(transition) ? transition : [transition];
+        if (transitions.some((entry) => entry?.type === 'plan')) {
+          throw Object.assign(new Error('The run revision is stale'), { code: 'STALE_RUN_REVISION' });
+        }
+        return updateExecutionJournal(actorArg, id, transition, options);
+      };
+      return engine
+        .settleAwardChoice({
+          actor,
+          runId,
+          expectedRevision: live.getRun(actor, runId).runRevision,
+          requestId: 'choose-2',
+          executionGrant: CHOOSE,
+          choiceId: 'pick2',
+          picks: ['c3'],
+        })
+        .then(
+          (result) => ({ result }),
+          (error) => ({ error })
+        );
+    },
+  });
+  const { result, error } = outcome.executed;
+  assert.equal(error, undefined, `a refusal before any write must not throw: ${error?.code}`);
+  assert.equal(result.success, false);
+  assert.equal(outcome.gold, 4, 'only the first settle credited');
 });
 
 /** A resting iterative run whose coin award is gated by the live currency toggle, terms forged. */
