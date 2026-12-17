@@ -586,7 +586,7 @@ Hooks.once('fabricate.ready', async () => {
 A GM reads the summary unredacted.
 For any other caller, a realm is disclosed when it is not secret, when the reveal mode is `alwaysVisible`, or when a member actor that caller owns has discovered it.
 A non-GM's answer carries disclosed realms with their `realms[].id`, and its `realmIds` and `staleRealmIds` are empty.
-An unknown party answers `{ outcome: 'partyNotFound' }`, and so does a party holding none of a non-GM caller's actors, so the two cannot be told apart.
+An unknown party answers `{ outcome: 'partyNotFound' }`, and so does a party none of whose members the caller owns (owning only its travel actor does not count), so the two cannot be told apart.
 A disabled party answers `source: 'unresolved'`, and so does any party while no crafting system has turned realms on.
 The method writes nothing, and it describes only its own answer: realm and party records are world settings, which every client receives.
 

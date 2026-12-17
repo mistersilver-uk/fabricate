@@ -46,6 +46,19 @@ const PARTIES = [
   },
   { id: 'party-nowhere', enabled: true, memberActorUuids: ['Actor.mine'] },
   {
+    id: 'party-travel-only',
+    enabled: true,
+    travelActorUuid: 'Actor.mine',
+    memberActorUuids: ['Actor.theirs'],
+    currentRealmOverride: manual(['realm-open']),
+  },
+  {
+    id: 'party-index-entry',
+    enabled: true,
+    memberActorUuids: ['Actor.index'],
+    currentRealmOverride: manual(['realm-open']),
+  },
+  {
     id: 'party-disabled',
     enabled: false,
     memberActorUuids: ['Actor.mine'],
@@ -53,7 +66,14 @@ const PARTIES = [
   },
 ];
 
-function stand({ user = PLAYER, realmsEnabled = true, revealMode = 'manual' } = {}) {
+const realmSystem = (id, enabled) => ({ id, gatheringRealmSettings: { enabled } });
+
+function stand({
+  user = PLAYER,
+  realmsEnabled = true,
+  revealMode = 'manual',
+  systems = [realmSystem('sys', realmsEnabled)],
+} = {}) {
   const found = { discoveredAt: 1, source: 'manual' };
   const actors = [
     makeFacadeActor('mine', {
@@ -65,14 +85,16 @@ function stand({ user = PLAYER, realmsEnabled = true, revealMode = 'manual' } = 
       discoveredRealms: { 'realm-theirs': found },
     }),
   ];
-  installFacadeGame({ user, actors, throwingUuids: ['Actor.broken'] });
+  // A compendium-style index entry: no `testUserPermission`, no `getFlag`.
+  const indexEntry = { _id: 'index', name: 'Index Entry', uuid: 'Actor.index' };
+  installFacadeGame({ user, actors, documents: [indexEntry], throwingUuids: ['Actor.broken'] });
   const partyStore = {
     get: (id) => structuredClone(PARTIES.find((party) => party.id === id) ?? null),
   };
   const facade = new FabricateFacadeUnderTest({
     ready: true,
     craftingSystemManager: {
-      getSystems: () => [{ id: 'sys', gatheringRealmSettings: { enabled: realmsEnabled } }],
+      getSystems: () => systems,
     },
     gatheringPartyStore: partyStore,
     gatheringRealmStore: { get: () => ({ revealMode, realms: REALMS }) },
@@ -136,6 +158,19 @@ describe('gathering.getPartyCurrentRealms', () => {
   it('answers partyNotFound to a player for a party with zero members, and resolves it for the GM', () => {
     assert.deepEqual(stand()('party-empty'), { outcome: 'partyNotFound' });
     assert.equal(stand({ user: GM })('party-empty').source, 'manualOverride');
+  });
+
+  it('does not count owning only the travel actor as membership', () => {
+    assert.deepEqual(stand()('party-travel-only'), { outcome: 'partyNotFound' });
+  });
+
+  it('skips a member that resolves to an index entry rather than an actor', () => {
+    assert.deepEqual(stand()('party-index-entry'), { outcome: 'partyNotFound' });
+  });
+
+  it('resolves while any crafting system has realms on, not only the first', () => {
+    const systems = [realmSystem('off', false), realmSystem('on', true)];
+    assert.equal(stand({ systems })('party-main').source, 'manualOverride');
   });
 
   it('tells a party with no current realm apart from an unknown party', () => {

@@ -2077,11 +2077,11 @@ There is no separate harvesting lifecycle.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ResolveParty: selected actor
+    [*] --> ResolveParty: selected actor (systemId gate)
     ResolveParty --> Unresolved: no enabled party for actor
     ResolveParty --> CheckOverride: enabled party found
     [*] --> PartyRead: gathering.getPartyCurrentRealms(partyId)
-    PartyRead --> PartyNotFound: unknown party, or none of a non-GM caller's actors are members
+    PartyRead --> PartyNotFound: unknown party, or a non-GM caller owns none of its members (travel actor excluded)
     PartyRead --> Unresolved: party disabled, or realms off in every system
     PartyRead --> CheckOverride: enabled party, realms on
     CheckOverride --> ManualOverride: currentRealmOverride.mode == manual
@@ -2095,7 +2095,8 @@ stateDiagram-v2
     PartyNotFound --> [*]: outcome = partyNotFound
 ```
 
-The party read is the one entry point that takes no actor and no crafting system.
+The actor path runs only for a crafting system whose `gatheringRealmSettings.enabled` is on.
+The party read is the one entry point that takes no actor and no crafting system; it resolves while any crafting system has realms on.
 A GM reads its summary unredacted; for anyone else a realm is disclosed when it is not secret, when the reveal mode is `alwaysVisible`, or when a member actor the caller owns has discovered it.
 
 Location-aware gathering re-resolves current realms per system at most once per listing call (memoized) and again,

@@ -92,8 +92,9 @@ export function makeFacadeActor(
     name: `Actor ${id}`,
     items,
     getFlag,
-    // Foundry's per-user ownership seam the real predicate calls.
-    testUserPermission: (user, level) => level === 'OWNER' && owners.has(user?.id),
+    // Foundry's per-user ownership seam the real predicate calls; a GM owns every document.
+    testUserPermission: (user, level) =>
+      level === 'OWNER' && (user?.isGM === true || owners.has(user?.id)),
     // Foundry's `isOwner` is ownership relative to the CURRENT user.
     get isOwner() {
       return owners.has(globalThis.game?.user?.id);
