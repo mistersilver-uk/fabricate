@@ -14,10 +14,18 @@ export const INGREDIENT_KINDS = Object.freeze(['component', 'tags', 'essence', '
  * result awards.
  *
  * `tool` is the Tools tab's one kind: a row that names a library Tool and carries no amount.
+ * `standing` and `activity` are offered by no core surface: a companion that offers them owns
+ * their persistence, and `toValue` / `fromValue` map neither.
  *
- * @type {ReadonlyArray<'component'|'tags'|'essence'|'currency'|'knowledge'|'tool'>}
+ * @type {ReadonlyArray<'component'|'tags'|'essence'|'currency'|'tool'|'knowledge'|'standing'|'activity'>}
  */
-export const KIND_ORDER = Object.freeze([...INGREDIENT_KINDS, 'tool', 'knowledge']);
+export const KIND_ORDER = Object.freeze([
+  ...INGREDIENT_KINDS,
+  'tool',
+  'knowledge',
+  'standing',
+  'activity',
+]);
 
 /** `RESULT_KINDS` of `src/models/Result.js`, restated so this leaf imports no model. */
 export const RESULT_ROW_KINDS = Object.freeze(['component', 'currency', 'knowledge']);
@@ -65,6 +73,18 @@ export const KIND_META = Object.freeze({
     labelKey: 'FABRICATE.Admin.Manager.Recipe.KnowledgeTypeLabel',
     label: 'Recipe knowledge',
   }),
+  standing: Object.freeze({
+    icon: 'fa-solid fa-handshake',
+    tone: 'standing',
+    labelKey: 'FABRICATE.Admin.Manager.Recipe.StandingTypeLabel',
+    label: 'Standing',
+  }),
+  activity: Object.freeze({
+    icon: 'fa-solid fa-flag-checkered',
+    tone: 'activity',
+    labelKey: 'FABRICATE.Admin.Manager.Recipe.ActivityTypeLabel',
+    label: 'Activity',
+  }),
 });
 
 /**
@@ -86,16 +106,18 @@ export function kindMeta(matchType) {
  * @param {ReadonlyArray<string>} kinds the surface's offered match types or result kinds
  * @param {(key: string, fallback: string) => string} [translate] the caller's localizer
  * @param {string} [hook] the hook's prefix: `alternative`, `ingredient` or `result`
+ * @param {Record<string, string>} [words] the caller's own word per kind, which wins
  */
 export function kindMenuItems(
   kinds,
   translate = (_key, fallback) => fallback,
-  hook = 'alternative'
+  hook = 'alternative',
+  words = {}
 ) {
   return KIND_ORDER.filter((kind) => kinds.includes(kind)).map((kind) => {
-    const { icon, tone, labelKey, label } = KIND_META[kind];
+    const { icon, tone } = KIND_META[kind];
     const data = { 'data-recipe-add': `${hook}-${tone}` };
-    return { id: kind, label: translate(labelKey, label), icon, tone, data };
+    return { id: kind, label: kindWord(kind, translate, words), icon, tone, data };
   });
 }
 
@@ -190,6 +212,20 @@ const MISSING_FACES = Object.freeze({
       'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.',
     ],
   }),
+  standing: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingFaction', 'Missing faction'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingFactionHint',
+      'The faction this row names is no longer in this world. Remove this row and choose another.',
+    ],
+  }),
+  activity: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingActivity', 'Missing activity'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingActivityHint',
+      'The activity this row names is no longer in this world. Remove this row and choose another.',
+    ],
+  }),
 });
 
 /**
@@ -207,16 +243,23 @@ export function missingFace(kind, entries, id) {
 /** Whether this table names `kind`; a row draws any other as a misconfiguration. */
 export const isKnownKind = (kind) => Object.hasOwn(KIND_META, kind);
 
-/** A kind's one word in `translate`'s words; a kind the table does not name, verbatim. */
-export const kindWord = (kind, translate) =>
-  isKnownKind(kind) ? translate(KIND_META[kind].labelKey, KIND_META[kind].label) : String(kind);
+/**
+ * A kind's one word: the caller's non-empty `words[kind]`, else `translate`'s; a kind the table
+ * does not name, verbatim.
+ */
+export function kindWord(kind, translate, words = {}) {
+  if (!isKnownKind(kind)) return String(kind);
+  const own = words?.[kind];
+  if (typeof own === 'string' && own !== '') return own;
+  return translate(KIND_META[kind].labelKey, KIND_META[kind].label);
+}
 
 /** What a row's `value` is called aloud: its catalogue entry's label, else its kind's word. */
-export function subjectName(value, catalogue, translate) {
+export function subjectName(value, catalogue, translate, words = {}) {
   const kind = value?.kind ?? 'component';
   const entries = Array.isArray(catalogue?.[kind]) ? catalogue[kind] : [];
   const chosen = value?.id ? entries.find((entry) => entry.id === value.id) : null;
-  return chosen?.label || kindWord(kind, translate);
+  return chosen?.label || kindWord(kind, translate, words);
 }
 
 /** The amount a row shows: an absent or non-positive stored amount reads as 1. */

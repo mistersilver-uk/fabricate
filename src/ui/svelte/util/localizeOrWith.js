@@ -17,3 +17,14 @@ export function localizeOrWith(localize) {
     return data == null ? template : fill(template, data);
   };
 }
+
+/**
+ * A caller's own copy for one string, else the localized one: `labels[member]` when it is a
+ * non-empty string, its `{name}` placeholders filled from `data`, else `localizeOr(key, fallback,
+ * data)`. A published mount has no localizer, so its caller's `labels` are the only copy it draws.
+ */
+export function labelOr(labels, localizeOr, member, key, fallback, data = null) {
+  const own = labels?.[member];
+  if (typeof own !== 'string' || own === '') return localizeOr(key, fallback, data);
+  return data == null ? own : fill(own, data);
+}

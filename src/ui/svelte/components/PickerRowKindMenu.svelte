@@ -8,6 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which also names the trigger, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
+  | `word` / `kindLabels` | localized string / `{ [kind]: string }` | `''` / `{}` | The trigger's visible word, empty reading "or…", and the caller's word per kind. |
 -->
 <script>
   import ActionMenu from './ActionMenu.svelte';
@@ -17,9 +18,19 @@
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import { kindMenuItems } from './pickerRowKinds.js';
 
-  let { kinds = [], disabled = false, heading = '', hint = '', onSelect = () => {} } = $props();
+  let {
+    kinds = [],
+    disabled = false,
+    heading = '',
+    hint = '',
+    word = '',
+    kindLabels = {},
+    onSelect = () => {},
+  } = $props();
 
   const text = localizeOrWith(getContext(APP_LOCALIZER));
+
+  const items = $derived(kindMenuItems(kinds, text, 'alternative', kindLabels));
 
   const eyebrow = $derived(
     heading || text('FABRICATE.Admin.Manager.Recipe.AcceptInstead', 'Accept instead')
@@ -38,7 +49,8 @@
         'Accept another kind of ingredient in place of this one.'
       )}
     {disabled}
-    {...attributes}><span>{text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…')}</span></button
+    {...attributes}
+    ><span>{word || text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…')}</span></button
   >
 {/snippet}
 
@@ -46,13 +58,7 @@
 {#if kinds.length === 1 && kinds[0] === 'tool'}
   {@render orTrigger({ onclick: () => onSelect(kinds[0]) })}
 {:else}
-  <ActionMenu
-    items={kindMenuItems(kinds, text)}
-    heading={eyebrow}
-    menuClass="manager-recipe-or-menu"
-    {disabled}
-    {onSelect}
-  >
+  <ActionMenu {items} heading={eyebrow} menuClass="manager-recipe-or-menu" {disabled} {onSelect}>
     {#snippet trigger({ attributes })}
       {@render orTrigger(attributes)}
     {/snippet}

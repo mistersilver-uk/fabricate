@@ -49,10 +49,13 @@ test('the kind table names exactly the match types and result kinds the models r
   assert.deepEqual(new Set(INGREDIENT_KINDS), new Set(Object.keys(HANDLERS)));
   assert.equal(INGREDIENT_KINDS.length, Object.keys(HANDLERS).length);
   assert.deepEqual(RESULT_ROW_KINDS, RESULT_KINDS, 'the restated result kinds are the model’s');
-  assert.deepEqual(new Set(KIND_ORDER), new Set([...INGREDIENT_KINDS, ...RESULT_KINDS, 'tool']));
+  assert.deepEqual(
+    new Set(KIND_ORDER),
+    new Set([...INGREDIENT_KINDS, ...RESULT_KINDS, 'tool', 'standing', 'activity'])
+  );
   assert.deepEqual(Object.keys(KIND_META), [...KIND_ORDER]);
   for (const kind of KIND_ORDER) assert.ok(isKnownKind(kind), kind);
-  assert.ok(!isKnownKind('activity'), 'a kind the table does not name is not known');
+  assert.ok(!isKnownKind('faction'), 'a kind the table does not name is not known');
   assert.ok(!isKnownKind('toString'), 'an inherited key is not a kind');
 });
 
@@ -463,4 +466,24 @@ test('a new ingredient option carries its kind and no value', () => {
     emptyIngredientOption('tags').match.tags,
     'each option owns its tag list'
   );
+});
+
+test('standing and activity close the order, each on its own glyph and tone, and no core surface offers them', () => {
+  assert.deepEqual(KIND_ORDER.slice(-2), ['standing', 'activity']);
+  assert.deepEqual(
+    ['standing', 'activity'].map((kind) => [KIND_META[kind].icon, KIND_META[kind].tone]),
+    [
+      ['fa-solid fa-handshake', 'standing'],
+      ['fa-solid fa-flag-checkered', 'activity'],
+    ]
+  );
+  const tones = KIND_ORDER.map((kind) => KIND_META[kind].tone);
+  assert.equal(new Set(tones).size, tones.length, 'every kind its own tone');
+  const offered = offeredIngredientKinds({
+    essenceOptions: [{ id: 'e' }],
+    currencyUnits: [{ id: 'gp' }],
+  });
+  assert.ok(!offered.includes('standing') && !offered.includes('activity'));
+  const faction = { id: 'opt-9', quantity: 1, match: { type: 'standing', factionId: 'f-1' } };
+  assert.equal(toValue(faction).kind, 'component', 'no core mapping reads a standing option');
 });

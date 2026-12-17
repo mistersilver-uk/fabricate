@@ -2260,23 +2260,27 @@ The row that authors what a craft CONSUMES and the row that authors what it PROD
 There is no "result" kind and no "ingredient" kind: the row does not name which side it is on.
 The CONTEXT the row is rendered in decides which kinds its select offers, and that is the only difference between the two sides.
 
-The kind vocabulary is closed.
-One of the six is NOT yet shipped in this repository and is marked as such, because a vocabulary that presents a planned kind as a live one sends an implementer looking for code that does not exist:
+The kind vocabulary is closed, eight kinds in the row's kind order:
 
 - `component` — both sides.
-- `currency` — both sides.
-- `activity` — a completed activity, both sides.
-  NOT SHIPPED here; it exists in the premium companion and enters this repository only with the work that needs it.
-- `knowledge` — recipe knowledge, RESULT only.
 - `tag` — INGREDIENT only.
 - `essence` — INGREDIENT only.
+- `currency` — both sides.
+- `tool` — a held tool, drawn only where a caller offers it.
+- `knowledge` — recipe knowledge, RESULT only.
+- `standing` — a faction standing, both sides: consumed, it names a faction and an optional `level` drawn from the faction's ordered `levels` (`[{ id, label }]`) in a 140px level cell at the 30px inline rung, and counts nothing; awarded, it names a faction and a signed amount.
+  The row draws the awarding side when the caller's `amount.format` is `'signed'`.
+- `activity` — a completed activity, INGREDIENT only: it names an activity and counts nothing.
+
+No core surface offers `standing` or `activity`: the companion that owns factions and activities offers them through its own `kinds`, and they lead with the butter and azure families, each at least ΔE 10 from every other kind tint in every theme.
+A signed amount reads `quantity` verbatim, draws a gain after a `+`, is bounded to −999…999 unless the caller states its own bounds, and draws 0 invalid, because a change of nothing is a no-op the GM did not mean.
 
 `tag` and `essence` are ingredient-only because each describes a CLASS of thing to consume rather than a record, and a craft cannot produce a class.
 `knowledge` is result-only because knowing a recipe is something a craft grants and never something it consumes.
 At the commit that promoted the row, the shipped ingredient side offered `component`, `currency`, `essence` and `tag`; the shipped result side offered `component` alone, as did gathering task results and salvage.
 A recipe's non-progressive result set offers `component`, `currency` where the system takes part in currency and world units exist, and `knowledge` where learned knowledge is observable; a progressive result set, gathering task results and salvage offer `component` alone.
 
-The row's kind maps to the persisted model in one module and nowhere else.
+The row's core kinds map to the persisted model in one module and nowhere else; a companion kind is persisted by the companion that offers it.
 On the ingredient side the kind IS `Ingredient.match.type`, the row's `tag` being the model's `tags`; the subject is `match.componentId`, `match.essenceId` or `match.unit`, and the amount is `match.amount` for `currency` and `essence` and `Ingredient.quantity` otherwise.
 On the result side the kind is `Result.kind`, an absent `kind` being `component` as `data-models` specifies, and the amount is `quantity` beside `quantityFormula`.
 The result subject is `componentId`, `unit` or `recipeId` by kind.
@@ -2301,8 +2305,9 @@ The footer offers to create the typed name while the query, trimmed, lower-cased
 Creating it adds the tag to the site's vocabulary and to the row at once and keeps the panel open with focus in its query field, and a refused write takes the tag back off the row, the caller saying so.
 A site that offers no way to add a tag draws no footer.
 The row's create seam is `onCreate(kind, name)`, each kind's footer text being the caller's `createTemplates[kind]` with `{name}` the typed name.
-In this release only the tag picker offers a create, through `onCreate('tags', name)`; the row offers no create for any other kind, and the non-tag offer arrives with the kinds change.
-A refused `onCreate` write rejects, and the row takes the tag back off.
+The tag picker's create adds the tag to the row at once, and a refused `onCreate` write rejects, the row taking the tag back off.
+Any other kind offers its create as the last option of the subject's suggestions, only where the caller states `createTemplates[kind]` and the typed name matches no suggestion; the row writes nothing for it, and the caller adds the record and updates the row's `value` itself.
+No core surface states a non-tag template, so a core row offers no other create.
 The any-of / all-of control MUST be present at every tag count, none and one included, and its place MUST NOT depend on the count.
 Against a single tag both settings select the same items, but the setting is the row's own and governs the next tag added, and a control that appeared with the second tag would reflow the row at the moment the GM extends it.
 

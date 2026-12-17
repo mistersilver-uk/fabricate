@@ -7,13 +7,15 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `{ kind, id, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency or knowledge `id` no `catalogue` entry holds, the missing face, except a component or currency row over an empty catalogue, which keeps its empty-catalogue field. |
+  | `value` | `{ kind, id, level, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency, tool, knowledge, standing or activity `id` no `catalogue` entry holds, the missing face, except a component or currency row over an empty catalogue, which keeps its empty-catalogue field. |
   | `kinds` | kinds | the four match types | What the kind select offers; the row's own kind is always listed too. |
   | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
   | `disabled` | boolean | `false` | Forwarded to every control the row draws. The `trailing` snippet is the caller's own. |
   | `invalid` | `{ amount?: string }` | `{}` | Marks the amount control invalid and describes it with the message. |
-  | `amount` | `false` \| `{ min, max, unit, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge` row never draws one; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
+  | `amount` | `false` \| `{ min, max, unit, format, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge`, `tool` or `activity` row never draws one, nor a `standing` row unless `format` is `'signed'`, its awarding side; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
+  | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, an inline `Select` at the 30px rung and a fixed 140px led by no level, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
+  | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
@@ -34,7 +36,10 @@
     name, trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag
     matches; a press adds it to the row and calls this once, keeping the panel open with focus in its
     query. `null` draws no footer. A rejection takes the tag back off the row; the caller says so.
-    `createTemplates[kind]` is the footer's localized text, `{name}` being the name.
+    Any other kind offers a create only where `createTemplates[kind]` is given: the name list's last
+    option offers the typed name, trimmed, while no entry's label matches it, and a press calls this
+    and writes nothing, the caller updating `value` and `catalogue` itself.
+    `createTemplates[kind]` is the offer's localized text, `{name}` being the name.
 
   Rest spread:
   - `{...rest}` lands on the root `<div>`, written after `class={…}` and `data-recipe-option`.
@@ -58,16 +63,13 @@
   import { getContext } from 'svelte';
 
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
-  import { localizeOrWith } from '../util/localizeOrWith.js';
-  import Chip from './Chip.svelte';
-  import { normalizeTag } from '../../../utils/scalars.js';
-  import SearchablePopover from './SearchablePopover.svelte';
+  import { labelOr, localizeOrWith } from '../util/localizeOrWith.js';
   import Select from './Select.svelte';
-  import SegmentedControl from './SegmentedControl.svelte';
   import PickerRowAmount from './PickerRowAmount.svelte';
   import PickerRowKindMenu from './PickerRowKindMenu.svelte';
   import PickerRowNameField from './PickerRowNameField.svelte';
   import PickerRowRewardBody from './PickerRowRewardBody.svelte';
+  import PickerRowTagField from './PickerRowTagField.svelte';
   // The ONE kind table: the plate's glyph, tint and the kind select's words are read from it.
   import {
     INGREDIENT_KINDS,
@@ -79,6 +81,9 @@
     missingFace,
     subjectName as nameOfSubject,
   } from './pickerRowKinds.js';
+
+  const KIND_HOOK = { 'data-recipe-option-kind': '' };
+  const LEVEL_HOOK = { 'data-recipe-option-level': '' };
 
   tagMatchGroupSeq += 1;
   const tagMatchGroupId = tagMatchGroupSeq;
@@ -110,6 +115,11 @@
     onSelect = () => {},
     onCreate = null,
     createTemplates = {},
+    labels = {},
+    kindLabels = {},
+    levelLabel = '',
+    removeLabel = '',
+    amountLabels = {},
     ...rest
   } = $props();
 
@@ -129,33 +139,11 @@
   const chosen = $derived(
     value?.id ? entries.find((entry) => entry.id === value.id) || null : null
   );
-  const subjectName = $derived(nameOfSubject(value, catalogue, localizeOr));
+  const subjectName = $derived(nameOfSubject(value, catalogue, localizeOr, kindLabels));
   // A subject its system no longer holds: named as missing rather than drawn unnamed.
   const missing = $derived(readonly ? null : missingFace(matchType, entries, value?.id));
 
-  const hashed = (tag) => `#${tag}`;
-  const countWord = (count) =>
-    count === 1
-      ? localizeOr('FABRICATE.Admin.Manager.Recipe.TagComponentCountOne', '1 component')
-      : localizeOr('FABRICATE.Admin.Manager.Recipe.TagComponentCount', '{count} components', {
-          count,
-        });
-  const countChip = (count) => ({ tone: count === 0 ? 'warning' : 'secondary', mono: true });
-
-  // Every vocabulary tag in vocabulary order, a held one checked; a zero count marks a likely typo.
-  const tagPickerOptions = $derived(
-    entries.map(({ id, label, icon, count }) => ({
-      id,
-      label: hashed(label),
-      icon,
-      ...(Number.isFinite(count)
-        ? { trailing: countWord(count), trailingChip: countChip(count) }
-        : {}),
-      trailingIcon: tags.includes(id) ? 'fas fa-check' : undefined,
-    }))
-  );
-
-  const kindWord = (kind) => wordOfKind(kind, localizeOr);
+  const kindWord = (kind) => wordOfKind(kind, localizeOr, kindLabels);
   // The caller's kinds in table order, plus this row's own kind always.
   const kindOptions = $derived(
     [...KIND_ORDER, ...(misconfigured ? [matchType] : [])]
@@ -167,10 +155,13 @@
     onChange({ ...value, ...next });
   }
 
+  // A held level belongs to the subject it ranks, so it leaves with that subject or its kind.
+  const withoutLevel = () => (value && Object.hasOwn(value, 'level') ? { level: undefined } : {});
+
   // Retype this row. The subject and the tags leave with the old kind.
   function setKind(kind) {
     if (kind === matchType) return;
-    emit({ kind, id: '', tags: [], tagMatch: 'any' });
+    emit({ kind, id: '', tags: [], tagMatch: 'any', ...withoutLevel() });
   }
 
   let rowRoot = $state(null);
@@ -183,54 +174,12 @@
   // Naming a row with no clear swaps its search for a cell holding nothing focusable, so focus moves
   // on to the toggle, else the naming body, else the row's next control, once the cell renders.
   function choose(id) {
-    emit({ id });
+    emit({ id, ...withoutLevel() });
     if (clearable || !id) return;
     setTimeout(() => {
       const next = NEXT_AFTER_PICK.map((selector) => rowRoot?.querySelector(selector));
       next.find(Boolean)?.focus();
     }, 0);
-  }
-
-  function addTag(tag) {
-    const next = String(tag || '').trim();
-    if (!next || tags.includes(next)) return;
-    emit({ tags: [...tags, next] });
-  }
-
-  function removeTag(tag) {
-    emit({ tags: tags.filter((t) => t !== tag) });
-  }
-
-  function toggleTag(tag) {
-    if (tags.includes(tag)) removeTag(tag);
-    else addTag(tag);
-  }
-
-  // The footer's name for `query`, less one leading `#`; '' while it names a tag already listed.
-  const listedTags = $derived(
-    new Set([...entries.map((entry) => entry.id), ...tags].map(normalizeTag))
-  );
-  const newTagName = (query) => {
-    const name = normalizeTag(String(query ?? '').replace(/^\s*#/, ''));
-    return onCreate && name && !listedTags.has(name) ? name : '';
-  };
-
-  // A press while the write is pending, or again for the name already added before `tags` moves,
-  // does nothing, so a double activation writes once; a refused write takes the tag back off.
-  let creating = false;
-  let created = { tag: '', over: null };
-  async function createTag(tag) {
-    if (creating || (created.tag === tag && created.over === tags)) return;
-    created = { tag, over: tags };
-    addTag(tag);
-    creating = true;
-    try {
-      await onCreate('tags', tag);
-    } catch {
-      removeTag(tag);
-    } finally {
-      creating = false;
-    }
   }
 
   // The kind's own tint, on the glyph and never the tile, once a value resolves; a misconfigured row
@@ -245,51 +194,93 @@
   );
   const extraClass = $derived(className ? ` ${className}` : '');
 
-  const forSubject = (key, fallback) => localizeOr(key, fallback, { name: subjectName });
+  const copy = (member, key, fallback, data = { name: subjectName }) =>
+    labelOr(labels, localizeOr, member, key, fallback, data);
   const removeName = $derived(
-    forSubject('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}')
+    labelOr(
+      { removeLabel },
+      localizeOr,
+      'removeLabel',
+      'FABRICATE.Admin.Manager.Recipe.RemoveNamed',
+      'Remove {name}',
+      {
+        name: subjectName,
+      }
+    )
   );
   const clearName = $derived(
-    forSubject('FABRICATE.Admin.Manager.Recipe.ClearNamed', 'Clear {name}')
+    copy('clear', 'FABRICATE.Admin.Manager.Recipe.ClearNamed', 'Clear {name}')
+  );
+  const unknownWord = $derived(
+    copy('unknown', 'FABRICATE.Admin.Manager.Recipe.UnknownKind', 'Unknown kind', null)
   );
   const unknownHint = $derived(
-    localizeOr(
+    copy(
+      'unknownHint',
       'FABRICATE.Admin.Manager.Recipe.UnknownKindHint',
       'Fabricate does not recognise the kind "{kind}". Remove this row or correct the data.',
       { kind: matchType }
     )
   );
-  const missingHint = $derived(missing ? faceWord(missing.hint) : '');
+  const missingTag = $derived(missing ? labels?.missing || faceWord(missing.tag) : '');
+  const missingHint = $derived(missing ? labels?.missingHint || faceWord(missing.hint) : '');
   const kindLabel = $derived(
-    forSubject('FABRICATE.Admin.Manager.Recipe.KindFor', 'Kind of {name}')
-  );
-  const searchTagsWord = localizeOr(
-    'FABRICATE.Admin.Manager.Recipe.TagSearchPlaceholder',
-    'Search tags...'
+    copy('kind', 'FABRICATE.Admin.Manager.Recipe.KindFor', 'Kind of {name}')
   );
 
-  const TAG_MATCH_OPTIONS = [
-    { value: 'any', label: localizeOr('FABRICATE.Admin.Manager.Recipe.TagMatchAny', 'Any of') },
-    { value: 'all', label: localizeOr('FABRICATE.Admin.Manager.Recipe.TagMatchAll', 'All of') },
-  ];
-  const tagFooter = $derived(
-    onCreate
-      ? {
-          template:
-            createTemplates?.tags ??
-            localizeOr('FABRICATE.Admin.Manager.Recipe.TagCreate', 'New tag “{name}”'),
-          offer: newTagName,
-          onActivate: ({ query }) => createTag(newTagName(query)),
-          keepOpen: true,
-          hook: { 'data-recipe-tag-create': '' },
-          disabled,
-        }
-      : null
+  // A standing row is signed on the side that awards it and carries an optional level where it
+  // is consumed; an activity row, and a knowledge or tool row, carry no amount.
+  const signed = $derived(amount !== false && amount?.format === 'signed');
+  const amountShown = $derived(
+    amount !== false &&
+      !misconfigured &&
+      !['knowledge', 'tool', 'activity'].includes(matchType) &&
+      (matchType !== 'standing' || signed)
   );
-  const tagMatchOptions = $derived(
-    disabled
-      ? TAG_MATCH_OPTIONS.map((option) => ({ ...option, disabled: true }))
-      : TAG_MATCH_OPTIONS
+  // The caller's amount copy, then its own amount keys, which win.
+  const amountSlot = $derived({
+    ariaLabel: amountLabels?.ariaLabel,
+    decrementLabel: amountLabels?.decrementLabel,
+    incrementLabel: amountLabels?.incrementLabel,
+    zeroLabel: amountLabels?.zeroLabel,
+    ...amount,
+    unit: amount?.unit ?? (matchType === 'currency' ? chosen?.unit : ''),
+  });
+  const levels = $derived(Array.isArray(chosen?.levels) ? chosen.levels : []);
+  const levelShown = $derived(matchType === 'standing' && !signed && levels.length > 0);
+  // Led by no level, since a level is optional; one `levels` does not hold reads as none.
+  const levelOptions = $derived([
+    {
+      value: '',
+      label: copy('anyLevel', 'FABRICATE.Admin.Manager.Recipe.AnyLevel', 'Any rank', null),
+    },
+    ...levels.map((entry) => ({ value: String(entry.id), label: entry.label })),
+  ]);
+  // Ids are compared as strings, so a numeric level id holds; a choice writes back the entry's own id.
+  const heldLevel = $derived(
+    value?.level != null && levelOptions.some((option) => option.value === String(value.level))
+      ? String(value.level)
+      : ''
+  );
+  function setLevel(chosenLevel) {
+    const entry = levels.find((level) => String(level.id) === chosenLevel);
+    emit({ level: entry ? entry.id : undefined });
+  }
+  const levelName = $derived(
+    labelOr(
+      { levelLabel },
+      localizeOr,
+      'levelLabel',
+      'FABRICATE.Admin.Manager.Recipe.LevelFor',
+      'Rank for {name}',
+      {
+        name: subjectName,
+      }
+    )
+  );
+  // Every create but a tag's needs the caller's own words, so a core row offers none.
+  const createTemplate = $derived(
+    typeof createTemplates?.[matchType] === 'string' ? createTemplates[matchType] : ''
   );
 </script>
 
@@ -327,7 +318,7 @@
     options={kindOptions}
     ariaLabel={kindLabel}
     triggerTitle={kindLabel}
-    triggerProps={{ 'data-recipe-option-kind': '' }}
+    triggerProps={KIND_HOOK}
     onChange={setKind}
     readonly={misconfigured}
     ariaDescribedBy={misconfigured || missing ? `picker-row-unknown-${tagMatchGroupId}` : ''}
@@ -335,74 +326,21 @@
   />
 
   {#if matchType === 'tags'}
-    <!-- ONE LINE: the chosen tags, each read after a `#`, `+ Tag`, and the Any of / All of control
-         that sets how they match. No empty state: an unfilled row draws `+ Tag` alone. -->
-    <span class="manager-recipe-option-tags" data-recipe-option-tags>
-      {#each tags as tag (tag)}
-        <Chip
-          tone="tag"
-          emphasis="lit"
-          density="tag-run"
-          class="manager-recipe-tag-chip"
-          data-recipe-tag={tag}
-        >
-          <span>{hashed(tag)}</span>
-          <button
-            type="button"
-            class="manager-recipe-tag-remove"
-            data-recipe-remove="tag"
-            aria-label={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveTag', 'Remove tag')}
-            title={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveTag', 'Remove tag')}
-            {disabled}
-            onclick={() => removeTag(tag)}><i class="fas fa-times" aria-hidden="true"></i></button
-          >
-        </Chip>
-      {/each}
-      <SearchablePopover
-        options={tagPickerOptions}
-        multiple
-        value={tags}
-        pickerClass="manager-recipe-tag-picker"
-        minWidth={300}
-        triggerClass="manager-recipe-tag-trigger"
-        triggerIcon="fa-solid fa-plus"
-        triggerLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.TagTypeLabel', 'Tag')}
-        triggerProps={{ 'data-recipe-add-tag': '' }}
-        ariaLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AddTag', 'Add tag')}
-        triggerTitle={localizeOr('FABRICATE.Admin.Manager.Recipe.AddTag', 'Add tag')}
-        panelLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.TagPanel', 'Tags')}
-        showFilteredCount={entries.length > 0}
-        filteredCountTemplate={localizeOr(
-          'FABRICATE.Admin.Manager.Recipe.TagPanelCount',
-          '{matched} of {total}'
-        )}
-        searchPlaceholder={searchTagsWord}
-        searchLabel={searchTagsWord}
-        emptyHint={localizeOr('FABRICATE.Admin.Manager.Recipe.NoTagsDefined', 'No tags defined')}
-        showChevron={false}
-        footerAction={tagFooter}
-        {disabled}
-        onSelect={toggleTag}
-      />
-    </span>
-    <!-- `tone="tag"` and NO `density`: the tone carries this control's scale as well as its
-         colour. It is the only thing a tag row carries that the other three kinds do not, so its
-         size decides whether an empty tag row stands level with its siblings. -->
-    <SegmentedControl
-      options={tagMatchOptions}
-      value={tagMatch}
-      tone="tag"
-      groupName={`tag-match-${tagMatchGroupId}`}
-      ariaLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.TagMatch', 'Tag match')}
-      optionDataAttr="data-recipe-tag-match"
-      onChange={(mode) => emit({ tagMatch: mode === 'all' ? 'all' : 'any' })}
+    <PickerRowTagField
+      {tags}
+      {tagMatch}
+      {entries}
+      {labels}
+      tagWord={kindWord('tags')}
+      {createTemplate}
+      {onCreate}
+      {disabled}
+      onChange={emit}
     />
   {:else if misconfigured}
     <!-- A kind the table does not name: stated, never drawn as a component. -->
     <span class="manager-recipe-option-name-field" data-recipe-option-misconfigured={matchType}>
-      <span class="manager-recipe-req-tag is-disabled" title={unknownHint}
-        >{localizeOr('FABRICATE.Admin.Manager.Recipe.UnknownKind', 'Unknown kind')}</span
-      >
+      <span class="manager-recipe-req-tag is-disabled" title={unknownHint}>{unknownWord}</span>
       <span id={`picker-row-unknown-${tagMatchGroupId}`} hidden>{unknownHint}</span>
     </span>
   {:else if face}
@@ -421,17 +359,13 @@
       data-recipe-option-knowledge
       data-recipe-option-missing={value.id}
     >
-      <span class="manager-recipe-req-tag is-disabled" title={missingHint}
-        >{faceWord(missing.tag)}</span
-      >
+      <span class="manager-recipe-req-tag is-disabled" title={missingHint}>{missingTag}</span>
       <span id={`picker-row-unknown-${tagMatchGroupId}`} hidden>{missingHint}</span>
     </span>
   {:else if missing}
     <span class="manager-recipe-option-name-field" data-recipe-option-missing={value.id}>
       <span class="manager-recipe-currency-unit is-readonly">{value.id}</span>
-      <span class="manager-recipe-req-tag is-disabled" title={missingHint}
-        >{faceWord(missing.tag)}</span
-      >
+      <span class="manager-recipe-req-tag is-disabled" title={missingHint}>{missingTag}</span>
       <span id={`picker-row-unknown-${tagMatchGroupId}`} hidden>{missingHint}</span>
     </span>
   {:else}
@@ -446,20 +380,36 @@
         {clearName}
         {nameProps}
         describedBy={reward && matchType === 'knowledge' ? hintId : ''}
+        {labels}
+        {createTemplate}
+        {onCreate}
         onChoose={choose}
       />
     {/key}
   {/if}
 
+  {#if levelShown}
+    <Select
+      class="manager-recipe-option-level"
+      size="inline"
+      value={heldLevel}
+      options={levelOptions}
+      ariaLabel={levelName}
+      triggerTitle={levelName}
+      triggerProps={LEVEL_HOOK}
+      onChange={setLevel}
+      readonly={misconfigured}
+      ariaDescribedBy={misconfigured || missing ? `picker-row-unknown-${tagMatchGroupId}` : ''}
+      {disabled}
+    />
+  {/if}
+
   <div class="manager-recipe-option-controls">
-    {#if amount !== false && !misconfigured && matchType !== 'knowledge' && matchType !== 'tool'}
+    {#if amountShown}
       {#key matchType}
         <PickerRowAmount
           {value}
-          amount={{
-            ...amount,
-            unit: amount.unit ?? (matchType === 'currency' ? chosen?.unit : ''),
-          }}
+          amount={amountSlot}
           name={subjectName}
           {rollable}
           {readonly}
@@ -471,7 +421,15 @@
     {/if}
 
     {#if allowAny}
-      <PickerRowKindMenu {kinds} {disabled} heading={menuHeading} hint={menuHint} {onSelect} />
+      <PickerRowKindMenu
+        {kinds}
+        {disabled}
+        heading={menuHeading}
+        hint={menuHint}
+        word={labels?.or ?? ''}
+        {kindLabels}
+        {onSelect}
+      />
     {/if}
 
     <!-- One line, so a row with no `trailing` gains no text node. -->

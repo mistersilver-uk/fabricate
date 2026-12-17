@@ -174,6 +174,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
+  'src/ui/svelte/components/PickerRowTagField.svelte',
   // The anchored popover, on its specimen mounted through the seam, and on the Preview's
   // `-choose-tiers`, `-choose-own-tier` and `-many-tiers` frames.
   'src/ui/svelte/components/Popover.svelte',
@@ -190,9 +191,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/RouteSources.svelte',
   // The routing overview, on the salvage well's outcome routing.
   'src/ui/svelte/components/RoutingOverview.svelte',
-  // The product's one row disclosure. Its frame is the open step row, where
-  // `aria-expanded="true"` over a visible body is the only state in which the control is more
-  // than a chevron.
+  // The product's one row disclosure. Its frame is the open step row, where `aria-expanded="true"`
+  // over a visible body is the only state in which the control is more than a chevron.
   'src/ui/svelte/components/RowDisclosure.svelte',
   // The rule row and its sentence, on an opened trigger, presets and a drop modifier.
   'src/ui/svelte/components/RuleRow.svelte',

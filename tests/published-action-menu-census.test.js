@@ -91,7 +91,7 @@ const PANEL_MARKS = Object.freeze([
 
 /** The kind menu's glyph tints, which reach a published item only through its private `tone`. */
 const TONE_RULES = Object.freeze(
-  ['component', 'tag', 'currency', 'essence', 'knowledge'].map(
+  ['component', 'tag', 'currency', 'essence', 'knowledge', 'standing', 'activity'].map(
     (tone) => `${KIND_SHEET}: ${ITEM}.is-${tone} > i`
   )
 );
@@ -106,10 +106,10 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ActionMenu', () => {
-  it('reaches a published menu through 16 of the 23 selectors that name its two roots', () => {
+  it('reaches a published menu through 18 of the 25 selectors that name its two roots', () => {
     const [menu, panel] = [census(MENU), census(PANEL)];
     assert.equal(menu.length, 1, 'the census of every selector naming the trigger side root');
-    assert.equal(panel.length, 22, 'the census of every selector naming the menu root');
+    assert.equal(panel.length, 24, 'the census of every selector naming the menu root');
     assert.deepEqual(writtenOf(reachingOf(menu)), [
       `${SHEET}: .fabricate-action-menu.fabricate-action-menu`,
     ]);
