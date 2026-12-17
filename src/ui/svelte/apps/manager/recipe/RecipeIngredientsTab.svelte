@@ -14,7 +14,8 @@
   the single-step (recipe) scope.
 -->
 <script>
-  import { localize } from '../../../util/foundryBridge.js';
+  import { localize, notifyError } from '../../../util/foundryBridge.js';
+  import { withRefusalNotice } from './createEntrySeam.js';
   import Kicker from '../../../components/Kicker.svelte';
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeIngredientsSection from './RecipeIngredientsSection.svelte';
@@ -63,6 +64,18 @@
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
+
+  // A refused create is said once, by the tab that owns the notice voice, then thrown on.
+  const create = $derived(
+    withRefusalNotice(onCreate, () =>
+      notifyError(
+        text(
+          'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback',
+          'Tag could not be added.'
+        )
+      )
+    )
+  );
 
   const ingredientSets = $derived(
     Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []
@@ -158,7 +171,7 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreate}
+            onCreate={create}
             {createTemplates}
             {tagComponentCounts}
             {currencyUnits}
@@ -176,7 +189,7 @@
       {componentOptions}
       {essenceOptions}
       {itemTags}
-      {onCreate}
+      onCreate={create}
       {createTemplates}
       {tagComponentCounts}
       {currencyUnits}

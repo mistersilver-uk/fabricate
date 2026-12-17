@@ -1,4 +1,3 @@
-<!-- ratchet-exempt(file-size): the create seam is one dispatcher over the store's existing addTag, the root's single store-write hand-off for a recipe footer; it adds no logic of its own -->
 <!-- Svelte 5 runes mode -->
 <script>
   import { onDestroy, untrack } from 'svelte';
@@ -3271,11 +3270,6 @@
     return store.addTag?.(value);
   }
 
-  // A footer's create: only a tag is authored here; a refused write throws for the row to undo.
-  function createEntry(kind, name) {
-    return kind === 'tags' ? addTag(name) : undefined;
-  }
-
   function removeTag(tag) {
     if (!selectedSystemId) return;
     return store.removeTag?.(tag);
@@ -4675,7 +4669,7 @@
         componentTagOptions={selectedSystem?.componentTagOptions || []}
         {essenceOptions}
         itemTags={selectedSystem?.itemTags || []}
-        onCreate={createEntry}
+        onCreate={(kind, name) => (kind === 'tags' ? addTag(name) : undefined)}
         checkTierOptions={recipeCheckTierOptions}
         checkEvaluation={recipeCheckTierEvaluation}
         minSuccessTierOptions={recipeMinSuccessTierOptions}

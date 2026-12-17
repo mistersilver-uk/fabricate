@@ -39,6 +39,10 @@ export const IMPLIED_MODULES = Object.freeze(
     [RUN_DETAIL, [HEADER_META_MODULE]],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
     [
+      'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
+      ['src/ui/svelte/apps/manager/recipe/createEntrySeam.js'],
+    ],
+    [
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
     ],
