@@ -1193,7 +1193,7 @@ describe('Tool Studio editor (mounted)', () => {
     await tick();
     await settle();
     assert.equal(field.value, 'brine', 'the absent tag is typed');
-    assert.ok(!document.querySelector('[data-recipe-tag-create]'), 'and no footer offers it');
+    assert.ok(!document.querySelector('[data-popover-offer="tags"]'), 'and no footer offers it');
   });
 
   it('reads a zero for a vocabulary tag named like an Object.prototype member', async () => {

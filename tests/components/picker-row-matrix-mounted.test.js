@@ -927,7 +927,7 @@ describe('PickerRow: a currency entry draws its unit right of the amount', () =>
 describe('PickerRow: the tag catalogue offers a new tag from its footer', () => {
   const ingredient = SURFACES['recipe ingredient'];
   const tagRow = (tags) => ({ ...unnamed('tags'), tags });
-  const FOOTER = '[data-recipe-tag-create]';
+  const FOOTER = '[data-popover-offer="tags"]';
   const footer = (target) => target.ownerDocument.querySelector(FOOTER);
   const searchOf = (panel) => panel.querySelector(':scope .manager-travel-popover-search input');
   const offer = (name) => rendered(`${R}.TagCreate`, { name });

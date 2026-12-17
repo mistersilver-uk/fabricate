@@ -136,7 +136,7 @@ describe('PickerRowAmount formula mode', () => {
   it('renders every caller that passes no formula as it rendered before', async () => {
     for (const [caller, props] of Object.entries(CALLERS)) {
       const target = await harness.mount(props);
-      const html = target.innerHTML.replaceAll(/(picker-row-amount-(?:error-)?)\d+/g, '$1#');
+      const html = target.innerHTML.replaceAll(/(picker-row-amount-(?:error-)?)[a-z]?\d+/g, '$1#');
       assert.equal(html, BASELINE[caller], `${caller}: the HTML is unchanged`);
       harness.remount();
     }

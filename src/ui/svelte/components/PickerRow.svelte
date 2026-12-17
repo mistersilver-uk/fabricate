@@ -83,6 +83,19 @@
   } from './pickerRowKinds.js';
 
   const KIND_HOOK = { 'data-recipe-option-kind': '' };
+  // The read-only faces' hooks, written here as literals so every attribute the row spreads is its own.
+  const FACE_HOOKS = {
+    currency: {
+      field: { 'data-recipe-option-currency': '' },
+      subject: { 'data-recipe-currency-unit': '', 'data-recipe-currency-readonly': '' },
+      marker: { 'data-recipe-currency-disabled': '' },
+    },
+    knowledge: {
+      field: { 'data-recipe-option-knowledge': '' },
+      subject: { 'data-recipe-knowledge-readonly': '' },
+      marker: { 'data-recipe-knowledge-disabled': '' },
+    },
+  };
   const LEVEL_HOOK = { 'data-recipe-option-level': '' };
 
   tagMatchGroupSeq += 1;
@@ -345,12 +358,14 @@
     </span>
   {:else if face}
     <!-- A kind its system cannot honour: an inert static label, its value still visible. -->
-    <span class="manager-recipe-option-name-field" {...face.field}>
-      <span class="manager-recipe-currency-unit is-readonly" {...face.subject}
+    <span class="manager-recipe-option-name-field" {...FACE_HOOKS[matchType].field}>
+      <span class="manager-recipe-currency-unit is-readonly" {...FACE_HOOKS[matchType].subject}
         >{chosen?.label || value?.id || faceWord(face.fallback)}</span
       >
-      <span class="manager-recipe-req-tag is-disabled" {...face.marker} title={faceWord(face.hint)}
-        >{faceWord(face.tag)}</span
+      <span
+        class="manager-recipe-req-tag is-disabled"
+        {...FACE_HOOKS[matchType].marker}
+        title={faceWord(face.hint)}>{faceWord(face.tag)}</span
       >
     </span>
   {:else if missing && matchType === 'knowledge'}

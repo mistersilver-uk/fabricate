@@ -410,6 +410,11 @@ test('the kind menu lists the offered kinds in table order, toned and hooked fro
     'a result adder hooks its entries as results'
   );
   assert.deepEqual(
+    kindMenuItems(['tags'], undefined, '').map((item) => item.hook),
+    ['tag'],
+    'an empty prefix, a published adder’s, hooks the tone alone'
+  );
+  assert.deepEqual(
     kindMenuItems(['unknown']),
     [],
     'a kind the table does not name is never offered'

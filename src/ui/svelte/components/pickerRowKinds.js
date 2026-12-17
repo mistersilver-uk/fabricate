@@ -105,7 +105,7 @@ export function kindMeta(matchType) {
  *
  * @param {ReadonlyArray<string>} kinds the surface's offered match types or result kinds
  * @param {(key: string, fallback: string) => string} [translate] the caller's localizer
- * @param {string} [hook] the hook's prefix: `alternative`, `ingredient` or `result`
+ * @param {string} [hook] the hook's prefix: `alternative`, `ingredient` or `result`; empty hooks the tone alone
  * @param {Record<string, string>} [words] the caller's own word per kind, which wins
  */
 export function kindMenuItems(
@@ -121,7 +121,7 @@ export function kindMenuItems(
       label: kindWord(kind, translate, words),
       icon,
       tone,
-      hook: `${hook}-${tone}`,
+      hook: hook ? `${hook}-${tone}` : tone,
     };
   });
 }
@@ -155,15 +155,12 @@ const OPTION_KINDS = [...INGREDIENT_KINDS, 'tool'];
 const RESULT_SUBJECT_KEY = { component: 'componentId', currency: 'unit', knowledge: 'recipeId' };
 
 /**
- * The read-only face per result kind, its hooks and its words, for a row whose kind its system
+ * The read-only face per result kind, its words, for a row whose kind its system
  * cannot honour: a currency while currency is off, and a knowledge result while no player can see
  * a learned recipe. Each keeps its value visible and says why.
  */
 export const READONLY_FACES = Object.freeze({
   currency: Object.freeze({
-    field: { 'data-recipe-option-currency': '' },
-    subject: { 'data-recipe-currency-unit': '', 'data-recipe-currency-readonly': '' },
-    marker: { 'data-recipe-currency-disabled': '' },
     fallback: ['FABRICATE.Admin.Manager.Recipe.CurrencyDisabledUnitFallback', 'Currency'],
     tag: ['FABRICATE.Admin.Manager.Recipe.CurrencyDisabledTag', 'Currency off'],
     hint: [
@@ -172,9 +169,6 @@ export const READONLY_FACES = Object.freeze({
     ],
   }),
   knowledge: Object.freeze({
-    field: { 'data-recipe-option-knowledge': '' },
-    subject: { 'data-recipe-knowledge-readonly': '' },
-    marker: { 'data-recipe-knowledge-disabled': '' },
     fallback: ['FABRICATE.Admin.Manager.Recipe.KnowledgeTypeLabel', 'Recipe knowledge'],
     tag: ['FABRICATE.Admin.Manager.Recipe.KnowledgeDisabledTag', 'Learning off'],
     hint: [

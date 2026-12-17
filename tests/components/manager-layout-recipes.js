@@ -914,7 +914,7 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
             ${withScopeHash(
               `<div class="fabricate-picker-popover manager-travel-popover" data-probe="panel" style="width: 300px; min-width: 300px; max-width: 300px">
                 <div class="fabricate-picker-footer-offer" data-probe="footer">
-                  <button type="button" class="fabricate-button is-ghost is-full-width" data-recipe-tag-create title="New tag “${name}”">
+                  <button type="button" class="fabricate-button is-ghost is-full-width" data-popover-offer="tags" title="New tag “${name}”">
                     <i class="fa-solid fa-plus"></i><span data-probe="label">New tag “${name}”</span>
                   </button>
                 </div>
@@ -929,7 +929,7 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
     const report = await page.evaluate(() => {
       const at = (probe) => document.querySelector(`[data-probe="${probe}"]`);
       const panel = at('panel');
-      const button = document.querySelector('[data-recipe-tag-create]');
+      const button = document.querySelector('[data-popover-offer="tags"]');
       const label = at('label');
       const panelStyle = getComputedStyle(panel);
       return {

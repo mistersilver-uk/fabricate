@@ -27,11 +27,6 @@
   - Fixed ↔ Rolled moves no focus; the swapped control is the next tab stop. All pinned by
     `tests/components/picker-row-matrix-mounted.test.js`.
 -->
-<script module>
-  // Minted per instance: two rows sharing one radio `name` are one group to the browser.
-  let amountSeq = 0;
-</script>
-
 <script>
   import { getContext } from 'svelte';
 
@@ -43,17 +38,10 @@
   import { shownAmount } from './pickerRowKinds.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
-
-  amountSeq += 1;
-  const instance = amountSeq;
-  const errorId = `fabricate-picker-row-amount-error-${instance}`;
-  const hintId = `fabricate-picker-row-amount-hint-${instance}`;
-
-  // Essence and currency count on `match.amount`, so their marker differs from the quantity's.
-  const AMOUNT_HOOKS = {
-    essence: 'data-recipe-essence-amount',
-    currency: 'data-recipe-currency-amount',
-  };
+  // Minted per mount: two rows sharing one radio `name` are one group to the browser.
+  const uid = $props.id();
+  const errorId = `fabricate-picker-row-amount-error-${uid}`;
+  const hintId = `fabricate-picker-row-amount-hint-${uid}`;
 
   let {
     value = {},
@@ -111,6 +99,20 @@
   const invalidAttrs = $derived(
     problem ? { 'aria-invalid': 'true', 'aria-describedby': errorId } : {}
   );
+  // Essence and currency count on `match.amount`, so their marker differs from the quantity's.
+  const amountHook = $derived(
+    value?.kind === 'essence'
+      ? { 'data-recipe-essence-amount': '' }
+      : value?.kind === 'currency'
+        ? { 'data-recipe-currency-amount': '' }
+        : { 'data-recipe-option-quantity': '' }
+  );
+  const stepperInput = $derived({
+    ...amountHook,
+    class: 'fab-stepper-input manager-recipe-option-quantity',
+    ...amount.inputProps,
+    ...invalidAttrs,
+  });
   const named = (key, fallback) => localizeOr(key, fallback).replace('{name}', name);
   const stepperName = $derived(
     amount.ariaLabel?.replace('{name}', name) ||
@@ -154,12 +156,7 @@
       localizeOr('FABRICATE.Admin.Manager.Recipe.QuantityDecrement', 'Decrease quantity')}
     incrementLabel={amount.incrementLabel ||
       localizeOr('FABRICATE.Admin.Manager.Recipe.QuantityIncrement', 'Increase quantity')}
-    inputProps={{
-      [AMOUNT_HOOKS[value?.kind] ?? 'data-recipe-option-quantity']: '',
-      class: 'fab-stepper-input manager-recipe-option-quantity',
-      ...amount.inputProps,
-      ...invalidAttrs,
-    }}
+    inputProps={stepperInput}
     onChange={(next) => onChange({ quantity: next })}
   />
 {/snippet}
@@ -191,7 +188,7 @@
       options={modes}
       value={rolled ? 'rolled' : 'fixed'}
       density="inline"
-      groupName={`picker-row-amount-${instance}`}
+      groupName={`picker-row-amount-${uid}`}
       ariaLabel={amount.modeAriaLabel ||
         named('FABRICATE.Admin.Manager.Recipe.AmountFor', 'Amount for {name}')}
       optionDataAttr="data-recipe-option-amount-mode"
@@ -239,7 +236,7 @@
     options={modes}
     value={rolled ? 'rolled' : 'fixed'}
     density="inline"
-    groupName={`picker-row-amount-${instance}`}
+    groupName={`picker-row-amount-${uid}`}
     ariaLabel={amount.modeAriaLabel ||
       named('FABRICATE.Admin.Manager.Recipe.AmountFor', 'Amount for {name}')}
     optionDataAttr="data-recipe-option-amount-mode"

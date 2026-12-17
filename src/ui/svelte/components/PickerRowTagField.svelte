@@ -131,7 +131,7 @@
           offer: newTagName,
           onActivate: ({ query }) => createTag(newTagName(query)),
           keepOpen: true,
-          hook: { 'data-recipe-tag-create': '' },
+          hook: 'tags',
           disabled,
         }
       : null

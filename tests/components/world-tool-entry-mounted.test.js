@@ -1686,7 +1686,7 @@ describe('the world Tool entry', () => {
       await settle();
       assert.equal(field.value, 'brine', 'the absent tag is typed');
       assert.ok(
-        !target.ownerDocument.querySelector('[data-recipe-tag-create]'),
+        !target.ownerDocument.querySelector('[data-popover-offer="tags"]'),
         'and no footer offers it'
       );
     });

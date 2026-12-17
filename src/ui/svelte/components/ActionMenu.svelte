@@ -15,7 +15,7 @@
   | `panelLabel` / `menuClass` | string / class string | `ariaLabel` / `''` | The panel's accessible name, and an extra class on the portaled panel, which escapes this component's root, so a caller's popover-scoped hook has to ride the panel itself. |
   | `heading` | pre-localized string | `''` | A `<Kicker>` atop the panel and outside its `role="menu"`, which it names through `aria-labelledby` in place of `panelLabel`. |
   | `align` | `'end'` \| `'start'` | `'end'` | The trigger edge the panel lines up with: `end` for a kebab at a row's end, `start` for an adder at a list's start. Either is clamped inside the host. |
-  | `trigger` | snippet `{ attributes, open }` | `undefined` | Replaces the `<IconButton>`. The caller spreads `attributes` — `aria-haspopup`, `aria-expanded`, the click and key handlers, and an attachment handing this component the element — last onto its own button, which it names, titles and disables itself; `triggerClass`, `triggerIcon`, `triggerTitle` and `triggerProps` then reach nothing, and `ariaLabel` still names a menu without a heading when no `panelLabel` is passed. |
+  | `trigger` | snippet `{ attributes, open, onclick, onkeydown, capture }` | `undefined` | Replaces the `<IconButton>`. The caller spreads `attributes` — `aria-haspopup`, `aria-expanded`, the click and key handlers, and an attachment handing this component the element — last onto its own button, or, where its button takes no spread, writes `aria-haspopup="menu"`, `aria-expanded={open}`, `onclick` and `onkeydown` one by one and hands `capture` its element, or `null` once it is gone, as `bind:element={() => null, capture}` on a `Button`, which it names, titles and disables itself; `triggerClass`, `triggerIcon`, `triggerTitle` and `triggerProps` then reach nothing, and `ariaLabel` still names a menu without a heading when no `panelLabel` is passed. |
   | `open` | bindable boolean | `false` | For a surface that must close the menu from outside itself. |
 
   Callbacks:
@@ -265,7 +265,13 @@
   }}
 >
   {#if trigger}
-    {@render trigger({ attributes: triggerAttributes, open })}
+    {@render trigger({
+      attributes: triggerAttributes,
+      open,
+      onclick: toggleFromTrigger,
+      onkeydown: onTriggerKeydown,
+      capture: captureTrigger,
+    })}
   {:else}
     <IconButton
       bind:element={triggerButton}

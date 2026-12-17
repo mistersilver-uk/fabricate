@@ -7969,7 +7969,7 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
     await settle();
     const panel = document.querySelector('.fabricate-picker-popover');
     await typeInto(panel.querySelector(':scope .manager-travel-popover-search input'), '  Brine ');
-    document.querySelector('[data-recipe-tag-create]').click();
+    document.querySelector('[data-popover-offer="tags"]').click();
     await flushRender();
   }
 
