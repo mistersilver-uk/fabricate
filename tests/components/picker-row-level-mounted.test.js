@@ -22,6 +22,7 @@ import {
   chooseSelectOption,
   closeSelectPanel,
   selectOptionValues,
+  selectTriggerText,
 } from '../helpers/select-control.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
@@ -124,4 +125,53 @@ describe('PickerRow: an activity names its subject and nothing more', () => {
     const search = target.querySelector('[data-recipe-option-search]');
     assert.equal(search.getAttribute('aria-label'), rendered(`${R}.ActivitySearchPlaceholder`));
   });
+});
+
+describe('PickerRow: a level leaves with its kind, and keeps a numeric id', () => {
+  it('drops a held level when the row takes another kind', async () => {
+    const start = { ...guild, level: 'r-master' };
+    const { target, applied } = await mountContract(start);
+    chooseSelectOption(target, KIND_TRIGGER, 'activity');
+    const next = await applied('retype');
+    assert.equal(next.kind, 'activity');
+    assert.ok(Object.hasOwn(next, 'level'), 'the level key is written, so a merge drops it');
+    assert.equal(next.level, undefined);
+  });
+
+  it('holds a numeric level id and writes a chosen one back as a number', async () => {
+    const numbered = {
+      standing: [
+        {
+          id: 'f-guild',
+          label: 'Guild',
+          levels: [
+            { id: 1, label: 'One' },
+            { id: 2, label: 'Two' },
+          ],
+        },
+      ],
+    };
+    const start = { ...guild, level: 1 };
+    const { target, applied } = await mountRow(CONTRACT, start, { catalogue: numbered });
+    assert.equal(selectTriggerText(target, LEVEL), 'One', 'the held numeric level shows');
+    chooseSelectOption(target, LEVEL, '2');
+    assert.deepEqual(await applied('numeric'), { ...start, level: 2 });
+  });
+});
+
+describe('PickerRow: a faction or activity no longer held draws the missing face', () => {
+  for (const [kind, key] of [
+    ['standing', 'MissingFaction'],
+    ['activity', 'MissingActivity'],
+  ]) {
+    it(`a ${kind} id the catalogue lacks reads ${key}, described by its hint`, async () => {
+      const { target } = await mountContract({ ...unnamed(kind), id: 'gone' });
+      const face = target.querySelector('[data-recipe-option-missing="gone"]');
+      assert.ok(face, 'the missing face, not an empty search');
+      const tag = face.querySelector('.manager-recipe-req-tag');
+      assert.equal(tag.textContent, rendered(`${R}.${key}`));
+      assert.equal(tag.title, rendered(`${R}.${key}Hint`));
+      assert.ok(!target.querySelector('[data-recipe-option-search]'));
+    });
+  }
 });
