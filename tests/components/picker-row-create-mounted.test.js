@@ -89,7 +89,7 @@ describe('PickerRow: the create offer for a kind other than tags', () => {
 
   it('hides on a blank name and on an entry’s label in any case', async () => {
     const { search, offer } = await mountCreating();
-    await type(search, '   ');
+    await type(search, ' '.repeat(3));
     assert.equal(offer(), null, 'a blank name');
     await type(search, 'gUILD');
     assert.equal(offer(), null, 'the faction already exists');
