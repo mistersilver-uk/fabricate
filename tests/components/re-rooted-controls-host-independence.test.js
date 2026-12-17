@@ -26,6 +26,7 @@ import {
   TOGGLE_TRACK_COMPARED,
 } from '../fixtures/published-components/comparedProperties.js';
 import { classesNotWritten } from '../helpers/optionCardsMarkup.js';
+import { PICKER_ROW_OWN_CLASSES, PICKER_ROW_PANEL_CLASSES } from '../helpers/pickerRowClasses.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const sheet = readStylesheet();
@@ -175,13 +176,6 @@ const PILL_SELECT_OWN_CLASSES = (() => {
 })();
 
 const PILL_SELECT_CLASSES = `${FIELD_CLASSES} ${PILL_SELECT_OWN_CLASSES}`;
-
-/**
- * The requirement row's namespace root ahead of its family class, and its portaled suggestion
- * list's own root. The mounted picker-row matrix holds that the row and the list emit these.
- */
-const PICKER_ROW_OWN_CLASSES = 'fabricate-picker-row manager-recipe-ingredient-option-row';
-const PICKER_ROW_PANEL_CLASSES = 'fabricate-picker-row-panel manager-recipe-option-suggestions';
 
 const PAGINATION_CLASSES = (() => {
   const source = read('src/ui/svelte/components/Pagination.svelte');

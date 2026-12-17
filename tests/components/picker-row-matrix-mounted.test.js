@@ -51,6 +51,7 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
+import { PICKER_ROW_PANEL_CLASSES } from '../helpers/pickerRowClasses.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
@@ -955,11 +956,12 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
   });
 
   it("names the offer by the caller's createTemplates.tags, in place of the shipped copy", async () => {
-    const { target } = await typedRow('brine', {
-      extra: { createTemplates: { tags: 'Make “{name}”' } },
-    });
-    assert.equal(optionText(footer(target)), 'Make “brine”');
-    assert.equal(footer(target).getAttribute('title'), 'Make “brine”');
+    const template = 'Make “{name}”';
+    const name = 'brine';
+    const { target } = await typedRow(name, { extra: { createTemplates: { tags: template } } });
+    const expected = template.replace('{name}', name);
+    assert.equal(optionText(footer(target)), expected);
+    assert.equal(footer(target).getAttribute('title'), expected);
   });
 
   it('offers nothing for an empty query, a listed tag in any case, a held tag, or no handler', async () => {
@@ -1314,6 +1316,11 @@ describe('PickerRow: every match of a search is reachable', () => {
       );
       const listbox = target.ownerDocument.querySelector('[role="listbox"]');
       assert.equal(listbox.querySelectorAll('[role="option"]').length, GEMS.length);
+      assert.equal(
+        [...listbox.classList].join(' '),
+        PICKER_ROW_PANEL_CLASSES,
+        'the open list carries its own namespace root'
+      );
     });
 
     it(`${surface}: a pointer press on a match after the seventh writes that component`, async () => {

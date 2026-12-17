@@ -50,7 +50,10 @@ async function typeQuery(text) {
   await settle();
 }
 
-/** Mount a picker whose footer offers `Make {name}` for a query no catalogue label equals. */
+const TEMPLATE = 'Make {name}';
+const NAMED = (name) => TEMPLATE.replace('{name}', name);
+
+/** Mount a picker whose footer offers `TEMPLATE` for a query no catalogue label equals. */
 async function mountOffering({ options = CATALOGUE, action = {}, props = {} } = {}) {
   const calls = [];
   await harness.mount({
@@ -58,7 +61,7 @@ async function mountOffering({ options = CATALOGUE, action = {}, props = {} } = 
     triggerLabel: 'Pick',
     panelLabel: 'Choose',
     footerAction: {
-      template: 'Make {name}',
+      template: TEMPLATE,
       offer: (query) => options.every((entry) => entry.label.toLowerCase() !== query.toLowerCase()),
       onActivate: (context) => {
         calls.push(context);
@@ -82,8 +85,12 @@ describe('`footerAction` query-aware form', () => {
     await typeQuery('ANVIL');
     assert.ok(!offerButton(), 'an entry matching in any case is not offered again');
     await typeQuery('  Cauldron ');
-    assert.equal(offerButton().textContent.trim(), 'Make Cauldron', '{name} is the trimmed query');
-    assert.equal(offerButton().getAttribute('title'), 'Make Cauldron');
+    assert.equal(
+      offerButton().textContent.trim(),
+      NAMED('Cauldron'),
+      '{name} is the trimmed query'
+    );
+    assert.equal(offerButton().getAttribute('title'), NAMED('Cauldron'));
     await typeQuery('anvil');
     assert.ok(!offerButton(), 'the row leaves again as the query matches');
   });
@@ -108,7 +115,7 @@ describe('`footerAction` query-aware form', () => {
   it('names the row by what `offer` returns when it returns a string', async () => {
     await mountOffering({ action: { offer: (query) => query.toLowerCase().replace(/^#/u, '') } });
     await typeQuery('#Brine');
-    assert.equal(offerButton().textContent.trim(), 'Make brine');
+    assert.equal(offerButton().textContent.trim(), NAMED('brine'));
   });
 
   it('with `keepOpen`, a press keeps the panel and its query and returns focus to the query', async () => {
@@ -140,7 +147,7 @@ describe('`footerAction` query-aware form', () => {
   it('is offered, and acts, over an empty catalogue: the first entry a system makes', async () => {
     const calls = await mountOffering({ options: [] });
     await typeQuery('First');
-    assert.equal(offerButton().textContent.trim(), 'Make First');
+    assert.equal(offerButton().textContent.trim(), NAMED('First'));
     offerButton().click();
     await settle();
     assert.deepEqual(
