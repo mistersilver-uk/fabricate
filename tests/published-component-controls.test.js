@@ -83,6 +83,13 @@ import {
   unheldClauses,
   writtenSelector,
 } from './helpers/publishedComponentGate.js';
+import {
+  CLOSURE_NAMES,
+  FOCUSABLE_REACH,
+  FORWARDED_CALLBACKS,
+  NESTED_NAMES,
+  OWN_NAMES,
+} from './helpers/publishedControlPins.js';
 import { repoRoot } from './helpers/sourceScan.js';
 import { styleRules } from './helpers/svelteStructureContract.js';
 
@@ -111,398 +118,6 @@ const flatPins = (table) =>
       ? Object.entries(pin.byEntry).map(([entry, own]) => ({ id, pin: own, entry }))
       : [{ id, pin, entry: pin?.entry }]
   );
-
-/**
- * Each focusable element the shipped closures draw, by file and static hook: the published key
- * whose guard draws it, `'always'` for one no guard hides, `{ defaults, heldBy }` for one drawn
- * while each prop of `defaults`, which the entry does not publish, keeps its default, `heldBy`
- * naming the mounted clause that holds it, or `null` for one no published key reaches; a file two
- * entries reach may take a `{ byEntry }` row of each one's pin, resolved by `pinsFor`.
- */
-const FOCUSABLE_REACH = Object.freeze({
-  // One item for each of `items`.
-  'src/ui/svelte/components/ActionMenu.svelte: button': 'items',
-  // The unheaded menu, drawn while the menu is open and `heading` keeps its default.
-  'src/ui/svelte/components/ActionMenu.svelte: div': {
-    defaults: ['heading', 'open'],
-    heldBy:
-      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
-  },
-  // The headed menu's list, under `heading`, which the entry does not publish.
-  'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': null,
-  'src/ui/svelte/components/Button.svelte: svelte:element': 'always',
-  // The picker's own trigger, its `trigger` snippet, which no guard hides.
-  'src/ui/svelte/components/IconPicker.svelte: button': 'always',
-  // The whole-row button, drawn only while `onOpen` holds a function; a control in
-  // `trailing` is the companion's, so the file draws no other.
-  'src/ui/svelte/components/ListRow.svelte: button': 'onOpen',
-  // Under `removeControl`, a derived of three props the entry does not publish.
-  'src/ui/svelte/components/Chip.svelte: button[data-chip-remove]': null,
-  // The head, which no guard hides.
-  'src/ui/svelte/components/Disclosure.svelte: button': 'always',
-  // One tab button for each item of `tabs`.
-  'src/ui/svelte/components/EditorTabs.svelte: button': 'tabs',
-  'src/ui/svelte/components/IconButton.svelte: button': 'always',
-  // The dialog element, a `tabindex="-1"` target drawn while `open`.
-  'src/ui/svelte/components/Modal.svelte: div[data-manager-modal]': 'open',
-  // The panel, a `tabindex="-1"` target drawn while `open` and its anchor is present.
-  'src/ui/svelte/components/Popover.svelte: div': 'open',
-  // Its body, focus's fallback and a Tab stop only while it overflows with no control in it.
-  'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': 'body',
-  'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': 'action',
-  'src/ui/svelte/components/Notice.svelte: button[data-notice-dismiss]': 'dismissable',
-  // One radio for each item of `options`.
-  'src/ui/svelte/components/RadioCardGroup.svelte: input': 'options',
-  // The picker's own trigger, past every trigger form `Select` does not pass; `IconPicker` passes
-  // its own `trigger` snippet.
-  'src/ui/svelte/components/SearchablePopover.svelte: button': {
-    byEntry: {
-      Select: {
-        defaults: [
-          'anchor',
-          'inlineSearchTrigger',
-          'open',
-          'trigger',
-          'triggerButton',
-          'triggerChip',
-        ],
-        heldBy:
-          'tests/components/published-select-mounted.test.js: the published Select draws its trigger alone',
-      },
-      IconPicker: null,
-    },
-  },
-  // The inline query and its close control, under `inlineSearchTrigger`, which `Select` does not pass.
-  'src/ui/svelte/components/SearchablePopover.svelte: button[data-picker-inline-close]': null,
-  'src/ui/svelte/components/SearchablePopover.svelte: input': null,
-  // The panel and its rows, which its own file draws unguarded; the query field, under `showSearch`,
-  // which `Select` turns off and `IconPicker` keeps at its default.
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': 'always',
-  // The list, a `tabindex="-1"` target drawn while rows are listed, under the panel's own props.
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div[data-popover-list]': null,
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': 'always',
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
-    byEntry: {
-      Select: null,
-      IconPicker: {
-        defaults: ['inlineSearchTrigger', 'showSearch'],
-        heldBy:
-          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker opens its list',
-      },
-    },
-  },
-  // In the `control` snippet, which both branches of `{#if label}` render.
-  'src/ui/svelte/components/SearchField.svelte: input': 'always',
-  // One radio for each item of `options`.
-  'src/ui/svelte/components/SegmentedControl.svelte: input': 'options',
-  'src/ui/svelte/components/StatusToggle.svelte: button': {
-    defaults: ['as'],
-    heldBy:
-      'tests/components/published-toggle-mounted.test.js: the default draws the button host alone',
-  },
-  // Drawn only when `as`, which the entry does not publish, is `'checkbox'`.
-  'src/ui/svelte/components/StatusToggle.svelte: input': null,
-  // In the `control` snippet, which both wrapper forms render and reach reads as unguarded; the
-  // decorative form draws neither.
-  'src/ui/svelte/components/SelectionCheckbox.svelte: input': 'always',
-  // In snippets both branches of `{#if isVertical}` render, which reach reads as unguarded.
-  'src/ui/svelte/components/Stepper.svelte: button[data-stepper-decrement]': 'always',
-  'src/ui/svelte/components/Stepper.svelte: button[data-stepper-increment]': 'always',
-  // The number field and the formatted mode's text field are the two branches of one guard, on `format`.
-  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': 'format',
-  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': 'format',
-  // One row for each of `options`.
-  'src/ui/svelte/components/Typeahead.svelte: button': 'options',
-  // One radio for each tint `tints` offers, all ten when it offers none.
-  'src/ui/svelte/components/TintSwatches.svelte: button': 'tints',
-  // The No-colour radio, drawn only beside `onClear`, which the entry does not publish.
-  'src/ui/svelte/components/TintSwatches.svelte: button[data-manager-color-none]': null,
-  'tests/fixtures/published-components/PublishedProbe.svelte: button[data-probe-press]': 'always',
-  'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-count]': 'always',
-  'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-query]': 'always',
-});
-
-/**
- * The reached controls of a closure file other than the entry's own, by id: the published keys
- * whose text names it, which the gate does not follow across files, or the group sentence that
- * states its `vocabulary`, and the mounted clause that reads its accessible name; a control two
- * entries reach takes a `{ byEntry }` row.
- */
-const CLOSURE_NAMES = Object.freeze({
-  'src/ui/svelte/components/SearchablePopover.svelte: button': {
-    entry: 'Select',
-    keys: ['ariaLabel'],
-    heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
-  },
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': {
-    byEntry: {
-      Select: {
-        keys: ['ariaLabel'],
-        heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
-      },
-      IconPicker: {
-        keys: ['listLabel'],
-        heldBy:
-          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
-      },
-    },
-  },
-  // `Select`'s, each row's `label` member, which the entry's group states is required;
-  // `IconPicker`'s, each glyph's vocabulary label, which its group states.
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': {
-    byEntry: {
-      Select: {
-        keys: ['options'],
-        heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
-      },
-      IconPicker: {
-        vocabulary: true,
-        heldBy:
-          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
-      },
-    },
-  },
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
-    entry: 'IconPicker',
-    keys: ['searchLabel'],
-    heldBy:
-      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
-  },
-});
-
-/**
- * The reached controls of an entry's own file whose name the gate cannot follow, by id: the
- * published keys whose items' text names it, and the mounted clause that reads its accessible name.
- */
-const OWN_NAMES = Object.freeze({
-  // Each tint's `labels` text, or else Fabricate's own name for it.
-  'src/ui/svelte/components/TintSwatches.svelte: button': {
-    entry: 'TintSwatches',
-    vocabulary: true,
-    heldBy:
-      'tests/components/published-tint-swatches-mounted.test.js: the published TintSwatches names',
-  },
-  // Each item's `label`, which the entry's group states is required.
-  'src/ui/svelte/components/ActionMenu.svelte: button': {
-    entry: 'ActionMenu',
-    keys: ['items'],
-    heldBy:
-      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
-  },
-  // `ariaLabel`, through `panelName`'s `$derived` past `panelLabel`, which the entry does not publish.
-  'src/ui/svelte/components/ActionMenu.svelte: div': {
-    entry: 'ActionMenu',
-    keys: ['ariaLabel'],
-    heldBy:
-      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
-  },
-  // The companion's own text in `head`, a slot the button's content renders.
-  'src/ui/svelte/components/Disclosure.svelte: button': {
-    entry: 'Disclosure',
-    vocabulary: true,
-    heldBy:
-      'tests/components/published-disclosure-rendered.test.js: the published Disclosure names',
-  },
-  // Each option's `label`, which the entry's group states is required, in the row's own text; the
-  // row's other form, Fabricate's own `itemLabel`, is drawn only without `options`, which it requires.
-  'src/ui/svelte/components/Typeahead.svelte: button': {
-    entry: 'Typeahead',
-    keys: ['options'],
-    heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead names',
-  },
-  // `ariaLabel`, or else the `title` heading it points at, the required key `ariaLabel` waives.
-  'src/ui/svelte/components/Popover.svelte: div': {
-    entry: 'Popover',
-    keys: ['title', 'ariaLabel'],
-    heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
-  },
-  // The body, focus's fallback, whose content is the companion's own, as its group states.
-  'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': {
-    entry: 'Popover',
-    vocabulary: true,
-    heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
-  },
-  // `name`, which the entry requires, drawn in a span of the button's own content.
-  'src/ui/svelte/components/ListRow.svelte: button': {
-    entry: 'ListRow',
-    keys: ['name'],
-    heldBy: 'tests/components/published-list-row-mounted.test.js: the published ListRow names',
-  },
-  // `ariaLabel`, through the `$derived` that falls back to Fabricate's own copy.
-  'src/ui/svelte/components/IconPicker.svelte: button': {
-    entry: 'IconPicker',
-    keys: ['ariaLabel'],
-    heldBy:
-      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
-  },
-  // Each tab's `label`, which the entry's group states is required; its `aria-label` is written
-  // only under props the entry does not publish.
-  'src/ui/svelte/components/EditorTabs.svelte: button': {
-    entry: 'EditorTabs',
-    keys: ['tabs'],
-    heldBy:
-      'tests/components/published-editor-tabs-mounted.test.js: the published EditorTabs names',
-  },
-  // Each option's `label`, which the entry's group states is required, through the radio's
-  // `aria-labelledby`.
-  'src/ui/svelte/components/RadioCardGroup.svelte: input': {
-    entry: 'RadioCardGroup',
-    keys: ['options'],
-    heldBy:
-      'tests/components/published-radio-card-group-mounted.test.js: the published RadioCardGroup names',
-  },
-  // A required text key that `ariaLabel` waives, drawn as the button's own content.
-  'src/ui/svelte/components/StatusToggle.svelte: button': {
-    entry: 'StatusToggle',
-    vocabulary: true,
-    heldBy:
-      'tests/components/published-toggle-label-mounted.test.js: the published StatusToggle names',
-  },
-  // A required text key that `ariaLabel` waives, through the input's wrapping `<label>`.
-  'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
-    entry: 'SelectionCheckbox',
-    vocabulary: true,
-    heldBy:
-      'tests/components/published-selection-checkbox-mounted.test.js: the published SelectionCheckbox names',
-  },
-  // Each option's `label`, which the entry's group states is required, through the radio's
-  // wrapping `<label>`.
-  'src/ui/svelte/components/SegmentedControl.svelte: input': {
-    entry: 'SegmentedControl',
-    keys: ['options'],
-    heldBy:
-      'tests/components/published-segmented-control-mounted.test.js: the published SegmentedControl names',
-  },
-});
-
-/**
- * The reached controls an entry draws from another published entry's own file, by entry then id:
- * the drawing entry's required `data` keys that feed the control's name, which the gate does not
- * follow across files, and the mounted clause that reads its accessible name.
- */
-const NESTED_NAMES = Object.freeze({
-  ActionMenu: {
-    'src/ui/svelte/components/IconButton.svelte: button': {
-      keys: ['ariaLabel'],
-      heldBy:
-        'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
-    },
-  },
-  Modal: {
-    'src/ui/svelte/components/IconButton.svelte: button': {
-      keys: ['closeLabel'],
-      heldBy: 'tests/components/published-modal-mounted.test.js: the published Modal names',
-    },
-  },
-  Typeahead: {
-    'src/ui/svelte/components/SearchField.svelte: input': {
-      keys: ['ariaLabel'],
-      heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead names',
-    },
-  },
-  ToggleCard: {
-    'src/ui/svelte/components/StatusToggle.svelte: button': {
-      keys: ['title'],
-      heldBy:
-        'tests/components/published-toggle-card-mounted.test.js: the published ToggleCard names',
-    },
-  },
-  Pagination: {
-    'src/ui/svelte/components/IconButton.svelte: button': {
-      keys: ['previousLabel', 'nextLabel'],
-      heldBy:
-        'tests/components/published-pagination-mounted.test.js: the published Pagination names',
-    },
-    // Each size's numeral, from the sizes offered and the size shown.
-    'src/ui/svelte/components/SegmentedControl.svelte: input': {
-      keys: ['pageSizeOptions', 'pageSize'],
-      heldBy:
-        'tests/components/published-pagination-mounted.test.js: the published Pagination names',
-    },
-  },
-});
-
-/**
- * The callback keys an entry hands a closure child as the child's own callback, which the gate
- * does not follow into the child: the script function, or the list of them, that calls the key,
- * the child's prop each is passed as, and the mounted clause that operates the child by pointer
- * and by key. A `listeners` list names the script functions that may also call one of those
- * functions, each handed only to an action, as `forwardedFaults` states; a pin with no `as` hands
- * its function to no child, and its listeners alone call it.
- */
-const FORWARDED_CALLBACKS = Object.freeze({
-  Select: {
-    onChange: {
-      by: 'choose',
-      as: 'onSelect',
-      heldBy: 'tests/components/published-select-mounted.test.js: a choice in the published Select',
-    },
-  },
-  IconPicker: {
-    onChange: {
-      by: 'selectIcon',
-      as: 'onSelect',
-      heldBy:
-        'tests/components/published-icon-picker-mounted.test.js: a choice in the published IconPicker',
-    },
-  },
-  Modal: {
-    // `requestClose` is the close control's `onclick`, and the outside-press and Escape listeners call it.
-    onClose: {
-      by: 'requestClose',
-      as: 'onclick',
-      listeners: ['dismissFromOutside', 'handleKeydown'],
-      heldBy: 'tests/components/published-modal-mounted.test.js: closing the published Modal',
-    },
-  },
-  Popover: {
-    // The outside-press and Escape listeners its actions are handed call `requestClose`.
-    onClose: {
-      by: 'requestClose',
-      listeners: ['dismissFromOutside', 'closeOnEscape'],
-      heldBy: 'tests/components/published-popover-mounted.test.js: closing the published Popover',
-    },
-  },
-  ToggleCard: {
-    onToggle: {
-      by: 'toggle',
-      as: 'onclick',
-      heldBy:
-        'tests/components/published-toggle-card-mounted.test.js: a press on the published ToggleCard',
-    },
-  },
-  // Handed to the holder's config, whose option click and field keydown call them.
-  Typeahead: {
-    onChange: {
-      by: 'choose',
-      as: 'onChoose',
-      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
-      heldBy:
-        'tests/components/published-typeahead-mounted.test.js: a choice in the published Typeahead',
-    },
-    onFreeText: {
-      by: 'commitFree',
-      as: 'onEnterUnchosen',
-      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
-      heldBy:
-        'tests/components/published-typeahead-mounted.test.js: free text in the published Typeahead',
-    },
-  },
-  Pagination: {
-    onPageChange: {
-      by: ['previousPage', 'nextPage'],
-      as: 'onclick',
-      heldBy:
-        'tests/components/published-pagination-mounted.test.js: a page turn in the published Pagination',
-    },
-    onPageSizeChange: {
-      by: 'changePageSize',
-      as: 'onChange',
-      heldBy:
-        'tests/components/published-pagination-mounted.test.js: a page-size choice in the published Pagination',
-    },
-  },
-});
 
 /** The controls drawn unguarded and named by an optional key: the probe's, which mounts unlabelled. */
 const OPTIONAL_NAME_PINS = Object.freeze([
@@ -810,19 +425,23 @@ function isHandedInto(node, ancestors, as, local) {
 
 /**
  * Where one reference to a `by` function sits: a call inside a `listeners` function
- * (`'listener'`), the whole value of a child component's `as` attribute, or with `into` the `as`
- * member of the holder config `into` takes (`'handed'`), or else `'other'`.
+ * (`'listener'`), an admitted event attribute of an element that `events` lists, as
+ * `referenceSites` reads one (`'event'`), the whole value of a child component's attribute `as` lists, or with `into` such
+ * a member of the holder config `into` takes (`'handed:<name>'`), or else `'other'`.
  */
-function byFunctionSite(node, ancestors, as, listening, intoLocal) {
+function byFunctionSite(node, ancestors, as, listening, intoLocal, events = []) {
   const parent = ancestors.at(-1);
   const called = parent?.type === 'CallExpression' && parent.callee === node;
   if (called && listening.some((listener) => ancestors.includes(listener))) return 'listener';
+  const heard = ancestors.findLast((ancestor) => ancestor.type === 'Attribute');
+  if (events.includes(heard?.name) && isEventReference(ancestors)) return 'event';
   if (intoLocal !== undefined) {
-    return isHandedInto(node, ancestors, as, intoLocal) ? 'handed' : 'other';
+    const into = as.find((name) => isHandedInto(node, ancestors, name, intoLocal));
+    return into ? `handed:${into}` : 'other';
   }
   const [component, attribute, tag] = ancestors.slice(-3);
-  const passed = component?.type === 'Component' && attribute?.name === as && tag === parent;
-  return passed ? 'handed' : 'other';
+  const passed = component?.type === 'Component' && as.includes(attribute?.name) && tag === parent;
+  return passed ? `handed:${attribute.name}` : 'other';
 }
 
 /** Whether a function node contains a call of one of the named functions. */
@@ -838,12 +457,16 @@ function callsAny(fn, names) {
 
 /**
  * What a forwarded callback key breaks: a reference that is not a call inside a function `by`
- * lists, a reference to one that is neither the whole value of a child component's `as` attribute
- * nor a call inside a function `listeners` lists, one handed to no child, and a reference to a
- * `listeners` function that `isListenerSite` does not admit.
+ * lists, nor a truthiness test as `referenceSites` admits one, a reference to one that is neither
+ * the whole value of a child component's attribute `as` names, an admitted event attribute of an
+ * element that `events` lists nor a call inside a function `listeners` lists, one handed to no
+ * child nor event, a name of a list `as` that no such function is handed
+ * as, and a reference to a `listeners` function that `isListenerSite` does not admit.
  */
-function forwardedFaults(ast, key, local, { by, as, into, listeners = [] }) {
+function forwardedFaults(ast, key, local, { by, as: names, into, listeners = [], events = [] }) {
   const listed = [by].flat();
+  const as = [names ?? []].flat();
+  const asWords = as.join(' or ');
   const functions = scriptFunctions(ast);
   const holders = listed.map((name) => functions.get(name)).filter(Boolean);
   const listening = listeners.map((name) => functions.get(name)).filter(Boolean);
@@ -858,6 +481,7 @@ function forwardedFaults(ast, key, local, { by, as, into, listeners = [] }) {
     }
   }
   const handed = new Map(listed.map((name) => [name, 0]));
+  const handedAs = new Set();
   const heard = new Set();
   for (const root of [ast.instance, ast.fragment]) {
     walkWithAncestors(root, (node, ancestors) => {
@@ -871,24 +495,35 @@ function forwardedFaults(ast, key, local, { by, as, into, listeners = [] }) {
       ) {
         const called = parent?.type === 'CallExpression' && parent.callee === node;
         const inside = holders.some((holder) => ancestors.includes(holder));
-        if (!called || !inside) faults.add(`${key} is called outside ${listed.join(', ')}`);
+        const tested = isGuardRead(node, ancestors) || isTruthinessRead(node, parent);
+        if (!tested && (!called || !inside)) {
+          faults.add(`${key} is called outside ${listed.join(', ')}`);
+        }
       }
       if (parent?.id === node) return;
       if (listeners.includes(node.name)) {
         if (isListenerSite(node, ancestors, actions)) heard.add(node.name);
         else faults.add(`${node.name} is referenced but as an action's listener`);
       } else if (handed.has(node.name)) {
-        const site = byFunctionSite(node, ancestors, as, listening, intoLocal);
-        if (site === 'handed') handed.set(node.name, handed.get(node.name) + 1);
-        if (site === 'other') faults.add(`${node.name} is referenced but as a child's ${as}`);
+        const site = byFunctionSite(node, ancestors, as, listening, intoLocal, events);
+        if (site === 'event') handed.set(node.name, handed.get(node.name) + 1);
+        if (site.startsWith('handed:')) {
+          handed.set(node.name, handed.get(node.name) + 1);
+          handedAs.add(site.slice('handed:'.length));
+        }
+        if (site === 'other') faults.add(`${node.name} is referenced but as a child's ${asWords}`);
       }
     });
   }
   for (const [name, count] of handed) {
-    if (count === 0 && as) faults.add(`${name} is handed to no child as ${as}`);
+    if (count === 0 && as.length > 0) faults.add(`${name} is handed to no child as ${asWords}`);
+  }
+  // A list states each name it holds: a name no function is handed as is a stale pin.
+  for (const name of as.length > 1 ? as : []) {
+    if (!handedAs.has(name)) faults.add(`no function ${listed.join(', ')} is handed as ${name}`);
   }
   // With no child to hand it to, a listener is the only way the key is reached, so each must be.
-  for (const name of as ? [] : listeners) {
+  for (const name of as.length > 0 ? [] : listeners) {
     if (!heard.has(name)) faults.add(`${name} is listed as a listener but no action is handed it`);
   }
   return [...faults];
@@ -1063,7 +698,8 @@ const isNested = ({ file, entry }, entries = ENTRIES) =>
 
 /**
  * What one control's pin breaks, its guards followed to the props they read. A key pin on a
- * control in another published entry's own file is that entry's to judge.
+ * control in another published entry's own file is that entry's to judge, and a defaults pin
+ * there is judged against that entry's published keys.
  */
 function reachFaults(control, pins, entries = ENTRIES) {
   const { id, guards, published, entry, ast } = control;
@@ -1071,7 +707,12 @@ function reachFaults(control, pins, entries = ENTRIES) {
   const pin = pins[id];
   if (pin === 'always') return guards.size > 0 ? [`${id} is pinned always under a guard`] : [];
   const followed = followedProps(ast, guards, published);
-  if (pin?.defaults) return defaultsPinFaults(control, pin, followed);
+  if (pin?.defaults) {
+    // The defaults are the owning entry's props, so a key of the drawing entry's that shares a
+    // name with one of them says nothing about whether they keep their defaults.
+    const owner = isNested(control, entries) && entries.find(({ path }) => path === control.file);
+    return defaultsPinFaults(owner ? { ...control, entry: owner } : control, pin, followed);
+  }
   if (pin !== null && isNested(control, entries)) return [];
   if (pin !== null) {
     if (!Object.hasOwn(entry.props, pin)) {
@@ -3206,6 +2847,65 @@ describe('a control drawn in a closure child, and a callback handed to one', () 
       assert.ok(forwardedOf(script, markup).includes(fault), fault);
     });
   }
+
+  const LISTED = { E: { onPick: { by: ['choose', 'pickAll'], as: ['onSelect', 'onclick'] } } };
+  const listedOf = (markup, script = '', pins = LISTED) =>
+    eventFaults(
+      { name: 'E', props: { onPick: callback } },
+      templateOf(
+        E,
+        `<script>import C from './C.svelte'; let { onPick } = $props(); ${CHOOSE} function pickAll() { onPick('*'); } ${script}</script>${markup}`
+      ).ast,
+      pins
+    );
+  const BOTH = '<C onSelect={choose} /><C onclick={pickAll} />';
+
+  it('passes a list of child props, each handed one of the pinned functions, and a truthiness test of the key', () => {
+    assert.deepEqual(listedOf(BOTH), []);
+    assert.deepEqual(listedOf(`${BOTH}<C live={Boolean(onPick)} />{#if onPick}<i></i>{/if}`), []);
+  });
+
+  it('passes a pinned function an element hears on an admitted event its pin lists, and no other', () => {
+    const typed = {
+      E: { onPick: { by: ['choose', 'pickAll'], as: 'onclick', events: ['oninput'] } },
+    };
+    const heard = '<C onclick={pickAll} /><input oninput={choose} />';
+    assert.deepEqual(listedOf(heard, '', typed), []);
+    assert.deepEqual(listedOf([heard, '<button onclick={choose}>x</button>'].join(''), '', typed), [
+      "choose is referenced but as a child's onclick",
+    ]);
+    assert.deepEqual(listedOf('<C onclick={pickAll} /><div oninput={choose}></div>', '', typed), [
+      "choose is referenced but as a child's onclick",
+      'choose is handed to no child as onclick',
+    ]);
+  });
+
+  for (const [claim, markup, fault] of [
+    [
+      'a listed name no function is handed as',
+      '<C onSelect={choose} /><C onSelect={pickAll} />',
+      'no function choose, pickAll is handed as onclick',
+    ],
+    [
+      'a function handed under a name the list leaves out',
+      [BOTH, '<C onPress={choose} />'].join(''),
+      "choose is referenced but as a child's onSelect or onclick",
+    ],
+    [
+      'a listed function handed to no child',
+      '<C onSelect={choose} />',
+      'pickAll is handed to no child as onSelect or onclick',
+    ],
+    [
+      'a function an element hears on an event the gate does not admit',
+      '<C onSelect={choose} /><C onclick={pickAll} /><div onmousedown={choose}></div>',
+      "choose is referenced but as a child's onSelect or onclick",
+    ],
+  ]) {
+    it(`names a listed forward with ${claim}`, () => {
+      assert.ok(listedOf(markup).includes(fault), fault);
+    });
+  }
 });
 
 describe('a published child drawn inside another entry', () => {
@@ -3235,6 +2935,20 @@ describe('a published child drawn inside another entry', () => {
   it('judges a key pin in another published entry’s own file under that entry alone', () => {
     assert.deepEqual(reachFaults(control, pins, [drawer, child]), []);
     assert.ok(isReached(control, pins), 'the drawing entry counts the control as reached');
+  });
+
+  it('judges a defaults pin in another published entry’s own file against that entry’s keys', () => {
+    const sharing = { ...drawer, props: { ...drawer.props, shown: { kind: 'data' } } };
+    const [drawn] = controlsOf(sharing, reader);
+    const defaults = { [CHILD_PRESS]: { defaults: ['shown'], heldBy: 'a clause' } };
+    const quiet = { ...child, props: { name: child.props.name } };
+    assert.deepEqual(reachFaults(drawn, defaults, [sharing, quiet]), []);
+    assert.deepEqual(reachFaults(drawn, defaults, [sharing]), [
+      `${CHILD_PRESS} is pinned to the default of shown, which E publishes`,
+    ]);
+    assert.deepEqual(reachFaults(drawn, defaults, [sharing, child]), [
+      `${CHILD_PRESS} is pinned to the default of shown, which C publishes`,
+    ]);
   });
 
   it('judges the same key pin under the drawing entry where its file is no entry’s own', () => {
