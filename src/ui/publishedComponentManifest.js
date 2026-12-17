@@ -791,4 +791,22 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
     root: 'fabricate',
     overlays: true,
   }),
+  Object.freeze({
+    name: 'RollDataExpressionInput',
+    path: 'src/ui/svelte/components/RollDataExpressionInput.svelte',
+    version: 1,
+    props: Object.freeze({
+      value: Object.freeze({ kind: 'data' }),
+      onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
+      ariaLabel: Object.freeze({ kind: 'data', required: true }),
+      placeholder: Object.freeze({ kind: 'data' }),
+      disabled: Object.freeze({ kind: 'data' }),
+      tokens: Object.freeze({ kind: 'data' }),
+      tokensLabel: Object.freeze({ kind: 'data', requiredWhen: 'tokens' }),
+      'aria-describedby': Object.freeze({ kind: 'aria' }),
+    }),
+    rest: true,
+    root: 'fabricate',
+    restOn: 'control',
+  }),
 ]);

@@ -370,6 +370,7 @@ const ARIA_KEY_SUITES = Object.freeze({
   StatusToggle: 'tests/components/published-toggle-mounted.test.js',
   IconButton: 'tests/components/published-icon-button-mounted.test.js',
   SelectionCheckbox: 'tests/components/published-selection-checkbox-mounted.test.js',
+  RollDataExpressionInput: 'tests/components/published-roll-data-expression-input-mounted.test.js',
 });
 
 /**
@@ -414,6 +415,11 @@ const COMPOSED_ARIA = Object.freeze({
     key: 'aria-describedby',
     heldBy:
       'tests/components/published-button-description-mounted.test.js: the published Button, description beside aria-describedby and busy',
+  },
+  'src/ui/svelte/components/RollDataExpressionInput.svelte': {
+    key: 'aria-describedby',
+    heldBy:
+      'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput describes its field',
   },
 });
 
@@ -1292,7 +1298,10 @@ function drawnByAny(entries, reader = SHIPPED) {
 
 describe('each entry matches its component declaration', () => {
   it('lets a component declare and write an aria key only where it composes it, pinned and held', () => {
-    assert.deepEqual(Object.keys(COMPOSED_ARIA), ['src/ui/svelte/components/Button.svelte']);
+    assert.deepEqual(Object.keys(COMPOSED_ARIA), [
+      'src/ui/svelte/components/Button.svelte',
+      'src/ui/svelte/components/RollDataExpressionInput.svelte',
+    ]);
     for (const [path, { key, heldBy }] of Object.entries(COMPOSED_ARIA)) {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((candidate) => candidate.path === path);
       assert.equal(entry.props[key]?.kind, 'aria', `${key} is ${entry.name}'s aria key`);
@@ -1488,6 +1497,7 @@ describe('each entry matches its component declaration', () => {
         'PickerRow.onSelect: 1',
         'PickerRow.onCreate: 2',
         'KindAdder.onAdd: 1',
+        'RollDataExpressionInput.onChange: 1',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -1503,6 +1513,7 @@ describe('each entry matches its component declaration', () => {
         'StatusToggle.aria-describedby',
         'IconButton.aria-expanded',
         'SelectionCheckbox.aria-describedby',
+        'RollDataExpressionInput.aria-describedby',
       ],
       'an aria key needs a mounted clause that reads the attribute off the control, and a group line that states its values'
     );
@@ -3420,6 +3431,7 @@ describe('the module sheet and every component style against the published Inspe
         'TintSwatches',
         'PickerRow',
         'KindAdder',
+        'RollDataExpressionInput',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );

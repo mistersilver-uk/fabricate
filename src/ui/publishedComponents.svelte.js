@@ -36,6 +36,7 @@ import Pagination from './svelte/components/Pagination.svelte';
 import PickerRow from './svelte/components/PickerRow.svelte';
 import Popover from './svelte/components/Popover.svelte';
 import RadioCardGroup from './svelte/components/RadioCardGroup.svelte';
+import RollDataExpressionInput from './svelte/components/RollDataExpressionInput.svelte';
 import SearchField from './svelte/components/SearchField.svelte';
 import SegmentedControl from './svelte/components/SegmentedControl.svelte';
 import Select from './svelte/components/Select.svelte';
@@ -94,6 +95,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/TintSwatches.svelte': TintSwatches,
   'src/ui/svelte/components/PickerRow.svelte': PickerRow,
   'src/ui/svelte/components/KindAdder.svelte': KindAdder,
+  'src/ui/svelte/components/RollDataExpressionInput.svelte': RollDataExpressionInput,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

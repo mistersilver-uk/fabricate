@@ -41,10 +41,6 @@
       "reason": "part-of:src/ui/svelte/components/PickerRow.svelte: the amount slot PickerRow draws, which takes the row's value, amount object and copy as props."
     },
     {
-      "path": "src/ui/svelte/components/RollDataExpressionInput.svelte",
-      "reason": "no-consumer: the roll-data expression field over Fabricate's roll data tokens, which only a rolled or formula amount draws, and the published PickerRow draws neither."
-    },
-    {
       "path": "src/ui/svelte/components/RowDisclosure.svelte",
       "reason": "no-consumer: a row's chevron toggle; a companion discloses with a published Button and aria-expanded."
     },

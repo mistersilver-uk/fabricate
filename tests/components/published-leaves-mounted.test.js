@@ -322,6 +322,11 @@ describe('a key a leaf does not publish', () => {
       key,
       'is not a prop of KindAdder',
     ]),
+    ...['resolve', 'unresolvedLabel', 'class'].map((key) => [
+      'RollDataExpressionInput',
+      key,
+      'is not a data attribute',
+    ]),
   ];
   for (const [name, key, refusal] of UNPUBLISHED) {
     it(`${name} refuses ${key}, and renders nothing`, () => {

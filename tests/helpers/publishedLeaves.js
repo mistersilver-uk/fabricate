@@ -443,4 +443,13 @@ export const LEAVES = Object.freeze([
     read: (root) => root.querySelector('button').textContent.trim(),
     drawn: (given) => given.label,
   },
+  {
+    name: 'RollDataExpressionInput',
+    under: 'fabricate',
+    root: 'input.fab-expr-input',
+    props: { value: '1d6', onChange() {}, ariaLabel: 'Amount' },
+    next: { value: '2d6 + 1', onChange() {}, ariaLabel: 'Amount' },
+    read: (root) => root.value,
+    drawn: (given) => given.value,
+  },
 ]);

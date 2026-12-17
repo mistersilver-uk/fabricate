@@ -2154,6 +2154,9 @@ The published components, in publication order:
 | `Typeahead` | 1 | `any` | `options` (required), `query` (value), `onQueryChange` (callback), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `emptyLabel`, `allowFree`, `onFreeText` (callback, required when `allowFree`), `density`, `error`, `countLabel` (text), `openOnEmpty` | no |
 | `Popover` | 1 | `any` | `open`, `anchorId` (required), `placement`, `title` (text, required), `ariaLabel`, `closeOnOutsideClick`, `onClose` (callback, required), `body` (slot) | no |
 | `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels` | no |
+| `PickerRow` | 1 | `fabricate` | `value` (required), `kinds` (required), `catalogue`, `disabled`, `invalid`, `amount`, `removable`, `allowAny`, `kindLabels`, `levelLabel`, `removeLabel`, `amountLabels`, `menuHeading`, `menuHint`, `createTemplates`, `labels`, `onChange` (callback, required), `onRemove` (callback), `onSelect` (callback, required when `allowAny`), `onCreate` (callback), `trailing` (slot) | yes |
+| `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
+| `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria) | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -2164,7 +2167,7 @@ Fabricate draws `Button`, `IconButton`, `StatusToggle`, `InspectorCard`, `Well`,
 See [Ownership and theme](#ownership-and-theme).
 Each component's section states the shape of every prop it publishes; a member or value a section does not state is private.
 A rest `data-*` attribute lands on the component's root, where Foundry reads it too: `data-tooltip` shows Foundry's tooltip, and `data-action` is dispatched by the window's own click handling, which reserves `close`, `tab` and `toggleControls`.
-On `Button`, `StatusToggle`, `IconButton` and `SelectionCheckbox` the rest keys land on the control itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own buttons, `data-validation-focused` and `data-essence-sort-direction`, are refused there.
+On `Button`, `StatusToggle`, `IconButton`, `SelectionCheckbox` and `RollDataExpressionInput` the rest keys land on the control itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own buttons, `data-validation-focused` and `data-essence-sort-direction`, are refused there.
 `IconButton`'s button carries Foundry's tooltip, so it refuses `data-locked` as well.
 Each component's tone set is its own and the sets are not interchangeable: `InfoStrip`'s badge says `positive` where `FillBar` and `Medallion` say `success`.
 Colour is never the only carrier of a state: wherever you pass a `tone`, `tint`, `ink`, `fill` or `color`, say the same thing in text beside the component.
@@ -5065,6 +5068,80 @@ const props = () => ({
 const strip = fabUi.mount('TintSwatches', { target, props: props() });
 ```
 
+### PickerRow
+
+`PickerRow` draws the design system's requirement row (`<PickerRow>` in the design-system library): a lead plate, a kind select, a name field that searches your catalogue until the row is named, an amount and your own controls, for one subject of eight kinds, as a reward or a requirement of your own.
+`value` is required and is the row's own value, a plain object `{ kind, id, level, tags, tagMatch, quantity, quantityFormula }`, which Fabricate's own editors store: `kind` is `'component'`, `'tags'`, `'essence'`, `'currency'`, `'tool'`, `'knowledge'`, `'standing'` or `'activity'`, `id` is the chosen catalogue entry's id or `''` while the row is unnamed, `level` is a `standing` row's level id, `tags` and `tagMatch`, `'any'` or `'all'`, are a `tags` row's, and `quantity` is a positive whole number.
+The published value is the row's own shape, not an `{ amount, anyOf }` form, for four reasons.
+One manifest path binds one component, mounted directly, so a reshaped value would need a wrapper component of its own.
+Its tag policy tells all-of from any-of, which an `anyOf` boolean cannot tell from an absent one.
+A rolled amount's formula has no `amount` equivalent, and Fabricate's own editors store this shape through one mapping, so a companion's row and Fabricate's read alike.
+A member the row does not draw, the formula among them, is handed back unchanged in the next value.
+`kinds` is required and is an array of those kinds, which the kind select offers in Fabricate's kind order, the row's own `kind` always among them.
+`catalogue` is an object of arrays keyed by kind, each entry `{ id, label, icon, img, offered, count, unit, levels }`: the name field suggests the entries whose `offered` is not `false` and whose `label` contains the typed text, `value.id` is resolved against all of them, and an `id` none holds draws the row's missing face.
+`disabled` is a boolean that disables every control the row draws; the `trailing` slot is the companion's own.
+`invalid` is `{ amount }`, a message that marks the amount invalid and describes it.
+`amount` is `false`, which draws no amount, or an object of the amount's `min`, `max`, `unit` and `format`, where `format: 'signed'` draws a `standing` row's signed reward; a `knowledge`, `tool` or `activity` row never draws an amount, nor a `standing` row without `'signed'`.
+`removable` is a boolean, `true` by default, that draws the remove button, which calls `onRemove`.
+`allowAny` is a boolean that draws the `or…` kind menu after the amount, offering `kinds`, and makes `onSelect` required.
+`kindLabels` is an object of final display text keyed by kind, as `{ component: 'Part' }`, naming each kind in the kind select and the kind menu.
+`levelLabel` is final display text naming a `standing` row's level select, `{name}` being the subject's name; the select is drawn where the named entry holds ordered `levels: [{ id, label }]`, and it writes `value.level`.
+`removeLabel` is final display text naming the remove button, `{name}` being the subject's name.
+`amountLabels` is `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }`, final display text naming the amount and its buttons, `ariaLabel` filling `{name}`.
+`menuHeading` and `menuHint` are final display text, the `or…` menu's eyebrow, which also names its trigger, and the trigger's tooltip.
+`createTemplates` is an object of final display text keyed by kind, `{name}` being the typed name, that offers to create that name as the name list's last option while no entry's `label` matches it, and only beside `onCreate`.
+`labels` is an object of final display text keyed by member, `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }`, each winning over the row's own words where it is not empty; `kind` and `clear` fill `{name}`.
+A published mount has no localizer, so where the companion passes no copy for a control the row draws Fabricate's own English words; in a world whose language is not English the companion passes every member the row draws, in the world's language.
+`onChange` is a required callback, called with one argument, the whole next `value`, when the user names, retypes, re-levels, tags or re-amounts the row.
+The row draws the value last passed until the companion's `update` passes the next one, which may be after the callback returns, so a companion that refuses a change passes the old value again and says why in text of its own.
+`onRemove` is a callback, called with no argument, when the remove button is pressed.
+`onSelect` is a callback, required while `allowAny` is truthy, called with one argument, the kind chosen from the `or…` menu.
+`onCreate` is a callback, called with two arguments, the kind and the typed name, trimmed, when the user takes a create offer; a `tags` row offers a new tag in its tag panel, lower-cased and less one leading `#`, and hands `onChange` the next `value` holding it first.
+Fabricate writes nothing else, so the companion adds the record to its catalogue and passes the new value itself.
+Its return value is not read: a throw or a rejected promise is reported, and the companion keeps the tag off the row by passing the old value again.
+`trailing` is a content slot, a `<span>` drawn before the remove button, for the companion's own controls.
+It opens overlays, the name list, the tag panel, the kind select and the menus, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
+Its row comes from Fabricate's module sheet, rooted at `.fabricate-picker-row`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `PickerRow needs a Fabricate window ancestor`.
+A `data-*` prop lands on the row's root element.
+A Fabricate that predates it does not list `PickerRow` in `components`, `describe('PickerRow')` answers `null`, and `mount` refuses it with `"PickerRow" is not published`.
+The private parts of `PickerRow`, `KindAdder` and `RollDataExpressionInput` are stated under [RollDataExpressionInput](#rolldataexpressioninput).
+
+### KindAdder
+
+`KindAdder` draws the design system's kind adder (`<KindAdder>` in the design-system library): one dashed button that appends an empty [`PickerRow`](#pickerrow) of a kind you offer, opening a menu of the offered kinds where you offer more than one.
+`kinds` is required and is an array of `PickerRow`'s kinds, listed in Fabricate's kind order: one kind draws a plain button that adds it, and more draw a menu button listing them.
+`label` is required and is final display text drawn as the button's visible word.
+`ariaLabel` is final display text naming the button, which contains `label`; absent, the visible word names it.
+`heading` is final display text drawn as the menu's eyebrow.
+`kindLabels` is an object of final display text keyed by kind, as `{ component: 'Part' }`, naming each menu item.
+A published mount has no localizer, so an item the companion names not draws Fabricate's English word for its kind.
+`size` is `''` or `'28'`, the button's control-height rung, and defaults to `''`.
+`onAdd` is a required callback, called with one argument, the chosen kind, when the button is pressed with one kind offered or a menu item is chosen.
+The companion appends its own row and moves focus to it.
+It opens its menu as an overlay, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states; its button and menu are [`Button`](#button)'s dashed role and [`ActionMenu`](#actionmenu)'s.
+`target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `KindAdder needs a Fabricate window ancestor`.
+`KindAdder` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of KindAdder`.
+A Fabricate that predates it does not list `KindAdder` in `components`, `describe('KindAdder')` answers `null`, and `mount` refuses it with `"KindAdder" is not published`.
+
+### RollDataExpressionInput
+
+`RollDataExpressionInput` draws the design system's roll formula field (`<ExprInput>` in the design-system library): a text field in the mono face that shows and writes the stored expression unchanged, with an optional row of tokens that insert a term at the caret, as a rolled reward's formula.
+`value` is a string, the stored expression, shown byte for byte, and `''` or absence shows an empty field.
+`onChange` is a required callback, called with one argument, the whole expression: on every typed edit, with the text as typed, and once for a pressed token.
+The field changes nothing itself: it shows the value last passed, so the companion updates inside `onChange`.
+`ariaLabel` is required final display text naming the field.
+`placeholder` is final display text, the companion's example, drawn while the field is empty.
+`disabled` is a boolean that disables the field and every token together.
+`tokens` is an array of strings, the insertable terms in row order, each a single term drawn as a button beneath the field; a blank one is dropped.
+A pressed token replaces a partial selection, and joins the end when the whole expression is selected or the caret stands inside a term, then returns focus to the field with the caret after it.
+`tokensLabel` is final display text naming the token group, required while `tokens` is truthy.
+`aria-describedby` is an `aria` key: the ids of the companion's own description of the field, which Fabricate writes on the field.
+It reads no roll data and draws no reading of what the expression resolves to, because the resolver is not published.
+`target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `RollDataExpressionInput needs a Fabricate window ancestor`.
+A `data-*` prop lands on the field itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own controls, `data-validation-focused` and `data-essence-sort-direction`, are refused with `"<key>" is reserved on RollDataExpressionInput`.
+A Fabricate that predates it does not list `RollDataExpressionInput` in `components`, `describe('RollDataExpressionInput')` answers `null`, and `mount` refuses it with `"RollDataExpressionInput" is not published`.
+Their figures, colours and classes beyond what these sections state, their `data-recipe-*`, `data-menu-item`, `data-popover-offer` and `data-expr-*` hooks, the row's parts and its `readonlyKinds`, `rollable`, `reward`, `clearable`, `removeHook`, `nameProps`, `removeProps`, `detail` and `class`, the adder's `hook`, `triggerHook` and `menuClass`, and the field's `resolve`, `unresolvedLabel` and `class` are private, and a mount refuses each.
+
 ### The descriptor
 
 `api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.
@@ -5250,7 +5327,7 @@ It never throws synchronously, and is callable as soon as `api.ui` is readable, 
 It resolves `undefined` once every named component's code is loaded: at once, on the next microtask, for a component Fabricate loads with its own entry script, and once its code is fetched for a lazy one.
 It rejects with a `TypeError` ending `"<name>" is not published` for a name that is not published, before it fetches anything, and with the browser's own error when a lazy component's code cannot be fetched.
 It does not wait for `fabricate.ready`, so `mount` still throws `mount before ready` until that hook has fired.
-`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover` and `TintSwatches` were published with `load`, so call it for each before mounting.
+`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder` and `RollDataExpressionInput` were published with `load`, so call it for each before mounting.
 `Rail` is lazy: Fabricate's entry script does not carry its code, `load` fetches it, and until `load(['Rail'])` has resolved, `mount('Rail', …)` throws `"Rail" is not loaded` and draws nothing.
 A `load` you do not await still starts the fetch, but `mount` refuses the component until it has resolved, and a rejection nothing handles is an unhandled rejection.
 A lazy component's code is fetched once per page session: calls made together share the one fetch, and a fetch that failed is not retried, so every later `load` naming it rejects with the same error and `mount` keeps refusing it until the user reloads.
@@ -5401,7 +5478,7 @@ A published component inherits from `target` every inherited text property its o
 Never write `fabricate`, `fabricate-app` or `fabricate-manager` on an element you own.
 A `data-*` name Fabricate writes is private as its classes are: pass only rest names that carry your own module id, because Fabricate styles some of its own elements by a `data-*` hook.
 Pass final display text: a string you supply is rendered verbatim and never treated as a localization key.
-Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws and the tint names a `TintSwatches` draws where you pass no `labels`, as each section states.
+Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy, as each section states.
 A published component is not a live region unless its section says it is.
 Every component states a root, the Fabricate ancestor its `target` needs.
 A component whose root is `any` resolves its tokens from `:root[data-fabricate-theme]` and its own stylesheet, so it needs no Fabricate ancestor.
@@ -5437,7 +5514,7 @@ A published component draws a control only where its section says so, and each c
 - A control draws its own mark for keyboard focus where the component's `root` is `any` and Fabricate does not draw it under the standalone style root; otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the component's section states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each section states.
   A text-like input or textarea you draw in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that section states.
   Where a component's rest lands on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused: they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, and a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, as each section states.
+- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, and a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, as each section states.
   Where a prop carries the name, `aria-label` is refused, and so is `aria-labelledby` unless the component's section names it as an `aria` prop.
   A section names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` prop holding the same text, so the control is never without a name: an id list that names no element leaves the name from that prop.
 - Fabricate moves no focus, except that focus moves among the tabs of one `EditorTabs` strip on a press and on the keys its section names, and the platform moves it among the radios of one `RadioCardGroup` or one `SegmentedControl` on the arrow keys, Fabricate moves it among the radios of one manual `RadioCardGroup` on the arrow keys, Home and End, and among the swatches of one `TintSwatches` on the keys its section names, and when an `update` disables or removes the `Pagination` arrow that holds focus, Fabricate moves it to that pager's other arrow or its checked page-size radio, as its section states, each never out of `target`.

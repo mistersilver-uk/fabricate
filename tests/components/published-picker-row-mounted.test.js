@@ -218,6 +218,66 @@ describe('the published PickerRow copy, with no localizer', () => {
   });
 });
 
+describe('the published PickerRow names', () => {
+  const nameOf = (target, selector) => target.querySelector(selector)?.getAttribute('aria-label');
+  const NAMED = Object.freeze({
+    remove: '[data-recipe-remove="alternative"]',
+    kind: '.fabricate-select-trigger[data-recipe-option-kind]',
+    amount: '[data-recipe-option-quantity]',
+    decrement: '[data-stepper-decrement]',
+    increment: '[data-stepper-increment]',
+    menu: '.manager-recipe-or-trigger',
+  });
+  const iron = { ...unnamed('component'), id: 'c-iron' };
+
+  it('names each control by the companion’s copy, filling {name} with the subject', () => {
+    const { target } = mountRow({
+      value: iron,
+      allowAny: true,
+      onSelect() {},
+      removeLabel: 'Drop {name}',
+      menuHeading: 'Or accept',
+      labels: { kind: 'Kind of {name}' },
+      amountLabels: {
+        ariaLabel: 'How many {name}',
+        decrementLabel: 'Fewer',
+        incrementLabel: 'More',
+      },
+    });
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(NAMED).map(([key, value]) => [key, nameOf(target, value)])),
+      {
+        remove: 'Drop Iron ingot',
+        kind: 'Kind of Iron ingot',
+        amount: 'How many Iron ingot',
+        decrement: 'Fewer',
+        increment: 'More',
+        menu: 'Or accept',
+      }
+    );
+  });
+
+  it('names each control by Fabricate’s own words where the companion passes none', () => {
+    const { target } = mountRow({ value: iron, allowAny: true, onSelect() {} });
+    for (const [key, selector] of Object.entries(NAMED)) {
+      const name = nameOf(target, selector);
+      assert.ok(name && !name.startsWith('FABRICATE.'), `${key} is named`);
+    }
+  });
+
+  it('names the tag policy radios and a tag chip’s remove by labels', () => {
+    const { target } = mountRow({
+      value: { ...unnamed('tags'), tags: ['herb'] },
+      labels: { tagMatchAny: 'Any', tagMatchAll: 'Every', removeTag: 'Untag' },
+    });
+    assert.equal(nameOf(target, '[data-recipe-tag="herb"] [data-recipe-remove="tag"]'), 'Untag');
+    const radios = ['any', 'all'].map((mode) =>
+      target.querySelector(`[data-recipe-tag-match="${mode}"]`).textContent.trim()
+    );
+    assert.deepEqual(radios, ['Any', 'Every']);
+  });
+});
+
 describe('the published PickerRow root', () => {
   it('draws under a Fabricate window root with no root of its own', () => {
     const { target } = mountRow();
@@ -238,6 +298,20 @@ function mountAdder(props = {}, target = fabricateTarget(targets)) {
   });
   return { target, handle, adds: add.calls, trigger: () => target.querySelector('button') };
 }
+
+describe('the published KindAdder names', () => {
+  it('names the trigger by label and each menu item by kindLabels, or else by its kind', async () => {
+    const { trigger } = mountAdder({ label: 'Add part', kindLabels: { component: 'Part' } });
+    assert.equal(trigger().textContent.trim(), 'Add part');
+    await click(trigger());
+    const items = [...document.querySelectorAll('[role="menu"] [data-menu-item]')];
+    assert.deepEqual(
+      items.map((item) => item.textContent.trim().length > 0),
+      [true, true]
+    );
+    assert.equal(items[0].textContent.trim(), 'Part');
+  });
+});
 
 describe('the published KindAdder', () => {
   it('lists the offered kinds as hooked menu items in kindLabels’ words, and adds the chosen one', async () => {
