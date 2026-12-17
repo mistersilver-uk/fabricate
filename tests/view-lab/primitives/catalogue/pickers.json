@@ -529,7 +529,7 @@
       "width": 300,
       "height": 60
     },
-    "note": "The part standing alone on the panel's own ground and padding, so its hairline and ghost button sit as the panel draws them under the list; the fixture offers it for the typed query and supplies the callbacks a row's plain props cannot carry.",
+    "note": "The part standing alone, without the panel around it, so its hairline and ghost button are drawn as the panel draws them under the list; the fixture offers it for the typed query and supplies the callbacks a row's plain props cannot carry.",
     "undrawn": {
       "New component “{name}”": "the create row's template; the drawing shows it filled with the query"
     },

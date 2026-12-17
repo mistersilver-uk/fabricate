@@ -887,12 +887,12 @@
 }
 
 /* The query-aware footer row, under the list's hairline; a long name ellipsizes inside the panel. */
-.fabricate-picker-popover .fabricate-picker-footer-offer {
+.fabricate-picker-footer-offer {
   padding-top: var(--fab-space-1);
   border-top: 1px solid var(--fab-border);
 }
 
-.fabricate-picker-popover .fabricate-picker-footer-offer span {
+.fabricate-picker-footer-offer span {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
