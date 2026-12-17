@@ -16,6 +16,7 @@ import {
   kindMeta,
   toValue,
 } from '../../src/ui/svelte/components/pickerRowKinds.js';
+import { assertClassSet } from '../helpers/classSet.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { PICKER_ROW_PANEL_CLASSES } from '../helpers/pickerRowClasses.js';
 import {
@@ -728,8 +729,8 @@ describe('PickerRow: the remaining branches', () => {
     assert.ok(!target.querySelector('[data-stepper-input]'), 'and counts nothing');
 
     // The plate wears no kind's tint.
-    assert.equal(
-      target.querySelector('[data-recipe-option]').className,
+    assertClassSet(
+      target.querySelector('[data-recipe-option]'),
       'fabricate-picker-row manager-recipe-ingredient-option-row is-unknown'
     );
     assert.equal(
@@ -774,16 +775,16 @@ describe('PickerRow: the remaining branches', () => {
       'data-recipe-result-item': '',
     });
     const root = target.querySelector('[data-recipe-option]');
-    assert.equal(
-      root.className,
+    assertClassSet(
+      root,
       'fabricate-picker-row manager-recipe-ingredient-option-row is-tag is-stage'
     );
     assert.ok(root.hasAttribute('data-recipe-result-item'));
     harness.remount();
 
     const plain = await mountRow(ingredient, unnamed('tags'));
-    assert.equal(
-      plain.target.querySelector('[data-recipe-option]').className,
+    assertClassSet(
+      plain.target.querySelector('[data-recipe-option]'),
       'fabricate-picker-row manager-recipe-ingredient-option-row is-tag'
     );
     assert.equal(

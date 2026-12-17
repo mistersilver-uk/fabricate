@@ -1267,12 +1267,12 @@
     },
     {
       "path": "src/ui/svelte/components/SearchablePopoverFooterOffer.svelte",
-      "library": "<SearchPopover>",
+      "library": null,
       "evidence": "broad",
       "callers": ["src/ui/svelte/components/SearchablePopoverPanel.svelte"],
       "why": [
         "The query-aware footer row of `SearchablePopover`'s `footerAction`.",
-        "ONE caller, `src/ui/svelte/components/SearchablePopoverPanel.svelte`, and it carries the `<SearchPopover>` entry that specifies its parent rather than a specimen of its own."
+        "ONE caller, `src/ui/svelte/components/SearchablePopoverPanel.svelte`, and it names no library entry: `<SearchPopover>` specifies its parent, whose create-row specimen draws it."
       ]
     },
     {
