@@ -390,7 +390,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and
 ## Gathering Party
 
 A party drives current-realm resolution for the actors associated with it.
-It carries `enabled` (default `false`), `memberActorUuids`, `travelActorUuid`, and per-system `currentRealmOverrides[systemId]`.
+It carries `enabled` (default `false`), `memberActorUuids`, `travelActorUuid`, and one `currentRealmOverride`, because a party is in one place whichever crafting system reads it.
+The store migrates the older per-system `currentRealmOverrides` key to that single override on read.
 Parties are **excluded from crafting-system import/export** (they reference world-local actors).
 A newly created party defaults to disabled; enabling does **not** require a travel actor, because a party without one resolves to no current realm and so leaves its members exactly where an actor in no party stands.
 **Composite uniqueness invariant:** an actor may be associated with at most one _enabled_ party in total — as a member, as the travel actor, or both (when both, the same party) — so a selected actor's current realm is unambiguous; membership in disabled parties does not count.
@@ -433,6 +434,9 @@ Canonical source tokens are `manualOverride`, `travelActor`, and `unresolved` (p
 Otherwise resolution falls through to live token-derived Scene-Region sensing (`senseSceneRegions` over the travel actor's tokens matched against `sceneMappings[].sceneRegionUuid`, `source: 'travelActor'`).
 A party with no sensed match resolves to `unresolved`.
 The `travelActor` source is a live, shipped resolution branch (Phase 3), and the Travel UI renders the live `Travel actor` source label.
+A party's current realms can also be read directly, with no crafting system, through `game.fabricate.gathering.getPartyCurrentRealms({ partyId })`.
+A GM reads the result unredacted, and a non-GM sees only the realms disclosed through the discoveries of the party members they own (the travel actor is excluded).
+It answers `partyNotFound` for an unknown party, and for a party none of whose members the caller owns.
 
 Canonical mapping: `GatheringLocationService.resolveCurrentRealms`/`resolveForActor`/`buildCurrentRealmContext` in `src/systems/GatheringLocationService.js`; constructor-injected into `GatheringEngine`
 
