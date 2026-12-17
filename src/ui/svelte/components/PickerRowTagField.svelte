@@ -26,7 +26,6 @@
   import SegmentedControl from './SegmentedControl.svelte';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
-  const R = 'FABRICATE.Admin.Manager.Recipe';
   const uid = $props.id();
   const ADDER_HOOK = { 'data-recipe-add-tag': '' };
 
@@ -42,14 +41,23 @@
     onChange = () => {},
   } = $props();
 
-  const copy = (member, name, fallback, data = null) =>
-    labelOr(labels, localizeOr, member, `${R}.${name}`, fallback, data);
+  const copy = (member, key, fallback, data = null) =>
+    labelOr(labels, localizeOr, member, key, fallback, data);
 
   const hashed = (tag) => `#${tag}`;
   const countWord = (count) =>
     count === 1
-      ? copy('tagComponentsOne', 'TagComponentCountOne', '1 component')
-      : copy('tagComponents', 'TagComponentCount', '{count} components', { count });
+      ? copy(
+          'tagComponentsOne',
+          'FABRICATE.Admin.Manager.Recipe.TagComponentCountOne',
+          '1 component'
+        )
+      : copy(
+          'tagComponents',
+          'FABRICATE.Admin.Manager.Recipe.TagComponentCount',
+          '{count} components',
+          { count }
+        );
   const countChip = (count) => ({ tone: count === 0 ? 'warning' : 'secondary', mono: true });
 
   // Every vocabulary tag in vocabulary order, a held one checked; a zero count marks a likely typo.
@@ -107,13 +115,19 @@
     }
   }
 
-  const searchWord = $derived(copy('tagSearch', 'TagSearchPlaceholder', 'Search tags...'));
-  const addWord = $derived(copy('addTag', 'AddTag', 'Add tag'));
-  const removeWord = $derived(copy('removeTag', 'RemoveTag', 'Remove tag'));
+  const searchWord = $derived(
+    copy('tagSearch', 'FABRICATE.Admin.Manager.Recipe.TagSearchPlaceholder', 'Search tags...')
+  );
+  const addWord = $derived(copy('addTag', 'FABRICATE.Admin.Manager.Recipe.AddTag', 'Add tag'));
+  const removeWord = $derived(
+    copy('removeTag', 'FABRICATE.Admin.Manager.Recipe.RemoveTag', 'Remove tag')
+  );
   const tagFooter = $derived(
     onCreate
       ? {
-          template: createTemplate || localizeOr(`${R}.TagCreate`, 'New tag “{name}”'),
+          template:
+            createTemplate ||
+            localizeOr('FABRICATE.Admin.Manager.Recipe.TagCreate', 'New tag “{name}”'),
           offer: newTagName,
           onActivate: ({ query }) => createTag(newTagName(query)),
           keepOpen: true,
@@ -124,8 +138,14 @@
   );
   const tagMatchOptions = $derived(
     [
-      { value: 'any', label: copy('tagMatchAny', 'TagMatchAny', 'Any of') },
-      { value: 'all', label: copy('tagMatchAll', 'TagMatchAll', 'All of') },
+      {
+        value: 'any',
+        label: copy('tagMatchAny', 'FABRICATE.Admin.Manager.Recipe.TagMatchAny', 'Any of'),
+      },
+      {
+        value: 'all',
+        label: copy('tagMatchAll', 'FABRICATE.Admin.Manager.Recipe.TagMatchAll', 'All of'),
+      },
     ].map((option) => (disabled ? { ...option, disabled: true } : option))
   );
 </script>
@@ -146,7 +166,6 @@
         type="button"
         class="manager-recipe-tag-remove"
         data-recipe-remove="tag"
-        data-keyboard-focus="true"
         aria-label={removeWord}
         title={removeWord}
         {disabled}
@@ -166,12 +185,16 @@
     triggerProps={ADDER_HOOK}
     ariaLabel={addWord}
     triggerTitle={addWord}
-    panelLabel={copy('tagPanel', 'TagPanel', 'Tags')}
+    panelLabel={copy('tagPanel', 'FABRICATE.Admin.Manager.Recipe.TagPanel', 'Tags')}
     showFilteredCount={entries.length > 0}
-    filteredCountTemplate={copy('tagCount', 'TagPanelCount', '{matched} of {total}')}
+    filteredCountTemplate={copy(
+      'tagCount',
+      'FABRICATE.Admin.Manager.Recipe.TagPanelCount',
+      '{matched} of {total}'
+    )}
     searchPlaceholder={searchWord}
     searchLabel={searchWord}
-    emptyHint={copy('noTags', 'NoTagsDefined', 'No tags defined')}
+    emptyHint={copy('noTags', 'FABRICATE.Admin.Manager.Recipe.NoTagsDefined', 'No tags defined')}
     noMatchesHint={labels?.noMatches || undefined}
     showChevron={false}
     footerAction={tagFooter}
@@ -187,7 +210,7 @@
   value={tagMatch}
   tone="tag"
   groupName={`tag-match-${uid}`}
-  ariaLabel={copy('tagMatch', 'TagMatch', 'Tag match')}
+  ariaLabel={copy('tagMatch', 'FABRICATE.Admin.Manager.Recipe.TagMatch', 'Tag match')}
   optionDataAttr="data-recipe-tag-match"
   onChange={(mode) => onChange({ tagMatch: mode === 'all' ? 'all' : 'any' })}
 />

@@ -14,7 +14,7 @@
   | `disabled` | boolean | `false` | Forwarded to every control the row draws. The `trailing` snippet is the caller's own. |
   | `invalid` | `{ amount?: string }` | `{}` | Marks the amount control invalid and describes it with the message. |
   | `amount` | `false` \| `{ min, max, unit, format, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge`, `tool` or `activity` row never draws one, nor a `standing` row unless `format` is `'signed'`, its awarding side; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
-  | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, `PickerRowLevelCell.svelte`, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
+  | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, an inline `Select` at the 30px rung and a fixed 140px led by no level, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
   | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
@@ -67,7 +67,6 @@
   import Select from './Select.svelte';
   import PickerRowAmount from './PickerRowAmount.svelte';
   import PickerRowKindMenu from './PickerRowKindMenu.svelte';
-  import PickerRowLevelCell from './PickerRowLevelCell.svelte';
   import PickerRowNameField from './PickerRowNameField.svelte';
   import PickerRowRewardBody from './PickerRowRewardBody.svelte';
   import PickerRowTagField from './PickerRowTagField.svelte';
@@ -84,6 +83,7 @@
   } from './pickerRowKinds.js';
 
   const KIND_HOOK = { 'data-recipe-option-kind': '' };
+  const LEVEL_HOOK = { 'data-recipe-option-level': '' };
 
   tagMatchGroupSeq += 1;
   const tagMatchGroupId = tagMatchGroupSeq;
@@ -194,27 +194,39 @@
   );
   const extraClass = $derived(className ? ` ${className}` : '');
 
-  const R = 'FABRICATE.Admin.Manager.Recipe';
-  const copy = (member, name, fallback, data = { name: subjectName }) =>
-    labelOr(labels, localizeOr, member, `${R}.${name}`, fallback, data);
+  const copy = (member, key, fallback, data = { name: subjectName }) =>
+    labelOr(labels, localizeOr, member, key, fallback, data);
   const removeName = $derived(
-    labelOr({ removeLabel }, localizeOr, 'removeLabel', `${R}.RemoveNamed`, 'Remove {name}', {
-      name: subjectName,
-    })
+    labelOr(
+      { removeLabel },
+      localizeOr,
+      'removeLabel',
+      'FABRICATE.Admin.Manager.Recipe.RemoveNamed',
+      'Remove {name}',
+      {
+        name: subjectName,
+      }
+    )
   );
-  const clearName = $derived(copy('clear', 'ClearNamed', 'Clear {name}'));
-  const unknownWord = $derived(copy('unknown', 'UnknownKind', 'Unknown kind', null));
+  const clearName = $derived(
+    copy('clear', 'FABRICATE.Admin.Manager.Recipe.ClearNamed', 'Clear {name}')
+  );
+  const unknownWord = $derived(
+    copy('unknown', 'FABRICATE.Admin.Manager.Recipe.UnknownKind', 'Unknown kind', null)
+  );
   const unknownHint = $derived(
     copy(
       'unknownHint',
-      'UnknownKindHint',
+      'FABRICATE.Admin.Manager.Recipe.UnknownKindHint',
       'Fabricate does not recognise the kind "{kind}". Remove this row or correct the data.',
       { kind: matchType }
     )
   );
   const missingTag = $derived(missing ? labels?.missing || faceWord(missing.tag) : '');
   const missingHint = $derived(missing ? labels?.missingHint || faceWord(missing.hint) : '');
-  const kindLabel = $derived(copy('kind', 'KindFor', 'Kind of {name}'));
+  const kindLabel = $derived(
+    copy('kind', 'FABRICATE.Admin.Manager.Recipe.KindFor', 'Kind of {name}')
+  );
 
   // A standing row is signed on the side that awards it and carries an optional level where it
   // is consumed; an activity row, and a knowledge or tool row, carry no amount.
@@ -236,10 +248,28 @@
   });
   const levels = $derived(Array.isArray(chosen?.levels) ? chosen.levels : []);
   const levelShown = $derived(matchType === 'standing' && !signed && levels.length > 0);
+  // Led by no level, since a level is optional; one `levels` does not hold reads as none.
+  const levelOptions = $derived([
+    {
+      value: '',
+      label: copy('anyLevel', 'FABRICATE.Admin.Manager.Recipe.AnyLevel', 'Any rank', null),
+    },
+    ...levels.map((entry) => ({ value: String(entry.id), label: entry.label })),
+  ]);
+  const heldLevel = $derived(
+    levelOptions.some((option) => option.value === value?.level) ? value.level : ''
+  );
   const levelName = $derived(
-    labelOr({ levelLabel }, localizeOr, 'levelLabel', `${R}.LevelFor`, 'Rank for {name}', {
-      name: subjectName,
-    })
+    labelOr(
+      { levelLabel },
+      localizeOr,
+      'levelLabel',
+      'FABRICATE.Admin.Manager.Recipe.LevelFor',
+      'Rank for {name}',
+      {
+        name: subjectName,
+      }
+    )
   );
   // Every create but a tag's needs the caller's own words, so a core row offers none.
   const createTemplate = $derived(
@@ -352,11 +382,14 @@
   {/if}
 
   {#if levelShown}
-    <PickerRowLevelCell
-      {levels}
-      level={value?.level ?? ''}
-      name={levelName}
-      anyLabel={copy('anyLevel', 'AnyLevel', 'Any rank', null)}
+    <Select
+      class="manager-recipe-option-level"
+      size="inline"
+      value={heldLevel}
+      options={levelOptions}
+      ariaLabel={levelName}
+      triggerTitle={levelName}
+      triggerProps={LEVEL_HOOK}
       {disabled}
       onChange={(level) => emit({ level: level || undefined })}
     />

@@ -1437,16 +1437,6 @@
       ]
     },
     {
-      "path": "src/ui/svelte/components/PickerRowLevelCell.svelte",
-      "library": null,
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/components/PickerRow.svelte"],
-      "why": [
-        "The requirement row's level cell: a consumed standing's optional rank, an inline `Select` at a fixed 140px over the named faction's ordered levels.",
-        "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
-      ]
-    },
-    {
       "path": "src/ui/svelte/components/PickerRowTagField.svelte",
       "library": null,
       "evidence": "broad",

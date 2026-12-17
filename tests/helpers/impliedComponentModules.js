@@ -42,11 +42,7 @@ export const IMPLIED_MODULES = Object.freeze(
     // The row's tag arm and level cell, drawn by every tree that draws the row.
     [
       `${COMPONENTS}/PickerRow.svelte`,
-      [
-        ...CONTEXT_LOCALIZER_MODULES,
-        `${COMPONENTS}/PickerRowTagField.svelte`,
-        `${COMPONENTS}/PickerRowLevelCell.svelte`,
-      ],
+      [...CONTEXT_LOCALIZER_MODULES, `${COMPONENTS}/PickerRowTagField.svelte`],
     ],
     [
       'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',

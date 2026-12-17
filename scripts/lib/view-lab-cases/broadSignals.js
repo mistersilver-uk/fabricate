@@ -997,6 +997,15 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-tag-picker',
     'world-tool-entry-on-break-repair-tag-picker-empty',
   ]),
+  // The requirement row's tag arm: its chips, any-of / all-of control and catalogue adder.
+  'src/ui/svelte/components/PickerRowTagField.svelte': Object.freeze([
+    'manager-recipe-edit-tag-picker',
+    'manager-recipe-edit-tag-picker-new-tag',
+    'manager-recipe-edit-tag-picker-new-tag-created',
+    'manager-recipe-edit-ingredients-tag-row-two-tags',
+    'world-tool-entry-on-break-repair-empty-tag',
+    'world-tool-entry-on-break-repair-tag-picker-empty',
+  ]),
   'src/ui/svelte/components/PickerRowNameField.svelte': Object.freeze([
     'manager-recipe-edit-ingredients',
     'manager-recipe-edit-ingredients-choice-group',
