@@ -438,10 +438,10 @@
       "library": "<ExprInput>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The roll-data expression field, with tokens the author inserts and a row beneath the input, imported by six files including `src/ui/svelte/apps/manager/world/WorldModifiersTab.svelte`, `src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte` and `src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte`.",
-        "`library.html`'s `<ExprInput>` specifies it, and every importer is a manager editor, so it is manager-only."
+        "`library.html`'s `<ExprInput>` specifies it, and the published `PickerRow` draws it in a companion's amount, through the adapter `publishedComponents.svelte.js`, so it is shared; it is not published itself."
       ]
     },
     {
@@ -886,10 +886,10 @@
       "library": "<PickerRow>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The requirement row, with its second independent importer `src/ui/svelte/components/ChoiceGroup.svelte`, which draws the recipe ingredient list, the Tool repair set and flat result rows.",
-        "`library.html`'s `<PickerRow>` specifies it, and every importer is a manager editor, so it is manager-only."
+        "`library.html`'s `<PickerRow>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own requirement editor, so it is shared."
       ]
     },
     {
@@ -909,10 +909,10 @@
       "library": "<PickerRowAmount>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint, and `format: 'signed'` a signed amount that refuses 0.",
-        "`library.html`'s `<PickerRowAmount>` specifies it, and it is manager-only."
+        "`library.html`'s `<PickerRowAmount>` specifies it, and the published `PickerRow` draws it in a companion's row, through the adapter `publishedComponents.svelte.js`, so it is shared; it is not published itself."
       ]
     },
     {
@@ -920,10 +920,10 @@
       "library": "<KindAdder>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with callers including `src/ui/svelte/components/ChoiceGroup.svelte`, `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeToolsSection.svelte`.",
-        "`library.html`'s `<KindAdder>` specifies it, and it is manager-only."
+        "`library.html`'s `<KindAdder>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own requirement list, so it is shared."
       ]
     },
     {

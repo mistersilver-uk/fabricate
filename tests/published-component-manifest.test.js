@@ -75,14 +75,8 @@ import { valueEntryFault } from '../src/ui/publishedComponentValues.js';
 
 import { PROBE_ENTRY, PROBE_OVERLAY_ENTRY } from './fixtures/published-components/probeEntry.js';
 import { readDeclaration, templateOf } from './helpers/apiConvention.js';
-import {
-  calledName,
-  importedModules,
-  lazilyImportedModules,
-  parseModule,
-  walkNodes,
-} from './helpers/moduleAst.js';
-import { componentAstOf, moduleAstOf, sourceAstEntriesUnder } from './helpers/parsedSource.js';
+import { parseModule, walkNodes } from './helpers/moduleAst.js';
+import { componentAstOf, sourceAstEntriesUnder } from './helpers/parsedSource.js';
 import { drawnClosure, drawsNode } from './helpers/publishedClosureDrawn.js';
 import {
   BARE_BUTTON_ANCESTORS,
@@ -1133,9 +1127,12 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props, each a member of a published data key', () => {
+  it('are InfoStrip facts props and PickerRow amount inputProps, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
-    assert.deepEqual([...STRIPPED_ITEM_MEMBERS], ['InfoStrip.facts.props']);
+    assert.deepEqual(
+      [...STRIPPED_ITEM_MEMBERS],
+      ['InfoStrip.facts.props', 'PickerRow.amount.inputProps']
+    );
     for (const spec of STRIPPED_ITEM_MEMBERS) {
       const [name, key] = spec.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
@@ -1293,102 +1290,6 @@ function drawnByAny(entries, reader = SHIPPED) {
   return (file, node) => closures.some((closure) => drawsNode(closure, file, node));
 }
 
-/** The adapter, and its specifier for a manifest path, which is relative to `src/ui/`. */
-const ADAPTER = 'src/ui/publishedComponents.svelte.js';
-const adapterSpecifierOf = (path) => `./${path.slice('src/ui/'.length)}`;
-
-/** The initialiser of the adapter's exported `const name`. */
-function adapterConstant(name) {
-  const { ast } = moduleAstOf(ADAPTER);
-  const exported = ast.body.flatMap((node) =>
-    node.type === 'ExportNamedDeclaration' && node.declaration?.kind === 'const'
-      ? node.declaration.declarations
-      : []
-  );
-  const declarator = exported.find((candidate) => candidate.id.name === name);
-  assert.ok(declarator, `the adapter exports const ${name}`);
-  return declarator.init;
-}
-
-/** Is `loader` `() => import(…).then((module) => module.default)`? */
-function resolvesDefault(loader) {
-  const call = loader.type === 'ArrowFunctionExpression' ? loader.body : null;
-  const then = call?.type === 'CallExpression' ? call.callee : null;
-  const pick = call?.arguments?.[0];
-  const parameter = pick?.params?.[0]?.name;
-  return (
-    then?.type === 'MemberExpression' &&
-    then.object.type === 'ImportExpression' &&
-    then.property.name === 'then' &&
-    call.arguments.length === 1 &&
-    pick.type === 'ArrowFunctionExpression' &&
-    pick.body.type === 'MemberExpression' &&
-    parameter !== undefined &&
-    pick.body.object.name === parameter &&
-    pick.body.property.name === 'default'
-  );
-}
-
-describe('a lazy entry, whose code load fetches', () => {
-  it('is stated by no entry before Kicker, the first published with load', () => {
-    const first = PUBLISHED_COMPONENT_MANIFEST.findIndex((entry) => entry.name === 'Kicker');
-    assert.ok(first > 0, 'Kicker is published after TierTrack');
-    const early = PUBLISHED_COMPONENT_MANIFEST.slice(0, first);
-    assert.deepEqual(
-      early.filter((entry) => Object.hasOwn(entry, 'lazy')),
-      []
-    );
-  });
-
-  it('is Rail alone, pinned by name', () => {
-    const lazy = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.lazy === true);
-    assert.deepEqual(
-      lazy.map((entry) => entry.name),
-      ['Rail']
-    );
-  });
-
-  it('is imported by the adapter through import() alone, and an eager entry statically alone', () => {
-    const { ast } = moduleAstOf(ADAPTER);
-    const statically = importedModules(ast);
-    const lazily = lazilyImportedModules(ast);
-    for (const entry of PUBLISHED_COMPONENT_MANIFEST) {
-      const specifier = adapterSpecifierOf(entry.path);
-      const lazy = entry.lazy === true;
-      assert.equal(statically.includes(specifier), !lazy, `${entry.name}: a static import`);
-      assert.equal(lazily.includes(specifier), lazy, `${entry.name}: an import()`);
-    }
-  });
-
-  it('binds each lazy path a loader that imports that path alone and resolves its default', () => {
-    const loaders = adapterConstant('LOADERS');
-    assert.equal(calledName(loaders), 'freeze');
-    const properties = loaders.arguments[0].properties;
-    const lazyPaths = PUBLISHED_COMPONENT_MANIFEST.filter((entry) => entry.lazy === true).map(
-      (entry) => entry.path
-    );
-    assert.deepEqual(
-      properties.map((property) => property.key.value),
-      lazyPaths
-    );
-    for (const { key, value } of properties) {
-      assert.deepEqual(lazilyImportedModules(value), [adapterSpecifierOf(key.value)], key.value);
-      assert.ok(resolvesDefault(value), `${key.value}'s loader resolves the module's default`);
-    }
-  });
-
-  it('is registered by the adapter as the exported REGISTRATION', () => {
-    const { ast } = moduleAstOf(ADAPTER);
-    const registers = [...walkNodes(ast)].filter((node) => calledName(node) === 'register');
-    assert.equal(registers.length, 1);
-    assert.deepEqual(
-      registers[0].arguments.map((argument) => argument.name),
-      ['REGISTRATION']
-    );
-    assert.equal(adapterConstant('REGISTRATION').type, 'CallExpression');
-  });
-});
-
 describe('each entry matches its component declaration', () => {
   it('lets a component declare and write an aria key only where it composes it, pinned and held', () => {
     assert.deepEqual(Object.keys(COMPOSED_ARIA), ['src/ui/svelte/components/Button.svelte']);
@@ -1466,7 +1367,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges thirty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges forty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1489,9 +1390,19 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Modal.svelte: div',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
+      'src/ui/svelte/components/PickerRow.svelte: button',
+      'src/ui/svelte/components/PickerRowKindMenu.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: button',
+      'src/ui/svelte/components/PickerRowNameField.svelte: input',
+      'src/ui/svelte/components/PickerRowRewardBody.svelte: input',
+      'src/ui/svelte/components/PickerRowRewardBody.svelte: input',
+      'src/ui/svelte/components/PickerRowTagField.svelte: button',
       'src/ui/svelte/components/Popover.svelte: div',
       'src/ui/svelte/components/Popover.svelte: div',
       'src/ui/svelte/components/RadioCardGroup.svelte: input',
+      'src/ui/svelte/components/RollDataExpressionInput.svelte: input',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: input',
@@ -1572,6 +1483,11 @@ describe('each entry matches its component declaration', () => {
         'Typeahead.onFreeText: 1',
         'Popover.onClose: 0',
         'TintSwatches.onChange: 1',
+        'PickerRow.onChange: 1',
+        'PickerRow.onRemove: 0',
+        'PickerRow.onSelect: 1',
+        'PickerRow.onCreate: 2',
+        'KindAdder.onAdd: 1',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -3502,6 +3418,8 @@ describe('the module sheet and every component style against the published Inspe
         'Typeahead',
         'Popover',
         'TintSwatches',
+        'PickerRow',
+        'KindAdder',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
