@@ -1101,15 +1101,16 @@
 /* The read-only currency face, which is the one place a unit is still static text: a cost authored before the system turned currency off. */
 .fabricate-manager .manager-recipe-currency-unit.is-readonly,
 .fabricate-picker-row .manager-recipe-option-quantity.is-readonly,
-.fabricate-manager .manager-recipe-option-quantity.is-readonly {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-quantity.is-readonly {
   display: inline-flex;
   align-items: center;
   color: var(--fab-text-subtle);
   font-variant-numeric: tabular-nums;
 }
 
+/* The amount's rules are rooted at the row, so a published row draws them under any host; each keeps a twin for the two manager hosts that draw the amount outside a row, a choice group's award line and an iterative counter's Start cell, at the same specificity. */
 .fabricate-picker-row .manager-recipe-option-controls,
-.fabricate-manager .manager-recipe-option-controls {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -1145,7 +1146,7 @@
 
 /* The unit right of the amount, in the body face (library `<PickerRow>`'s `.k-unit`). Capped at the presets' width, so a long abbreviation ellipsizes rather than moving the wrap points. */
 .fabricate-picker-row .manager-recipe-option-unit,
-.fabricate-manager .manager-recipe-option-unit {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-unit {
   flex: 0 0 auto;
   max-width: 16px;
   overflow: hidden;
@@ -1158,20 +1159,20 @@
 
 /* A requirement row's invalid message, in the danger text at the row's small size: the amount slot's, a choice group header's and a range cell's alike. */
 .fabricate-picker-row .manager-recipe-option-invalid,
-.fabricate-manager .manager-recipe-option-invalid {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-invalid {
   color: var(--fab-danger-text);
   font-size: 0.66rem;
 }
 
 /* The invalid message hangs on a second line under the toggle, after the remove: `order` moves non-focusable text only, so tab order and `aria-describedby` are unchanged. `contain: inline-size` gives it no intrinsic width and the negative end margin cancels the gap it would add, so the controls keep a valid row's width. */
 .fabricate-picker-row .manager-recipe-option-controls:has(> .manager-recipe-option-invalid),
-.fabricate-manager .manager-recipe-option-controls:has(> .manager-recipe-option-invalid) {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls:has(> .manager-recipe-option-invalid) {
   flex-wrap: wrap;
   row-gap: var(--fab-space-1);
 }
 
 .fabricate-picker-row .manager-recipe-option-controls > .manager-recipe-option-invalid,
-.fabricate-manager .manager-recipe-option-controls > .manager-recipe-option-invalid {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls > .manager-recipe-option-invalid {
   order: 1;
   flex: 0 0 100%;
   margin-inline-end: calc(-1 * var(--fab-space-2));
@@ -1478,7 +1479,7 @@
 
 /* The quantity is the shared horizontal Stepper; its input carries this class alongside `.fab-stepper-input`, so only mono alignment is added here — the stepper supplies the borderless chrome. */
 .fabricate-picker-row .manager-recipe-option-quantity,
-.fabricate-manager .manager-recipe-option-quantity {
+.fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-quantity {
   font-family: var(--fab-font-mono);
 }
 
