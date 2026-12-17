@@ -13,7 +13,11 @@ import { createActionEditorHarness, settle } from '../helpers/iterativeActionEdi
 import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
 import { installKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 
-import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  managerLocalizer,
+} from './manager-mounted-shared.js';
 
 const component = (id, componentId, quantity = 1) => ({
   id,
@@ -476,6 +480,7 @@ describe('the Actions browser the route draws', () => {
     mounted = mount(Route, {
       target: host,
       props: { route, currentView: 'iterative-actions', text: keyedText },
+      context: managerLocalizer(),
     });
     flushSync();
   }
@@ -549,7 +554,11 @@ describe('ChoiceGroup’s kindsAllowed and orHint', () => {
     host = document.createElement('div');
     host.className = 'fabricate-manager';
     document.body.appendChild(host);
-    mounted = mount(ChoiceGroup, { target: host, props: { ...BASE, ...props } });
+    mounted = mount(ChoiceGroup, {
+      target: host,
+      props: { ...BASE, ...props },
+      context: managerLocalizer(),
+    });
     flushSync();
     return host.innerHTML;
   }

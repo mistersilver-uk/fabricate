@@ -33,11 +33,16 @@
 </script>
 
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import SegmentedControl from './SegmentedControl.svelte';
   import Stepper from './Stepper.svelte';
-  import { localizeOr as text } from '../util/localizeOr.js';
   import RollDataExpressionInput from './RollDataExpressionInput.svelte';
   import { shownAmount } from './pickerRowKinds.js';
+
+  const text = localizeOrWith(getContext(APP_LOCALIZER));
 
   amountSeq += 1;
   const instance = amountSeq;

@@ -19,10 +19,15 @@
   - `onAdd(kind)` — append an empty entry of `kind`; the caller moves focus to its name field.
 -->
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import ActionMenu from './ActionMenu.svelte';
   import Button from './Button.svelte';
-  import { localizeOr } from '../util/localizeOr.js';
   import { kindMenuItems } from './pickerRowKinds.js';
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   let {
     kinds = [],

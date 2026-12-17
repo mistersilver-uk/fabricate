@@ -18,7 +18,11 @@ import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from './svelte-dom.js';
 import { rewriteClientImports } from './rewriteClientImports.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
-import { IMPLIED_MODULES } from './impliedComponentModules.js';
+import {
+  APP_LOCALIZER_MODULE,
+  CONTEXT_LOCALIZED_COMPONENTS,
+  IMPLIED_MODULES,
+} from './impliedComponentModules.js';
 
 const STATIC_IMPORT_PATTERN =
   /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
@@ -992,6 +996,11 @@ export function createMountedComponentHarness({
     ...declaredCompiledModules,
     ...impliedModules(paths, declaredCompiledModules, (module) => !module.endsWith('.js')),
   ];
+  // A tree holding a component that localizes through the root's context mounts with the host's
+  // localizer there, as every Fabricate root does, unless the test supplies its own.
+  const localizesFromContext = [...compiledModules, componentPath].some((module) =>
+    CONTEXT_LOCALIZED_COMPONENTS.includes(module)
+  );
   let tempRoot = null;
   let mounted = null;
   let target = null;
@@ -1051,7 +1060,16 @@ export function createMountedComponentHarness({
       // The mount target is an application root.
       target.className = rootClass;
       ownerDocument.body.appendChild(target);
-      mounted = createClassComponent({ component: Component, target, props, context });
+      const { APP_LOCALIZER } = localizesFromContext
+        ? await import(pathToFileURL(join(tempRoot, APP_LOCALIZER_MODULE)).href)
+        : {};
+      const tree = APP_LOCALIZER
+        ? new Map([
+            [APP_LOCALIZER, (key) => globalThis.game.i18n.localize(key)],
+            ...(context ?? []),
+          ])
+        : context;
+      mounted = createClassComponent({ component: Component, target, props, context: tree });
       flushSync();
       await tick();
       flushSync();

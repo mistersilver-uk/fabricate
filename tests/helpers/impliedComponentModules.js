@@ -6,6 +6,28 @@ const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
 const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
+// The requirement row's closure localizes through the app root's context, not the host bridge.
+const CONTEXT_LOCALIZED_NAMES = [
+  'PickerRow',
+  'PickerRowAmount',
+  'PickerRowKindMenu',
+  'PickerRowNameField',
+  'PickerRowRangeCell',
+  'PickerRowRewardBody',
+  'KindAdder',
+];
+/** The components a root hands its localizer to, so a harness mounting one supplies that context. */
+export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
+  CONTEXT_LOCALIZED_NAMES.map((name) => `${COMPONENTS}/${name}.svelte`)
+);
+/** The module whose `APP_LOCALIZER` key a harness reads from the compiled tree it mounts. */
+export const APP_LOCALIZER_MODULE = 'src/ui/svelte/util/appLocalizer.js';
+const CONTEXT_LOCALIZER_MODULES = [
+  APP_LOCALIZER_MODULE,
+  'src/ui/svelte/util/localizeOrWith.js',
+  'src/utils/fillPlaceholders.js',
+  'src/utils/localizeWithFallback.js',
+];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Stepper'].map((name) => [
@@ -15,5 +37,10 @@ export const IMPLIED_MODULES = Object.freeze(
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
     [RUN_DETAIL, [HEADER_META_MODULE]],
+    ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
+    [
+      `${COMPONENTS}/SearchablePopoverPanel.svelte`,
+      [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
+    ],
   ])
 );
