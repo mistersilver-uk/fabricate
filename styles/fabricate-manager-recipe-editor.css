@@ -768,7 +768,7 @@
 .fabricate-picker-row .manager-recipe-option-mark.is-activity,
 .fabricate-picker-row-panel .manager-recipe-option-mark.is-activity,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-activity > i {
-  color: var(--fab-tag-aqua);
+  color: var(--fab-tag-azure);
 }
 
 /* The kind picker, which is what makes the row retypeable in place. The class rides the shared `<Select>`'s root, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
@@ -1002,6 +1002,11 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* The non-tag create: an action, not a match, so a hairline sets it off as the footer offer is. */
+.fabricate-picker-row-panel .manager-recipe-option-suggestion.fabricate-picker-row-create {
+  border-top: 1px solid var(--fab-border);
 }
 
 .fabricate-picker-row-panel .manager-recipe-option-no-matches {

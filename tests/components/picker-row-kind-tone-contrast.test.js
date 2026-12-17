@@ -1,7 +1,8 @@
 /**
  * The requirement row's kind tints in all seven themes: each kind's glyph ink, read off the shipped
  * `is-<tone>` rules, clears the 3:1 non-text floor on `--fab-bg-2` and on the 26px lead plate's own
- * ground, but for three shipped tints on Foundry's palette, pinned; every kind takes its own token.
+ * ground, but for three shipped tints on Foundry's palette, pinned; and every two kinds' tints are
+ * told apart as rendered, at least ΔE 10 (CIE76) in every theme, but for one shipped pair, pinned.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -22,10 +23,10 @@ const PLATE_GROUND = token(PLATE, 'background');
 const TINTED = KIND_ORDER.filter((kind) => kind !== 'tool').map((kind) => KIND_META[kind].tone);
 const INK = Object.fromEntries(TINTED.map((tone) => [tone, token(`${PLATE}.is-${tone}`, 'color')]));
 
-test('the lead plate paints --fab-bg-2, and standing and activity take butter and aqua', () => {
+test('the lead plate paints --fab-bg-2, and standing and activity take butter and azure', () => {
   assert.equal(PLATE_GROUND, '--fab-bg-2');
   assert.equal(INK.standing, '--fab-tag-butter');
-  assert.equal(INK.activity, '--fab-tag-aqua');
+  assert.equal(INK.activity, '--fab-tag-azure');
 });
 
 test('every kind takes a token no other kind takes', () => {
@@ -61,7 +62,42 @@ for (const tone of TINTED) {
   }
 }
 
-test('standing and activity, the companion kinds, clear 3:1 everywhere', () => {
-  assert.equal(KNOWN_SHORT.standing, undefined);
-  assert.equal(KNOWN_SHORT.activity, undefined);
+/** sRGB `#RRGGBB` or `rgb(r g b)` to CIE L*a*b* (D65), for a rendered colour distance. */
+function labOf(value) {
+  const hex = value.match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/iu);
+  const rgb = hex
+    ? hex.slice(1).map((pair) => Number.parseInt(pair, 16))
+    : value
+        .match(/^rgb\(([\d.]+) ([\d.]+) ([\d.]+)\)$/u)
+        .slice(1)
+        .map(Number);
+  const [r, g, b] = rgb
+    .map((channel) => channel / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const f = (t) => (t > 216 / 24_389 ? Math.cbrt(t) : ((24_389 / 27) * t + 16) / 116);
+  const [x, y, z] = [
+    (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.950_47,
+    r * 0.2126 + g * 0.7152 + b * 0.0722,
+    (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.088_83,
+  ].map(f);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** The one shipped pair closer than ΔE 10, pinned to its theme. */
+const KNOWN_CLOSE = Object.freeze(['hearth-herb: component/essence 7.9']);
+
+test('every two kinds’ tints are at least ΔE 10 apart as rendered, in every theme', () => {
+  const close = [...themes].flatMap(([theme, tokens]) =>
+    TINTED.flatMap((first, index) =>
+      TINTED.slice(index + 1).flatMap((second) => {
+        const distance = Math.hypot(
+          ...labOf(tokens.get(INK[first])).map(
+            (axis, at) => axis - labOf(tokens.get(INK[second]))[at]
+          )
+        );
+        return distance < 10 ? [`${theme}: ${first}/${second} ${distance.toFixed(1)}`] : [];
+      })
+    )
+  );
+  assert.deepEqual(close, KNOWN_CLOSE);
 });

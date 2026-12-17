@@ -2272,7 +2272,7 @@ The kind vocabulary is closed, eight kinds in the row's kind order:
   The row draws the awarding side when the caller's `amount.format` is `'signed'`.
 - `activity` — a completed activity, INGREDIENT only: it names an activity and counts nothing.
 
-No core surface offers `standing` or `activity`: the companion that owns factions and activities offers them through its own `kinds`, and they lead with the butter and aqua families.
+No core surface offers `standing` or `activity`: the companion that owns factions and activities offers them through its own `kinds`, and they lead with the butter and azure families, each at least ΔE 10 from every other kind tint in every theme.
 A signed amount reads `quantity` verbatim, draws a gain after a `+`, is bounded to −999…999 unless the caller states its own bounds, and draws 0 invalid, because a change of nothing is a no-op the GM did not mean.
 
 `tag` and `essence` are ingredient-only because each describes a CLASS of thing to consume rather than a record, and a craft cannot produce a class.
