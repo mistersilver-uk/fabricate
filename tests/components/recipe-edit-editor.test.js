@@ -1016,7 +1016,7 @@ describe('a result set states its name and what routes into it', () => {
         ['SetCard', 'sources'],
         ['SetCard', 'actions'],
       ],
-      property: [['data-recipe-remove', 'result-set']],
+      property: [['hook', 'remove-result-set']],
     }
   );
 });

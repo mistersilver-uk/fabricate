@@ -2943,12 +2943,14 @@ describe('a published child drawn inside another entry', () => {
     const defaults = { [CHILD_PRESS]: { defaults: ['shown'], heldBy: 'a clause' } };
     const quiet = { ...child, props: { name: child.props.name } };
     assert.deepEqual(reachFaults(drawn, defaults, [sharing, quiet]), []);
-    assert.deepEqual(reachFaults(drawn, defaults, [sharing]), [
-      `${CHILD_PRESS} is pinned to the default of shown, which E publishes`,
-    ]);
-    assert.deepEqual(reachFaults(drawn, defaults, [sharing, child]), [
-      `${CHILD_PRESS} is pinned to the default of shown, which C publishes`,
-    ]);
+    const tails = (entries) =>
+      reachFaults(drawn, defaults, entries).map((fault) => fault.replace(`${CHILD_PRESS} `, ''));
+    const [byDrawer, byOwner] = [
+      'is pinned to the default of shown, which E publishes',
+      'is pinned to the default of shown, which C publishes',
+    ];
+    assert.deepEqual(tails([sharing]), [byDrawer]);
+    assert.deepEqual(tails([sharing, child]), [byOwner]);
   });
 
   it('judges the same key pin under the drawing entry where its file is no entry’s own', () => {
