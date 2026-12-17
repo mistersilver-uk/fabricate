@@ -14,10 +14,18 @@ export const INGREDIENT_KINDS = Object.freeze(['component', 'tags', 'essence', '
  * result awards.
  *
  * `tool` is the Tools tab's one kind: a row that names a library Tool and carries no amount.
+ * `standing` and `activity` are offered by no core surface: a companion that offers them owns
+ * their persistence, and `toValue` / `fromValue` map neither.
  *
- * @type {ReadonlyArray<'component'|'tags'|'essence'|'currency'|'knowledge'|'tool'>}
+ * @type {ReadonlyArray<'component'|'tags'|'essence'|'currency'|'tool'|'knowledge'|'standing'|'activity'>}
  */
-export const KIND_ORDER = Object.freeze([...INGREDIENT_KINDS, 'tool', 'knowledge']);
+export const KIND_ORDER = Object.freeze([
+  ...INGREDIENT_KINDS,
+  'tool',
+  'knowledge',
+  'standing',
+  'activity',
+]);
 
 /** `RESULT_KINDS` of `src/models/Result.js`, restated so this leaf imports no model. */
 export const RESULT_ROW_KINDS = Object.freeze(['component', 'currency', 'knowledge']);
@@ -64,6 +72,18 @@ export const KIND_META = Object.freeze({
     tone: 'knowledge',
     labelKey: 'FABRICATE.Admin.Manager.Recipe.KnowledgeTypeLabel',
     label: 'Recipe knowledge',
+  }),
+  standing: Object.freeze({
+    icon: 'fa-solid fa-handshake',
+    tone: 'standing',
+    labelKey: 'FABRICATE.Admin.Manager.Recipe.StandingTypeLabel',
+    label: 'Standing',
+  }),
+  activity: Object.freeze({
+    icon: 'fa-solid fa-flag-checkered',
+    tone: 'activity',
+    labelKey: 'FABRICATE.Admin.Manager.Recipe.ActivityTypeLabel',
+    label: 'Activity',
   }),
 });
 
