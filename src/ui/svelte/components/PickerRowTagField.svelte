@@ -166,6 +166,7 @@
         type="button"
         class="manager-recipe-tag-remove"
         data-recipe-remove="tag"
+        data-keyboard-focus="true"
         aria-label={removeWord}
         title={removeWord}
         {disabled}
