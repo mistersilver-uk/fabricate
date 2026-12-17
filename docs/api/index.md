@@ -5137,6 +5137,7 @@ A pressed token replaces a partial selection, and joins the end when the whole e
 `tokensLabel` is final display text naming the token group, required while `tokens` is truthy.
 `aria-describedby` is an `aria` key: the ids of the companion's own description of the field, which Fabricate writes on the field.
 It reads no roll data and draws no reading of what the expression resolves to, because the resolver is not published.
+It draws no box of its own, so mount it in the `children` slot of a [`Field`](#field) mounted with `as: 'div'`, which draws the box.
 `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `RollDataExpressionInput needs a Fabricate window ancestor`.
 A `data-*` prop lands on the field itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own controls, `data-validation-focused` and `data-essence-sort-direction`, are refused with `"<key>" is reserved on RollDataExpressionInput`.
 A Fabricate that predates it does not list `RollDataExpressionInput` in `components`, `describe('RollDataExpressionInput')` answers `null`, and `mount` refuses it with `"RollDataExpressionInput" is not published`.

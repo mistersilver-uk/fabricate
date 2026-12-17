@@ -8,8 +8,8 @@
   The ground is a 560px column on `--fab-bg-1`, each target 540px wide: a named component row of
   three, a standing row with its level chosen, a standing row awarding a signed +2, an activity row,
   a tag row of two tags, the kind adder offering two kinds, and the roll formula field with two
-  tokens. A case addresses the ground by `data-lab-picker-rows-ground` and a target by its
-  `data-lab-picker-row` key.
+  tokens in a published `Field`. A case addresses the ground by `data-lab-picker-rows-ground` and a
+  target by its `data-lab-picker-row` key.
 -->
 <script>
   import { publishedComponentSeam } from '../../../src/ui/publishedComponentSeam.js';
@@ -75,8 +75,12 @@
     return handle;
   }
 
-  /** Mounts the formula field into `target`, keeping its expression. */
+  /**
+   * Mounts the formula field, keeping its expression, in the slot of a published `Field` in
+   * `target`, as a companion does: the formula field draws no box of its own.
+   */
   function mountFormula(mount, target) {
+    const field = mount('Field', { target, props: { as: 'div', children: true } });
     let value = '1d4 + @prof';
     const props = () => ({
       value,
@@ -88,8 +92,16 @@
         handle.update(props());
       },
     });
-    const handle = mount('RollDataExpressionInput', { target, props: props() });
-    return handle;
+    const handle = mount('RollDataExpressionInput', {
+      target: field.slot('children'),
+      props: props(),
+    });
+    return {
+      destroy() {
+        handle.destroy();
+        field.destroy();
+      },
+    };
   }
 
   $effect(() => {

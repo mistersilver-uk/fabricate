@@ -2703,6 +2703,7 @@ Each group states the accepted values of every key that entry publishes.
   - `tokensLabel` is final display text naming the token group, required while `tokens` is truthy.
   - `aria-describedby` is an `aria` key: the ids of the companion's own description of the field, which Fabricate writes on the field.
   - It reads no roll data and draws no reading of what the expression resolves to, because the resolver is not published.
+  - It draws no box of its own, so the companion mounts it in the `children` slot of a `Field` mounted with `as: 'div'`, which draws the box.
   - `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
   - Rest `data-*` attributes land on the field itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own controls, `data-validation-focused` and `data-essence-sort-direction`, are refused (M13).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"RollDataExpressionInput" is not published` (M3).
