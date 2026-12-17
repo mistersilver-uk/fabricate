@@ -212,6 +212,20 @@ const MISSING_FACES = Object.freeze({
       'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.',
     ],
   }),
+  standing: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingFaction', 'Missing faction'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingFactionHint',
+      'The faction this row names is no longer in this world. Remove this row and choose another.',
+    ],
+  }),
+  activity: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingActivity', 'Missing activity'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingActivityHint',
+      'The activity this row names is no longer in this world. Remove this row and choose another.',
+    ],
+  }),
 });
 
 /**

@@ -7,7 +7,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `{ kind, id, level, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency or knowledge `id` no `catalogue` entry holds, the missing face, except a component or currency row over an empty catalogue, which keeps its empty-catalogue field. |
+  | `value` | `{ kind, id, level, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency, tool, knowledge, standing or activity `id` no `catalogue` entry holds, the missing face, except a component or currency row over an empty catalogue, which keeps its empty-catalogue field. |
   | `kinds` | kinds | the four match types | What the kind select offers; the row's own kind is always listed too. |
   | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
@@ -256,9 +256,16 @@
     },
     ...levels.map((entry) => ({ value: String(entry.id), label: entry.label })),
   ]);
+  // Ids are compared as strings, so a numeric level id holds; a choice writes back the entry's own id.
   const heldLevel = $derived(
-    levelOptions.some((option) => option.value === value?.level) ? value.level : ''
+    value?.level != null && levelOptions.some((option) => option.value === String(value.level))
+      ? String(value.level)
+      : ''
   );
+  function setLevel(chosenLevel) {
+    const entry = levels.find((level) => String(level.id) === chosenLevel);
+    emit({ level: entry ? entry.id : undefined });
+  }
   const levelName = $derived(
     labelOr(
       { levelLabel },
@@ -390,8 +397,10 @@
       ariaLabel={levelName}
       triggerTitle={levelName}
       triggerProps={LEVEL_HOOK}
+      onChange={setLevel}
+      readonly={misconfigured}
+      ariaDescribedBy={misconfigured || missing ? `picker-row-unknown-${tagMatchGroupId}` : ''}
       {disabled}
-      onChange={(level) => emit({ level: level || undefined })}
     />
   {/if}
 
