@@ -297,7 +297,7 @@
       <RollDataExpressionInput
         data-check-roll-formula=""
         data-validation-target={FORMULA_VALIDATION_TARGET}
-        aria-label={formulaLabel}
+        ariaLabel={formulaLabel}
         aria-describedby={average ? averageId : undefined}
         value={rollFormula || ''}
         {placeholder}

@@ -205,7 +205,7 @@
           tokensLabel={formula.tokensLabel}
           {disabled}
           data-recipe-option-formula=""
-          aria-label={amount.formulaAriaLabel ||
+          ariaLabel={amount.formulaAriaLabel ||
             named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
           aria-invalid={invalid ? 'true' : undefined}
           aria-describedby={formulaDescription}
@@ -248,7 +248,7 @@
       placeholder="1d4+1"
       {disabled}
       data-recipe-option-formula=""
-      aria-label={amount.formulaAriaLabel ||
+      ariaLabel={amount.formulaAriaLabel ||
         named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
       title={localizeOr(
         'FABRICATE.Admin.Manager.Recipe.RolledAmountHint',

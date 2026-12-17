@@ -44,11 +44,18 @@
   } = $props();
 
   const items = $derived(kindMenuItems(kinds, localizeOr, hook, kindLabels));
+
+  function add(kind) {
+    onAdd(kind);
+  }
+  function addOnly() {
+    onAdd(kinds[0] ?? 'component');
+  }
 </script>
 
 <span class="manager-recipe-kind-adder">
   {#if items.length > 1}
-    <ActionMenu {items} {heading} align="start" {menuClass} onSelect={(kind) => onAdd(kind)}>
+    <ActionMenu {items} {heading} align="start" {menuClass} onSelect={add}>
       {#snippet trigger({ open, onclick, onkeydown, capture })}
         <!-- The menu's trigger contract written one attribute at a time, since `Button` takes no
           spread; the menu learns its trigger through `capture`, handed `null` on unmount. -->
@@ -75,7 +82,7 @@
       {size}
       data-recipe-add={triggerHook}
       ariaLabel={ariaLabel || undefined}
-      onclick={() => onAdd(kinds[0] ?? 'component')}
+      onclick={addOnly}
     >
       <span>{label}</span>
     </Button>

@@ -335,6 +335,8 @@ describe('ExprInput', () => {
   it('declares exactly the props its entry gives the field, its reading and its row', () => {
     assert.deepEqual(declaredPropNames(component.source), [
       '...rest',
+      'aria-describedby',
+      'ariaLabel',
       'class',
       'disabled',
       'onChange',
@@ -353,7 +355,10 @@ describe('ExprInput', () => {
 
   it('stands at shipped in its library entry, which names exactly the props it declares', () => {
     const { status, names } = readEntry();
-    const declared = declaredPropNames(component.source).filter((name) => name !== '...rest');
+    // The caller's description is the passthrough's, which the entry states under that heading.
+    const declared = declaredPropNames(component.source).filter(
+      (name) => name !== '...rest' && name !== 'aria-describedby'
+    );
     assert.equal(status, 'shipped');
     assert.ok(names.length > 0, 'the entry states an API');
     assert.deepEqual(
@@ -368,11 +373,11 @@ describe('ExprInput', () => {
     );
   });
 
-  it('holds one manifest row: shipped from the shared directory, scoped to the manager', () => {
+  it('holds one manifest row: shipped from the shared directory, scoped shared', () => {
     const rows = DESIGN_SYSTEM_PRIMITIVES.filter((row) => row.library === '<ExprInput>');
     assert.deepEqual(
       rows.map(({ path, status, scope, evidence }) => ({ path, status, scope, evidence })),
-      [{ path: RDE, status: 'shipped', scope: 'manager-only', evidence: 'broad' }]
+      [{ path: RDE, status: 'shipped', scope: 'shared', evidence: 'broad' }]
     );
   });
 
