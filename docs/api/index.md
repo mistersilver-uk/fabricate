@@ -81,6 +81,7 @@ game.fabricate.getGatheringPartyStore()      // Fabricate-managed gathering part
 game.fabricate.getGatheringRealmStore()      // World-level gathering realm CRUD and settings (was getGatheringRegionStore — deprecated alias kept)
 game.fabricate.getGatheringLocationService() // Party current-realm resolution
 game.fabricate.getGatheringLocationForActor({ actor, systemId }) // Redaction-safe current-realm summary
+game.fabricate.getGatheringPartyCurrentRealms({ partyId }) // A party's redacted current realms, no crafting system
 game.fabricate.setGatheringPartyRealmOverride({ partyId, systemId, realmIds }) // GM-only realm override (was setGatheringPartyRegionOverride)
 game.fabricate.clearGatheringPartyRealmOverride({ partyId, systemId }) // GM-only override clear
 game.fabricate.revealGatheringRealmForActor({ actor, systemId, realmId }) // GM-only discovery reveal
@@ -552,8 +553,8 @@ A **Gathering Realm** is the Fabricate geography concept (renamed from *Gatherin
 A realm maps many-to-one onto Foundry Scene Regions through its scene mappings.
 Realms, their reveal mode and their modifier visibility are **world** data shared by every crafting system, and realm discovery is world-wide: a character who has found a place has found it, whichever system they were serving at the time.
 What is per crafting system is participation, which is the `gatheringRealmSettings.enabled` flag (default off, the **Travel & Realms** switch under **Optional features** in that system's Settings tab).
-Every method below still takes a `systemId`, which acts purely as that gate: while the flag is off, `getGatheringLocationForActor`, the override setters, and the discovery reveal/hide methods are inert (return `null` / `false` / no-op).
-Each method also has a shorter alias on the `game.fabricate.gathering` facade (`getPartyStore`, `getRealmStore`, `getLocationService`, `getLocationForActor`, `setPartyRealmOverride`, `clearPartyRealmOverride`, `revealRealmForActor`, `hideRealmForActor`).
+Every method below except `getGatheringPartyCurrentRealms` still takes a `systemId`, which acts purely as that gate: while the flag is off, `getGatheringLocationForActor`, the override setters, and the discovery reveal/hide methods are inert (return `null` / `false` / no-op).
+Each method also has a shorter alias on the `game.fabricate.gathering` facade (`getPartyStore`, `getRealmStore`, `getLocationService`, `getLocationForActor`, `getPartyCurrentRealms`, `setPartyRealmOverride`, `clearPartyRealmOverride`, `revealRealmForActor`, `hideRealmForActor`).
 The pre-rename `*Region*` method and alias names are retained as deprecated delegates that warn once and forward, so existing macros keep working:
 
 ```javascript
@@ -573,8 +574,21 @@ Hooks.once('fabricate.ready', async () => {
   // Player-callable, redaction-safe read: secret undiscovered realm ids/names
   // are never disclosed to non-GM callers.
   const summary = game.fabricate.getGatheringLocationForActor({ actor, systemId });
+
+  // Player-callable and independent of any crafting system.
+  const current = game.fabricate.gathering.getPartyCurrentRealms({ partyId });
+  if (current.outcome === 'partyNotFound') return;
+  // -> { resolved, source, realms, realmIds, staleRealmIds }
 });
 ```
+
+`gathering.getPartyCurrentRealms({ partyId })` answers one party's current realms in the same summary shape as `getGatheringLocationForActor`, and takes no `systemId`.
+A GM reads the summary unredacted.
+For any other caller, a realm is disclosed when it is not secret, when the reveal mode is `alwaysVisible`, or when a member actor that caller owns has discovered it.
+A non-GM's answer carries disclosed realms with their `realms[].id`, and its `realmIds` and `staleRealmIds` are empty.
+An unknown party answers `{ outcome: 'partyNotFound' }`, and so does a party holding none of a non-GM caller's actors, so the two cannot be told apart.
+A disabled party answers `source: 'unresolved'`, and so does any party while no crafting system has turned realms on.
+The method writes nothing, and it describes only its own answer: realm and party records are world settings, which every client receives.
 
 See [Realms & travel]({% link world/travel/index.md %}) for the full feature guide, including the GM Travel route, environment location rules, and the disclosure policy.
 

@@ -63,6 +63,7 @@ function buildGatheringNamespace(fabricate) {
     getRealmStore: () => fabricate.getGatheringRealmStore(),
     getLocationService: () => fabricate.getGatheringLocationService(),
     getLocationForActor: (options) => fabricate.getGatheringLocationForActor(options),
+    getPartyCurrentRealms: (options) => fabricate.getGatheringPartyCurrentRealms(options),
     setPartyRealmOverride: (options) => fabricate.setGatheringPartyRealmOverride(options),
     clearPartyRealmOverride: (options) => fabricate.clearGatheringPartyRealmOverride(options),
     revealRealmForActor: (options) => fabricate.revealGatheringRealmForActor(options),

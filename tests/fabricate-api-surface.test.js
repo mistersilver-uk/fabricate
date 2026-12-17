@@ -53,6 +53,7 @@ const PUBLIC_MEMBERS = Object.freeze([
   member('getGatheringRealmStore', 0),
   member('getGatheringLocationService', 0),
   member('getGatheringLocationForActor', 0),
+  member('getGatheringPartyCurrentRealms', 0),
   member('setGatheringPartyRealmOverride', 0),
   member('clearGatheringPartyRealmOverride', 0),
   member('revealGatheringRealmForActor', 0),
@@ -92,6 +93,7 @@ const PUBLIC_MEMBERS = Object.freeze([
     'getPartyStore',
     'getRealmStore',
     'getLocationForActor',
+    'getPartyCurrentRealms',
     'setPartyRealmOverride',
     'revealRealmForActor'
   ),
@@ -1211,6 +1213,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
     ['getPartyStore', 'getGatheringPartyStore'],
     ['getRealmStore', 'getGatheringRealmStore'],
     ['getLocationForActor', 'getGatheringLocationForActor'],
+    ['getPartyCurrentRealms', 'getGatheringPartyCurrentRealms'],
     ['setPartyRealmOverride', 'setGatheringPartyRealmOverride'],
     ['revealRealmForActor', 'revealGatheringRealmForActor'],
   ];
