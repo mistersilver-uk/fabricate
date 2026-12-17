@@ -1008,6 +1008,18 @@ const SWATCHES_KEYS = Object.freeze(['checked', 'subset', 'unchecked', 'keyboard
 
 /** Sized to the fixture's 380px ground and its four strips, two of them two rows high. */
 const SWATCHES_WINDOW = Object.freeze({ width: 520, height: 520 });
+const PICKER_ROWS_GROUND = '[data-lab-picker-rows-ground]';
+const PICKER_ROW = (key) => `${PICKER_ROWS_GROUND} > [data-lab-picker-row="${key}"]`;
+const PICKER_ROW_KEYS = Object.freeze([
+  'component',
+  'standing-level',
+  'standing-signed',
+  'activity',
+  'tags',
+  'adder',
+  'formula',
+]);
+const PICKER_ROWS_WINDOW = Object.freeze({ width: 640, height: 640 });
 
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
@@ -3874,6 +3886,27 @@ export const CASES = Object.freeze([
     // `TintSwatches.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
     // foundry-native, the palette whose checked ring reads lowest on a tint; hearth-herb, a light one.
+    themeVariants: ['foundry-native', 'hearth-herb'],
+  }),
+  managerCase({
+    id: 'manager-published-picker-rows-specimen',
+    label:
+      "Specimen, mounted through the published seam — five requirement rows, a kind adder and a roll formula field in a 560px column on the window's --fab-bg-1 ground, each in a 540px target, each row a published PickerRow whose value the companion holds. Reading top to bottom: a component row naming Iron ingot with an amount of three; a standing row naming Lantern Guild with its level select reading Journeyman; a standing row on its awarding side, naming Lantern Guild with the signed amount +2 and no level; an activity row naming Forage the marsh with no amount; a tag row holding the herb and rare chips beside its any-of control; the dashed Add a requirement button, which opens a menu of its two kinds; and the Reward formula field in the mono face reading 1d4 + @prof above its two tokens, @prof and @abilities.wis.mod. Each row leads with its kind's tone plate and ends with its remove button. The frame cannot show the accessible names, the open menus and lists, or the caret a token press leaves, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-picker-rows' },
+    steps: [],
+    // Every target the fixture's effect filled: the level select, the signed amount and the field.
+    expectSelector: `${PICKER_ROWS_GROUND}:has(> [data-lab-picker-row="standing-level"] .fabricate-picker-row):has(> [data-lab-picker-row="standing-signed"] .fabricate-picker-row):has(> [data-lab-picker-row="adder"] .manager-recipe-kind-adder) > [data-lab-picker-row="formula"] input.fab-expr-input`,
+    expectContained: [
+      ...PICKER_ROW_KEYS.map((key) => ({ container: PICKER_ROWS_GROUND, target: PICKER_ROW(key) })),
+      { container: '.window-content', target: PICKER_ROWS_GROUND },
+    ],
+    position: PICKER_ROWS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+    // foundry-native, the palette whose kind tones read lowest on a plate; hearth-herb, a light one.
     themeVariants: ['foundry-native', 'hearth-herb'],
   }),
   standaloneCase({

@@ -1314,6 +1314,8 @@ const EXPRESSION_FIELD_CASES = [
   'manager-recipe-edit-results-group-failure-role',
   // An iterative counter's Start formula, which claims the amount's own override.
   'manager-recipe-edit-iterative-counters-bounds',
+  // Its specimen mounted through the published seam, which claims the adapter that imports it.
+  'manager-published-picker-rows-specimen',
 ];
 
 /**

@@ -870,6 +870,7 @@ const LAB_SPECIMENS = Object.freeze({
   'published-popover': () => import('./fixtures/PublishedPopover.svelte'),
   // Four swatch strips, one a case drives by the keyboard.
   'published-tint-swatches': () => import('./fixtures/PublishedTintSwatches.svelte'),
+  'published-picker-rows': () => import('./fixtures/PublishedPickerRows.svelte'),
   // Two open dialogs over busy panes, without a scrim and with the dim one.
   'published-modal-scrim': () => import('./fixtures/PublishedModalScrim.svelte'),
   // Three open dialogs, one per width rung, each with its icon and a subtitle.

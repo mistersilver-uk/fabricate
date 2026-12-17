@@ -702,6 +702,111 @@
   },
   {
     "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "a companion’s kinds — a standing with its level, a signed standing reward and an activity",
+    "draws": ":scope > div > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "note": "A standing row on the requiring side, so the named faction's ordered levels draw its level select.",
+    "undrawn": {
+      "Level of {name}": "the level select's accessible name; the drawing draws the select alone",
+      "r-2": "the chosen level's id, which the select draws as that level's label",
+      "Initiate": "the faction's other level, listed only in the open select"
+    },
+    "props": {
+      "value": {
+        "kind": "standing",
+        "id": "f-guild",
+        "level": "r-2",
+        "quantity": 1
+      },
+      "kinds": ["component", "standing", "activity"],
+      "catalogue": {
+        "standing": [
+          {
+            "id": "f-guild",
+            "label": "Lantern Guild",
+            "icon": "fa-solid fa-handshake",
+            "levels": [
+              {
+                "id": "r-1",
+                "label": "Initiate"
+              },
+              {
+                "id": "r-2",
+                "label": "Journeyman"
+              }
+            ]
+          }
+        ]
+      },
+      "levelLabel": "Level of {name}"
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "a companion’s kinds — a standing with its level, a signed standing reward and an activity",
+    "draws": ":scope > div > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "note": "The awarding side: a signed amount, and no level.",
+    "undrawn": {
+      "Initiate": "a level of the faction, which the awarding side never draws"
+    },
+    "props": {
+      "value": {
+        "kind": "standing",
+        "id": "f-guild",
+        "quantity": 2
+      },
+      "kinds": ["component", "standing", "activity"],
+      "catalogue": {
+        "standing": [
+          {
+            "id": "f-guild",
+            "label": "Lantern Guild",
+            "icon": "fa-solid fa-handshake",
+            "levels": [
+              {
+                "id": "r-1",
+                "label": "Initiate"
+              },
+              {
+                "id": "r-2",
+                "label": "Journeyman"
+              }
+            ]
+          }
+        ]
+      },
+      "amount": {
+        "format": "signed"
+      }
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "a companion’s kinds — a standing with its level, a signed standing reward and an activity",
+    "draws": ":scope > div > div",
+    "path": "src/ui/svelte/components/PickerRow.svelte",
+    "note": "An activity row names a completed activity and draws no amount.",
+    "props": {
+      "value": {
+        "kind": "activity",
+        "id": "a-forage",
+        "quantity": 1
+      },
+      "kinds": ["component", "standing", "activity"],
+      "catalogue": {
+        "activity": [
+          {
+            "id": "a-forage",
+            "label": "Forage the marsh",
+            "icon": "fa-solid fa-flag-checkered"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "the kind menu — one menu, two triggers",
     "draws": ":scope > div > div > div",
     "path": "src/ui/svelte/components/PickerRow.svelte",

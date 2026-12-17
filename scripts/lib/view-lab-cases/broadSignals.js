@@ -968,6 +968,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-failure-role',
     // An iterative counter's Start formula, through the amount's formula mode.
     'manager-recipe-edit-iterative-counters-bounds',
+    // Its specimen mounted through the published seam.
+    'manager-published-picker-rows-specimen',
   ]),
   // The requirement row family, each part on the states that draw it: the row itself on
   // ingredients, results, every chooser and strategy cell, salvage, a gathering task and Tool repair.
@@ -996,6 +998,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-ingredients-cost',
     'manager-recipe-edit-tag-picker',
     'world-tool-entry-on-break-repair-tag-picker-empty',
+    // Its specimen mounted through the published seam.
+    'manager-published-picker-rows-specimen',
   ]),
   // The requirement row's tag arm: its chips, any-of / all-of control and catalogue adder.
   'src/ui/svelte/components/PickerRowTagField.svelte': Object.freeze([
@@ -1115,6 +1119,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-tool-stress-repair',
     'world-tool-entry-on-break-repair',
     'world-tool-entry-on-break-repair-empty-tag',
+    // Its specimen mounted through the published seam.
+    'manager-published-picker-rows-specimen',
   ]),
   'src/ui/svelte/components/pickerRowKinds.js': Object.freeze([
     'manager-recipe-edit-ingredients',
