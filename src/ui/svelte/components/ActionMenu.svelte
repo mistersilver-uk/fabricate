@@ -9,7 +9,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `items` | `[{ id, label, icon?, disabled?, danger?, tone?, data? }]` | `[]` | `label` is ALREADY-LOCALIZED; `danger` emits `is-danger` and `tone` emits `is-<tone>`, whose sheet rule tints the item's glyph and never its label; `data` is stamped verbatim on that item's button and spread FIRST, so a caller can never override this component's own `type`, `role`, `tabindex` or `onclick`. |
+  | `items` | `[{ id, label, icon?, disabled?, danger?, tone?, hook?, title? }]` | `[]` | `label` is ALREADY-LOCALIZED; `danger` emits `is-danger` and `tone` emits `is-<tone>`, whose sheet rule tints the item's glyph and never its label; `hook` is the item button's `data-menu-item` token, the one hook a caller finds it by, and `title` its tooltip, which a disabled item uses to say why. Nothing else of an item reaches its button, so no caller can override this component's own `type`, `role`, `tabindex` or `onclick`. |
   | `ariaLabel` | pre-localized string | `''` | The trigger's accessible name, required in the sense `design-system/spec.md` requires it of any icon-only control. A caller rendering one menu per row names the record in it; the menu items stay generic, because the trigger the menu was opened from is what identifies the row. |
   | `triggerClass` / `triggerIcon` / `triggerTitle` / `triggerProps` | strings / attribute object | `''` / `{}` | The trigger's extra class, glyph, tooltip (`IconButton`'s `tooltip`, else its name) and hooks. The trigger is `<IconButton>`, so the primitive that owns the icon-only-button meaning keeps owning it. |
   | `panelLabel` / `menuClass` | string / class string | `ariaLabel` / `''` | The panel's accessible name, and an extra class on the portaled panel, which escapes this component's root, so a caller's popover-scoped hook has to ride the panel itself. |
@@ -40,7 +40,7 @@
     rooted at the two namespace classes it writes — one on its own root and one on the portaled
     panel — per `openspec/specs/design-system/spec.md`, which also owns the portal-host contract.
   - Published through `game.fabricate.api.ui` with `items`, `ariaLabel`, `align` and `onSelect`
-    only, the seam dropping each item's `data`.
+    only.
   - The headed list's static `data-action-menu-list` hook tells the seam's gate its two menu divs apart.
   - Each element it focuses in the menu carries `data-action-menu-focused` while it holds focus, the marker the
     sheet paints, because a focus moved after a pointer press matches no `:focus-visible`.
@@ -285,7 +285,8 @@
   {#snippet menuItems()}
     {#each items as item (item.id)}
       <button
-        {...item.data}
+        data-menu-item={item.hook || undefined}
+        title={item.title || undefined}
         type="button"
         class={`manager-action-menu-item ${item.danger ? 'is-danger' : ''}${item.tone ? ` is-${item.tone}` : ''}`}
         role="menuitem"

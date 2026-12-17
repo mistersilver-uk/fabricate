@@ -1412,7 +1412,7 @@ export function registerToolsCases() {
       await tick();
       flushSync();
       return [...document.querySelectorAll(items)].map((item) =>
-        item.getAttribute('data-recipe-add')
+        item.getAttribute('data-menu-item')
       );
     };
     assert.deepEqual(

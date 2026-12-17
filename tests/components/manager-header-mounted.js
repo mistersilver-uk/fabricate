@@ -2438,7 +2438,7 @@ function registerPremiumIconsAdCases() {
     const trigger = headerActions().querySelector('[data-manager-export]');
     assert.equal(trigger.getAttribute('aria-haspopup'), 'menu');
     assert.equal(
-      headerActions().querySelectorAll('[data-manager-publish-module]').length,
+      headerActions().querySelectorAll('[data-menu-item="publish-module"]').length,
       0,
       'neither action is a header button of its own'
     );
@@ -2447,13 +2447,13 @@ function registerPremiumIconsAdCases() {
     await settleHeader();
     const items = [...document.querySelectorAll('[role="menuitem"]')];
     assert.deepEqual(
-      items.map((item) => [item.hasAttribute('data-manager-export-json'), item.disabled]),
+      items.map((item) => [item.dataset.menuItem === 'export-json', item.disabled]),
       [
         [true, false],
         [false, false],
       ]
     );
-    assert.ok(items[1].hasAttribute('data-manager-publish-module'));
+    assert.equal(items[1].dataset.menuItem, 'publish-module');
 
     items[0].click();
     await settleHeader();
@@ -2503,7 +2503,7 @@ function registerPremiumIconsAdCases() {
     const trigger = headerActions().querySelector('[data-manager-export]');
     trigger.click();
     await settleHeader();
-    document.querySelector('[role="menuitem"][data-manager-publish-module]').click();
+    document.querySelector('[role="menuitem"][data-menu-item="publish-module"]').click();
     await settleHeader();
     await frames();
     const modal = document.querySelector('[data-publish-module]');

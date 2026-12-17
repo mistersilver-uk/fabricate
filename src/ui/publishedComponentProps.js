@@ -129,10 +129,7 @@ function copyValue(value, key) {
  * `tests/published-component-ratchet.test.js` holds this list against the spreads the published
  * closures draw.
  */
-export const STRIPPED_ITEM_MEMBERS = Object.freeze([
-  'InfoStrip.facts.props',
-  'ActionMenu.items.data',
-]);
+export const STRIPPED_ITEM_MEMBERS = Object.freeze(['InfoStrip.facts.props']);
 
 const STRIPPED_PATHS = Map.groupBy(
   STRIPPED_ITEM_MEMBERS.map((spec) => {
@@ -167,6 +164,8 @@ export function withoutMember(value, path) {
  * inline `color`, which no attribute spread carries and so no stripped row can name.
  */
 export const ALLOWED_ITEM_MEMBERS = Object.freeze({
+  // An item's `hook` and `title` are plain attributes, so a spread row cannot name them.
+  'ActionMenu.items': Object.freeze(['id', 'label', 'icon', 'disabled', 'danger', 'tone']),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
   'StageBars.stages.shares': Object.freeze(['weight', 'tone']),
 });

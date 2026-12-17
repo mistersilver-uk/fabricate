@@ -1133,12 +1133,9 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props and ActionMenu items data, each a member of a published data key', () => {
+  it('are InfoStrip facts props, each a member of a published data key', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
-    assert.deepEqual(
-      [...STRIPPED_ITEM_MEMBERS],
-      ['InfoStrip.facts.props', 'ActionMenu.items.data']
-    );
+    assert.deepEqual([...STRIPPED_ITEM_MEMBERS], ['InfoStrip.facts.props']);
     for (const spec of STRIPPED_ITEM_MEMBERS) {
       const [name, key] = spec.split('.');
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);

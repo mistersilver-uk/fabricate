@@ -268,13 +268,13 @@ describe('the published ActionMenu names', () => {
     );
   });
 
-  it('drops an item’s data on mount and on update, and leaves the caller’s item unchanged', async () => {
+  it('drops an item’s data, hook and title on mount and on update, and leaves the caller’s item unchanged', async () => {
     const data = { 'data-action': 'close', 'data-x': '1' };
-    const carrying = [{ ...ACTIONS[0], data }, ACTIONS[2]];
+    const carrying = [{ ...ACTIONS[0], data, hook: 'close', title: 'Shut' }, ACTIONS[2]];
     const { update, trigger } = mountMenu({ items: carrying });
     await open(trigger());
-    const drawn = () =>
-      itemsIn().filter((item) => item.hasAttribute('data-action') || item.hasAttribute('data-x'));
+    const DRAWN = '[data-action], [data-x], [data-menu-item], [title]';
+    const drawn = () => itemsIn().filter((item) => item.matches(DRAWN));
     assert.equal(drawn().length, 0, 'neither attribute is drawn on mount');
     assert.equal(update({ items: [...carrying] }), true);
     flushSync();

@@ -1419,15 +1419,15 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   ),
   'manager-recipe-edit-ingredients-or-menu': menuCorners(
     OR_MENU,
-    `${OR_MENU} [data-recipe-add="alternative-component"]`
+    `${OR_MENU} [data-menu-item="alternative-component"]`
   ),
   'manager-recipe-edit-choice-group-menu': menuCorners(
     OR_MENU,
-    `${OR_MENU} [data-recipe-add="alternative-tag"]`
+    `${OR_MENU} [data-menu-item="alternative-tag"]`
   ),
   'manager-recipe-edit-ingredients-adder-menu': menuCorners(
     '.manager-recipe-ingredient-menu',
-    '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]'
+    '.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]'
   ),
   // A choice group's one adder: the dashed `Button` at its 28px rung.
   'manager-recipe-edit-ingredients-choice-group': [
@@ -1463,11 +1463,11 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   'manager-recipe-edit-results-group-rolled-upto-repeats-narrow': REPEATS_CONTROLS,
   'manager-environment-edit-automatic-force-add': menuCorners(
     '.fabricate-action-menu-panel',
-    '.fabricate-action-menu-panel [data-action="force-include"]'
+    '.fabricate-action-menu-panel [data-menu-item="force-include"]'
   ),
   'manager-recipe-edit-results-adder-menu': menuCorners(
     '.manager-recipe-result-menu',
-    '.manager-recipe-result-menu [data-recipe-add="result-currency"]'
+    '.manager-recipe-result-menu [data-menu-item="result-currency"]'
   ),
   'manager-world-travel-with-gathering-expanded': [
     navGroupBox('.manager-nav-group:has(#manager-gathering-submenu)'),

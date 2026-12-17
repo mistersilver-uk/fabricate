@@ -100,7 +100,7 @@ export function kindMeta(matchType) {
 
 /**
  * The kind menu's `ActionMenu` items: the offered `kinds` in table order, each carrying its glyph,
- * its tone and the `data-recipe-add="<hook>-<tone>"` hook. Every trigger of the kind menu reads
+ * its tone and the `<hook>-<tone>` item hook, drawn as `data-menu-item`. Every trigger of the kind menu reads
  * this list, so the convert control and each adder state one subset in one order.
  *
  * @param {ReadonlyArray<string>} kinds the surface's offered match types or result kinds
@@ -116,8 +116,13 @@ export function kindMenuItems(
 ) {
   return KIND_ORDER.filter((kind) => kinds.includes(kind)).map((kind) => {
     const { icon, tone } = KIND_META[kind];
-    const data = { 'data-recipe-add': `${hook}-${tone}` };
-    return { id: kind, label: kindWord(kind, translate, words), icon, tone, data };
+    return {
+      id: kind,
+      label: kindWord(kind, translate, words),
+      icon,
+      tone,
+      hook: `${hook}-${tone}`,
+    };
   });
 }
 

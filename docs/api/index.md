@@ -4121,7 +4121,7 @@ A label too long for the menu is cut with an ellipsis, and its whole text stays 
 `disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose.
 `danger: true` draws the item in the danger family's text ink, which clears 4.5:1 on the menu's ground and on a hovered or focused item in every palette.
 In `foundry-native` that ink is the window's ordinary text ink, so let the item's label, not its colour, state what it does, and give a danger item an `icon`.
-Fabricate drops an item's `data` and never writes it, and any other member is private.
+Fabricate drops an item's other members, `data`, `hook` and `title` among them, and never writes them.
 With `items` empty, or every item disabled, a press opens a menu with no item to choose, focus rests on the menu itself, and Escape, Tab or a press outside it closes it; with no command to offer, leave the menu unmounted.
 `ariaLabel` is required and is final display text naming the trigger and the menu, as "Reagent actions for Flask", and it is also the trigger's tooltip, shown as the [`IconButton`](#iconbutton) section states.
 Never pass a name of white space alone, which leaves the trigger and the menu with no name.

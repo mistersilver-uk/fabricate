@@ -92,7 +92,7 @@ const enableToggle = (target) => target.querySelector('[data-recipe-field="salva
 const addGroup = (target) => target.querySelector('[data-add-salvage-group]');
 /** Remove the first result set through its card's kebab. */
 const removeGroup = (target) =>
-  chooseSetCardAction(target.querySelector('[data-salvage-group]'), '[data-remove-salvage-group]');
+  chooseSetCardAction(target.querySelector('[data-salvage-group]'), '[data-menu-item="remove-salvage-group"]');
 
 function track(overrides = {}) {
   const dirtyEvents = [];

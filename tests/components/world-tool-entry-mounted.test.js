@@ -1782,7 +1782,7 @@ describe('the world Tool entry', () => {
       await tick();
       assert.equal(repairWrites.length, 0, 'opening the Ingredient menu writes nothing');
       target.ownerDocument
-        .querySelector(':scope .manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]')
+        .querySelector(':scope .manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]')
         .click();
       await tick();
       await settle();
@@ -1878,7 +1878,7 @@ describe('the world Tool entry', () => {
           ...target.ownerDocument.querySelectorAll(
             ':scope .manager-recipe-ingredient-menu [role="menuitem"]'
           ),
-        ].map((item) => item.getAttribute('data-recipe-add')),
+        ].map((item) => item.getAttribute('data-menu-item')),
         ['ingredient-component', 'ingredient-tag', 'ingredient-currency'],
         'the world repair set offers currency, because the ladder it would spend is world scope'
       );

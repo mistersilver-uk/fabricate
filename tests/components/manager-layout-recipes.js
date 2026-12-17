@@ -1721,7 +1721,7 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
       '<div class="manager-action-menu-list" role="menu" aria-labelledby="or-menu-heading">' +
       OR_MENU_KINDS.map(
         (kind) =>
-          `<button type="button" class="manager-action-menu-item is-${kind}" role="menuitem" data-recipe-add="alternative-${kind}" data-kind="${kind}">` +
+          `<button type="button" class="manager-action-menu-item is-${kind}" role="menuitem" data-menu-item="alternative-${kind}" data-kind="${kind}">` +
           `<i class="${OR_MENU_GLYPHS[kind]}"></i>` +
           `<span>${OR_MENU_LABELS[kind]}</span></button>`
       ).join('') +
@@ -1773,7 +1773,7 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
       const panelNode = document.querySelector('.manager-recipe-or-menu');
       const panelStyle = getComputedStyle(panelNode);
       const heading = panelNode.querySelector('.fab-kicker');
-      const entries = [...panelNode.querySelectorAll('[data-recipe-add]')].map((entry) => {
+      const entries = [...panelNode.querySelectorAll('[data-menu-item]')].map((entry) => {
         const glyph = entry.querySelector('i');
         const label = entry.querySelector('span');
         const style = getComputedStyle(entry);

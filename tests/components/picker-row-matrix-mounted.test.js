@@ -1092,7 +1092,7 @@ describe('PickerRow: allowAny opens the kind menu', () => {
       });
       await click(target.querySelector(CONVERT));
       assert.deepEqual(
-        menuItems().map((item) => item.getAttribute('data-recipe-add')),
+        menuItems().map((item) => item.getAttribute('data-menu-item')),
         config.kinds.map((kind) => `alternative-${kind === 'tags' ? 'tag' : kind}`)
       );
       const list = globalThis.document.querySelector('.manager-recipe-or-menu [role="menu"]');
@@ -1118,7 +1118,7 @@ describe('PickerRow: allowAny opens the kind menu', () => {
     );
     await click(target.querySelector(CONVERT));
     assert.deepEqual(
-      menuItems().map((item) => item.getAttribute('data-recipe-add')),
+      menuItems().map((item) => item.getAttribute('data-menu-item')),
       ['alternative-component', 'alternative-tag']
     );
   });

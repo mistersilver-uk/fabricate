@@ -11,7 +11,7 @@
   | `kinds` | match types or result kinds | `[]` | The offered kinds, in the kind table's order. |
   | `label` / `ariaLabel` | localized strings | `''` | The visible word, and the accessible name, which contains it. |
   | `heading` | localized string | `''` | The menu's eyebrow. |
-  | `hook` / `triggerHook` | hook tokens | `''` | The items' `data-recipe-add` prefix (`<hook>-<tone>`), and the trigger's own `data-recipe-add`. |
+  | `hook` / `triggerHook` | hook tokens | `''` | The items' hook prefix (`<hook>-<tone>`, each item's `data-menu-item`), and the trigger's own `data-recipe-add`. |
   | `menuClass` | class string | `''` | The portaled panel's classes. |
   | `size` | `''` \| `'28'` | `''` | `Button`'s control-height rung: a choice group's adder takes `'28'`. |
 

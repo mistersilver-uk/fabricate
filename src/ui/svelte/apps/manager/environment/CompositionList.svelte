@@ -173,7 +173,7 @@
   // ARIA and keyboard contract all four had to restate.
   // Every `data-action` hook is preserved verbatim — `include`, `force-include`, `exclude`,
   // `restore` — because mounted suites and the View Lab's automatic-force-add case address rows
-  // by them. They ride the primitive's per-item `data` map, spread onto the item button first.
+  // by them. A menu item carries its action as the primitive's per-item `hook`, `data-menu-item`.
   const moreActionsLabel = $derived(
     localizeOr('FABRICATE.Admin.Manager.EnvironmentEditor.Composition.MoreActions', 'More actions')
   );
@@ -226,7 +226,7 @@
             ),
       icon: 'fas fa-ban',
       danger: true,
-      data: { 'data-action': 'exclude' },
+      hook: 'exclude',
     });
     return items;
   }
@@ -253,7 +253,7 @@
           'Include'
         ),
         icon: 'fas fa-plus',
-        data: { 'data-action': 'include' },
+        hook: 'include',
       },
       availableRowAction(entry) === 'include',
       availableRowAction(entry) === 'library-disabled'
@@ -270,7 +270,7 @@
           'Restore'
         ),
         icon: 'fas fa-rotate-left',
-        data: { 'data-action': 'restore' },
+        hook: 'restore',
       },
     ];
   }
@@ -284,7 +284,7 @@
           'Force add'
         ),
         icon: 'fas fa-plus',
-        data: { 'data-action': 'force-include' },
+        hook: 'force-include',
       },
       entry.compositionState === 'notMatching',
       entry.compositionState === 'libraryDisabled'
