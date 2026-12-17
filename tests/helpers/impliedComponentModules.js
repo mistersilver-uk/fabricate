@@ -14,6 +14,7 @@ const CONTEXT_LOCALIZED_NAMES = [
   'PickerRowNameField',
   'PickerRowRangeCell',
   'PickerRowRewardBody',
+  'PickerRowTagField',
   'KindAdder',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
@@ -38,6 +39,15 @@ export const IMPLIED_MODULES = Object.freeze(
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
     [RUN_DETAIL, [HEADER_META_MODULE]],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
+    // The row's tag arm and level cell, drawn by every tree that draws the row.
+    [
+      `${COMPONENTS}/PickerRow.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        `${COMPONENTS}/PickerRowTagField.svelte`,
+        `${COMPONENTS}/PickerRowLevelCell.svelte`,
+      ],
+    ],
     [
       'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
       ['src/ui/svelte/apps/manager/recipe/createEntrySeam.js'],

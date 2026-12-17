@@ -788,6 +788,16 @@
   color: var(--fab-text-secondary);
 }
 
+/* A consumed standing's level: the `inline` rung at a fixed width, so the name field stays the row's one flexible item. */
+.fabricate-picker-row .manager-recipe-option-level {
+  flex: 0 0 auto;
+  width: 140px;
+}
+
+.fabricate-picker-row .manager-recipe-option-level .fabricate-select-trigger {
+  width: 100%;
+}
+
 /* THE NAME FIELD, the row's ONLY flexible item: every other control states its own size, so it absorbs the row's slack, and below its 180px the row wraps rather than shrink the name. */
 .fabricate-picker-row .manager-recipe-option-name-field {
   position: relative;

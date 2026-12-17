@@ -106,16 +106,18 @@ export function kindMeta(matchType) {
  * @param {ReadonlyArray<string>} kinds the surface's offered match types or result kinds
  * @param {(key: string, fallback: string) => string} [translate] the caller's localizer
  * @param {string} [hook] the hook's prefix: `alternative`, `ingredient` or `result`
+ * @param {Record<string, string>} [words] the caller's own word per kind, which wins
  */
 export function kindMenuItems(
   kinds,
   translate = (_key, fallback) => fallback,
-  hook = 'alternative'
+  hook = 'alternative',
+  words = {}
 ) {
   return KIND_ORDER.filter((kind) => kinds.includes(kind)).map((kind) => {
-    const { icon, tone, labelKey, label } = KIND_META[kind];
+    const { icon, tone } = KIND_META[kind];
     const data = { 'data-recipe-add': `${hook}-${tone}` };
-    return { id: kind, label: translate(labelKey, label), icon, tone, data };
+    return { id: kind, label: kindWord(kind, translate, words), icon, tone, data };
   });
 }
 
@@ -227,16 +229,23 @@ export function missingFace(kind, entries, id) {
 /** Whether this table names `kind`; a row draws any other as a misconfiguration. */
 export const isKnownKind = (kind) => Object.hasOwn(KIND_META, kind);
 
-/** A kind's one word in `translate`'s words; a kind the table does not name, verbatim. */
-export const kindWord = (kind, translate) =>
-  isKnownKind(kind) ? translate(KIND_META[kind].labelKey, KIND_META[kind].label) : String(kind);
+/**
+ * A kind's one word: the caller's non-empty `words[kind]`, else `translate`'s; a kind the table
+ * does not name, verbatim.
+ */
+export function kindWord(kind, translate, words = {}) {
+  if (!isKnownKind(kind)) return String(kind);
+  const own = words?.[kind];
+  if (typeof own === 'string' && own !== '') return own;
+  return translate(KIND_META[kind].labelKey, KIND_META[kind].label);
+}
 
 /** What a row's `value` is called aloud: its catalogue entry's label, else its kind's word. */
-export function subjectName(value, catalogue, translate) {
+export function subjectName(value, catalogue, translate, words = {}) {
   const kind = value?.kind ?? 'component';
   const entries = Array.isArray(catalogue?.[kind]) ? catalogue[kind] : [];
   const chosen = value?.id ? entries.find((entry) => entry.id === value.id) : null;
-  return chosen?.label || kindWord(kind, translate);
+  return chosen?.label || kindWord(kind, translate, words);
 }
 
 /** The amount a row shows: an absent or non-positive stored amount reads as 1. */

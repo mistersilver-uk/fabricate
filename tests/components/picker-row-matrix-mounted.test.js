@@ -63,8 +63,8 @@ const harness = createMountedComponentHarness({
 const mountRow = rowMounter(harness);
 let restoreI18n;
 
-/** The Tools tab's `tool` kind has one surface of its own, so the matrix of shared surfaces leaves it out. */
-const MATRIX_KINDS = KIND_ORDER.filter((kind) => kind !== 'tool');
+/** `tool` has a surface of its own and `standing` / `activity` a companion's (`picker-row-level-mounted`), so the matrix leaves them out. */
+const MATRIX_KINDS = KIND_ORDER.filter((kind) => !['tool', 'standing', 'activity'].includes(kind));
 
 /** Every surface against every kind, split by whether the surface offers the kind. */
 const CELLS = Object.entries(SURFACES).flatMap(([surface, config]) =>
@@ -716,7 +716,7 @@ describe('PickerRow: the remaining branches', () => {
   });
 
   it('an unrecognised kind is drawn as a misconfiguration, never as a component', async () => {
-    const stored = { ...unnamed('activity'), id: 'c-iron' };
+    const stored = { ...unnamed('faction'), id: 'c-iron' };
     const { target, removes, changes } = await mountRow(SURFACES['recipe result'], stored);
     assert.equal(
       target
@@ -862,7 +862,7 @@ describe('PickerRow: the lead plate is untinted until a value resolves', () => {
     const face = await mountRow(result, unnamed('currency'), { readonlyKinds: ['currency'] });
     assert.equal(lead(face.target), 'manager-recipe-option-lead is-currency');
     harness.remount();
-    const unknown = await mountRow(result, unnamed('activity'));
+    const unknown = await mountRow(result, unnamed('faction'));
     assert.equal(lead(unknown.target), 'manager-recipe-option-lead is-unknown');
   });
 

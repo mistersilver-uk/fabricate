@@ -911,7 +911,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint.",
+        "The requirement row's amount slot, the fixed-or-rolled amount over `SegmentedControl`, `Stepper` and `RollDataExpressionInput`, with callers: `src/ui/svelte/components/PickerRow.svelte`, `ChoiceGroup` and the iterative recipe's `IterativeCounterCell.svelte`; a `formula` object draws the Fixed | Formula toggle for any kind, over an unbounded stepper and an expression with a reading and a hint, and `format: 'signed'` a signed amount that refuses 0.",
         "`library.html`'s `<PickerRowAmount>` specifies it, and it is manager-only."
       ]
     },
@@ -1433,6 +1433,26 @@
       "callers": ["src/ui/svelte/components/PickerRow.svelte"],
       "why": [
         "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind.",
+        "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/PickerRowLevelCell.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/PickerRow.svelte"],
+      "why": [
+        "The requirement row's level cell: a consumed standing's optional rank, an inline `Select` at a fixed 140px over the named faction's ordered levels.",
+        "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/PickerRowTagField.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/PickerRow.svelte"],
+      "why": [
+        "The requirement row's tag arm: the held tags as removable chips, the tag catalogue with its new-tag footer, and the Any of | All of control.",
         "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
       ]
     },
