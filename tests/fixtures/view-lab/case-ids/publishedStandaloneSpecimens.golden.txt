@@ -1,0 +1,7 @@
+published-standalone
+published-standalone-light
+published-standalone-select-open
+published-standalone-icon-picker-open
+published-standalone-action-menu-open
+published-standalone-modal-open
+published-standalone-in-window

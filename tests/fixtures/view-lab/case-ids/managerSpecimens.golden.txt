@@ -94,10 +94,3 @@ manager-published-tint-swatches-specimen-hearth-herb
 manager-published-picker-rows-specimen
 manager-published-picker-rows-specimen-foundry-native
 manager-published-picker-rows-specimen-hearth-herb
-published-standalone
-published-standalone-light
-published-standalone-select-open
-published-standalone-icon-picker-open
-published-standalone-action-menu-open
-published-standalone-modal-open
-published-standalone-in-window

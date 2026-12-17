@@ -1,26 +1,8 @@
 /**
- * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is a
- * frozen `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?,
- * standaloneRoot? }`, appended and never interleaved, and a breaking change to one bumps its own
- * `version`. A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, contains?,
- * itemContains?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
- * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
- * `waivedWhen` names the `data` key whose `true` lets it be empty, `requiredWhen` names the `data` key
- * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
- * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
- * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through
- * `handle.slot`, in a `<div>` unless `element` says `'span'`. `root` is the ancestor the target needs:
- * `'any'`, `'fabricate'` or `'manager'`. A `callback` key takes a function, called with its first
- * `args` arguments, none when unstated. An entry whose rest keys land on a control it draws also
- * states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest keys, and
- * `tooltip: true` where that control carries Foundry's tooltip, which makes M13 refuse
- * `RESERVED_ON_A_TOOLTIP` too; the `describe` result leaves both out. An `aria` key is an ARIA
- * attribute of its own name on such an entry: the component declares no prop for it, so it lands on
- * that control with the rest keys. `overlays: true` marks an entry that opens an overlay, which the
- * seam hosts by its mount's `overlayHost` chain; absent, it opens none. `lazy: true` marks an entry
- * whose code `load` fetches, which no entry before `Kicker` may state. `standaloneRoot: true`, on an
- * `'any'` entry alone, marks one the seam draws under the standalone style root in a target with no
- * Fabricate root; `describe` leaves it out.
+ * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
+ * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape
+ * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
+ * `publishedComponentSeam.js`.
  */
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({

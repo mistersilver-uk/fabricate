@@ -16,6 +16,7 @@ import {
   measureWithoutLabStyles,
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
+import { applyLongDowntimeLocalization } from './longDowntimeLocalization.js';
 import { LAB_INTERACTABLE_REFS } from './world/labInteractables.js';
 import { seedIterativeRequirements } from './world/labIterativeRequirements.js';
 import { installSessionSupplySeam } from './world/labIterativeSupply.js';
@@ -34,41 +35,6 @@ const ERROR_ATTRIBUTE = 'data-view-lab-error';
 
 /** The two roles `shim.setViewer` understands. An unknown `viewer=` falls back to the default. */
 const VIEWER_ROLES = new Set(['gm', 'player']);
-
-const LONG_DOWNTIME_LOCALIZATION = Object.freeze({
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label':
-    'Campaign-wide tracking and pending decisions',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Tooltip':
-    'Preview campaign-wide tracking and pending decisions in Fabricate Premium',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Label':
-    'Reusable individual and collaborative activities',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Tooltip':
-    'Preview reusable individual and collaborative activities in Fabricate Premium',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Label':
-    'Faction relationships, obligations and consequences',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Tooltip':
-    'Preview faction relationships, obligations and consequences in Fabricate Premium',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Label':
-    'Campaign calendar, permissions and resolution settings',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.AccessibleName': 'Open {label}',
-  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Settings.Tooltip':
-    'Preview campaign calendar, permissions and resolution settings in Fabricate Premium',
-});
-
-function applyLongDowntimeLocalization(world) {
-  if (!world) return;
-  const shippedLocalize = world.localize;
-  const localize = (key) => LONG_DOWNTIME_LOCALIZATION[key] ?? shippedLocalize(key);
-  world.localize = localize;
-  world.i18n.localize = localize;
-  world.i18n.format = (key, data = {}) =>
-    localize(key).replace(/\{(\w+)\}/g, (whole, token) =>
-      Object.hasOwn(data, token) ? String(data[token]) : whole
-    );
-}
 
 /** Kill animations, transitions, the caret, and smooth scrolling document-wide. */
 function installDeterminismStyles() {
