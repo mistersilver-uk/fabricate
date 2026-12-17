@@ -250,7 +250,7 @@ The per-crafting-system realm PARTICIPATION record, and since #1282 it carries `
 
 #### Current Realm Resolution
 
-The per-party, per-system model that answers "where is the party right now?".
+The per-party model that answers "where is the party right now?", independent of any crafting system.
 
 [Notes](docs/domain/records.md#current-realm-resolution)
 
@@ -2077,10 +2077,14 @@ There is no separate harvesting lifecycle.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ResolveParty: selected actor + systemId
+    [*] --> ResolveParty: selected actor (systemId gate)
     ResolveParty --> Unresolved: no enabled party for actor
     ResolveParty --> CheckOverride: enabled party found
-    CheckOverride --> ManualOverride: currentRealmOverrides[systemId].mode == manual
+    [*] --> PartyRead: gathering.getPartyCurrentRealms(partyId)
+    PartyRead --> PartyNotFound: unknown party, or a non-GM caller owns none of its members (travel actor excluded)
+    PartyRead --> Unresolved: party disabled, or realms off in every system
+    PartyRead --> CheckOverride: enabled party, realms on
+    CheckOverride --> ManualOverride: currentRealmOverride.mode == manual
     CheckOverride --> SenseTravelActor: mode none / no override
     SenseTravelActor --> Resolved: travelActor tokens match a sceneMapping
     SenseTravelActor --> Unresolved: no sensed match
@@ -2088,7 +2092,12 @@ stateDiagram-v2
     ManualOverride --> Unresolved: only missing realm ids (recorded as staleRealmIds)
     Resolved --> [*]: source = manualOverride or travelActor
     Unresolved --> [*]: source = unresolved
+    PartyNotFound --> [*]: outcome = partyNotFound
 ```
+
+The actor path runs only for a crafting system whose `gatheringRealmSettings.enabled` is on.
+The party read is the one entry point that takes no actor and no crafting system; it resolves while any crafting system has realms on.
+A GM reads its summary unredacted; for anyone else a realm is disclosed when it is not secret, when the reveal mode is `alwaysVisible`, or when a member actor the caller owns has discovered it.
 
 Location-aware gathering re-resolves current realms per system at most once per listing call (memoized) and again,
 freshly, in the start-attempt guard so a stale listing — e.g. an override cleared between list and start — cannot start

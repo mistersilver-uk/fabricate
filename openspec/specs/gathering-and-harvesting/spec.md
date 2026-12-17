@@ -395,6 +395,7 @@ That remains an AUTHORING gate on the Manager surface rather than a statement ab
 
 Current realms are resolved per `partyId` alone.
 A party is somewhere, and that is not a property of a crafting system: resolution runs regardless of which systems participate, and the per-system toggle applies only on the CONSUMPTION side, deciding whether that system's environments are gated by the resolved location.
+The party read of requirement 7 is the one exception: it resolves only while any crafting system has realms on, and it is never gated on a single system.
 Canonical source tokens: `manualOverride`, `travelActor`, `unresolved` (player-facing labels `GM override`, `Travel actor`, `No current realm`).
 
 #### Requirements
@@ -410,6 +411,15 @@ The `travelActor` source token slots between the override and unresolved branche
 6. The live `senseSceneRegions` collaborator is injected into `GatheringLocationService` in `src/bootstrap/composeServices.js`; the runtime implementation (`senseTravelMarkerRegions` in `src/gatheringBootstrapAdapters.js`) prefers V13 `TokenDocument#regions` membership with a position hit-test fallback.
 Sensing walks the travel actor's concrete tokens on **every** scene (`Actor#getDependentTokens`), never only the evaluating client's viewed canvas: a player's attempt is evaluated on the active GM's client, so the answer must not depend on which scene that GM happens to be viewing.
 The service itself stays Foundry-free, defaulting the collaborator to `() => []`.
+7. `game.fabricate.gathering.getPartyCurrentRealms({ partyId })` (facade member `getGatheringPartyCurrentRealms`) is the party read any caller may make.
+It takes no `systemId`, runs no per-system gate and writes nothing.
+It runs `resolveCurrentRealms` and answers `buildLocationSummaryForViewer`'s summary (`resolved`, `source`, `realms`, `realmIds`, `staleRealmIds`).
+A GM caller receives the summary unredacted.
+For a non-GM caller, the discovered realms are the union of `getDiscoveredRealmIds` over only the party's member actors that caller owns (`memberActorUuids` only; the Travel Actor's discoveries are not read, although requirement 6's actor path finds a party through its members or its travel actor); each member UUID resolves inside a `try`/`catch`, and a member that fails to resolve is skipped.
+That answer carries each disclosed realm's `realms[].id`, and its `realmIds` and `staleRealmIds` are empty.
+8. An unknown party answers `{ outcome: 'partyNotFound' }`, and so does a party whose `memberActorUuids` include none of the actors a non-GM caller owns (the Travel Actor is not a member and does not count); this member's answer does not tell the two apart.
+A disabled party, or a world where no crafting system has `gatheringRealmSettings.enabled`, answers `source: 'unresolved'`.
+These requirements describe this member's answer only: party and realm records are world settings that every client receives, so the member makes no secrecy claim about them.
 
 ### Environment Location Availability
 

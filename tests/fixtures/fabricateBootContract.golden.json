@@ -1018,6 +1018,14 @@
       "length": 0
     },
     {
+      "name": "getGatheringPartyCurrentRealms",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
       "name": "getGatheringPartyStore",
       "enumerable": false,
       "writable": true,
@@ -1592,6 +1600,7 @@
     "getConditions",
     "getLocationForActor",
     "getLocationService",
+    "getPartyCurrentRealms",
     "getPartyStore",
     "getRealmStore",
     "getRegionStore",
