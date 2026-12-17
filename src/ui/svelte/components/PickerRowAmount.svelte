@@ -42,7 +42,7 @@
   import RollDataExpressionInput from './RollDataExpressionInput.svelte';
   import { shownAmount } from './pickerRowKinds.js';
 
-  const text = localizeOrWith(getContext(APP_LOCALIZER));
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   amountSeq += 1;
   const instance = amountSeq;
@@ -99,7 +99,7 @@
   const invalidAttrs = $derived(
     invalid ? { 'aria-invalid': 'true', 'aria-describedby': errorId } : {}
   );
-  const named = (key, fallback) => text(key, fallback).replace('{name}', name);
+  const named = (key, fallback) => localizeOr(key, fallback).replace('{name}', name);
   const stepperName = $derived(
     amount.ariaLabel || named('FABRICATE.Admin.Manager.Recipe.QuantityFor', 'Quantity for {name}')
   );
@@ -110,13 +110,13 @@
   );
   const secondWord = $derived(
     formula
-      ? text('FABRICATE.Admin.Manager.Recipe.AmountFormula', 'Formula')
-      : text('FABRICATE.Admin.Manager.Recipe.AmountRolled', 'Rolled')
+      ? localizeOr('FABRICATE.Admin.Manager.Recipe.AmountFormula', 'Formula')
+      : localizeOr('FABRICATE.Admin.Manager.Recipe.AmountRolled', 'Rolled')
   );
   const modes = $derived([
     {
       value: 'fixed',
-      label: amount.fixedLabel || text('FABRICATE.Admin.Manager.Recipe.AmountFixed', 'Fixed'),
+      label: amount.fixedLabel || localizeOr('FABRICATE.Admin.Manager.Recipe.AmountFixed', 'Fixed'),
       disabled,
     },
     {
@@ -137,9 +137,9 @@
     {disabled}
     ariaLabel={stepperName}
     decrementLabel={amount.decrementLabel ||
-      text('FABRICATE.Admin.Manager.Recipe.QuantityDecrement', 'Decrease quantity')}
+      localizeOr('FABRICATE.Admin.Manager.Recipe.QuantityDecrement', 'Decrease quantity')}
     incrementLabel={amount.incrementLabel ||
-      text('FABRICATE.Admin.Manager.Recipe.QuantityIncrement', 'Increase quantity')}
+      localizeOr('FABRICATE.Admin.Manager.Recipe.QuantityIncrement', 'Increase quantity')}
     inputProps={{
       [AMOUNT_HOOKS[value?.kind] ?? 'data-recipe-option-quantity']: '',
       class: 'fab-stepper-input manager-recipe-option-quantity',
@@ -239,7 +239,7 @@
       data-recipe-option-formula=""
       aria-label={amount.formulaAriaLabel ||
         named('FABRICATE.Admin.Manager.Recipe.RolledAmountFor', 'Rolled amount for {name}')}
-      title={text(
+      title={localizeOr(
         'FABRICATE.Admin.Manager.Recipe.RolledAmountHint',
         'A dice expression such as 1d4+1, rolled when the result is awarded. A missing character value counts as 0.'
       )}

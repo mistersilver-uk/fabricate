@@ -17,11 +17,12 @@ export const FOUNDRY_BRIDGE_RAW_MODULES = Object.freeze([
 ]);
 
 /**
- * `util/localizeOr.js`, the tab count-mark builder that binds it, and the two `src/utils/` leaves
+ * `util/localizeOr.js` and the `localizeOrWith.js` it delegates to, the tab count-mark builder that binds it, and the two `src/utils/` leaves
  * it binds; it reaches the bridge as well.
  */
 export const LOCALIZE_OR_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/localizeOr.js',
+  'src/ui/svelte/util/localizeOrWith.js',
   'src/ui/svelte/util/tabCountMark.js',
   'src/utils/fillPlaceholders.js',
   'src/utils/localizeWithFallback.js',

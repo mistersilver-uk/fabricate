@@ -2300,8 +2300,9 @@ Creating an absent tag is offered from the catalogue's own footer rather than by
 The footer offers to create the typed name while the query, trimmed, lower-cased and less one leading `#`, names no tag the site's vocabulary holds under the same comparison and none the row already holds.
 Creating it adds the tag to the site's vocabulary and to the row at once and keeps the panel open with focus in its query field, and a refused write takes the tag back off the row, the caller saying so.
 A site that offers no way to add a tag draws no footer.
-The row offers creating an absent entry of any kind through `onCreate(kind, name)`, each kind's footer text being the caller's `createTemplates[kind]` with `{name}` the typed name.
-A tag is added to the row at once, as above; any other kind is offered while no catalogue entry's name matches the trimmed query case-insensitively, writes nothing to the row, closes the panel and returns focus to the trigger, and the caller shows its busy and failure states.
+The row's create seam is `onCreate(kind, name)`, each kind's footer text being the caller's `createTemplates[kind]` with `{name}` the typed name.
+In this release only the tag picker offers a create, through `onCreate('tags', name)`; the row offers no create for any other kind, and the non-tag offer arrives with the kinds change.
+A refused `onCreate` write rejects, and the row takes the tag back off.
 The any-of / all-of control MUST be present at every tag count, none and one included, and its place MUST NOT depend on the count.
 Against a single tag both settings select the same items, but the setting is the row's own and governs the next tag added, and a control that appeared with the second tag would reflow the row at the moment the GM extends it.
 

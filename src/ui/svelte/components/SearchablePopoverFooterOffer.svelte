@@ -37,13 +37,13 @@
   <div class="fabricate-picker-footer-offer">
     <!-- ratchet-exempt(design-system): the spread carries one `data-*` hook -->
     <Button
+      {...action.hook}
       icon="fa-solid fa-plus"
       role="ghost"
       fullWidth
       title={label}
       disabled={action.disabled === true}
       onclick={activate}
-      {...action.hook}
     >
       <span>{label}</span>
     </Button>
