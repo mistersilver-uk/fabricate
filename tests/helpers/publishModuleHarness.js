@@ -20,6 +20,7 @@ export const PUBLISH_MODULE_RAW_MODULES = Object.freeze([
   'src/publishing/registerScript.js',
   'src/utils/exportVersion.js',
   'src/ui/svelte/util/localizeOr.js',
+  'src/ui/svelte/util/localizeOrWith.js',
   'src/publishing/stableIds.js',
   'src/publishing/moduleManifest.js',
   'src/publishing/moduleZipFilename.js',

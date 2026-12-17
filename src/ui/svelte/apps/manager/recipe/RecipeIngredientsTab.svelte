@@ -14,7 +14,8 @@
   the single-step (recipe) scope.
 -->
 <script>
-  import { localize } from '../../../util/foundryBridge.js';
+  import { localize, notifyError } from '../../../util/foundryBridge.js';
+  import { withRefusalNotice } from './createEntrySeam.js';
   import Kicker from '../../../components/Kicker.svelte';
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeIngredientsSection from './RecipeIngredientsSection.svelte';
@@ -40,8 +41,9 @@
     componentOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // Adds a tag to the system's vocabulary, from a tag row's catalogue footer.
-    onCreateTag = null,
+    // Creates the entry a footer names, `onCreate(kind, name)`; `createTemplates` is its text per kind.
+    onCreate = null,
+    createTemplates = {},
     // The system's `{ id, tags }` components, which the tag adder counts each tag over.
     componentTagOptions = [],
     // Whether the system mode allows more than one ingredient set. Forwarded to each
@@ -62,6 +64,18 @@
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
+
+  // A refused create is said once, by the tab that owns the notice voice, then thrown on.
+  const create = $derived(
+    withRefusalNotice(onCreate, () =>
+      notifyError(
+        text(
+          'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback',
+          'Tag could not be added.'
+        )
+      )
+    )
+  );
 
   const ingredientSets = $derived(
     Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []
@@ -157,7 +171,8 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreateTag}
+            onCreate={create}
+            {createTemplates}
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
@@ -174,7 +189,8 @@
       {componentOptions}
       {essenceOptions}
       {itemTags}
-      {onCreateTag}
+      onCreate={create}
+      {createTemplates}
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}

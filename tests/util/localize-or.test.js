@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
 import { localizeOptions, localizeOr, localizeTabs } from '../../src/ui/svelte/util/localizeOr.js';
+import { localizeOrWith } from '../../src/ui/svelte/util/localizeOrWith.js';
 import { installFoundryBridgeEnv } from '../helpers/foundryBridgeEnv.js';
 
 const TRANSLATIONS = {
@@ -114,5 +115,25 @@ describe('localizeOptions', () => {
       { value: 'c', label: 'Final', description: 'Said' },
       { value: 'd', label: 'Open the inputs', description: '' },
     ]);
+  });
+});
+
+describe('localizeOrWith', () => {
+  const localize = (key) => TRANSLATIONS[key] ?? key;
+
+  it('answers as localizeOr does, from the injected localizer alone', () => {
+    const text = localizeOrWith(localize);
+    assert.equal(text('T.Plain', 'Fallback'), 'Plain text');
+    assert.equal(text('T.Missing', 'Fallback'), 'Fallback');
+    assert.equal(text('T.Missing'), 'T.Missing');
+    assert.equal(text('T.Hello', 'Fallback', { name: 'Ada' }), 'Hello Ada');
+    assert.equal(text('', 'Only {name}', { name: 'x' }), 'Only x');
+  });
+
+  it('draws the fallback, or the key, when no localizer was handed in', () => {
+    const text = localizeOrWith(undefined);
+    assert.equal(text('T.Plain', 'Fallback'), 'Fallback');
+    assert.equal(text('T.Plain'), 'T.Plain');
+    assert.equal(text('T.Plain', 'Hi {name}', { name: 'Ada' }), 'Hi Ada');
   });
 });

@@ -16,7 +16,9 @@ import {
   kindMeta,
   toValue,
 } from '../../src/ui/svelte/components/pickerRowKinds.js';
+import { assertClassSet } from '../helpers/classSet.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
+import { PICKER_ROW_PANEL_CLASSES } from '../helpers/pickerRowClasses.js';
 import {
   AMOUNT_HOOK,
   CATALOGUE,
@@ -727,9 +729,9 @@ describe('PickerRow: the remaining branches', () => {
     assert.ok(!target.querySelector('[data-stepper-input]'), 'and counts nothing');
 
     // The plate wears no kind's tint.
-    assert.equal(
-      target.querySelector('[data-recipe-option]').className,
-      'manager-recipe-ingredient-option-row is-unknown'
+    assertClassSet(
+      target.querySelector('[data-recipe-option]'),
+      'fabricate-picker-row manager-recipe-ingredient-option-row is-unknown'
     );
     assert.equal(
       target.querySelector('.manager-recipe-option-lead').className,
@@ -773,14 +775,17 @@ describe('PickerRow: the remaining branches', () => {
       'data-recipe-result-item': '',
     });
     const root = target.querySelector('[data-recipe-option]');
-    assert.equal(root.className, 'manager-recipe-ingredient-option-row is-tag is-stage');
+    assertClassSet(
+      root,
+      'fabricate-picker-row manager-recipe-ingredient-option-row is-tag is-stage'
+    );
     assert.ok(root.hasAttribute('data-recipe-result-item'));
     harness.remount();
 
     const plain = await mountRow(ingredient, unnamed('tags'));
-    assert.equal(
-      plain.target.querySelector('[data-recipe-option]').className,
-      'manager-recipe-ingredient-option-row is-tag'
+    assertClassSet(
+      plain.target.querySelector('[data-recipe-option]'),
+      'fabricate-picker-row manager-recipe-ingredient-option-row is-tag'
     );
     assert.equal(
       plain.target.querySelector('[data-recipe-option]').getAttribute('data-recipe-option'),
@@ -927,11 +932,12 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
   const searchOf = (panel) => panel.querySelector(':scope .manager-travel-popover-search input');
   const offer = (name) => rendered(`${R}.TagCreate`, { name });
 
-  /** Mount a tag row whose `onCreateTag` records and returns `result`, or calls it, then type `query`. */
+  /** Mount a tag row whose `onCreate` records and returns `result`, or calls it, then type `query`. */
   async function typedRow(query, { tags = [], extra = {}, result } = {}) {
     const calls = [];
     const row = await mountRow(ingredient, tagRow(tags), {
-      onCreateTag: (tag) => {
+      onCreate: (kind, tag) => {
+        assert.equal(kind, 'tags', 'the footer creates a tag');
         calls.push(tag);
         return typeof result === 'function' ? result() : result;
       },
@@ -950,6 +956,15 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
     assert.equal(optionText(footer(zero.target)), offer('brine'), "a system's first tag");
   });
 
+  it("names the offer by the caller's createTemplates.tags, in place of the shipped copy", async () => {
+    const template = 'Make “{name}”';
+    const name = 'brine';
+    const { target } = await typedRow(name, { extra: { createTemplates: { tags: template } } });
+    const expected = template.replace('{name}', name);
+    assert.equal(optionText(footer(target)), expected);
+    assert.equal(footer(target).getAttribute('title'), expected);
+  });
+
   it('offers nothing for an empty query, a listed tag in any case, a held tag, or no handler', async () => {
     for (const [query, options, why] of [
       [' '.repeat(3), {}, 'an empty query'],
@@ -960,7 +975,7 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
         'a vocabulary tag stored cased',
       ],
       ['ghost', { tags: ['ghost'] }, 'a tag the row holds outside the vocabulary'],
-      ['brine', { extra: { onCreateTag: null } }, 'no onCreateTag'],
+      ['brine', { extra: { onCreate: null } }, 'no onCreate'],
     ]) {
       const { target } = await typedRow(query, options);
       assert.ok(!footer(target), `${why}: no footer`);
@@ -1018,7 +1033,7 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
     assert.ok(target.ownerDocument.activeElement === searchOf(panel), 'focus is in the search');
   });
 
-  it('a refused write takes the tag back off the row and says so', async () => {
+  it('a refused write takes the tag back off the row, and the row says nothing', async () => {
     const notices = [];
     const { ui } = globalThis;
     Reflect.set(globalThis, 'ui', {
@@ -1036,9 +1051,7 @@ describe('PickerRow: the tag catalogue offers a new tag from its footer', () => 
       await settle();
       const staged = changes.map(([value]) => value.tags);
       assert.deepEqual(staged, [['brine'], []], 'staged on the press, then taken back off');
-      assert.deepEqual(notices, [
-        localized('FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback'),
-      ]);
+      assert.deepEqual(notices, [], 'the row raises no notice: the caller owns it');
       assert.equal(optionText(footer(target)), offer('brine'), 'the footer offers it again');
     } finally {
       Reflect.set(globalThis, 'ui', ui);
@@ -1304,6 +1317,11 @@ describe('PickerRow: every match of a search is reachable', () => {
       );
       const listbox = target.ownerDocument.querySelector('[role="listbox"]');
       assert.equal(listbox.querySelectorAll('[role="option"]').length, GEMS.length);
+      assert.equal(
+        [...listbox.classList].join(' '),
+        PICKER_ROW_PANEL_CLASSES,
+        'the open list carries its own namespace root'
+      );
     });
 
     it(`${surface}: a pointer press on a match after the seventh writes that component`, async () => {
@@ -1358,7 +1376,7 @@ describe('PickerRow: every match of a search is reachable', () => {
   it('the suggestion panel stays bounded and scrolls rather than growing', () => {
     const css = readStylesheet();
     const rule = css.match(
-      /\.fabricate-manager \.manager-recipe-option-suggestions \{([^}]*)\}/u
+      /\.fabricate-picker-row-panel\.manager-recipe-option-suggestions \{([^}]*)\}/u
     )?.[1];
     assert.ok(rule, 'the panel rule exists');
     assert.match(rule, /max-height:\s*232px/u);

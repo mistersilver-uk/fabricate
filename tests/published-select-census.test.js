@@ -131,6 +131,9 @@ const SELECT_ANCESTORS = new Set([
  */
 const SELECT_UNDRAWN = new Set([
   'fabricate-color-picker-popover',
+  'fabricate-picker-footer-offer',
+  'fabricate-picker-row',
+  'fabricate-picker-row-panel',
   'fabricate-picker-key-hints',
   'fabricate-picker-key-hints-text',
   'fabricate-select-error',
@@ -138,7 +141,6 @@ const SELECT_UNDRAWN = new Set([
   'fabricate-select-note',
   'fabricate-select-value-mono',
   'fabricate-set-picker-option',
-  'manager-recipe-tag-create',
   'manager-travel-option-lines',
   'manager-travel-option-marker',
   'manager-travel-option-meta',

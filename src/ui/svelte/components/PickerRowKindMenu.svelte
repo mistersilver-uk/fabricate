@@ -11,15 +11,15 @@
 -->
 <script>
   import ActionMenu from './ActionMenu.svelte';
-  import { localize } from '../util/foundryBridge.js';
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import { kindMenuItems } from './pickerRowKinds.js';
 
   let { kinds = [], disabled = false, heading = '', hint = '', onSelect = () => {} } = $props();
 
-  function text(key, fallback) {
-    const translated = localize(key);
-    return translated && translated !== key ? translated : fallback;
-  }
+  const text = localizeOrWith(getContext(APP_LOCALIZER));
 
   const eyebrow = $derived(
     heading || text('FABRICATE.Admin.Manager.Recipe.AcceptInstead', 'Accept instead')

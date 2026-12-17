@@ -45,6 +45,10 @@
       "reason": "no-consumer: the picker engine Select draws; its trigger, option and header snippets take arguments, so they are never slots, and a companion picks one of n through the published Select."
     },
     {
+      "path": "src/ui/svelte/components/SearchablePopoverFooterOffer.svelte",
+      "reason": "part-of:src/ui/svelte/components/SearchablePopover.svelte: the query-aware create row SearchablePopover's panel draws, which takes the footer action's contract as a prop."
+    },
+    {
       "path": "src/ui/svelte/components/SearchablePopoverPanel.svelte",
       "reason": "part-of:src/ui/svelte/components/SearchablePopover.svelte: the portaled panel SearchablePopover draws, which takes the popover's state as props."
     },

@@ -23,9 +23,14 @@
     never the raw string. Pinned by `tests/components/picker-row-matrix-mounted.test.js`.
 -->
 <script>
-  import { localizeOr } from '../util/localizeOr.js';
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import { typeaheadPanel } from '../actions/typeaheadPanel.js';
   import { createTypeaheadCombobox } from '../util/typeaheadCombobox.svelte.js';
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   // The height the suggestion panel is bounded at: seven rows with the panel's own padding and
   // border, so a full viewport never slices its last row. Every match is listed, never a count of
@@ -165,7 +170,7 @@
     </span>
     {#if combo.listed}
       <span
-        class="manager-recipe-option-suggestions"
+        class="fabricate-picker-row-panel manager-recipe-option-suggestions"
         aria-label={searchPlaceholder}
         {...combo.list}
         use:typeaheadPanel={combo.panel}
@@ -194,7 +199,7 @@
       </span>
     {:else if combo.open}
       <span
-        class="manager-recipe-option-suggestions"
+        class="fabricate-picker-row-panel manager-recipe-option-suggestions"
         {...combo.note}
         use:typeaheadPanel={combo.panel}
       >

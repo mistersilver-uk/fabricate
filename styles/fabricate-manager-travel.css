@@ -886,6 +886,19 @@
   background: var(--fab-surface-raised);
 }
 
+/* The query-aware footer row, under the list's hairline; a long name ellipsizes inside the panel. */
+.fabricate-picker-footer-offer {
+  padding-top: var(--fab-space-1);
+  border-top: 1px solid var(--fab-border);
+}
+
+.fabricate-picker-footer-offer span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* The key-hint row. `keyHints` draws the hints for the cursor's key map under a hairline, beneath any caller footer, and the one `footerAction` at the row's end. Its inline size is contained, so a long hint wraps rather than widening the panel. */
 .fabricate-picker-popover .fabricate-picker-key-hints {
   display: flex;

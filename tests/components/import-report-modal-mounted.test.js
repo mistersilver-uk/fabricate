@@ -28,6 +28,7 @@ const harness = createMountedComponentHarness({
     'src/utils/localizeWithFallback.js',
     'src/utils/fillPlaceholders.js',
     'src/ui/svelte/util/localizeOr.js',
+    'src/ui/svelte/util/localizeOrWith.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Kicker.svelte',

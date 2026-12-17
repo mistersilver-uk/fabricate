@@ -4669,7 +4669,7 @@
         componentTagOptions={selectedSystem?.componentTagOptions || []}
         {essenceOptions}
         itemTags={selectedSystem?.itemTags || []}
-        onCreateTag={addTag}
+        onCreate={(kind, name) => (kind === 'tags' ? addTag(name) : undefined)}
         checkTierOptions={recipeCheckTierOptions}
         checkEvaluation={recipeCheckTierEvaluation}
         minSuccessTierOptions={recipeMinSuccessTierOptions}

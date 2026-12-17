@@ -699,6 +699,12 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-crafting-modifier-cap-reached',
     'manager-system-edit-lists',
   ]),
+  // The panel's query-aware create row, an internal part of the panel above. Only the two tag
+  // picker frames that type a new name draw it.
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte': Object.freeze([
+    'manager-recipe-edit-tag-picker-new-tag',
+    'manager-recipe-edit-tag-picker-new-tag-created',
+  ]),
   // The product's ONE ordered list. It draws nothing of its own on a browse screen, so
   // the representative pair would publish two frames that do not contain it; these three are the
   // AFTER frames for the surfaces whose row geometry moved, and each draws the full row set — grip,

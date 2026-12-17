@@ -676,7 +676,7 @@
 }
 
 /* One requirement row, on one line, per the prototype. Its 52px floor is the subject cell's 34px line inside the 8px inset and the 1px edge, so a tag row stands level with a named one. */
-.fabricate-manager .manager-recipe-ingredient-option-row {
+.fabricate-picker-row.manager-recipe-ingredient-option-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -691,16 +691,17 @@
 }
 
 /* A tag row is edged in the tag tint, as in the prototype, which is the design's one per-kind row treatment: the tag arm is the only one that carries several values at once, so its edge says where the list ends. */
-.fabricate-manager .manager-recipe-ingredient-option-row.is-tag {
+.fabricate-picker-row.manager-recipe-ingredient-option-row.is-tag {
   border-color: color-mix(in srgb, var(--fab-purple) 34%, transparent);
 }
 
 /* THE LEAD PLATE (library `<PickerRow>`): a NEUTRAL 26px tile carrying the kind's own tinted glyph. */
-.fabricate-manager .manager-recipe-option-lead {
+.fabricate-picker-row .manager-recipe-option-lead {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   width: 26px;
   height: 26px;
   border: 1px solid var(--fab-border);
@@ -712,63 +713,68 @@
 }
 
 /* Untinted until a value resolves: a dashed outline around a subtle glyph, in no kind's tint. */
-.fabricate-manager .manager-recipe-option-lead.is-empty {
+.fabricate-picker-row .manager-recipe-option-lead.is-empty {
   border: 1px dashed var(--fab-border-strong);
   color: var(--fab-text-subtle);
   background: transparent;
 }
 
 /* One tint per kind, on every glyph the row draws for its subject, as in the prototype, and on the kind menu's glyphs through each item's `tone`. */
-.fabricate-manager .manager-recipe-option-lead.is-component,
-.fabricate-manager .manager-recipe-option-mark.is-component,
+.fabricate-picker-row .manager-recipe-option-lead.is-component,
+.fabricate-picker-row .manager-recipe-option-mark.is-component,
+.fabricate-picker-row-panel .manager-recipe-option-mark.is-component,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-component > i {
   color: var(--fab-success);
 }
 
-.fabricate-manager .manager-recipe-option-lead.is-tag,
-.fabricate-manager .manager-recipe-option-mark.is-tag,
+.fabricate-picker-row .manager-recipe-option-lead.is-tag,
+.fabricate-picker-row .manager-recipe-option-mark.is-tag,
+.fabricate-picker-row-panel .manager-recipe-option-mark.is-tag,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-tag > i {
   color: var(--fab-purple);
 }
 
-.fabricate-manager .manager-recipe-option-lead.is-currency,
-.fabricate-manager .manager-recipe-option-mark.is-currency,
+.fabricate-picker-row .manager-recipe-option-lead.is-currency,
+.fabricate-picker-row .manager-recipe-option-mark.is-currency,
+.fabricate-picker-row-panel .manager-recipe-option-mark.is-currency,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-currency > i {
   color: var(--fab-accent);
 }
 
-.fabricate-manager .manager-recipe-option-lead.is-essence,
-.fabricate-manager .manager-recipe-option-mark.is-essence,
+.fabricate-picker-row .manager-recipe-option-lead.is-essence,
+.fabricate-picker-row .manager-recipe-option-mark.is-essence,
+.fabricate-picker-row-panel .manager-recipe-option-mark.is-essence,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-essence > i {
   color: var(--fab-info);
 }
 
 /* The fifth hue: a taught recipe, which only a result awards. */
-.fabricate-manager .manager-recipe-option-lead.is-knowledge,
-.fabricate-manager .manager-recipe-option-mark.is-knowledge,
+.fabricate-picker-row .manager-recipe-option-lead.is-knowledge,
+.fabricate-picker-row .manager-recipe-option-mark.is-knowledge,
+.fabricate-picker-row-panel .manager-recipe-option-mark.is-knowledge,
 .fabricate-action-menu-panel button.manager-action-menu-item.is-knowledge > i {
   color: var(--fab-tag-rose);
 }
 
 /* The kind picker, which is what makes the row retypeable in place. The class rides the shared `<Select>`'s root, so it states the row's slot and nothing else: the `inline` rung paints the 30px box, the 7px corner, the `--fab-bg-2` fill and the type. */
-.fabricate-manager .manager-recipe-option-kind {
+.fabricate-picker-row .manager-recipe-option-kind {
   flex: 0 0 auto;
   width: 132px;
 }
 
 /* An ingredient row's kind slot is the specimen's 150px, as a reward row's is. */
-.fabricate-manager .manager-recipe-ingredient-option-row:not(.is-result) .manager-recipe-option-kind {
+.fabricate-picker-row.manager-recipe-ingredient-option-row:not(.is-result) .manager-recipe-option-kind {
   width: 150px;
 }
 
 /* The trigger fills that slot, and keeps the secondary ink the family's own `--fab-text` would otherwise take from it: the kind word is the row's quietest label, not its subject. */
-.fabricate-manager .manager-recipe-option-kind .fabricate-select-trigger {
+.fabricate-picker-row .manager-recipe-option-kind .fabricate-select-trigger {
   width: 100%;
   color: var(--fab-text-secondary);
 }
 
 /* THE NAME FIELD, the row's ONLY flexible item: every other control states its own size, so it absorbs the row's slack, and below its 180px the row wraps rather than shrink the name. */
-.fabricate-manager .manager-recipe-option-name-field {
+.fabricate-picker-row .manager-recipe-option-name-field {
   position: relative;
   display: flex;
   flex: 1;
@@ -778,7 +784,7 @@
 }
 
 /* THE SUBJECT CELL (library `<PickerRow>`): a neutral bordered cell holding the subject plate, the name and the clear. */
-.fabricate-manager .manager-recipe-option-chosen {
+.fabricate-picker-row .manager-recipe-option-chosen {
   display: inline-flex;
   align-items: center;
   gap: var(--fab-space-2);
@@ -794,7 +800,7 @@
   background: var(--fab-bg-2);
 }
 
-.fabricate-manager .manager-recipe-option-plate {
+.fabricate-picker-row .manager-recipe-option-plate {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -807,7 +813,7 @@
   background: var(--fab-bg-3);
 }
 
-.fabricate-manager .manager-recipe-option-plate > img {
+.fabricate-picker-row .manager-recipe-option-plate > img {
   width: 100%;
   height: 100%;
   border: 0;
@@ -815,11 +821,11 @@
   object-fit: cover;
 }
 
-.fabricate-manager .manager-recipe-option-plate > i {
+.fabricate-picker-row .manager-recipe-option-plate > i {
   font-size: 0.62rem;
 }
 
-.fabricate-manager .manager-recipe-option-chosen-img {
+.fabricate-picker-row-panel .manager-recipe-option-chosen-img {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
@@ -828,7 +834,7 @@
   object-fit: cover;
 }
 
-.fabricate-manager .manager-recipe-option-chosen-name {
+.fabricate-picker-row .manager-recipe-option-chosen-name {
   min-width: 0;
   overflow: hidden;
   font-size: 0.72rem;
@@ -838,7 +844,7 @@
 }
 
 /* A REAL BUTTON inside the cell, at its end edge however short the name. Its own reset, because Foundry sizes every `button` to a fixed height. */
-.fabricate-manager .manager-recipe-option-clear {
+.fabricate-picker-row .manager-recipe-option-clear {
   position: relative;
   overflow: visible;
   appearance: none;
@@ -861,13 +867,13 @@
   cursor: pointer;
 }
 
-.fabricate-manager .manager-recipe-option-clear:hover {
+.fabricate-picker-row .manager-recipe-option-clear:hover {
   color: var(--fab-text);
   background: var(--fab-surface-raised);
 }
 
 /* UNCHOSEN: an inline search field, in the row rather than behind a popover, on the partial accent at rest. */
-.fabricate-manager .manager-recipe-option-search {
+.fabricate-picker-row .manager-recipe-option-search {
   display: flex;
   flex: 1;
   align-items: center;
@@ -883,18 +889,18 @@
   background: var(--fab-bg-2);
 }
 
-.fabricate-manager .manager-recipe-option-search:focus-within {
+.fabricate-picker-row .manager-recipe-option-search:focus-within {
   border-color: var(--fab-accent);
 }
 
-.fabricate-manager .manager-recipe-option-search > i {
+.fabricate-picker-row .manager-recipe-option-search > i {
   flex: 0 0 auto;
   color: var(--fab-text-subtle);
   font-size: 0.56rem;
 }
 
 /* The input paints NOTHING: `.manager-recipe-option-search` draws the box, so the field inside it must not draw a second one. */
-.fabricate-manager .manager-recipe-option-search input[type='text'] {
+.fabricate-picker-row .manager-recipe-option-search input[type='text'] {
   flex: 1;
   align-self: stretch;
   min-width: 0;
@@ -910,7 +916,7 @@
 }
 
 /* The suggestions, beneath the field, as in the prototype. No offsets here: `typeaheadPanel` portals the list to the application root and writes its placement inline, at the popover family's stacking level. */
-.fabricate-manager .manager-recipe-option-suggestions {
+.fabricate-picker-row-panel.manager-recipe-option-suggestions {
   position: absolute;
   z-index: 4000;
   display: flex;
@@ -928,7 +934,7 @@
 }
 
 /* `justify-content: flex-start` is not a restatement of the initial value. */
-.fabricate-manager .manager-recipe-option-suggestion {
+.fabricate-picker-row-panel .manager-recipe-option-suggestion {
   appearance: none;
   -webkit-appearance: none;
   display: flex;
@@ -950,30 +956,30 @@
   cursor: pointer;
 }
 
-.fabricate-manager .manager-recipe-option-suggestion:hover {
+.fabricate-picker-row-panel .manager-recipe-option-suggestion:hover {
   background: var(--fab-surface-raised);
 }
 
 /* The keyboard cursor: the field keeps DOM focus, so the active option is drawn from its state. */
-.fabricate-manager .manager-recipe-option-suggestion[aria-selected='true'] {
+.fabricate-picker-row-panel .manager-recipe-option-suggestion[aria-selected='true'] {
   outline: 2px solid var(--fab-accent);
   outline-offset: -2px;
 }
 
-.fabricate-manager .manager-recipe-option-suggestion > i {
+.fabricate-picker-row-panel .manager-recipe-option-suggestion > i {
   flex: 0 0 auto;
   width: 12px;
   font-size: 0.62rem;
 }
 
-.fabricate-manager .manager-recipe-option-suggestion > span {
+.fabricate-picker-row-panel .manager-recipe-option-suggestion > span {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.fabricate-manager .manager-recipe-option-no-matches {
+.fabricate-picker-row-panel .manager-recipe-option-no-matches {
   padding: var(--fab-space-2);
   color: var(--fab-text-subtle);
   font-size: 0.66rem;
@@ -981,12 +987,12 @@
 }
 
 /* THE DEGRADED FACE: a world with no components and no essences, which is the world a GM installing Fabricate starts in. */
-.fabricate-manager .manager-recipe-option-search.is-empty-catalogue:not(:focus-within) {
+.fabricate-picker-row .manager-recipe-option-search.is-empty-catalogue:not(:focus-within) {
   border-color: var(--fab-border);
 }
 
 /* THE TAG ARM, ON THE ROW (library `<PickerRow> <ChoiceGroup>` "choice group"): the chosen tags and `+ Tag` 8px apart, with no word before them and the Any of / All of control as the row's next sibling. */
-.fabricate-manager .manager-recipe-option-tags {
+.fabricate-picker-row .manager-recipe-option-tags {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -996,12 +1002,12 @@
 }
 
 /* The any-of / all-of track's place in the row (the prototype gives it `flex: 0 0 auto`). */
-.fabricate-manager .manager-recipe-ingredient-option-row > .manager-segmented {
+.fabricate-picker-row.manager-recipe-ingredient-option-row > .manager-segmented {
   flex: 0 0 auto;
 }
 
 /* `+ Tag` (library `<PickerRow> <ChoiceGroup>` "choice group"'s dashed `button.k-chip`): a 28px dashed pill at 11px/600 in the tag ink with a 9px plus and no fill, because it is an affordance for adding standing in a row of chips that are VALUES. */
-.fabricate-manager .manager-recipe-tag-trigger {
+.fabricate-picker-row .manager-recipe-tag-trigger {
   appearance: none;
   -webkit-appearance: none;
   display: inline-flex;
@@ -1026,26 +1032,13 @@
   cursor: pointer;
 }
 
-.fabricate-manager .manager-recipe-tag-trigger > i {
+.fabricate-picker-row .manager-recipe-tag-trigger > i {
   flex: 0 0 auto;
   font-size: 9px;
 }
 
-.fabricate-manager .manager-recipe-tag-trigger:hover {
+.fabricate-picker-row .manager-recipe-tag-trigger:hover {
   background: var(--fab-purple-soft);
-}
-
-/* The tag catalogue's new-tag footer, under the list's hairline; a long name ellipsizes inside the panel. */
-.fabricate-picker-popover .manager-recipe-tag-create {
-  padding-top: var(--fab-space-1);
-  border-top: 1px solid var(--fab-border);
-}
-
-.fabricate-picker-popover .manager-recipe-tag-create span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* The row's small end-of-row type pill. Only one face of it is still emitted: the disabled one, the `Currency off` flag on a cost authored before the system turned currency off. */
@@ -1077,6 +1070,7 @@
 
 /* The read-only currency face, which is the one place a unit is still static text: a cost authored before the system turned currency off. */
 .fabricate-manager .manager-recipe-currency-unit.is-readonly,
+.fabricate-picker-row .manager-recipe-option-quantity.is-readonly,
 .fabricate-manager .manager-recipe-option-quantity.is-readonly {
   display: inline-flex;
   align-items: center;
@@ -1084,6 +1078,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.fabricate-picker-row .manager-recipe-option-controls,
 .fabricate-manager .manager-recipe-option-controls {
   display: flex;
   flex: 0 0 auto;
@@ -1092,6 +1087,7 @@
 }
 
 /* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */
+.fabricate-picker-row input[data-recipe-option-formula],
 .fabricate-manager input[data-recipe-option-formula] {
   box-sizing: border-box;
   width: 102px;
@@ -1106,16 +1102,19 @@
 }
 
 /* Invalid at rest, not only while focused, as `.fabricate-select-trigger[aria-invalid="true"]` is. */
+.fabricate-picker-row input[data-recipe-option-formula][aria-invalid="true"],
 .fabricate-manager input[data-recipe-option-formula][aria-invalid="true"] {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
 }
 
+.fabricate-picker-row .fab-picker-row-amount-formula.is-fill input[data-recipe-option-formula],
 .fabricate-manager .fab-picker-row-amount-formula.is-fill input[data-recipe-option-formula] {
   width: 100%;
 }
 
 /* The unit right of the amount, in the body face (library `<PickerRow>`'s `.k-unit`). Capped at the presets' width, so a long abbreviation ellipsizes rather than moving the wrap points. */
+.fabricate-picker-row .manager-recipe-option-unit,
 .fabricate-manager .manager-recipe-option-unit {
   flex: 0 0 auto;
   max-width: 16px;
@@ -1128,17 +1127,20 @@
 }
 
 /* A requirement row's invalid message, in the danger text at the row's small size: the amount slot's, a choice group header's and a range cell's alike. */
+.fabricate-picker-row .manager-recipe-option-invalid,
 .fabricate-manager .manager-recipe-option-invalid {
   color: var(--fab-danger-text);
   font-size: 0.66rem;
 }
 
 /* The invalid message hangs on a second line under the toggle, after the remove: `order` moves non-focusable text only, so tab order and `aria-describedby` are unchanged. `contain: inline-size` gives it no intrinsic width and the negative end margin cancels the gap it would add, so the controls keep a valid row's width. */
+.fabricate-picker-row .manager-recipe-option-controls:has(> .manager-recipe-option-invalid),
 .fabricate-manager .manager-recipe-option-controls:has(> .manager-recipe-option-invalid) {
   flex-wrap: wrap;
   row-gap: var(--fab-space-1);
 }
 
+.fabricate-picker-row .manager-recipe-option-controls > .manager-recipe-option-invalid,
 .fabricate-manager .manager-recipe-option-controls > .manager-recipe-option-invalid {
   order: 1;
   flex: 0 0 100%;
@@ -1147,18 +1149,18 @@
 }
 
 /* An invalid row's first-line items stay top-aligned rather than centring on its two lines. */
-.fabricate-manager .manager-recipe-ingredient-option-row:has(> .manager-recipe-option-controls > .manager-recipe-option-invalid) {
+.fabricate-picker-row.manager-recipe-ingredient-option-row:has(> .manager-recipe-option-controls > .manager-recipe-option-invalid) {
   align-items: flex-start;
 }
 
 /* A recipe's reward row offers `Recipe knowledge`, so its kind slot is the specimen's 150px and grows rather than ellipsise a longer word. */
-.fabricate-manager .manager-recipe-ingredient-option-row.is-reward .manager-recipe-option-kind {
+.fabricate-picker-row.manager-recipe-ingredient-option-row.is-reward .manager-recipe-option-kind {
   width: auto;
   min-width: 150px;
 }
 
 /* A reward row's body spans the row below its controls: a currency's naming body on its own inset band, or a knowledge row's help line. */
-.fabricate-manager .manager-recipe-ingredient-option-row > .manager-recipe-reward-body {
+.fabricate-picker-row.manager-recipe-ingredient-option-row > .manager-recipe-reward-body {
   display: grid;
   flex: 0 0 calc(100% + 16px);
   order: 5;
@@ -1186,7 +1188,7 @@
   min-width: 0;
 }
 
-.fabricate-manager .manager-recipe-ingredient-option-row > .manager-recipe-reward-hint {
+.fabricate-picker-row.manager-recipe-ingredient-option-row > .manager-recipe-reward-hint {
   flex: 0 0 100%;
   order: 5;
   margin: 0;
@@ -1371,6 +1373,7 @@
 }
 
 /* Vertical divider before a rolled member's range cell. */
+.fabricate-picker-row .manager-recipe-option-divider,
 .fabricate-manager .manager-recipe-option-divider {
   flex: 0 0 auto;
   width: 1px;
@@ -1424,14 +1427,14 @@
 /* The READ-ONLY difficulty badge on a progressive result row. It deep-links to the component editor rather than editing in place: component.difficulty has four consumers, so an inline stepper would write across an aggregate boundary. */
 
 /* What this rule may state, and what it cannot. */
-.fabricate-manager .manager-chip.manager-recipe-tag-chip {
+.fabricate-picker-row .manager-chip.manager-recipe-tag-chip {
   flex: 0 0 auto;
   margin: 0;
   height: 28px;
 }
 
 /* The `×` stays at 0.62rem, so the 11px chip does not grow it. */
-.fabricate-manager .manager-recipe-tag-remove {
+.fabricate-picker-row .manager-recipe-tag-remove {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1444,6 +1447,7 @@
 }
 
 /* The quantity is the shared horizontal Stepper; its input carries this class alongside `.fab-stepper-input`, so only mono alignment is added here — the stepper supplies the borderless chrome. */
+.fabricate-picker-row .manager-recipe-option-quantity,
 .fabricate-manager .manager-recipe-option-quantity {
   font-family: var(--fab-font-mono);
 }
@@ -1451,7 +1455,7 @@
 /* `.manager-recipe-option-currency` / `.manager-recipe-option-essence` and their two picker wrappers are retired: a currency row and an essence row are named through the same `.manager-recipe-option-name-field` every other kind uses. */
 
 /* Subtle × remove — never a loud red trash/minus button; 24px with an explicit 9px glyph. */
-.fabricate-manager .manager-recipe-option-remove {
+.fabricate-picker-row .manager-recipe-option-remove {
   position: relative;
   overflow: visible;
   appearance: none;
@@ -1474,7 +1478,7 @@
   cursor: pointer;
 }
 
-.fabricate-manager .manager-recipe-option-remove:hover {
+.fabricate-picker-row .manager-recipe-option-remove:hover {
   color: var(--fab-danger-text);
   background: var(--fab-danger-soft);
 }

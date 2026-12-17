@@ -32,8 +32,9 @@
     componentOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // A tag row's new-tag footer; absent, as on a Tool's repair set, draws none.
-    onCreateTag = null,
+    // A tag row's new-tag footer, `onCreate(kind, name)`; absent, as on a Tool's repair set, draws none.
+    onCreate = null,
+    createTemplates = {},
     tagComponentCounts = null,
     currencyUnits = [],
     // Whether the system's currency feature is enabled. Preset units are seeded even for a
@@ -179,7 +180,8 @@
           {group}
           {componentOptions}
           {itemTags}
-          {onCreateTag}
+          {onCreate}
+          {createTemplates}
           {tagComponentCounts}
           {currencyUnits}
           {currencyEnabled}

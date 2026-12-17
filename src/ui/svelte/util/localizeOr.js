@@ -1,7 +1,7 @@
-import { fill } from '../../../utils/fillPlaceholders.js';
-import { localizeWith } from '../../../utils/localizeWithFallback.js';
-
 import { localize } from './foundryBridge.js';
+import { localizeOrWith } from './localizeOrWith.js';
+
+const viaBridge = localizeOrWith(localize);
 
 /**
  * `key` translated, else `fallback ?? key`, and `fallback ?? ''` for an empty key. With `data`, the
@@ -9,8 +9,7 @@ import { localize } from './foundryBridge.js';
  * one stays verbatim; without it the template is returned as written. Core `format` is never called.
  */
 export function localizeOr(key, fallback, data = null) {
-  const template = key ? localizeWith(localize, key, undefined, fallback ?? key) : (fallback ?? '');
-  return data == null ? template : fill(template, data);
+  return viaBridge(key, fallback, data);
 }
 
 /**

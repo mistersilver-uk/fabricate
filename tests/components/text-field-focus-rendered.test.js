@@ -31,6 +31,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
   <div class="fabricate fabricate-manager" data-fabricate-theme="dark" style="width:1040px">
     <i data-token="accent" style="color:var(--fab-accent)"></i>
     <i data-token="accent-border" style="color:var(--fab-accent-border)"></i>
+    <div class="fabricate-picker-row">
     <span class="manager-recipe-option-search" data-case="option">
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       <input type="text" placeholder="Search components" />
@@ -38,6 +39,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
     <span class="manager-recipe-option-search" data-case="typing">
       <input type="text" value="iron" />
     </span>
+    </div>
     <label class="fabricate-field manager-prerequisite-path" data-case="path">
       <span class="visually-hidden">Property path</span>
       <div class="manager-prerequisite-path-input">

@@ -28,8 +28,13 @@
 </script>
 
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import Field from './Field.svelte';
-  import { localizeOr } from '../util/localizeOr.js';
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   let {
     range = null,

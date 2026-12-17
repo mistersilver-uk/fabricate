@@ -20,6 +20,7 @@
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
   | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
+  | `createTemplates` | `{ [kind]: template }` | `{}` | The create footer's text per kind, `{name}` being the name; a kind with none draws its fallback. |
 
   Snippets:
   - `trailing` — the caller's own controls, before the remove button.
@@ -29,10 +30,11 @@
   - `onChange(value)` — the whole next `value`; the caller merges it with `fromValue(entry, value)`.
   - `onRemove()` — the remove button was pressed.
   - `onSelect(kind)` — a kind was chosen from the `or…` menu.
-  - `onCreateTag(tag)` — the tag catalogue's footer offers `New tag “{name}”` for a typed name,
-    trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag matches;
-    a press adds it to the row and calls this once, keeping the panel open with focus in its query.
-    `null` draws no footer. A rejection takes the tag back off the row and raises an error notice.
+  - `onCreate(kind, name)` — the tag catalogue's footer offers a new tag (`kind` `'tags'`) for a typed
+    name, trimmed, lower-cased and less one leading `#`, that no vocabulary tag and no held tag
+    matches; a press adds it to the row and calls this once, keeping the panel open with focus in its
+    query. `null` draws no footer. A rejection takes the tag back off the row; the caller says so.
+    `createTemplates[kind]` is the footer's localized text, `{name}` being the name.
 
   Rest spread:
   - `{...rest}` lands on the root `<div>`, written after `class={…}` and `data-recipe-option`.
@@ -53,10 +55,11 @@
 </script>
 
 <script>
-  import Button from './Button.svelte';
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import Chip from './Chip.svelte';
-  import { notifyError } from '../util/foundryBridge.js';
-  import { localizeOr } from '../util/localizeOr.js';
   import { normalizeTag } from '../../../utils/scalars.js';
   import SearchablePopover from './SearchablePopover.svelte';
   import Select from './Select.svelte';
@@ -79,6 +82,7 @@
 
   tagMatchGroupSeq += 1;
   const tagMatchGroupId = tagMatchGroupSeq;
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   let {
     value = {},
@@ -104,7 +108,8 @@
     onChange = () => {},
     onRemove = () => {},
     onSelect = () => {},
-    onCreateTag = null,
+    onCreate = null,
+    createTemplates = {},
     ...rest
   } = $props();
 
@@ -207,25 +212,22 @@
   );
   const newTagName = (query) => {
     const name = normalizeTag(String(query ?? '').replace(/^\s*#/, ''));
-    return onCreateTag && name && !listedTags.has(name) ? name : '';
+    return onCreate && name && !listedTags.has(name) ? name : '';
   };
 
   // A press while the write is pending, or again for the name already added before `tags` moves,
   // does nothing, so a double activation writes once; a refused write takes the tag back off.
-  const TAG_REFUSED = 'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback';
   let creating = false;
   let created = { tag: '', over: null };
-  async function createTag(tag, focusSearch) {
-    focusSearch();
+  async function createTag(tag) {
     if (creating || (created.tag === tag && created.over === tags)) return;
     created = { tag, over: tags };
     addTag(tag);
     creating = true;
     try {
-      await onCreateTag(tag);
+      await onCreate('tags', tag);
     } catch {
       removeTag(tag);
-      notifyError(localizeOr(TAG_REFUSED, 'Tag could not be added.'));
     } finally {
       creating = false;
     }
@@ -270,34 +272,26 @@
     { value: 'any', label: localizeOr('FABRICATE.Admin.Manager.Recipe.TagMatchAny', 'Any of') },
     { value: 'all', label: localizeOr('FABRICATE.Admin.Manager.Recipe.TagMatchAll', 'All of') },
   ];
+  const tagFooter = $derived(
+    onCreate
+      ? {
+          template:
+            createTemplates?.tags ??
+            localizeOr('FABRICATE.Admin.Manager.Recipe.TagCreate', 'New tag “{name}”'),
+          offer: newTagName,
+          onActivate: ({ query }) => createTag(newTagName(query)),
+          keepOpen: true,
+          hook: { 'data-recipe-tag-create': '' },
+          disabled,
+        }
+      : null
+  );
   const tagMatchOptions = $derived(
     disabled
       ? TAG_MATCH_OPTIONS.map((option) => ({ ...option, disabled: true }))
       : TAG_MATCH_OPTIONS
   );
 </script>
-
-{#snippet tagCreate({ query, focusSearch })}
-  {@const name = newTagName(query)}
-  {#if name}
-    {@const label = localizeOr('FABRICATE.Admin.Manager.Recipe.TagCreate', 'New tag “{name}”', {
-      name,
-    })}
-    <div class="manager-recipe-tag-create">
-      <Button
-        icon="fa-solid fa-plus"
-        role="ghost"
-        fullWidth
-        data-recipe-tag-create=""
-        title={label}
-        {disabled}
-        onclick={() => createTag(name, focusSearch)}
-      >
-        <span>{label}</span>
-      </Button>
-    </div>
-  {/if}
-{/snippet}
 
 {#snippet remove()}
   <button
@@ -316,7 +310,7 @@
 <!-- The hook is written empty and first: a bare attribute beside a spread serializes as "true". -->
 <div
   data-recipe-option=""
-  class={`manager-recipe-ingredient-option-row is-${leadTone}${extraClass}`}
+  class={`fabricate-picker-row manager-recipe-ingredient-option-row is-${leadTone}${extraClass}`}
   {...rest}
   bind:this={rowRoot}
 >
@@ -386,7 +380,7 @@
         searchLabel={searchTagsWord}
         emptyHint={localizeOr('FABRICATE.Admin.Manager.Recipe.NoTagsDefined', 'No tags defined')}
         showChevron={false}
-        footer={onCreateTag ? tagCreate : undefined}
+        footerAction={tagFooter}
         {disabled}
         onSelect={toggleTag}
       />

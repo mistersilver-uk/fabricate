@@ -3589,6 +3589,36 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint">Hover any tile for its name &mdash; the glyph is the whole tile, so the tooltip is how a GM reads it.</span>
         </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">create row &mdash; a query-aware footer</span>
+        <div style="border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:var(--fab-space-chip);display:grid;gap:8px">
+          <div style="display:flex;justify-content:flex-end">
+            <span class="k-count" style="color:var(--fab-text-muted)">0 of 2</span>
+          </div>
+          <div class="k-field" style="height:34px;border-radius:9px">
+            <svg class="i"><use href="#i-search"/></svg>
+            <span class="ph">Cauldron</span>
+          </div>
+          <div style="padding:10px 4px;text-align:left;color:var(--fab-text-subtle);font-size:11px">No matches</div>
+          <div style="padding-top:4px;border-top:1px solid var(--fab-border)">
+            <span class="k-btn ghost r30" style="display:flex;width:100%;box-sizing:border-box">
+              <svg class="i"><use href="#i-plus"/></svg>
+              <span>New component &ldquo;Cauldron&rdquo;</span>
+            </span>
+          </div>
+        </div>
+        <span class="k-hint">The create row appears only while the query names nothing the catalogue holds; a long name ellipsizes inside the panel.</span>
+      </div>
+      <div class="unit" style="width:300px">
+        <span class="cap">create row &mdash; the footer part alone</span>
+        <div style="padding-top:4px;border-top:1px solid var(--fab-border)">
+          <span class="k-btn ghost r30" style="display:flex;width:100%;box-sizing:border-box">
+            <svg class="i"><use href="#i-plus"/></svg>
+            <span>New component &ldquo;Cauldron&rdquo;</span>
+          </span>
+        </div>
+        <span class="k-hint">The part alone: a ghost button under a hairline, filled by the trimmed query, drawn without the panel around it; it is a part of the panel above, not a primitive a page composes.</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -3614,6 +3644,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>source</b> (query) — sync or async</li>
           <li><b>as</b> list | grid · <b>value · multiple · stayOpen</b> &mdash; <b>value</b> is the id, or the ARRAY of ids under <b>multiple</b>; <b>stayOpen</b> is the gate alone, for a caller whose chosen option leaves the option set</li>
           <li><b>optionGroups</b> · header and footer snippets</li>
+          <li><b>footerAction</b> &mdash; plain <code>{ label, onActivate({ close }) }</code> at the hint row&rsquo;s end, or query-aware <code>{ template, offer(query), onActivate({ close, query, focusSearch }), keepOpen }</code>: a create row in the list area, a focus stop drawn only while <code>offer(query)</code> answers for a non-empty trimmed query, <code>{name}</code> in the caller&rsquo;s localized <code>template</code> being that query (or the string <code>offer</code> returns). <code>keepOpen</code> returns focus to the query and leaves the panel open; without it the panel closes and focus returns to the trigger</li>
           <li><b>loading · error · emptyText</b> — an async source has all three</li>
           <li>Trigger sets <code>aria-expanded</code>, and takes <code>aria-haspopup</code> as a <b>declared capability</b> &mdash; <code>dialog</code> (default) or <code>listbox</code>.
             The value states what OPENS: a panel with a query field is a dialog, a bare option list is a listbox, so the two are not interchangeable and a caller passing <code>listbox</code> must also pass <code>showSearch={false}</code></li>
@@ -8751,7 +8782,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li>A <b>value.id</b> no <b>catalogue</b> entry holds draws the missing face, never the search: a disabled <code>Missing component</code>, <code>Unknown currency</code> or <code>Missing recipe</code> tag, a component or currency row&rsquo;s id read-only beside it; a component or currency row over an empty catalogue keeps the empty-catalogue field</li>
           <li><b>allowAny</b> — shows &ldquo;or&hellip;&rdquo; and opens the Menu, headed <b>menuHeading</b></li>
           <li><b>removable</b> = true; <b>trailing</b> snippet, where a rolled member&rsquo;s range cell sits</li>
-          <li><b>onCreateTag</b>(tag) — the tag catalogue&rsquo;s new-tag footer; absent draws none</li>
+          <li><b>onCreate</b>(kind, name) &middot; <b>createTemplates</b> <code>{ [kind]: template }</code> &mdash; the tag catalogue&rsquo;s new-tag footer, <code>{name}</code> the typed name; an absent <b>onCreate</b> draws none</li>
         </ul>
       </div>
       <div>
@@ -13568,7 +13599,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </tr>
       <tr>
         <td style="padding:11px 14px 11px 0;border-bottom:1px solid var(--fab-border);vertical-align:top;color:var(--fab-text);font-weight:600">Requirement row API</td>
-        <td style="padding:11px 14px 11px 0;border-bottom:1px solid var(--fab-border);vertical-align:top;color:var(--fab-text-secondary)">The promoted row takes <code>value.quantityFormula</code> with <code>rollable</code> where the specimen lists <code>value.qtyMode</code>, <code>amount</code> where it lists <code>qty</code>, and adds <code>trailing</code>, <code>onRemove</code>, <code>disabled</code>, <code>invalid</code>, <code>readonlyKinds</code>, <code>clearable</code> and <code>removeHook</code> for a result row&rsquo;s subject cell and remove, <code>nameProps</code> and <code>removeProps</code> for a caller&rsquo;s own hooks on them, and <code>onCreateTag</code> for the tag catalogue&rsquo;s new-tag footer;
+        <td style="padding:11px 14px 11px 0;border-bottom:1px solid var(--fab-border);vertical-align:top;color:var(--fab-text-secondary)">The promoted row takes <code>value.quantityFormula</code> with <code>rollable</code> where the specimen lists <code>value.qtyMode</code>, <code>amount</code> where it lists <code>qty</code>, and adds <code>trailing</code>, <code>onRemove</code>, <code>disabled</code>, <code>invalid</code>, <code>readonlyKinds</code>, <code>clearable</code> and <code>removeHook</code> for a result row&rsquo;s subject cell and remove, <code>nameProps</code> and <code>removeProps</code> for a caller&rsquo;s own hooks on them, and <code>onCreate</code> with <code>createTemplates</code> for the tag catalogue&rsquo;s new-tag footer;
           it does not build <code>name</code>, <code>icon</code>, <code>tint</code>, <code>qty.step</code>, <code>qty.signed</code> or an async <code>catalogue</code>.
           Its convert control is <code>allowAny</code> with <code>onSelect(kind)</code>, opening the kind menu.
           It draws the specimen&rsquo;s figures: a neutral bordered subject cell and the catalogue search at 34 with a 180px minimum, the subject on a 26px subject plate, a 26px lead plate at radius 6, the stepper and the <b>or&hellip;</b> trigger at 28 with no divider, the currency unit right of the stepper, the search&rsquo;s accent border at rest, the lead plate untinted until a value resolves, and the tag catalogue&rsquo;s new-tag footer.</td>

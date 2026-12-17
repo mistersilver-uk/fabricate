@@ -65,8 +65,8 @@
     componentTagOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // Adds a tag to the system's vocabulary from an ingredient tag row's catalogue footer.
-    onCreateTag = null,
+    // Creates the entry an ingredient row's catalogue footer names, `onCreate(kind, name)`.
+    onCreate = null,
     checkTierOptions = [],
     checkEvaluation = null,
     minSuccessTierOptions = [],
@@ -437,7 +437,7 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreateTag}
+            {onCreate}
             {componentTagOptions}
             {routingProvider}
             onUpdateIngredientSets={writes.sets}

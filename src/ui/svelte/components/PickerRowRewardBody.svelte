@@ -22,8 +22,13 @@
     the closing line. Pinned by `tests/components/picker-row-reward-mounted.test.js`.
 -->
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import Field from './Field.svelte';
-  import { localizeOr } from '../util/localizeOr.js';
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   let {
     kind = 'currency',

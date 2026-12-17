@@ -978,7 +978,7 @@ const FLOATING_SURFACES = Object.freeze([
     'opens over the fields below',
   ],
   [MODULE_SHEET, '.fabricate-manager .manager-recipe-duration-popover', 'a popover'],
-  [MODULE_SHEET, '.fabricate-manager .manager-recipe-option-suggestions', 'opens over the form'],
+  [MODULE_SHEET, '.fabricate-picker-row-panel.manager-recipe-option-suggestions', 'over the form'],
   [MODULE_SHEET, '.fabricate-manager .manager-availability-menu', 'a menu'],
   [MODULE_SHEET, '.fabricate-action-menu-panel.manager-action-menu-panel', 'a row menu'],
   [MODULE_SHEET, '.fabricate-interaction-prompt', 'a toast over the canvas'],
@@ -1307,13 +1307,13 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-tag-trigger:hover',
+    '.fabricate-picker-row .manager-recipe-tag-trigger:hover',
     'var(--fab-purple-soft)',
     'the tag adder rests in the tag family it hovers in',
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-option-remove:hover',
+    '.fabricate-picker-row .manager-recipe-option-remove:hover',
     'var(--fab-danger-soft)',
     'a destructive verb hovers in the danger family it acts in',
   ],
@@ -2191,7 +2191,7 @@ const CORNER_KIND_EXCEPTIONS = Object.freeze([
     "an option takes its 6px panel's inner rung",
   ],
   [
-    'styles/fabricate.css: .fabricate-manager .manager-recipe-option-suggestion',
+    'styles/fabricate.css: .fabricate-picker-row-panel .manager-recipe-option-suggestion',
     ['6px'],
     "an option takes its suggestion panel's inner rung",
   ],
