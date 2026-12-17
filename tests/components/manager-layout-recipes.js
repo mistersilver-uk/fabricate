@@ -239,7 +239,7 @@ test('the recipe cluster appends a bulk selection column that the ladder never d
 
 // ── Every declaration on the tag chip's rule actually wins ──────────────────────────────────
 test('every declaration on the recipe tag chip rule wins the real cascade', async () => {
-  const selector = '.fabricate-manager .manager-chip.manager-recipe-tag-chip {';
+  const selector = '.fabricate-picker-row .manager-chip.manager-recipe-tag-chip {';
   const ruleStart = css.indexOf(selector);
   assert.ok(ruleStart >= 0, 'the tag chip rule is still in the sheet');
   const body = css.slice(ruleStart + selector.length, css.indexOf('}', ruleStart));
@@ -284,7 +284,7 @@ test('every declaration on the recipe tag chip rule wins the real cascade', asyn
           </style>
         </head>
         <body>
-          <main class="fabricate-manager">
+          <main class="fabricate-manager fabricate-picker-row">
             <span class="manager-recipe-option-tags" data-recipe-option-tags>
               ${withChipHash(
                 '<span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="reagent"><span>#reagent</span><button type="button" class="manager-recipe-tag-remove"><i class="fas fa-times"></i></button></span>' +
@@ -547,7 +547,7 @@ test("a tag chip is the choice-group drawing's 28px `#` pill in the tag ink", as
           </style>
         </head>
         <body>
-          <main class="fabricate-manager">
+          <main class="fabricate-manager fabricate-picker-row">
             <span class="manager-recipe-option-tags" data-recipe-option-tags>
               ${withChipHash(
                 '<span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="solvent"><span>#solvent</span><button type="button" class="manager-recipe-tag-remove"><i class="fas fa-times"></i></button></span>'
@@ -640,7 +640,7 @@ test('a suggestion reads from the left edge the typed query does, under the host
         </head>
         <body>
           <main class="fabricate-manager">
-            <div class="harness">
+            <div class="fabricate-picker-row harness">
               <span class="manager-recipe-option-name-field">
                 <span class="manager-recipe-option-search">
                   <i class="fa-solid fa-magnifying-glass"></i>
@@ -1761,7 +1761,7 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
           </style>
         </head>
         <body>
-          <main class="fabricate-manager">
+          <main class="fabricate-manager fabricate-picker-row">
             ${referenceRows}
             ${panel}
           </main>
@@ -1911,7 +1911,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
           </style>
         </head>
         <body>
-          <main class="fabricate-manager">
+          <main class="fabricate-manager fabricate-picker-row">
             <div class="fabricate-action-menu">
               <button type="button" class="manager-recipe-or-trigger" data-or-trigger>
                 <span>or…</span>

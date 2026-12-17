@@ -1007,7 +1007,7 @@
 }
 
 /* `+ Tag` (library `<PickerRow> <ChoiceGroup>` "choice group"'s dashed `button.k-chip`): a 28px dashed pill at 11px/600 in the tag ink with a 9px plus and no fill, because it is an affordance for adding standing in a row of chips that are VALUES. */
-.fabricate-manager .manager-recipe-tag-trigger {
+.fabricate-picker-row .manager-recipe-tag-trigger {
   appearance: none;
   -webkit-appearance: none;
   display: inline-flex;
@@ -1032,12 +1032,12 @@
   cursor: pointer;
 }
 
-.fabricate-manager .manager-recipe-tag-trigger > i {
+.fabricate-picker-row .manager-recipe-tag-trigger > i {
   flex: 0 0 auto;
   font-size: 9px;
 }
 
-.fabricate-manager .manager-recipe-tag-trigger:hover {
+.fabricate-picker-row .manager-recipe-tag-trigger:hover {
   background: var(--fab-purple-soft);
 }
 
@@ -1087,6 +1087,7 @@
 }
 
 /* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */
+.fabricate-picker-row input[data-recipe-option-formula],
 .fabricate-manager input[data-recipe-option-formula] {
   box-sizing: border-box;
   width: 102px;
@@ -1101,11 +1102,13 @@
 }
 
 /* Invalid at rest, not only while focused, as `.fabricate-select-trigger[aria-invalid="true"]` is. */
+.fabricate-picker-row input[data-recipe-option-formula][aria-invalid="true"],
 .fabricate-manager input[data-recipe-option-formula][aria-invalid="true"] {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
 }
 
+.fabricate-picker-row .fab-picker-row-amount-formula.is-fill input[data-recipe-option-formula],
 .fabricate-manager .fab-picker-row-amount-formula.is-fill input[data-recipe-option-formula] {
   width: 100%;
 }
@@ -1424,14 +1427,14 @@
 /* The READ-ONLY difficulty badge on a progressive result row. It deep-links to the component editor rather than editing in place: component.difficulty has four consumers, so an inline stepper would write across an aggregate boundary. */
 
 /* What this rule may state, and what it cannot. */
-.fabricate-manager .manager-chip.manager-recipe-tag-chip {
+.fabricate-picker-row .manager-chip.manager-recipe-tag-chip {
   flex: 0 0 auto;
   margin: 0;
   height: 28px;
 }
 
 /* The `×` stays at 0.62rem, so the 11px chip does not grow it. */
-.fabricate-manager .manager-recipe-tag-remove {
+.fabricate-picker-row .manager-recipe-tag-remove {
   display: inline-flex;
   align-items: center;
   justify-content: center;

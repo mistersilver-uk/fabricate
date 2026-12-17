@@ -470,7 +470,7 @@ const CONTROLS = Object.freeze([
     classes: `${PICKER_ROW_OWN_CLASSES} is-component`,
     comparesBox: false,
     markup: (host) =>
-      `<div class="${PICKER_ROW_OWN_CLASSES} is-component" data-recipe-option="" data-probe="${host}-picker-row"><span class="manager-recipe-option-lead is-component" aria-hidden="true" data-probe="${host}-picker-row-lead"><i class="fas fa-cube"></i></span><span class="manager-recipe-option-name-field" data-probe="${host}-picker-row-name"><span class="manager-recipe-option-chosen" data-probe="${host}-picker-row-chosen"><span class="manager-recipe-option-plate" data-probe="${host}-picker-row-plate"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-mark"></i></span><span class="manager-recipe-option-chosen-name" data-probe="${host}-picker-row-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear" aria-label="Clear" data-probe="${host}-picker-row-clear"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></span><div class="manager-recipe-option-controls" data-probe="${host}-picker-row-controls"><button type="button" class="manager-recipe-option-remove" aria-label="Remove" data-probe="${host}-picker-row-remove"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>`,
+      `<div class="${PICKER_ROW_OWN_CLASSES} is-component" data-recipe-option="" data-probe="${host}-picker-row"><span class="manager-recipe-option-lead is-component" aria-hidden="true" data-probe="${host}-picker-row-lead"><i class="fas fa-cube"></i></span><span class="manager-recipe-option-name-field" data-probe="${host}-picker-row-name"><span class="manager-recipe-option-chosen" data-probe="${host}-picker-row-chosen"><span class="manager-recipe-option-plate" data-probe="${host}-picker-row-plate"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-mark"></i></span><span class="manager-recipe-option-chosen-name" data-probe="${host}-picker-row-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear" aria-label="Clear" data-probe="${host}-picker-row-clear"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></span><span class="manager-recipe-option-tags" data-recipe-option-tags=""><span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="herb" data-probe="${host}-picker-row-tag-chip"><span>#herb</span><button type="button" class="manager-recipe-tag-remove" aria-label="Remove tag" data-probe="${host}-picker-row-tag-remove"><i class="fas fa-times" aria-hidden="true"></i></button></span><button type="button" class="manager-recipe-tag-trigger" aria-label="Add tag" data-probe="${host}-picker-row-tag-trigger"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Tag</span></button></span><input type="text" data-recipe-option-formula="" aria-label="Rolled amount" value="2d4" data-probe="${host}-picker-row-formula"><div class="manager-recipe-option-controls" data-probe="${host}-picker-row-controls"><button type="button" class="manager-recipe-option-remove" aria-label="Remove" data-probe="${host}-picker-row-remove"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>`,
   }),
   // The portaled list is its own root, so it is probed as one, with a suggestion and its glyph.
   Object.freeze({
@@ -558,6 +558,10 @@ const EXTRA_PROBES = Object.freeze([
   'picker-row-clear',
   'picker-row-controls',
   'picker-row-remove',
+  'picker-row-tag-chip',
+  'picker-row-tag-remove',
+  'picker-row-tag-trigger',
+  'picker-row-formula',
   'picker-row-suggestion',
   'picker-row-suggestion-mark',
 ]);
@@ -629,6 +633,7 @@ const GLYPH_ONLY_PROBES = Object.freeze([
   // And the requirement row's two kind glyphs, whose tint is what the family declares.
   'picker-row-mark',
   'picker-row-suggestion-mark',
+  'picker-row-tag-remove',
 ]);
 
 /** The family's shared base rule, as the browser serialises its prelude. */
@@ -1362,6 +1367,41 @@ const PICKER_ROW_PANEL_COMPARED = Object.freeze([
   'background-color',
   'overflow-y',
 ]);
+const PICKER_ROW_TAG_TRIGGER_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'gap',
+  'height',
+  'padding-left',
+  'border-top-style',
+  'border-top-width',
+  'border-radius',
+  'color',
+  'font-size',
+  'font-weight',
+  'white-space',
+  'cursor',
+]);
+const PICKER_ROW_TAG_CHIP_COMPARED = Object.freeze(['height', 'margin-top', 'flex-shrink']);
+const PICKER_ROW_TAG_REMOVE_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'justify-content',
+  'padding-left',
+  'border-top-width',
+  'font-size',
+  'cursor',
+]);
+const PICKER_ROW_FORMULA_COMPARED = Object.freeze([
+  'box-sizing',
+  'width',
+  'height',
+  'padding-left',
+  'border-top-width',
+  'border-radius',
+  'background-color',
+  'color',
+]);
 const PICKER_ROW_SUGGESTION_COMPARED = Object.freeze([
   'display',
   'align-items',
@@ -1469,6 +1509,10 @@ const COMPARED_BY_CONTROL = Object.freeze({
   'picker-row-clear': PICKER_ROW_CLEAR_COMPARED,
   'picker-row-controls': PICKER_ROW_CONTROLS_COMPARED,
   'picker-row-remove': PICKER_ROW_CLEAR_COMPARED,
+  'picker-row-tag-chip': PICKER_ROW_TAG_CHIP_COMPARED,
+  'picker-row-tag-remove': PICKER_ROW_TAG_REMOVE_COMPARED,
+  'picker-row-tag-trigger': PICKER_ROW_TAG_TRIGGER_COMPARED,
+  'picker-row-formula': PICKER_ROW_FORMULA_COMPARED,
   'picker-row-panel': PICKER_ROW_PANEL_COMPARED,
   'picker-row-suggestion': PICKER_ROW_SUGGESTION_COMPARED,
   'picker-row-suggestion-mark': PICKER_ROW_MARK_COMPARED,

@@ -1311,7 +1311,7 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-manager .manager-recipe-tag-trigger:hover',
+    '.fabricate-picker-row .manager-recipe-tag-trigger:hover',
     'var(--fab-purple-soft)',
     'the tag adder rests in the tag family it hovers in',
   ],
