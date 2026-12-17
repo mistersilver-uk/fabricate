@@ -24,7 +24,9 @@ describe('withRefusalNotice', () => {
         written.push([kind, name]);
         return 'done';
       },
-      (...args) => noticed.push(args)
+      (...args) => {
+        noticed.push(args);
+      }
     );
     assert.equal(await create('tags', 'brine'), 'done');
     assert.deepEqual(written, [['tags', 'brine']]);
@@ -38,7 +40,9 @@ describe('withRefusalNotice', () => {
       () => {
         throw refusal;
       },
-      (...args) => noticed.push(args)
+      (...args) => {
+        noticed.push(args);
+      }
     );
     await assert.rejects(create('tags', 'brine'), (error) => error === refusal);
     assert.deepEqual(noticed, [['tags', 'brine']]);

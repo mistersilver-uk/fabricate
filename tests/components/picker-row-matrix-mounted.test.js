@@ -17,6 +17,7 @@ import {
   toValue,
 } from '../../src/ui/svelte/components/pickerRowKinds.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
+import { PICKER_ROW_PANEL_CLASSES } from '../helpers/pickerRowClasses.js';
 import {
   AMOUNT_HOOK,
   CATALOGUE,
@@ -51,7 +52,6 @@ import {
   selectOptionValues,
   selectTriggerText,
 } from '../helpers/select-control.js';
-import { PICKER_ROW_PANEL_CLASSES } from '../helpers/pickerRowClasses.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({

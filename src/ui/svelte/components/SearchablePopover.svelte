@@ -343,9 +343,7 @@
   }
 
   // A Tab entering a search-free footer is taken ahead of a dialog's; others close (2598, 2702, 2739).
-  const footerPanel = $derived(
-    open && footer && !showSearch ? popoverRoot : null
-  );
+  const footerPanel = $derived(open && footer && !showSearch ? popoverRoot : null);
   const toFooter = (event) => event.target === triggerElement && tabInto(event, footerPanel);
 
   function onTriggerKeydown(event) {
