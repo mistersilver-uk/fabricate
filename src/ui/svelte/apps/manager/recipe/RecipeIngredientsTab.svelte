@@ -40,8 +40,9 @@
     componentOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // Adds a tag to the system's vocabulary, from a tag row's catalogue footer.
-    onCreateTag = null,
+    // Creates the entry a footer names, `onCreate(kind, name)`; `createTemplates` is its text per kind.
+    onCreate = null,
+    createTemplates = {},
     // The system's `{ id, tags }` components, which the tag adder counts each tag over.
     componentTagOptions = [],
     // Whether the system mode allows more than one ingredient set. Forwarded to each
@@ -157,7 +158,8 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreateTag}
+            {onCreate}
+            {createTemplates}
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
@@ -174,7 +176,8 @@
       {componentOptions}
       {essenceOptions}
       {itemTags}
-      {onCreateTag}
+      {onCreate}
+      {createTemplates}
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}

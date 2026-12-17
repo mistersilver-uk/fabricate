@@ -7940,13 +7940,14 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
 
   /**
    * RecipeEditView cannot reach `store.updateRecipe`: the header's Save owns it. The create's only
-   * writes are `onCreateTag` and one draft patch, so every immediate writer stays unrecorded.
+   * writes are `onCreate` and one draft patch, so every immediate writer stays unrecorded.
    */
   function storeProps() {
     const store = { addTag: [], persisted: [] };
     const props = {
       itemTags: ITEM_TAGS,
-      onCreateTag: (tag) => {
+      onCreate: (kind, tag) => {
+        assert.equal(kind, 'tags', 'a tag row creates a tag');
         store.addTag.push(tag);
       },
       ...Object.fromEntries(
@@ -8041,6 +8042,46 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
     assert.deepEqual(store.addTag, ['brine']);
     assert.deepEqual(store.persisted, []);
     editHarness.remount();
+  });
+
+  it('a refused create raises the failure notice by key, once, and takes the tag back off', async () => {
+    const FAILED = 'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback';
+    const notices = [];
+    const drafts = [];
+    const { ui } = globalThis;
+    const { localize } = globalThis.game.i18n;
+    Reflect.set(globalThis, 'ui', {
+      notifications: {
+        error: (message) => {
+          notices.push(message);
+        },
+      },
+    });
+    globalThis.game.i18n.localize = (key) => `⟦${key}⟧`;
+    try {
+      const { props } = storeProps();
+      const target = await editHarness.mount(
+        identityProps({
+          recipe: { ...RECIPE, ingredientSets: [tagSet('set-1')] },
+          onUpdateRecipe: (patch) => {
+            drafts.push(patch);
+          },
+          ...props,
+          onCreate: () => Promise.reject(new Error('refused')),
+        })
+      );
+      clickTab(target, 'ingredients');
+      await flushRender();
+      await createFrom(target.querySelector('[data-recipe-section="ingredients"]'));
+      await flushRender();
+      assert.deepEqual(notices, [`⟦${FAILED}⟧`], 'the caller says so, once, by key');
+      const tagsOf = (patch) => patch.ingredientSets[0].ingredientGroups[0].options[0].match.tags;
+      assert.deepEqual(drafts.map(tagsOf), [['brine'], []], 'staged at once, then taken back off');
+    } finally {
+      globalThis.game.i18n.localize = localize;
+      Reflect.set(globalThis, 'ui', ui);
+      editHarness.remount();
+    }
   });
 });
 
@@ -8610,8 +8651,11 @@ describe('RecipeEditView — surfaces rehomed from the deleted context rail (mou
       ['ingredients', 'results', 'tools'].map((id) =>
         tabMarks(target, id).getAttribute('aria-label')
       ),
-      ['Ingredients', 'Results', 'Tools'].map(
-        (tab) => `${recipeText(`Tabs.${tab}`)}, ${managerText(`TabCounts.${tab}One`, { count: 1 })}`
+      ['Ingredients', 'Results', 'Tools'].map((tab) =>
+        managerText('TabCounts.TabNameWithCounts', {
+          label: recipeText(`Tabs.${tab}`),
+          counts: managerText(`TabCounts.${tab}One`, { count: 1 }),
+        })
       ),
       'each count tab is spoken with the unit its numeral counts'
     );

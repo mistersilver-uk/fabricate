@@ -44,13 +44,7 @@
 
   function select() {}
 
-  function createTag() {}
+  function create() {}
 </script>
 
-<Specimen
-  {...props}
-  onChange={change}
-  onRemove={remove}
-  onSelect={select}
-  onCreateTag={createTag}
-/>
+<Specimen {...props} onChange={change} onRemove={remove} onSelect={select} onCreate={create} />

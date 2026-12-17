@@ -50,8 +50,9 @@
     group = {},
     componentOptions = [],
     itemTags = [],
-    // A tag row's new-tag footer, `PickerRow`'s `onCreateTag`; `null` draws none.
-    onCreateTag = null,
+    // A tag row's new-tag footer, `PickerRow`'s `onCreate(kind, name)` and `createTemplates`; `null` draws none.
+    onCreate = null,
+    createTemplates = {},
     // `{ [tag]: number }` of components carrying each tag exactly; `null` draws no counts.
     tagComponentCounts = null,
     currencyUnits = [],
@@ -383,7 +384,8 @@
             {kinds}
             {catalogue}
             {readonlyKinds}
-            {onCreateTag}
+            {onCreate}
+            {createTemplates}
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}
           />
@@ -401,7 +403,8 @@
             {kinds}
             {catalogue}
             {readonlyKinds}
-            {onCreateTag}
+            {onCreate}
+            {createTemplates}
             allowAny
             {menuHeading}
             menuHint={orHint}

@@ -218,6 +218,9 @@ const ADJUDICATED_NON_MEMBERS = Object.freeze([
   // `Chip`'s root frame: the mounted harness compiles it beside `Chip`, so no suite
   // names it and none can hang on its absence.
   'src/ui/svelte/components/ChipFrame.svelte',
+  // The panel's query-aware create row: the mounted harness compiles it beside
+  // `SearchablePopoverPanel`, so no suite names it and none can hang on its absence.
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte',
 ]);
 
 test('a component adjudicated OUT of the shared set is really out of it, and really exists', () => {

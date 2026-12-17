@@ -27,6 +27,7 @@
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
   import EmptyState from './EmptyState.svelte';
+  import SearchablePopoverFooterOffer from './SearchablePopoverFooterOffer.svelte';
 
   let {
     popoverClass = '',
@@ -95,6 +96,7 @@
   }
 
   const focusSearch = () => search?.focus();
+  const plainAction = $derived(footerAction && !footerAction.offer && footerAction);
   const squareTileList = $derived(isGrid && squareTiles);
   const dialogNameAttribute = $derived(panelLabelledBy ? undefined : panelLabel || undefined);
   const dialogNamedBy = $derived(panelLabelledBy || undefined);
@@ -284,18 +286,22 @@
     </div>
   {/if}
 
+  {#if footerAction?.offer}
+    <SearchablePopoverFooterOffer action={footerAction} {query} {close} {focusSearch} />
+  {/if}
+
   {#if footer}{@render footer({ close, failed: status?.kind === 'error', query, focusSearch })}{/if}
 
-  {#if keyHints || footerAction}
+  {#if keyHints || plainAction}
     <div class="fabricate-picker-key-hints" data-popover-key-hints>
       {#if keyHints}<span class="fabricate-picker-key-hints-text" aria-hidden="true"
           >{keyHintText}</span
         >{/if}
-      {#if footerAction}<Button
+      {#if plainAction}<Button
           role="ghost"
           size="28"
           class="fabricate-picker-footer-action"
-          onclick={() => footerAction.onActivate?.({ close })}>{footerAction.label}</Button
+          onclick={() => plainAction.onActivate?.({ close })}>{plainAction.label}</Button
         >{/if}
     </div>
   {/if}

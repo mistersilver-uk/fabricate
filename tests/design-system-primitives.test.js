@@ -201,6 +201,9 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/RunProgress.svelte',
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
+  // The picker's query-aware footer row, an internal part of the entry above, on the two tag
+  // picker frames that type a new name.
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte',
   // The picker's portaled panel, an internal part of the entry above. It
   // sorts immediately after its parent, which is the whole reason the part is named for the part
   // rather than for a new piece of vocabulary. Its entry names more frames than

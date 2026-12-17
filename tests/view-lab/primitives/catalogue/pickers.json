@@ -468,6 +468,58 @@
     }
   },
   {
+    "spec": "<SearchPopover>",
+    "cap": "create row — a query-aware footer",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SearchablePopover.svelte",
+    "fixture": "SearchPopoverCreateRow",
+    "slot": {
+      "width": 300,
+      "height": 260
+    },
+    "note": "The act opens the panel and types a query no entry matches, so the footer offers its create row beneath the list's empty note. A boxed slot, because the panel is portaled to the window; the box is the list form's, and the trigger sits 16px in for the same reason.",
+    "undrawn": {
+      "Choose a component": "the trigger's and the panel's accessible name; the drawing draws no name",
+      "Search components": "the query field's name and placeholder; the drawing shows the field holding a query",
+      "Pick": "the trigger's caption; the drawing draws no trigger",
+      "Anvil": "an option's label; the typed query matches none, so the list draws its empty note",
+      "Beaker": "an option's label; the typed query matches none, so the list draws its empty note",
+      "{matched} of {total}": "the count's template; the drawing shows it filled, “0 of 2”",
+      "New component “{name}”": "the create row's template; the drawing shows it filled with the query"
+    },
+    "data": {
+      "typed": "Cauldron",
+      "template": "New component “{name}”"
+    },
+    "props": {
+      "triggerButton": {
+        "role": "neutral"
+      },
+      "triggerProps": {
+        "style": "margin-left: 16px"
+      },
+      "triggerLabel": "Pick",
+      "ariaLabel": "Choose a component",
+      "panelLabel": "Choose a component",
+      "searchLabel": "Search components",
+      "searchPlaceholder": "Search components",
+      "showFilteredCount": true,
+      "filteredCountTemplate": "{matched} of {total}",
+      "options": [
+        {
+          "id": "anvil",
+          "label": "Anvil",
+          "icon": "fas fa-hammer"
+        },
+        {
+          "id": "beaker",
+          "label": "Beaker",
+          "icon": "fas fa-flask"
+        }
+      ]
+    }
+  },
+  {
     "spec": "<TintPicker> <Menu>",
     "cap": "popover — shipped",
     "draws": ":scope > div",

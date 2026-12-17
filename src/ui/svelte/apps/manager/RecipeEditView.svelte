@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(file-size): the create seam is one prop pair and the one failure notice the view says for the store's refused write; the view is the only owner of the store's notice voice, so it stays beside the other store writes it announces -->
 <!--
   Recipe editor shell: a tab strip with the card contents in the relevant tab; `RecipeEditorTabs`
   owns the mode and iterative gates.
@@ -14,7 +15,7 @@
   import { onDestroy } from 'svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
-  import { localize } from '../../util/foundryBridge.js';
+  import { localize, notifyError } from '../../util/foundryBridge.js';
   import { DEFAULT_RECIPE_IMAGE } from '../../util/recipeImageIcons.js';
   import RecipeEditorTabs from './recipe/RecipeEditorTabs.svelte';
   import RecipeModeCallout from './recipe/RecipeModeCallout.svelte';
@@ -65,8 +66,9 @@
     componentTagOptions = [],
     essenceOptions = [],
     itemTags = [],
-    // Adds a tag to the system's vocabulary from an ingredient tag row's catalogue footer.
-    onCreateTag = null,
+    // Creates the entry a footer names, `onCreate(kind, name)`; `createTemplates` is its text per kind.
+    onCreate = null,
+    createTemplates = {},
     checkTierOptions = [],
     checkEvaluation = null,
     minSuccessTierOptions = [],
@@ -269,6 +271,25 @@
     return translated && translated !== key ? translated : fallback;
   }
 
+  // A refused create is said once here and thrown on, so the row takes its optimistic entry back.
+  const createEntry = $derived(
+    onCreate
+      ? async (kind, name) => {
+          try {
+            await onCreate(kind, name);
+          } catch (error) {
+            notifyError(
+              text(
+                'FABRICATE.Admin.Manager.TagsCategories.TagAddFailedFeedback',
+                'Tag could not be added.'
+              )
+            );
+            throw error;
+          }
+        }
+      : null
+  );
+
   // Always editable: `recipeIds[]` is many-to-many, so this mirrors no single linked item.
   async function chooseImage() {
     if (typeof onPickImagePath !== 'function') return;
@@ -437,7 +458,8 @@
             {componentOptions}
             {essenceOptions}
             {itemTags}
-            {onCreateTag}
+            onCreate={createEntry}
+            {createTemplates}
             {componentTagOptions}
             {routingProvider}
             onUpdateIngredientSets={writes.sets}
