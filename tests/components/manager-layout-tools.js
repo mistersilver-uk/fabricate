@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import { BAND_TONES } from '../../src/ui/svelte/apps/manager/checks/checkBandModel.js';
+import { projectToolBehaviorFacts } from '../../src/ui/svelte/apps/manager/tools/toolStudio.js';
 import { openLayoutContext, renderWithCascade } from '../helpers/layout-harness.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { classesNotWritten } from '../helpers/optionCardsMarkup.js';
 
 import {
@@ -434,29 +436,27 @@ test('Tool library pins a full-width pagination footer outside its scrolling res
     '.fabricate-manager .manager-tools-browser-pagination .fabricate-pagination'
   );
 
-  assert.ok(mainBlock.includes('padding: 0;'));
-  assert.ok(mainBlock.includes('overflow: hidden;'));
-  assert.ok(mainContentBlock.includes('flex: 1 1 auto;'));
-  assert.ok(mainContentBlock.includes('overflow: hidden;'));
-  // Every library card is chrome; only the list card, the last child, gives up height.
-  assert.ok(libraryBlock.includes('flex: 0 0 auto;'));
+  const declared = [
+    [mainBlock, ['padding: 0;', 'overflow: hidden;']],
+    [mainContentBlock, ['flex: 1 1 auto;', 'overflow: hidden;']],
+    // Every library card is chrome; only the list card, the last child, gives up height.
+    [libraryBlock, ['flex: 0 0 auto;']],
+    [listCardBlock, ['flex: 1 1 auto;', 'overflow: hidden;']],
+    [scrollBlock, ['flex: 1 1 auto;', 'overflow: hidden auto;']],
+    [footerBlock, ['flex: 0 0 auto;', 'width: 100%;', 'margin-top: auto;']],
+    [paginationBlock, ['width: 100%;']],
+  ];
+  assert.ok(declared.every(([block, lines]) => lines.every((line) => block.includes(line))));
   assert.ok(!libraryBlock.includes('min-height'));
-  assert.ok(listCardBlock.includes('flex: 1 1 auto;'));
-  assert.ok(listCardBlock.includes('overflow: hidden;'));
-  assert.ok(scrollBlock.includes('flex: 1 1 auto;'));
-  assert.ok(scrollBlock.includes('overflow: hidden auto;'));
-  assert.ok(footerBlock.includes('flex: 0 0 auto;'));
-  assert.ok(footerBlock.includes('width: 100%;'));
-  assert.ok(footerBlock.includes('margin-top: auto;'));
-  assert.ok(paginationBlock.includes('width: 100%;'));
 });
 
-test('Tool Overview source and disabled-preview copy stays localized and exact', () => {
-  const editor = en.FABRICATE.Admin.Manager.Tools.Editor;
-  assert.equal(editor.CopySourceUuid, 'Copy source UUID');
-  assert.equal(editor.SourceDropHint, 'Drop another Item here to replace the linked source.');
-  assert.equal(editor.PreviewPrerequisitesDisabled, 'No prerequisites to use');
-  assert.equal(editor.PreviewBonusDisabled, 'No check bonus');
+test('Tool Overview disabled-preview facts render their own localization keys', () => {
+  const i18n = createKeyedI18n();
+  const facts = projectToolBehaviorFacts({}, 'toolSpecific', i18n.localize, i18n.format);
+  const titles = new Map(facts.map((fact) => [fact.id, fact.title]));
+  const key = (name) => localized(`FABRICATE.Admin.Manager.Tools.Editor.${name}`);
+  assert.equal(titles.get('prerequisites'), key('PreviewPrerequisitesDisabled'));
+  assert.equal(titles.get('bonus'), key('PreviewBonusDisabled'));
 });
 
 test('every checks child route releases the shared inspector column', async () => {

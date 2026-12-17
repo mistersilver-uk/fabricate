@@ -4,7 +4,7 @@
  * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
  * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`. A row
  * whose drive must start from the seeded terms is `startsFromSeed`, so the walk runs `restoreSeed`
- * before it; every writing row restores its own writes, and G10 leaves its library for G12 by design.
+ * before it; every writing row restores its own writes, and the faulty-actions row leaves its library for the check-strip row by design.
  */
 
 import {
@@ -33,7 +33,7 @@ const range = (prefix, from, to) =>
 export const ALTERNATIVE_THEMES = Object.freeze(['ironblood-forge', 'foundry-native']);
 export const THEMED_ROWS = ['G01', 'G11', 'G17', 'G27', 'G32', 'P01', 'P02', 'C02'];
 
-/** The posted matrix's ids, the row table's contract (G16 is split into its ten check variants). */
+/** The posted matrix's ids, the row table's contract (the check row is split into its ten check variants). */
 export const MATRIX_IDS = Object.freeze([
   ...range('G', 1, 15),
   ...'abcdefghij'.split('').map((letter) => `G16${letter}`),
@@ -60,6 +60,17 @@ export const EXPECTED_UNREACHABLE = Object.freeze({
 /** The fewest reached rows a green run may have. */
 export const MINIMUM_REACHED = MATRIX_IDS.length - Object.keys(EXPECTED_UNREACHABLE).length;
 
+/** Stable conditions a row's drive throws, so a caller can tell them apart without the wording. */
+export const PARITY_ROW_CODES = Object.freeze({
+  STATE_MISSING: 'PARITY_ROW_STATE_MISSING',
+  PICK_NOT_LANDED: 'PARITY_ROW_PICK_NOT_LANDED',
+  VALIDATION_BLOCKED: 'PARITY_ROW_VALIDATION_BLOCKED',
+  RESULT_NOT_FAILURE: 'PARITY_ROW_RESULT_NOT_FAILURE',
+  DELETE_USES_UNUSED: 'PARITY_ROW_DELETE_USES_UNUSED',
+  DELETE_USES_EMPTY: 'PARITY_ROW_DELETE_USES_EMPTY',
+  DELETE_USES_MISMATCH: 'PARITY_ROW_DELETE_USES_MISMATCH',
+});
+
 const gm = (page) => ({ page, root: MANAGER, size: GM_SIZE });
 const pl = (page) => ({ page, root: PLAYER_APP, size: PLAYER_SIZE });
 const DIALOG = '.application.dialog';
@@ -68,15 +79,28 @@ const DIALOG = '.application.dialog';
 const usesCounted = (usage) =>
   [...String(usage ?? '').matchAll(/\d+/g)].reduce((sum, [n]) => sum + Number(n), 0);
 
-/** Why the delete dialog does not list each of Integrity’s counted uses, or null when it does. */
+/** Why the delete dialog does not list each of Integrity’s counted uses (`{ code, message }`), or null when it does. */
 async function deleteUsesFault(page, usage) {
   const counted = usesCounted(usage);
-  if (counted === 0) return 'Integrity must be in use for this row';
+  if (counted === 0) {
+    return {
+      code: PARITY_ROW_CODES.DELETE_USES_UNUSED,
+      message: 'Integrity must be in use for this row',
+    };
+  }
   const list = page.locator(`${DIALOG} ul[data-iterative-delete-uses="counter"]`);
-  if ((await list.count()) === 0) return 'Integrity’s delete lists no uses';
+  if ((await list.count()) === 0) {
+    return {
+      code: PARITY_ROW_CODES.DELETE_USES_EMPTY,
+      message: 'Integrity’s delete lists no uses',
+    };
+  }
   const listed = await list.locator('li').count();
   if (listed === counted) return null;
-  return `Integrity’s row counts ${counted} uses but its delete lists ${listed}`;
+  return {
+    code: PARITY_ROW_CODES.DELETE_USES_MISMATCH,
+    message: `Integrity’s row counts ${counted} uses but its delete lists ${listed}`,
+  };
 }
 
 async function forge(c) {
@@ -126,7 +150,10 @@ async function expectState(page, selector, what) {
     .first()
     .waitFor({ state: 'attached', timeout: 10_000 })
     .catch(() => {
-      throw new Error(`the row never showed ${what} (${selector})`);
+      throw Object.assign(new Error(`the row never showed ${what} (${selector})`), {
+        code: PARITY_ROW_CODES.STATE_MISSING,
+        selector,
+      });
     });
 }
 
@@ -164,7 +191,9 @@ async function previewAs(page, actorId) {
     .first()
     .waitFor({ state: 'detached', timeout: 10_000 })
     .catch(() => {
-      throw new Error(`the row never previewed as the crafter (${summary} stayed)`);
+      throw Object.assign(new Error(`the row never previewed as the crafter (${summary} stayed)`), {
+        code: PARITY_ROW_CODES.PICK_NOT_LANDED,
+      });
     });
 }
 
@@ -300,7 +329,7 @@ async function pressAction(page, actionId) {
     .click({ timeout: 10_000 });
 }
 
-/** The check variants of G16, as routed checks; `off` switches the library's check off instead. */
+/** The check variants of the check row, as routed checks; `off` switches the library's check off instead. */
 const pool = (direction) => ({
   product: 'count',
   ...(direction === 'under' && { direction: 'under' }),
@@ -367,7 +396,7 @@ export const CHECK_VARIANTS = Object.freeze({
   },
 });
 
-/** G10's faulty actions: `smelt` pays an unknown counter and rolls, so G12 draws the check strip. */
+/** The faulty actions: `smelt` pays an unknown counter and rolls, so the next row draws the check strip. */
 export const FAULTY_ACTIONS = Object.freeze([
   {
     id: 'smelt',
@@ -549,7 +578,10 @@ export const ROWS = Object.freeze([
       }
       const read = (await c.player.locator(title).first().textContent()) ?? '';
       if (!read.includes(` · ${FAILURE} (`)) {
-        throw new Error(`the result notice reads "${read}", not the ${FAILURE} outcome`);
+        throw Object.assign(
+          new Error(`the result notice reads "${read}", not the ${FAILURE} outcome`),
+          { code: PARITY_ROW_CODES.RESULT_NOT_FAILURE }
+        );
       }
       return shown;
     },
@@ -938,7 +970,10 @@ export const ROWS = Object.freeze([
     async drive(c) {
       await craftingValidation(c, () => selectSystem(c.gm, c.extra.ritualId, 'Ritual Circle'));
       if ((await c.gm.locator(VALIDATION_BADGE).count()) > 0) {
-        throw new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues');
+        throw Object.assign(
+          new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues'),
+          { code: PARITY_ROW_CODES.VALIDATION_BLOCKED }
+        );
       }
       await expectState(c.gm, `${VALIDATION_ROUTE} [data-system-overview-empty]`, 'a clean report');
       return {
@@ -1050,7 +1085,7 @@ export const ROWS = Object.freeze([
       const fault = await deleteUsesFault(c.gm, usage);
       if (fault) {
         await dismiss();
-        throw new Error(fault);
+        throw Object.assign(new Error(fault.message), { code: fault.code });
       }
       return {
         ...gm(c.gm),
@@ -1094,7 +1129,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G10',
     app: 'gm',
-    // Not reseeded, and leaves its faulty library standing: G12 reads it and G13 restores it.
+    // Not reseeded, and leaves its faulty library standing: the next row reads it and the one after restores it.
     async drive(c) {
       await rewriteLibrary(c, (library) => ({
         ...library,
@@ -1180,7 +1215,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G23',
     app: 'gm',
-    // Like checkRow: a failed restore is a known limit, and the G16 rows rewrite the check next.
+    // Like checkRow: a failed restore is a known limit, and the check rows rewrite the check next.
     async drive(c) {
       await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
       const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);

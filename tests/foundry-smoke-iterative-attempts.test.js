@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { pickCreatedByName } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
+import { ITERATIVE_FORGE_CODES } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import { seedAttemptsForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 
 /** Seed against a stubbed world whose crafter answers each embedded create with `reply(created)`. */
@@ -73,13 +74,13 @@ test('a reply holding no Coal fails naming the count', async () => {
     seedWith((created) =>
       created.map((item) => (item === coalOf(created) ? { ...created[0], id: 'twin' } : item))
     ),
-    /expected one held Smoke Iterative Coal, found 0/
+    { code: ITERATIVE_FORGE_CODES.HELD_NOT_ONE }
   );
 });
 
 test('a reply holding two Coals fails naming the count', async () => {
   await assert.rejects(
     seedWith((created) => [...created, { ...coalOf(created), id: 'second-coal' }]),
-    /expected one held Smoke Iterative Coal, found 2/
+    { code: ITERATIVE_FORGE_CODES.HELD_NOT_ONE }
   );
 });

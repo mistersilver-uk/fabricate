@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the rise is the generated header census only — every state the systems header draws gains its Publish as module action, and `writeCensus` writes that literal in place between this file's sentinels; no case was added
+// ratchet-exempt(file-size): the rise is the generated header census, where every state the systems header draws gains the Export menu's wrapper and chevron, and the Export menu's own cases
 /** The manager page header: its trail, identity heading and action ladder, per route. */
 
 import { afterEach, before, describe, it } from 'node:test';
@@ -7,7 +7,8 @@ import { resolve } from 'node:path';
 import { flushSync, tick, unmount } from 'svelte';
 
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
-import { useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { downtimeProvider } from '../helpers/manager/managerStoreFake.js';
 import {
   createManagerQueries,
@@ -800,12 +801,11 @@ const HEADER_CENSUS = Object.freeze({
     "2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
     "3 span | Import",
-    "2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-    "3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-    "3 span | Export",
-    "2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-    "3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-    "3 span | Publish as module",
+    "2 div class=\"fabricate-action-menu\"",
+    "3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+    "4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+    "4 span | Export",
+    "4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     "2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
     "3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
     "3 span | Create",
@@ -828,12 +828,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 2 h1 class=\"manager-title\" | Recipes",
       "+ 2 p class=\"manager-subtitle\" | Manage recipes for the selected crafting system.",
       "+ 1 div aria-label=\"Recipe actions\" class=\"manager-header-actions\" role=\"group\"",
@@ -864,12 +863,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -907,12 +905,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 2 span class=\"manager-chip is-warning is-truncated is-header svelte-13kzmru\" title=\"Unsaved\"",
       "+ 3 span class=\"manager-chip-label svelte-1vupdsz\" | Unsaved",
       "+ 2 button class=\"fabricate-button is-ghost is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
@@ -950,12 +947,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -991,12 +987,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1027,12 +1022,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 2 h1 class=\"manager-title\" | Component Rules",
       "+ 2 p class=\"manager-subtitle\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
@@ -1076,12 +1070,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1116,12 +1109,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1157,12 +1149,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1185,12 +1176,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1213,12 +1203,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1243,12 +1232,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1279,12 +1267,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1316,12 +1303,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1356,12 +1342,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1389,12 +1374,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1422,12 +1406,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Alchemy",
       "+ 2 h1 class=\"manager-title\" | Gathering environments",
       "+ 2 p class=\"manager-subtitle\" | Browse scene-linked gathering environments and open the existing editor for task authoring.",
@@ -1451,12 +1434,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Alchemy",
       "+ 2 h1 class=\"manager-title\" | Gathering Tasks",
       "+ 2 p class=\"manager-subtitle\" | Browse gathering tasks before attaching them to environments.",
@@ -1480,12 +1462,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Alchemy",
       "+ 2 h1 class=\"manager-title\" | Gathering events",
       "+ 2 p class=\"manager-subtitle\" | Browse reusable events before attaching them to environments.",
@@ -1512,12 +1493,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1557,12 +1537,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1599,12 +1578,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1641,12 +1619,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1681,12 +1658,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1708,12 +1684,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1734,12 +1709,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | WORLD / every system",
       "+ 2 h1 class=\"manager-title\" | World Parties",
       "+ 2 p class=\"manager-subtitle\" | 4 parties · 3 enabled · 1 of 2 characters assigned",
@@ -1762,12 +1736,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "+ 2 h1 class=\"manager-title\" | Realms",
       "+ 2 p class=\"manager-subtitle\" | Author the world’s realms · shared by every crafting system that enables Travel & Realms.",
       "+ 1 div aria-label=\"Realm actions\" class=\"manager-header-actions\" role=\"group\"",
@@ -1789,12 +1762,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1817,12 +1789,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1844,12 +1815,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1871,12 +1841,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1897,12 +1866,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" data-world-essence-create=\"true\" type=\"button\"",
       "- 3 span | Create",
@@ -1928,12 +1896,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -1964,12 +1931,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2003,12 +1969,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2036,12 +2001,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2069,12 +2033,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2111,12 +2074,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 2 h1 class=\"manager-title\" | Component Rules",
       "+ 2 p class=\"manager-subtitle\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
@@ -2156,12 +2118,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2200,12 +2161,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2229,12 +2189,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 2 h1 class=\"manager-title\" | Counters",
       "+ 2 p class=\"manager-subtitle\" | The numbers every Alchemy workpiece can track. Recipes choose which ones they use.",
@@ -2259,12 +2218,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "+ 2 h1 class=\"manager-title\" | Actions",
       "+ 2 p class=\"manager-subtitle\" | The choices players make at the workbench. Every action is offered in every Alchemy session, subject to its prerequisites.",
@@ -2291,12 +2249,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2336,12 +2293,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2363,12 +2319,11 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
-      "- 3 span | Export",
-      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-publish-module=\"true\" type=\"button\"",
-      "- 3 i aria-hidden=\"true\" class=\"fas fa-box-archive\"",
-      "- 3 span | Publish as module",
+      "- 2 div class=\"fabricate-action-menu\"",
+      "- 3 button aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-export=\"true\" type=\"button\"",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 4 span | Export",
+      "- 4 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
       "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
@@ -2443,16 +2398,21 @@ export function registerHeaderCases() {
   registerPremiumIconsAdCases();
 }
 
+/** A few animation frames, so a modal's deferred focus return has run. */
+const frames = () => new Promise((done) => setTimeout(done, 60));
+
 const advert = () => target.querySelector('[data-premium-icons-ad]');
 const headerActions = () => target.querySelector('.manager-header-actions');
 
 /** Mount with the advert's gates open over `services`, on Component Rules. */
 async function mountComponentRulesAdvert(services = {}, rootProps = {}) {
-  useShippedLocalization();
+  useKeyedCopy();
   mountManager([], ADVERT_SETTING_OFF, services, rootProps);
-  navButton('Component Rules').click();
+  target.querySelector('#manager-nav-component-rules').click();
   await settleHeader();
 }
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const ad = (key) => rendered(`FABRICATE.Admin.Manager.PremiumIconsAd.${key}`);
 
 /** A settings seam that records each write and answers it with `answer()`. */
 function recordingSettings(answer = async () => {}) {
@@ -2471,6 +2431,95 @@ function recordingSettings(answer = async () => {}) {
 
 /** The Premium crafting-icons advert, on the two routes that carry it. */
 function registerPremiumIconsAdCases() {
+  it('offers Export JSON and Publish as module from one Export menu, and Export JSON runs only its own action', async () => {
+    const calls = [];
+    mountManager(calls);
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    assert.equal(trigger.getAttribute('aria-haspopup'), 'menu');
+    assert.equal(
+      headerActions().querySelectorAll('[data-manager-publish-module]').length,
+      0,
+      'neither action is a header button of its own'
+    );
+
+    trigger.click();
+    await settleHeader();
+    const items = [...document.querySelectorAll('[role="menuitem"]')];
+    assert.deepEqual(
+      items.map((item) => [item.hasAttribute('data-manager-export-json'), item.disabled]),
+      [
+        [true, false],
+        [false, false],
+      ]
+    );
+    assert.ok(items[1].hasAttribute('data-manager-publish-module'));
+
+    items[0].click();
+    await settleHeader();
+    assert.equal(calls.filter(([name]) => name === 'exportSystem').length, 1);
+    await frames();
+    assert.ok(!document.querySelector('[data-publish-module]'), 'no modal opened');
+    assert.equal(document.querySelectorAll('[role="menuitem"]').length, 0, 'a choice closes it');
+  });
+
+  it('leaves Export JSON off and Publish as module on when no system is selected', async () => {
+    mountManager([], { selected: false });
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    assert.notEqual(trigger.getAttribute('aria-disabled'), 'true');
+    trigger.click();
+    await settleHeader();
+    const [json, publish] = [...document.querySelectorAll('[role="menuitem"]')];
+    assert.equal(json.disabled, true);
+    assert.equal(publish.disabled, false);
+  });
+
+  it('marks the Export trigger unavailable, with the stated reason, when the world has no system', async () => {
+    useKeyedLocalization();
+    mountManager([], { noSystems: true });
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    assert.equal(trigger.getAttribute('aria-disabled'), 'true');
+    const reason = document.querySelector(`[id="${trigger.getAttribute('aria-describedby')}"]`);
+    assert.equal(
+      reason.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable')
+    );
+    trigger.click();
+    await settleHeader();
+    assert.equal(document.querySelectorAll('[role="menuitem"]').length, 0, 'the menu stays shut');
+  });
+
+  it('opens the Publish modal from its menu item, hands it focus and gets focus back on close', async () => {
+    const calls = [];
+    mountManager(calls);
+    Object.assign(store, {
+      publishEnvironment: () => ({ gameSystem: { id: 'x', title: 'X' }, worldTitle: 'W' }),
+      readPublications: () => ({}),
+      planPublication: () => new Promise(() => {}),
+    });
+    await settleHeader();
+    const trigger = headerActions().querySelector('[data-manager-export]');
+    trigger.click();
+    await settleHeader();
+    document.querySelector('[role="menuitem"][data-manager-publish-module]').click();
+    await settleHeader();
+    await frames();
+    const modal = document.querySelector('[data-publish-module]');
+    assert.ok(modal, 'the modal opened');
+    assert.ok(modal.contains(document.activeElement), 'focus is inside the modal');
+
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    );
+    await settleHeader();
+    await frames();
+    assert.ok(!document.querySelector('[data-publish-module]'), 'the modal closed');
+    assert.ok(document.activeElement === trigger, 'focus returns to Export');
+    assert.equal(calls.filter(([name]) => name === 'exportSystem').length, 0, 'nothing exported');
+  });
+
   it('leads the Component Rules group, before Add from catalogue, as a labelled group', async () => {
     await mountComponentRulesAdvert();
     const strip = advert();
@@ -2481,7 +2530,7 @@ function registerPremiumIconsAdCases() {
       'Add from catalogue does not follow the advert'
     );
     assert.equal(strip.getAttribute('role'), 'group');
-    assert.equal(strip.getAttribute('aria-label'), 'Crafting icons');
+    assert.equal(strip.getAttribute('aria-label'), ad('Title'));
     assert.equal(
       strip.querySelector('.manager-premium-icons-ad-icons').getAttribute('aria-hidden'),
       'true'
@@ -2489,7 +2538,7 @@ function registerPremiumIconsAdCases() {
     assert.equal(strip.querySelectorAll('.manager-premium-icons-ad-icon').length, 6);
     assert.equal(
       strip.querySelector('.manager-premium-icons-ad-subline').textContent.trim(),
-      'For components and essences, with Downtime'
+      ad('Subline')
     );
   });
 
@@ -2500,20 +2549,20 @@ function registerPremiumIconsAdCases() {
     assert.equal(link.getAttribute('href'), 'https://www.patreon.com/c/mistersilver');
     assert.equal(link.getAttribute('target'), '_blank');
     assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
-    assert.equal(link.getAttribute('title'), 'Opens Fabricate Premium on Patreon in a new tab');
-    assert.equal(link.textContent.trim(), 'Get Premium');
+    assert.equal(link.getAttribute('title'), ad('GetPremiumHint'));
+    assert.equal(link.textContent.trim(), ad('GetPremium'));
     assert.equal(link.querySelector('i').getAttribute('aria-hidden'), 'true');
     assert.ok(!link.hasAttribute('data-action'), 'Get Premium is a link, not an action');
   });
 
   it('holds the world Component catalogue group alone, without the systems actions', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     mountManager([], ADVERT_SETTING_OFF);
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
     const group = headerActions();
     assert.ok(Boolean(group), 'the advert did not open the group');
-    assert.equal(group.getAttribute('aria-label'), 'Component catalogue actions');
+    assert.equal(group.getAttribute('aria-label'), rendered('FABRICATE.Admin.Manager.Scoped.ComponentCatalogueActions'));
     assert.equal(group.children.length, 1, 'the group holds more than the advert');
     assert.ok(Boolean(advert()), 'the advert did not render');
     assert.ok(!target.querySelector('[data-manager-import-system]'), 'Import fell through');
@@ -2583,7 +2632,7 @@ function registerPremiumIconsAdCases() {
       assert.ok(!advert(), 'the refused write brought the advert back');
       assert.equal(rejections.length, 0, 'the refusal escaped as an unhandled rejection');
       assert.ok(
-        warnings.some(([message]) => String(message).startsWith('Fabricate |')),
+        warnings.some((args) => args.at(-1)?.message.includes('premiumIconsAdDismissed')),
         'the refusal was swallowed silently'
       );
     } finally {
@@ -2593,9 +2642,9 @@ function registerPremiumIconsAdCases() {
   });
 
   it('shows the advert on both routes with the experimental setting off', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     mountManager([], { experimentalFeaturesEnabled: false });
-    navButton('Component Rules').click();
+    target.querySelector('#manager-nav-component-rules').click();
     await settleHeader();
     assert.equal(managerView(), 'components');
     assert.ok(Boolean(advert()), 'Component Rules hid the advert with the setting off');

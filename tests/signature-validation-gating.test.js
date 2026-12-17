@@ -108,7 +108,9 @@ describe('RecipeManager signature validation gating', () => {
 
     await assert.rejects(
       () => manager.updateRecipe('r-b', { enabled: true }),
-      /Cannot enable.*Overlapping signatures/,
+      (error) =>
+        error.name === 'RecipeActivationError' &&
+        error.activationIssues.some((issue) => issue.code === 'signatureCollision'),
       'Alchemy systems must reject activating an ambiguous recipe'
     );
   });
@@ -144,8 +146,8 @@ describe('RecipeManager signature validation gating', () => {
     const result = manager.canActivateRecipe('r-b');
     assert.ok(!result.valid, 'a recipe colliding with an enabled peer must not be activatable');
     assert.ok(
-      result.errors.some((error) => /Overlapping signatures/.test(error)),
-      `expected an overlapping-signature error, got: ${result.errors.join(', ')}`
+      result.issues.some((issue) => issue.code === 'signatureCollision'),
+      `expected a signature collision, got: ${result.errors.join(', ')}`
     );
   });
 });
@@ -162,7 +164,10 @@ describe('RecipeManager signature gating for a not-yet-stored candidate', () => 
 
     await assert.rejects(
       () => manager.createRecipe(makeRecipeData('r-c', 'Forge a Pike')),
-      /Cannot enable recipe "Forge a Pike".*Overlapping signatures/,
+      (error) =>
+        error.name === 'RecipeActivationError' &&
+        error.recipeName === 'Forge a Pike' &&
+        error.activationIssues.some((issue) => issue.code === 'signatureCollision'),
       'a create that introduces an alchemy signature collision must be refused'
     );
     assert.ok(!manager.recipes.has('r-c'), 'the refused recipe must not be stored');
@@ -216,8 +221,8 @@ describe('RecipeManager signature gating for a not-yet-stored candidate', () => 
     assert.equal(result.conflicts[0].recipeId, 'r-c');
     assert.equal(result.conflicts[0].reason, 'signature-conflict');
     assert.ok(
-      (result.conflicts[0].errors || []).some((error) => /Overlapping signatures/.test(error)),
-      `expected an overlapping-signature error, got: ${(result.conflicts[0].errors || []).join(', ')}`
+      (result.conflicts[0].errors || []).some((error) => error.includes('Forge a Spear')),
+      `the refusal names the stored peer, got: ${(result.conflicts[0].errors || []).join(', ')}`
     );
     assert.ok(!manager.recipes.has('r-c'), 'the skipped recipe must not be stored');
   });

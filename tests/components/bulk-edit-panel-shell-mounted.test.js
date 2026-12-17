@@ -5,6 +5,7 @@ import { describe, it, before, after, afterEach } from 'node:test';
 
 import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 
@@ -24,10 +25,15 @@ const shell = createMountedComponentHarness({
   componentPath: SHELL_PATH
 });
 
+const bulkCopy = (key, data = {}) => rendered(`FABRICATE.Admin.Manager.BulkEdit.${key}`, data);
+
+let restoreI18n;
 before(async () => {
   await shell.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => {
+  restoreI18n?.();
   shell.teardown();
 });
 afterEach(() => {
@@ -51,12 +57,12 @@ describe('BulkEditPanelShell renders the shipped chrome when it is asked for not
 
     assert.equal(
       root.querySelector('[data-component-bulk-clear]').textContent.trim(),
-      'Clear selection',
+      bulkCopy('ClearSelection'),
       'the shipped header action reads `Clear selection`, and three studios render it'
     );
     assert.equal(
       root.querySelector('.fab-bulk-edit-hero-hint').textContent.trim(),
-      'Stage changes below, then apply to all at once.',
+      bulkCopy('SelectedHint'),
       'the shipped hero states the noun-free standing sentence'
     );
 
@@ -89,6 +95,10 @@ const BLOCKED = Object.freeze([
   { id: 'starmetal', reason: 'Starmetal is in use by a running craft.' },
 ]);
 
+/** The records a bulk write names, and how many of them it changes. */
+const SUBJECT = 4;
+const CHANGED = 3;
+
 describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
   /** The rows a region lists, as `[id, reason]` pairs in order. */
   const listed = (region) =>
@@ -101,14 +111,14 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
   const title = (region) => region.querySelector('.fab-notice-title')?.textContent.trim();
 
   it('lists every blocked row with its reason inside the notice, BEFORE Apply', async () => {
-    const root = await shell.mount({ ...BASE, subjectCount: 4, blocked: BLOCKED });
+    const root = await shell.mount({ ...BASE, subjectCount: SUBJECT, blocked: BLOCKED });
 
     const region = root.querySelector('[data-bulk-blocked]');
     assert.ok(Boolean(region), 'the blocked rows rendered nothing');
     assert.ok(region.classList.contains('fab-notice'), 'the blocked hook is not on the notice');
     assert.equal(
       title(region),
-      '2 of 4 cannot be changed',
+      bulkCopy('BlockedTitle', { count: BLOCKED.length, total: SUBJECT }),
       'the notice does not state how many of the subject are skipped'
     );
     assert.deepEqual(
@@ -131,11 +141,11 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
     const root = await shell.mount({
       ...BASE,
       applyLabel: '',
-      subjectCount: 4,
+      subjectCount: SUBJECT,
       blocked: BLOCKED.slice(0, 1),
     });
     const apply = root.querySelector('[data-component-bulk-apply]');
-    assert.equal(apply.textContent.trim(), 'Apply to 3', 'Apply counts the blocked row it skips');
+    assert.equal(apply.textContent.trim(), bulkCopy('ApplyTo', { count: SUBJECT - BLOCKED.slice(0, 1).length }), 'Apply counts the blocked row it skips');
     assert.ok(!apply.disabled, 'Apply is inert while three records still take the write');
   });
 
@@ -148,7 +158,7 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
     );
     assert.equal(
       apply.textContent.trim(),
-      'Nothing to apply',
+      bulkCopy('ApplyNone'),
       'an inert Apply over an all-blocked selection still reads as a write'
     );
   });
@@ -157,7 +167,7 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
     // A caller miscount: one record named, two blocked. The clamp keeps the title's arithmetic
     // whole and still holds Apply inert.
     const root = await shell.mount({ ...BASE, subjectCount: 1, blocked: BLOCKED });
-    assert.equal(title(root.querySelector('[data-bulk-blocked]')), '2 of 2 cannot be changed');
+    assert.equal(title(root.querySelector('[data-bulk-blocked]')), bulkCopy('BlockedTitle', { count: BLOCKED.length, total: BLOCKED.length }));
     assert.ok(
       root.querySelector('[data-component-bulk-apply]').disabled,
       'Apply is live over two blocked records'
@@ -175,7 +185,7 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
     );
     assert.equal(
       title(root.querySelector('[data-bulk-blocked]')),
-      '1 cannot be changed',
+      bulkCopy('BlockedCount', { count: BLOCKED.slice(0, 1).length }),
       'with no subject named, the notice invents a total'
     );
   });
@@ -197,15 +207,15 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
   });
 
   it('reports what the write changed in place of the forecast, and states the skips', async () => {
-    const report = { changed: 3, skipped: BLOCKED.slice(1) };
-    const root = await shell.mount({ ...BASE, subjectCount: 4, blocked: BLOCKED, report });
+    const report = { changed: CHANGED, skipped: BLOCKED.slice(1) };
+    const root = await shell.mount({ ...BASE, subjectCount: SUBJECT, blocked: BLOCKED, report });
 
     const region = root.querySelector('[data-bulk-report]');
     assert.ok(Boolean(region), 'the report rendered nothing');
     assert.ok(!root.querySelector('[data-bulk-blocked]'), 'the stale forecast outlived the write');
     assert.equal(
       title(region),
-      'Changed 3 of 4; 1 skipped',
+      bulkCopy('ReportTitleSkipped', { count: report.changed, total: SUBJECT, skipped: report.skipped.length }),
       'the report title does not say what its list is'
     );
     assert.equal(tone(region), 'warning', 'a write that skipped a record reads as a clean success');
@@ -217,12 +227,12 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
   });
 
   it('reports a clean write in the success tone, with or without an empty skip list', async () => {
-    for (const report of [{ changed: 3 }, { changed: 3, skipped: [] }]) {
+    for (const report of [{ changed: CHANGED }, { changed: CHANGED, skipped: [] }]) {
       shell.remount();
-      const root = await shell.mount({ ...BASE, subjectCount: 3, report });
+      const root = await shell.mount({ ...BASE, subjectCount: CHANGED, report });
       const region = root.querySelector('[data-bulk-report]');
       assert.equal(tone(region), 'success', `${JSON.stringify(report)} is a clean write`);
-      assert.equal(title(region), 'Changed 3 of 3');
+      assert.equal(title(region), bulkCopy('ReportTitle', { count: report.changed, total: CHANGED }));
       assert.ok(!region.querySelector('[data-bulk-blocked-row]'), 'a clean write listed a skip');
     }
   });
@@ -230,19 +240,20 @@ describe('BulkEditPanelShell lists blocked rows and reports the write', () => {
   it('warns when the write fell short of the subject with nothing skipped', async () => {
     const root = await shell.mount({
       ...BASE,
-      subjectCount: 4,
+      subjectCount: SUBJECT,
       blocked: BLOCKED.slice(0, 1),
-      report: { changed: 3 },
+      report: { changed: CHANGED },
     });
     const region = root.querySelector('[data-bulk-report]');
-    assert.equal(title(region), 'Changed 3 of 4');
+    assert.equal(title(region), bulkCopy('ReportTitle', { count: CHANGED, total: SUBJECT }));
     assert.equal(tone(region), 'warning', 'a record left unchanged reads as a clean success');
   });
 
   it('warns when the write changed nothing', async () => {
-    const root = await shell.mount({ ...BASE, report: { changed: 0 } });
+    const report = { changed: 0 };
+    const root = await shell.mount({ ...BASE, report });
     const region = root.querySelector('[data-bulk-report]');
-    assert.equal(title(region), 'Changed 0 of 0');
+    assert.equal(title(region), bulkCopy('ReportTitle', { count: report.changed, total: 0 }));
     assert.equal(tone(region), 'warning', 'a no-op write reads as a success');
   });
 });

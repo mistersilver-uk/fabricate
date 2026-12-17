@@ -5,6 +5,8 @@
  * container that measures zero when left to size itself.
  */
 
+import { PRIMITIVE_LAB_ERROR_CODES, labError } from '../../../scripts/lib/primitiveLabErrors.js';
+
 /** The declared box, as custom properties `specimenFrame.css` reads. */
 const SIZE_PROPERTIES = Object.freeze({
   width: '--pl-slot-inline-size',
@@ -22,17 +24,27 @@ export function readSlotBox(row) {
   const declared = row.slot;
   if (declared === undefined) return null;
   if (declared === null || typeof declared !== 'object' || Array.isArray(declared)) {
-    throw new TypeError(
-      '`slot` must be an object of CSS pixel sizes, e.g. {"width": 300, "height": 320}'
+    throw labError(
+      TypeError,
+      '`slot` must be an object of CSS pixel sizes, e.g. {"width": 300, "height": 320}',
+      PRIMITIVE_LAB_ERROR_CODES.SLOT_NOT_OBJECT
     );
   }
   const box = {};
   for (const [key, value] of Object.entries(declared)) {
     if (!(key in SIZE_PROPERTIES)) {
-      throw new Error(`\`slot\` has no \`${key}\`; it takes \`width\` and \`height\`, in CSS px`);
+      throw labError(
+        Error,
+        `\`slot\` has no \`${key}\`; it takes \`width\` and \`height\`, in CSS px`,
+        PRIMITIVE_LAB_ERROR_CODES.SLOT_KEY_UNKNOWN
+      );
     }
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-      throw new TypeError(`\`slot.${key}\` must be a positive number of CSS pixels`);
+      throw labError(
+        TypeError,
+        `\`slot.${key}\` must be a positive number of CSS pixels`,
+        PRIMITIVE_LAB_ERROR_CODES.SLOT_SIZE_INVALID
+      );
     }
     box[key] = value;
   }
@@ -52,13 +64,19 @@ export function readSlotInset(row) {
   const { inset } = row;
   if (inset === undefined) return 0;
   if (row.slot !== undefined) {
-    throw new Error(
+    throw labError(
+      Error,
       '`inset` pads the wrapper of a default slot and does nothing in a boxed `slot`: ' +
-        'drop one, or size the boxed slot to include the region padding'
+        'drop one, or size the boxed slot to include the region padding',
+      PRIMITIVE_LAB_ERROR_CODES.INSET_BESIDE_SLOT
     );
   }
   if (typeof inset !== 'number' || !Number.isFinite(inset) || inset <= 0) {
-    throw new TypeError('`inset` must be a positive number of CSS pixels');
+    throw labError(
+      TypeError,
+      '`inset` must be a positive number of CSS pixels',
+      PRIMITIVE_LAB_ERROR_CODES.INSET_INVALID
+    );
   }
   return inset;
 }
@@ -73,9 +91,11 @@ const WINDOW_CLASSES = Object.freeze({
 export function readSlotWindow(row) {
   const { window: windowName = 'manager' } = row;
   if (!Object.hasOwn(WINDOW_CLASSES, windowName)) {
-    throw new Error(
+    throw labError(
+      Error,
       `\`window\` ${JSON.stringify(windowName)} is not a window a specimen stands in; it takes ` +
-        Object.keys(WINDOW_CLASSES).join(' or ')
+        Object.keys(WINDOW_CLASSES).join(' or '),
+      PRIMITIVE_LAB_ERROR_CODES.WINDOW_UNKNOWN
     );
   }
   return windowName;

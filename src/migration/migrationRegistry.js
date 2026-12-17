@@ -23,6 +23,22 @@ import { migrateWorldScopeEntities } from './migrateWorldScopeEntities.js';
 import { reconcileOrphanedScopedIdentities } from './reconcileOrphanedScopedIdentities.js';
 import { SEALED_MIGRATIONS } from './sealedMigrationRegistry.js';
 
+/**
+ * The stable `caveats` codes a registry entry's label states as facts a GM must read. Each entry
+ * lists the caveats its own label states, so a downgrade that pins a setting lists that pin rather
+ * than DOWNGRADE_LOSSLESS_FOR_DATA.
+ */
+export const MIGRATION_CAVEAT_CODES = Object.freeze({
+  DANGLING_REFERENCES_PRUNABLE: 'DANGLING_REFERENCES_PRUNABLE',
+  DOWNGRADE_PINS_TOOL_SPECIFIC_BREAKAGE: 'DOWNGRADE_PINS_TOOL_SPECIFIC_BREAKAGE',
+  MERGED_ESSENCES_LISTED: 'MERGED_ESSENCES_LISTED',
+  DOWNGRADE_LOSSLESS_FOR_DATA: 'DOWNGRADE_LOSSLESS_FOR_DATA',
+  SYSTEM_DISAGREEMENT_REPORTED: 'SYSTEM_DISAGREEMENT_REPORTED',
+  REFUSED_GROUPS_UNCHANGED: 'REFUSED_GROUPS_UNCHANGED',
+  MERGE_IRREVERSIBLE: 'MERGE_IRREVERSIBLE',
+  DOWNGRADE_DOES_NOT_UNDO_MERGE: 'DOWNGRADE_DOES_NOT_UNDO_MERGE',
+});
+
 /** The entries from 1.18.0, every one carrying a `downgradeTo` for GM recovery guidance. */
 const CURRENT_MIGRATIONS = [
   {
@@ -257,6 +273,10 @@ const CURRENT_MIGRATIONS = [
       'them intact, but 1.29.0 re-mints a concrete "tool specific" breakage authority onto every ' +
       'system, which pins a system out of a world authority that a later release lets you author',
     downgradeTo: '1.29.0',
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.DANGLING_REFERENCES_PRUNABLE,
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_PINS_TOOL_SPECIFIC_BREAKAGE,
+    ]),
     // Unmarked after checking: the `toolSpecific` re-minting is data-lossless, so it
     // is a label caveat; `tests/world-scope-migration-runner.test.js` holds both arms.
     downgradeLosesData: false,
@@ -356,6 +376,14 @@ const CURRENT_MIGRATIONS = [
       'untouched for a re-upgrade, so going back costs you nothing further — it simply does not ' +
       'undo the merge',
     downgradeTo: '1.33.0',
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.MERGED_ESSENCES_LISTED,
+      MIGRATION_CAVEAT_CODES.SYSTEM_DISAGREEMENT_REPORTED,
+      MIGRATION_CAVEAT_CODES.REFUSED_GROUPS_UNCHANGED,
+      MIGRATION_CAVEAT_CODES.MERGE_IRREVERSIBLE,
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_LOSSLESS_FOR_DATA,
+      MIGRATION_CAVEAT_CODES.DOWNGRADE_DOES_NOT_UNDO_MERGE,
+    ]),
     // Unmarked: the loss is at migration time, not on downgrade.
     downgradeLosesData: false,
     // Reports merged, refused, declined and orphaned through `_worldEssenceMergeReport`.

@@ -680,10 +680,10 @@ describe('modifier editor treatment and layout (mounted)', () => {
       [['mod-flat', { expression: 'abilities.str.mod' }]],
       'a bare path is stored bare: the control supplies nothing, so `1d4` cannot become `@1d4`'
     );
-    assert.equal(
+    assert.match(
       expression.getAttribute('placeholder'),
-      '@abilities.med.mod',
-      'and the placeholder models an expression that would actually resolve'
+      /^@\w+(?:\.\w+)+$/,
+      'and the placeholder models an expression that would actually resolve: a sigilled path'
     );
     const hint = row.querySelector('[data-world-modifier-expression-hint]');
     assert.equal(

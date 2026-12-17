@@ -196,11 +196,11 @@ test('GatheringRunManager reconstructs applying versioned journals only within o
 
   await assert.rejects(
     () => fresh.reconstructVersionedExecutions(),
-    /exactly one authority scope/i
+    { code: 'INVALID_RECONSTRUCTION_SCOPE' }
   );
   await assert.rejects(
     () => fresh.reconstructVersionedExecutions({ operationId: 'active-operation', orphaned: true }),
-    /exactly one authority scope/i
+    { code: 'INVALID_RECONSTRUCTION_SCOPE' }
   );
 });
 

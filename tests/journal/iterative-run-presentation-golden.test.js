@@ -1,12 +1,13 @@
 /**
  * The iterative run presentation pinned whole: `{ iterative, derivedStatus, stepLabel }`
- * for each lab state a Journal draws, held against a golden recorded once on the pre-split source,
+ * for each lab state a Journal draws, held against a golden recorded once on the pre-split source
+ * and re-recorded under the keyed `game.i18n`, so its copy reads as keys and slots, never wording;
  * plus coverage assertions that every presented field is non-trivial in at least one entry.
  * `WRITE_BASELINE=1` records the fixture and refuses to overwrite an existing one.
  */
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { iterativeRunFields } from '../../src/ui/presenters/iterative/iterativeRunPresentation.js';
@@ -17,16 +18,22 @@ import {
   installWorkpieceEnv,
   workpieceActor,
   workpieceContent,
-  workpieceLocalize,
+  workpieceKeyedLocalize as localize,
   workpieceModel,
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized, mentions } from '../helpers/localizedCopy.js';
 import { assertMatchesBaseline } from '../helpers/markupBaseline.js';
 import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
 import { ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
 import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
-before(installWorkpieceEnv);
+let restore;
+before(() => {
+  installWorkpieceEnv();
+  restore = installKeyedI18n({ fillSlots: true });
+});
+after(() => restore());
 
 const FIXTURE = fileURLToPath(
   new URL('../fixtures/iterativeRunPresentationGolden.json', import.meta.url)
@@ -40,7 +47,7 @@ function withoutActor(state, options) {
   const { content, system } = workpieceContent(options.iterative);
   const { active } = workpieceRuns(state, content.systems);
   const run = active[ITERATIVE_SCENARIOS[state].runId];
-  const model = workpieceModel(state, options);
+  const model = workpieceModel(state, { ...options, localize });
   const recipe = content.recipes.find((entry) => entry.id === run.recipeId) ?? null;
   return iterativeRunFields({
     run,
@@ -49,7 +56,7 @@ function withoutActor(state, options) {
     viewer: WORKPIECE_PLAYER,
     system,
     recipe,
-    localize: workpieceLocalize,
+    localize,
     checkLabel: null,
     worldTime: WORKPIECE_NOW,
   });
@@ -187,7 +194,7 @@ function build(entry) {
   const { fields, ...rest } = resolved;
   const model = fields
     ? fields(state, { iterative: 'supply', ...rest })
-    : workpieceModel(state, resolved);
+    : workpieceModel(state, { ...resolved, localize });
   assert.ok(model, `entry ${entry[0]} builds no run model`);
   return model;
 }
@@ -380,10 +387,11 @@ describe('the golden covers each presented field', () => {
 
   test('start-with rows', () => {
     // The row carries its reading, not formulaValue/clamped, so each is told by its text.
+    const META = 'FABRICATE.App.Journal.Iterative.Meta';
     const kindOf = ({ text }) => {
-      if (/formula \d+, held at/.test(text)) return 'both';
-      if (/\(formula \d+\)/.test(text)) return 'formula';
-      return /\(held at/.test(text) ? 'held' : 'neither';
+      if (mentions(text, `${META}.StartFormulaHeld`)) return 'both';
+      if (mentions(text, `${META}.StartFormula`)) return 'formula';
+      return mentions(text, `${META}.StartHeld`) ? 'held' : 'neither';
     };
     const kinds = new Set(
       [...rows(), ...all([...RECORD_KEYS], (it) => it.startedWith)].map(kindOf)
@@ -427,11 +435,10 @@ describe('the golden covers each presented field', () => {
   });
 
   test('check off, boundary and materials', () => {
-    const noCheck = workpieceLocalize('FABRICATE.App.Journal.Iterative.Card.NoCheck');
+    const noCheck = localized('FABRICATE.App.Journal.Iterative.Card.NoCheck');
     assert.ok(
       itOf('iterative-check-off-card').progress.stages.some((stage) => stage.check === noCheck)
     );
-    assert.ok(noCheck !== 'FABRICATE.App.Journal.Iterative.Card.NoCheck');
     assert.ok(itOf('iterative-starting').boundary, gap('-starting boundary'));
     assert.ok(itOf('iterative-circumstance-ended').boundary, gap('-circumstance-ended boundary'));
     assert.ok(itOf('iterative-cards-materials').materialJudge, gap('a material judge'));

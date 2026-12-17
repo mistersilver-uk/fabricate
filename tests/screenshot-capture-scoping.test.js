@@ -30,9 +30,10 @@ import {
   SMOKE_SOURCE_FILES,
   SMOKE_SOURCE_SEGMENTS,
 } from './helpers/interactablesSmokeLocators.js';
+import { TOOL_STUDIO_REFUSAL_CODES as REFUSAL } from '../scripts/foundry-smoke/pageOps/toolStudioCodes.mjs';
 import { SMOKE_SCENARIOS } from '../scripts/foundry-smoke/registry.mjs';
+import { COLLECT_ERROR_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
 import { SOURCES } from './helpers/primitiveAdoptionContract.js';
-
 /** Every scenario in the registry, groups and their children alike, in walk order. */
 function* flattenScenarios(scenarios) {
   for (const scenario of scenarios) {
@@ -143,18 +144,15 @@ function harnessFunctionSpan(start, end) {
   return match[0].replaceAll(/^export (?=(?:async )?function )/gm, '');
 }
 
-const assertSingleToolMutation = new Function(
-  `"use strict"; ${harnessFunctionSpan('assertSingleToolMutation', 'beginToolStoreMutationProbe')}; `
+const assertSingleToolMutation = new Function('TOOL_STUDIO_REFUSAL_CODES', `"use strict"; ${harnessFunctionSpan('assertSingleToolMutation', 'beginToolStoreMutationProbe')}; `
   + 'return assertSingleToolMutation;',
-)();
-const assertToolStudioHorizontalScrollSettled = new Function(
-  `"use strict"; ${harnessFunctionSpan('assertToolStudioHorizontalScrollSettled', 'readToolStudioHorizontalScroll')}; `
+)(REFUSAL);
+const assertToolStudioHorizontalScrollSettled = new Function('TOOL_STUDIO_REFUSAL_CODES', `"use strict"; ${harnessFunctionSpan('assertToolStudioHorizontalScrollSettled', 'readToolStudioHorizontalScroll')}; `
   + 'return assertToolStudioHorizontalScrollSettled;',
-)();
-const toolTabContracts = new Function(
-  `"use strict"; ${harnessFunctionSpan('assertHorizontalContainment', 'assertToolStudioTypography')}; `
+)(REFUSAL);
+const toolTabContracts = new Function('TOOL_STUDIO_REFUSAL_CODES', `"use strict"; ${harnessFunctionSpan('assertHorizontalContainment', 'assertToolStudioTypography')}; `
   + 'return { assertToolStudioTabContainment };',
-)();
+)(REFUSAL);
 
 test('Fabricate ApplicationV2 cleanup awaits close and guards Manager detachment', () => {
   assert.match(
@@ -297,7 +295,7 @@ test('a player/craft target set needs phase-E; collect throws when a mapped view
         root,
         headSha,
       }),
-      /Missing smoke screenshots/,
+      { code: COLLECT_ERROR_CODES.MISSING_SMOKE_SCREENSHOTS },
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -1685,14 +1683,14 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   );
   assert.match(
     HARNESS,
-    /async function assertToolLibraryPagination[\s\S]*?data-tool-library[\s\S]*?data-tool-library-scroll[\s\S]*?data-tool-browser-pagination[\s\S]*?await assertSelectionRetained\(\)[\s\S]*?DOCUMENT_POSITION_FOLLOWING[\s\S]*?footer moved when only the result list scrolled/,
+    /async function assertToolLibraryPagination[\s\S]*?data-tool-library[\s\S]*?data-tool-library-scroll[\s\S]*?data-tool-browser-pagination[\s\S]*?await assertSelectionRetained\(\)[\s\S]*?DOCUMENT_POSITION_FOLLOWING[\s\S]*?FOOTER_MOVED_ON_LIST_SCROLL/,
   );
   // The pager's selection check must keep firing on every page-1 call, and must be an identity
   // check: `selectedToolId` is mandatory there, so a caller that quietly stops passing it fails
   // loudly instead of skipping the assertion.
   assert.match(
     HARNESS,
-    /expectedPage === 1 && !selectedToolId[\s\S]*?Tool pagination page-1 checks need the Tool ID the walk selected/,
+    /expectedPage === 1 && !selectedToolId[\s\S]*?PAGINATION_SELECTION_ID_MISSING/,
     'the pager must refuse a page-1 check that was not told which Tool the walk selected',
   );
   assert.match(
@@ -1749,7 +1747,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(HARNESS, /editor\.locator\('\[data-tool-prerequisite-row\]'\)\.count\(\)\) !== 5/);
   assert.match(
     toolStudioWalk,
-    /const expectedPrerequisiteNames = \[[\s\S]*?'Expert Crafter'[\s\S]*?"Proficient with Smith's Tools"[\s\S]*?'Attuned to the Weave'[\s\S]*?'Strength 13 or higher'[\s\S]*?'Trained in Arcana'[\s\S]*?Tool Studio parity prerequisite order drifted/,
+    /const expectedPrerequisiteNames = \[[\s\S]*?'Expert Crafter'[\s\S]*?"Proficient with Smith's Tools"[\s\S]*?'Attuned to the Weave'[\s\S]*?'Strength 13 or higher'[\s\S]*?'Trained in Arcana'[\s\S]*?PREREQUISITE_ORDER_DRIFTED/,
   );
   assert.match(
     HARNESS,
@@ -1834,7 +1832,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.doesNotMatch(HARNESS, /\.manager-recipe-or-trigger/);
   assert.match(
     HARNESS,
-    /const componentTarget = replacementGrid\.locator\(\s*'\.manager-tool-replacement-component-trigger'\s*\);[\s\S]*?'Component replacement selection'[\s\S]*?\(\) => componentOption\.click\(\)[\s\S]*?Component replacement selection did not update the draft control/,
+    /const componentTarget = replacementGrid\.locator\(\s*'\.manager-tool-replacement-component-trigger'\s*\);[\s\S]*?'Component replacement selection'[\s\S]*?\(\) => componentOption\.click\(\)[\s\S]*?REPLACEMENT_SELECTION_NOT_APPLIED/,
   );
   assert.doesNotMatch(toolStudioWalk, /Direct Item replacement|data-tool-replacement-type|data-tool-replacement-picker/);
   assert.match(
@@ -1876,7 +1874,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   // all, and pinning the section makes that mistake fail here rather than late in a real run.
   assert.match(
     toolStudioWalk,
-    /const recipeToolRow = page\.locator\([\s\S]*?select, \[data-recipe-tool-bonus-mode\][\s\S]*?must not expose Tool breakage or check-bonus policy controls[\s\S]*?unexpectedly dirtied the Recipe draft[\s\S]*?openChecksActivity\(page, 'crafting', 'triggers'\)/,
+    /const recipeToolRow = page\.locator\([\s\S]*?select, \[data-recipe-tool-bonus-mode\][\s\S]*?RECIPE_TOOL_POLICY_CONTROLS_EXPOSED[\s\S]*?unexpectedly dirtied the Recipe draft[\s\S]*?openChecksActivity\(page, 'crafting', 'triggers'\)/,
     'the Recipe Tools check must prove policy-free rows without dirtying the Recipe draft',
   );
   assert.match(
@@ -2068,7 +2066,7 @@ test('the Knowledge walk seeds every projected state, proves the inert merge, an
   );
   assert.match(
     setup,
-    /a createItem consumer \(auto-learn consumeOnLearn\) destroyed it/,
+    /KNOWLEDGE_FIXTURE_COPY_LOST/,
     'seeding must fail loudly, naming the cause, if a copy is ever consumed again',
   );
   // Every actor the section can touch has its learned map snapshotted, not only the
@@ -2139,14 +2137,14 @@ test('Tool tab geometry contract rejects clipping, actual overflow, and a missin
       ...valid,
       tabButtons: valid.tabButtons.slice(0, 2),
     }),
-    /three measurable tabs/,
+    { code: REFUSAL.TABS_NOT_MEASURABLE },
   );
   assert.throws(
     () => toolTabContracts.assertToolStudioTabContainment({
       ...valid,
       tabsOverflow: { ...valid.tabsOverflow, scrollWidth: 340 },
     }),
-    /horizontally scrollable/,
+    { code: REFUSAL.TABS_SCROLLABLE },
   );
   assert.throws(
     () => toolTabContracts.assertToolStudioTabContainment({
@@ -2158,7 +2156,7 @@ test('Tool tab geometry contract rejects clipping, actual overflow, and a missin
         index === valid.tabButtons.length - 1 ? { ...tab, right: 520 } : tab
       )),
     }),
-    /within visible tab list escapes horizontal containment/,
+    { code: REFUSAL.CONTAINMENT_ESCAPED },
   );
 });
 
@@ -2171,7 +2169,7 @@ test('Tool evidence contracts reject leaked horizontal state and duplicate store
     () => assertToolStudioHorizontalScrollSettled([
       { id: 'editor', scrollLeft: 24 },
     ], 'stress frame'),
-    /leaked horizontal scroll/,
+    { code: REFUSAL.HORIZONTAL_SCROLL_LEAKED },
   );
   assert.doesNotThrow(() => assertSingleToolMutation({
     calls: [{ method: 'patchToolDraft', args: [] }],
@@ -2183,7 +2181,7 @@ test('Tool evidence contracts reject leaked horizontal state and duplicate store
   ]) {
     assert.throws(
       () => assertSingleToolMutation({ calls }, 'patchToolDraft', 'repair OR add'),
-      /exactly one patchToolDraft mutation/,
+      { code: REFUSAL.MUTATION_NOT_SINGLE },
     );
   }
 });

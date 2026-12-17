@@ -125,6 +125,16 @@ test('each public roll-under card the renderer builds passes its own case, and o
   );
 });
 
+test('the dice line is read from the compared-as-rolled marker, not from the wording after the total', () => {
+  const card = underCard('pass');
+  const reworded = card.replace(/(= \d+),[^<]*</, '$1<');
+  assert.notEqual(reworded, card, 'the wording after the total was removed');
+  assert.deepEqual(failuresOf('pass', reworded), []);
+  const unmarked = card.replace(' data-check-compared-as-rolled', '');
+  assert.notEqual(unmarked, card, 'the marker was removed');
+  assert.match(failuresOf('pass', unmarked).join('\n'), /pass: dice line/);
+});
+
 test('the result pill must agree with the case, not just the rest of the card', () => {
   // Same evidence as the passing case, flipped only to a failed status: every other check
   // (dice line, target, pre-rolled, margin) still reads as 'pass' would.

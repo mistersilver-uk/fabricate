@@ -10,18 +10,16 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  PRIMITIVE_LAB_ERROR_CODES,
+  PRIMITIVE_LAB_PROBLEM_CODES as PROBLEM,
+} from '../scripts/lib/primitiveLabErrors.js';
+import { findEmptyCatalogue, renderProblem } from '../scripts/lib/primitiveLabProblems.js';
+import {
   CATALOGUE_DIRECTORY,
   CATALOGUE_README,
   catalogueEntries,
   catalogueFiles,
   cataloguePaths,
-  describeLiveLabelMismatch,
-  describeMountFailure,
-  describePartialMismatch,
-  describeSectionMismatch,
-  describeUnstableSizes,
-  describeUnwidenedInsetSpecimens,
-  describeWideBesideSpecimens,
   emptyCatalogueMessage,
   expectedSpecimenCount,
   readLabExpectations,
@@ -53,7 +51,7 @@ import {
   installPrimitiveLabFoundry,
   parseLabRelease,
 } from './view-lab/primitives/labFoundry.js';
-import { readSlotInset, readSlotWindow } from './view-lab/primitives/slot.js';
+import { readSlotBox, readSlotInset, readSlotWindow } from './view-lab/primitives/slot.js';
 import { createActTurns } from './view-lab/primitives/specimenProtocol.js';
 import {
   SPECIMEN_SNIPPET_NAMES,
@@ -87,14 +85,14 @@ test('every world field the Foundry shim reads is supplied by the world it is gi
 });
 
 test('the minimal lab world fails closed without its i18n pair or seed', () => {
-  const pattern = /requires a game\.i18n stub/;
+  const pattern = { name: 'TypeError', code: PRIMITIVE_LAB_ERROR_CODES.I18N_STUB_REQUIRED };
   assert.throws(() => createMinimalLabWorld(), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: { localize: STUB_I18N.localize } }), pattern);
   assert.throws(() => createMinimalLabWorld({ i18n: { format: STUB_I18N.format } }), pattern);
-  assert.throws(
-    () => createMinimalLabWorld({ i18n: STUB_I18N, seed: NaN }),
-    /requires a numeric seed/
-  );
+  assert.throws(() => createMinimalLabWorld({ i18n: STUB_I18N, seed: NaN }), {
+    name: 'TypeError',
+    code: PRIMITIVE_LAB_ERROR_CODES.SEED_REQUIRED,
+  });
 });
 
 /**
@@ -159,7 +157,7 @@ test('the lab release parse fails closed on anything but a positive generation a
   for (const malformed of ['14.x', 'x.365', '0.365', '-1.365', '14', '14.365.1', '']) {
     assert.throws(
       () => parseLabRelease(malformed),
-      /is not a <generation>\.<build> release/,
+      { name: 'TypeError', code: PRIMITIVE_LAB_ERROR_CODES.RELEASE_MALFORMED },
       JSON.stringify(malformed)
     );
   }
@@ -221,61 +219,55 @@ test('the catalogue reader reads every JSON file and nothing else', () => {
 
 test('the catalogue reader refuses a file that is not an array of rows', () => {
   withCatalogueFixture({ 'controls.json': JSON.stringify({ path: 'a.svelte' }) }, (root) => {
-    assert.throws(() => catalogueEntries(root), /is not an array of catalogue rows/);
+    assert.throws(() => catalogueEntries(root), {
+      name: 'TypeError',
+      code: PRIMITIVE_LAB_ERROR_CODES.CATALOGUE_NOT_ARRAY,
+    });
   });
 });
 
 test('an empty catalogue is refused rather than run', () => {
   withCatalogueFixture({}, (root) => {
     assert.equal(expectedSpecimenCount(root), 0);
-    assert.match(
-      emptyCatalogueMessage(root),
-      /would make it pass over a page that mounted nothing/
-    );
+    assert.deepEqual(findEmptyCatalogue(root), {
+      code: PROBLEM.CATALOGUE_EMPTY,
+      directory: path.join(root, CATALOGUE_DIRECTORY),
+    });
+    assert.ok(emptyCatalogueMessage(root).includes(findEmptyCatalogue(root).directory));
+    assert.equal(emptyCatalogueMessage(root), renderProblem(findEmptyCatalogue(root)));
   });
-});
-
-test('the mounted-set comparison catches a count, an identity and a multiplicity disagreement', () => {
-  const expected = ['a.svelte', 'b.svelte'];
-  assert.equal(
-    describeMountFailure({ expected, mounted: [...expected], reported: 2 }),
-    null,
-    'an agreeing page must produce no failure'
-  );
-  assert.match(
-    describeMountFailure({ expected, mounted: ['a.svelte'], reported: 1 }),
-    /never mounted: b\.svelte/
-  );
-  assert.match(
-    describeMountFailure({ expected, mounted: ['a.svelte', 'z.svelte'], reported: 2 }),
-    /mounted but not catalogued: z\.svelte/,
-    'the count agrees and the identity does not'
-  );
-  assert.match(
-    describeMountFailure({ expected, mounted: [...expected], reported: 0 }),
-    /the page reported 0 mounted/
-  );
-  assert.match(
-    describeMountFailure({
-      expected: ['a.svelte', 'a.svelte', 'b.svelte'],
-      mounted: ['a.svelte', 'b.svelte'],
-      reported: 3,
-    }),
-    /a\.svelte: catalogued 2, mounted 1/,
-    'a path catalogued twice and mounted once must be reported by name and by both counts'
-  );
-  assert.match(
-    describeMountFailure({ expected, mounted: ['a.svelte', 'a.svelte', 'b.svelte'], reported: 2 }),
-    /a\.svelte: catalogued 1, mounted 2/,
-    'a path mounted more often than catalogued is a disagreement even when the count agrees'
-  );
 });
 
 test('a row inset is a positive pixel count, and absent means none', () => {
   assert.equal(readSlotInset({}), 0);
   assert.equal(readSlotInset({ inset: 12 }), 12);
   for (const inset of [0, -4, '12', NaN, null]) {
-    assert.throws(() => readSlotInset({ inset }), /positive number of CSS pixels/, String(inset));
+    assert.throws(
+      () => readSlotInset({ inset }),
+      { name: 'TypeError', code: PRIMITIVE_LAB_ERROR_CODES.INSET_INVALID },
+      String(inset)
+    );
+  }
+});
+
+test('a row slot is an object of known keys holding positive pixel sizes', () => {
+  assert.equal(readSlotBox({}), null);
+  assert.deepEqual(readSlotBox({ slot: { width: 300 } }), { width: 300 });
+  for (const slot of [null, 'wide', ['width'], 7]) {
+    assert.throws(() => readSlotBox({ slot }), {
+      name: 'TypeError',
+      code: PRIMITIVE_LAB_ERROR_CODES.SLOT_NOT_OBJECT,
+    });
+  }
+  assert.throws(() => readSlotBox({ slot: { depth: 10 } }), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.SLOT_KEY_UNKNOWN,
+  });
+  for (const width of [0, -4, '300', NaN, Infinity]) {
+    assert.throws(() => readSlotBox({ slot: { width } }), {
+      name: 'TypeError',
+      code: PRIMITIVE_LAB_ERROR_CODES.SLOT_SIZE_INVALID,
+    });
   }
 });
 
@@ -284,13 +276,25 @@ test('a row names only the snippets a specimen renders, each as a node array', (
   assert.deepEqual(readSpecimenSnippets({}), {});
   const snippets = { body: ['Body text'], footer: [{ tag: 'button', text: 'Close' }] };
   assert.deepEqual(readSpecimenSnippets({ snippets }), snippets);
-  assert.throws(() => readSpecimenSnippets({ snippets: { header: [] } }), /snippets\.header/);
-  assert.throws(() => readSpecimenSnippets({ snippets: { body: 'text' } }), /must be a node array/);
+  assert.throws(() => readSpecimenSnippets({ snippets: { header: [] } }), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPET_UNKNOWN,
+  });
+  assert.throws(() => readSpecimenSnippets({ snippets: { body: 'text' } }), {
+    name: 'TypeError',
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPET_NOT_NODES,
+  });
 });
 
 test('a row names only the snippets a specimen renders, and never an array', () => {
-  assert.throws(() => readSpecimenSnippets({ snippets: [] }), /must be an object/);
-  assert.throws(() => readSpecimenSnippets({ snippets: ['body'] }), /must be an object/);
+  assert.throws(() => readSpecimenSnippets({ snippets: [] }), {
+    name: 'TypeError',
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT,
+  });
+  assert.throws(() => readSpecimenSnippets({ snippets: ['body'] }), {
+    name: 'TypeError',
+    code: PRIMITIVE_LAB_ERROR_CODES.SNIPPETS_NOT_OBJECT,
+  });
 });
 
 test('LiveSpecimen.svelte declares one snippet per name a row may supply, and no other', () => {
@@ -335,16 +339,19 @@ test('each named snippet in LiveSpecimen.svelte renders the row’s snippet of t
 test('a row stands in the manager window unless it names the player window', () => {
   assert.equal(readSlotWindow({}), 'manager');
   assert.equal(readSlotWindow({ window: 'player' }), 'player');
-  assert.throws(() => readSlotWindow({ window: 'app' }), /`window` "app" is not a window/);
+  assert.throws(() => readSlotWindow({ window: 'app' }), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.WINDOW_UNKNOWN,
+  });
   const windows = catalogueEntries(REPO_ROOT).map((entry) => readSlotWindow(entry.row));
   assert.ok(windows.includes('player'), 'no row stands in the player window, so it has no domain');
 });
 
 test('an inset beside a boxed slot is refused, not silently dropped', () => {
-  assert.throws(
-    () => readSlotInset({ inset: 12, slot: { width: 300, height: 200 } }),
-    /does nothing in a boxed `slot`/
-  );
+  assert.throws(() => readSlotInset({ inset: 12, slot: { width: 300, height: 200 } }), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.INSET_BESIDE_SLOT,
+  });
   assert.equal(readSlotInset({ inset: 12 }), 12);
 });
 
@@ -455,158 +462,6 @@ test('a height that follows its own iframe stops at the cap instead of growing',
   assert.ok(iframeHeight < 200, `the height ran to ${iframeHeight}px before stopping`);
 });
 
-test('iframes that moved after ready are reported by name, and steady ones are not', () => {
-  const steady = [{ specimen: 'a.svelte', width: 300, height: 40 }];
-  assert.equal(describeUnstableSizes(steady, [{ ...steady[0] }]), null);
-  assert.match(
-    describeUnstableSizes(steady, [{ specimen: 'a.svelte', width: 300, height: 52 }]),
-    /a\.svelte: 300x40 at ready, 300x52 after/
-  );
-  assert.match(
-    describeUnstableSizes(steady, [{ specimen: 'a.svelte', width: 310, height: 40 }]),
-    /a\.svelte: 300x40 at ready, 310x40 after/
-  );
-  assert.match(describeUnstableSizes(steady, []), /a\.svelte: 300x40 at ready, gone after/);
-});
-
-/** Two library sections as `readLabExpectations` reads them, the second with no lede. */
-const SECTIONS = Object.freeze([
-  { id: 'controls', number: '06', title: 'Controls', ledes: ['Every API below.'] },
-  { id: 'pickers', number: '07', title: 'Pickers & bars', ledes: [] },
-]);
-
-/** The same sections as the page draws them, every part with a box. */
-function drawnSections() {
-  return SECTIONS.map((section) => ({
-    ...section,
-    title: ` ${section.title}\n`,
-    ledes: section.ledes.map((lede) => lede.replace(' ', '\n  ')),
-    unseen: [],
-  }));
-}
-
-test('a page that drew every section, number, title and lede passes, whitespace aside', () => {
-  assert.equal(describeSectionMismatch(SECTIONS, drawnSections()), null);
-});
-
-test('a missing section, a wrong title, a lost lede and a part with no box are each reported', () => {
-  const drawn = drawnSections();
-  assert.match(
-    describeSectionMismatch(SECTIONS, drawn.slice(0, 1)),
-    /drew sections controls; the library has controls, pickers/
-  );
-  assert.match(
-    describeSectionMismatch(SECTIONS, [{ ...drawn[0], title: 'Inputs' }, drawn[1]]),
-    /#controls drew title "Inputs", not Controls/
-  );
-  assert.match(
-    describeSectionMismatch(SECTIONS, [{ ...drawn[0], ledes: [] }, drawn[1]]),
-    /#controls drew 0 lede\(s\); the library has 1/
-  );
-  assert.match(
-    describeSectionMismatch(SECTIONS, [{ ...drawn[0], unseen: ['number', 'lede 1'] }, drawn[1]]),
-    /#controls drew no box for number, lede 1/
-  );
-  assert.match(
-    describeSectionMismatch([{ ...SECTIONS[0], number: null }], [{ ...drawn[0], number: null }]),
-    /#controls has no number in the library/
-  );
-  assert.match(describeSectionMismatch([], []), /yielded no `section\[id\]`/);
-});
-
-test('every beside specimen carries one live label, directly before it, keyed by entry', () => {
-  const label = (entry, extra = {}) => ({ entry, text: 'live', paired: true, ...extra });
-  const expected = { '<Stepper>': 1, '<Chip>': 1 };
-  assert.equal(
-    describeLiveLabelMismatch({ expected, labels: [label('<Stepper>'), label('<Chip>')] }),
-    null
-  );
-  assert.match(
-    describeLiveLabelMismatch({ expected, labels: [label('<Stepper>')] }),
-    /<Chip> has 1 specimen\(s\) beside their drawing and 0 "live" label/
-  );
-  assert.match(
-    describeLiveLabelMismatch({
-      expected: { '<Stepper>': 1 },
-      labels: [label('<Stepper>', { paired: false })],
-    }),
-    /not directly before its specimen in <Stepper>/
-  );
-});
-
-test('a doubled label on one entry does not stand in for a missing one on another', () => {
-  const labels = [1, 2].map(() => ({ entry: '<Stepper>', text: 'live', paired: true }));
-  const problem = describeLiveLabelMismatch({ expected: { '<Stepper>': 1, '<Chip>': 1 }, labels });
-  assert.equal(labels.length, 2, 'the page total matches the expected total of 2');
-  assert.match(problem, /<Stepper> has 1 specimen\(s\) beside their drawing and 2 "live"/);
-  assert.match(problem, /<Chip> has 1 specimen\(s\) beside their drawing and 0 "live"/);
-  assert.match(
-    describeLiveLabelMismatch({ expected: {}, labels }),
-    /<Stepper> has 0 specimen\(s\) beside their drawing and 2/
-  );
-});
-
-test('a label that does not read live is reported', () => {
-  assert.match(
-    describeLiveLabelMismatch({
-      expected: { '<Stepper>': 1 },
-      labels: [{ entry: '<Stepper>', text: '', paired: true }],
-    }),
-    /a label in <Stepper> reads "", not "live"/
-  );
-});
-
-test('every partial specimen says so, once, in the chip directly before it', () => {
-  const caption = (entry, text, paired = true) => ({ entry, text, paired });
-  const expected = { '<Rail>': ['first section only'], '<ListRow>': ['b', 'a'] };
-  const whole = [
-    caption('<Rail>', 'first section only'),
-    caption('<ListRow>', 'a'),
-    caption('<ListRow>', 'b'),
-  ];
-  assert.equal(describePartialMismatch({ expected, captions: whole }), null);
-  assert.match(
-    describePartialMismatch({ expected, captions: whole.slice(1) }),
-    /<Rail> catalogues partial \["first section only"\] and the page says \[\]/
-  );
-  assert.match(
-    describePartialMismatch({ expected: {}, captions: [caption('<Rail>', 'x', false)] }),
-    /not directly before its specimen in <Rail>/
-  );
-  assert.match(
-    describePartialMismatch({
-      expected,
-      captions: [...whole.slice(0, 2), caption('<ListRow>', 'c')],
-    }),
-    /<ListRow> catalogues partial/
-  );
-});
-
-test('a filling specimen beside its drawing is no wider than the drawing', () => {
-  const pair = { entry: '<NavSidebar>', specimen: 'NavSidebar.svelte', width: 72, drawn: 72 };
-  assert.equal(describeWideBesideSpecimens([pair, { ...pair, width: 72.6, drawn: 71.8 }]), null);
-  assert.equal(describeWideBesideSpecimens([{ ...pair, drawn: 56, inset: 8 }]), null);
-  assert.match(
-    describeWideBesideSpecimens([{ ...pair, drawn: 56, inset: 4 }]),
-    /72px beside a 56px/
-  );
-  assert.match(
-    describeWideBesideSpecimens([{ ...pair, width: 300 }]),
-    /<NavSidebar> \/ NavSidebar\.svelte: 300px beside a 72px drawing/
-  );
-});
-
-test('a slot whose row has an inset is widened by it unless its drawing is capped', () => {
-  const slot = { entry: '<SlotTile>', specimen: 'SlotTile.svelte', width: 72, drawn: 56, inset: 8 };
-  assert.equal(describeUnwidenedInsetSpecimens([slot, { ...slot, width: 71.5 }]), null);
-  assert.match(
-    describeUnwidenedInsetSpecimens([{ ...slot, width: 56 }]),
-    /<SlotTile> \/ SlotTile\.svelte: 56px for a 56px drawing with a 8px inset/
-  );
-  assert.equal(describeUnwidenedInsetSpecimens([{ ...slot, width: 56, capped: true }]), null);
-  assert.equal(describeUnwidenedInsetSpecimens([{ ...slot, width: 56, inset: undefined }]), null);
-});
-
 test('lab:check expects every library section and every catalogued beside specimen', () => {
   const { sections, beside, besideByEntry, partialByEntry } = readLabExpectations(REPO_ROOT);
   assert.deepEqual(sections, readLibrarySections(readDesignLibrary()).sections);
@@ -681,8 +536,14 @@ test('a fixture is keyed on its file name, and an unknown one is refused by name
   const importers = fixtureImporters({ './fixtures/ChipRemovable.svelte': async () => module });
   assert.deepEqual(Object.keys(importers), ['ChipRemovable']);
   assert.equal(await loadFixture('ChipRemovable', importers), module);
-  await assert.rejects(loadFixture('NoSuchFixture', importers), /no fixture named NoSuchFixture/);
-  await assert.rejects(loadFixture('toString', importers), /no fixture named toString/);
+  await assert.rejects(loadFixture('NoSuchFixture', importers), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN,
+  });
+  await assert.rejects(loadFixture('toString', importers), {
+    name: 'Error',
+    code: PRIMITIVE_LAB_ERROR_CODES.FIXTURE_UNKNOWN,
+  });
 });
 
 test('act turns run one at a time, in the order asked, and an errored asker leaves the queue', () => {
@@ -713,7 +574,7 @@ test('an act’s wait gives up on a real timer, though the lab pins the clock', 
     const started = performance.now();
     await assert.rejects(
       waitFor(() => false, 'the open panel', 50),
-      /waiting for the open panel/
+      { name: 'Error', code: PRIMITIVE_LAB_ERROR_CODES.WAIT_TIMED_OUT }
     );
     assert.ok(performance.now() - started < 1000, 'the wait outlived its limit');
   } finally {

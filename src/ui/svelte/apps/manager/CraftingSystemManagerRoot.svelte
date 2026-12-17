@@ -5362,11 +5362,11 @@
     onCommit={importFlow.commitImportFolderMapping}
     onClose={() => (importFlow.importMappingOpen = false)}
   />
-
   <ImportReportModal
     open={importFlow.importReportContent !== null}
     content={importFlow.importReportContent}
     onClose={() => (importFlow.importReportContent = null)}
+    copy={services?.copyReference ?? null}
   />
   <PublishModuleHost bind:this={publishModule} {store} {services} />
 

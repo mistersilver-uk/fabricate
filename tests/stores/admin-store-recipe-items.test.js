@@ -136,7 +136,7 @@ describe('adminStore Books & Scrolls recipe-item projection', () => {
     const codex = recipeItemById(vs, 'codex');
     assert.equal(codex.resolvedName, 'Grand Codex');
     assert.equal(codex.enabled, false);
-    // codex links exactly one recipe (r3) → Scroll.
+    // codex links exactly one recipe → Scroll.
     assert.equal(codex.derivedType, 'Scroll');
   });
 

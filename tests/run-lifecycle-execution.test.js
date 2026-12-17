@@ -18,8 +18,9 @@ import {
 import { CraftingRunManager, craftingStepHistoryEvidence  } from '../src/systems/CraftingRunManager.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { transitionExecutionJournal } from '../src/systems/runExecutionJournal.js';
-import { historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
+import { HISTORY_EFFECT_CODES, historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
 import { isTerminalRunStatus, normalizeRevision } from '../src/systems/runLifecycleState.js';
+import { VERSIONED_REFUSAL_CODES } from '../src/systems/versionedCommandResults.js';
 import { buildSinglePromptData } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
 
@@ -27,9 +28,13 @@ import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import { createPersistedCraftingHistory, mergeHistoryFlag } from './helpers/journal-fixtures.js';
 import { hasJournalStep, journalSteps } from './helpers/journal-transitions.js';
+import { installKeyedI18n, localized, rendered } from './helpers/localizedCopy.js';
 import { gatheringFixture } from './helpers/real-gathering-attempt.js';
-import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
+import { promptViewUnderKeyedCopy } from './helpers/rollPromptDialogStub.js';
 import { installCoreDie } from './helpers/termBearingRoll.js';
+
+const RP = 'FABRICATE.App.RollPrompt.';
+const toolsStep = (value) => rendered(`${RP}TargetTools`, { value: `+${value}` });
 
 test('both history allowlists retain only executed check evaluation metadata', () => {
   const executed = {
@@ -921,7 +926,8 @@ test('CraftingEngine allows supplied choices to continue into a manual check pro
 });
 
 test('CraftingEngine refuses inaccessible normal starts before persistence without revealing why', async () => {
-  for (const reason of ['visibility', 'knowledge', 'locked']) {
+  const messages = new Set();
+  for (const reason of ['visibility', 'knowledge', 'locked', 'undecided']) {
     const { engine, recipe, runManager } = setupEngineFixture();
     const actor = new FakeActor(`guarded-${reason}`);
     const source = new FakeActor(`source-${reason}`);
@@ -935,7 +941,7 @@ test('CraftingEngine refuses inaccessible normal starts before persistence witho
     game.fabricate.getRecipeVisibilityService = () => ({
       guardCraftStart(args) {
         guardedViewer = args.viewer;
-        return { craftable: false, reason };
+        return reason === 'undecided' ? { reason } : { craftable: false, reason };
       },
     });
     engine.installVersionedRunAuthority({
@@ -953,16 +959,14 @@ test('CraftingEngine refuses inaccessible normal starts before persistence witho
     });
 
     assert.equal(guardedViewer, viewer);
-    assert.deepEqual(result, {
-      success: false,
-      results: null,
-      message: 'Crafting is unavailable.',
-    });
-    assert.equal(Object.hasOwn(result, 'reason'), false);
+    assert.deepEqual(Object.keys(result).sort((a, b) => a.localeCompare(b)), ['message', 'results', 'success']);
+    assert.deepEqual([result.success, result.results], [false, null]);
+    messages.add(result.message);
     assert.equal(writes, 0);
     assert.deepEqual(runManager.getActiveRuns(actor), []);
     assert.deepEqual(runManager.getRunHistory(actor), []);
   }
+  assert.equal(messages.size, 1, 'every guard reason reads the same refusal');
 });
 
 test('CraftingEngine preserves blind alchemy starts only for the grant-bound matched recipe', async () => {
@@ -1113,7 +1117,7 @@ test('CraftingEngine refuses a cancel that would restore onto an actor outside i
     const foreign = await preparedRun(stranger.uuid);
     const refused = await cancel(foreign);
     assert.equal(refused.success, false);
-    assert.equal(refused.message, 'This craft names a source this character cannot restore to.');
+    assert.equal(refused.code, VERSIONED_REFUSAL_CODES.RESTORE_SOURCE_OUT_OF_REACH);
     assert.deepEqual(created, [], 'nothing is restored');
     assert.equal(runManager.getActiveRun(actor, foreign.id).status, 'inProgress', 'the run stays active');
 
@@ -1455,8 +1459,7 @@ test('a vetoed consumption write is a Definite Effect Refusal that abandons its 
     selectionPlan: { selectedIngredientSetId: set.id } });
 
   assert.equal(refused.success, false, 'the start refuses rather than throwing recovery');
-  assert.match(refused.message, /^Could not consume "Ore": the write left the item unchanged/,
-    'the refusal itself, never a recovery demand');
+  assert.equal(refused.code, HISTORY_EFFECT_CODES.REFUSED, 'the refusal itself, never a recovery demand');
   assert.equal(writes, 1, 'the vetoed write was attempted exactly once');
   assert.deepEqual(new CraftingRunManager().getActiveRuns(actor), [], 'and left no run behind');
   assert.equal(stock._source.system.quantity, 2, 'the stock is untouched');
@@ -2148,7 +2151,7 @@ test('CraftingEngine check preflight is read-only and a missing trusted result w
     assert.equal(descriptor.privateEvaluation.actorUuid, actor.uuid);
     assert.equal(descriptor.privateEvaluation.decisionPolicy.dc, 12);
     assert.deepEqual(descriptor.privateEvaluation.speaker, expectedSpeaker);
-    assert.equal(descriptor.privateEvaluation.flavor, 'Sun Tea — Crafting check (DC 12)');
+    assert.match(descriptor.privateEvaluation.flavor, /^Sun Tea\b.*\b12\b/, 'the recipe, then the DC');
     assert.deepEqual(descriptor.privateEvaluation.checkConfig.evaluation, {
       product: 'sum', direction: 'over', pool: { required: 3 },
     });
@@ -2193,7 +2196,7 @@ test('CraftingEngine check preflight is read-only and a missing trusted result w
       const posted = await postCheckRollHandoff(handoff, { Roll: ReconstructedRoll });
       assert.equal(posted.success, true);
       assert.deepEqual(posts[0].messageData.speaker, expectedSpeaker);
-      assert.equal(posts[0].messageData.flavor, 'Sun Tea — Crafting check (DC 12)');
+      assert.match(posts[0].messageData.flavor, /^Sun Tea\b.*\b12\b/, 'the recipe, then the DC');
     } finally {
       if (originalRoll === undefined) delete globalThis.Roll;
       else globalThis.Roll = originalRoll;
@@ -2378,20 +2381,18 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
   const { restore } = installPreparedRolls(evaluations, []);
   try {
     for (const [options, reason] of [
-      [{ check: { rollFormula: '1d20', dc: 12, evaluation: skill } },
-        'the character value its target reads was not found'],
+      [{ check: { rollFormula: '1d20', dc: 12, evaluation: skill } }, 'UnresolvedPath'],
       [{
         resolutionMode: 'progressive',
         slot: 'progressive',
         check: { rollFormula: '1d20', evaluation: { product: 'sum', direction: 'under' } },
-      }, 'a progressive check cannot roll under a target'],
+      }, 'ProgressiveUnder'],
     ]) {
       const { describe, revision } = await startToolSuppliedRun(tool, options);
       const before = revision();
-      await assert.rejects(describe, {
-        code: 'CHECK_TARGET_INVALID',
-        message: `Crafting check cannot roll: ${reason}.`,
-      });
+      const restoreI18n = installKeyedI18n();
+      const message = localized(`FABRICATE.Check.TargetRefusal.${reason}`, { label: 'Crafting' });
+      await assert.rejects(describe, { code: 'CHECK_TARGET_INVALID', message }).finally(restoreI18n);
       assert.equal(revision(), before, `${reason}: the run is untouched`);
     }
     assert.deepEqual(evaluations, [], 'no Tool die rolls before a refusal');
@@ -2404,16 +2405,12 @@ test('the versioned crafting descriptor refuses its target before the Tool roll 
     assert.deepEqual(evaluations.map(({ formula }) => formula), ['1d4+@bonus']);
     const { dc, target, targetSource } = privateEvaluation.decisionPolicy;
     assert.deepEqual({ dc, target, targetSource }, { dc: null, target: 16, targetSource: 'attribute' });
-    assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'the Target is named at roll time');
+    assert.ok(/^Sun Tea(?!.*16)/.test(privateEvaluation.flavor), 'the Target is named at roll time');
     assert.deepEqual([publicPrompt.target, publicPrompt.direction], [16, 'over']);
     assert.equal(publicPrompt.targetSource, 'attribute', 'the prompt names a target, not a DC');
-    const surface = stubPromptSurface(() => null);
-    try {
-      await promptJournalStageCheck(publicPrompt);
-    } finally {
-      surface.restore();
-    }
-    assert.equal(surface.view.chipText, 'Target 16 · meet or beat');
+    const view = await promptViewUnderKeyedCopy(publicPrompt);
+    const chip = [rendered(`${RP}TargetValue`, { target: 16 }), localized(`${RP}MeetOrBeat`)];
+    assert.equal(view.chipText, chip.join(' · '));
     assert.equal(JSON.stringify(publicPrompt).includes('@skill'), false, 'the expression stays private');
   } finally {
     restore();
@@ -2438,7 +2435,7 @@ test('a fixed-range roll-under Journal descriptor names no Target in its flavor'
   try {
     const { publicPrompt, privateEvaluation } = await describe();
     assert.equal(publicPrompt.target, null, 'a fixed range grades no target');
-    assert.doesNotMatch(privateEvaluation.flavor, /Target/);
+    assert.ok(/^Sun Tea(?!.*(12|20))/.test(privateEvaluation.flavor), 'no target or range named');
   } finally {
     restore();
   }
@@ -2462,14 +2459,10 @@ test('a roll-under versioned prompt names its pre-modifier target through the Jo
     const view = buildSinglePromptData(received);
     assert.deepEqual([view.dc, view.direction, view.comparison], [12, 'under', 'exceed']);
     assert.deepEqual([publicPrompt.targetBasis, publicPrompt.toolBonus], [null, 2]);
-    const surface = stubPromptSurface(() => null);
-    try {
-      await promptJournalStageCheck(publicPrompt);
-    } finally {
-      surface.restore();
-    }
-    assert.deepEqual(rollPromptTarget(surface.view, []), {
-      chipText: 'Target 14 · stay under', source: 'Base 12 · tools +2',
+    const keyed = await promptViewUnderKeyedCopy(publicPrompt);
+    assert.deepEqual(rollPromptTarget(keyed, []), {
+      chipText: `${rendered(`${RP}TargetValue`, { target: 14 })} · ${rendered(`${RP}StayUnder`)}`,
+      source: [rendered(`${RP}TargetBase`, { value: 12 }), toolsStep(2)].join(' · '),
     }, 'the chip names the target the rolled Tool bonus already raised');
   } finally {
     restore();
@@ -2483,19 +2476,19 @@ test('a roll-under versioned prompt explains a character-value target through th
     check: { rollFormula: '1d20', dc: 12, evaluation: { product: 'sum', direction: 'under', target } },
   });
   const { restore } = installPreparedRolls([], []);
-  const surface = stubPromptSurface(() => null);
   try {
     const { publicPrompt } = await describe();
     assert.equal(publicPrompt.target, 9);
     assert.deepEqual(publicPrompt.targetBasis, {
       expression: '@bonus', value: 99, adjustment: { kind: 'add', value: -90, label: '' },
     });
-    await promptJournalStageCheck(publicPrompt);
-    assert.deepEqual(rollPromptTarget(surface.view, []), {
-      chipText: 'Target 11 · stay at or under', source: '@bonus 99 · difficulty −90 · tools +2',
+    const view = await promptViewUnderKeyedCopy(publicPrompt);
+    const basis = rendered(`${RP}TargetValueOf`, { actor: '', source: '@bonus', value: 99 });
+    assert.deepEqual(rollPromptTarget(view, []), {
+      chipText: `${rendered(`${RP}TargetValue`, { target: 11 })} · ${rendered(`${RP}StayAtOrUnder`)}`,
+      source: [basis, rendered(`${RP}TargetDifficulty`, { value: '−90' }), toolsStep(2)].join(' · '),
     });
   } finally {
-    surface.restore();
     restore();
   }
 });
@@ -2510,23 +2503,23 @@ test('a count versioned prompt shows its Tool-settled pool line and successes th
   });
   actor.getRollData = () => ({ skill: 3.7 });
   const dice = installCountDice({ faces: [4] });
-  const surface = stubPromptSurface(() => null);
   try {
     const { publicPrompt } = await describe();
-    await promptJournalStageCheck(publicPrompt);
-    const { view } = surface;
+    const view = await promptViewUnderKeyedCopy(publicPrompt);
+    const pool = { pool: '3', die: '20', comparison: '<', threshold: '17' };
     assert.equal(
       view.formula,
-      '3d20 · each < 17',
+      rendered('FABRICATE.Check.CountRoll.Pool', pool),
       'the pool 3.7 rounded down, and the threshold moved by the Tool die rolled before the prompt'
     );
-    assert.equal(view.labels.formulaNote, 'Success on < 17, moved +4 by modifiers');
+    const rule = rendered(`${RP}CountRule`, { comparison: '<', threshold: 17 });
+    const note = rendered(`${RP}CountRuleMoved`, { rule, moved: '+4' });
+    assert.equal(view.labels.formulaNote, note);
     assert.deepEqual([publicPrompt.threshold, publicPrompt.thresholdAnchor], [17, 13]);
-    assert.equal(view.neededText, '2 successes needed');
+    assert.equal(view.neededText, rendered(`${RP}CountNeeded`, { count: 2 }));
     assert.deepEqual([view.dc, view.dcText, view.allowAdvantage], [null, '', true]);
-    assert.equal(view.labels.eachAdds, 'Each moves the threshold.');
+    assert.equal(view.labels.eachAdds, localized(`${RP}EachMovesThreshold`));
   } finally {
-    surface.restore();
     dice.restore();
   }
 });
@@ -2566,10 +2559,11 @@ test('the versioned count descriptor refuses before the Tool roll and captures i
   try {
     const refused = await startToolSuppliedRun(tool, { check: check({}) });
     const before = refused.revision();
-    await assert.rejects(refused.describe, {
-      code: 'CHECK_TARGET_INVALID',
-      message: 'Crafting check cannot roll: its dice pool reads @skill, which this character does not have.',
-    });
+    const restoreI18n = installKeyedI18n();
+    const key = 'FABRICATE.Check.CountRefusal.BaseUnresolvedPath';
+    const message = localized(key, { label: 'Crafting', path: '@skill' });
+    const rejected = assert.rejects(refused.describe, { code: 'CHECK_TARGET_INVALID', message });
+    await rejected.finally(restoreI18n);
     assert.equal(refused.revision(), before, 'the run is untouched');
     assert.deepEqual(dice.constructed, [], 'no Tool die rolls before the refusal');
 
@@ -2580,7 +2574,7 @@ test('the versioned count descriptor refuses before the Tool roll and captures i
     const { dc, target, targetSource, count } = privateEvaluation.decisionPolicy;
     assert.deepEqual([dc, target, targetSource], [null, null, null]);
     assert.deepEqual([count.base, count.threshold, count.required, count.die], [2, 8, 1, 10]);
-    assert.equal(privateEvaluation.flavor, 'Sun Tea — Crafting check', 'no DC suffix');
+    assert.ok(/^Sun Tea(?!.*12)/.test(privateEvaluation.flavor), 'no DC suffix');
     assert.deepEqual(
       [publicPrompt.target, publicPrompt.allowAdvantage, publicPrompt.allowsSituationalModifier],
       [null, true, true],

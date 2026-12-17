@@ -5,17 +5,17 @@
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { SvelteMap } from 'svelte/reactivity';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
 
-const EN = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8'));
-/** The shipped string at a dotted `lang/en.json` key, as the window's `localize` answers it. */
-const shipped = (key) => key.split('.').reduce((node, segment) => node?.[segment], EN) ?? key;
+const BULK_DICE = 'FABRICATE.App.RollPrompt.AdditionalDice.Bulk';
+const DICE_REFUSAL = 'FABRICATE.Check.AdditionalDiceRefusal';
+/** The window's `localize` in slots mode: the key's token keeps its `{slot}`s for the notice to fill. */
+const slotted = createKeyedI18n({ fillSlots: true }).localize;
 
 const MODULE_PATH = 'src/ui/svelte/stores/inventoryBulkActions.svelte.js';
 
@@ -84,7 +84,7 @@ function setup({ rows = [], inspectedKey = null, flush = { ok: true }, results =
       notify: (message) => {
         log.push(['notify', message]);
       },
-      localize: shipped,
+      localize: slotted,
     },
   });
   return { bulk, log, bag };
@@ -241,7 +241,16 @@ describe('createBulkActions', () => {
     await bulk.bulkSalvage();
     assert.deepEqual(
       log.filter(([name]) => name === 'notify'),
-      [['notify', 'Momentum ran out after 1 of 3 rolls. The rolls already made stand.']]
+      [
+        [
+          'notify',
+          rendered(`${BULK_DICE}.Exhausted`, {
+            resource: exhaustion.resourceLabel,
+            done: exhaustion.done,
+            rolls: exhaustion.rolls,
+          }),
+        ],
+      ]
     );
   });
 
@@ -266,7 +275,15 @@ describe('createBulkActions', () => {
     await bulk.bulkSalvage();
     assert.deepEqual(
       log.filter(([name]) => name === 'notify'),
-      [['notify', "Additional dice are unavailable: an active effect sets Akra's Momentum, so it cannot be spent."]]
+      [
+        [
+          'notify',
+          rendered(`${DICE_REFUSAL}.ResourceOverridden`, {
+            actor: listingRow('c1', 'Iron').sources[0].actorName,
+            resource: exhaustion.resourceLabel,
+          }),
+        ],
+      ]
     );
   });
 
@@ -275,6 +292,7 @@ describe('createBulkActions', () => {
       cancelled: true,
       items: [],
       additionalDiceRefusal: 'choiceAboveLimit',
+      boughtDice: 7,
       additionalDiceNotice: { dice: 2, limit: 1, available: 3, label: '', source: null },
     };
     const run = async (salvage) => {
@@ -284,7 +302,12 @@ describe('createBulkActions', () => {
       await bulk.bulkSalvage();
       return log.filter(([name]) => name === 'notify').map(([, message]) => message);
     };
-    assert.deepEqual(await run(refused), ['2 additional dice is more than the 1 that can be added.']);
+    assert.deepEqual(await run(refused), [
+      rendered(`${DICE_REFUSAL}.ChoiceAboveLimit`, {
+        n: refused.additionalDiceNotice.dice,
+        limit: refused.additionalDiceNotice.limit,
+      }),
+    ]);
     assert.deepEqual(await run(undefined), [], 'a run with no additional dice says nothing');
   });
 
@@ -336,7 +359,7 @@ describe('createBulkActions', () => {
 
       assert.equal(logged.mock.callCount(), 1);
       const [label, cause] = logged.mock.calls[0].arguments;
-      assert.equal(label, `Fabricate | Bulk ${mode} failed:`);
+      assert.ok(String(label).includes(mode), 'the log names the bulk mode that failed');
       assert.equal(cause.message, 'the engine blew up');
       assert.equal(outcome.error, 'the engine blew up', 'the surfaced message is unchanged');
       assert.equal(bulk.bulkReport.error, 'the engine blew up');

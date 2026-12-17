@@ -10,7 +10,8 @@ import { flushSync, tick, unmount } from 'svelte';
 import { Recipe } from '../../src/models/Recipe.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { evaluateSystemValidation } from '../../src/systems/systemValidation.js';
-import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { createKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
+import { useKeyedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 import { seedIterativeState } from '../view-lab/world/labIterative.js';
@@ -31,7 +32,7 @@ let target;
 let store;
 
 const queries = createManagerQueries(() => target);
-const { craftingParent, craftingSubitem, managerTitle, switchScopeSystemTo } = queries;
+const { craftingParent, managerTitle, switchScopeSystemTo } = queries;
 const { mountManager } = createManagerMounts({
   queries,
   component: () => Component,
@@ -43,6 +44,18 @@ const { mountManager } = createManagerMounts({
     store = next;
   },
 });
+
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const MANAGER = 'FABRICATE.Admin.Manager';
+const blocking = (count) => rendered(`${MANAGER}.Nav.BlockingIssueCountOther`, { count });
+/** A Crafting sub-entry by its route, named as the cases name it; the rail id is the name lowercased. */
+const craftingSubitem = (route) =>
+  target.querySelector(`#manager-crafting-nav-${route.toLowerCase()}`);
+const trailKeys = () =>
+  localizedIn(target.querySelector('.manager-breadcrumbs').textContent).map(({ key }) =>
+    key.replace(`${MANAGER}.`, '')
+  );
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
 const LIBRARY = Object.freeze({
@@ -196,32 +209,29 @@ export function registerIterativeCases() {
   });
 
   it('opens Counters full width with its header, trail and rail highlight', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     await openIterativeRoute('Counters');
     assert.equal(managerView(), 'iterative-counters');
     assert.ok(Boolean(target.querySelector(labCaseSelector('manager-iterative-rail'))));
     assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
-    assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Iterative.CountersTitle'));
-    assert.ok(
-      target
-        .querySelector('.manager-page-subtitle, .manager-subtitle')
-        .textContent.includes('Alchemy workpiece'),
+    assert.equal(managerTitle(), rendered(`${MANAGER}.Iterative.CountersTitle`));
+    assert.equal(
+      target.querySelector('.manager-page-subtitle, .manager-subtitle').textContent.trim(),
+      rendered(`${MANAGER}.Iterative.CountersSubtitle`, { system: 'Alchemy' }),
       'the lede names the system'
     );
-    const trail = target.querySelector('.manager-breadcrumbs').textContent;
-    assert.ok(trail.includes('Crafting') && trail.includes('Counters'), trail);
+    assert.deepEqual(trailKeys(), ['Nav.Systems', 'Nav.Crafting', 'Nav.Counters']);
     assert.equal(craftingSubitem('Counters').getAttribute('aria-current'), 'page');
   });
 
   it('opens Sessions full width with its header and trail, and no header buttons', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     await openIterativeRoute('Sessions');
     assert.equal(managerView(), 'iterative-sessions');
     assert.ok(Boolean(target.querySelector('[data-iterative-sessions]')));
     assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
-    assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Iterative.Sessions.Title'));
-    const trail = target.querySelector('.manager-breadcrumbs').textContent;
-    assert.ok(trail.includes('Crafting') && trail.includes('Sessions'), trail);
+    assert.equal(managerTitle(), rendered(`${MANAGER}.Iterative.Sessions.Title`));
+    assert.deepEqual(trailKeys(), ['Nav.Systems', 'Nav.Crafting', 'Nav.Sessions']);
     assert.ok(
       !target.querySelector('.manager-header-actions')?.querySelector('button'),
       'no header buttons'
@@ -237,13 +247,14 @@ export function registerIterativeCases() {
         blocksSystem,
       },
     });
+    useKeyedCopy();
     await openCrafting(iterative(LIBRARY, validation(2, 1)));
     const badge = target.querySelector(
       ':scope #manager-crafting-nav-validation [data-crafting-nav-issues]'
     );
     assert.ok(Boolean(badge), 'the Validation row wears an issue marker');
     assert.equal(badge.textContent.trim(), '2');
-    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
+    assert.equal(badge.getAttribute('aria-label'), blocking('2'));
     const overview = target.querySelector(':scope #manager-nav-system-overview .manager-nav-count');
     assert.equal(overview?.firstChild.textContent.trim(), '3', 'System Overview counts both');
     assert.equal(
@@ -281,14 +292,15 @@ export function registerIterativeCases() {
       ]
     );
     assert.equal(report.counts.critical, 2);
+    useKeyedCopy();
     await openCrafting(iterative(LIBRARY, { systemValidation: report }));
     const badge = target.querySelector('[data-crafting-nav-issues="validation"]');
     assert.equal(badge.textContent.trim(), '2');
-    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
+    assert.equal(badge.getAttribute('aria-label'), blocking('2'));
   });
 
   it('opens Validation full width with its trail, the blocker note and the group locked', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     await openIterativeRoute('Validation', {
       ...iterative(),
       systemValidation: {
@@ -302,17 +314,20 @@ export function registerIterativeCases() {
     assert.ok(Boolean(report), 'the report renders');
     assert.equal(
       report.getAttribute('aria-label'),
-      'Validation',
+      rendered(`${MANAGER}.Nav.Validation`),
       'its landmark is named Validation'
     );
     assert.ok(Boolean(target.querySelector('[data-system-overview-blocker]')), 'the blocker note');
     assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
-    assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Nav.Validation'));
+    assert.equal(managerTitle(), rendered(`${MANAGER}.Nav.Validation`));
     assert.ok(!target.querySelector('.manager-subtitle'), 'an empty lede draws no subtitle');
     const crumbs = [
       ...target.querySelectorAll(':scope .manager-breadcrumbs > :is(button, span)'),
     ].map((crumb) => crumb.textContent.trim());
-    assert.deepEqual(crumbs.slice(-2), ['Crafting', 'Validation']);
+    assert.deepEqual(
+      crumbs.slice(-2),
+      ['Crafting', 'Validation'].map((key) => rendered(`${MANAGER}.Nav.${key}`))
+    );
     assert.ok(
       !target.querySelector('.manager-header-actions')?.querySelector('button'),
       'no header buttons'
@@ -409,6 +424,7 @@ export function registerIterativeCases() {
 
   it('deletes a counter only when the GM confirms, listing its uses', async () => {
     const answers = [false, true];
+    useKeyedCopy();
     const dialogs = [];
     const calls = await openIterativeRoute('Counters', iterative(), {
       confirmDialog: async (config) => {
@@ -429,7 +445,9 @@ export function registerIterativeCases() {
     );
     assert.equal(countOf('counters'), '1');
     assert.ok(
-      target.querySelector('[data-iterative-counters-status]').textContent.includes('Heat deleted.')
+      target
+        .querySelector('[data-iterative-counters-status]')
+        .textContent.includes(rendered(`${MANAGER}.Iterative.CounterDeleted`, { name: 'Heat' }))
     );
   });
 
@@ -444,6 +462,7 @@ export function registerIterativeCases() {
       code: 'iterativeBoundsInverted',
       message: 'Min is above max.',
     };
+    useKeyedCopy();
     mountManager([], {
       ...iterative(),
       systemValidation: {
@@ -452,7 +471,10 @@ export function registerIterativeCases() {
         blocksSystem: false,
       },
     });
-    target.querySelector('[aria-label="Edit Alchemy"]').click();
+    const editAlchemy = rendered(`${MANAGER}.EditNamed`, { name: 'Alchemy' });
+    [...target.querySelectorAll('[aria-label]')]
+      .find((node) => node.getAttribute('aria-label') === editAlchemy)
+      .click();
     await settle();
     target.querySelector('[data-system-tab="validation"]').click();
     await settle();
@@ -469,7 +491,7 @@ export function registerIterativeCases() {
 
   it('shows the routed crafting check editor for an iterative system', async () => {
     mountManager([], iterative());
-    queries.navButton('Checks').click();
+    target.querySelector('#manager-nav-checks').click();
     await tick();
     flushSync();
     const panel = target.querySelector('[data-checks-panel="crafting"]');
@@ -490,18 +512,14 @@ export function registerIterativeCases() {
   });
 
   it('disables New action, with its reason, while the system has no counters', async () => {
-    useShippedLocalization();
+    useKeyedCopy();
     const calls = await openIterativeRoute(
       'Actions',
       iterative({ version: 2, counters: [], actions: [] })
     );
     const button = target.querySelector('[data-iterative-new-action]');
     assert.equal(button.disabled, true);
-    assert.ok(
-      button.outerHTML.includes(
-        shippedString('FABRICATE.Admin.Manager.Iterative.NewActionNoCounters')
-      )
-    );
+    assert.ok(mentions(button.outerHTML, `${MANAGER}.Iterative.NewActionNoCounters`));
     await press('[data-iterative-new-action]');
     assert.equal(managerView(), 'iterative-actions');
     assert.ok(calls.every(([name]) => !(name === 'updateSystem')));

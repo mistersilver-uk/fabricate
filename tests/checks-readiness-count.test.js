@@ -1,46 +1,36 @@
 /** Checks readiness for success-counting pools. */
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
+import {
+  checkIssueSentence,
+  checkIssueText,
+  checkTickCopy,
+} from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
 import {
   CHECK_ISSUE_CONTROLS,
   CHECK_READINESS_ISSUE_IDS,
   countCeilingIssues,
   evaluateCheckReadiness,
   issueControl,
-  sectionForIssue,
 } from '../src/ui/svelte/apps/manager/checks/checksReadiness.js';
+
 import {
-  checkIssueSentence,
-  checkIssueText,
-  checkTickCopy,
-} from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
+  check,
+  count,
+  described,
+  from,
+  ids,
+  issue,
+  phrase,
+  say,
+  text,
+  tick,
+  tickLabel,
+  titleOf,
+} from './helpers/checksCountReadiness.js';
+import { localized, localizedIn } from './helpers/localizedCopy.js';
 
-const text = (_key, fallback) => fallback;
-const count = (pool = {}, direction = 'over') => ({
-  product: 'count',
-  direction,
-  pool: { die: 10, base: '2', threshold: '8', required: 1, ...pool },
-});
-const check = (pool, extra = {}) => ({ rollFormula: '', evaluation: count(pool), ...extra });
-const from = (value, once = false) => ({ enabled: true, faces: { kind: 'from', value }, once });
-
-const ids = (list) => list.map((issue) => issue.id);
-const issue = (result, id) => [...result.issues, ...result.transient].find((row) => row.id === id);
-const tick = (result, id) => result.checks.find((row) => row.id === id);
-
-/** The id's severity, section, tick label and sentence, from one evaluated issue. */
-function described(result, id, tickId) {
-  const entry = issue(result, id);
-  assert.ok(entry, `${id} is raised`);
-  return {
-    severity: entry.severity,
-    section: sectionForIssue(id),
-    tick: tickId ? checkTickCopy(tickId).fallback : null,
-    satisfied: tickId ? tick(result, tickId)?.satisfied : null,
-    sentence: checkIssueSentence(id, entry.data, text),
-  };
-}
 
 /** The lab's faults crafting check: two d20s, four recipe tiers, additional dice switched on. */
 const FAULTS = check(
@@ -96,10 +86,9 @@ describe('count readiness raises each id with its copy, section and severity', (
       assert.deepEqual(described(result, 'countPoolInvalid', 'countPoolReadable'), {
         severity: 'critical',
         section: 'roll',
-        tick: 'The base pool can be worked out',
+        tick: tickLabel('countPoolReadable'),
         satisfied: false,
-        sentence:
-          "This check's base pool uses dice or cannot be read as arithmetic. Use a number, a character path, or arithmetic on them without dice.",
+        sentence: say('countPoolInvalid'),
       });
     }
     const clean = evaluateCheckReadiness(check({ base: '@skills.smith.rank + 2' }), { mode: 'simple' });
@@ -111,10 +100,9 @@ describe('count readiness raises each id with its copy, section and severity', (
     assert.deepEqual(described(result, 'countThresholdInvalid', 'countThresholdReadable'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'The success threshold can be worked out',
+      tick: tickLabel('countThresholdReadable'),
       satisfied: false,
-      sentence:
-        "This check's success threshold uses dice or cannot be read as arithmetic. Use a number, a character path, or arithmetic on them without dice.",
+      sentence: say('countThresholdInvalid'),
     });
   });
 
@@ -129,29 +117,52 @@ describe('count readiness raises each id with its copy, section and severity', (
     assert.deepEqual(sentenceFor({ explode: from(12) }), {
       severity: 'warning',
       section: 'roll',
-      tick: 'Explode and cancel faces are on the die',
+      tick: tickLabel('countFacesOnDie'),
       satisfied: false,
-      sentence: 'The explode face 12 is not on a d10, so it never explodes. Pick a face the die can show.',
+      sentence: say('countFaceBeyondDie', {
+        die: 10,
+        effect: phrase('FaceEffectNeverExplodes'),
+        face: 12,
+        kind: phrase('FaceKindExplode'),
+      }),
     });
     assert.equal(
       sentenceFor({ cancel: from(12) }).sentence,
-      'The cancel face 12 is not on a d10, so every face cancels. Pick a face the die can show.'
+      say('countFaceBeyondDie', {
+        die: 10,
+        effect: phrase('FaceEffectEveryFaceCancels'),
+        face: 12,
+        kind: phrase('FaceKindCancel'),
+      })
     );
     assert.equal(
       sentenceFor({ cancel: from(12) }, 'under').sentence,
-      'The cancel face 12 is not on a d10, so no face cancels. Pick a face the die can show.'
+      say('countFaceBeyondDie', {
+        die: 10,
+        effect: phrase('FaceEffectNoFaceCancels'),
+        face: 12,
+        kind: phrase('FaceKindCancel'),
+      })
     );
     const onDie = evaluateCheckReadiness(check({ explode: from(9) }), { mode: 'simple' });
     assert.equal(tick(onDie, 'countFacesOnDie').satisfied, true);
   });
 
   it('localizes the face rule’s kind and effect through the Studio’s text', () => {
-    const localized = checkIssueSentence(
+    const resolved = checkIssueSentence(
       'countFaceBeyondDie',
       { kind: 'explode', face: 12, die: 10, effect: 'neverExplodes' },
-      (key, fallback) => (key.endsWith('FaceKindExplode') ? 'EXPLODE' : fallback)
+      (key, fallback, data) => (key.endsWith('FaceKindExplode') ? 'EXPLODE' : text(key, fallback, data))
     );
-    assert.match(localized, /^The EXPLODE face 12/);
+    assert.equal(
+      resolved,
+      say('countFaceBeyondDie', {
+        die: 10,
+        effect: phrase('FaceEffectNeverExplodes'),
+        face: 12,
+        kind: 'EXPLODE',
+      })
+    );
   });
 
   it('countExplodeUnbounded, which a once-exploding die never raises', () => {
@@ -159,10 +170,9 @@ describe('count readiness raises each id with its copy, section and severity', (
     assert.deepEqual(described(result, 'countExplodeUnbounded', 'countExplosionStops'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'Explosion can stop',
+      tick: tickLabel('countExplosionStops'),
       satisfied: false,
-      sentence:
-        'Every face on this die explodes, so the roll would never stop. Pick a face that does not explode.',
+      sentence: say('countExplodeUnbounded'),
     });
     const once = evaluateCheckReadiness(check({ explode: from(1, true) }), { mode: 'simple' });
     assert.equal(issue(once, 'countExplodeUnbounded'), undefined);
@@ -173,10 +183,9 @@ describe('count readiness raises each id with its copy, section and severity', (
     assert.deepEqual(described(result, 'countTierWithoutSuccesses', 'countTiersSetSuccesses'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'Every recipe tier sets its successes needed',
+      tick: tickLabel('countTiersSetSuccesses'),
       satisfied: false,
-      sentence:
-        "Unset Work set no successes needed, so they use the check's 2 and are no harder than the default. Set successes needed on each tier before enabling.",
+      sentence: say('countTierWithoutSuccesses', { names: 'Unset Work', required: 2 }),
     });
     const salvage = evaluateCheckReadiness(FAULTS, { mode: 'simple', activity: 'salvage' });
     assert.equal(issue(salvage, 'countTierWithoutSuccesses'), undefined);
@@ -189,10 +198,9 @@ describe('count readiness raises each id with its copy, section and severity', (
       {
         severity: 'critical',
         section: 'roll',
-        tick: 'Successes needed fit within the most dice this check allows',
+        tick: tickLabel('countRequiredWithinMaxPool'),
         satisfied: false,
-        sentence:
-          'The successes needed by Impossible Work exceed the 3 dice this check allows before any explode, so an attempt succeeds only when dice explode or are added. Lower the successes needed or allow more dice.',
+        sentence: say('countRequiredExceedsMaxPool', { ceiling: 3, names: 'Impossible Work' }),
       }
     );
     assert.deepEqual(
@@ -200,10 +208,9 @@ describe('count readiness raises each id with its copy, section and severity', (
       {
         severity: 'warning',
         section: 'roll',
-        tick: 'Successes needed fit within the base pool',
+        tick: tickLabel('countRequiredWithinBasePool'),
         satisfied: false,
-        sentence:
-          'The successes needed by Arcane Work exceed the base pool of 2 dice, so an attempt succeeds only when dice explode or are added to the pool.',
+        sentence: say('countRequiredExceedsBasePool', { base: 2, names: 'Arcane Work' }),
       }
     );
     const fits = evaluateCheckReadiness(check({ base: '4.5', required: 4 }), { mode: 'simple' });
@@ -236,8 +243,8 @@ describe('count readiness raises each id with its copy, section and severity', (
     }
     const negative = raises({ base: '-2', required: 1 });
     assert.ok(negative, 'a pool below zero cannot meet one success');
-    const sentence = checkIssueSentence(negative.id, negative.data, text);
-    assert.ok(!/[-−]2 dice/.test(sentence), `no negative dice: ${sentence}`);
+    const [{ data }] = localizedIn(checkIssueSentence(negative.id, negative.data, text));
+    assert.ok(data.ceiling >= 0, `no negative dice: ${JSON.stringify(data)}`);
   });
 
   it('countPoolTooLarge, for a literal base above the dice Foundry rolls at once', () => {
@@ -247,8 +254,7 @@ describe('count readiness raises each id with its copy, section and severity', (
       section: 'roll',
       tick: null,
       satisfied: null,
-      sentence:
-        "This check's base pool is more than the 999 dice Foundry can roll at once, so the check cannot roll. Use a smaller pool.",
+      sentence: say('countPoolTooLarge', { max: 999 }),
     });
     assert.ok(!issue(result, 'countRequiredExceedsMaxPool'), 'no ceiling row for a pool that cannot roll');
     for (const base of ['999', '@skills.smith.rank * 1000']) {
@@ -277,16 +283,18 @@ describe('count readiness raises each id with its copy, section and severity', (
     });
     assert.equal(
       checkIssueSentence('countRequiredExceedsBasePool', { names: 'Arcane Work', base: 2 }, text),
-      'The successes needed by Arcane Work exceed the base pool of 2 dice, so an attempt succeeds only when dice explode or are added to the pool.'
+      say('countRequiredExceedsBasePool', { base: 2, names: 'Arcane Work' })
     );
   });
 
   it('names the default record in the reader’s language, before the tiers', () => {
     const draft = check({ base: '1', required: 2 }, { tiers: [{ id: 'arcane', name: 'Arcane Work', successes: 3 }] });
     const entry = issue(evaluateCheckReadiness(draft, { mode: 'simple', activity: 'crafting' }), 'countRequiredExceedsMaxPool');
-    const german = (key, fallback) => (key.endsWith('PreviewAs.DefaultRecord') ? 'Standard' : fallback);
-    assert.match(checkIssueSentence(entry.id, entry.data, text), /^The successes needed by Default, Arcane Work exceed/);
-    assert.match(checkIssueSentence(entry.id, entry.data, german), /^The successes needed by Standard, Arcane Work exceed/);
+    const german = (key, fallback, data) =>
+      key.endsWith('PreviewAs.DefaultRecord') ? 'Standard' : text(key, fallback, data);
+    const named = (record) => localizedIn(checkIssueSentence(entry.id, entry.data, record))[0].data.names;
+    assert.equal(named(text), `${localized('FABRICATE.Admin.Manager.Checks.PreviewAs.DefaultRecord')}, Arcane Work`);
+    assert.equal(named(german), 'Standard, Arcane Work');
   });
 
   it('raises no ceiling for a base that reads the character, and ticks why', () => {
@@ -294,10 +302,7 @@ describe('count readiness raises each id with its copy, section and severity', (
       mode: 'simple',
     });
     assert.equal(tick(result, 'countPoolCharacterDependent').satisfied, true);
-    assert.equal(
-      checkTickCopy('countPoolCharacterDependent').fallback,
-      'The base pool reads the character, so it is compared with the successes needed only when a character rolls.'
-    );
+    assert.equal(text(checkTickCopy('countPoolCharacterDependent').key), tickLabel('countPoolCharacterDependent'));
     assert.deepEqual(ids(result.issues), []);
   });
 
@@ -314,22 +319,22 @@ describe('count readiness raises each id with its copy, section and severity', (
 
 describe('every count issue carries a title over its sentence', () => {
   it('titles each id, the prototype’s own where it draws one', () => {
-    const titles = {
-      countPoolInvalid: 'The base pool cannot be worked out',
-      countThresholdInvalid: 'The success threshold cannot be worked out',
-      countFaceBeyondDie: 'A face is not on the die',
-      countExplodeUnbounded: 'The dice would explode forever',
-      countTierWithoutSuccesses: 'A recipe tier sets no successes needed',
-      countRequiredExceedsMaxPool: 'Successes needed above the most dice that can be rolled',
-      countRequiredExceedsBasePool: 'Successes needed above the base pool',
-      countPoolTooLarge: 'The base pool is too large to roll',
-      countPathUnresolvedForPreview: 'A character path does not resolve',
-      countValueNotNumericForPreview: 'A character value is not a number',
-    };
-    for (const [id, title] of Object.entries(titles)) {
+    const titles = [
+      'countPoolInvalid',
+      'countThresholdInvalid',
+      'countFaceBeyondDie',
+      'countExplodeUnbounded',
+      'countTierWithoutSuccesses',
+      'countRequiredExceedsMaxPool',
+      'countRequiredExceedsBasePool',
+      'countPoolTooLarge',
+      'countPathUnresolvedForPreview',
+      'countValueNotNumericForPreview',
+    ];
+    for (const id of titles) {
       const data = { names: 'Arcane Work', actor: 'Vosk', path: '@x', ceiling: 2, base: 2, max: 999 };
       const words = checkIssueText(id, data, text);
-      assert.equal(words.title, title, `${id} is titled`);
+      assert.equal(words.title, titleOf(id), `${id} is titled`);
       assert.equal(words.detail, checkIssueSentence(id, data, text), `${id} keeps its sentence as detail`);
     }
   });
@@ -346,8 +351,11 @@ describe('the count transient warnings name the Preview-as actor and nothing cou
       section: 'roll',
       tick: null,
       satisfied: null,
-      sentence:
-        'Vosk has no value at @skills.smith.rank, @abilities.int.value, so this check cannot roll for them.',
+      sentence: say('countPathUnresolvedForPreview', {
+        actor: 'Vosk',
+        input: 'base',
+        path: '@skills.smith.rank, @abilities.int.value',
+      }),
     });
     assert.deepEqual(ids(result.issues), [], 'never in the counted issues');
   });
@@ -363,8 +371,7 @@ describe('the count transient warnings name the Preview-as actor and nothing cou
       section: 'roll',
       tick: null,
       satisfied: null,
-      sentence:
-        'The value this check reads from Wren is not a number, so this check cannot roll for them.',
+      sentence: say('countValueNotNumericForPreview', { actor: 'Wren', input: 'base' }),
     });
   });
 
@@ -443,15 +450,15 @@ describe('countFaceMissing blocks a from face with no value', () => {
     assert.deepEqual(described(explode, 'countFaceMissing', 'countFacesSet'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'Explode and cancel faces are set',
+      tick: tickLabel('countFacesSet'),
       satisfied: false,
-      sentence: 'Choose the face to explode from. Without one, this check cannot roll.',
+      sentence: say('countFaceMissing', { kind: phrase('FaceKindExplode') }),
     });
     assert.deepEqual(issue(explode, 'countFaceMissing').data, { kind: 'explode' });
     const cancel = evaluateCheckReadiness(check({ cancel: missing }), { mode: 'simple' });
     assert.equal(
       described(cancel, 'countFaceMissing').sentence,
-      'Choose the face to cancel from. Without one, this check cannot roll.'
+      say('countFaceMissing', { kind: phrase('FaceKindCancel') })
     );
   });
 
@@ -487,114 +494,6 @@ describe('countFaceMissing blocks a from face with no value', () => {
   });
 });
 
-describe('countTriggerGroupUnreachable warns about dead dice triggers', () => {
-  const dice = (id, groupId, aggregate, operator, value) => ({
-    id,
-    condition: { type: 'diceGroup', groupId, aggregate, operator, value },
-    outcome: 'failure',
-  });
-  const withTriggers = (triggers, evaluation = count({ die: 10 })) => ({
-    rollFormula: '1d20 + 1d6',
-    evaluation,
-    checkBreakage: { triggers },
-  });
-  const triggers = [
-    dice('second', 1, 'anyDie', '==', 6),
-    dice('twelve', 0, 'anyDie', '>=', 12),
-    dice('ten', 0, 'anyDie', '==', 10),
-    dice('sum', 0, 'total', '>=', 30),
-    { id: 'net', condition: { type: 'rollTotal', operator: '<', value: 0 }, outcome: 'failure' },
-  ];
-
-  it('names each trigger that cannot fire against its own formula, quoted, outside the enable gate', () => {
-    const draft = withTriggers(triggers);
-    const before = structuredClone(draft);
-    const result = evaluateCheckReadiness(draft, { mode: 'simple' });
-    assert.deepEqual(described(result, 'countTriggerGroupUnreachable', 'countTriggersReachable'), {
-      severity: 'warning',
-      section: 'triggers',
-      tick: 'Every dice trigger can fire on the pool',
-      satisfied: false,
-      sentence:
-        'The triggers “Any die of 1d6 is exactly 6”, “Any die of 1d20 is at least 12” read dice this pool never rolls, so they cannot fire while the check counts successes. They are kept and work again if the check adds the dice.',
-    });
-    assert.deepEqual(draft, before, 'the triggers are neither rewritten nor removed');
-    assert.ok(
-      result.issues.every((entry) => entry.id !== 'countTriggerGroupUnreachable' || entry.severity !== 'critical'),
-      'it never feeds the blocking tally'
-    );
-  });
-
-  it('names one trigger in the singular, a repeated die by its ordinal and a lost group by number', () => {
-    const sentence = (rollFormula, list) =>
-      checkIssueSentence(
-        'countTriggerGroupUnreachable',
-        issue(evaluateCheckReadiness({ ...withTriggers(list), rollFormula }, { mode: 'simple' }), 'countTriggerGroupUnreachable').data,
-        text
-      );
-    assert.equal(
-      sentence('1d20 + 1d6', triggers.slice(0, 1)),
-      'The trigger “Any die of 1d6 is exactly 6” reads dice this pool never rolls, so it cannot fire while the check counts successes. It is kept and works again if the check adds the dice.'
-    );
-    assert.match(sentence('1d6 + 1d6', triggers.slice(0, 1)), /^The trigger “Any die of 1d6 #2 is exactly 6” reads/);
-    assert.match(sentence('1d20', triggers.slice(0, 1)), /^The trigger “Any die of dice group 2 is exactly 6” reads/);
-  });
-
-  it('is silent while the check adds the dice, and for triggers the pool can fire', () => {
-    const summing = withTriggers(triggers, { product: 'sum' });
-    assert.equal(issue(evaluateCheckReadiness(summing, { mode: 'simple' }), 'countTriggerGroupUnreachable'), undefined);
-    const live = withTriggers(triggers.slice(2));
-    const result = evaluateCheckReadiness(live, { mode: 'simple' });
-    assert.equal(issue(result, 'countTriggerGroupUnreachable'), undefined);
-    assert.equal(tick(result, 'countTriggersReachable').satisfied, true);
-  });
-});
-
-describe('freeTextCountingFormula is a summing warning only', () => {
-  const summed = (rollFormula, evaluation = { product: 'sum' }) => ({ rollFormula, dc: 2, evaluation });
-
-  it('warns on a summing counting formula, never while the check counts', () => {
-    const result = evaluateCheckReadiness(summed('6d10cs>=8'), { mode: 'simple' });
-    assert.deepEqual(described(result, 'freeTextCountingFormula', 'summedFormulaCountsNothing'), {
-      severity: 'warning',
-      section: 'roll',
-      tick: 'No summing formula counts successes',
-      satisfied: false,
-      sentence:
-        'The total of 6d10cs>=8 is a count, so every bonus and DC here is measured against the wrong number.',
-    });
-    const counting = evaluateCheckReadiness(summed('6d10cs>=8', count()), { mode: 'simple' });
-    assert.equal(issue(counting, 'freeTextCountingFormula'), undefined);
-  });
-
-  it('raises nothing, not even a tick, for a formula that does not count', () => {
-    for (const formula of ['2d20kh1', '1d20 + 5']) {
-      const result = evaluateCheckReadiness(summed(formula), { mode: 'simple' });
-      assert.equal(issue(result, 'freeTextCountingFormula'), undefined, formula);
-      assert.equal(tick(result, 'summedFormulaCountsNothing'), undefined, formula);
-    }
-  });
-
-  it('says what Convert keeps, leaves behind and cannot copy', () => {
-    const sentence = (data) => checkIssueSentence('freeTextCountingFormula', { formula: '2d20cs<=10', ...data }, text);
-    assert.match(sentence({ convertible: true, dynamic: true }), /Converting keeps the macro, and its return is then read as the successes needed\.$/);
-    assert.match(
-      sentence({ convertible: true, overrides: 'Iron, Tin' }),
-      /Iron, Tin override the DC but not the successes needed, so after converting they use the check's successes needed\.$/
-    );
-    assert.match(sentence({ convertible: false, outOfRange: 21 }), /It cannot be converted: it would need 21 successes, outside 0 to 20\.$/);
-    assert.match(sentence({ convertible: false, outOfRange: -1 }), /need −1 successes/);
-  });
-});
-
-describe('the three new ids carry titles', () => {
-  it('titles each over its sentence', () => {
-    assert.equal(checkIssueText('freeTextCountingFormula', { formula: 'x' }, text).title, 'This formula counts successes, but the check adds the dice');
-    assert.equal(checkIssueText('countFaceMissing', { kind: 'cancel' }, text).title, 'A face to explode or cancel from is not chosen');
-    assert.equal(checkIssueText('countTriggerGroupUnreachable', { triggers: [] }, text).title, 'A trigger reads dice the pool never rolls');
-  });
-});
-
 // ── the additional-dice rows ──────────────────────────────────────────────────────
 
 const PATH = 'system.resources.momentum.value';
@@ -627,14 +526,13 @@ describe('countAdditionalDiceSourceMissing blocks additional dice with nothing t
     assert.deepEqual(described(result, 'countAdditionalDiceSourceMissing', 'countAdditionalDiceSourceSet'), {
       severity: 'critical',
       section: 'roll',
-      tick: 'Additional dice have a source to pay for them',
+      tick: tickLabel('countAdditionalDiceSourceSet'),
       satisfied: false,
-      sentence:
-        'Set the value on the crafting character or the macro pair that pays for them, or turn additional dice off.',
+      sentence: say('countAdditionalDiceSourceMissing', { input: 'path' }),
     });
     assert.equal(
       checkIssueText('countAdditionalDiceSourceMissing', { input: 'path' }, text).title,
-      'Additional dice are allowed but have no source'
+      titleOf('countAdditionalDiceSourceMissing')
     );
     assert.equal(issueControl(issue(result, 'countAdditionalDiceSourceMissing')), 'checks-additional-dice-path');
   });
@@ -676,10 +574,9 @@ describe('countAdditionalDicePathInvalid blocks a value that is not a stored pat
         {
           severity: 'critical',
           section: 'roll',
-          tick: 'The additional-dice value is a stored path on the character',
+          tick: tickLabel('countAdditionalDicePathStored'),
           satisfied: false,
-          sentence:
-            'The value that pays for additional dice must be a path on the character, such as system.resources.momentum.value, not an expression or a list entry.',
+          sentence: say('countAdditionalDicePathInvalid'),
         },
         path
       );
@@ -738,10 +635,9 @@ describe('countAdditionalDiceMacroInvalid reads each linked macro synchronously'
         {
           severity: 'critical',
           section: 'roll',
-          tick: 'Both additional-dice macros are script macros',
+          tick: tickLabel('countAdditionalDiceMacrosScript'),
           satisfied: false,
-          sentence:
-            'The read macro is missing or is not a script macro, so players cannot buy additional dice. Link a script macro.',
+          sentence: say('countAdditionalDiceMacroInvalid', { kind: phrase('MacroKindRead') }),
         },
         uuid
       );
@@ -751,7 +647,10 @@ describe('countAdditionalDiceMacroInvalid reads each linked macro synchronously'
     const spend = evaluateCheckReadiness(macros('Macro.script', 'Macro.chat'), { mode: 'simple' });
     const entry = issue(spend, 'countAdditionalDiceMacroInvalid');
     assert.equal(issueControl(entry), 'checks-additional-dice-spend-macro');
-    assert.match(checkIssueSentence(entry.id, entry.data, text), /^The spend macro is missing/);
+    assert.equal(
+      checkIssueSentence(entry.id, entry.data, text),
+      say('countAdditionalDiceMacroInvalid', { kind: phrase('MacroKindSpend') })
+    );
     const both = evaluateCheckReadiness(macros('Macro.chat', 'Actor.vosk'), { mode: 'simple' });
     assert.deepEqual(
       both.issues.filter((row) => row.id === 'countAdditionalDiceMacroInvalid').map((row) => row.data),
@@ -769,9 +668,10 @@ describe('countAdditionalDiceMacroInvalid reads each linked macro synchronously'
   });
 
   it('localizes which macro through the Studio’s text', () => {
-    const spendWord = (key, fallback) => (key.endsWith('MacroKindSpend') ? 'SPEND' : fallback);
-    const localized = checkIssueSentence('countAdditionalDiceMacroInvalid', { kind: 'spend' }, spendWord);
-    assert.match(localized, /^The SPEND macro is missing/);
+    const spendWord = (key, fallback, data) =>
+      key.endsWith('MacroKindSpend') ? 'SPEND' : text(key, fallback, data);
+    const resolved = checkIssueSentence('countAdditionalDiceMacroInvalid', { kind: 'spend' }, spendWord);
+    assert.equal(resolved, say('countAdditionalDiceMacroInvalid', { kind: 'SPEND' }));
   });
 });
 
@@ -830,7 +730,7 @@ describe('countAdditionalDicePathUnresolvedForPreview names the Preview-as actor
           section: 'roll',
           tick: null,
           satisfied: null,
-          sentence: `Vosk has no stored number at ${PATH}, so no dice can be added for them.`,
+          sentence: say('countAdditionalDicePathUnresolvedForPreview', { actor: 'Vosk', path: PATH }),
         },
         String(value)
       );
@@ -843,7 +743,11 @@ describe('countAdditionalDicePathUnresolvedForPreview names the Preview-as actor
     const result = read(actor(2, true));
     assert.equal(
       described(result, 'countAdditionalDicePathUnresolvedForPreview', null).sentence,
-      `An active effect changes Vosk's ${PATH}, so no dice can be added for them.`
+      say('countAdditionalDicePathOverriddenForPreview', {
+        actor: 'Vosk',
+        overridden: true,
+        path: PATH,
+      })
     );
   });
 
@@ -856,14 +760,14 @@ describe('countAdditionalDicePathUnresolvedForPreview names the Preview-as actor
   });
 
   it('titles each additional-dice row', () => {
-    const titles = {
-      countAdditionalDiceSourceMissing: 'Additional dice are allowed but have no source',
-      countAdditionalDicePathInvalid: 'The additional-dice value is not a stored path',
-      countAdditionalDiceMacroInvalid: 'An additional-dice macro is not a script macro',
-      countAdditionalDicePathUnresolvedForPreview: 'The additional-dice value cannot be spent',
-    };
-    for (const [id, title] of Object.entries(titles)) {
-      assert.equal(checkIssueText(id, { actor: 'Vosk', path: PATH, kind: 'read' }, text).title, title, id);
+    const titles = [
+      'countAdditionalDiceSourceMissing',
+      'countAdditionalDicePathInvalid',
+      'countAdditionalDiceMacroInvalid',
+      'countAdditionalDicePathUnresolvedForPreview',
+    ];
+    for (const id of titles) {
+      assert.equal(checkIssueText(id, { actor: 'Vosk', path: PATH, kind: 'read' }, text).title, titleOf(id), id);
     }
   });
 });

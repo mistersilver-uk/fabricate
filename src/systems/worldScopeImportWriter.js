@@ -1,10 +1,11 @@
 /**
  * The world-scope entity writes of an import (`import-export/spec.md` § World-scope entity merge
  * on import): rosters and defaults before the system is saved, memberships after it. Each writes
- * only into a scope the destination already seeded, from the store's own `get()` base, through
- * `store.save()`. The destination wins every collision unless a `publication` option names the
+ * only into a scope the destination already seeded, or one a publication install into a migrated
+ * world may seed, from the store's own `get()` base, through `store.save()`. The destination wins every collision unless a `publication` option names the
  * record as one its module installed; without that option the merge is the plain additive one.
  */
+import { compareSemver } from '../migration/MigrationRunner.js';
 import { canonicalJson, compareCodePoints } from '../utils/canonicalJson.js';
 
 import {
@@ -17,6 +18,7 @@ import {
   WORLD_SCOPE_ENTITY_TYPES,
   WORLD_SCOPE_SLICE_KEYS,
 } from './importReferenceResolver.js';
+import { WORLD_SCOPE_MIGRATION_VERSION } from './remapWorldScopeIdentityFlags.js';
 import { membershipKey } from './scopedDefinitions.js';
 import { normalizeToolMemberships, normalizeToolWorldDefaults } from './toolScope.js';
 import { sourceReferencesOf, WORLD_IDENTITY_FIELDS } from './worldScopeEntityGrouping.js';
@@ -114,17 +116,42 @@ export function mergeSourceLinks(destination, incoming, moduleId) {
 }
 
 /**
- * Each entity type's store, incoming slice, seeding verdict and FRESH persisted base, re-read
- * for each of the two writes so the second never drops what the first added.
+ * Whether an import may seed an unseeded world-scope store: only one carrying the `publication`
+ * option into a world whose `migrationVersion` has reached the world-scope migration, where an
+ * unseeded store is an empty roster rather than an unknown one. `compareSemver`, never a bare
+ * `>=`, because the setting is a string.
  */
-export function readScopeMergeLegs(scopeStore, packData) {
+export function publicationMaySeedScopes(publicationOption, migrationVersion) {
+  if (!normalizePublicationImport(publicationOption)) return false;
+  return compareSemver(migrationVersion ?? '0.0.0', WORLD_SCOPE_MIGRATION_VERSION) >= 0;
+}
+
+/** Whether an incoming slice carries at least one record in any of its three sub-keys. */
+function sliceHasRecords(incoming) {
+  return ['entities', 'defaults', 'membership'].some(
+    (subKey) => sliceRecords(incoming, subKey).length > 0
+  );
+}
+
+/**
+ * Each entity type's store, incoming slice, seeding verdict and FRESH persisted base, re-read
+ * for each of the two writes so the second never drops what the first added. A seeded scope is
+ * writable; with `seedable`, an unseeded scope is writable too when the incoming slice carries a
+ * record, its write based on the store's normalized default and seeding the scope.
+ */
+export function readScopeMergeLegs(scopeStore, packData, { seedable = false } = {}) {
   const legs = {};
   for (const entityType of WORLD_SCOPE_ENTITY_TYPES) {
     const store = scopeStore(entityType);
     const raw = packData?.[WORLD_SCOPE_SLICE_KEYS[entityType]];
     const incoming = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
-    const writable = Boolean(store && incoming && store.isSeeded?.('entities') === true);
-    legs[entityType] = { store, incoming, writable, base: writable ? store.get() : null };
+    const seeded = Boolean(store && store.isSeeded?.('entities') === true);
+    const eligible = Boolean(
+      store && incoming && (seeded || (seedable && sliceHasRecords(incoming)))
+    );
+    const base = eligible ? store.get() : null;
+    const writable = eligible && Boolean(base) && typeof base === 'object';
+    legs[entityType] = { store, incoming, writable, base: writable ? base : null };
   }
   return legs;
 }
@@ -225,7 +252,8 @@ function insertedSets(summary, publication) {
 
 /**
  * Merge the incoming rosters and defaults before the system is created; a first write would flip
- * that type's Valid Id Basis to known world-wide, so only a seeded scope is written.
+ * that type's Valid Id Basis to known world-wide, so only a leg `readScopeMergeLegs` marked
+ * writable is written.
  */
 export async function persistScopedEntityRosters(legs, summary, publicationOption) {
   const publication = normalizePublicationImport(publicationOption);

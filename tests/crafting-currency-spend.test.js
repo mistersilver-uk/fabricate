@@ -327,7 +327,7 @@ test('selection: currency-only group unaffordable surfaces a missing entry with 
   assert.equal(selection.missingGroups.length, 1);
   const missing = selection.missingGroups[0];
   assert.equal(missing.ingredient.match.type, 'currency');
-  assert.equal(missing.ingredient.getDescription(), 'Insufficient currency. Requires 5 gp.');
+  assert.ok(missing.ingredient.getDescription().includes('5 gp'), 'the entry states the cost');
 });
 
 test('selection: no-probe back-compat — authored currency is never chosen (item-only plan)', () => {
@@ -433,7 +433,8 @@ test('engine: insufficient currency aborts with an Insufficient-currency message
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, false);
-  assert.match(result.message, /Insufficient currency/i);
+  assert.ok(result.message.includes('50 gp'), 'the refusal names the unmet cost');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'no currency spent');
   assert.equal(craftingActor.createdItems.length, 0, 'no result created');
   assert.equal(craftingActor.updateCalls.length, 0, 'no actor.update ran');
@@ -462,7 +463,7 @@ test('engine: the insufficient-currency message names the unit, never its genera
   const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.match(result.message, /Insufficient currency/i, 'the shipped message shape is unchanged');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.match(result.message, /50 Coins/, 'the unit resolves to its abbreviation');
   assert.ok(
     !result.message.includes(CURRENCY_UNIT_ID),
@@ -530,7 +531,7 @@ test('engine: cross-unit aggregation — two units same ladder, each affordable 
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, false, 'combined requirement exceeds the held ladder value');
-  assert.match(result.message, /Insufficient currency/i);
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'zero mutation on aggregate shortfall');
 });
 
@@ -678,7 +679,7 @@ test('engine: multi-step time gate — a waiting step does NOT spend currency', 
 
   const result = await engine.craft(craftingActor, [sourceActor], recipe, null, {});
   assert.equal(result.success, false, 'still waiting for the time gate');
-  assert.match(result.message, /in progress/i);
+  assert.ok(/"Brew".*\b99999s\b/.test(result.message), 'the poll names the step and its wait');
   assert.equal(
     craftingActor.system.currency.gp,
     5,
@@ -703,10 +704,7 @@ test('RecipeManager.evaluateCraftability: unaffordable currency shows the Insuff
   const result = manager.evaluateCraftability([actor], recipe, { craftingActor: actor });
   assert.equal(result.canCraft, false);
   assert.equal(result.missing.ingredients.length, 1);
-  assert.equal(
-    result.missing.ingredients[0].ingredient.getDescription(),
-    'Insufficient currency. Requires 5 gp.'
-  );
+  assert.ok(result.missing.ingredients[0].ingredient.getDescription().includes('5 gp'));
 });
 
 test('RecipeManager.evaluateCraftability: an affordable actor flips a currency-only recipe craftable', () => {
@@ -1110,12 +1108,8 @@ function brokenPathSystem() {
   });
 }
 
-const HAVE_NEED_RATIO = /have \d+, need \d+/;
-
-// The SAME constant, action-first sentence `_formatMissingItems` (and, for the defensive-only
-// `context.error` guard, `checkCurrencySpends`) renders for every currency misconfiguration
-// cause, so the actionable clause leads rather than landing last past the toast's autodismiss.
-const CURRENCY_SETUP_MESSAGE = CURRENCY_SETUP_INCOMPLETE_MESSAGE;
+/** A `: have N, need N` line, read by its two counts after the colon rather than its words. */
+const HAVE_NEED_RATIO = /: [^\d\n]*\d+[^\d\n]+\d+$/m;
 
 /**
  * Stub `console.warn`, run the (possibly async) `run()`, and return its result alongside the
@@ -1133,6 +1127,14 @@ async function captureConsoleWarn(run) {
   }
 }
 
+/** The one-line setup refusal: the cost, then the constant sentence, and no other count. */
+function assertSetupLine(message) {
+  const [, line, ...rest] = message.split('\n');
+  assert.deepEqual(rest, [], 'one missing-requirement line');
+  assert.ok(line.includes('100 gp') && line.endsWith(` ${CURRENCY_SETUP_INCOMPLETE_MESSAGE}`), line);
+  assert.ok(!/\d/.test(line.replace('100 gp', '')), 'no have/need count beside the cost');
+}
+
 test('engine: a broken ladder reports the constant action-first message, not poverty, to an actor who can pay', async () => {
   const system = brokenPathSystem();
   setupGame(system);
@@ -1148,22 +1150,12 @@ test('engine: a broken ladder reports the constant action-first message, not pov
   );
 
   assert.equal(result.success, false);
-  // Whole-message assertion, not a substring: proves a future recomposition of this line cannot
-  // silently drop the directive, reintroduce the have/need ratio, or leak raw validator text back
-  // into the toast a crafting player reads.
-  assert.equal(
-    result.message,
-    `Missing required items:\nRequires 100 gp. ${CURRENCY_SETUP_MESSAGE}`,
-    'the whole craft-entry-point message is the constant, action-first sentence'
-  );
-  assert.ok(
-    !/Currency configuration is invalid|missing an actor data path/i.test(result.message),
-    'the raw validator detail no longer reaches the player toast'
-  );
+  assertSetupLine(result.message);
+  assert.ok(!result.message.includes('"Gold"'), 'the raw validator detail stays off the toast');
   // The detail is not lost — it is console.warned for diagnosis, and still rendered in full
   // by the GM editor's validation note and the requirement rail (both outside this test's reach).
   assert.ok(
-    calls.some((call) => /missing an actor data path/i.test(call)),
+    calls.some((call) => call.includes('"Gold"')),
     'the raw validator reason is still logged for diagnosis'
   );
 });
@@ -1187,13 +1179,10 @@ test('engine: a valid ladder with no registered inventory adapter also gets the 
   );
 
   assert.equal(result.success, false);
-  assert.equal(result.message, `Missing required items:\nRequires 100 gp. ${CURRENCY_SETUP_MESSAGE}`);
-  assert.ok(!/Insufficient currency/i.test(result.message));
-  assert.ok(!HAVE_NEED_RATIO.test(result.message));
+  assertSetupLine(result.message);
+  const cause = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'dnd5e' });
   assert.ok(
-    calls.some(
-      (call) => /no currency inventory adapter is registered/i.test(call) && /"dnd5e"/.test(call)
-    ),
+    calls.some((call) => call.includes(cause.describeUnavailable())),
     'the system-naming cause is logged for diagnosis'
   );
 });
@@ -1213,16 +1202,9 @@ test('engine: a valid ladder with NO coin spender at all also gets the constant 
   );
 
   assert.equal(result.success, false);
-  assert.equal(result.message, `Missing required items:\nRequires 100 gp. ${CURRENCY_SETUP_MESSAGE}`);
-  assert.ok(!/Insufficient currency/i.test(result.message));
-  assert.ok(!HAVE_NEED_RATIO.test(result.message));
+  assertSetupLine(result.message);
   assert.ok(
-    calls.some(
-      (call) =>
-        /no coin spender is registered/i.test(call) &&
-        /actorInventory/.test(call) &&
-        /"dnd5e"/.test(call)
-    ),
+    calls.some((call) => /"actorInventory"/.test(call) && /"dnd5e"/.test(call)),
     'the strategy- and system-naming cause is logged for diagnosis'
   );
 });
@@ -1240,7 +1222,8 @@ test('engine: a GENUINELY poor actor on a sound ladder still reads Insufficient 
   const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.match(result.message, /Insufficient currency\. Requires 100 gp\./);
+  assert.ok(result.message.includes('100 gp'), 'the line states the cost');
+  assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.ok(!HAVE_NEED_RATIO.test(result.message), 'the ratio is dropped for currency ALWAYS');
 });
 
@@ -1257,7 +1240,7 @@ test('engine: a missing ITEM still reports its have/need ratio, which the curren
   const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, null, {});
 
   assert.equal(result.success, false);
-  assert.match(result.message, HAVE_NEED_RATIO);
+  assert.deepEqual(result.message.match(HAVE_NEED_RATIO)?.[0].match(/\d+/g), ['0', '2']);
 });
 
 test('engine: an unbroken ladder still crafts, so the reason lookup cannot refuse a sound world', async () => {

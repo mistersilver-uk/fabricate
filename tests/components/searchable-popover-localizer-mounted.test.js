@@ -26,6 +26,11 @@ const TRANSLATED = Object.freeze({
   'FABRICATE.Common.Picker.KeyHints.Grid': '←↑↓→ choisir',
 });
 
+/** A drawn fallback is copy: non-empty, not its key, and no raw key inside it. */
+function assertReadable(text, key) {
+  assert.ok(text?.trim() && text !== key && !text.includes('FABRICATE.'), `${key}: “${text}”`);
+}
+
 const UTIL = 'src/ui/svelte/util';
 const LOCALIZER = `${UTIL}/appLocalizer.js`;
 // Loaded for its copy table alone; the picker's leaf modules are the harness roster's to name.
@@ -144,15 +149,18 @@ describe('SearchablePopover localizes its own copy through the app root', () => 
   it('keeps the fallback for a key its localizer answers with the key itself', async () => {
     const context = new Map([[APP_LOCALIZER, (key) => key]]);
     await harness.mount(PICKER, { context });
-    assert.equal(searchForNothing().empty, 'No matches');
+    const { empty } = searchForNothing();
+    assertReadable(empty, NO_MATCHES);
+    assert.equal(empty, PICKER_COPY.noMatches[1]);
   });
 
   it('draws the English fallback with no localizer, and never calls game.i18n', async () => {
     const asked = await i18nCalls(async () => {
       await harness.mount(PICKER);
       const { empty, hints } = searchForNothing();
-      assert.equal(empty, 'No matches');
-      assert.equal(hints, '↑↓ move · ↵ pick · esc close');
+      assertReadable(empty, NO_MATCHES);
+      assertReadable(hints, LIST_HINTS);
+      assert.deepEqual([empty, hints], [PICKER_COPY.noMatches[1], PICKER_COPY.listHints[1]]);
     });
     assert.deepEqual(asked, [], 'no key reached the Foundry bridge');
   });
@@ -172,7 +180,9 @@ describe('the rest of the picker’s own copy', () => {
       assert.equal(await openedText(selector), TRANSLATED[key]);
       harness.remount();
       await harness.mount({ ...PICKER, ...props });
-      assert.equal(await openedText(selector), fallback);
+      const drawn = await openedText(selector);
+      assertReadable(drawn, key);
+      assert.equal(drawn, fallback);
     });
   }
 });

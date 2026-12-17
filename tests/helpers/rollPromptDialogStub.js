@@ -2,7 +2,10 @@
  * The roll-prompt surface and `game.i18n` stubs the prompt suites drive, plus the whole interactive
  * ROLL environment the engine suites drive (`tests/crafting-engine-modifier-choice.test.js`).
  */
+import { promptJournalStageCheck } from '../../src/bootstrap/journalOperations.js';
 import { overrideRollPromptSurface } from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
+
+import { installKeyedI18n } from './localizedCopy.js';
 
 /**
  * A dependency-free `foundry.utils.getProperty`: the engine's roll runners walk dotted paths
@@ -18,13 +21,18 @@ function getProperty(object, path) {
 /**
  * Replace the modal surface: record every prepared view and answer with `respond(view)`, which
  * may return the raw answer the modal would (`{ confirmed: true, bonus, rollMode, advantage,
- * chosenModifierIds }`), a dismissal (`null`), or throw.
+ * chosenModifierIds }`), a dismissal (`null`), or throw. `keyedCopy` also installs slot-mode
+ * keyed copy (install it after the fixture that creates `game`), which `restore` removes too.
  *
  * @returns {{views: object[], readonly view: object, restore: () => void}}
  */
-export function stubPromptSurface(respond = () => ({ confirmed: true })) {
+export function stubPromptSurface(
+  respond = () => ({ confirmed: true }),
+  { keyedCopy = false } = {}
+) {
   const views = [];
-  const restore = overrideRollPromptSurface(async (view) => {
+  const restoreI18n = keyedCopy ? installKeyedI18n({ fillSlots: true }) : () => {};
+  const restoreSurface = overrideRollPromptSurface(async (view) => {
     views.push(view);
     return respond(view);
   });
@@ -33,8 +41,24 @@ export function stubPromptSurface(respond = () => ({ confirmed: true })) {
     get view() {
       return views.at(-1);
     },
-    restore,
+    restore: () => {
+      restoreSurface();
+      restoreI18n();
+    },
   };
+}
+
+/** Prompt a Journal check under slot-mode keyed copy, returning the prepared view. */
+export async function promptViewUnderKeyedCopy(publicPrompt) {
+  const surface = stubPromptSurface(() => null);
+  const restoreI18n = installKeyedI18n({ fillSlots: true });
+  try {
+    await promptJournalStageCheck(publicPrompt);
+    return surface.view;
+  } finally {
+    restoreI18n();
+    surface.restore();
+  }
 }
 
 /**

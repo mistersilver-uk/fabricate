@@ -44,21 +44,27 @@ function evidenceRowsOf(html) {
   }));
 }
 
-/** The summed dice line's text, or null when the card states none. */
+/** The summed dice line as `{ text, comparedAsRolled }`, or null when the card states none. */
 function diceLineOf(html) {
-  const match = /<div class="fabricate-craft-chat__dice">([\s\S]*?)<\/div>/.exec(
+  const match = /<div class="fabricate-craft-chat__dice"([^>]*)>([\s\S]*?)<\/div>/.exec(
     String(html ?? '')
   );
-  return match ? visibleText(match[1]) : null;
+  if (!match) return null;
+  return {
+    text: visibleText(match[2]),
+    comparedAsRolled: /(?:^|\s)data-check-compared-as-rolled(?:[\s=]|$)/.test(match[1]),
+  };
 }
 
 /**
  * What a posted crafting card states: its tiles (`{ face, marks, generated }`), evidence row ids
- * and `rows` (`{ id, label, text }`), its summed `diceLine`, whether it carries a count summary
- * line or a numeric roll row, and its result pill.
+ * and `rows` (`{ id, label, text }`), its summed `diceLine` and whether that line is
+ * `comparedAsRolled`, whether it carries a count summary line or a numeric roll row, and its
+ * result pill.
  */
 export function summarizeCraftCard(html) {
   const tags = tagsOf(html);
+  const dice = diceLineOf(html);
   const pill = tags.find((tag) => hasClass(tag, 'fabricate-craft-chat__result'));
   let result = null;
   if (pill)
@@ -76,7 +82,8 @@ export function summarizeCraftCard(html) {
       .filter((tag) => hasClass(tag, 'fabricate-craft-chat__evidence-row'))
       .map((tag) => tag.attributes['data-check-evidence']),
     rows: evidenceRowsOf(html),
-    diceLine: diceLineOf(html),
+    diceLine: dice?.text ?? null,
+    comparedAsRolled: dice?.comparedAsRolled ?? false,
     countSummary: tags.some((tag) => 'data-check-count-summary' in tag.attributes),
     rollValue: tags.some((tag) => hasClass(tag, 'fabricate-craft-chat__roll-value')),
     result,

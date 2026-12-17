@@ -14,6 +14,7 @@ import {
   getCaseById
 } from '../../scripts/lib/viewLabCases.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -24,6 +25,8 @@ const harness = createMountedComponentHarness({
     // The picker closure the tree's own popovers reach through SearchablePopover.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
+    // The pager and the roster rows localize through the app root's context.
+    'src/ui/svelte/util/appLocalizer.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
     'src/utils/recipeCategories.js',
     // The one implementation behind both category shims; imports nothing.
@@ -76,20 +79,40 @@ function makePlayers(n) {
   }));
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+const ACCESS = 'FABRICATE.Admin.Manager.Access';
+const PAGINATION = 'FABRICATE.Admin.Manager.Pagination';
+const access = (suffix, data = {}) => rendered(`${ACCESS}.${suffix}`, data);
+const range = (first, last, total) => rendered(`${PAGINATION}.Range`, { first, last, total });
+const PAGE_SIZE = 6;
+const ROSTER_SIZE = 8;
+
+let restoreI18n;
+let context;
+const mountView = (props) => harness.mount(props, { context });
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+  const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+  context = new Map([[APP_LOCALIZER, (key) => game.i18n.localize(key)]]);
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('GrantAccessInspector (mounted)', () => {
   it('fills the inspector when no recipe is selected', async () => {
-    const root = await harness.mount({ recipe: null, characters: [], players: [] });
+    const root = await mountView({ recipe: null, characters: [], players: [] });
     const empty = root.querySelector('.manager-empty');
     assert.ok(Boolean(empty));
     assert.ok(empty.classList.contains('is-fill'));
+    assert.equal(empty.querySelector('h3').textContent, access('NoSelectionTitle'));
+    assert.equal(empty.querySelector('p').textContent, access('NoSelectionHint'));
   });
 
   it('renders both rosters with the character and player rows', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(2),
       players: makePlayers(2)
@@ -103,32 +126,36 @@ describe('GrantAccessInspector (mounted)', () => {
     // leading icon with the user's colour.
     assert.equal(
       root.querySelector('[data-access-roster="players"] .manager-roster-subtitle').textContent.trim(),
-      'Game Master'
+      makePlayers(1)[0].role
     );
     const playerIcon = root.querySelector('[data-access-roster="players"] .manager-roster-icon i');
     assert.ok(playerIcon.getAttribute('style')?.includes('#3366cc'), 'player icon tinted with the user colour');
   });
 
   it('shows the "no one has access yet" summary when nothing is granted', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(1),
       players: makePlayers(1)
     });
     const summary = root.querySelector('[data-access-summary]');
-    assert.equal(summary.querySelector('span').textContent.trim(), 'No one has access yet');
+    assert.equal(summary.querySelector('span').textContent.trim(), access('NoOneYet'));
     assert.ok(summary.classList.contains('is-danger'));
   });
 
   it('toggling a character grants it independently with the full snapshot', async () => {
     const calls = [];
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe({ characterIds: [], playerIds: ['p2'] }),
       characters: makeCharacters(2),
       players: makePlayers(2),
       onSaveAccess: (recipeId, access) => calls.push({ recipeId, access })
     });
 
+    assert.equal(
+      root.querySelector(':scope [data-access-summary] span').textContent.trim(),
+      access('Summary', { chars: 0, players: 1 })
+    );
     // Toggle the first character on; the existing player grant must be preserved.
     const charToggle = root.querySelector('[data-access-character-row] .fabricate-toggle');
     charToggle.click();
@@ -141,7 +168,7 @@ describe('GrantAccessInspector (mounted)', () => {
 
   it('toggling a player grants it independently with the full snapshot', async () => {
     const calls = [];
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe({ characterIds: ['c1'], playerIds: [] }),
       characters: makeCharacters(2),
       players: makePlayers(2),
@@ -165,9 +192,9 @@ describe('GrantAccessInspector (mounted)', () => {
   it('paginates each roster at page size 6 and keeps grant state across pages', async () => {
     const calls = [];
     // c7 is on page 2 and already granted — paging must not drop it.
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe({ characterIds: ['c7'], playerIds: [] }),
-      characters: makeCharacters(8),
+      characters: makeCharacters(ROSTER_SIZE),
       players: makePlayers(2),
       onSaveAccess: (recipeId, access) => calls.push({ recipeId, access })
     });
@@ -187,7 +214,7 @@ describe('GrantAccessInspector (mounted)', () => {
       root
         .querySelector('[data-access-roster="characters"] [data-pagination-summary]')
         .textContent.trim();
-    assert.equal(summary(), 'Showing 1–6 of 8');
+    assert.equal(summary(), range(1, PAGE_SIZE, ROSTER_SIZE));
 
     // The PLAYER roster has two rows and therefore no bar at all.
     assert.ok(
@@ -199,7 +226,7 @@ describe('GrantAccessInspector (mounted)', () => {
     next.click();
     flushSync();
 
-    assert.equal(summary(), 'Showing 7–8 of 8');
+    assert.equal(summary(), range(PAGE_SIZE + 1, ROSTER_SIZE, ROSTER_SIZE));
 
     // Page 2 shows the remaining 2 characters.
     assert.equal(root.querySelectorAll('[data-access-character-row]').length, 2);
@@ -219,10 +246,10 @@ describe('GrantAccessInspector (mounted)', () => {
   // Every pager assertion above mounts a roster long enough to page and a second roster of two,
   // so exactly ONE bar renders and `[data-access-roster="…"]` discriminates nothing. Measured:
   it('draws a pager per roster and each one pages only its own rows', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
-      characters: makeCharacters(8),
-      players: makePlayers(8)
+      characters: makeCharacters(ROSTER_SIZE),
+      players: makePlayers(ROSTER_SIZE)
     });
 
     const summaryOf = (key) =>
@@ -233,16 +260,16 @@ describe('GrantAccessInspector (mounted)', () => {
       2,
       'eight rows in each roster draws both bars, which is the only fixture that can tell them apart'
     );
-    assert.equal(summaryOf('characters'), 'Showing 1–6 of 8');
-    assert.equal(summaryOf('players'), 'Showing 1–6 of 8');
+    assert.equal(summaryOf('characters'), range(1, PAGE_SIZE, ROSTER_SIZE));
+    assert.equal(summaryOf('players'), range(1, PAGE_SIZE, ROSTER_SIZE));
 
     root.querySelector('[data-access-roster="players"] [data-pagination-next]').click();
     flushSync();
 
-    assert.equal(summaryOf('players'), 'Showing 7–8 of 8', 'the players bar advanced its own roster');
+    assert.equal(summaryOf('players'), range(PAGE_SIZE + 1, ROSTER_SIZE, ROSTER_SIZE), 'the players bar advanced its own roster');
     assert.equal(
       summaryOf('characters'),
-      'Showing 1–6 of 8',
+      range(1, PAGE_SIZE, ROSTER_SIZE),
       'and the characters bar did NOT move: a crossed onPageChange is exactly what this reads'
     );
     assert.equal(root.querySelectorAll('[data-access-player-row]').length, 2);
@@ -256,10 +283,10 @@ describe('GrantAccessInspector (mounted)', () => {
   // names there make the two bars indistinguishable in the one place the distinction is needed —
   // and `[data-access-roster]`, which every assertion above leans on, is not reachable from it.
   it('names each roster pager after its own roster', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
-      characters: makeCharacters(8),
-      players: makePlayers(8)
+      characters: makeCharacters(ROSTER_SIZE),
+      players: makePlayers(ROSTER_SIZE)
     });
 
     const regionName = (key) =>
@@ -267,15 +294,17 @@ describe('GrantAccessInspector (mounted)', () => {
     const navName = (key) =>
       root.querySelector(`[data-access-roster="${key}"] .manager-pagination-nav`).getAttribute('aria-label');
 
-    assert.equal(regionName('characters'), 'Characters pagination');
-    assert.equal(regionName('players'), 'Players pagination');
+    const region = (title) => access('RosterPagination', { roster: access(title) });
+    const nav = (title) => access('RosterPageNavigation', { roster: access(title) });
+    assert.equal(regionName('characters'), region('Characters'));
+    assert.equal(regionName('players'), region('Players'));
     assert.notEqual(
       regionName('characters'),
       regionName('players'),
       'two regions with one name are one landmark as far as a landmark list is concerned'
     );
-    assert.equal(navName('characters'), 'Characters page navigation');
-    assert.equal(navName('players'), 'Players page navigation');
+    assert.equal(navName('characters'), nav('Characters'));
+    assert.equal(navName('players'), nav('Players'));
     assert.notEqual(navName('characters'), navName('players'));
   });
 
@@ -286,7 +315,7 @@ describe('GrantAccessInspector (mounted)', () => {
   // and it is also the shape the View Lab world seeds, so the published frame and this
   // assertion are about the same state.
   it('renders both rosters\' search fields below the page size', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(3),
       players: makePlayers(2)
@@ -318,22 +347,22 @@ describe('GrantAccessInspector (mounted)', () => {
     const charactersBar = (root) =>
       root.querySelector('[data-access-roster="characters"] [data-pagination-summary]');
 
-    const seven = await harness.mount({
+    const seven = await mountView({
       recipe: makeRecipe(),
-      characters: makeCharacters(7),
+      characters: makeCharacters(PAGE_SIZE + 1),
       players: makePlayers(2)
     });
     assert.ok(Boolean(charactersBar(seven)), 'seven rows over a page of six draws the pager');
-    assert.equal(charactersBar(seven).textContent.trim(), 'Showing 1–6 of 7');
+    assert.equal(charactersBar(seven).textContent.trim(), range(1, PAGE_SIZE, PAGE_SIZE + 1));
 
     harness.remount();
 
-    const six = await harness.mount({
+    const six = await mountView({
       recipe: makeRecipe(),
-      characters: makeCharacters(6),
+      characters: makeCharacters(PAGE_SIZE),
       players: makePlayers(2)
     });
-    assert.equal(six.querySelectorAll('[data-access-character-row]').length, 6);
+    assert.equal(six.querySelectorAll('[data-access-character-row]').length, PAGE_SIZE);
     assert.ok(!charactersBar(six), 'six rows are one page, so no pager renders');
     assert.ok(
       !six.querySelector('[data-access-roster="characters"] [data-pagination-next]'),
@@ -342,9 +371,9 @@ describe('GrantAccessInspector (mounted)', () => {
   });
 
   it('filters a roster by its own search box and resets to page 1', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
-      characters: makeCharacters(8),
+      characters: makeCharacters(ROSTER_SIZE),
       players: makePlayers(2)
     });
 
@@ -366,7 +395,7 @@ describe('GrantAccessInspector (mounted)', () => {
   // field the GM typed into — asserted here, because a gate on `slice.filtered` would pass every
   // other clause in this file and trap the GM with no way to clear their own term.
   it('withholds a roster search field only where that roster is empty', async () => {
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(3),
       players: []
@@ -396,12 +425,12 @@ describe('GrantAccessInspector (mounted)', () => {
   // The two View Lab cases' own selectors, resolved against the rendered component.
   it('resolves both crowded-roster capture selectors against the rendered rosters', async () => {
     const withoutArea = (selector) => selector.replace('.fabricate-manager ', '');
-    const root = await harness.mount({
+    const root = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(3),
       // Eight, which is what `installFoundryShim.js` seeds under `manyPlayers` and what
       // `tests/view-lab-cases.test.js` holds that fixture to.
-      players: makePlayers(8)
+      players: makePlayers(ROSTER_SIZE)
     });
 
     const paged = withoutArea(getCaseById('manager-access-recipe-roster-paged').expectSelector);
@@ -414,7 +443,7 @@ describe('GrantAccessInspector (mounted)', () => {
     // if it fails on a roster that does not fill a page. Remounted rather than re-propped: the
     // page index and both queries are lifted state this component keeps across a prop change.
     harness.remount();
-    const oneRow = await harness.mount({
+    const oneRow = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(3),
       players: makePlayers(1)
@@ -425,10 +454,10 @@ describe('GrantAccessInspector (mounted)', () => {
     );
 
     harness.remount();
-    const missed = await harness.mount({
+    const missed = await mountView({
       recipe: makeRecipe(),
       characters: makeCharacters(3),
-      players: makePlayers(8)
+      players: makePlayers(ROSTER_SIZE)
     });
     const noMatch = withoutArea(
       getCaseById('manager-access-recipe-roster-no-match').expectSelector
@@ -452,7 +481,7 @@ describe('GrantAccessInspector (mounted)', () => {
   });
 
   it('renders the no-selection empty state when no recipe is selected', async () => {
-    const root = await harness.mount({ recipe: null, characters: [], players: [] });
+    const root = await mountView({ recipe: null, characters: [], players: [] });
     assert.ok(root.querySelector('.manager-empty'));
     assert.equal(root.querySelectorAll('[data-access-roster]').length, 0);
   });

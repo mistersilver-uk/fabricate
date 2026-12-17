@@ -299,6 +299,14 @@ export const cardFormat = (_key, fallback, data) =>
     fallback
   );
 
+/** Mirror `ComponentEditView`'s `text`/`format` wiring: `game.i18n`, else the fallback. */
+export const keyedCardText = (key, fallback) => {
+  const translated = game.i18n.localize(key);
+  return translated && translated !== key ? translated : fallback;
+};
+export const keyedCardFormat = (key, fallback, data) =>
+  cardFormat(key, keyedCardText(key, fallback), data);
+
 /** A call log, and callbacks that append `[name, ...args]` to it. */
 export function callRecorder() {
   const calls = [];

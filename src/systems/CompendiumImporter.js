@@ -1,9 +1,10 @@
+// ratchet-exempt(file-size): the import's world-scope legs now ask whether a publication may seed an empty store; that decision lives in worldScopeImportWriter.js, leaving one call here.
 /**
  * Imports a crafting system and its recipes from pack JSON, remapping component source UUIDs by
  * deterministic precedence and merging the world slices (`openspec/specs/import-export/spec.md`).
  */
 import { normalizeWorldCurrencyConfig } from './currencyProfile.js';
-import { validateGatheringDropReferences } from './GatheringDropReferenceValidator.js';
+import { assertGatheringConfigDropReferences } from './GatheringDropReferenceValidator.js';
 import { normalizeTravelConfig } from './gatheringRealms.js';
 import { resolveImportReferences, REFERENCE_KINDS } from './importReferenceResolver.js';
 import { createImportSummary } from './importSummary.js';
@@ -14,6 +15,7 @@ import { scopeMembershipSeeds } from './worldScopeImportMerge.js';
 import {
   persistScopedEntityMemberships,
   persistScopedEntityRosters,
+  publicationMaySeedScopes,
   readScopeMergeLegs,
 } from './worldScopeImportWriter.js';
 
@@ -27,7 +29,10 @@ const CURRENCY_CONFIG_KEY = 'currencyConfig';
 const TRAVEL_CONFIG_KEY = 'travelConfig';
 const CHARACTER_LIBRARIES_KEY = 'characterLibraries';
 
-/** How often (in recipes processed) Phase 4 emits an interim progress tick. */
+/** World-setting key for the last completed migration (mirrors SETTING_KEYS.MIGRATION_VERSION). */
+const MIGRATION_VERSION_KEY = 'migrationVersion';
+
+/** How often (in recipes processed) the recipe import emits an interim progress tick. */
 const RECIPE_PROGRESS_INTERVAL = 10;
 
 /** Cached for a pack whose `getIndex` rejected, skipping it once per run, not per component. */
@@ -157,6 +162,13 @@ export function scopeStoreDelegate(resolve) {
   };
 }
 
+/** Stable `code`s on the errors `importFromPackData` throws before it writes anything. */
+export const COMPENDIUM_IMPORT_CODES = Object.freeze({
+  INVALID_SYSTEM_EXPORT: 'COMPENDIUM_IMPORT_INVALID_SYSTEM_EXPORT',
+  GM_REQUIRED: 'COMPENDIUM_IMPORT_GM_REQUIRED',
+  GATHERING_CONFIG_INVALID: 'COMPENDIUM_IMPORT_GATHERING_CONFIG_INVALID',
+});
+
 export class CompendiumImporter {
   /**
    * `reportProgress` defaults to a fresh `createDefaultProgressReporter` per run; the three
@@ -213,13 +225,20 @@ export class CompendiumImporter {
    */
   async importFromPackData(packData, options = {}) {
     if (!packData || typeof packData !== 'object' || !packData.system) {
-      throw new Error('Invalid pack data: missing required "system" field');
+      throw Object.assign(new Error('Invalid pack data: missing required "system" field'), {
+        code: COMPENDIUM_IMPORT_CODES.INVALID_SYSTEM_EXPORT,
+      });
     }
 
     // GM gate first, before ANY world-scope write: the server rejects a non-GM world-setting
     // write, which would leave a partial system.
     if (!this._isGM()) {
-      throw new Error('Only a GM can import a crafting system (world-scope write).');
+      throw Object.assign(
+        new Error('Only a GM can import a crafting system (world-scope write).'),
+        {
+          code: COMPENDIUM_IMPORT_CODES.GM_REQUIRED,
+        }
+      );
     }
     const modeRefusal = importModeRefusal(packData.system);
     if (modeRefusal) throw modeRefusal;
@@ -244,7 +263,7 @@ export class CompendiumImporter {
     // Every exit after the `pct: 0` emit ends the toast: a throw dismisses THIS run's reporter and
     // re-throws the original error, so the UI still surfaces the real failure.
     try {
-      // --- Phase 1: Resolve existing system ---
+      // --- Resolve existing system ---
       const existingSystem = this._findExistingSystem(systemData);
 
       if (existingSystem && !overwriteExisting) {
@@ -265,7 +284,7 @@ export class CompendiumImporter {
         return summary;
       }
 
-      // --- Phase 2: Remap component UUIDs ---
+      // --- Remap component UUIDs ---
       const components = Array.isArray(systemData.components) ? systemData.components : []; // ratchet-exempt(world-scope): import
       summary.components.total = components.length; // ratchet-exempt(world-scope): import
 
@@ -284,7 +303,7 @@ export class CompendiumImporter {
         summary
       );
 
-      // --- Phase 3: Create or overwrite system ---
+      // --- Create or overwrite system ---
       this._emitProgress({ pct: 0.2, phase: 'system', message: `Saving ${systemLabel}…` });
       const systemInput = { ...systemData, components: remappedComponents };
       await this._validateGatheringConfig(systemInput);
@@ -323,7 +342,7 @@ export class CompendiumImporter {
       // what makes the next reinstall's pruning correct; else the new id (copy mode, inert).
       const packSystemId = systemData.id || system.id;
 
-      // --- Phase 4: Import recipes ---
+      // --- Import recipes ---
       // Each recipe writes the map only (`persist: false`) and fails alone; one `save()` follows.
       const iterative = system.resolutionMode === 'iterative';
       let processedRecipes = 0;
@@ -388,7 +407,7 @@ export class CompendiumImporter {
         this._maybeEmitRecipeProgress(processedRecipes, recipesData.length);
       }
 
-      // --- Phase 4b: Prune provenance-matched orphans (overwrite of an existing system) ---
+      // --- Prune provenance-matched orphans (overwrite of an existing system) ---
       // Only an overwrite can orphan a recipe; the deletes fold into the one save below.
       if (existingSystem && overwriteExisting) {
         this._emitProgress({
@@ -423,7 +442,7 @@ export class CompendiumImporter {
         systemId: system.id,
       });
 
-      // --- Phase 5: Gathering authoring (environments + config) ---
+      // --- Gathering authoring (environments + config) ---
       this._emitProgress({ pct: 0.95, phase: 'gathering', message: 'Saving gathering data…' });
       await this._importGatheringAuthoring(packData, system, recipesData, summary);
 
@@ -514,15 +533,24 @@ export class CompendiumImporter {
     await this._persistCurrencyConfig(packData.currencyConfig);
   }
 
+  /** This import's world-scope merge legs; a publication into a migrated world may seed a store. */
+  _scopeMergeLegs(packData, publication) {
+    const seedable = publicationMaySeedScopes(
+      publication,
+      this._getSetting?.(MIGRATION_VERSION_KEY)
+    );
+    return readScopeMergeLegs((type) => this._scopeStore(type), packData, { seedable });
+  }
+
   /** The roster and defaults writes (`worldScopeImportWriter.js`), before the system is saved. */
   async _persistScopedEntityRosters(packData, summary, publication) {
-    const legs = readScopeMergeLegs((entityType) => this._scopeStore(entityType), packData);
+    const legs = this._scopeMergeLegs(packData, publication);
     await persistScopedEntityRosters(legs, summary, publication);
   }
 
   /** The membership writes (`worldScopeImportWriter.js`), once the destination system id exists. */
   async _persistScopedEntityMemberships(packData, systemId, summary, publication) {
-    const legs = readScopeMergeLegs((entityType) => this._scopeStore(entityType), packData);
+    const legs = this._scopeMergeLegs(packData, publication);
     await persistScopedEntityMemberships(legs, systemId, summary, publication);
   }
 
@@ -750,23 +778,11 @@ export class CompendiumImporter {
   async _validateGatheringConfig(systemInput) {
     const gatheringConfig = systemInput?.gatheringConfig;
     if (!gatheringConfig || typeof gatheringConfig !== 'object') return;
-    const systems =
-      gatheringConfig.systems && typeof gatheringConfig.systems === 'object'
-        ? gatheringConfig.systems
-        : {};
-    const errors = [];
-    for (const [systemId, systemConfig] of Object.entries(systems)) {
-      if (!Array.isArray(systemConfig?.tasks)) continue;
-      const validationErrors = await validateGatheringDropReferences({
-        tasks: systemConfig.tasks,
-        system: { components: systemInput.components || [] }, // ratchet-exempt(world-scope): import
-        systemId,
-      });
-      errors.push(...validationErrors);
-    }
-    if (errors.length > 0) {
-      throw new Error(`Invalid gatheringConfig: ${errors.join('; ')}`);
-    }
+    await assertGatheringConfigDropReferences({
+      gatheringConfig,
+      components: systemInput.components || [], // ratchet-exempt(world-scope): import
+      code: COMPENDIUM_IMPORT_CODES.GATHERING_CONFIG_INVALID,
+    });
   }
 
   /**

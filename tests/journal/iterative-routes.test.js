@@ -1,9 +1,18 @@
 /** `routeLadderRows`, the ladder rows the Workpiece view and the recipe Preview both draw. */
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 
 import { routeLadderRows, routeViews } from '../../src/ui/presenters/iterative/iterativeRoutes.js';
-import { workpieceLocalize as localize } from '../helpers/iterativeJournalListing.js';
+import { workpieceKeyedLocalize as localize } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+
+const ITERATIVE = 'FABRICATE.App.Journal.Iterative';
+const L = (key, data = null) => localized(`${ITERATIVE}.${key}`, data);
+let restore;
+before(() => {
+  restore = installKeyedI18n();
+});
+after(() => restore());
 
 describe('routeViews', () => {
   it('states a status rule band as a standalone sentence', () => {
@@ -20,12 +29,10 @@ describe('routeViews', () => {
       localize,
       mapResult: (result) => result,
     });
+    const band = L('Rule.StatusNeither', { first: names.roaring, second: names.sealed });
     assert.deepEqual(
       [rows[0].band, rows[0].title],
-      [
-        'Neither Roaring nor Sealed is active',
-        'On success, when Neither Roaring nor Sealed is active.',
-      ]
+      [band, L('Route.OnSuccessWhen', { rule: band })]
     );
   });
 
@@ -51,11 +58,12 @@ describe('routeViews', () => {
         ['plain', true],
       ]
     );
+    assert.equal(rows[0].title, L('Route.Now', { title: L('Route.OnSuccess') }));
     assert.equal(
-      rows[0].title,
-      'On success. This is what it would give if the step ended this way now.'
+      rows[1].title,
+      L('Route.OnFailure'),
+      'the failure row does not borrow the Now title'
     );
-    assert.equal(rows[1].title, 'On failure.', 'the failure row does not borrow the Now title');
   });
 });
 

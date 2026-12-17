@@ -253,6 +253,7 @@ describe('the manager shell services bag', () => {
       services.notify.warn('warn line');
       services.notify.error('error line');
       await services.copyToClipboard('Item.hammer');
+      await services.copyReference('Item.hammer');
       await services.pickImagePath('worlds/current.webp');
       await services.confirmDialog({ title: 'gone?' });
       await services.choiceDialog({
@@ -427,7 +428,8 @@ describe('the manager shell services bag', () => {
   });
 
   it('reports an import failure as a toast and a system import failure as a throw', async () => {
-    const brokenStore = { refresh: async () => { throw new Error('refresh blew up'); } };
+    const failure = 'refresh blew up';
+    const brokenStore = { refresh: async () => { throw new Error(failure); } };
     const world = buildManagerWorld();
     world.adminStore = brokenStore;
     const journal = await withManager(constructShell, world, async ({ services }) => {
@@ -435,8 +437,8 @@ describe('the manager shell services bag', () => {
       return [...world.journal];
     });
     assert.ok(
-      journal.some(([channel, message]) => channel === 'notify.error' && String(message).startsWith('Import failed')),
-      'a failing refresh inside renderImportDialog\'s try must surface as an Import failed toast'
+      journal.some(([channel, message]) => channel === 'notify.error' && String(message).includes(failure)),
+      'a failing refresh inside renderImportDialog\'s try must surface as an error toast naming it'
     );
 
     const second = buildManagerWorld({ importFile: fakeImportFile() });
@@ -444,7 +446,7 @@ describe('the manager shell services bag', () => {
     await withManager(constructShell, second, async ({ services }) => {
       await assert.rejects(
         () => services.renderSystemImportDialog(),
-        /refresh blew up/,
+        { message: failure },
         'renderSystemImportDialog refreshes outside its try, so a failing refresh throws out of the service'
       );
     });

@@ -13,6 +13,7 @@ import { reportWorldIdentityDrift } from '../src/systems/worldIdentityDrift.js';
 import { MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE } from '../src/migration/migrationNoticeDetail.js';
 import { ASSISTANT_GM, asLabUser, recordNoticeOutput } from './helpers/bootContractProbes.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
+import { localized, localizedIn } from './helpers/localizedCopy.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 
 import {
@@ -567,19 +568,14 @@ describe('the world identity drift report', () => {
   it('composes a notice that NAMES the records and fields, never a bare count', () => {
     const { craftingSystems, scopeCorpus } = driftedCorpus();
 
-    const message = buildWorldIdentityDriftNotice(
-      reportWorldIdentityDrift(craftingSystems, scopeCorpus),
-      null
-    );
+    const report = reportWorldIdentityDrift(craftingSystems, scopeCorpus);
+    const [{ key, data }] = localizedIn(buildWorldIdentityDriftNotice(report, localized));
 
-    assert.equal(
-      message,
-      "Fabricate's world catalogue snapshot is out of date for 1 record(s) across 2 field(s): " +
-        'comp-1 (components: name, description) in sys-a. ' +
-        "Each crafting system's own copy is what every reader answers from, so nothing is wrong " +
-        'and nothing has been changed - this is identity only (names, images, descriptions and ' +
-        'source links), not behaviour.'
-    );
+    assert.equal(key, 'FABRICATE.Migration.WorldScopeEntities.IdentityDrift');
+    assert.deepEqual([data.records, data.fields], [1, 2], 'one record across two fields');
+    const named = ['comp-1', 'components', SYSTEM_ID, ...report.map((entry) => entry.field)];
+    assert.deepEqual(named.filter((id) => !data.entities.includes(id)), [], 'naming each of them');
+    assert.ok(buildWorldIdentityDriftNotice(report, null).includes(data.entities), 'unlocalized too');
   });
 
   it('CAPS the enumeration and says how many it withheld', () => {
@@ -597,11 +593,10 @@ describe('the world identity drift report', () => {
     }
 
     const message = buildWorldIdentityDriftNotice(drift, null);
-
-    assert.match(message, /out of date for 12 record\(s\) across 12 field\(s\)/, 'counts stay EXACT');
-    assert.match(message, /\.\.\.and 7 more/, 'and the remainder is stated rather than dropped');
-    assert.equal(message.includes('comp-4'), true, 'the first five records are NAMED');
-    assert.equal(message.includes('comp-5'), false, 'the sixth is not');
+    const [{ data }] = localizedIn(buildWorldIdentityDriftNotice(drift, localized));
+    assert.deepEqual([data.records, data.fields], [12, 12], 'counts stay EXACT');
+    assert.deepEqual(localizedIn(data.entities).map((t) => t.data), [{ count: 7 }], 'and the rest');
+    assert.deepEqual(['comp-4', 'comp-5'].map((id) => message.includes(id)), [true, false], 'five named');
     assert.ok(message.length < 1000, `the toast stays bounded; got ${message.length} characters`);
   });
 
@@ -651,7 +646,8 @@ describe('the world identity drift report', () => {
       const boot = async (user) => {
         const { logged, posted } = await recordNoticeOutput(() => asLabUser(user, ready));
         return {
-          drift: logged.filter(([, , detail]) => String(detail).startsWith('world identity drift')),
+          drift: logged.filter(([, message, detail]) =>
+            message === MIGRATION_NOTICE_DETAIL_CONSOLE_MESSAGE && String(detail).includes(component.id)),
           toasted: posted.filter(([, message]) => String(message).includes(component.id)),
         };
       };

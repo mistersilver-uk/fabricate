@@ -1838,6 +1838,10 @@ return { success: true, outcome: hasMythic ? 'mythic' : 'masterwork', value: tot
 
   return {
     SYSTEM_ID,
+    SYSTEM_DESCRIPTION,
+    BASE_ITEM_DESCRIPTIONS,
+    ESSENCE_DESCRIPTIONS,
+    ENVIRONMENT_DESCRIPTIONS,
     DND5E_EQUIPMENT24_SRD_ITEMS,
     SRD_WEAPONS,
     SRD_ARMOUR,

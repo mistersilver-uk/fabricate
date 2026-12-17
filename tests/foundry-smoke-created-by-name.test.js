@@ -8,6 +8,7 @@ import vm from 'node:vm';
 
 import { seedChatCardForge } from '../scripts/foundry-smoke/pageOps/chatCardCrafts.mjs';
 import {
+  CREATED_BY_NAME_CODES,
   installCreatedPicker,
   pickCreatedByName,
 } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
@@ -144,11 +145,12 @@ test('the picker answers the one document carrying the name, in either order', (
 });
 
 test('the picker fails naming the count when the name is missing or repeated', () => {
-  assert.throws(() => pickCreatedByName([{ name: 'a' }], 'b'), /expected one created b, found 0/);
-  assert.throws(
-    () => pickCreatedByName([{ name: 'b' }, { name: 'b' }], 'b'),
-    /expected one created b, found 2/
-  );
+  assert.throws(() => pickCreatedByName([{ name: 'a' }], 'b'), {
+    code: CREATED_BY_NAME_CODES.CREATED_NOT_ONE,
+  });
+  assert.throws(() => pickCreatedByName([{ name: 'b' }, { name: 'b' }], 'b'), {
+    code: CREATED_BY_NAME_CODES.CREATED_NOT_ONE,
+  });
 });
 
 test('the installed picker runs in a page realm that cannot reach this module', async () => {
@@ -158,7 +160,7 @@ test('the installed picker runs in a page realm that cannot reach this module', 
   });
   const pick = realm.__fabricateSmokePickCreated;
   assert.deepEqual(pick([{ name: 'a' }, { name: 'b' }], 'a'), { name: 'a' });
-  assert.throws(() => pick([], 'a'), /expected one created a, found 0/);
+  assert.throws(() => pick([], 'a'), { code: CREATED_BY_NAME_CODES.CREATED_NOT_ONE });
 });
 
 for (const [order, reply] of [
@@ -237,7 +239,7 @@ test('a seed whose reply lost a document fails naming it', async () => {
       (created) => created.filter((item) => item.name !== FORGE.charmName),
       () => seedChatCardForge(page, 'crafter-id', FORGE, () => {})
     ),
-    /expected one created Smoke Charm, found 0/
+    { code: CREATED_BY_NAME_CODES.CREATED_NOT_ONE }
   );
 });
 
@@ -247,6 +249,6 @@ test('a seed whose reply repeats a document fails naming the count', async () =>
       (created) => [...created, created[0]],
       () => seedAwardForge(page, 'crafter-id', FORGE, () => {})
     ),
-    /expected one created Smoke Token, found 2/
+    { code: CREATED_BY_NAME_CODES.CREATED_NOT_ONE }
   );
 });

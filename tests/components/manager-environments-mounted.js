@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { createClassComponent } from 'svelte/legacy';
+import { get } from 'svelte/store';
 import {
   railCounts as sharedRailCounts,
   tallyMatchingRail as sharedTallyMatchingRail,
 } from '../helpers/validationSurfaceReadings.js';
 import { dispatchDrop } from '../helpers/dropPayloads.js';
+import { createKeyedI18n, mentions, rendered } from '../helpers/localizedCopy.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import {
   createManagerQueries,
@@ -21,6 +23,7 @@ import {
   settleBetweenTests,
   titledIconButtons,
   assertNoTitledIconButton,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 import {
   assertSelectHasResolvedName,
@@ -48,14 +51,20 @@ const {
   assertHeaderBackIsGhost,
   gatheringSubitem,
   gatheringToggle,
-  navButton,
   rowMenuCommands,
-  runRowMenuCommand,
+  runRowMenuIcon,
 } = queries;
 
 /** A gathering task or event toolbar filter, addressed by the caption id that names it. */
 const gatheringFilter = (browser, axis) =>
   `[data-gathering-${browser}-browser] .fabricate-select-trigger[aria-labelledby$="-${axis}-filter"]`;
+
+const RULES = 'FABRICATE.Admin.Manager.Environment.Rules';
+/** The leading `count` arguments of every recorded `name` store call, in order. */
+const callArgs = (calls, name, count) =>
+  calls.filter((call) => call[0] === name).map((call) => call.slice(1, 1 + count));
+/** Keyed copy, slots filled, for the next mount; the suite's `afterEach` restores the identity. */
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 
 /** The tint popover's panel; the inline strip carries the first class alone. */
 const COLOR_PANEL = '.fabricate-color-picker-popover.fabricate-picker-popover';
@@ -129,6 +138,24 @@ function searchCharacterModifiers(root, subject, term = 'herb') {
   return input;
 }
 
+/**
+ * Mount the manager root on `store` and open the Gathering route; returns the store. The
+ * component is the one `registerEnvironmentsCases`' `before` binds.
+ */
+async function mountOnGathering(store) {
+  target = document.createElement('div');
+  document.body.appendChild(target);
+  mounted = mount(Component, {
+    target,
+    props: { store, services: { openCurrentAdmin: () => {} } },
+  });
+  flushSync();
+  target.querySelector('#manager-nav-gathering').click();
+  await tick();
+  flushSync();
+  return store;
+}
+
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerEnvironmentsCases() {
   before(async () => {
@@ -155,14 +182,7 @@ export function registerEnvironmentsCases() {
 
   /** Mount on the Gathering route, with a switch for the selected system's gathering feature. */
   async function mountGatheringToggle(storeOptions = {}) {
-    const store = createStore([], storeOptions);
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
+    const store = await mountOnGathering(createStore([], storeOptions));
     const settle = async () => {
       await tick();
       flushSync();
@@ -177,13 +197,11 @@ export function registerEnvironmentsCases() {
       }));
       await settle();
     };
-    const openSection = async (label) => {
-      gatheringSubitem(label).click();
+    const openSection = async (id) => {
+      target.querySelector(`#manager-gathering-nav-${id}`).click();
       await settle();
     };
-    navButton('Gathering').click();
-    await settle();
-    return { setGathering, openSection, settle };
+    return { setGathering, openSection, settle, store };
   }
 
   // Off every gathering route the tab returns to Environments, so a workspace switched back on
@@ -193,7 +211,7 @@ export function registerEnvironmentsCases() {
     const view = () => target.querySelector('.fabricate-manager').dataset.managerView;
     const tasksBrowser = () => target.querySelector('[data-gathering-tasks-browser]');
 
-    await openSection('Tasks');
+    await openSection('tasks');
     assert.ok(Boolean(tasksBrowser()), 'pre-condition: the GM is on the Tasks tab');
 
     await setGathering(false);
@@ -223,9 +241,9 @@ export function registerEnvironmentsCases() {
       await settle();
     };
 
-    await openSection('Tasks');
+    await openSection('tasks');
     await pick('task', 'task-cavern');
-    await openSection('Events');
+    await openSection('encounters');
     await pick('event', 'event-rockfall');
     assert.equal(
       selected('event'),
@@ -235,25 +253,65 @@ export function registerEnvironmentsCases() {
 
     await setGathering(false);
     await setGathering(true);
-    await openSection('Tasks');
+    await openSection('tasks');
     assert.equal(selected('task'), 'task-herbs');
-    await openSection('Events');
+    await openSection('encounters');
     assert.equal(selected('event'), 'event-owl');
+  });
+
+  // The library routes' own copy, read under keyed copy.
+  it('names the gathering library rows, inspectors and task editor by key', async () => {
+    useKeyedCopy();
+    const { openSection, settle, store } = await mountGatheringToggle();
+    const environment = 'FABRICATE.Admin.Manager.Environment';
+    const triggers = [
+      ...target.querySelectorAll(':scope .manager-environment-row [aria-haspopup="menu"]'),
+    ];
+    const named = get(store.viewState).environments.map(({ name }) =>
+      rendered(`${environment}.ActionsFor`, { name })
+    );
+    const read = (attribute) => triggers.map((trigger) => trigger.getAttribute(attribute));
+    assert.deepEqual(read('aria-label'), named, 'each row menu trigger names its record');
+    assert.deepEqual(read('data-tooltip-text'), named, 'and its tooltip is that name');
+    await openSection('encounters');
+    assert.equal(
+      target.querySelector(':scope .manager-inspector .manager-empty h3').textContent.trim(),
+      rendered(`${environment}.Events.SelectEvent`)
+    );
+    await openSection('tasks');
+    assert.equal(
+      target
+        .querySelector(':scope [data-gathering-task-inspector] .manager-kicker')
+        .textContent.trim(),
+      rendered(`${environment}.Tasks.Selected`)
+    );
+    target
+      .querySelector(':scope [data-gathering-task-id="task-herbs"] .fa-edit')
+      .closest('button')
+      .click();
+    await settle();
+    assert.equal(
+      target.querySelector('.manager-subtitle').textContent.trim(),
+      rendered(`${environment}.Tasks.EditSubtitle`)
+    );
+    target.querySelector('[data-gathering-task-tab="results"]').click();
+    await settle();
+    assert.equal(
+      target
+        .querySelector(
+          ':scope [data-gathering-task-drop-id="drop-nightshade"] .manager-drop-component-button'
+        )
+        .getAttribute('title'),
+      rendered(`${environment}.Tasks.ClearDropComponentHint`)
+    );
   });
 
   // The browse row and the inspector both draw the environment draft the shell hands them.
   it('marks a dirty, invalid environment draft in its row and in the inspector', async () => {
     const store = createStore([]);
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    const errors = ['one', 'two'];
+    useKeyedCopy();
+    await mountOnGathering(store);
     store.viewState.update((state) => ({
       ...state,
       selectedEnvironmentId: 'env-forest',
@@ -264,22 +322,38 @@ export function registerEnvironmentsCases() {
         description: 'a'.repeat(200),
       },
       environmentDraftDirty: true,
-      environmentValidationState: { errors: ['one', 'two'] },
+      environmentValidationState: { errors },
     }));
     await tick();
     flushSync();
 
     const row = target.querySelector('[data-environment-id="env-forest"]');
     assert.ok(row.textContent.includes('Renamed Woods'), 'the row shows the dirty draft');
-    assert.ok(row.textContent.includes('Unsaved') && row.textContent.includes('Invalid'));
+    const chips = (root, selector) =>
+      [...root.querySelectorAll(selector)].map((chip) => chip.textContent.trim());
+    const env = 'FABRICATE.Admin.Manager.Environment';
+    assert.deepEqual(chips(row, ':scope .manager-chip-row > *'), [
+      rendered(`${env}.Dirty`),
+      rendered(`${env}.Invalid`),
+    ]);
     const inspector = target.querySelector('.manager-inspector');
     assert.equal(
       inspector.querySelector('.manager-inspector-name').textContent.trim(),
       'Renamed Woods'
     );
-    assert.ok(inspector.textContent.includes('Blind'), 'the selection mode chip');
-    assert.ok(inspector.textContent.includes('Unsaved'), 'the draft-state card');
-    assert.ok(inspector.textContent.includes('2 validation issues'));
+    assert.equal(
+      chips(inspector, ':scope .manager-inspector-copy .manager-chip-row > *')[1],
+      rendered('FABRICATE.Admin.Environments.SelectionBlind'),
+      'the selection mode chip'
+    );
+    assert.deepEqual(
+      chips(inspector, ':scope .manager-feature-list > *'),
+      [
+        rendered(`${env}.Dirty`),
+        rendered(`${env}.ValidationCount`, { count: String(errors.length) }),
+      ],
+      'the draft-state card'
+    );
     assert.ok(
       inspector.textContent.includes(`${'a'.repeat(160)}…`) &&
         !inspector.textContent.includes('a'.repeat(161)),
@@ -288,24 +362,17 @@ export function registerEnvironmentsCases() {
   });
 
   it('offers the realm field in the environment editor only with Travel & Realms on', async () => {
-    for (const enabled of [true, false]) {
-      target = document.createElement('div');
-      document.body.appendChild(target);
-      mounted = mount(Component, {
-        target,
-        props: {
-          store: createStore([], { gatheringRealmsEnabled: enabled }),
-          services: { openCurrentAdmin: () => {} },
-        },
-      });
-      flushSync();
-      navButton('Gathering').click();
-      await tick();
-      flushSync();
-      target
-        .querySelector(
-          '[data-environment-id="env-forest"] .fabricate-icon-button[aria-label^="Edit"]'
-        )
+    useKeyedCopy();
+    const followsToggle = async (enabled) => {
+      const store = await mountOnGathering(createStore([], { gatheringRealmsEnabled: enabled }));
+      const { name } = get(store.viewState).environments.find(({ id }) => id === 'env-forest');
+      const edit = rendered('FABRICATE.Admin.Manager.Environment.EditNamed', { name });
+      [
+        ...target.querySelectorAll(
+          ':scope [data-environment-id="env-forest"] .fabricate-icon-button'
+        ),
+      ]
+        .find((button) => button.getAttribute('aria-label') === edit)
         .click();
       await tick();
       flushSync();
@@ -317,11 +384,14 @@ export function registerEnvironmentsCases() {
       unmount(mounted);
       mounted = null;
       target.remove();
-    }
+    };
+    await followsToggle(true);
+    await followsToggle(false);
   });
 
   // A party's realm override needs the selected system's gathering and its Travel & Realms.
   it('gates the party realm override on the selected system’s Travel & Realms', async () => {
+    useKeyedCopy();
     for (const enabled of [true, false]) {
       target = document.createElement('div');
       document.body.appendChild(target);
@@ -342,8 +412,8 @@ export function registerEnvironmentsCases() {
         enabled
       );
       assert.equal(
-        Boolean(lock?.textContent.includes('Enable Travel & Realms in this system')),
-        !enabled,
+        lock?.querySelector(':scope > span:last-child').textContent.trim() ?? null,
+        enabled ? null : rendered('FABRICATE.Admin.Manager.World.PartyOverrideTravelRequired'),
         'and a system without it says why'
       );
       unmount(mounted);
@@ -354,17 +424,8 @@ export function registerEnvironmentsCases() {
 
   /** Mount the manager on Gathering > Settings and return the Gathering Rules card. */
   async function mountRulesCard(calls, store = createStore(calls)) {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store, services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Settings').click();
+    await mountOnGathering(store);
+    target.querySelector('#manager-gathering-nav-settings').click();
     await tick();
     flushSync();
     const card = target.querySelector('.manager-inspector [data-gathering-inspector-rules]');
@@ -378,6 +439,7 @@ export function registerEnvironmentsCases() {
   // native `<select>`, title then description.
   it('persists every Gathering Rules select, and the stepper the chosen mode reveals', async () => {
     const calls = [];
+    useKeyedCopy();
     const card = await mountRulesCard(calls);
     assert.equal(card.querySelectorAll('select').length, 0, 'no native select is left');
     assert.ok(
@@ -385,83 +447,29 @@ export function registerEnvironmentsCases() {
       'each rule row stacks its description beside the icon'
     );
     const rows = [
-      [
-        'rewards',
-        'rewardSelectionMode',
-        'limitedDrops',
-        'Rewards',
-        'Choose how rewards are granted.',
-      ],
-      [
-        'drop-modifier-mode',
-        'dropModifierMode',
-        'multiplicative',
-        'Modifier mode',
-        'Choose how all drop and event modifiers (character, weather, time of day, biome) adjust a chance. This applies system-wide and cannot be overridden per modifier.',
-      ],
-      [
-        'events',
-        'eventSelectionMode',
-        'highestRankedDrop',
-        'Events',
-        'Choose how matching events are applied after a gathering roll.',
-      ],
-      [
-        'outcome',
-        'eventPolicy',
-        'failureWithEvent',
-        'Event outcome',
-        'Decide whether rolling an event still allows the gathering attempt to succeed.',
-      ],
-      [
-        'event-visibility',
-        'eventVisibility',
-        'full',
-        'Event visibility',
-        'Control how much event information players see.',
-      ],
+      ['rewards', 'rewardSelectionMode', 'limitedDrops', 'Rewards', 'Rewards'],
+      ['drop-modifier-mode', 'dropModifierMode', 'multiplicative', 'DropModifierMode'],
+      ['events', 'eventSelectionMode', 'highestRankedDrop', 'Events', 'Events'],
+      ['outcome', 'eventPolicy', 'failureWithEvent', 'EventOutcome'],
+      ['event-visibility', 'eventVisibility', 'full', 'EventVisibility'],
       [
         'tool-breakage',
         'toolBreakagePolicy',
         'successDespiteBreak',
-        'Tool breakage outcome',
-        'Decide whether a broken tool fails the gathering attempt or only reports the breakage.',
+        'ToolBreakageOutcome',
+        'ToolBreakage',
       ],
-      [
-        'biome-aggregation',
-        'biomeModifierAggregation',
-        'dominant',
-        'Biome modifiers',
-        'Decide how multiple matching biome modifiers combine into one drop-rate adjustment.',
-      ],
-      [
-        'blind-gate',
-        'blindCandidateGate',
-        'allMatching',
-        'Blind candidate gate',
-        'In blind mode, choose whether the generic gather only resolves to tasks the character can attempt, or to any matching task.',
-      ],
-      [
-        'reveal-policy',
-        'revealPolicy',
-        'onAttempt',
-        'Blind reveal',
-        'Decide whether a blind task is revealed to the player after they attempt it.',
-      ],
-      [
-        'reveal-scope',
-        'revealScope',
-        'party',
-        'Reveal scope',
-        'Who learns the revealed task: just the actor, the controlling user, the party, or everyone.',
-      ],
+      ['biome-aggregation', 'biomeModifierAggregation', 'dominant', 'BiomeModifiers'],
+      ['blind-gate', 'blindCandidateGate', 'allMatching', 'BlindCandidateGate'],
+      ['reveal-policy', 'revealPolicy', 'onAttempt', 'RevealPolicy'],
+      ['reveal-scope', 'revealScope', 'party', 'RevealScope'],
     ];
     assert.equal(card.querySelectorAll('.fabricate-select-trigger').length, rows.length);
-    for (const [id, field, value, title, description] of rows) {
+    for (const [id, field, value, title, description = title] of rows) {
       const trigger = `#manager-gathering-rule-${id}`;
       assert.equal(
         assertSelectHasResolvedName(target, trigger),
-        `${title} ${description}`,
+        [title, `${description}Description`].map((key) => rendered(`${RULES}.${key}`)).join(' '),
         `${field} keeps the name its native select's label gave it`
       );
       assert.equal(
@@ -482,9 +490,7 @@ export function registerEnvironmentsCases() {
     const stepper = card.querySelector('[data-gathering-rule-stepper="rewardLimit"]');
     assert.ok(Boolean(stepper), 'choosing the limited mode reveals the reward-limit stepper');
     assert.ok(!card.querySelector('[data-gathering-rule-stepper="eventLimit"]'));
-    [...stepper.querySelectorAll('button')]
-      .find((button) => button.getAttribute('aria-label') === 'Increase reward limit')
-      .click();
+    stepper.querySelector('[data-stepper-increment]').click();
     await tick();
     flushSync();
     assert.deepEqual(
@@ -497,28 +503,51 @@ export function registerEnvironmentsCases() {
   // An unset field shows its default, the trigger's title carries the whole chosen label the
   // trigger may ellipsise, and the caption's click focuses the trigger without opening it.
   it('shows each Gathering Rules value, titles it in full, and focuses it from its caption', async () => {
+    useKeyedCopy();
     await mountRulesCard([]);
     for (const [id, shown] of [
-      ['rewards', 'Highest ranked successful drop'],
-      ['drop-modifier-mode', 'Additive (percentage points)'],
-      ['events', 'All triggered events'],
-      ['outcome', 'Gathering succeeds'],
-      ['event-visibility', 'Encounter chance'],
-      ['tool-breakage', 'Attempt fails on break'],
-      ['biome-aggregation', 'Strongest of each'],
-      ['blind-gate', 'Only attemptable tasks'],
-      ['reveal-policy', 'Never reveal'],
-      ['reveal-scope', 'Actor'],
+      ['rewards', 'HighestRankedDrop'],
+      ['drop-modifier-mode', 'DropModifierModeAdditive'],
+      ['events', 'EventAllDrops'],
+      ['outcome', 'GatheringSucceeds'],
+      ['event-visibility', 'EventVisibilityEncounter'],
+      ['tool-breakage', 'ToolFailureOnBreak'],
+      ['biome-aggregation', 'BiomeAggregationStrongestOfEach'],
+      ['blind-gate', 'BlindGateAttemptableOnly'],
+      ['reveal-policy', 'RevealNever'],
+      ['reveal-scope', 'RevealScopeActor'],
     ]) {
-      assert.equal(selectTriggerText(target, `#manager-gathering-rule-${id}`), shown, id);
+      const trigger = `#manager-gathering-rule-${id}`;
+      assert.equal(selectTriggerText(target, trigger), rendered(`${RULES}.${shown}`), id);
     }
     const rewards = target.querySelector('#manager-gathering-rule-rewards');
-    assert.equal(rewards.getAttribute('title'), 'Highest ranked successful drop');
+    assert.equal(rewards.getAttribute('title'), rendered(`${RULES}.HighestRankedDrop`));
 
     target.querySelector('#manager-gathering-rule-rewards-caption').click();
     flushSync();
     assert.ok(rewards.ownerDocument.activeElement === rewards, 'the caption focuses its trigger');
     assert.equal(rewards.getAttribute('aria-expanded'), 'false', 'and opens nothing');
+  });
+
+  // Each list is read open and shut again, so the next one opened is the only panel.
+  it('offers each Gathering Rules select its own keyed choices', async () => {
+    useKeyedCopy();
+    await mountRulesCard([]);
+    for (const [id, keys] of [
+      ['rewards', ['HighestRankedDrop', 'AllDrops', 'LimitedDrops']],
+      // The event wording, never the drop wording.
+      ['events', ['EventHighestRankedDrop', 'EventAllDrops', 'EventLimitedDrops']],
+      ['drop-modifier-mode', ['DropModifierModeAdditive', 'DropModifierModeMultiplicative']],
+      [
+        'event-visibility',
+        ['EventVisibilityDangerOnly', 'EventVisibilityEncounter', 'EventVisibilityFull'],
+      ],
+    ]) {
+      const trigger = `#manager-gathering-rule-${id}`;
+      const expected = keys.map((key) => rendered(`${RULES}.${key}`));
+      assert.deepEqual(selectOptionLabels(target, trigger), expected, id);
+      closeSelectPanel(target, trigger);
+    }
   });
 
   it('reads and writes each Gathering Rules limit through its own field', async () => {
@@ -534,9 +563,7 @@ export function registerEnvironmentsCases() {
       target.querySelector(`.manager-inspector [data-gathering-rule-stepper="${rule}"]`);
     assert.equal(stepper('rewardLimit').querySelector('[data-stepper-input]').value, '4');
     assert.equal(stepper('eventLimit').querySelector('[data-stepper-input]').value, '7');
-    [...stepper('eventLimit').querySelectorAll('button')]
-      .find((button) => button.getAttribute('aria-label') === 'Increase event limit')
-      .click();
+    stepper('eventLimit').querySelector('[data-stepper-increment]').click();
     await tick();
     flushSync();
     assert.deepEqual(calls.at(-1), ['updateGatheringRules', 'alchemy', { eventLimit: 8 }]);
@@ -558,44 +585,71 @@ export function registerEnvironmentsCases() {
   // addressed by the `aria-label` its `<select>` carried and the trigger keeps — the demoted
   // caption was never its accessible name.
   it('narrows the environments library through the four converted toolbar filters', async () => {
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore([]), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    useKeyedCopy();
+    await mountOnGathering(createStore([]));
 
-    const filter = (axis) =>
-      `.fabricate-select-trigger[aria-label="Filter environments by ${axis}"]`;
+    const env = 'FABRICATE.Admin.Manager.Environment';
+    const axisKeys = {
+      status: 'StatusFilterLabel',
+      'selection mode': 'SelectionFilterLabel',
+      risk: 'RiskFilterLabel',
+      biome: 'BiomeFilterLabel',
+    };
+    const filter = (axis) => {
+      const label = rendered(`${env}.${axisKeys[axis]}`);
+      return `.fabricate-select-trigger[aria-label="${label}"]`;
+    };
     const rows = () =>
       [...target.querySelectorAll('.manager-environment-row')].map((row) =>
         row.getAttribute('data-environment-id')
       );
     assert.deepEqual(rows(), ['env-forest', 'env-cavern'], 'both fixture environments list');
 
+    const keyed = (...keys) => keys.map((key) => rendered(`FABRICATE.Admin.${key}`));
     for (const [axis, values, labels, ticked] of [
       [
         'status',
         ['all', 'active', 'disabled', 'dirty', 'invalid'],
-        ['All environments', 'Active', 'Disabled', 'Unsaved', 'Invalid'],
+        keyed(
+          'Manager.Environment.StatusAll',
+          'Manager.StatusActive',
+          'Manager.StatusDisabled',
+          'Manager.Environment.Dirty',
+          'Manager.Environment.Invalid'
+        ),
         true,
       ],
-      ['selection mode', ['all', 'targeted', 'blind'], ['All modes', 'Targeted', 'Blind'], false],
+      [
+        'selection mode',
+        ['all', 'targeted', 'blind'],
+        keyed(
+          'Manager.Environment.SelectionAll',
+          'Environments.SelectionTargeted',
+          'Environments.SelectionBlind'
+        ),
+        false,
+      ],
       [
         'risk',
         ['all', 'safe', 'hazardous', 'unsafe', 'extreme'],
-        ['All risks', 'Safe', 'Hazardous', 'Unsafe', 'Extreme'],
+        keyed(
+          ...['All', 'Safe', 'Hazardous', 'Unsafe', 'Extreme'].map(
+            (r) => `Manager.Environment.Risk${r}`
+          )
+        ),
         true,
       ],
-      ['biome', ['all', 'cavern', 'forest'], ['All biomes', 'Cavern', 'Forest'], true],
+      // Biome options are the vocabulary's own tags, prettified rather than localized.
+      [
+        'biome',
+        ['all', 'cavern', 'forest'],
+        [rendered(`${env}.BiomeAll`), 'Cavern', 'Forest'],
+        true,
+      ],
     ]) {
       assert.equal(
         assertSelectHasResolvedName(target, filter(axis)),
-        `Filter environments by ${axis}`
+        rendered(`${env}.${axisKeys[axis]}`)
       );
       assert.deepEqual(selectOptionValues(target, filter(axis)), values);
       assert.deepEqual(selectOptionLabels(target, filter(axis)), labels);
@@ -627,31 +681,66 @@ export function registerEnvironmentsCases() {
     await narrowsTo('risk', 'safe', ['env-forest', 'env-cavern']);
     await narrowsTo('risk', 'hazardous', []);
     await narrowsTo('biome', 'forest', ['env-forest']);
-    assert.equal(selectTriggerText(target, filter('biome')), 'All biomes');
+    assert.equal(selectTriggerText(target, filter('biome')), rendered(`${env}.BiomeAll`));
   });
 
   it('sets the current time and weather through the conditions card pickers', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-    navButton('Gathering').click();
+    useKeyedCopy();
+    await mountOnGathering(createStore(calls));
+    const nav = 'FABRICATE.Admin.Manager.Nav';
+    assert.equal(
+      gatheringToggle().getAttribute('aria-label'),
+      rendered(`${nav}.CollapseGathering`)
+    );
+    target.querySelector('#manager-gathering-nav-settings').click();
     await tick();
     flushSync();
-    gatheringSubitem('Settings').click();
-    await tick();
-    flushSync();
+    // The page hint is the rail record's, as the browse view has no section header of its own.
+    assert.equal(
+      target.querySelector(':scope .manager-header .manager-subtitle').textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Environment.GatheringTabs.SettingsPlaceholderHint')
+    );
+    const panelCopy = (panel) => [
+      target.querySelector(panel).getAttribute('aria-label'),
+      target.querySelector(`:scope ${panel} .manager-condition-panel-title`).textContent.trim(),
+      target.querySelector(`:scope ${panel} .manager-condition-panel-hint`).textContent.trim(),
+    ];
+    const conditions = 'FABRICATE.Admin.Manager.Environment.Conditions';
+    const biomes = 'FABRICATE.Admin.Manager.Environment.Vocabularies';
+    assert.deepEqual(
+      ['timeOfDay', 'weather'].map((kind) =>
+        panelCopy(`[data-gathering-condition-panel="${kind}"]`)
+      ),
+      [
+        [`${conditions}.TimeOfDayTitle`, `${conditions}.TimeOfDayHint`],
+        [`${conditions}.WeatherTitle`, `${conditions}.WeatherHint`],
+      ].map(([title, hint]) => [rendered(title), rendered(title), rendered(hint)])
+    );
+    assert.deepEqual(panelCopy('[data-gathering-vocabulary-panel="biomes"]'), [
+      rendered(`${biomes}.BiomesTitle`),
+      rendered(`${biomes}.BiomesTitle`),
+      rendered(`${biomes}.BiomesHint`),
+    ]);
 
     const picker = (kind) =>
       `[data-gathering-condition-panel="${kind}"] .manager-condition-current .fabricate-select-trigger`;
     // The caption names the trigger through its id, and the field is a `<div>`,
     // not a `<label>`.
-    assert.equal(assertSelectHasResolvedName(target, picker('timeOfDay')), 'Current time of day');
-    assert.equal(assertSelectHasResolvedName(target, picker('weather')), 'Current weather');
+    assert.equal(
+      assertSelectHasResolvedName(target, picker('timeOfDay')),
+      rendered(`${conditions}.CurrentTimeOfDay`)
+    );
+    assert.equal(
+      assertSelectHasResolvedName(target, picker('weather')),
+      rendered(`${conditions}.CurrentWeather`)
+    );
+    const dot = ':scope [data-gathering-condition-panel="timeOfDay"] [role="slider"]';
+    assert.equal(
+      target.querySelector(dot).getAttribute('aria-label'),
+      rendered(`${conditions}.CurrentTimeOfDay`),
+      'the bar names its current-time dot'
+    );
     assert.ok(!target.querySelector('label.manager-condition-current'));
     assert.equal(selectTriggerText(target, picker('timeOfDay')), 'High Day');
     assert.deepEqual(selectOptionLabels(target, picker('timeOfDay')), [
@@ -710,19 +799,7 @@ export function registerEnvironmentsCases() {
     ],
   ]) {
     it(`names and drives the gathering ${browser} toolbar's three converted filters`, async () => {
-      target = document.createElement('div');
-      document.body.appendChild(target);
-      mounted = mount(Component, {
-        target,
-        props: {
-          store: createStore([], { gatheringLibraryEvents: library }),
-          services: { openCurrentAdmin: () => {} },
-        },
-      });
-      flushSync();
-      navButton('Gathering').click();
-      await tick();
-      flushSync();
+      await mountOnGathering(createStore([], { gatheringLibraryEvents: library }));
       gatheringSubitem(subitem).click();
       await tick();
       flushSync();
@@ -781,20 +858,7 @@ export function registerEnvironmentsCases() {
 
   it('routes to the environments browser and opens the forced v2 editor route', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    await mountOnGathering(createStore(calls));
 
     assert.equal(target.querySelector('.fabricate-manager').dataset.managerView, 'environments');
     assert.equal(target.querySelectorAll('.manager-environment-row').length, 2);
@@ -811,7 +875,6 @@ export function registerEnvironmentsCases() {
     );
     // The parent count is the sum of records (environments + tasks + events).
     assert.equal(gatheringParent.querySelector('.manager-nav-count').textContent.trim(), '5');
-    assert.equal(gatheringToggle().getAttribute('aria-label'), 'Collapse gathering menu');
     const gatheringItems = Array.from(target.querySelectorAll('.manager-nav-subitem'));
     assert.deepEqual(
       gatheringItems.map((item) => item.querySelector('.manager-nav-label')?.textContent.trim()),
@@ -906,11 +969,6 @@ export function registerEnvironmentsCases() {
     assert.ok(
       description && description.textContent.trim().length > 0,
       'short description should render under the task name'
-    );
-    assert.ok(
-      target
-        .querySelector('[data-gathering-task-inspector]')
-        .textContent.includes('Selected gathering task')
     );
     assert.equal(
       target.querySelector('.manager-inspector').textContent.includes('Gathering task actions'),
@@ -1020,8 +1078,12 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     target.querySelector('[data-gathering-task-id="task-herbs"] .fabricate-toggle').click();
-    await runRowMenuCommand('[data-gathering-task-id="task-herbs"]', 'Duplicate gathering task');
-    await runRowMenuCommand('[data-gathering-task-id="task-herbs"]', 'Delete gathering task');
+    const taskCalls = (name) => callArgs(calls, name, 2);
+    await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-copy');
+    assert.deepEqual(taskCalls('duplicateGatheringLibraryTask'), [['alchemy', 'task-herbs']]);
+    assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [], 'the copy glyph deletes nothing');
+    await runRowMenuIcon('[data-gathering-task-id="task-herbs"]', 'fa-trash');
+    assert.deepEqual(taskCalls('deleteGatheringLibraryTask'), [['alchemy', 'task-herbs']]);
     assert.ok(
       calls.some(
         (call) =>
@@ -1029,22 +1091,6 @@ export function registerEnvironmentsCases() {
           call[1] === 'alchemy' &&
           call[2] === 'task-herbs' &&
           call[3].enabled === false
-      )
-    );
-    assert.ok(
-      calls.some(
-        (call) =>
-          call[0] === 'duplicateGatheringLibraryTask' &&
-          call[1] === 'alchemy' &&
-          call[2] === 'task-herbs'
-      )
-    );
-    assert.ok(
-      calls.some(
-        (call) =>
-          call[0] === 'deleteGatheringLibraryTask' &&
-          call[1] === 'alchemy' &&
-          call[2] === 'task-herbs'
       )
     );
 
@@ -1079,12 +1125,6 @@ export function registerEnvironmentsCases() {
     assert.ok(coreEditor.querySelector('.manager-link-button') === null);
     assert.equal(coreEditor.textContent.includes('Back to task library'), false);
     assert.ok(target.textContent.includes('Task Identity'));
-    assert.equal(target.textContent.includes('Internal ID'), false);
-    assert.ok(
-      target.textContent.includes(
-        'Edit identity, availability, resolution, and results for the selected gathering task.'
-      )
-    );
     // The drop table and the rail that edits a row are the Results tab's.
     target.querySelector('[data-gathering-task-tab="results"]').click();
     await tick();
@@ -1141,7 +1181,6 @@ export function registerEnvironmentsCases() {
       '.manager-gathering-task-thumb'
     );
     assert.ok(populatedComponentThumb);
-    assert.equal(populatedComponentButton.getAttribute('title'), 'Right-click to clear component');
     assert.ok(
       populatedComponentCell.textContent.includes(
         'Nightshade With An Exceptionally Long Localized Component Name'
@@ -1157,10 +1196,6 @@ export function registerEnvironmentsCases() {
       false
     );
     assert.equal(populatedComponentCell.textContent.includes('Unresolved drop'), false);
-    assert.equal(populatedDropRow.textContent.includes('Drop component'), false);
-    assert.equal(populatedDropRow.textContent.includes('Drop chance'), false);
-    assert.equal(populatedDropRow.textContent.includes('Quantity'), false);
-    assert.equal(populatedDropRow.textContent.includes('award'), false);
     const populatedChanceCell = populatedDropRow.querySelector(
       '[data-gathering-task-drop-chance-cell]'
     );
@@ -1330,7 +1365,6 @@ export function registerEnvironmentsCases() {
     );
     assert.ok(selectedDropActions.querySelector('[aria-label="Duplicate"]'));
     assert.ok(selectedDropActions.querySelector('[aria-label="Delete"]'));
-    assert.equal(selectedDropInspector.textContent.includes('Drop component'), false);
     assert.equal(selectedDropInspector.textContent.includes('Select a component'), false);
     const inspectorRateEditor = selectedDropInspector.querySelector(
       '[data-gathering-drop-inspector-rate]'
@@ -1444,8 +1478,6 @@ export function registerEnvironmentsCases() {
     await tick();
     flushSync();
     assert.equal(refreshedInspectorCountInput.value, '5');
-    assert.ok(populatedDropRow.querySelector('[aria-label="Select drop rule"]') === null);
-    assert.ok(populatedDropRow.querySelector('[aria-label="Edit drop rule"]') === null);
     // Back to Overview for the identity card, which the tab switch redrew.
     target.querySelector('[data-gathering-task-tab="overview"]').click();
     await tick();
@@ -1732,7 +1764,7 @@ export function registerEnvironmentsCases() {
     );
     assert.ok(target.querySelector('.manager-environments-table') === null);
     assert.ok(
-      target.querySelector('.manager-inspector').textContent.includes('Select a gathering event'),
+      target.querySelector(':scope .manager-inspector .manager-empty'),
       'inspector should show the select-event empty state when no event is selected'
     );
     assert.equal(
@@ -1746,14 +1778,6 @@ export function registerEnvironmentsCases() {
     assert.equal(gatheringSubitem('Settings').getAttribute('aria-current'), 'page');
     assert.ok(target.querySelector('.fabricate-filter-bar') === null);
     assert.ok(target.querySelector('.manager-environments-table') === null);
-    // The Gathering tab's page hint is the shell's, as the browse view has no section header of
-    // its own, so it reads the rail record's fallback — which is the one that agrees with
-    // `lang/en.json`. The view's own tab table still carries a longer copy for the empty-tab
-    // panel; the two tables disagree on this string.
-    assert.equal(
-      target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
-      'Set system-level rules for gathering.'
-    );
     assert.equal(target.querySelectorAll('[data-gathering-condition-panel]').length, 2);
     // Region is no longer a vocabulary dimension: only the biome vocabulary panel remains.
     assert.equal(target.querySelectorAll('[data-gathering-vocabulary-panel]').length, 1);
@@ -1766,25 +1790,7 @@ export function registerEnvironmentsCases() {
     // of statement Currency's toggle makes.
     assert.ok(!target.querySelector('[data-gathering-realm-toggle-panel]'));
     assert.ok(!target.querySelector('[data-gathering-realm-toggle]'));
-    assert.ok(target.textContent.includes('Times of day'));
-    assert.ok(target.textContent.includes('Weather conditions'));
     assert.equal(target.textContent.includes('Travel & Realms'), false);
-    assert.ok(target.textContent.includes('Biomes'));
-    assert.ok(
-      target.textContent.includes(
-        'These values control time-of-day matching for gathering tasks and events. Click the name of a time of day to edit it.'
-      )
-    );
-    assert.ok(
-      target.textContent.includes(
-        'These values control weather matching for gathering tasks and events. Click the name of a condition to edit it.'
-      )
-    );
-    assert.ok(
-      target.textContent.includes(
-        'Environments can have multiple biomes. Left-click the icon to swap it out, right-click to change the colour.'
-      )
-    );
     // Three name fields, and the time-of-day form's start-hour stepper beside its own.
     assert.equal(
       target.querySelectorAll(':scope .manager-condition-add input:not([role="spinbutton"])')
@@ -2065,40 +2071,7 @@ export function registerEnvironmentsCases() {
     biomeColorTrigger.getBoundingClientRect = originalBiomeTriggerRect;
     assert.ok(target.querySelector('.manager-gathering-settings-summary') === null);
     assert.ok(target.querySelector('[data-gathering-rule-fact]') === null);
-    assert.ok(
-      target
-        .querySelector('.manager-inspector')
-        .textContent.includes('Choose how rewards are granted.')
-    );
-    assert.ok(
-      target
-        .querySelector('.manager-inspector')
-        .textContent.includes('Choose how matching events are applied after a gathering roll.')
-    );
-    assert.ok(
-      target
-        .querySelector('.manager-inspector')
-        .textContent.includes(
-          'Decide whether rolling an event still allows the gathering attempt to succeed.'
-        )
-    );
-    // Each list is read open and shut again, so the next one opened is the only panel.
-    const ruleLabels = (id) => {
-      const labels = selectOptionLabels(target, `#manager-gathering-rule-${id}`);
-      closeSelectPanel(target, `#manager-gathering-rule-${id}`);
-      return labels;
-    };
-    assert.deepEqual(ruleLabels('rewards'), [
-      'Highest ranked successful drop',
-      'All successful drops',
-      'Limit successful drops',
-    ]);
-    assert.deepEqual(
-      ruleLabels('events'),
-      ['Highest ranked triggered event', 'All triggered events', 'Limit triggered events'],
-      'the events select offers the event wording, never the drop wording'
-    );
-    assert.ok(target.textContent.includes('Gathering succeeds'));
+    // The rule rows' captions and values are read by key in the Gathering Rules cases.
     assert.ok(target.querySelector('.manager-inspector [data-gathering-inspector-rules]'));
     assert.equal(
       target
@@ -2118,15 +2091,6 @@ export function registerEnvironmentsCases() {
       'drop modifier mode select renders in the rules inspector'
     );
     closeSelectPanel(target, '#manager-gathering-rule-drop-modifier-mode');
-    assert.deepEqual(ruleLabels('drop-modifier-mode'), [
-      'Additive (percentage points)',
-      'Multiplicative (scale by percentage)',
-    ]);
-    assert.deepEqual(
-      ruleLabels('event-visibility'),
-      ['Danger level only', 'Encounter chance', 'Full details'],
-      'event visibility select renders in the rules inspector'
-    );
     assert.ok(target.querySelector('.manager-inspector [data-gathering-rule-stepper]') === null);
     assert.equal(
       target.querySelector('.manager-inspector').textContent.includes('Selected environment'),
@@ -2173,21 +2137,6 @@ export function registerEnvironmentsCases() {
       'Duplicate environment',
       'Delete environment',
     ]);
-    // And the trigger names the record. The items are generic.
-    assert.deepEqual(
-      [...target.querySelectorAll('.manager-environment-row')].map((row) =>
-        row.querySelector('[aria-haspopup="menu"]').getAttribute('aria-label')
-      ),
-      ['Environment actions for Moonlit Forest', 'Environment actions for Quiet Cavern'],
-      'each row menu trigger is named for the record it acts on'
-    );
-    // Its tooltip is that name, shown under keyboard focus as well as the pointer.
-    assert.deepEqual(
-      [...target.querySelectorAll('.manager-environment-row')].map((row) =>
-        row.querySelector('[aria-haspopup="menu"]').getAttribute('data-tooltip-text')
-      ),
-      ['Environment actions for Moonlit Forest', 'Environment actions for Quiet Cavern']
-    );
     assert.ok(
       forestRow.querySelector('.manager-environment-reorder-stack') === null,
       'environment rows should no longer render reorder controls'
@@ -2236,14 +2185,11 @@ export function registerEnvironmentsCases() {
     );
     assert.ok(calls.some((call) => call[0] === 'selectEnvironment' && call[1] === 'env-cavern'));
 
-    await runRowMenuCommand('[data-environment-id="env-cavern"]', 'Duplicate environment');
-    await runRowMenuCommand('[data-environment-id="env-cavern"]', 'Delete environment');
-    assert.ok(
-      calls.some((call) => call[0] === 'duplicateEnvironmentDraft' && call[1] === 'env-cavern')
-    );
-    assert.ok(
-      calls.some((call) => call[0] === 'deleteEnvironmentDraft' && call[1] === 'env-cavern')
-    );
+    await runRowMenuIcon('[data-environment-id="env-cavern"]', 'fa-copy');
+    assert.deepEqual(callArgs(calls, 'duplicateEnvironmentDraft', 1), [['env-cavern']]);
+    assert.deepEqual(callArgs(calls, 'deleteEnvironmentDraft', 1), [], 'copy deletes nothing');
+    await runRowMenuIcon('[data-environment-id="env-cavern"]', 'fa-trash');
+    assert.deepEqual(callArgs(calls, 'deleteEnvironmentDraft', 1), [['env-cavern']]);
 
     target.querySelector('[aria-label="Edit Quiet Cavern"]').click();
     await Promise.resolve();
@@ -2263,20 +2209,9 @@ export function registerEnvironmentsCases() {
 
   it('creates a new environment draft with draft-backed title and inspector context', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    const store = createStore(calls);
+    useKeyedCopy();
+    await mountOnGathering(store);
     target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
     await tick();
     flushSync();
@@ -2288,11 +2223,16 @@ export function registerEnvironmentsCases() {
     // The title stays static and the breadcrumb leaf names the subject: two rules, deliberately.
     // The chrome rule this case guards is about the title and subtitle: an environment's name
     // and description are not injected there, and the pills render under a fixed heading.
-    assert.equal(target.querySelector('.manager-title').textContent.trim(), 'Edit environment');
+    const manager = 'FABRICATE.Admin.Manager';
+    assert.equal(
+      target.querySelector('.manager-title').textContent.trim(),
+      rendered(`${manager}.Environment.EditTitle`)
+    );
+    const { environmentDraft, selectedSystem } = get(store.viewState);
     const envEditCrumbs = Array.from(target.querySelectorAll('.manager-breadcrumbs span'));
     assert.equal(
       envEditCrumbs[envEditCrumbs.length - 1].textContent.trim(),
-      'New Gathering Environment',
+      environmentDraft.name,
       'final breadcrumb crumb should name the environment, not the kind of screen'
     );
     // AND THE TRAIL ABOVE IT IS THE PATH THAT WAS WALKED, group and sub-tab included.
@@ -2300,11 +2240,17 @@ export function registerEnvironmentsCases() {
       Array.from(target.querySelectorAll('.manager-breadcrumbs > *'))
         .filter((node) => node.tagName.toLowerCase() !== 'i')
         .map((node) => node.textContent.trim()),
-      ['Crafting Systems', 'Alchemy', 'Gathering', 'Environments', 'New Gathering Environment']
+      [
+        rendered(`${manager}.Nav.Systems`),
+        selectedSystem.name,
+        rendered(`${manager}.Nav.Environments`),
+        rendered(`${manager}.Environment.GatheringTabs.Environments`),
+        environmentDraft.name,
+      ]
     );
     assert.equal(
       target.querySelector('.manager-subtitle').textContent.trim(),
-      'Edit scene linkage, identity, tasks, events, tools, and validation for the selected environment.',
+      rendered(`${manager}.Environment.EditSubtitle`),
       'subtitle should be the static help text, not the environment description'
     );
     assert.ok(
@@ -2335,31 +2281,16 @@ export function registerEnvironmentsCases() {
 
   it('shows the linked scene thumbnail in place of the environment image and locks the editor identity', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
-    gatheringSubitem('Environments').click();
+    useKeyedCopy();
+    await mountOnGathering(createStore(calls));
+    target.querySelector('#manager-gathering-nav-environments').click();
     await tick();
     flushSync();
 
     // Display precedence: the linked scene thumbnail replaces the environment's own image,
     // even though the environment stores its own `img` ('forest-custom.webp').
-    const forestRow =
-      target.querySelector('[data-environment-id="env-forest"]') ||
-      Array.from(target.querySelectorAll('.manager-environment-row')).find((row) =>
-        row.textContent.includes('Moonlit Forest')
-      );
+    const forestRow = target.querySelector('[data-environment-id="env-forest"]');
+    const overview = 'FABRICATE.Admin.Manager.EnvironmentEditor.Overview';
     assert.equal(
       forestRow.querySelector('.manager-environment-thumb').getAttribute('src'),
       'forest-medium.webp',
@@ -2383,9 +2314,10 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(picker.tagName, 'SPAN', 'locked identity image should not be an editable button');
     assert.equal(picker.getAttribute('role'), 'img', 'locked identity image is a named image');
-    assert.equal(picker.getAttribute('aria-label'), 'Image provided by the linked scene');
-    assert.ok(
-      picker.getAttribute('title').startsWith('This image comes from the linked scene'),
+    assert.equal(picker.getAttribute('aria-label'), rendered(`${overview}.SceneLockedImage`));
+    assert.equal(
+      picker.getAttribute('title'),
+      rendered(`${overview}.SceneLockedImageTooltip`),
       'the lock says why the art cannot be picked'
     );
     const artRoot = () =>
@@ -2419,7 +2351,7 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(
       target.querySelector(`#${sceneZone.getAttribute('aria-labelledby')}`).textContent.trim(),
-      'Drag a scene here to link it.',
+      rendered(`${overview}.SceneDropHint`),
       'the unlinked scene zone names itself with the empty-face title'
     );
 
@@ -2431,7 +2363,13 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(picker.classList.contains('is-locked'), false);
     assert.ok(!artRoot().hasAttribute('data-scene-locked-image'), 'and drops the locked hook');
-    assert.equal(picker.getAttribute('aria-label'), 'Choose environment image');
+    assert.ok(
+      [...target.querySelectorAll('.manager-environment-context-hint')]
+        .map((hint) => hint.textContent.trim())
+        .includes(rendered(`${overview}.BiomesHint`)),
+      'the overview explains how biomes match'
+    );
+    assert.equal(picker.getAttribute('aria-label'), rendered(`${overview}.ChooseImage`));
     assert.equal(picker.disabled, true, 'a host with no file picker cannot open one');
     assert.ok(
       picker.querySelector('.fa-pen'),
@@ -2446,20 +2384,7 @@ export function registerEnvironmentsCases() {
 
   it('protects dirty environment edit drafts when leaving via the back button', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { confirmDiscardResult: false }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    await mountOnGathering(createStore(calls, { confirmDiscardResult: false }));
     target.querySelector('.manager-header-actions .fabricate-button.is-primary').click();
     await tick();
     flushSync();
@@ -2468,9 +2393,7 @@ export function registerEnvironmentsCases() {
       'environment-edit'
     );
 
-    const backButton = Array.from(
-      target.querySelectorAll('.manager-header-actions .fabricate-button')
-    ).find((button) => button.textContent.includes('Back to environments'));
+    const backButton = target.querySelector('.manager-header-actions [data-environment-edit-back]');
     assert.ok(backButton, 'env-edit header should render a Back to environments button');
     backButton.click();
     await tick();
@@ -2494,6 +2417,12 @@ export function registerEnvironmentsCases() {
 
   it('omits source and action controls from mounted task and event record inspectors', async () => {
     const updateCalls = [];
+    const inspector = 'FABRICATE.Admin.Manager.EnvironmentEditor.Inspector';
+    const [baseRate, effectiveRate] = ['BaseRate', 'EffectiveRate'].map((key) =>
+      rendered(`${inspector}.${key}`)
+    );
+    const herb = 'Moon Herb';
+    useKeyedCopy();
     target = document.createElement('div');
     document.body.appendChild(target);
     mounted = mount(EnvironmentEditViewComponent, {
@@ -2556,7 +2485,7 @@ export function registerEnvironmentsCases() {
               dropRateAdjustmentRows: [
                 {
                   id: 'drop-herb',
-                  name: 'Moon Herb',
+                  name: herb,
                   img: 'icons/consumables/plants/leaf-green.webp',
                   componentId: 'c1',
                   quantity: 1,
@@ -2638,8 +2567,9 @@ export function registerEnvironmentsCases() {
       taskInspector.querySelector('.manager-inspector-title-row'),
       'task inspector should render the selected-record header'
     );
-    assert.ok(
-      taskInspector.textContent.includes('Selected task'),
+    assert.equal(
+      taskInspector.querySelector('.manager-kicker').textContent.trim(),
+      rendered(`${inspector}.SelectedTask`),
       'task inspector header should identify the selected task'
     );
     assert.ok(
@@ -2676,7 +2606,7 @@ export function registerEnvironmentsCases() {
       target
         .querySelector('[data-record-inspector-section="evidence"] .manager-card-title')
         .textContent.trim(),
-      'Task Environment Matching'
+      rendered(`${inspector}.TaskEnvironmentMatching`)
     );
     const taskEvidenceRows = Array.from(
       target.querySelectorAll('.manager-environment-evidence-table [data-evidence-field]')
@@ -2706,7 +2636,10 @@ export function registerEnvironmentsCases() {
       'weather mismatch should use warning tone'
     );
     assert.ok(
-      target.querySelector('[data-evidence-field="danger"]').textContent.includes('Any danger'),
+      mentions(
+        target.querySelector('[data-evidence-field="danger"]').textContent,
+        'FABRICATE.Admin.Manager.EnvironmentEditor.Evidence.DangerAny'
+      ),
       'task evidence table should keep the danger row as unconstrained'
     );
     // The task row opens its overrides in place.
@@ -2721,17 +2654,23 @@ export function registerEnvironmentsCases() {
       taskOverrides.querySelector('[data-task-drop-rate-adjustments-toggle]'),
       'task overrides should render the apply toggle'
     );
-    assert.ok(
-      taskOverrides.textContent.includes('Base chance modifiers'),
+    const headings = (overrides) =>
+      [...overrides.querySelectorAll('.manager-environment-drop-adjustment-heading')].map((node) =>
+        node.textContent.trim()
+      );
+    assert.deepEqual(
+      headings(taskOverrides),
+      [rendered(`${inspector}.DropRateAdjustments`), rendered(`${inspector}.BaseChanceModifiers`)],
       'task overrides should render the base chance modifier section'
     );
-    assert.ok(
-      taskOverrides.textContent.includes('Base 40%'),
-      'task overrides should keep the base chance context'
-    );
-    assert.ok(
-      taskOverrides.textContent.includes('Effective 55%'),
-      'task overrides should keep the effective chance context'
+    assert.equal(
+      taskOverrides
+        .querySelector(
+          ':scope [data-task-drop-rate-adjustments-toggle] .manager-status-toggle-label'
+        )
+        .textContent.trim(),
+      rendered(`${inspector}.ApplyDropRateAdjustmentsOn`),
+      'the switch reads its on state'
     );
     const taskAdjustmentRow = taskOverrides.querySelector(
       '[data-drop-rate-adjustment="drop-herb"]'
@@ -2760,12 +2699,12 @@ export function registerEnvironmentsCases() {
       taskAdjustmentRow
         .querySelector('.manager-environment-drop-adjustment-drop strong')
         ?.textContent.trim(),
-      'Moon Herb',
+      herb,
       'task drop override should render the drop name'
     );
     assert.equal(
       taskAdjustmentRow.querySelector('[data-drop-rate-adjustment-base]')?.textContent.trim(),
-      'Base 40%',
+      `${baseRate} 40%`,
       'base rate should be its own one-row item'
     );
     const taskEffectiveRate = taskAdjustmentRow.querySelector(
@@ -2773,15 +2712,16 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(
       taskEffectiveRate?.textContent.trim(),
-      'Effective 55%',
+      `${effectiveRate} 55%`,
       'effective rate should be its own one-row item'
     );
     const taskClearButton = taskAdjustmentRow.querySelector(
       '.manager-environment-drop-adjustment-clear'
     );
     assert.ok(taskClearButton, 'task drop override should render an icon-only clear button');
-    assert.equal(taskClearButton.getAttribute('aria-label'), 'Clear Moon Herb');
-    assert.equal(taskClearButton.getAttribute('data-tooltip-text'), 'Clear Moon Herb');
+    const clearHerb = rendered(`${inspector}.ClearAdjustmentNamed`, { name: herb });
+    assert.equal(taskClearButton.getAttribute('aria-label'), clearHerb);
+    assert.equal(taskClearButton.dataset.tooltipText, clearHerb);
     assert.equal(
       taskClearButton.textContent.trim(),
       '',
@@ -2807,7 +2747,7 @@ export function registerEnvironmentsCases() {
     assert.equal(taskAdjustmentInput.value, '+15');
     assert.equal(
       taskAdjustmentInput.getAttribute('aria-label'),
-      'Moon Herb: Drop-rate adjustment (-100% to +100%)'
+      rendered(`${inspector}.DropRateAdjustmentNamed`, { name: herb })
     );
     const percentShell = taskAdjustmentRow.querySelector('[data-drop-rate-adjustment-percent]');
     assert.ok(percentShell, 'task drop override should render the percent suffix shell');
@@ -2861,8 +2801,9 @@ export function registerEnvironmentsCases() {
       eventInspector.querySelector('.manager-inspector-title-row'),
       'event inspector should render the selected-record header'
     );
-    assert.ok(
-      eventInspector.textContent.includes('Selected event'),
+    assert.equal(
+      eventInspector.querySelector('.manager-kicker').textContent.trim(),
+      rendered(`${inspector}.SelectedEvent`),
       'event inspector header should identify the selected event'
     );
     assert.ok(
@@ -2903,7 +2844,7 @@ export function registerEnvironmentsCases() {
       target
         .querySelector('[data-record-inspector-section="evidence"] .manager-card-title')
         .textContent.trim(),
-      'Event Environment Matching'
+      rendered(`${inspector}.EventEnvironmentMatching`)
     );
     const eventEvidenceRows = Array.from(
       target.querySelectorAll('.manager-environment-evidence-table [data-evidence-field]')
@@ -2933,20 +2874,18 @@ export function registerEnvironmentsCases() {
       ':scope [data-record-id="event-thorns"] [data-composition-override="adjustments"]'
     );
     assert.ok(eventOverrides, 'the event row opens its overrides in place');
-    assert.ok(
-      eventOverrides.textContent.includes('Drop-rate adjustments'),
-      'event overrides card should keep its title'
-    );
+
     assert.equal(
       eventOverrides
         .querySelector('[data-event-drop-rate-adjustments-toggle]')
         .getAttribute('aria-label'),
-      'Apply drop-rate adjustments',
+      rendered(`${inspector}.ApplyDropRateAdjustments`),
       'the switch is named for what it applies, not its state'
     );
-    assert.ok(
-      eventOverrides.textContent.includes('Base chance modifier'),
-      'event overrides should render the singular base-chance-modifier heading'
+    assert.deepEqual(
+      headings(eventOverrides),
+      [rendered(`${inspector}.DropRateAdjustments`), rendered(`${inspector}.BaseChanceModifier`)],
+      'the event overrides keep their title and the singular base-chance-modifier heading'
     );
     assert.ok(
       eventOverrides.querySelector('[data-event-drop-rate-adjustments-toggle]'),
@@ -2980,12 +2919,12 @@ export function registerEnvironmentsCases() {
     );
     assert.equal(
       eventAdjustmentRow.querySelector('[data-drop-rate-adjustment-base]')?.textContent.trim(),
-      'Base 10%',
+      `${baseRate} 10%`,
       'event base rate should be its own one-row item'
     );
     assert.equal(
       eventAdjustmentRow.querySelector('[data-drop-rate-adjustment-effective]')?.textContent.trim(),
-      'Effective 10%',
+      `${effectiveRate} 10%`,
       'event effective rate should be its own one-row item'
     );
     const eventAdjustmentInput = eventAdjustmentRow.querySelector(
@@ -3857,6 +3796,7 @@ export function registerEnvironmentsCases() {
   // The one disabled state of the thirteen converted selects: nothing left to attach.
   it('disables the condition picker, with its reason, once every condition is attached', () => {
     const shell = modifierEditorShell('drop');
+    useKeyedCopy();
     const root = mountModifierEditor({
       ...shell.props,
       gatheringConditionAvailableOptions: () => [],
@@ -3865,7 +3805,10 @@ export function registerEnvironmentsCases() {
       ':scope [data-gathering-drop-condition-modifier-picker="biome"] .fabricate-select-trigger'
     );
     assert.equal(trigger.disabled, true, 'the trigger is off');
-    assert.equal(trigger.getAttribute('data-tooltip'), 'All conditions already added.');
+    assert.equal(
+      trigger.dataset.tooltip,
+      rendered('FABRICATE.Admin.Manager.Environment.Tasks.AllConditionsAdded')
+    );
     trigger.click();
     flushSync();
     assert.equal(trigger.getAttribute('aria-expanded'), 'false', 'and it opens no list');
@@ -3895,6 +3838,7 @@ export function registerEnvironmentsCases() {
   // The rate and count editors are `Field` labels: each caption wraps and names its control, and
   // the rate's slider writes `dropRate` for the selected drop.
   it('writes the drop rate and names both drop editors through their Field labels', () => {
+    useKeyedCopy();
     const shell = modifierEditorShell('drop', []);
     const writes = [];
     mounted = mount(GatheringTaskInspectorComponent, {
@@ -3916,9 +3860,10 @@ export function registerEnvironmentsCases() {
     flushSync();
     const rate = target.querySelector('[data-gathering-drop-inspector-rate]');
     const count = target.querySelector('[data-gathering-drop-inspector-count]');
+    const task = (key) => rendered(`FABRICATE.Admin.Manager.Environment.Tasks.${key}`);
     for (const [field, caption, label] of [
-      [rate, 'Drop chance', 'Drop chance percent'],
-      [count, 'Count', 'Count'],
+      [rate, task('DropChance'), task('DropChancePercent')],
+      [count, task('DropQuantityColumn'), task('DropQuantityColumn')],
     ]) {
       assert.equal(field.tagName, 'LABEL', `${caption}: the Field host is the label`);
       assert.equal(field.querySelector(':scope > span').textContent.trim(), caption);
@@ -4023,11 +3968,13 @@ export function registerEnvironmentsCases() {
   });
 
   it('renders the empty condition-modifier body for a drop and nothing for an event', () => {
+    useKeyedCopy();
     const dropBody = mountModifierEditor(modifierEditorShell('drop').props).querySelector(
       '[data-gathering-drop-condition-modifiers="biome"] .manager-condition-modifier-row-list'
     );
-    assert.ok(
-      dropBody.textContent.includes('No modifiers attached.'),
+    assert.equal(
+      dropBody.querySelector(':scope .manager-empty h3').textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Environment.Tasks.NoConditionModifiers'),
       'the drop keeps the empty-state body it has always drawn'
     );
     const eventBody = mountModifierEditor(modifierEditorShell('event').props).querySelector(
@@ -4292,17 +4239,7 @@ export function registerEnvironmentsCases() {
   // summary card and the empty-library setup card.
   it('draws the selected environment summary in the rail, and follows the row that is picked', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: { store: createStore(calls), services: { openCurrentAdmin: () => {} } },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    await mountOnGathering(createStore(calls));
 
     const rail = () => target.querySelector('.manager-inspector');
     const facts = () =>
@@ -4364,35 +4301,20 @@ export function registerEnvironmentsCases() {
 
   it('draws the empty-library setup card in the rail, with its published gathering-docs link', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, { emptyEnvironments: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-
-    navButton('Gathering').click();
-    await tick();
-    flushSync();
+    useKeyedCopy();
+    await mountOnGathering(createStore(calls, { emptyEnvironments: true }));
 
     const card = target.querySelector('.manager-inspector .manager-setup-card');
     assert.ok(Boolean(card), 'an empty library draws the setup card rather than a row summary');
-    assert.equal(card.getAttribute('aria-label'), 'Plan gathering content');
-    assert.equal(card.querySelector('.manager-kicker').textContent.trim(), 'Gathering setup');
-    assert.equal(card.querySelector('h3').textContent.trim(), 'Plan gathering content');
+    const setup = (key) => rendered(`FABRICATE.Admin.Manager.Environment.EmptySetup.${key}`);
+    assert.equal(card.getAttribute('aria-label'), setup('Title'));
+    assert.equal(card.querySelector('.manager-kicker').textContent.trim(), setup('Kicker'));
+    assert.equal(card.querySelector('h3').textContent.trim(), setup('Title'));
     assert.deepEqual(
       Array.from(card.querySelectorAll('.manager-setup-list li')).map((step) =>
         step.textContent.trim()
       ),
-      [
-        'Define gathering tasks with their checks, timing, result sets, and failure outcomes.',
-        'Prepare event options that can be reused across your locations.',
-        'Create environments after the gathering task and event libraries are ready to attach.',
-      ]
+      ['StepTasks', 'StepEvents', 'StepCreate'].map(setup)
     );
     assert.deepEqual(
       Array.from(card.querySelectorAll('.manager-setup-links a')).map((link) => [
@@ -4400,8 +4322,11 @@ export function registerEnvironmentsCases() {
         link.textContent.trim(),
       ]),
       [
-        ['https://mistersilver-uk.github.io/fabricate/gathering/environments', 'Gathering docs'],
-        ['https://mistersilver-uk.github.io/fabricate/help/quickstart', 'Quickstart'],
+        [
+          'https://mistersilver-uk.github.io/fabricate/gathering/environments',
+          setup('GatheringDocs'),
+        ],
+        ['https://mistersilver-uk.github.io/fabricate/help/quickstart', setup('Quickstart')],
       ]
     );
     assert.equal(
@@ -4567,6 +4492,7 @@ export function registerEnvironmentsCases() {
     const previous = globalThis.fromUuid;
     Object.assign(globalThis, { fromUuid: async () => null });
     try {
+      useKeyedCopy();
       mountEditor(overridesEditorProps([]));
       for (let index = 0; index < 4; index += 1) await tick();
       flushSync();
@@ -4574,10 +4500,15 @@ export function registerEnvironmentsCases() {
         ':scope [data-overview-section="scene"] [data-item-drop-zone]'
       );
       assert.equal(zone.dataset.itemDropState, 'missing', 'the card paints the link as missing');
-      assert.ok(zone.textContent.includes('Scene not found'), 'and says so');
+      const overview = 'FABRICATE.Admin.Manager.EnvironmentEditor.Overview';
+      const notFound = rendered(`${overview}.SceneNotFound`);
+      assert.ok(mentions(zone.textContent, `${overview}.SceneNotFound`), 'and says so');
       const route = target.querySelector(':scope aside [data-rail-route-out]');
-      assert.equal(route.textContent.trim(), 'Scene not found', 'the rail says the same');
-      assert.equal(route.getAttribute('aria-label'), 'Open scene: Scene not found');
+      assert.equal(route.textContent.trim(), notFound, 'the rail says the same');
+      assert.equal(
+        route.getAttribute('aria-label'),
+        rendered(`${overview}.OpenSceneNamed`, { name: notFound })
+      );
       assert.ok(!route.textContent.includes('Scene.cavern'), 'and never prints the address');
       assert.ok(
         Boolean(route.querySelector('.fa-up-right-from-square')),
@@ -4708,6 +4639,7 @@ export function registerEnvironmentsCases() {
   it('picks the environment art through the host file picker and writes the chosen path', async () => {
     const updates = [];
     const opened = [];
+    useKeyedCopy();
     mountEditor({
       ...overridesEditorProps(updates, { sceneUuid: '', img: 'icons/old.webp' }),
       onPickImagePath: async (current) => {
@@ -4718,7 +4650,10 @@ export function registerEnvironmentsCases() {
     const art = target.querySelector(
       ':scope [data-overview-section="identity"] .fab-art-picker-tile'
     );
-    assert.equal(art.getAttribute('aria-label'), 'Choose environment image');
+    assert.equal(
+      art.getAttribute('aria-label'),
+      rendered('FABRICATE.Admin.Manager.EnvironmentEditor.Overview.ChooseImage')
+    );
     assert.equal(art.disabled, false, 'a host with a file picker can open it');
     art.click();
     await tick();

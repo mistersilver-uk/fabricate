@@ -1247,19 +1247,15 @@ describe('createAdminStore', () => {
 
     it('createSystem generates unique name when default already exists', async () => {
       const services = createMockServices();
-      // First creation will produce 'New Crafting System'
+      const names = () => services.getCraftingSystemManager().getSystems().map((s) => s.name);
+      const seeded = names();
       await createAdminStore(services).createSystem();
-      // Second creation
-      const store2 = createAdminStore(services);
-      await store2.createSystem();
-      const allNames = services
-        .getCraftingSystemManager()
-        .getSystems()
-        .map((s) => s.name);
-      const newSystems = allNames.filter((n) => n.startsWith('New Crafting System'));
+      await createAdminStore(services).createSystem();
+      const allNames = names();
+      const [first, second] = allNames.filter((n) => !seeded.includes(n));
       assert.ok(
-        newSystems.length >= 2,
-        `Expected at least 2 "New Crafting System*" names, got: ${JSON.stringify(allNames)}`
+        second !== first && second.startsWith(first),
+        `the second default name extends the first: ${JSON.stringify(allNames)}`
       );
       // Ensure no duplicates
       assert.equal(new Set(allNames).size, allNames.length, 'All system names should be unique');
@@ -1498,9 +1494,7 @@ describe('createAdminStore', () => {
       await store.selectSystem('sys1');
 
       assert.equal(await store.setResolutionMode('routedByCheck'), false);
-      assert.deepEqual(errors, [
-        'Blocked until the 2 workpieces in progress are finished or cancelled.',
-      ]);
+      assert.deepEqual(errors, [modeChangeRunsMessage(refusal)]);
       assert.equal(writes, 0);
       assert.equal(origManager.getSystem('sys1').resolutionMode, 'iterative');
     });
@@ -3881,9 +3875,10 @@ describe('createAdminStore', () => {
       );
       assert.deepEqual(persisted.updates.steps[0].resultGroups[0].checkOutcomeIds, []);
       // Two result groups (one recipe-level, one step-level) carried the deleted id.
-      assert.ok(
-        infoMessages.some((m) => m.includes('2 recipe result set')),
-        `expected a "2 recipe result set(s)" notification, got: ${JSON.stringify(infoMessages)}`
+      assert.deepEqual(
+        infoMessages.map((m) => m.match(/\d+/g)),
+        [['2']],
+        'one notice counting the two stripped result sets'
       );
     });
 
@@ -5121,10 +5116,11 @@ describe('createAdminStore', () => {
         resolutionMode: 'straight',
         resultGroups: [{ id: 'g1', name: 'Haul', results: [result('dup'), result('dup')] }],
       });
+      // Each error as the quoted names it carries and the result position it counts.
+      const facts = (errors, names) =>
+        errors.map((e) => [names.filter((n) => e.includes(`"${n}"`)), e.match(/\d+/g)]);
       assert.equal(repeated.valid, false);
-      assert.deepEqual(repeated.resultErrors, [
-        'Task "Gather" result group "Haul" result 2 repeats the id of an earlier result',
-      ]);
+      assert.deepEqual(facts(repeated.resultErrors, ['Gather', 'Haul']), [[['Gather', 'Haul'], ['2']]]);
 
       const acrossSets = store.validateGatheringLibraryTask({
         id: 't-dup-sets',
@@ -5135,11 +5131,9 @@ describe('createAdminStore', () => {
           { id: 'g2', name: 'Poor', results: [result('dup')] },
         ],
       });
-      assert.ok(
-        acrossSets.resultErrors.includes(
-          'Task "Gather" result group "Poor" result 1 repeats the id of an earlier result'
-        )
-      );
+      assert.deepEqual(facts(acrossSets.resultErrors, ['Gather', 'Rich', 'Poor']), [
+        [['Gather', 'Poor'], ['1']],
+      ]);
 
       const distinct = store.validateGatheringLibraryTask({
         id: 't-ok',
@@ -5196,10 +5190,7 @@ describe('createAdminStore', () => {
 
       const empty = store.validateGatheringLibraryTask({ id: 't1', name: 'Gather', dropRows: [] });
       assert.equal(empty.valid, false);
-      assert.ok(
-        empty.errors.some((error) => error.includes('requires at least one drop row')),
-        `expected "requires at least one drop row" in errors: ${empty.errors.join(' | ')}`
-      );
+      assert.equal(empty.errors.length, 1, 'one error, cleared by the resolved variant below');
 
       const unresolved = store.validateGatheringLibraryTask({
         id: 't2',
@@ -5210,8 +5201,8 @@ describe('createAdminStore', () => {
       });
       assert.equal(unresolved.valid, false);
       assert.ok(
-        unresolved.errors.some((error) => error.includes('requires componentId or itemUuid')),
-        `expected "requires componentId or itemUuid" in errors: ${unresolved.errors.join(' | ')}`
+        unresolved.errors.length > 0 && unresolved.errors.every((e) => e.includes('"row-1"')),
+        `every error names the unresolved row: ${unresolved.errors.join(' | ')}`
       );
 
       const resolved = store.validateGatheringLibraryTask({
@@ -5247,9 +5238,8 @@ describe('createAdminStore', () => {
       });
       assert.equal(staleComponent.valid, false);
       assert.ok(
-        staleComponent.errors.some(
-          (error) => error.includes('missing-herb') && error.includes('unknown componentId')
-        ),
+        staleComponent.errors.length === 1 &&
+          ['"row-stale"', '"missing-herb"'].every((id) => staleComponent.errors[0].includes(id)),
         `expected stale component to be rejected: ${staleComponent.errors.join(' | ')}`
       );
 
@@ -5273,10 +5263,8 @@ describe('createAdminStore', () => {
         });
         assert.equal(staleItem.valid, false);
         assert.ok(
-          staleItem.errors.some(
-            (error) =>
-              error.includes('Item.missing-reward') && error.includes('does not resolve to an Item')
-          ),
+          staleItem.errors.length === 1 &&
+            ['"row-item"', '"Item.missing-reward"'].every((id) => staleItem.errors[0].includes(id)),
           `expected stale item UUID to be rejected: ${staleItem.errors.join(' | ')}`
         );
 
@@ -5316,9 +5304,8 @@ describe('createAdminStore', () => {
       });
       assert.equal(enabledResolvedPlusDisabledUnresolved.valid, false);
       assert.ok(
-        enabledResolvedPlusDisabledUnresolved.errors.some(
-          (error) => error.includes('row-2') && error.includes('requires componentId or itemUuid')
-        ),
+        enabledResolvedPlusDisabledUnresolved.errors.length > 0 &&
+          enabledResolvedPlusDisabledUnresolved.errors.every((error) => error.includes('"row-2"')),
         `expected disabled unresolved row to be rejected: ${enabledResolvedPlusDisabledUnresolved.errors.join(' | ')}`
       );
     });
@@ -6834,28 +6821,27 @@ describe('createAdminStore', () => {
       assert.equal(await store.deleteGatheringLibraryTask('sys1', 'task-used'), false);
       assert.equal(await store.deleteGatheringLibraryEvent('sys1', 'event-used'), false);
       assert.equal(confirmations.length, 2);
-      assert.ok(confirmations[0].content.includes('Used Grove'));
-      assert.ok(confirmations[1].content.includes('Used Grove'));
-      assert.ok(confirmations[0].content.includes('cannot be undone'));
-      assert.ok(confirmations[1].content.includes('cannot be undone'));
+      assert.deepEqual(confirmations.map(({ content }) => [content.includes('Used Grove'), content.split('<p>').length]), [[true, 3], [true, 3]], 'the prompt and its usages');
       assert.equal(services._store.gatheringConfig.systems.sys1.tasks.length, 1);
       assert.equal(services._store.gatheringConfig.systems.sys1.events.length, 1);
     });
 
     it('requires confirmation before deleting unused gathering library records and keeps them on decline', async () => {
       const confirmations = [];
+      const names = ['Lone Task', 'Lone Event', 'Lone Tool'];
       const services = createMockServices({
         confirmDialog: async (options) => {
           confirmations.push(options);
           return false;
         },
         getGatheringEnvironmentStore: () => ({ list: () => [] }),
+        systems: [makeSystem({ id: 'sys1', name: 'System One', tools: [{ id: 'tool-unused', label: names[2] }] })],
       });
       services._store.gatheringConfig = {
         systems: {
           sys1: {
-            tasks: [{ id: 'task-unused', name: 'Lone Task', dropRows: [] }],
-            events: [{ id: 'event-unused', name: 'Lone Event', dropRate: 10 }],
+            tasks: [{ id: 'task-unused', name: names[0], dropRows: [] }],
+            events: [{ id: 'event-unused', name: names[1], dropRate: 10 }],
           },
         },
       };
@@ -6865,13 +6851,13 @@ describe('createAdminStore', () => {
 
       assert.equal(await store.deleteGatheringLibraryTask('sys1', 'task-unused'), false);
       assert.equal(await store.deleteGatheringLibraryEvent('sys1', 'event-unused'), false);
-      assert.equal(confirmations.length, 2);
-      assert.ok(confirmations[0].content.includes('Lone Task'));
-      assert.ok(confirmations[0].content.includes('cannot be undone'));
-      assert.ok(!confirmations[0].content.includes('Used by'));
-      assert.ok(confirmations[1].content.includes('Lone Event'));
-      assert.ok(confirmations[1].content.includes('cannot be undone'));
-      assert.ok(!confirmations[1].content.includes('Used by'));
+      assert.equal(await store.deleteGatheringLibraryTool('sys1', 'tool-unused'), false);
+      // The copy is hardcoded English (no key yet): one paragraph per prompt, naming its record, and
+      // the prompts still differ once their names are cut, so each states its own kind of record.
+      const shells = confirmations.map(({ content }, index) => content.replace(names[index], ''));
+      assert.ok(shells.length === 3 && shells.every((shell, index) => shell !== confirmations[index].content), 'each prompt names its record');
+      assert.deepEqual(shells.map((shell) => shell.split('<p>').length), [2, 2, 2], 'the prompt alone');
+      assert.equal(new Set(shells).size, 3, 'each prompt states its own kind of record');
       assert.equal(services._store.gatheringConfig.systems.sys1.tasks.length, 1);
       assert.equal(services._store.gatheringConfig.systems.sys1.events.length, 1);
     });
@@ -7746,6 +7732,13 @@ describe('createAdminStore', () => {
               craftingSystemId: 'sys1',
               visibility: { restricted: true, allowedUserIds: [] },
             }),
+            makeRecipe({ id: 'r-open', name: 'Open', craftingSystemId: 'sys1' }),
+            makeRecipe({
+              id: 'r-one',
+              name: 'One',
+              craftingSystemId: 'sys1',
+              visibility: { restricted: true, allowedUserIds: ['u1'] },
+            }),
           ].filter(
             (r) => !filter?.craftingSystemId || r.craftingSystemId === filter.craftingSystemId
           ),
@@ -7754,8 +7747,11 @@ describe('createAdminStore', () => {
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
       const vs = get(store.viewState);
-      const r = vs.recipes.find((r) => r.id === 'r1');
-      assert.equal(r?.visibilitySummary, 'Restricted (none selected)');
+      const [none, open, one] = ['r1', 'r-open', 'r-one'].map(
+        (id) => vs.recipes.find((r) => r.id === id)?.visibilitySummary
+      );
+      assert.equal(new Set([none, open, one]).size, 3, 'neither open nor a counted restriction');
+      assert.deepEqual([none.match(/\d+/g), one.match(/\d+/g)], [null, ['1']], 'and counts no users');
     });
 
     it('_visibilitySummary returns "Restricted (N)" for restricted recipe with N allowed users', async () => {

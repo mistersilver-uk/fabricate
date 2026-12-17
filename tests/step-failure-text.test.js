@@ -15,7 +15,10 @@ describe('stepFailureText', () => {
   });
 
   it('passes free text through trimmed, and answers null for none', () => {
-    assert.equal(stepFailureText('  The check failed. ', localize), 'The check failed.');
+    assert.equal(
+      stepFailureText('  free-text reason, kept as is. ', localize),
+      'free-text reason, kept as is.'
+    );
     assert.equal(stepFailureText('', localize), null);
     assert.equal(stepFailureText(undefined, localize), null);
   });

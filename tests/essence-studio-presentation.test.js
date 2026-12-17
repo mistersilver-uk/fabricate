@@ -12,6 +12,8 @@ import {
   projectEssenceBehaviourFacts,
 } from '../src/ui/svelte/apps/manager/essences/essenceStudio.js';
 
+import { localized } from './helpers/localizedCopy.js';
+
 /** The `text(key, fallback)` shim, with no i18n table — exactly what a mounted test sees. */
 const text = (_key, fallback) => fallback;
 const format = (_key, fallback, data) =>
@@ -49,9 +51,12 @@ test('the Effects pill reports a BROKEN source, not merely a configured one', ()
   // The single Effects pill's two states each carry a DISTINCT
   // title, so "linked and working" versus "source no longer resolves" is legible without a
   // colour or glyph the reader must already know how to decode.
-  assert.match(
-    healthy.title,
-    /currently resolves/,
+  const keyedHealthy = essenceCapabilityPills({ ...CONFIGURED, enabled: true }, BOTH_GATES, (key) =>
+    localized(key)
+  )[0];
+  assert.equal(
+    keyedHealthy.title,
+    localized('FABRICATE.Admin.Manager.Essence.Capability.EffectsLinked'),
     'a working link states that it resolves, rather than explaining nothing'
   );
 
@@ -64,7 +69,16 @@ test('the Effects pill reports a BROKEN source, not merely a configured one', ()
     assert.equal(broken.id, 'effects', `${state}: the pill is KEPT — the intention is authored`);
     assert.equal(broken.tone, 'warning', `${state}: colour`);
     assert.notEqual(broken.icon, healthy.icon, `${state}: glyph, so it survives greyscale`);
-    assert.match(broken.title, /no longer resolves/, `${state}: and words`);
+    const keyed = essenceCapabilityPills(
+      { ...CONFIGURED, enabled: true, sourceState: state },
+      BOTH_GATES,
+      (key) => localized(key)
+    )[0];
+    assert.equal(
+      keyed.title,
+      localized('FABRICATE.Admin.Manager.Essence.Capability.EffectsBroken'),
+      `${state}: and words`
+    );
     assert.notEqual(broken.title, healthy.title, `${state}: the two states read differently`);
   }
 
@@ -78,6 +92,21 @@ test('the Effects pill reports a BROKEN source, not merely a configured one', ()
     )[0].tone,
     'warning'
   );
+});
+
+test('the Macro pill and the broken-link validation rows read their own keys', () => {
+  const keyed = (key) => localized(key);
+  const [, macro] = essenceCapabilityPills({ ...CONFIGURED, enabled: true }, BOTH_GATES, keyed);
+  assert.equal(macro.label, localized('FABRICATE.Admin.Manager.Essence.Capability.Macro'));
+  const { groups } = essenceValidationPresentation(
+    { name: 'Fire', icon: 'fas fa-fire', propertyMacroUuid: 'Macro.m' },
+    { ...BOTH_GATES, macroResolved: false, sourceState: 'stale' },
+    keyed
+  );
+  const rows = new Map(groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
+  const V = 'FABRICATE.Admin.Manager.Essence.Validation';
+  assert.equal(rows.get('macro').detail, localized(`${V}.MacroUnresolved`));
+  assert.equal(rows.get('source').detail, localized(`${V}.SourceBroken`));
 });
 
 test('a gated-off capability shows no pill even though the essence carries it', () => {
@@ -104,7 +133,10 @@ test('the arithmetic row is unconditional and comes FIRST', () => {
     text,
     format
   );
-  assert.deepEqual(facts.map((fact) => fact.id), ['counted']);
+  assert.deepEqual(
+    facts.map((fact) => fact.id),
+    ['counted']
+  );
   assert.equal(
     facts[0].suppressed,
     false,
@@ -126,18 +158,37 @@ test('both behaviour rows state the SUPPRESSION in the same words, and neither m
     format
   );
 
-  assert.deepEqual(suppressed.map((fact) => fact.id), ['counted', 'effects', 'macro']);
+  assert.deepEqual(
+    suppressed.map((fact) => fact.id),
+    ['counted', 'effects', 'macro']
+  );
   const [effects, macro] = suppressed.slice(1);
   assert.equal(effects.subtitle, macro.subtitle, 'one sentence, one reason, both behaviours');
   assert.deepEqual([effects.suppressed, macro.suppressed], [true, true]);
 
-  for (const fact of [...suppressed, ...live]) {
-    assert.doesNotMatch(
-      `${fact.title} ${fact.subtitle}`,
-      /stack/i,
-      'the two suppressions differ on stacking, so this panel deliberately says nothing about it'
-    );
-  }
+  // The two suppressions differ on stacking, so this panel says nothing about it: every row
+  // reads exactly these keys, and none of them is about stacking.
+  const P = 'FABRICATE.Admin.Manager.Essence.Preview';
+  const keyedFacts = (enabled) =>
+    projectEssenceBehaviourFacts(
+      { ...CONFIGURED, enabled },
+      { ...BOTH_GATES, sourceName: 'Everburning Coal', macroName: 'Ember Infusion' },
+      (key) => localized(key),
+      (key, _fallback, data) => localized(key, data)
+    ).map((fact) => [fact.title, fact.subtitle]);
+  const coal = { name: 'Everburning Coal' };
+  const ember = { name: 'Ember Infusion' };
+  const counted = [localized(`${P}.Counted`), localized(`${P}.CountedHint`)];
+  assert.deepEqual(keyedFacts(false), [
+    counted,
+    [localized(`${P}.Transfers`), localized(`${P}.Suppressed`)],
+    [localized(`${P}.RunsMacro`, ember), localized(`${P}.Suppressed`)],
+  ]);
+  assert.deepEqual(keyedFacts(true), [
+    counted,
+    [localized(`${P}.Transfers`), localized(`${P}.TransfersFrom`, coal)],
+    [localized(`${P}.RunsMacro`, ember), localized(`${P}.RunsMacroHint`, ember)],
+  ]);
   assert.notEqual(
     live[1].subtitle,
     suppressed[1].subtitle,
@@ -151,11 +202,10 @@ test('no effect COUNT is invented anywhere in the behaviour list', () => {
   const facts = projectEssenceBehaviourFacts(
     { ...CONFIGURED, enabled: true },
     { ...BOTH_GATES, sourceName: 'Everburning Coal' },
-    text,
-    format
+    (key) => localized(key),
+    (key, _fallback, data) => localized(key, data)
   );
-  assert.equal(facts[1].title, 'Transfers active effects');
-  assert.doesNotMatch(facts[1].title, /\d/, 'no count at all, rather than a wrong one');
+  assert.equal(facts[1].title, localized('FABRICATE.Admin.Manager.Essence.Preview.Transfers'));
 });
 
 test('the On-craft badge counts CONFIGURED behaviours, 0 through 2', () => {
@@ -190,11 +240,14 @@ test('an informational check never paints as a warning, and a warning does', () 
     // theme accent by design) and description is a WARNING.
     { name: 'Fire', icon: 'fas fa-fire' },
     {},
-    text
+    (key) => localized(key)
   );
   const rows = new Map(groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
   assert.equal(rows.get('colour').status, 'pass');
-  assert.match(rows.get('colour').detail, /theme accent/);
+  assert.equal(
+    rows.get('colour').detail,
+    localized('FABRICATE.Admin.Manager.Essence.Validation.ColourUnset')
+  );
   assert.equal(
     rows.get('description').status,
     'warn',

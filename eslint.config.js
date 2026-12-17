@@ -592,6 +592,8 @@ export default [
       // registry, the loop and the cleanup — is deliberately excluded: it holds no in-page body.
       'scripts/foundry-smoke/pageOps/*.mjs',
       'scripts/foundry-smoke/scenarios/*.mjs',
+      // The world lifecycle (issue 2720): Setup, world creation and join are driven by page bodies.
+      'scripts/foundry-smoke/worldLifecycle.mjs',
       // The parity capture (issue 3187): its seed and row drivers are `page.evaluate` bodies.
       'scripts/foundry-smoke/parity/*.mjs',
       // Not a `page.evaluate` user: a GM world script, pasted into Foundry and run there, so the

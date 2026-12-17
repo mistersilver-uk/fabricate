@@ -14,6 +14,7 @@ import { flushSync, tick } from 'svelte';
 import { promptJournalStageCheck } from '../../src/bootstrap/journalOperations.js';
 import { overrideRollPromptSurface } from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { openRollPromptModal } from '../../src/ui/svelte/apps/crafting/rollPromptHost.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   ROLL_PROMPT_COMPILED_MODULES,
   ROLL_PROMPT_PATH,
@@ -91,8 +92,15 @@ async function promptFor(descriptor, options = undefined) {
 const text = (root, hook) => root.querySelector(`[${hook}]`)?.textContent.trim() ?? null;
 
 describe('the Journal-prepared prompt offers additional dice', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
+  let restoreI18n;
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  after(() => {
+    restoreI18n?.();
+    harness.teardown();
+  });
 
   it('states why it reopened in a warning notice above the check, and only then', async () => {
     const first = await promptFor(DESCRIPTOR);
@@ -110,7 +118,7 @@ describe('the Journal-prepared prompt offers additional dice', () => {
       assert.ok(Boolean(notice), 'the reopened prompt states the change');
       assert.ok(notice.classList.contains('fab-notice') && notice.classList.contains('is-warning'));
       assert.equal(notice.getAttribute('role'), 'status');
-      assert.match(notice.textContent, /details changed while you were deciding/);
+      assert.equal(notice.textContent.trim(), rendered('FABRICATE.App.Journal.CheckChanged'));
       const body = dialog.querySelector('.fabricate-roll-prompt');
       assert.equal(body.firstElementChild, notice, 'above everything the prompt asks');
     } finally {
@@ -120,10 +128,14 @@ describe('the Journal-prepared prompt offers additional dice', () => {
 
   it('states the offer, and answers the die the player buys as the decision', async () => {
     const { dialog, answer, restore } = await promptFor(DESCRIPTOR);
+    const offer = DESCRIPTOR.additionalDiceOffer;
     try {
       assert.equal(
         text(dialog, 'data-roll-prompt-additional-dice-resource'),
-        'Momentum 2 available'
+        rendered('FABRICATE.App.RollPrompt.AdditionalDice.Available', {
+          resource: offer.resourceLabel,
+          available: offer.available,
+        })
       );
       assert.ok(dialog.querySelector('[data-roll-prompt-additional-dice-message]'), 'one short');
       const roll = dialog.querySelector('button[data-action="roll"]');

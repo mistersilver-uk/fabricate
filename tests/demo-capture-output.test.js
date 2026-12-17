@@ -11,6 +11,8 @@ import {
   removeStaleStaging,
 } from '../scripts/lib/demoCaptureOutput.js';
 
+import { plainErrorNaming } from './helpers/plainErrorNaming.js';
+
 /** A scratch tree holding a fake repository root, removed when the test ends. */
 function scratch(t) {
   const base = mkdtempSync(join(tmpdir(), 'demo-capture-output-'));
@@ -29,17 +31,23 @@ function directoryWith(path, files) {
 
 test('the repository root and its ancestors are refused', (t) => {
   const { root } = scratch(t);
-  assert.throws(() => assertSafeOutput(root, root), /repository root or contains it/);
-  assert.throws(() => assertSafeOutput(dirname(root), root), /repository root or contains it/);
+  assert.throws(() => assertSafeOutput(root, root), plainErrorNaming(root, 'repository root'));
+  assert.throws(
+    () => assertSafeOutput(dirname(root), root),
+    plainErrorNaming(dirname(root), 'repository root')
+  );
   assert.doesNotThrow(() => assertSafeOutput(join(root, 'tmp', 'demo-frames'), root));
 });
 
 test('a foreign directory is refused, even when it holds a manifest.json', (t) => {
   const { base, root } = scratch(t);
   const foreign = directoryWith(join(base, 'extension'), ['manifest.json', 'background.js']);
-  assert.throws(() => assertSafeOutput(foreign, root), /did not write/);
+  assert.throws(() => assertSafeOutput(foreign, root), plainErrorNaming(foreign, 'holds files'));
   const unrelated = directoryWith(join(base, 'img'), ['hero.gif']);
-  assert.throws(() => assertSafeOutput(unrelated, root), /did not write/);
+  assert.throws(
+    () => assertSafeOutput(unrelated, root),
+    plainErrorNaming(unrelated, 'holds files')
+  );
 });
 
 test('a directory holding only an earlier set, or nothing, is accepted', (t) => {

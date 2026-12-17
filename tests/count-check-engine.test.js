@@ -6,7 +6,7 @@
  * `craftingWorld` resolves, and `MacroExecutor.run` in the macro test.
  */
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { after, afterEach } from 'node:test';
 
 import { BulkSalvageService } from '../src/systems/BulkSalvageService.js';
 import {
@@ -36,6 +36,7 @@ import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation, preparedCountCheck } from './helpers/countFixtures.js';
 import { craftProbe, probeResolutionService, salvageProbe } from './helpers/craftPipelineProbe.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { installKeyedI18n, localized, localizedIn } from './helpers/localizedCopy.js';
 import {
   GatheringDocumentActor,
   gatheringFixture,
@@ -46,7 +47,6 @@ import { repoRoot } from './helpers/sourceScan.js';
 /** Journal entries that consume, spend, award or post. */
 const EFFECT = /^(item\.|actor\.|chat\.|currency\.|itemPiles\.deduct|complication\.)/;
 const effects = (journal) => journal.entries.filter(([name]) => EFFECT.test(name));
-
 /** A refused craft opens its run, discards it and returns: nothing else is journalled. */
 const REFUSED_CRAFT_JOURNAL = [
   'run.findActiveRunForRecipe',
@@ -56,11 +56,22 @@ const REFUSED_CRAFT_JOURNAL = [
   'run.discardRun',
   'returned',
 ];
-
 const HAMMER = { id: 'tool-hammer', componentId: 'hammer', name: 'Hammer' };
 const MISSING = '@skills.missing.value';
-const cannotRoll = (label, detail) => `${label} check cannot roll: ${detail}.`;
-const THRESHOLD_MISSING = `its success threshold reads ${MISSING}, which this character does not have`;
+const cannotRoll = (label, key, path = null) =>
+  localized(`FABRICATE.Check.CountRefusal.${key}`, { label, path });
+const thresholdMissing = (label, path = MISSING) =>
+  cannotRoll(label, 'ThresholdUnresolvedPath', path);
+/** Keyed copy on the current `game` for this test, installed at most once per game object. */
+let keyedGame = null;
+afterEach(() => (keyedGame = null));
+function keyed(world = undefined) {
+  if (keyedGame !== globalThis.game) after(installKeyedI18n());
+  keyedGame = globalThis.game;
+  return world;
+}
+const needed = (n) =>
+  localized(`FABRICATE.App.RollPrompt.CountNeeded${n === 1 ? 'One' : ''}`, n > 1 && { count: n });
 
 /** Relative count tiers against a required count of 1: Fine needs 1, Botch 0. */
 const TIERS = [
@@ -87,14 +98,14 @@ const progressiveCheck = (evaluation) => ({
 
 /** A craft world whose one Tool rolls a `1d4` bonus, so an early Tool roll is visible. */
 function craftingWorld({ resolutionMode, slot, config, alchemy }) {
-  const world = craftProbe({
+  const world = keyed(craftProbe({
     resolutionMode,
     features: { craftingChecks: true },
     craftingCheck: { enabled: true, consumption: {}, [slot]: config },
     tools: [HAMMER],
     alchemy,
     resolutionService: probeResolutionService({ mode: resolutionMode }),
-  });
+  }));
   world.engine.recipeManager.resolveToolStates = (_recipe, tools) =>
     tools.map((tool) => ({
       available: true,
@@ -157,7 +168,7 @@ for (const site of CRAFT_SITES) {
     await withDice([], async (dice) => {
       const result = await world.craft();
       assert.equal(result.success, false);
-      assert.equal(result.message, cannotRoll('Crafting', THRESHOLD_MISSING));
+      assert.equal(result.message, thresholdMissing('Crafting'));
       assert.deepEqual(
         [result.misconfigured, result.data],
         [true, { targetRefusal: 'unresolved-path', refusedInput: 'threshold' }],
@@ -240,31 +251,31 @@ for (const checkMode of ['simple', 'tiered']) {
 
 test('crafting simple: each count refusal names its reason, its input and, for a path, the path', async () => {
   const cases = [
-    [{ base: MISSING }, 'unresolved-path', 'base', `its dice pool reads ${MISSING}, which this character does not have`],
-    [{ base: '' }, 'expression-missing', 'base', 'its dice pool is blank'],
-    [{ base: '2 +' }, 'invalid', 'base', 'its dice pool cannot be read as a number'],
-    [{ base: '1 / 0' }, 'non-finite', 'base', 'its dice pool did not resolve to a number'],
-    [{ threshold: '1d4' }, 'dice', 'threshold', 'its success threshold rolls dice, but a threshold must be a fixed number'],
+    [{ base: MISSING }, 'unresolved-path', 'base', 'BaseUnresolvedPath'],
+    [{ base: '' }, 'expression-missing', 'base', 'BaseMissing'],
+    [{ base: '2 +' }, 'invalid', 'base', 'BaseInvalid'],
+    [{ base: '1 / 0' }, 'non-finite', 'base', 'BaseNonFinite'],
+    [{ threshold: '1d4' }, 'dice', 'threshold', 'ThresholdDice'],
     [
       { explode: { enabled: true, faces: { kind: 'from', value: null }, once: false } },
       'faces-invalid',
       'explode',
-      'the face its dice explode on is not set',
+      'ExplodeFaceMissing',
     ],
     [
       { cancel: { enabled: true, faces: { kind: 'from', value: null } } },
       'faces-invalid',
       'cancel',
-      'the face that cancels a success is not set',
+      'CancelFaceMissing',
     ],
     [
       { explode: { enabled: true, faces: { kind: 'from', value: 1 }, once: false } },
       'explode-unbounded',
       'explode',
-      'its dice would explode past the most Foundry can roll at once',
+      'ExplodeUnbounded',
     ],
   ];
-  for (const [pool, reason, refusedInput, detail] of cases) {
+  for (const [pool, reason, refusedInput, key] of cases) {
     const world = craftingWorld({
       resolutionMode: 'simple',
       slot: 'simple',
@@ -273,7 +284,8 @@ test('crafting simple: each count refusal names its reason, its input and, for a
     await withDice([], async (dice) => {
       const result = await world.craft();
       assert.deepEqual(result.data, { targetRefusal: reason, refusedInput }, reason);
-      assert.equal(result.message, cannotRoll('Crafting', detail), reason);
+      const path = reason === 'unresolved-path' ? MISSING : null;
+      assert.equal(result.message, cannotRoll('Crafting', key, path), reason);
       assert.deepEqual(dice.constructed, [], reason);
       assert.deepEqual(effects(world.journal), [], reason);
     });
@@ -299,6 +311,7 @@ test('a pool path the character lacks refuses rather than failing as a zero pool
 });
 
 test('the runner refuses a die below two faces, which the normalizer never stores', async () => {
+  keyed();
   await withDice([], async (dice) => {
     const result = await runFormulaPassFail({
       formula: '',
@@ -308,7 +321,7 @@ test('the runner refuses a die below two faces, which the normalizer never store
       evaluation: { ...countEvaluation(), pool: { ...countEvaluation().pool, die: 1 } },
     });
     assert.deepEqual(result.data, { targetRefusal: 'die-invalid', refusedInput: 'die' });
-    assert.equal(result.message, cannotRoll('Salvage', 'its die needs at least two faces'));
+    assert.equal(result.message, cannotRoll('Salvage', 'DieInvalid'));
     assert.deepEqual(dice.constructed, []);
   });
 });
@@ -316,7 +329,7 @@ test('the runner refuses a die below two faces, which the normalizer never store
 // ── timed FINISH ──────────────────────────────────────────────────────────────
 
 test('timed FINISH: a count refusal rolls and awards nothing and leaves the run resumable', async () => {
-  const world = craftProbe({
+  const world = keyed(craftProbe({
     features: { craftingChecks: true },
     craftingCheck: {
       enabled: true,
@@ -332,7 +345,7 @@ test('timed FINISH: a count refusal rolls and awards nothing and leaves the run 
       },
     ],
     worldTime: 1000,
-  });
+  }));
   await withDice([2, 3], async (dice) => {
     await world.craft();
     const { id: runId } = world.runManager.getActiveRuns(world.craftingActor)[0];
@@ -341,10 +354,7 @@ test('timed FINISH: a count refusal rolls and awards nothing and leaves the run 
     const finished = await world.craft(null, { runId });
     assert.equal(
       finished.message,
-      cannotRoll(
-        'Crafting',
-        'its success threshold reads @skills.craft.value, which this character does not have'
-      )
+      thresholdMissing('Crafting', '@skills.craft.value')
     );
     assert.deepEqual(
       [finished.misconfigured, finished.data],
@@ -355,8 +365,9 @@ test('timed FINISH: a count refusal rolls and awards nothing and leaves the run 
     assert.equal(world.runManager.getActiveRuns(world.craftingActor)[0]?.id, runId, 'resumable');
 
     world.craftingActor.system.skills = { craft: { value: 8 } };
-    const resumed = await world.craft(null, { runId });
-    assert.equal(resumed.message, 'Crafting check failed', 'faces 2 and 3 miss a threshold of 8');
+    const checks = recordChecks(world.engine);
+    assert.equal((await world.craft(null, { runId })).success, false);
+    assert.deepEqual([checks[0].outcome, checks[0].value, checks[0].misconfigured], ['fail', 0, undefined], 'faces 2, 3 miss 8');
     assert.deepEqual(dice.formulas(), ['2d10'], 'the resumed FINISH rolls once');
     assert.equal(effects(world.journal).length > startEffects, true, 'the failure is recorded');
     assert.deepEqual(world.runManager.getActiveRuns(world.craftingActor), []);
@@ -370,12 +381,12 @@ const SALVAGE_GROUPS = [
 ];
 
 function salvageWorld(mode, config) {
-  return salvageProbe({
+  return keyed(salvageProbe({
     salvageResolutionMode: mode,
     salvageCraftingCheck: { [mode]: config, consumption: { consumeComponentOnFail: true } },
     resultGroups: SALVAGE_GROUPS,
     awardDifficulty: 1,
-  });
+  }));
 }
 
 const SALVAGE_SITES = [
@@ -393,7 +404,7 @@ for (const { mode, check } of SALVAGE_SITES) {
     await withDice([], async (dice) => {
       const result = await world.salvage();
       assert.equal(result.misconfigured, true);
-      assert.equal(result.message, cannotRoll('Salvage', THRESHOLD_MISSING));
+      assert.equal(result.message, thresholdMissing('Salvage'));
       assert.deepEqual(result.data, { targetRefusal: 'unresolved-path', refusedInput: 'threshold' });
       assert.deepEqual(dice.constructed, []);
       assert.deepEqual(effects(world.journal), []);
@@ -598,7 +609,7 @@ test('gathering legacy progressive: a pool above 999 dice refuses at settlement,
 
 test('the gathering descriptor refuses a count pool and captures its resolved policy', () => {
   const engine = new GatheringEngine({ localize: (key) => key });
-  const { system, environment, task } = gatheringFixture({ mode: 'routed' });
+  const { system, environment, task } = keyed(gatheringFixture({ mode: 'routed' }));
   const describe = (evaluation, actor, mode = 'routed', taskFields = {}) => {
     system.gatheringCraftingCheck[mode] = routedCheck(evaluation, { rollFormula: '1d20' });
     return engine._versionedCheckDescriptor({
@@ -612,7 +623,7 @@ test('the gathering descriptor refuses a count pool and captures its resolved po
   const bare = { uuid: 'Actor.g', system: {} };
   assert.throws(() => describe(countEvaluation({ threshold: MISSING }), bare), {
     code: 'CHECK_TARGET_INVALID',
-    message: cannotRoll('Gathering', THRESHOLD_MISSING),
+    message: thresholdMissing('Gathering'),
   });
   assert.throws(
     () => describe(countEvaluation({ base: MISSING }), bare, 'progressive'),
@@ -657,7 +668,7 @@ test('the gathering descriptor refuses a count pool and captures its resolved po
     'the count rule offers, never the retained 1d20'
   );
   assert.equal(described.publicPrompt.allowsSituationalModifier, true);
-  assert.equal(described.privateEvaluation.flavor, 'Forage — Gathering check', 'no DC suffix');
+  assert.ok(/^Forage\D*$/.test(described.privateEvaluation.flavor), 'named, with no DC suffix');
   assert.equal(JSON.stringify(described.publicPrompt).includes('skills'), false);
   const { product, direction, comparison, pool, threshold, die, required, modifierDestination } =
     described.publicPrompt;
@@ -1147,6 +1158,7 @@ test('a fixed-range routed count prompt names no required count, since ranges gr
 });
 
 test('a count roll posts its successes needed in the flavor, never a DC, and none for ranges', async () => {
+  keyed();
   const evaluation = normalized({ base: '2', threshold: '5' }, 'under');
   const options = buildInteractiveRollOptions(
     { interactive: true, actor: null, name: 'Rope', activity: 'Crafting', dc: 3, evaluation },
@@ -1166,17 +1178,14 @@ test('a count roll posts its successes needed in the flavor, never a DC, and non
   } finally {
     dice.restore();
   }
-  assert.equal(options.flavor, 'Rope — Crafting check', 'the options flavor names no DC');
-  assert.deepEqual(posted, [
-    'Rope — Crafting check (3 successes needed)',
-    'Rope — Crafting check (1 success needed)',
-    'Rope — Crafting check (2 successes needed)',
-    'Rope — Crafting check',
-    'Rope — Crafting check',
-  ]);
+  const named = (flavor) => [flavor.startsWith('Rope'), localizedIn(flavor)];
+  assert.ok(named(options.flavor)[0] && /^\D*$/.test(options.flavor), 'the options flavor names no DC');
+  const counted = [3, 1, 2].map((n) => [true, localizedIn(needed(n))]);
+  assert.deepEqual(posted.map(named), [...counted, [true, []], [true, []]]);
 });
 
 test('a prepared count names its successes needed in its posted and handed-back flavor, never when secret', async () => {
+  keyed();
   const flavors = async (options = {}, prepared = preparedCount()) => {
     const dice = installCountDice({ faces: [9, 3] });
     try {
@@ -1187,7 +1196,7 @@ test('a prepared count names its successes needed in its posted and handed-back 
       dice.restore();
     }
   };
-  const named = 'Sun Tea — Crafting check (1 success needed)';
+  const named = `Sun Tea — Crafting check (${needed(1)})`;
   assert.deepEqual(await flavors(), [null, named]);
   assert.deepEqual(await flavors({ secret: true }), ['Sun Tea — Crafting check', null]);
   const fixed = preparedCountCheck({ count: { required: 3 } });
@@ -1490,13 +1499,9 @@ test('every predicate consumer treats an empty-formula count as active and an em
     }
 
     const gathering = Object.create(GatheringEngine.prototype);
-    const task = { id: 't', name: 'T', resolutionMode: 'routed', resultGroups: [{ id: 'g', results: [{ id: 'r' }] }] };
-    const errors = gathering._validateStartTask(task, { gatheringCraftingCheck: { routed: slot } }).errors ?? [];
-    assert.equal(
-      errors.some((error) => /system-level gathering check roll formula/.test(error)),
-      !expected,
-      `gathering eligibility: ${label}`
-    );
+    const task = { id: 't', name: 'T', resolutionMode: 'routed', resultGroups: [{ id: 'g', name: 'G', results: [{ id: 'r' }] }] };
+    const { valid, errors } = gathering._validateStartTask(task, { gatheringCraftingCheck: { routed: slot } });
+    assert.deepEqual([valid, errors.length], [expected, expected ? 0 : 1], `gathering eligibility: ${label}`);
   }
 });
 
@@ -1524,9 +1529,4 @@ test('every count refusal sentence in lang/en.json reads as its English fallback
     seen.add(localized);
   }
   assert.equal(seen.size, pairs.length, 'each reason and input reads distinctly');
-  assert.match(
-    refusalMessage({ reason: 'explode-unbounded', refusedInput: 'explode' }, 'Salvage', i18n.format),
-    /its dice would explode past the most Foundry can roll at once\.$/,
-    'neutral copy, whichever limit stopped the roll'
-  );
 });

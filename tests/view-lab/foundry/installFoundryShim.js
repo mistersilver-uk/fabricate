@@ -11,7 +11,7 @@ import {
   makeGetFlag,
   makeSetFlag,
 } from '../world/labFlags.js';
-import { seedLabPublication } from '../world/labPublication.js';
+import { seedLabPublication, seedLabPublicationSystems } from '../world/labPublication.js';
 
 import { installLabRandom, LabMersenneTwister } from './labRandom.js';
 import { createLabRoll } from './labRoll.js';
@@ -452,6 +452,7 @@ export function installFoundryShim(world) {
   };
 
   seedLabPublication(game.settings);
+  seedLabPublicationSystems(game.settings);
   globalThis.game = game;
 
   /** A world `Item` collection good enough for the smoke's seed. */

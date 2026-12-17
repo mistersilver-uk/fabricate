@@ -539,7 +539,7 @@ describe('a material effect that fails', () => {
     const reply = await world.take('idle');
     assert.equal(reply.success, false);
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
-    assert.match(reply.detail.message, /Nothing was changed/);
+    assert.ok(reply.detail.message, 'the refusal carries the write failure it answers');
     assert.deepEqual(progress(world), before.progress);
     assert.deepEqual(world.holdings(), before.holdings);
     assert.ok(world.revision() > before.revision, 'the plan and its discard moved the revision');

@@ -16,7 +16,13 @@ import {
   rendered,
 } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { TOOL_STUDIO_MODULES, prerequisites, props, tool } from '../helpers/toolStudioFixtures.js';
+import {
+  TOOL_STUDIO_MODULES,
+  failedValidation,
+  prerequisites,
+  props,
+  tool,
+} from '../helpers/toolStudioFixtures.js';
 
 const harness = createMountedComponentHarness({
   repoRoot: resolve(import.meta.dirname, '../..'),
@@ -61,11 +67,9 @@ const ruleRows = (root) =>
 /** The first `count` ids of the world prerequisite library. */
 const prerequisiteIds = (count) => prerequisites.slice(0, count).map(({ id }) => id);
 const ruleTitle = (root, id) => root.querySelector(`[data-tool-preview-${id}]`).textContent;
-/** On-break states its action lowercased inside the sentence, whatever the locale wrote. */
+/** On-break states its in-sentence action under its own key, never a case-folded label. */
 const onBreakSentence = (actionKey) =>
-  rendered(`${EDITOR}.PreviewOnBreakValue`, {
-    action: localized(`${TOOLS}.${actionKey}`).toLocaleLowerCase(),
-  });
+  rendered(`${EDITOR}.PreviewOnBreakValue`, { action: localized(`${EDITOR}.${actionKey}`) });
 
 describe('Tool Studio preview: the effective rules', () => {
   it('states each rule and its subtitle for a tracked, breakable Tool', async () => {
@@ -81,7 +85,11 @@ describe('Tool Studio preview: the effective rules', () => {
         rendered(`${TOOLS}.SummaryUseCount`, { count: shown.breakage.maxUses }),
         localized(`${EDITOR}.PreviewToolSpecific`),
       ],
-      ['on-break', onBreakSentence('OnBreakDestroy'), localized(`${EDITOR}.PreviewOnBreak`)],
+      [
+        'on-break',
+        onBreakSentence('PreviewOnBreakActionDestroy'),
+        localized(`${EDITOR}.PreviewOnBreak`),
+      ],
       [
         'prerequisites',
         rendered(`${EDITOR}.PrerequisiteOne`, { count: shown.prerequisites.ids.length }),
@@ -158,8 +166,8 @@ describe('Tool Studio preview: the effective rules', () => {
     harness.remount();
 
     for (const [mode, actionKey] of [
-      ['flagBroken', 'OnBreakFlag'],
-      ['replaceWith', 'OnBreakReplace'],
+      ['flagBroken', 'PreviewOnBreakActionFlag'],
+      ['replaceWith', 'PreviewOnBreakActionReplace'],
     ]) {
       const root = await mountEditor({ tool: tool({ onBreak: { mode } }) });
       assert.equal(ruleTitle(root, 'on-break'), onBreakSentence(actionKey), mode);
@@ -226,7 +234,15 @@ describe('Tool Studio validation: failures read as safe copy', () => {
     const saveError = 'database adapter exploded';
     const root = await mountEditor({
       activeTab: 'validation',
-      validation: { valid: false, errors: rawErrors },
+      validation: {
+        valid: false,
+        errors: rawErrors,
+        issues: [
+          { code: 'SOURCE_REQUIRED', params: {}, message: rawErrors[0] },
+          { code: 'REPAIR_GROUP_INVALID', params: { index: 2 }, message: rawErrors[1] },
+          { message: rawErrors[2] },
+        ],
+      },
       saveError,
     });
 
@@ -289,10 +305,7 @@ describe('Tool Studio validation: failures read as safe copy', () => {
     const routed = [];
     const root = await mountEditor({
       activeTab: 'validation',
-      validation: {
-        valid: false,
-        errors: ['a tool requires either a componentId or its own source references'],
-      },
+      validation: failedValidation('SOURCE_REQUIRED'),
       scope: { entries: [{ id: tool().id }] },
       onEditWorldTool: (id) => {
         routed.push(id);

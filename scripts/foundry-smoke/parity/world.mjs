@@ -15,7 +15,7 @@ export function crafterIds({ actorName, userName }) {
 
 /**
  * Akra, a dnd5e character proficient with Smith's Tools, and the no-password player who owns her.
- * Her Strength score is pinned at 10, the score G16e/f roll under; dnd5e fills the other abilities.
+ * Her Strength score is pinned at 10, the score the check rows roll under; dnd5e fills the other abilities.
  */
 export async function seedCrafter({ actorName, userName, ids }) {
   const [user] = await User.createDocuments(

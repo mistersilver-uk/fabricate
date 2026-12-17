@@ -24,7 +24,10 @@ import {
 } from '../src/ui/svelte/apps/manager/checks/checkPreviewModel.js';
 import { SUM_OVER_EVALUATION } from '../src/systems/checkModifierRouter.js';
 import { installCountDice } from './helpers/countEngineDice.js';
+import { createLangBackedI18n } from './helpers/langBackedI18n.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
+import { repoRoot } from './helpers/sourceScan.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
 const REAL = recordedRollDouble();
@@ -35,6 +38,11 @@ const LAB_ROLL = createLabRoll({
   validate: REAL.validate,
 });
 const text = (_key, fallback) => fallback;
+const SLOTTED = createKeyedI18n({ fillSlots: true });
+const SIMULATOR = 'FABRICATE.Admin.Manager.Checks.Simulator';
+const keyedText = (key) => SLOTTED.localize(key);
+const EXACT = 'FABRICATE.Admin.Manager.Checks.Odds.Exact';
+const JOINT = rendered(`${EXACT}Joint`, { formula: '1d20', bonuses: '1d4' });
 
 const IDRIN = { name: 'Idrin', getRollData: () => ({ skills: { craft: { value: 55 } }, prof: 3 }) };
 const VOSK = { name: 'Vosk', getRollData: () => ({ skills: {}, prof: 3 }) };
@@ -74,7 +82,7 @@ function oddsOf(previewPlan) {
 }
 
 /** The odds model the route builds, through the same enumeration it reads. */
-function previewEnumerated(previewPlan) {
+function previewEnumerated(previewPlan, text = keyedText) {
   const enumeration = previewEnumeration(previewPlan, null, { Roll: LAB_ROLL });
   return buildOddsModel({ plan: previewPlan, enumeration, sandbox: {} }, text);
 }
@@ -105,28 +113,34 @@ describe('preview records read the evaluation', () => {
     ],
   };
   const labels = (evaluation) =>
-    labelPreviewRecords(buildPreviewRecords({ check }), { evaluation }, text).map(
-      (record) => record.label
-    );
+    labelPreviewRecords(
+      buildPreviewRecords({ check, defaultLabel: 'Base' }),
+      { evaluation },
+      keyedText
+    ).map((record) => record.label);
+  const CHECKS = 'FABRICATE.Admin.Manager.Checks';
+  const baseAdjustment = rendered(`${CHECKS}.Evaluation.RecordBaseAdjustment`);
+  const target = (dc) => rendered(`${CHECKS}.Evaluation.RecordTarget`, { dc });
+  const overDc = (dc) => `${rendered(`${CHECKS}.Crafting.TierDc`)} ${dc}`;
 
   it('labels a character-value record by its adjustment, a null tier inheriting the base', () => {
     assert.deepEqual(labels(attribute('@x')), [
-      'Default · base adjustment',
+      `Base · ${baseAdjustment}`,
       'Hard · ×½',
-      'Plain · base adjustment',
+      `Plain · ${baseAdjustment}`,
     ]);
   });
 
   it('labels a fixed roll-under record by its target and roll-over by its DC', () => {
     assert.deepEqual(labels(under({ source: 'fixed' })), [
-      'Default · target 12',
-      'Hard · target 15',
-      'Plain · target 12',
+      `Base · ${target('12')}`,
+      `Hard · ${target('15')}`,
+      `Plain · ${target('12')}`,
     ]);
     assert.deepEqual(labels(SUM_OVER_EVALUATION), [
-      'Default · DC 12',
-      'Hard · DC 15',
-      'Plain · DC 12',
+      `Base · ${overDc(12)}`,
+      `Hard · ${overDc(15)}`,
+      `Plain · ${overDc(12)}`,
     ]);
   });
 });
@@ -211,15 +225,15 @@ describe('previewAbstention', () => {
     assert.equal(abstain(ranges, null, 'routed'), null);
     const inertPlan = plan({ draft: progressive, actor: null, mode: 'progressive' });
     assert.equal(
-      previewActorNote({ plan: inertPlan, actor: null }, text),
-      'With no actor selected every roll-data key reads as 0.'
+      previewActorNote({ plan: inertPlan, actor: null }, keyedText),
+      rendered('FABRICATE.Admin.Manager.Checks.PreviewAs.NoActorHint')
     );
     const dynamic = plan({ draft: { ...ranges, dcMode: 'dynamic' }, actor: null, mode: 'routed' });
     const readout = buildReadoutModel(
       { plan: dynamic, result: null, rolling: false, resolved: true },
       text
     );
-    assert.notEqual(readout.dynamicNote, 'dynamic-target', 'a range check reads no target');
+    assert.equal(readout.dynamicNote, 'dynamic-dc', 'a range check reads no target');
   });
 
   it('names the actor and the missing path, or the unreadable value', () => {
@@ -252,9 +266,12 @@ describe('previewAbstention', () => {
     );
     const readout = buildReadoutModel(
       { plan: previewPlan, result: null, rolling: false, resolved: true, abstention },
-      text
+      keyedText
     );
-    assert.equal(readout.abstain.hint, 'Choose a character who has every value this check reads, then roll.');
+    assert.equal(
+      readout.abstain.hint,
+      rendered(`${SIMULATOR}.NeedsCharacter`)
+    );
     assert.deepEqual([readout.target, readout.margin], [null, null]);
   });
 });
@@ -344,15 +361,28 @@ describe('roll-under odds place the modifiers on the target', () => {
 
   it('heads roll-under odds with the formula, naming a separately rolled bonus', () => {
     const fixed = previewEnumerated(plan({ draft: SIMPLE_UNDER }));
-    assert.equal(fixed.caption, 'exact · 1d20');
+    assert.equal(fixed.caption, rendered(EXACT, { formula: '1d20' }));
     const joint = previewEnumerated(plan({ draft: SIMPLE_UNDER, system: systemWith('1d4') }));
-    assert.equal(joint.caption, 'exact · 1d20 with 1d4');
+    assert.equal(joint.caption, JOINT);
     const bounded = systemWith('1d4');
     Object.assign(bounded.modifiers[0], { min: -1, max: 5 });
     const clamped = previewEnumerated(plan({ draft: SIMPLE_UNDER, system: bounded }));
-    assert.equal(clamped.caption, 'exact · 1d20 with 1d4', 'the bounds clamp is not a die');
+    assert.equal(clamped.caption, JOINT, 'the bounds clamp is not a die');
     const over = previewEnumerated(plan({ draft: { rollFormula: '1d20', dc: 10 } }));
     assert.equal(over.caption, '', 'roll-over against a fixed DC counts its faces');
+  });
+
+  it('words each odds caption fallback as lang/en.json does', () => {
+    const { lookup } = createLangBackedI18n(repoRoot);
+    const read = [];
+    const parity = (key, fallback) => {
+      read.push(key);
+      assert.equal(lookup(key), fallback, key);
+      return fallback;
+    };
+    previewEnumerated(plan({ draft: SIMPLE_UNDER }), parity);
+    previewEnumerated(plan({ draft: SIMPLE_UNDER, system: systemWith('1d4') }), parity);
+    assert.ok([EXACT, `${EXACT}Joint`].every((key) => read.includes(key)), read.join(', '));
   });
 
   it('abstains for a pre-roll outside the whitelist and for a joint space above the cap', () => {
@@ -407,14 +437,17 @@ describe('the simulator readout reads the executed target', () => {
         rolling: false,
         resolved: true,
       },
-      text
+      keyedText
     );
     assert.deepEqual(
       [readout.target, readout.margin, readout.targetLine],
-      [14, 5, 'target 14 · margin +5']
+      [14, 5, rendered(`${SIMULATOR}.TargetMargin`, { target: '14', margin: '+5' })]
     );
     assert.equal(readout.direction, 'under');
-    assert.equal(readout.card.detail, 'The recipe’s result set is produced');
+    assert.equal(
+      readout.card.detail,
+      rendered(`${SIMULATOR}.Produced`, { record: rendered(`${SIMULATOR}.RecordNoun`) })
+    );
   });
 
   it('shows no target or margin for an Otherwise result, never a target of 0', () => {
@@ -439,9 +472,10 @@ describe('the simulator readout reads the executed target', () => {
         rolling: false,
         resolved: true,
       },
-      text
+      keyedText
     );
-    assert.deepEqual([readout.target, readout.margin, readout.targetLine], [12, 3, 'vs DC 12']);
+    const vsDc = rendered(`${SIMULATOR}.VsDc`, { dc: '12' });
+    assert.deepEqual([readout.target, readout.margin, readout.targetLine], [12, 3, vsDc]);
   });
 
   it('states the dynamic target, not the dynamic DC, for a character value', () => {
@@ -458,13 +492,13 @@ describe('the no-actor note and the invalidation signature', () => {
   it('words the no-actor note for a check graded any other way than roll-over DC', () => {
     const underPlan = plan({ draft: { rollFormula: '1d20', evaluation: under({}) }, actor: null });
     assert.equal(
-      previewActorNote({ plan: underPlan, actor: null }, text),
-      'No actor chosen. Values read from a character are not charted.'
+      previewActorNote({ plan: underPlan, actor: null }, keyedText),
+      rendered('FABRICATE.Admin.Manager.Checks.PreviewAs.NoActorCharacter')
     );
     const overPlan = plan({ draft: { rollFormula: '1d20', dc: 10 }, actor: null });
     assert.equal(
-      previewActorNote({ plan: overPlan, actor: null }, text),
-      'With no actor selected every roll-data key reads as 0.'
+      previewActorNote({ plan: overPlan, actor: null }, keyedText),
+      rendered('FABRICATE.Admin.Manager.Checks.PreviewAs.NoActorHint')
     );
   });
 

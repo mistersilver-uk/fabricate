@@ -1,10 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { get } from 'svelte/store';
 
+import {
+  GATHERING_PARTY_ISSUE_CODES,
+  GatheringPartyValidationError
+} from '../../src/systems/GatheringPartyStore.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { createKeyedI18n, localized } from '../helpers/localizedCopy.js';
+
+const UNIQUENESS_ISSUE = Object.freeze({
+  code: GATHERING_PARTY_ISSUE_CODES.ACTOR_IN_MULTIPLE_ENABLED_PARTIES,
+  message: 'stand-in'
+});
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -51,13 +59,6 @@ function makeSystem(overrides = {}) {
   };
 }
 
-class PartyValidationError extends Error {
-  constructor(errors) {
-    super(errors.join('; '));
-    this.name = 'GatheringPartyValidationError';
-    this.errors = errors;
-  }
-}
 
 function createServices({
   parties = [],
@@ -97,7 +98,7 @@ function createServices({
   const markerMoveHandlers = [];
 
   function maybeThrow() {
-    if (partyError) throw new PartyValidationError(partyError);
+    if (partyError) throw new GatheringPartyValidationError(partyError);
   }
 
   const partyStore = {
@@ -452,8 +453,8 @@ describe('adminStore travel section', () => {
     store.destroy();
   });
 
-  // The party store emits ONE composite uniqueness message for both member and travel-actor
-  // conflicts: `Actor "<uuid>" is associated with more than one enabled party`.
+  // The party store reports ONE composite uniqueness code for both member and travel-actor
+  // conflicts; the field is resolved from the operation, and the message plays no part.
   it('routes the composite uniqueness error to the travelActor field when setPartyTravelActor fails', async () => {
     const { services } = createServices({
       parties: [
@@ -464,8 +465,7 @@ describe('adminStore travel section', () => {
         { uuid: 'Actor.t1', id: 't1', name: 'Tam', img: '' },
         { uuid: 'Actor.t2', id: 't2', name: 'Tem', img: '' }
       ],
-      // The exact composite message the real GatheringPartyStore produces.
-      partyError: ['Actor "Actor.t2" is associated with more than one enabled party']
+      partyError: [UNIQUENESS_ISSUE]
     });
     const store = createAdminStore(services);
     await flush();
@@ -486,8 +486,7 @@ describe('adminStore travel section', () => {
         { id: 'p2', name: 'Rearguard', enabled: true, memberActorUuids: ['Actor.a'], travelActorUuid: 'Actor.t2', currentRealmOverride: { mode: 'none', realmIds: [] } }
       ],
       actors: [{ uuid: 'Actor.a', id: 'a', name: 'Aria', img: '' }],
-      // Same composite message — the field is resolved purely from operation context.
-      partyError: ['Actor "Actor.a" is associated with more than one enabled party']
+      partyError: [UNIQUENESS_ISSUE]
     });
     const store = createAdminStore(services);
     await flush();
@@ -767,46 +766,44 @@ describe('adminStore travel section', () => {
 
   // The confirm copy is the only place the GM learns what the delete does to their environments,
   // so both the localized string and the hard-coded fallback must say it.
-  it('deleteRealm confirm copy states the environment cascade, localized and in fallback', async () => {
-    const lang = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8'));
-    const expected =
-      'It is still referenced by 1 environment(s) and 0 party override(s). ' +
-      'It will be removed from those environments; any that listed only this realm will no longer ' +
-      'be restricted to a realm. Party overrides keep the stale id and show it as "Unknown realm" ' +
-      'until you clear them.';
-    const fixture = {
-      realms: [{ id: 'r1', name: 'Verdant', enabled: true, secret: false, biomes: [] }],
-      environments: [{ id: 'e1', craftingSystemId: 'system-a', name: 'Grove', includedRealmIds: ['r1'] }]
-    };
+  it('deleteRealm confirm names its title, content and both reference counts by key, with a plain fallback', async () => {
+    const REALMS = 'FABRICATE.Admin.Manager.Travel.Realms';
+    const i18n = createKeyedI18n();
+    const keyedLocalize = (key, data) => (data ? i18n.format(key, data) : i18n.localize(key));
+    const realm = { id: 'r1', name: 'Verdant', enabled: true, secret: false, biomes: [] };
+    const environments = ['e1', 'e2'].map((id) => ({ id, craftingSystemId: 'system-a', name: id, includedRealmIds: [realm.id] }));
+    const parties = ['p1', 'p2', 'p3'].map((id) => ({ id, name: id, enabled: false, memberActorUuids: [], travelActorUuid: null, currentRealmOverride: { mode: 'manual', realmIds: [realm.id] } }));
+    const fixture = { realms: [realm], environments, parties };
+    const counts = { environments: environments.length, parties: parties.length };
+    const main = `<p>${localized(`${REALMS}.DeleteContent`, { name: realm.name })}</p>`;
 
-    const localized = createServices(fixture);
-    localized.services.localize = (key, data = {}) => {
-      const value = key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), lang);
-      return typeof value === 'string'
-        ? Object.entries(data).reduce((m, [n, v]) => m.replaceAll(`{${n}}`, String(v)), value)
-        : undefined;
-    };
-    const localizedStore = createAdminStore(localized.services);
+    const withKeys = createServices(fixture);
+    withKeys.services.localize = keyedLocalize;
+    const localizedStore = createAdminStore(withKeys.services);
     await flush();
-    await localizedStore.deleteRealm('r1');
-    assert.ok(localized.confirmCalls[0].content.includes(expected), 'lang/en.json states the cascade');
+    await localizedStore.deleteRealm(realm.id);
+    const [{ title, content: shown }] = withKeys.confirmCalls;
+    assert.equal(shown, `${main}<p>${localized(`${REALMS}.DeleteReferenced`, counts)}</p>`);
+    assert.equal(title, localized(`${REALMS}.DeleteTitle`, { name: realm.name }));
     localizedStore.destroy();
 
     const fallback = createServices(fixture);
-    const passthrough = fallback.services.localize;
     fallback.services.localize = (key, data) =>
-      key === 'FABRICATE.Admin.Manager.Travel.Realms.DeleteReferenced' ? undefined : passthrough(key, data);
+      key === `${REALMS}.DeleteReferenced` ? undefined : keyedLocalize(key, data);
     const fallbackStore = createAdminStore(fallback.services);
     await flush();
-    await fallbackStore.deleteRealm('r1');
-    assert.ok(fallback.confirmCalls[0].content.includes(expected), 'the hard-coded fallback says the same');
+    await fallbackStore.deleteRealm(realm.id);
+    const { content } = fallback.confirmCalls[0];
+    assert.equal(content.slice(0, main.length), main, 'the rest of the confirm is unchanged');
+    const line = content.slice(main.length);
+    assert.match(line, /^<p>[^<⟦⟧]+<\/p>$/, 'the hard-coded fallback is one plain sentence, not a key');
+    assert.deepEqual(line.match(/\d+/g), [counts.environments, counts.parties].map(String), 'both counts, environments first');
     fallbackStore.destroy();
   });
 
-  // The delete has already succeeded by the time the post-delete re-read runs, so a failing
-  // re-read is logged and not reported as a failed delete. Armed as a ONE-SHOT on
-  // the next `getSystems()` after the delete resolves, so the refresh is the only thing that
-  // rejects: arming the whole run would prove nothing about WHERE the rejection is tolerated.
+  // The delete has already succeeded when the post-delete re-read runs, so a failing re-read is
+  // logged, not reported as a failed delete. Armed ONE-SHOT on the next `getSystems()` after the
+  // delete, so only the refresh rejects: arming the whole run proves nothing about WHERE.
   it('deleteRealm reports success when the post-delete refresh rejects, and warns', async () => {
     const { services, calls, realmRecords } = createServices({
       realms: [{ id: 'r1', name: 'Verdant', enabled: true, secret: false, biomes: [] }],
@@ -815,12 +812,13 @@ describe('adminStore travel section', () => {
     const systemManager = services.getCraftingSystemManager();
     const realmStore = services.getGatheringRealmStore();
     const originalDelete = realmStore.delete;
+    const boom = new Error('boom');
     realmStore.delete = async (...args) => {
       const result = await originalDelete(...args);
       const listSystems = systemManager.getSystems;
       systemManager.getSystems = () => {
         systemManager.getSystems = listSystems;
-        throw new Error('boom');
+        throw boom;
       };
       return result;
     };
@@ -837,7 +835,7 @@ describe('adminStore travel section', () => {
       assert.equal(calls.realmDelete.length, 1, 'the delete ran once and was not retried');
       assert.ok(!realmRecords.some(realm => realm.id === 'r1'), 'the realm left the world library');
       assert.equal(warnings.length, 1, 'the failed re-read is logged, not surfaced to the GM');
-      assert.match(String(warnings[0][0]), /Failed to refresh after deleting a realm/);
+      assert.equal(warnings[0][1], boom, 'the warning carries the re-read failure');
     } finally {
       console.warn = originalWarn;
       store.destroy();

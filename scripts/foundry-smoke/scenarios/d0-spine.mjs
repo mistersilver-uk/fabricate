@@ -1,8 +1,8 @@
 /**
  * Phase D0's spine owns the phase's one try/catch/finally, its single `screenshot-manager` step,
  * the world-scoped `experimentalFeatures` flip its `finally` restores, and the teardown-tolerance
- * signals phase E reads; its ten children run in order inside that `try`. `phase` is null because
- * the skipped branch opens a differently-named phase.
+ * signals phase E reads; its eleven children run in order inside that `try`. `phase` is null
+ * because the skipped branch opens a differently-named phase.
  */
 
 import {
@@ -40,6 +40,7 @@ import d0ImportAlchemyExperimental from './d0-import-alchemy-experimental.mjs';
 import d0Iterative from './d0-iterative.mjs';
 import d0Knowledge from './d0-knowledge.mjs';
 import d0OverviewInteractables from './d0-overview-interactables.mjs';
+import d0PublishModule from './d0-publish-module.mjs';
 import d0Recipes from './d0-recipes.mjs';
 import d0TagsEssences from './d0-tags-essences.mjs';
 import d0Tools from './d0-tools.mjs';
@@ -322,6 +323,7 @@ export default {
     d0Knowledge,
     d0OverviewInteractables,
     d0ImportAlchemyExperimental,
+    d0PublishModule,
     d0Iterative,
   ],
   publishes: ['d0TeardownTolerated', 'd0RequiredCapturesComplete'],

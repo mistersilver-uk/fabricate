@@ -10,6 +10,8 @@ import { isLearnedKnowledgeObservable } from '../src/systems/learnedKnowledgeObs
 import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 import { recipeResultKinds, resultAmountInvalid } from '../src/ui/svelte/components/resultRows.js';
 
+import { localized } from './helpers/localizedCopy.js';
+
 const UNITS = Object.freeze([
   { id: 'gp', label: 'Gold', icon: 'fa-solid fa-sun' },
   { id: 'sp', abbreviation: 'sp' },
@@ -40,9 +42,9 @@ test('an authored reward reads back inert where its system cannot award its kind
 });
 
 test('a fixed currency amount is a whole number, which the row marks invalid otherwise', () => {
-  const text = (_key, fallback) => fallback;
+  const text = (key) => localized(key);
   const coin = (fields) => ({ id: 'c', kind: 'currency', unit: 'gp', ...fields });
-  const NOT_WHOLE = { amount: 'A currency amount must be a whole number.' };
+  const NOT_WHOLE = { amount: localized('FABRICATE.Admin.Manager.Recipe.AmountNotWhole') };
   assert.deepEqual(resultAmountInvalid(coin({ quantity: 2.5 }), text), NOT_WHOLE);
   assert.deepEqual(resultAmountInvalid(coin({ quantity: 3 }), text), {});
   assert.deepEqual(resultAmountInvalid(coin({}), text), {}, 'an absent amount reads as 1');

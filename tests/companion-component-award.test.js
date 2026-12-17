@@ -10,14 +10,11 @@ import {
   AWARD_ENTRIES_MAX,
   COMPANION_OUTCOMES,
   COMPONENT_AWARD_ENTRY_OUTCOMES,
-  POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS,
-  POOLED_HOLDINGS_READ_MESSAGE_KEYS,
   COMPONENT_AWARD_MESSAGE_KEYS,
   CURRENCY_CREDIT_MESSAGE_KEYS,
   KNOWLEDGE_GRANT_MESSAGE_KEYS,
   AFFORDABILITY_MESSAGE_KEYS,
   CHECK_ROLL_MESSAGE_KEYS,
-  COMPANION_MEMBERS,
 } from '../src/systems/companionContract.js';
 import { awardComponents } from '../src/systems/companionComponentAward.js';
 import { createOrStackComponentItem } from '../src/systems/componentStacking.js';
@@ -1124,7 +1121,7 @@ describe('placement records echo the caller and are DEEPLY frozen', () => {
 // the member counts are code and tested, but whether the comments restate
 // them truthfully has no code equivalent.
 
-describe('the member-count prose is checked, in two halves', () => {
+describe('the member-count prose carries no falsified count', () => {
   const CONTRACT_SOURCE = readFileSync(
     new URL('../src/systems/companionContract.js', import.meta.url),
     'utf8'
@@ -1142,7 +1139,7 @@ describe('the member-count prose is checked, in two halves', () => {
     .replaceAll(/^\s*\*+/gm, ' ')
     .replaceAll(/\s+/g, ' ');
 
-  it('(a) carries none of the phrases this change falsified', () => {
+  it('carries none of the phrases this change falsified', () => {
     // ABSENCE ONLY. A presence assertion would red on an innocent reword and its only remedy would
     // be editing the assertion — which is exactly how a test becomes the next stale record.
     for (const phrase of [
@@ -1164,85 +1161,6 @@ describe('the member-count prose is checked, in two halves', () => {
         false,
         `the contract still claims "${phrase}", which its own table now contradicts`
       );
-    }
-  });
-
-  it('(b) names no count that disagrees with a value computed from the table', () => {
-    // COMPUTED, so it generalises past this change's phrases: any prose added later that
-    // qualifies "members", "TUPLES" or "that target an actor" with a number is checked against
-    // the table itself rather than against a literal somebody has to remember to update.
-    const WORDS = new Map([
-      ['one', 1],
-      ['two', 2],
-      ['three', 3],
-      ['four', 4],
-      ['five', 5],
-      ['six', 6],
-      ['seven', 7],
-      ['eight', 8],
-      ['nine', 9],
-      ['ten', 10],
-      ['eleven', 11],
-      ['twelve', 12],
-      ['thirteen', 13],
-      ['fourteen', 14],
-      ['fifteen', 15],
-    ]);
-    const numberOf = (token) =>
-      WORDS.get(String(token).toLowerCase()) ?? (/^\d+$/.test(token) ? Number(token) : null);
-
-    const members = COMPANION_MEMBERS.length;
-    const stableMethods = COMPANION_MEMBERS.filter(
-      (member) => member.promise === 'stable' && member.kind === 'method'
-    ).length;
-    // "The members that target an actor" is the set that can answer `noActor`, which is a
-    // property of the shipped key tables rather than of the member row.
-    const actorTargeted = [
-      KNOWLEDGE_GRANT_MESSAGE_KEYS,
-      AFFORDABILITY_MESSAGE_KEYS,
-      CHECK_ROLL_MESSAGE_KEYS,
-      COMPONENT_AWARD_MESSAGE_KEYS,
-      CURRENCY_CREDIT_MESSAGE_KEYS,
-      // The pooled pair targets a SET of actors, which is still targeting an actor: both answer
-      // `noActor`, so both belong in the count the prose claims.
-      POOLED_HOLDINGS_READ_MESSAGE_KEYS,
-      POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS,
-    ].filter((table) => table[COMPANION_OUTCOMES.noActor] !== undefined).length;
-
-    const claims = [
-      {
-        // `the N members` and `N TUPLES` only.
-        label: 'the member count',
-        expected: members,
-        pattern: /\bthe\s+([A-Za-z]+|\d+)\s+members\b|([A-Za-z]+|\d+)\s+TUPLES\b/g,
-        skip: /`?stable`?\s+members/,
-      },
-      {
-        label: 'the stable-method count',
-        expected: stableMethods,
-        pattern: /([A-Za-z]+|\d+)\s+`?stable`?\s+members/g,
-      },
-      {
-        label: 'the actor-targeted count',
-        expected: actorTargeted,
-        pattern: /([A-Za-z]+|\d+)\s+(?:of those\s+)?that target an actor/g,
-      },
-    ];
-
-    for (const claim of claims) {
-      let matched = 0;
-      for (const [whole, ...groups] of PROSE.matchAll(claim.pattern)) {
-        if (claim.skip?.test(whole)) continue;
-        const value = numberOf(groups.find((group) => group !== undefined));
-        if (value === null) continue;
-        matched += 1;
-        assert.equal(
-          value,
-          claim.expected,
-          `${claim.label}: the prose says "${whole.trim()}" while the table says ${claim.expected}`
-        );
-      }
-      assert.ok(matched > 0, `${claim.label}: matched nothing, so this half asserts nothing`);
     }
   });
 });

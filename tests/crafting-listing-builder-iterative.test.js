@@ -6,12 +6,16 @@ import { createIterativeStepState } from '../src/systems/iterative/iterativeStep
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { CraftingListingBuilder } from '../src/ui/presenters/CraftingListingBuilder.js';
 
-import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { pf2eCharacter, pf2eRollData, TRAINED } from './helpers/pf2eRollData.js';
 
-/** The shipped copy, its `{name}` placeholders filled from `data`. */
-const localize = (key, data = {}) =>
-  shippedLocalize(key).replaceAll(/\{(\w+)\}/gu, (_match, name) => String(data[name] ?? ''));
+/** Keyed copy whose `{slot}`s the builder fills, so a goal reads as its rule and list keys. */
+const { format: localize } = createKeyedI18n({ fillSlots: true });
+const ITERATIVE = 'FABRICATE.App.Journal.Iterative';
+const counterRule = (counter, op, value) =>
+  rendered(`${ITERATIVE}.Rule.Counter`, { counter, op, value: String(value) });
+const both = (first, last) => rendered(`${ITERATIVE}.List.And`, { first, last });
+const either = (first, last) => rendered(`${ITERATIVE}.List.Or`, { first, last });
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 const PLAYER = { id: 'user-1', isGM: false };
@@ -211,7 +215,10 @@ describe('CraftingListingBuilder — the iterative face', () => {
 
   it('labels the mode "Iterative", not the simple fallback', () => {
     const { builder } = makeBuilder({ recipe: recipeOf() });
-    assert.equal(detail(builder).modeLabel, 'Iterative');
+    assert.equal(
+      detail(builder).modeLabel,
+      rendered('FABRICATE.Admin.SystemSettings.ResolutionIterative')
+    );
   });
 
   it('projects the goal before a workpiece exists, the hidden counter’s rules dropped', () => {
@@ -219,8 +226,8 @@ describe('CraftingListingBuilder — the iterative face', () => {
     const { iterative } = detail(builder);
     assert.equal(iterative.workpiece, null);
     assert.deepEqual(iterative.goal, {
-      succeeds: 'Shape ≥ 60',
-      fails: 'Integrity ≤ 0',
+      succeeds: counterRule('Shape', '≥', 60),
+      fails: counterRule('Integrity', '≤', 0),
       produces: 'Longsword, Blade blank ×2',
     });
     assert.ok(!JSON.stringify(iterative).includes('Qzx-Hidden-Fit'));
@@ -237,14 +244,26 @@ describe('CraftingListingBuilder — the iterative face', () => {
     ];
     const library = { ...LIBRARY, statuses: [{ id: 'glowing', label: 'Glowing', maxStacks: 1 }] };
     const { builder } = makeBuilder({ recipe: recipeOf({ steps }), library });
-    assert.equal(detail(builder).iterative.goal.succeeds, 'Shape ≥ 60 and Glowing is active');
+    assert.equal(
+      detail(builder).iterative.goal.succeeds,
+      both(
+        counterRule('Shape', '≥', 60),
+        rendered(`${ITERATIVE}.Rule.StatusIn`, { statuses: 'Glowing' })
+      )
+    );
   });
 
   it('shows a GM the hidden counter’s rules in the goal', () => {
     const { builder } = makeBuilder({ recipe: recipeOf() });
     const { goal } = detail(builder, GM).iterative;
-    assert.equal(goal.succeeds, 'Shape ≥ 60 and Qzx-Hidden-Fit ≥ 3');
-    assert.equal(goal.fails, 'Integrity ≤ 0 or Qzx-Hidden-Fit ≤ 0');
+    assert.equal(
+      goal.succeeds,
+      both(counterRule('Shape', '≥', 60), counterRule('Qzx-Hidden-Fit', '≥', 3))
+    );
+    assert.equal(
+      goal.fails,
+      either(counterRule('Integrity', '≤', 0), counterRule('Qzx-Hidden-Fit', '≤', 0))
+    );
   });
 
   it('projects the first active run as the workpiece, with only the counters the viewer may see', () => {
@@ -386,7 +405,7 @@ describe('CraftingListingBuilder — the iterative face', () => {
     const { builder } = makeBuilder({ recipe: recipeOf({ steps }) });
     assert.equal(
       detail(builder).iterative.goal.produces,
-      `Longsword, ${localize('FABRICATE.Labels.UnknownComponent')}`
+      `Longsword, ${rendered('FABRICATE.Labels.UnknownComponent')}`
     );
   });
 
@@ -541,9 +560,11 @@ describe('CraftingListingBuilder — the recipe requirements a new workpiece nee
     assert.equal(rowFor(untrained).browseStatus, 'requirementsUnmet');
     const model = detailFor(untrained);
     assert.equal(model.browseStatus, 'requirementsUnmet');
-    assert.deepEqual(model.blockingReasons, [
-      'Akra doesn’t meet this recipe’s requirements: Trained crafter.',
-    ]);
+    const unmet = rendered('FABRICATE.App.Crafting.Iterative.RequirementsUnmet', {
+      actor: 'Akra',
+      names: TRAINED.name,
+    });
+    assert.deepEqual(model.blockingReasons, [unmet]);
     const trained = pf2eCharacter(2);
     assert.notEqual(rowFor(trained).browseStatus, 'requirementsUnmet');
     assert.equal(detailFor(trained).browseStatus, 'available');

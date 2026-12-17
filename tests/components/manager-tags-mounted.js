@@ -6,16 +6,17 @@
 
 import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { flushSync, mount, tick, unmount } from 'svelte';
+import { flushSync, tick, unmount } from 'svelte';
 import { get } from 'svelte/store';
-import { createStore } from '../helpers/manager/managerStoreFake.js';
-import { createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
+import { createKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { act, createManagerQueries, setInputValue } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import {
   managerComponents,
   settleBetweenTests,
   titledIconButtons,
   assertNoTitledIconButton,
+  useKeyedLocalization,
 } from './manager-mounted-shared.js';
 import { normalizeVocabularyKey } from '../../src/ui/model/vocabularyUsage.js';
 
@@ -27,6 +28,13 @@ let target;
 const queries = createManagerQueries(() => target);
 const { navButton, vocabularyCounters } = queries;
 
+// Keyed copy filling slots, for the next mount; the suite's `afterEach` restores the identity.
+const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
+const COPY = 'FABRICATE.Admin.Manager.TagsCategories';
+const entries = (count) => rendered(`${COPY}.EntriesCount`, { count: String(count) });
+/** The element whose accessible name is exactly `name`. */
+const named = (name) =>
+  [...target.querySelectorAll('[aria-label]')].find((node) => node.getAttribute('aria-label') === name);
 /** One vocabulary panel's subtree. Three are mounted at once, so nothing is asked of `target`. */
 const panelFor = (kind) => target.querySelector(`[data-vocabulary-panel="${kind}"]`);
 
@@ -66,19 +74,11 @@ export function registerTagsCases() {
 
 
   it('routes to the tags and categories screen with live validation, icons, and cascade-safe inline delete', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls);
 
-    const tagsButton = navButton('Tags & Categories');
+    const tagsButton = navButton(localized('FABRICATE.Admin.Manager.Nav.TagsCategories'));
     assert.ok(tagsButton, 'tags/categories nav button should render for selected systems');
     assert.equal(tagsButton.disabled, false);
     tagsButton.click();
@@ -94,7 +94,10 @@ export function registerTagsCases() {
       target.textContent.includes('potions'),
       'the recipe-category panel shows its custom category'
     );
-    assert.ok(target.querySelector('[data-category-id="general"]').textContent.includes('Locked'));
+    assert.equal(
+      target.querySelector(':scope [data-category-id="general"] .manager-vocabulary-chip-locked').textContent.trim(),
+      rendered(`${COPY}.Locked`)
+    );
     // A referenced category carries a per-category icon on its row.
     assert.ok(
       target.querySelector(
@@ -144,7 +147,10 @@ export function registerTagsCases() {
     await tick();
     flushSync();
     assert.ok(panelFor('recipeCategories').querySelector('.manager-vocabulary-hint.is-danger'));
-    assert.ok(target.textContent.includes('General is already available as the base category.'));
+    assert.equal(
+      panelFor('recipeCategories').querySelector('.manager-vocabulary-hint').textContent.trim(),
+      rendered(`${COPY}.GeneralReservedFeedback`)
+    );
     submitAddForm('recipeCategories');
     await tick();
     flushSync();
@@ -173,11 +179,12 @@ export function registerTagsCases() {
     const search = panelFor('recipeCategories').querySelector(
       '.manager-vocabulary-search input[type="search"]'
     );
-    setInputValue(search, 'zzzz');
+    const query = 'zzzz';
+    setInputValue(search, query);
     await tick();
     flushSync();
     assert.ok(
-      panelFor('recipeCategories').textContent.includes('No matches for "zzzz".'),
+      panelFor('recipeCategories').textContent.includes(rendered(`${COPY}.NoCategoryMatches`, { query })),
       'the searched panel states the miss'
     );
     assert.ok(
@@ -189,7 +196,7 @@ export function registerTagsCases() {
     flushSync();
 
     // Deleting a referenced category confirms inline, then cascades through the store.
-    target.querySelector('[aria-label="Remove category potions"]').click();
+    named(rendered(`${COPY}.RemoveCategoryNamed`, { name: 'potions' })).click();
     await tick();
     flushSync();
     assert.ok(
@@ -224,8 +231,10 @@ export function registerTagsCases() {
     setInputValue(tagInput, 'SPICE');
     await tick();
     flushSync();
-    assert.ok(panelFor('componentTags').querySelector('.manager-vocabulary-hint.is-info'));
-    assert.ok(target.textContent.includes('Will be added as "spice"'));
+    assert.equal(
+      panelFor('componentTags').querySelector('.manager-vocabulary-hint.is-info').textContent.trim(),
+      rendered(`${COPY}.TagLowercasePreview`, { name: 'spice' })
+    );
     submitAddForm('componentTags');
     await tick();
     await tick();
@@ -238,7 +247,7 @@ export function registerTagsCases() {
       panelFor('componentTags').querySelector('[data-tag-id="herb"] .manager-vocabulary-chip-unused'),
       'the unused tag row is flagged Unused'
     );
-    target.querySelector('[aria-label="Remove tag herb"]').click();
+    named(rendered(`${COPY}.RemoveTagNamed`, { name: 'herb' })).click();
     await tick();
     flushSync();
     assert.ok(
@@ -253,20 +262,9 @@ export function registerTagsCases() {
 
   it('manages COMPONENT categories as an independent panel, distinct from recipe categories', async () => {
     // The three vocabularies are panels on one screen.
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-    navButton('Tags & Categories').click();
-    await tick();
-    flushSync();
+    await openTagsScreen(calls);
 
     const panel = panelFor('componentCategories');
     assert.ok(panel, 'the component-categories vocabulary renders its own panel');
@@ -312,7 +310,7 @@ export function registerTagsCases() {
     assert.equal(input.value, '');
 
     // Removal opens an inline confirm strip under its own kind; cancelling writes nothing.
-    target.querySelector('[aria-label="Remove component category Reagent"]').click();
+    named(rendered(`${COPY}.RemoveComponentCategoryNamed`, { name: 'Reagent' })).click();
     await tick();
     flushSync();
     assert.ok(target.querySelector('[data-vocabulary-confirm="reagent"]'));
@@ -325,7 +323,7 @@ export function registerTagsCases() {
     assert.ok(!calls.some((call) => call[0] === 'removeComponentCategory'));
 
     // Confirming it does cascade, under the component kind's own store action.
-    target.querySelector('[aria-label="Remove component category Reagent"]').click();
+    named(rendered(`${COPY}.RemoveComponentCategoryNamed`, { name: 'Reagent' })).click();
     await tick();
     flushSync();
     target.querySelector('[data-vocabulary-confirm="reagent"] .fabricate-button.is-danger').click();
@@ -343,6 +341,7 @@ export function registerTagsCases() {
 
   it('counts the reserved General bucket in the rail badge, the entry chip and the rows alike', async () => {
     // Three counters used to disagree on one screen.
+    useKeyedCopy();
     await openTagsScreen();
 
     // The fixture seeds exactly one custom recipe category (`potions`) and one custom
@@ -351,7 +350,7 @@ export function registerTagsCases() {
     // the whole screen's vocabulary, so it is the sum of all three: 2 + 2 + 3.
     assert.deepEqual(
       vocabularyCounters('recipeCategories', 'data-category-id'),
-      { railBadge: '7', entryChip: '2 entries', rowCount: 2 },
+      { railBadge: '7', entryChip: entries(2), rowCount: 2 },
       'one custom recipe category plus General is two, on the panel and in its rows'
     );
     // With a custom entry present General has something to be distinguished FROM.
@@ -362,7 +361,7 @@ export function registerTagsCases() {
 
     assert.deepEqual(
       vocabularyCounters('componentCategories', 'data-component-category-id'),
-      { railBadge: '7', entryChip: '2 entries', rowCount: 2 },
+      { railBadge: '7', entryChip: entries(2), rowCount: 2 },
       'the sibling component vocabulary counts its own General the same way, at the same time'
     );
     assert.ok(
@@ -373,33 +372,33 @@ export function registerTagsCases() {
     // all, so their counters equal the raw tag count with nothing added.
     assert.deepEqual(
       vocabularyCounters('componentTags', 'data-tag-id'),
-      { railBadge: '7', entryChip: '3 entries', rowCount: 3 },
+      { railBadge: '7', entryChip: entries(3), rowCount: 3 },
       'the tag vocabulary has no reserved bucket, so nothing is added to its count'
     );
   });
 
   it('leaves General out of the list until the first custom category exists, and explains it in the empty state', async () => {
+    useKeyedCopy();
     // With no GM-defined categories the reserved row was the only thing in the list.
-    await openTagsScreen([], {
-      selectedSystemOverrides: { categories: [], componentCategories: [] },
-    });
+    mountManager([], { selectedSystemOverrides: { categories: [], componentCategories: [] } });
+    target.querySelector('#manager-nav-tags').click();
+    await tick();
+    flushSync();
+    const oneEntry = rendered(`${COPY}.EntriesCountSingular`);
 
     assert.deepEqual(
       vocabularyCounters('recipeCategories', 'data-category-id'),
-      { railBadge: '5', entryChip: '1 entry', rowCount: 0 },
+      { railBadge: '5', entryChip: oneEntry, rowCount: 0 },
       'General is counted even while it is not listed, the chip reads as a singular, and no ' +
         'rows at all render for an empty recipe-category vocabulary, General included'
     );
 
     const emptyPanel = panelFor('recipeCategories').querySelector('.manager-vocabulary-empty-panel');
     assert.ok(emptyPanel, 'the empty-state card renders in place of the reserved row');
-    assert.ok(
-      emptyPanel.textContent.includes('Only General so far'),
-      'the card names General, so the counter reading 1 has a visible referent'
-    );
-    assert.ok(
-      emptyPanel.textContent.includes('Every recipe falls under General until you add one.'),
-      'the card explains what General does rather than merely naming it'
+    // The card names General, so the counter reading 1 has a visible referent, and explains it.
+    assert.deepEqual(
+      [emptyPanel.querySelector('h3').textContent.trim(), emptyPanel.querySelector('p').textContent.trim()],
+      [rendered(`${COPY}.OnlyGeneral`), rendered(`${COPY}.OnlyGeneralHint`)]
     );
     assert.ok(
       !emptyPanel.classList.contains('is-compact'),
@@ -408,13 +407,12 @@ export function registerTagsCases() {
 
     assert.deepEqual(
       vocabularyCounters('componentCategories', 'data-component-category-id'),
-      { railBadge: '5', entryChip: '1 entry', rowCount: 0 },
+      { railBadge: '5', entryChip: oneEntry, rowCount: 0 },
       'the component vocabulary resolves the same way from its own reserved bucket'
     );
-    assert.ok(
-      panelFor('componentCategories')
-        .querySelector('.manager-vocabulary-empty-panel')
-        .textContent.includes('Every component falls under General until you add one.'),
+    assert.equal(
+      panelFor('componentCategories').querySelector(':scope .manager-vocabulary-empty-panel p').textContent.trim(),
+      rendered(`${COPY}.OnlyGeneralComponentHint`),
       'the component card explains its own General, not the recipe one'
     );
 
@@ -422,7 +420,7 @@ export function registerTagsCases() {
     // has none, and it is rendered beside the two empty ones rather than behind a tab.
     assert.deepEqual(
       vocabularyCounters('componentTags', 'data-tag-id'),
-      { railBadge: '5', entryChip: '3 entries', rowCount: 3 },
+      { railBadge: '5', entryChip: entries(3), rowCount: 3 },
       'suppressing a reserved row never touches the vocabulary that has none'
     );
   });
@@ -450,19 +448,7 @@ export function registerTagsCases() {
 
   it('picks a per-category icon from the searchable popover and delegates it to the store', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-    navButton('Tags & Categories').click();
-    await tick();
-    flushSync();
+    await openTagsScreen(calls);
 
     assert.ok(
       target.querySelector('[data-vocabulary-icon-edit="potions"]') === null,
@@ -501,19 +487,7 @@ export function registerTagsCases() {
 
   it('adds a category with an icon chosen from the same searchable popover', async () => {
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
-    navButton('Tags & Categories').click();
-    await tick();
-    flushSync();
+    await openTagsScreen(calls);
 
     // The add form's icon field is the SAME control as the row tile. BOTH category panels draw
     // one now, so it is taken from the recipe panel by name rather than from the document.
@@ -558,22 +532,11 @@ export function registerTagsCases() {
   });
 
   it('keeps tags and categories add inputs when store add callbacks fail', async () => {
+    useKeyedCopy();
     const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(Component, {
-      target,
-      props: {
-        store: createStore(calls, {
-          addCategoryResult: false,
-          addTagReject: true,
-        }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    flushSync();
+    mountManager(calls, { addCategoryResult: false, addTagReject: true });
 
-    navButton('Tags & Categories').click();
+    navButton(localized('FABRICATE.Admin.Manager.Nav.TagsCategories')).click();
     await tick();
     flushSync();
 
@@ -588,7 +551,8 @@ export function registerTagsCases() {
     assert.ok(calls.some((call) => call[0] === 'addCategory' && call[1] === 'Elixirs'));
     assert.equal(categoryInput.value, 'Elixirs');
     assert.ok(document.activeElement === categoryInput, 'focus is on the category input');
-    assert.ok(target.textContent.includes('Category could not be added.'));
+    const failed = (kind) => panelFor(kind).querySelector('.manager-form-warning').textContent.trim();
+    assert.equal(failed('recipeCategories'), rendered(`${COPY}.CategoryAddFailedFeedback`));
 
     const tagInput = target.querySelector('#manager-tag-add');
     setInputValue(tagInput, 'spice');
@@ -601,7 +565,7 @@ export function registerTagsCases() {
     assert.ok(calls.some((call) => call[0] === 'addTag' && call[1] === 'spice'));
     assert.equal(tagInput.value, 'spice');
     assert.ok(document.activeElement === tagInput, 'focus is on the tag input');
-    assert.ok(target.textContent.includes('Tag could not be added.'));
+    assert.equal(failed('componentTags'), rendered(`${COPY}.TagAddFailedFeedback`));
   });
 
   // ── Case-only duplicates collapse to one row rather than crashing the list ──
@@ -676,21 +640,22 @@ export function registerTagsCases() {
       // The COUNTERS are what see this one. `splitGeneralRow` lifts every `general`-id row out of
       // the custom list before it is rendered, so the duplicate never reaches the keyed `{#each}`
       // and the row list alone cannot tell a collapsed pair from a correct build.
+      useKeyedCopy();
       await openTagsScreen([], {
         selectedSystemOverrides: { categories: ['General', 'Potions'], componentCategories: [] },
       });
 
       assert.deepEqual(
         vocabularyCounters('recipeCategories', 'data-category-id'),
-        { railBadge: '6', entryChip: '2 entries', rowCount: 2 },
+        { railBadge: '6', entryChip: entries(2), rowCount: 2 },
         'General plus one custom category is two entries in the panel and two of the six the ' +
           'rail badge sums, not three'
       );
       assert.deepEqual(rowIds('recipeCategories', 'data-category-id'), ['general', 'potions']);
       assert.ok(
-        panelFor('recipeCategories')
-          .querySelector('[data-category-id="general"]')
-          .textContent.includes('Locked'),
+        panelFor('recipeCategories').querySelector(
+          ':scope [data-category-id="general"] .manager-vocabulary-chip-locked'
+        ),
         'the surviving General row is the locked reserved one, not the GM-authored duplicate'
       );
     });
@@ -701,9 +666,10 @@ export function registerTagsCases() {
       // the records under all of them. A survivor would come back as an orphaned `Unused` row.
       const stored = ['Potions', 'potions'];
       const calls = [];
+      useKeyedCopy();
       await openTagsScreen(calls, { selectedSystemOverrides: { categories: stored } });
 
-      target.querySelector('[aria-label="Remove category Potions"]').click();
+      named(rendered(`${COPY}.RemoveCategoryNamed`, { name: 'Potions' })).click();
       await tick();
       flushSync();
       target.querySelector('[data-vocabulary-confirm="potions"] .fabricate-button.is-danger').click();
@@ -787,6 +753,7 @@ export function registerTagsCases() {
     it('renders the reference without reading the detail tier, and CAN read it', async () => {
       const reads = { ingredientSets: 0, steps: 0 };
       const row = countingRecipeRow(reads);
+      useKeyedCopy();
       mountManager([], {
         recipes: [row],
         // As the real store publishes it, on every one of its publishes.
@@ -809,9 +776,7 @@ export function registerTagsCases() {
       // tag-placeholder. Reading it as unused would render the Unused chip and make it
       // deletable in one click with no confirm strip, breaking ingredient matching in every
       // recipe whose placeholder named it.
-      navButton('Tags & Categories').click();
-      await tick();
-      flushSync();
+      await act(target.querySelector('#manager-nav-tags'));
 
       const herbRow = panelFor('componentTags').querySelector('[data-tag-id="herb"]');
       assert.ok(Boolean(herbRow), 'pre-condition: the tag panel lists `herb`');
@@ -819,7 +784,10 @@ export function registerTagsCases() {
         !herbRow.querySelector('.manager-vocabulary-chip-unused'),
         'a tag used only as a recipe ingredient placeholder is NOT unused'
       );
-      assert.match(herbRow.textContent, /1 reference/, 'and the row reports that one reference');
+      assert.ok(
+        herbRow.textContent.includes(rendered(`${COPY}.UsageCountSingular`)),
+        'and the row reports that one reference'
+      );
       assert.deepEqual(
         reads,
         { ingredientSets: 0, steps: 0 },

@@ -6,6 +6,7 @@ import {
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
+import { CRAFT_REFUSAL_CODES, craftRefusal } from './craftRefusalCodes.js';
 import { iterativeCraftRefusal } from './iterative/iterativeCraftGate.js';
 import { modeValidationFlags } from './recipeValidation.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
@@ -41,6 +42,13 @@ export async function resolveRolledAmount(
   }
   return { amount: Math.max(0, Math.floor(total)), rolled: { formula, total }, roll };
 }
+
+/** The stable `code` of a salvage amount refusal: a formula that cannot be rolled under the system's
+ *  dice, or one the crafting character's roll data breaks. */
+export const SALVAGE_AMOUNT_CODES = Object.freeze({
+  UNROLLABLE_FOR_SYSTEM: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_SYSTEM',
+  UNROLLABLE_FOR_CHARACTER: 'SALVAGE_AMOUNT_UNROLLABLE_FOR_CHARACTER',
+});
 
 const actorData = (actor) => actor?.getRollData?.() ?? {};
 
@@ -93,11 +101,12 @@ const playerChooserRefusal = () =>
 
 /** A group whose chooser is the player is settled by the Journal's `chooseAward`, which only a
  *  versioned run has. */
-const playerChooserRefusals = (groups) =>
+const playerChooserGroups = (groups) =>
   groups
     .flatMap((group) => group?.results ?? [])
-    .filter((result) => isChoiceGroup(result) && result.chooser !== 'rolled')
-    .map(() => playerChooserRefusal());
+    .filter((result) => isChoiceGroup(result) && result.chooser !== 'rolled');
+
+const playerChooserRefusals = (groups) => playerChooserGroups(groups).map(playerChooserRefusal);
 
 /**
  * Every refusal `groups` raise for `actor` before anything is consumed or awarded: a formula that
@@ -155,8 +164,18 @@ export function validateCraft(recipe, actor, modeService, refusals = {}) {
   ];
   const errors = resultGroupRefusals(groups, { actor, recipe, progressive, ...refusals });
   if (progressive && errors.length === 0) return validation;
-  return { valid: errors.length === 0, errors };
+  const playerChoice =
+    refusals.refusePlayerChoices === true && playerChooserGroups(groups).length > 0;
+  const code = CRAFT_REFUSAL_CODES.PLAYER_CHOICE_UNVERSIONED;
+  return { valid: errors.length === 0, errors, ...(playerChoice && { code }) };
 }
+
+/** An unversioned craft's refusal of a failed `validateCraft`, keeping any narrower `code`. */
+export const invalidCraftRefusal = (validation) =>
+  craftRefusal(
+    validation.code || CRAFT_REFUSAL_CODES.INVALID_RECIPE,
+    `Invalid recipe: ${validation.errors.join(', ')}`
+  );
 
 /** The `quantityFormulaErrors` floor over every result `salvage` authors; no `Roll` reports none. */
 export function salvageResultAmountErrors(salvage, Roll) {
@@ -177,7 +196,10 @@ const salvageAmountRoll = (system) =>
 export function assertSalvageAmounts(salvage, system) {
   if (salvage?.enabled !== true) return;
   const errors = salvageResultAmountErrors(salvage, salvageAmountRoll(system));
-  if (errors.length > 0) throw new Error(`Invalid salvage: ${errors.join(', ')}`);
+  if (errors.length > 0) {
+    const code = SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_SYSTEM;
+    throw Object.assign(new Error(`Invalid salvage: ${errors.join(', ')}`), { code });
+  }
 }
 
 /**
@@ -190,9 +212,13 @@ export function validateSalvage({ component, system, actor }, modeService) {
   const Roll = salvageAmountRoll(system);
   if (!validation.valid || !Roll) return validation;
   const floor = salvageResultAmountErrors(component?.salvage, Roll);
+  if (floor.length > 0) {
+    return { valid: false, errors: floor, code: SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_SYSTEM };
+  }
   const groups = component?.salvage?.resultGroups;
-  const errors = floor.length > 0 ? floor : rolledAmountRefusals(groups, Roll, actorData(actor));
-  return { valid: errors.length === 0, errors };
+  const errors = rolledAmountRefusals(groups, Roll, actorData(actor));
+  const code = SALVAGE_AMOUNT_CODES.UNROLLABLE_FOR_CHARACTER;
+  return { valid: errors.length === 0, errors, ...(errors.length > 0 && { code }) };
 }
 
 /** A rolled result's award report plus the integer awarded (`0` if empty); never persisted. */

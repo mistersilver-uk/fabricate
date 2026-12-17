@@ -126,13 +126,14 @@ test('an interrupted award-rewards requires recovery and is never re-credited', 
     around: async ({ execute, manager }) => {
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
+      const lost = new Error('receipt lost');
       runs.updateExecutionJournal = async (...args) => {
         if (hasJournalStep(args[2], 'effectApplied', 'award-rewards')) {
-          throw new Error('receipt lost');
+          throw lost;
         }
         return update(...args);
       };
-      await assert.rejects(execute(), /receipt could not be persisted|receipt lost/);
+      await assert.rejects(execute(), { code: 'RECOVERY_REQUIRED', cause: lost });
       runs.updateExecutionJournal = update;
       runs.invalidateCache?.();
       return execute().catch((error) => ({ refused: error.code ?? error.message }));
@@ -226,7 +227,7 @@ test('the recovery view states the credit an interrupted reward step confirmed',
         if (credit && ++credits === 2) return null;
         return update(payload);
       };
-      await assert.rejects(execute(), /award-rewards" requires recovery/);
+      await assert.rejects(execute(), { code: 'RECOVERY_REQUIRED', message: /award-rewards/ });
       return null;
     },
   });
@@ -270,10 +271,10 @@ async function beginSecondStage(later) {
 
 test('a later stage re-runs the reward pre-flight before its start commits', async () => {
   const refused = await beginSecondStage([
-    { id: 'mark', kind: 'currency', unit: 'mark', quantity: 1 },
+    { id: 'bounty', kind: 'currency', unit: 'mark', quantity: 1 },
   ]);
   assert.notEqual(refused.begun.success, true);
-  assert.match(refused.begun.message ?? refused.begun.error ?? '', /"mark" is not configured/);
+  assert.match(refused.begun.message ?? refused.begun.error ?? '', /\bmark\b/);
   const stage = refused.record.steps[1];
   assert.ok(!stage.preparedConsumption && !stage.timeGate, 'the stage did not start');
 

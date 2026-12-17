@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { createJournalRunReconciliation } from '../src/systems/journalRunReconciliation.js';
 import { journalRunReasonMessage } from '../src/ui/presenters/journalRunReasons.js';
 
-const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
-const localize = (key) => key.split('.').reduce((node, segment) => node?.[segment], lang) ?? key;
+import { createKeyedI18n, localized } from './helpers/localizedCopy.js';
+
+const keyed = createKeyedI18n();
+const localize = (key) => keyed.localize(key);
 
 const actor = { id: 'actor-1', uuid: 'Actor.actor-1' };
 const target = {
@@ -82,10 +83,10 @@ describe('reconcileUncertainJournalRun', () => {
     }
   });
 
-  it('localizes the new reason to its own sentence', () => {
+  it('localizes the new reason to its own key', () => {
     assert.equal(
       journalRunReasonMessage('run-not-uncertain', localize),
-      'This run has no uncertain effect to close.'
+      localized('FABRICATE.App.Journal.Reason.RunNotUncertain')
     );
   });
 });

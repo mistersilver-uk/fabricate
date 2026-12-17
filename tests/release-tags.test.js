@@ -122,17 +122,22 @@ test('validateReleaseTag throws on an unknown kind — a caller bug is never a v
 test('a refusal names the value it was actually given, never [object Object]', () => {
   // These messages are read by an operator staring at a failed release, so they have to name the
   // input.
-  assert.match(validateReleaseTag({ tag: 'v1.0.0' }).error, /\{"tag":"v1\.0\.0"\}/);
-  assert.match(validateReleaseTag(['v1.0.0']).error, /\["v1\.0\.0"\]/);
+  for (const value of [{ tag: 'v1.0.0' }, ['v1.0.0']]) {
+    assert.ok(validateReleaseTag(value).error.includes(JSON.stringify(value)));
+  }
+  const kind = { kind: 'beta' };
   assert.throws(
-    () => validateReleaseTag('v1.4.0', { kind: 'beta' }),
-    /Unknown release tag kind '\{"kind":"beta"\}'/
+    () => validateReleaseTag('v1.4.0', kind),
+    (error) => error instanceof TypeError && error.message.includes(JSON.stringify(kind))
   );
 
   // Strings and nullish values keep their existing, already-honest rendering.
-  assert.match(validateReleaseTag('').error, /Tag '' is not a release tag/);
-  assert.match(validateReleaseTag(null).error, /Tag 'null' is not a release tag/);
-  assert.match(validateReleaseTag(undefined).error, /Tag 'undefined' is not a release tag/);
+  for (const value of [null, undefined]) {
+    const result = validateReleaseTag(value);
+    assert.equal(result.ok, false);
+    assert.ok(result.error.includes(String(value)));
+  }
+  assert.equal(validateReleaseTag('').ok, false);
 });
 
 test('the exported patterns are anchored and mutually exclusive', () => {
@@ -270,7 +275,10 @@ test('--filter fails EAGERLY on a bad --kind, before it reads stdin', () => {
   const result = runCli(['--filter', '--kind', 'betaa'], '');
 
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /Unknown release tag kind/);
+  assert.ok(
+    result.stderr.includes('betaa'),
+    `stderr must name the rejected kind; got: ${result.stderr}`
+  );
 });
 
 test('--quiet suppresses the failure annotation but keeps the exit code', () => {

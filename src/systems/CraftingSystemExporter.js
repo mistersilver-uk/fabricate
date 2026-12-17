@@ -27,6 +27,11 @@ import {
   WORLD_SCOPE_SLICE_KEYS,
 } from './importReferenceResolver.js';
 
+/** Stable `code`s on the errors the exporter throws for an unexportable system. */
+export const EXPORT_REFUSAL_CODES = Object.freeze({
+  SYSTEM_MISSING: 'EXPORT_SYSTEM_MISSING',
+});
+
 const SYSTEM_ID_PLACEHOLDER = '__SYSTEM_ID__';
 
 /**
@@ -51,7 +56,9 @@ export function buildExportPayload(
   toolScope = {}
 ) {
   if (!system || !system.id) {
-    throw new Error('Cannot export: system is missing or has no id');
+    throw Object.assign(new Error('Cannot export: system is missing or has no id'), {
+      code: EXPORT_REFUSAL_CODES.SYSTEM_MISSING,
+    });
   }
 
   const systemId = system.id;

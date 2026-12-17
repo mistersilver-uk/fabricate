@@ -20,7 +20,7 @@ import {
 // The `check` gate's composed decision — await the capture run for this head, then match what it
 // published — lives in the lib for the same two reasons, plus a third: it is a leaf that imports
 // nothing from this file.
-import { decideScreenshotGate } from './lib/screenshotEvidenceMatching.js';
+import { COLLECT_ERROR_CODES, decideScreenshotGate, withCollectCode } from './lib/screenshotEvidenceMatching.js';
 import { logicalStylesheetPath } from './lib/stylesheetSource.js';
 // The render-module patterns the View Lab cases also name, declared once.
 import {
@@ -1362,7 +1362,7 @@ export function collectScreenshotEvidence({
 
   if (missing.length && !allowMissing) {
     const labels = missing.map(view => `${view.id} (${view.smokeLabels.join(', ') || 'no smoke labels configured'})`).join(', ');
-    throw new Error(`Missing smoke screenshots for ${labels} in ${relative(root, sourceRoot)}`);
+    throw withCollectCode(`Missing smoke screenshots for ${labels} in ${relative(root, sourceRoot)}`, COLLECT_ERROR_CODES.MISSING_SMOKE_SCREENSHOTS);
   }
 
   return { views, copied, missing, destinationRoot };
@@ -1464,9 +1464,7 @@ function validateToolStudioCaptureRules(view, capture, actual) {
       );
     }
     if (actual.width !== width || actual.height !== height) {
-      throw new Error(
-        `Wrong Tool Studio PNG dimensions for ${view.id}: ${actual.width}x${actual.height}; expected ${width}x${height}`
-      );
+      throw withCollectCode(`Wrong Tool Studio PNG dimensions for ${view.id}: ${actual.width}x${actual.height}; expected ${width}x${height}`, COLLECT_ERROR_CODES.TOOL_STUDIO_PNG_DIMENSIONS);
     }
   }
 }
@@ -1639,7 +1637,7 @@ function normalizeHeadShaSegment(headSha) {
   if (headSha === undefined || headSha === null || headSha === '') return '';
   const value = String(headSha).trim();
   if (!/^[0-9a-zA-Z._-]+$/.test(value) || value.includes('..')) {
-    throw new Error(`Invalid head SHA segment: ${headSha}`);
+    throw withCollectCode(`Invalid head SHA segment: ${headSha}`, COLLECT_ERROR_CODES.INVALID_HEAD_SHA);
   }
   return value;
 }
@@ -1994,7 +1992,7 @@ function normalizeOptionalPrNumber(prNumber) {
   if (prNumber === undefined || prNumber === null || prNumber === '') return '';
   const normalized = String(prNumber).trim();
   if (!/^[0-9]+$/.test(normalized)) {
-    throw new Error(`Invalid PR number: ${prNumber}`);
+    throw withCollectCode(`Invalid PR number: ${prNumber}`, COLLECT_ERROR_CODES.INVALID_PR_NUMBER);
   }
   return normalized;
 }
@@ -2092,7 +2090,7 @@ function parseArgs(argv) {
     const next = argv[i + 1];
     // An empty string is A value, not a missing one.
     if (next === undefined || next.startsWith('--')) {
-      throw new Error(`Missing value for --${rawKey}`);
+      throw Object.assign(new Error(`Missing value for --${rawKey}`), { code: 'MISSING_FLAG_VALUE' });
     }
     args[key] = next;
     i += 1;
@@ -2126,7 +2124,7 @@ function parseCaptureEligible(value) {
   if (value === undefined || value === '') return false;
   if (value === 'true') return true;
   if (value === 'false') return false;
-  throw new Error(`--capture-eligible must be the literal 'true' or 'false', not '${value}'`);
+  throw withCollectCode(`--capture-eligible must be the literal 'true' or 'false', not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID);
 }
 
 // `--capture-timeout-minutes` pins the gate's capture deadline to the summed stage
@@ -2136,7 +2134,7 @@ function parseCaptureTimeoutMs(value) {
   if (value === undefined || value === '') return undefined;
   const minutes = Number(value);
   if (!Number.isFinite(minutes) || minutes <= 0) {
-    throw new Error(`--capture-timeout-minutes must be a positive number of minutes, not '${value}'`);
+    throw withCollectCode(`--capture-timeout-minutes must be a positive number of minutes, not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_TIMEOUT_INVALID);
   }
   return minutes * 60_000;
 }

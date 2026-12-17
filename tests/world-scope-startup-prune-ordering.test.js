@@ -32,11 +32,11 @@ installFoundryStubs();
 const { SalvageRunManager } = await import('../src/systems/SalvageRunManager.js');
 
 const EVERY_PASS = Object.freeze([
-  'crafting runs',
-  'phantom crafting runs',
-  'salvage runs',
-  'learned recipes',
-  'stale preferences',
+  'craftingRuns',
+  'legacyInstantRuns',
+  'salvageRuns',
+  'learnedRecipes',
+  'stalePreferences',
 ]);
 
 /**
@@ -209,17 +209,17 @@ test('an in-flight salvage run SURVIVES the boot that re-keys its component, and
 test('the salvage and stale-preference passes are WITHHELD while a re-key map is pending', async () => {
   const { passes, warnings } = await bootThroughStartup();
   assert.deepEqual(
-    passes.map(([label]) => label),
-    ['crafting runs', 'phantom crafting runs', 'learned recipes'],
+    passes.map((pass) => pass.at(2)),
+    ['craftingRuns', 'legacyInstantRuns', 'learnedRecipes'],
     'only the two passes that prune against COMPONENT ids are withheld; the rest still run, ' +
       'because crafting runs key on recipe and system ids and neither is ever re-keyed'
   );
   // The omission must be VISIBLE. `runStartupMaintenance` reports only failures and the caller
   // discards them, so a gate that silently omitted every pass would read as a clean boot.
   assert.equal(warnings.length, 1, 'the omission is warned about, once');
-  assert.deepEqual(warnings[0].detail.omitted.map((omission) => omission.label).sort(), [
-    'salvage runs',
-    'stale preferences',
+  assert.deepEqual(warnings[0].detail.omitted.map((omission) => omission.id).sort(), [
+    'salvageRuns',
+    'stalePreferences',
   ]);
   assert.deepEqual(warnings[0].detail.omitted[0].incompleteKinds, ['componentIdentityRemap']);
 });
@@ -236,8 +236,8 @@ test('a PLAYER client withholds too, because it never runs the remap at all', ()
     setSetting: async () => {},
     warn: () => {},
   });
-  assert.ok(!passes.some(([label]) => label === 'salvage runs'));
-  assert.ok(!passes.some(([label]) => label === 'stale preferences'));
+  assert.ok(!passes.some((pass) => pass.at(2) === 'salvageRuns'));
+  assert.ok(!passes.some((pass) => pass.at(2) === 'stalePreferences'));
 });
 
 test('once the map is CLEARED, both passes run again — the withholding is not permanent', () => {
@@ -250,7 +250,7 @@ test('once the map is CLEARED, both passes run again — the withholding is not 
       warn: () => {},
     });
     assert.deepEqual(
-      passes.map(([label]) => label),
+      passes.map((pass) => pass.at(2)),
       EVERY_PASS,
       `a ${JSON.stringify(map) ?? 'undefined'} map is not a pending re-key and must withhold nothing`
     );
@@ -267,8 +267,8 @@ test('a getSetting that THROWS withholds rather than assuming the map is empty',
     setSetting: async () => {},
     warn: () => {},
   });
-  assert.ok(!passes.some(([label]) => label === 'salvage runs'));
-  assert.ok(!passes.some(([label]) => label === 'stale preferences'));
+  assert.ok(!passes.some((pass) => pass.at(2) === 'salvageRuns'));
+  assert.ok(!passes.some((pass) => pass.at(2) === 'stalePreferences'));
 });
 
 test('the setting-key mirror is PINNED against SETTING_KEYS', () => {

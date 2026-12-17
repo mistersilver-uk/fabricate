@@ -112,14 +112,11 @@ describe('iterativeNotReady agrees with the editor', () => {
     );
     assert.deepEqual(counted, { ...COUNTS.authoring, ...COUNTS.chain });
     const off = await hydratedLabWorld('multiStepOff');
-    assert.deepEqual(iterativeActivationIssues(off.system, recipeOf(off, 'iw-r-sword')), [
-      {
-        code: 'iterativeNotReady',
-        params: { count: 2 },
-        message:
-          'Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them.',
-      },
-    ]);
+    const issues = iterativeActivationIssues(off.system, recipeOf(off, 'iw-r-sword'));
+    assert.deepEqual(
+      issues.map(({ code, params }) => ({ code, params })),
+      [{ code: 'iterativeNotReady', params: { count: 2 } }]
+    );
   });
 
   it('a library issue never blocks: inverted temper bounds leave Blade activatable', async () => {
@@ -320,6 +317,10 @@ describe('an import stores a not-ready recipe disabled', () => {
     const both = await hydratedShieldWorld();
     const broken = structuredClone(both.shield);
     broken.steps[1].ingredientSets = [];
+    const codes = both.recipeManager.canActivateRecipe(broken).issues.map(({ code }) => code);
+    for (const code of ['iterativeNotReady', 'stepMissingIngredientSet']) {
+      assert.ok(codes.includes(code), `the premise: ${code} among ${codes}`);
+    }
     const report = await both.recipeManager.importRecipes([broken]);
     assert.deepEqual(
       report.conflicts.map((conflict) => conflict.reason),

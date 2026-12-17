@@ -52,7 +52,7 @@ for (const { formula, rollData, sound } of BROKEN) {
       const result = await world.craft();
 
       assert.equal(result.success, false);
-      assert.match(result.message, /cannot be rolled for this character/);
+      assert.ok(result.message.includes(formula), 'the refusal names the formula');
       assert.deepEqual(effects(world), ['returned'], 'no consumption, spend, run or award');
       assert.equal(world.stockItems[0].system.quantity, 5, 'the wood is all still there');
       assert.equal(world.craftingActor.system.currency.gp, 5, 'and so is the gold');
@@ -86,10 +86,11 @@ const versionedRefusal = (world) =>
 
 test('the versioned start refuses the same formula before it creates a run', async () => {
   await withRoll(Roll, async () => {
-    const world = rolledWorld('1d4 + @name', { name: 'Elf' });
+    const { formula, rollData } = BROKEN[0];
+    const world = rolledWorld(formula, rollData);
     const refusal = versionedRefusal(world);
     assert.equal(refusal.success, false);
-    assert.match(refusal.message, /cannot be rolled for this character/);
+    assert.ok(refusal.message.includes(formula), 'the refusal names the formula');
     world.craftingActor.getRollData = () => ({ name: 2 });
     assert.equal(versionedRefusal(world), null, 'a character it reads starts');
   });

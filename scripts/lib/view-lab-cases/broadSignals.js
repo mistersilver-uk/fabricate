@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the one frame id the ActionMenu signal's list gains, which that list pins by name
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.
@@ -742,6 +743,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/ActionMenu.svelte': Object.freeze([
     'manager-environment-edit-automatic-force-add',
     'manager-systems-row-menu-open',
+    'manager-header-export-menu-open',
     'manager-recipe-edit-ingredients-or-menu',
     'manager-recipe-edit-choice-group-menu',
     'manager-recipe-edit-results-adder-menu',

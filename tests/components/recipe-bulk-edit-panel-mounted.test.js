@@ -97,9 +97,9 @@ const panel = withKeyedI18n(createMountedComponentHarness({
 }));
 
 const OPEN_AXIS = { available: true, reason: null };
-
 const PRIMER = BOOKS[0].resolvedName;
 const MANUAL = BOOKS[1].resolvedName;
+const dcLabel = (tier) => recipeText('CheckTierDc', { dc: String(tier.dc) });
 const bulk = (name, data = {}) => recipeText(`BulkEdit.${name}`, data);
 const bulkMentions = (output, name) => recipeMentions(output, `BulkEdit.${name}`);
 const bulkHas = (output, name, data) => recipeHas(output, `BulkEdit.${name}`, data);
@@ -781,7 +781,7 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
 
     chooseOption(root, TIER_HOOK, 'tier-easy');
     assert.equal(state.draft.checkTierId, 'tier-easy');
-    assert.equal(tierLabel(root), `${TIERS[0].name} (DC ${TIERS[0].dc})`);
+    assert.equal(tierLabel(root), `${TIERS[0].name} (${dcLabel(TIERS[0])})`);
 
     chooseOption(root, TIER_HOOK, '');
     assert.equal(state.draft.checkTierStaged, false, 'back to leave-alone, not to Default DC');
@@ -794,8 +794,8 @@ describe('RecipeBulkEditPanel check-tier axis', () => {
     assert.deepEqual(selectOptionLabels(root, TIER_HOOK).map(withoutHint), [
       UNCHANGED_LABEL,
       recipeText('CheckTierDefault'),
-      `${TIERS[0].name} (DC ${TIERS[0].dc})`,
-      `${recipeText('CheckTierUnnamed')} (DC ${TIERS[1].dc})`
+      `${TIERS[0].name} (${dcLabel(TIERS[0])})`,
+      `${recipeText('CheckTierUnnamed')} (${dcLabel(TIERS[1])})`
     ]);
   });
 

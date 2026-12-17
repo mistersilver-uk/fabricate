@@ -5,48 +5,70 @@
  * never named.
  */
 import assert from 'node:assert/strict';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 
 import { circumstanceBanner } from '../../src/ui/presenters/iterative/iterativeCircumstance.js';
 import { restReading } from '../../src/ui/presenters/iterative/iterativeRest.js';
 import {
   WORKPIECE_NOW,
   installWorkpieceEnv,
-  workpieceLocalize as localize,
+  workpieceKeyedLocalize as localize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 
-before(installWorkpieceEnv);
+const ITERATIVE = 'FABRICATE.App.Journal.Iterative';
+const L = (key, data = null) => localized(`${ITERATIVE}.${key}`, data);
+let restore;
+before(() => {
+  installWorkpieceEnv();
+  restore = installKeyedI18n();
+});
+after(() => restore());
 
 const HOUR = 3600;
 const WORLDS = { resting: 'resting', due: 'restDue' };
 const modelOf = (state, mutate = () => {}) =>
-  workpieceModel(`iterative-circumstance-${state}`, { iterative: WORLDS[state], mutate });
+  workpieceModel(`iterative-circumstance-${state}`, {
+    iterative: WORLDS[state],
+    mutate,
+    localize,
+  });
 /** The banner of `view` with its rest read as the Workpiece view reads it, at `now`, worded `when`. */
 const bannerAt = (view, now, when) =>
   circumstanceBanner(view, restReading(view.rest, { now, whenOf: () => when, localize }), localize);
-const bannerOf = (state, { mutate, now = WORKPIECE_NOW, when = 'Day 4 09:30' } = {}) =>
+const WHEN = 'Day 4 09:30';
+const bannerOf = (state, { mutate, now = WORKPIECE_NOW, when = WHEN } = {}) =>
   bannerAt(modelOf(state, mutate).iterative, now, when);
 
 describe('the banner of a worked step', () => {
   test('names this session’s circumstance in its tint, its description, and what follows', () => {
+    const { current, follow } = modelOf('working').iterative.circumstance;
     assert.deepEqual(bannerOf('working'), {
       state: 'working',
-      id: 'good',
+      id: current.id,
       next: 'always',
-      label: 'This session',
+      label: L('Circumstance.Kicker'),
       ariaLabel: '',
       title: '',
-      badge: { label: 'Good', tone: '', tint: 'sage' },
-      note: 'A hot spot glows.',
-      follow: 'Then Normal',
+      badge: { label: current.label, tone: '', tint: current.tint },
+      note: current.description,
+      follow: L('Circumstance.Then', { label: follow.label }),
     });
   });
 
   test('reads a rolled follower with its roll and range, and the roll with none', () => {
+    const { label, roll, range } = modelOf('follow').iterative.circumstance.follow;
     assert.equal(bannerOf('follow').next, 'rolled');
-    assert.equal(bannerOf('follow').follow, 'Then Poor on 1d100 31–60');
-    assert.equal(bannerOf('rolled').follow, 'Next is rolled');
+    assert.equal(
+      bannerOf('follow').follow,
+      L('Circumstance.ThenOnRange', {
+        label,
+        roll,
+        range: L('Circumstance.Range', { min: range.min, max: range.max }),
+      })
+    );
+    assert.equal(bannerOf('rolled').follow, L('Circumstance.Rolled'));
     assert.equal(bannerOf('rolled').next, 'roll');
   });
 
@@ -56,22 +78,36 @@ describe('the banner of a worked step', () => {
       good.next = { ...good.next, range };
     };
     const value = (range) => bannerOf('follow', { mutate: follow(range) }).follow;
-    assert.equal(value({ min: 1, max: 100 }), 'Then Poor on 1d100');
-    assert.equal(value({ min: 31, max: null }), 'Then Poor on 1d100 31 or more');
-    assert.equal(value({ min: null, max: 60 }), 'Then Poor on 1d100 60 or less');
+    const { label, roll } = modelOf('follow').iterative.circumstance.follow;
+    assert.equal(value({ min: 1, max: 100 }), L('Circumstance.ThenOn', { label, roll, range: '' }));
+    assert.equal(
+      value({ min: 31, max: null }),
+      L('Circumstance.ThenOnRange', { label, roll, range: L('Threshold.AtLeast', { value: 31 }) })
+    );
+    assert.equal(
+      value({ min: null, max: 60 }),
+      L('Circumstance.ThenOnRange', { label, roll, range: L('Threshold.AtMost', { value: 60 }) })
+    );
   });
 
   test('never names a follower the step does not allow, so the next is rolled', () => {
+    let excellent = '';
     const followedBy = (circumstanceIds) => (run) => {
-      const good = run.termsSnapshot.iterative.circumstances.list.find((e) => e.id === 'good');
+      const { list } = run.termsSnapshot.iterative.circumstances;
+      excellent = list.find((e) => e.id === 'excellent').label;
+      const good = list.find((e) => e.id === 'good');
       good.next = { ...good.next, circumstanceId: 'excellent' };
       run.termsSnapshot.recipe.steps[0].iterative.circumstances = { mode: 'only', circumstanceIds };
     };
     const allowed = bannerOf('working', { mutate: followedBy(['good', 'excellent']) });
-    assert.equal(allowed.follow, 'Then Excellent', 'an allowed follower is named');
+    assert.equal(
+      allowed.follow,
+      L('Circumstance.Then', { label: excellent }),
+      'an allowed follower is named'
+    );
     const banner = bannerOf('working', { mutate: followedBy(['good', 'poor']) });
     assert.equal(banner.next, 'roll');
-    assert.equal(banner.follow, 'Next is rolled');
+    assert.equal(banner.follow, L('Circumstance.Rolled'));
   });
 
   test('draws no note for a circumstance without a description', () => {
@@ -88,10 +124,10 @@ describe('the banner of a step that is not worked', () => {
     const banner = bannerOf('ended');
     assert.equal(banner.state, 'ended');
     assert.equal(banner.label, '', 'no kicker');
-    assert.equal(banner.ariaLabel, 'This session', 'the strip is still named');
-    assert.equal(banner.title, 'The step has ended');
+    assert.equal(banner.ariaLabel, L('Circumstance.Kicker'), 'the strip is still named');
+    assert.equal(banner.title, L('Card.Ended'));
     assert.equal(banner.badge, null, 'no badge');
-    assert.equal(banner.note, 'No more sessions are worked on this step.');
+    assert.equal(banner.note, L('Circumstance.EndedNote'));
     assert.equal(banner.follow, '');
     assert.ok(!('facts' in banner));
     assert.equal(banner.next, null);
@@ -103,12 +139,13 @@ describe('the banner of a step that is not worked', () => {
     assert.equal(resting.label, '');
     assert.equal(resting.follow, '');
     assert.ok(!('facts' in resting));
-    assert.equal(resting.title, 'Tempering until Day 4 09:30');
+    const { label } = modelOf('resting').iterative.rest;
+    assert.equal(resting.title, L('Card.Resting', { label, when: WHEN }));
     assert.equal(resting.badge, null);
-    assert.equal(resting.note, 'No sessions are worked while it rests.');
+    assert.equal(resting.note, L('Circumstance.RestingNote'));
     const later = bannerOf('resting', { now: WORKPIECE_NOW + 18 * HOUR });
     assert.equal(later.state, 'due');
-    assert.equal(later.title, 'Tempering is over');
+    assert.equal(later.title, localized('FABRICATE.App.Journal.Status.restOver', { label }));
     assert.equal(later.badge, null);
     assert.equal(later.note, '', 'a passed rest draws no note');
     assert.equal(bannerOf('due').state, 'due');
@@ -119,9 +156,10 @@ describe('the banner of a step that is not worked', () => {
 
   test('shows an authored rest name exactly as authored', () => {
     const run = modelOf('resting');
-    run.iterative.rest = { ...run.iterative.rest, label: 'Slow TEMPERING' };
-    const banner = bannerAt(run.iterative, WORKPIECE_NOW, 'Day 4');
-    assert.equal(banner.title, 'Slow TEMPERING until Day 4');
+    const authored = 'Slow TEMPERING';
+    run.iterative.rest = { ...run.iterative.rest, label: authored };
+    const banner = bannerAt(run.iterative, WORKPIECE_NOW, WHEN);
+    assert.equal(banner.title, L('Card.Resting', { label: authored, when: WHEN }));
     assert.equal(banner.label, '', 'never the uppercasing kicker');
   });
 });

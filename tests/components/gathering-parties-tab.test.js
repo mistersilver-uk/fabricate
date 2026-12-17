@@ -15,6 +15,7 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -95,8 +96,21 @@ function makeParties(count) {
   );
 }
 
+const pageOf = (page, total) =>
+  rendered('FABRICATE.Admin.Manager.Pagination.PageOf', { page, total });
+const matchCount = (matched, total) =>
+  rendered('FABRICATE.Admin.Manager.World.Parties.Search.Count', { matched, total });
+const pickerCount = (matched, total) =>
+  rendered('FABRICATE.Admin.Manager.World.Parties.TravelActor.PickerCount', { matched, total });
+
+// Pagination reads the app root's localizer from context.
+let appContext;
+
 function mountTab(props = {}) {
-  return harness.mount({ parties: [], systemId: 'sys-1', systemRealms: [], ...props });
+  return harness.mount(
+    { parties: [], systemId: 'sys-1', systemRealms: [], ...props },
+    { context: appContext }
+  );
 }
 
 function cards(root) {
@@ -112,8 +126,18 @@ function typeSearch(root, value) {
   return input;
 }
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+  const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+  const { localize } = await harness.loadRawModule('src/ui/svelte/util/foundryBridge.js');
+  appContext = new Map([[APP_LOCALIZER, localize]]);
+});
+after(() => {
+  restoreI18n?.();
+  return harness.teardown();
+});
 afterEach(() => harness.remount());
 
 describe('GatheringPartiesTab (mounted)', () => {
@@ -175,12 +199,12 @@ describe('GatheringPartiesTab (mounted)', () => {
     // Page size is 3, so a page-of-total counter would read "3 of 5".
     assert.equal(
       root.querySelector('[data-manager-party-match-count]').textContent.trim(),
-      '5 of 5'
+      matchCount(5, 5)
     );
     typeSearch(root, 'Party 3');
     assert.equal(
       root.querySelector('[data-manager-party-match-count]').textContent.trim(),
-      '1 of 5'
+      matchCount(1, 5)
     );
   });
 
@@ -224,8 +248,15 @@ describe('GatheringPartiesTab (mounted)', () => {
     // The negative control for the pager assertion below.
     assert.ok(Boolean(root.querySelector('.fabricate-pagination')), 'the matched pane pages');
 
-    typeSearch(root, 'zzz');
-    assert.ok(Boolean(root.querySelector('[data-travel-parties-no-match]')), 'filtered panel');
+    const query = 'zzz';
+    typeSearch(root, `  ${query} `);
+    const noMatch = root.querySelector('[data-travel-parties-no-match]');
+    assert.ok(Boolean(noMatch), 'filtered panel');
+    assert.equal(
+      noMatch.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.World.Parties.NoMatch', { query }),
+      'the hint names the trimmed query'
+    );
     assert.ok(!root.querySelector('.manager-travel-parties-list'), 'no card list');
     assert.equal(cards(root).length, 0);
     // `tpl:2545` is `pager: { show: matched.length > 0 }`. Outside the matched branch the
@@ -238,9 +269,9 @@ describe('GatheringPartiesTab (mounted)', () => {
     const root = await mountTab({ parties: makeParties(9) });
     root.querySelector('[data-pagination-next]').click();
     flushSync();
-    assert.match(root.querySelector('[data-pagination-page]').textContent, /Page 2 of 3/);
+    assert.equal(root.querySelector('[data-pagination-page]').textContent.trim(), pageOf(2, 3));
     typeSearch(root, 'Party');
-    assert.match(root.querySelector('[data-pagination-page]').textContent, /Page 1 of 3/);
+    assert.equal(root.querySelector('[data-pagination-page]').textContent.trim(), pageOf(1, 3));
   });
 
   it('returns to page ONE on a page-size change, where the clamp cannot do it for us', async () => {
@@ -250,11 +281,11 @@ describe('GatheringPartiesTab (mounted)', () => {
     flushSync();
     root.querySelector('[data-pagination-next]').click();
     flushSync();
-    assert.match(root.querySelector('[data-pagination-page]').textContent, /Page 3 of 5/);
+    assert.equal(root.querySelector('[data-pagination-page]').textContent.trim(), pageOf(3, 5));
 
     choosePageSize(root, '', 6);
 
-    assert.match(root.querySelector('[data-pagination-page]').textContent, /Page 1 of 3/);
+    assert.equal(root.querySelector('[data-pagination-page]').textContent.trim(), pageOf(1, 3));
     assert.equal(
       cards(root)[0].getAttribute('data-manager-travel-party-id'),
       'p1',
@@ -328,7 +359,10 @@ describe('GatheringPartiesTab (mounted)', () => {
     flushSync();
     assert.equal(root.querySelectorAll('.manager-travel-option').length, 1, 'picker is filtered');
     // 2, not 3: the Wagon is not of a configured player-character type.
-    assert.equal(root.querySelector('[data-popover-filtered-count]').textContent.trim(), '1 of 2');
+    assert.equal(
+      root.querySelector('[data-popover-filtered-count]').textContent.trim(),
+      pickerCount(1, 2)
+    );
 
     // A page CHANGE would unmount the keyed cards and close both incidentally.
     choosePageSize(root, '', 6);
@@ -343,7 +377,10 @@ describe('GatheringPartiesTab (mounted)', () => {
       2,
       'the surviving card reopens with every eligible actor option'
     );
-    assert.equal(root.querySelector('[data-popover-filtered-count]').textContent.trim(), '2 of 2');
+    assert.equal(
+      root.querySelector('[data-popover-filtered-count]').textContent.trim(),
+      pickerCount(2, 2)
+    );
   });
 
   it('places the persistent pager in a full-width sibling footer outside the card scroller', async () => {
@@ -475,10 +512,11 @@ describe('GatheringPartiesTab (mounted)', () => {
     root.querySelector('[data-manager-party-enable="p1"]').click();
     flushSync();
 
-    await harness.setProps({ travelError: 'Only one enabled party may hold this actor.' });
+    const travelError = 'Only one enabled party may hold this actor.';
+    await harness.setProps({ travelError });
     const summary = root.querySelector('[data-manager-party-summary-error]');
     assert.ok(Boolean(summary), 'a context-free error renders once above the card list');
-    assert.match(summary.textContent, /Only one enabled party/);
+    assert.equal(summary.textContent.trim(), travelError);
   });
 
   it('falls back to the pane summary when the issuing card is filtered off the page', async () => {
@@ -517,19 +555,27 @@ describe('GatheringPartiesTab (mounted)', () => {
       Boolean(lock),
       "the `manager-world-parties-no-selection` case's `expectSelector` matches on exactly this pair"
     );
-    assert.match(lock.textContent, /Enable Travel & Realms/);
+    assert.equal(
+      lock.querySelector(':scope > span:not([data-manager-party-override-eyebrow])').textContent,
+      hint
+    );
+    assert.equal(
+      lock.querySelector('[data-manager-party-override-eyebrow]').textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.World.Parties.Override.Eyebrow')
+    );
     assert.ok(!root.querySelector('.manager-travel-parties-override-trigger'));
   });
 
   it('keeps the realm-override picker on the value-bearing trigger with an in-popover search', async () => {
     // NOT a characterization of the primitive's untouched path any more.
     const chosen = [];
+    const systemRealms = [
+      { id: 'r1', name: 'Northreach', enabled: true },
+      { id: 'r2', name: 'Ashen March', enabled: true },
+    ];
     const root = await mountTab({
       parties: [makeParty({ id: 'p1', name: 'Wardens' })],
-      systemRealms: [
-        { id: 'r1', name: 'Northreach', enabled: true },
-        { id: 'r2', name: 'Ashen March', enabled: true },
-      ],
+      systemRealms,
       onSetRealmOverride: (partyId, systemId, ids) => chosen.push([partyId, systemId, ids]),
     });
 
@@ -547,7 +593,7 @@ describe('GatheringPartiesTab (mounted)', () => {
       'the trigger button stays mounted in the default mode'
     );
     Array.from(root.querySelectorAll('.manager-travel-option'))
-      .find((option) => option.textContent.includes('Ashen March'))
+      .find((option) => option.textContent.trim() === systemRealms[1].name)
       .click();
     flushSync();
     assert.deepEqual(chosen, [['p1', 'sys-1', ['r2']]]);

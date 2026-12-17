@@ -225,8 +225,8 @@ describe('RecipeManager reaches its system manager through the constructor', () 
       'two enabled sets naming the same component are inseparable and must block activation'
     );
     assert.ok(
-      verdict.errors.some((message) => message.includes('Overlapping signatures')),
-      `expected a signature collision, got: ${JSON.stringify(verdict.errors)}`
+      verdict.issues.some((issue) => issue.code === 'signatureCollision'),
+      `expected a signature collision, got: ${JSON.stringify(verdict.issues)}`
     );
   });
 

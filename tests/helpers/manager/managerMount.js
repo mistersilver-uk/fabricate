@@ -12,10 +12,17 @@ import { createStore } from './managerStoreFake.js';
  * @param {object} wiring.queries The suite's `createManagerQueries` result.
  * @param {(mounted: object, target: HTMLElement) => void} wiring.adopt Hands back a new mount.
  * @param {(store: object) => void} wiring.adoptStore Hands back the store `mountManager` built.
+ * @param {() => Map|undefined} [wiring.context] The mount context, e.g. the app root's localizer.
  * @returns {object} The mount and route helpers, under the names the suites already use.
  */
-export function createManagerMounts({ component, queries, adopt, adoptStore }) {
-  const { craftingParent, navButton } = queries;
+export function createManagerMounts({
+  component,
+  queries,
+  adopt,
+  adoptStore,
+  context = () => undefined,
+}) {
+  const { craftingParent } = queries;
   let mounted;
   let target;
   let mountedStore;
@@ -52,6 +59,7 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
         services: { openCurrentAdmin: () => {}, ...services },
         ...rootProps,
       },
+      context: context(),
     });
     adopt(mounted, target);
     flushSync();
@@ -77,7 +85,7 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
   // Mount the manager and route to the Tags & Categories screen. Returns the mounted target.
   async function openTagsScreen(calls = [], storeOptions = {}) {
     mountManager(calls, storeOptions);
-    await act(navButton('Tags & Categories'));
+    await act(target.querySelector('#manager-nav-tags'));
     return target;
   }
 
@@ -92,6 +100,7 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
         store: createStore(calls, storeOptions),
         services: { openCurrentAdmin: () => {} },
       },
+      context: context(),
     });
     adopt(mounted, target);
     flushSync();
@@ -128,37 +137,11 @@ export function createManagerMounts({ component, queries, adopt, adoptStore }) {
     });
   }
 
-  // Mount the manager and open the tabbed System Overview page for Alchemy with an injected
-  // validation report.
-  async function mountSystemOverviewPage(systemValidation) {
-    const calls = [];
-    target = document.createElement('div');
-    document.body.appendChild(target);
-    mounted = mount(component(), {
-      target,
-      props: {
-        // experimentalFeaturesEnabled keeps the recipe route available so a recipe
-        // deep link from the Validation tab resolves to the recipe editor.
-        store: createStore(calls, { systemValidation, experimentalFeaturesEnabled: true }),
-        services: { openCurrentAdmin: () => {} },
-      },
-    });
-    adopt(mounted, target);
-    flushSync();
-    target.querySelector('[aria-label="Edit Alchemy"]').click();
-    await Promise.resolve();
-    await Promise.resolve();
-    await tick();
-    flushSync();
-    return { calls };
-  }
-
   return {
       mountCurrencyEditor,
       mountDowntimeManager,
       mountManager,
       mountManagerRoute,
-      mountSystemOverviewPage,
       mountSystemSettings,
       mountWorldRulesDestination,
       openRecipeEditor,

@@ -5,11 +5,12 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { writable } from 'svelte/store';
 
-import { installKeyedI18n } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import {
   PUBLISH_MODULE_COMPILED_MODULES,
   PUBLISH_MODULE_RAW_MODULES,
 } from '../helpers/publishModuleHarness.js';
+import { settle } from '../helpers/publishModuleMount.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -69,12 +70,6 @@ function fakeStore() {
   return { store, calls };
 }
 
-async function settle() {
-  for (let round = 0; round < 6; round += 1) {
-    await new Promise((done) => setTimeout(done, 5));
-  }
-}
-
 /** The host keeps the modal's own 250ms plan pause, so wait for the plan to settle. */
 async function untilAvailable(button) {
   for (let round = 0; round < 100 && button.getAttribute('aria-disabled') === 'true'; round += 1) {
@@ -124,5 +119,70 @@ describe('PublishModuleHost (mounted)', () => {
     assert.deepEqual(calls.publish[0].selections, [{ systemId: 'sys-a', exportVersion: '1.0.0' }]);
     assert.equal(calls.plan, plans, 'Download plans nothing');
     assert.ok(document.querySelector('[data-publish-module]') === null, 'success closes it');
+  });
+
+  it('asks Keep editing or Discard before a dismiss with edits', async () => {
+    const { store } = fakeStore();
+    const asked = [];
+    const services = {
+      confirmDialog: async (options) => {
+        asked.push(options);
+        return false;
+      },
+    };
+    await harness.mount({ store, services });
+    harness.component.show();
+    await settle();
+    const title = document.querySelector('[data-publish-field="title"]');
+    title.value = 'Edited';
+    title.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    document.querySelector('[data-publish-cancel]').click();
+    await settle();
+    assert.equal(asked.length, 1);
+    const key = 'FABRICATE.Admin.Manager.PublishModule.Discard';
+    assert.equal(asked[0].yes.label, localized(`${key}.Confirm`));
+    assert.equal(asked[0].no.label, localized(`${key}.Keep`));
+    assert.ok(document.querySelector('[data-publish-module]'), 'declining keeps it open');
+  });
+
+  it("hands the services' copyReference to the References table", async () => {
+    const { store } = fakeStore();
+    store.planPublication = async () => ({
+      ...structuredClone(PLAN),
+      summary: {
+        ...structuredClone(PLAN.summary),
+        systems: [
+          {
+            systemId: 'sys-a',
+            name: 'Alpha',
+            suggestedExportVersion: '1.0.0',
+            suggestionReason: 'new',
+            counts: {},
+            classes: {},
+            blockers: [],
+            warnings: [{ code: 'assetPath', path: 'img', value: 'worlds/x.webp' }],
+          },
+        ],
+      },
+    });
+    const copied = [];
+    await harness.mount({
+      store,
+      services: {
+        copyReference: (text) => {
+          copied.push(text);
+        },
+      },
+    });
+    harness.component.show();
+    for (
+      let round = 0;
+      round < 100 && !document.querySelector('[data-reference-copy]');
+      round += 1
+    ) {
+      await new Promise((done) => setTimeout(done, 10));
+    }
+    document.querySelector('[data-reference-copy]').click();
+    assert.deepEqual(copied, ['worlds/x.webp']);
   });
 });

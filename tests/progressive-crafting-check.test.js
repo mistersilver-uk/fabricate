@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+const { CHECK_REFUSAL_CODES } = await import('../src/systems/checkFormulaRefusal.js');
 globalThis.foundry = globalThis.foundry || {
   utils: { randomID: () => Math.random().toString(36).slice(2) },
 };
@@ -72,10 +73,11 @@ function stubRoll(total, dice = []) {
   };
 }
 
+const THROWN = 'bad formula';
 function stubThrowingRoll() {
   globalThis.Roll = class {
     async evaluate() {
-      throw new Error('bad formula');
+      throw new Error(THROWN);
     }
   };
 }
@@ -164,7 +166,7 @@ test('a roll that throws fails the check with a message', async () => {
   stubThrowingRoll();
   const result = await run(engine);
   assert.equal(result.success, false);
-  assert.match(result.message, /roll failed/i);
+  assert.ok(result.message.includes(THROWN), 'the message carries the thrown error');
 });
 
 // ── Formula-less progressive fails loudly (no legacy macro path) ─────────────
@@ -175,7 +177,7 @@ test('a formula-less progressive check fails loudly (requires a roll formula)', 
   });
   const result = await run(engine);
   assert.equal(result.success, false, 'progressive mode requires a configured roll formula');
-  assert.match(result.message, /requires a configured crafting check roll formula/i);
+  assert.equal(result.code, CHECK_REFUSAL_CODES.FORMULA_REQUIRED);
 });
 
 // ── checkBreakage / value-vs-total distinction ────────────────────────────

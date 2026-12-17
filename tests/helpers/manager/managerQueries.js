@@ -47,10 +47,9 @@ async function waitForQueuedAnnouncement() {
 }
 
 
+// The header's one primary-role button is its Save, on every editor route that has one.
 function headerSaveButton(target) {
-  return Array.from(target.querySelectorAll('.manager-header-actions .fabricate-button')).find(
-    (button) => button.textContent.includes('Save')
-  );
+  return target.querySelector('.manager-header-actions .fabricate-button.is-primary');
 }
 
 function editRecipeName(target, value) {
@@ -186,6 +185,14 @@ export function createManagerQueries(getTarget) {
     await act(item);
   }
 
+  /** Run the row menu command drawn with the `icon` glyph class, whatever copy names it. */
+  async function runRowMenuIcon(rowSelector, icon) {
+    const panel = await openRowMenu(rowSelector);
+    const item = panel.querySelector(`[role="menuitem"] i.${icon}`)?.closest('[role="menuitem"]');
+    assert.ok(Boolean(item), `${rowSelector}'s menu offers no ${icon} command`);
+    await act(item);
+  }
+
   // The three reads every Downtime seam case makes, named once. `downtimeTabIds` is core-fallback
   // only.
   function downtimeTabIds() {
@@ -284,7 +291,7 @@ export function createManagerQueries(getTarget) {
 
   // The gated Crafting nav group nests Recipes as a sub-route.
   function craftingParent() {
-    return navButton('Crafting');
+    return getTarget().querySelector('#manager-nav-crafting');
   }
 
   function craftingSubitem(labelText) {
@@ -373,6 +380,7 @@ export function createManagerQueries(getTarget) {
       railToggleControl,
       rowMenuCommands,
       runRowMenuCommand,
+      runRowMenuIcon,
       switchScopeSystemTo,
       vocabularyCounters,
       worldNavButton,

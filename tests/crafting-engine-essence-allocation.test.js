@@ -10,6 +10,9 @@ import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { CraftingListingBuilder } from '../src/ui/presenters/CraftingListingBuilder.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 
+/** The requirement a starved set reports missing, as its own description. */
+const SHORTFALL = '2 Emberlight essence';
+
 // Foundry / game globals
 
 function getProperty(object, path) {
@@ -123,7 +126,7 @@ function recordingIngredientSet(id, ingredientDefs) {
           currencySpends: [],
           missingGroups: [
             {
-              ingredient: { getDescription: () => '2 Emberlight essence' },
+              ingredient: { getDescription: () => SHORTFALL },
               have: 0,
               need: 2,
             },
@@ -398,8 +401,7 @@ test('an allocation that does not fund the set aborts the craft with zero consum
   });
 
   assert.equal(result.success, false, 'the craft is refused');
-  assert.match(result.message, /Missing required items/);
-  assert.match(result.message, /Emberlight essence/, 'the shortfall names the essence requirement');
+  assert.ok(result.message.includes(SHORTFALL), 'the shortfall names the essence requirement');
   assert.equal(emberwood.system.quantity, 4, 'nothing was consumed');
   assert.equal(crafter.created.length, 0, 'no result was awarded');
 });
@@ -455,7 +457,7 @@ test('a timed START refuses an allocation that does not fund the set and leaves 
   });
 
   assert.equal(result.success, false);
-  assert.match(result.message, /Missing required items/);
+  assert.ok(result.message.includes(SHORTFALL), 'the shortfall names the essence requirement');
   assert.equal(emberwood.system.quantity, 4, 'nothing was consumed before the gate');
   assert.equal(runManager.getActiveRuns(crafter).length, 0, 'no zombie run lingers');
 });

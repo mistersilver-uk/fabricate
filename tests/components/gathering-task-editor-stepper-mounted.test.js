@@ -29,6 +29,11 @@ import {
   GATHERING_TASK_EDITOR_COMPILED_MODULES,
   GATHERING_TASK_EDITOR_RAW_MODULES,
 } from '../helpers/gatheringTaskEditorModules.js';
+import {
+  CHECKS, ECONOMY, GATHERING, MEET, NO_ACTOR_NOTE, PLACEHOLDER, TASK_TABS, fixedOver, fixedUnder,
+  keptAdjustment, keptDc, noCharacter, sourceValue, successesLine, underAt, unresolved,
+} from '../helpers/gatheringTaskOverrideCopy.js';
+import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSetCardAction } from '../helpers/setCardActions.js';
 
@@ -40,6 +45,8 @@ const { normalizeGatheringResultGroups } = await import(
 const repoRoot = resolve(import.meta.dirname, '../..');
 const EDITOR_PATH = 'src/ui/svelte/apps/manager/GatheringTaskEditView.svelte';
 const NODES_CARD_PATH = 'src/ui/svelte/apps/manager/gathering-task/GatheringTaskNodesCard.svelte';
+
+const SEARCH_DROPS = localized(`${TASK_TABS}.SearchDrops`);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -154,8 +161,15 @@ const harness = createMountedComponentHarness({
   componentPath: EDITOR_PATH,
 });
 
-before(() => harness.setup());
-after(() => harness.teardown());
+let restoreI18n;
+before(async () => {
+  await harness.setup();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
+});
+after(() => {
+  restoreI18n?.();
+  harness.teardown();
+});
 afterEach(() => harness.remount());
 
 /** A task with every migrated field populated: both economy cards on. */
@@ -260,14 +274,14 @@ const CLEARS_TO_ABSENCE = [
   {
     id: 'stamina modifier min',
     tab: 'requirements',
-    selector: 'input[aria-label="Minimum"]',
+    selector: `input[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierMin`)}"]`,
     read: (patch) => patch.staminaCostModifiers?.[0]?.min,
     expected: null,
   },
   {
     id: 'stamina modifier max',
     tab: 'requirements',
-    selector: 'input[aria-label="Maximum"]',
+    selector: `input[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierMax`)}"]`,
     read: (patch) => patch.staminaCostModifiers?.[0]?.max,
     expected: null,
   },
@@ -422,8 +436,11 @@ describe('Gathering task editor steppers', () => {
     assert.equal(lastWrite(updates, read).intervalUnit, 'minutes');
     assert.equal(lastWrite(updates, read).intervalAmount, 1440);
     assert.equal(input.value, '1440');
-    // The harness localizes to the key, so every label here is the call site's own fallback.
-    assert.equal(selectTriggerText(root, unit), 'minutes', 'and the trigger reads the chosen unit');
+    assert.equal(
+      selectTriggerText(root, unit),
+      localized(`${ECONOMY}.Unit.minutes`),
+      'and the trigger reads the chosen unit'
+    );
   });
 
   it('lets the respawn unit picker size to its content, on specificity not source order', () => {
@@ -451,7 +468,7 @@ describe('Gathering task editor steppers', () => {
       id: 'default environment',
     tab: 'overview',
       trigger: '[data-gathering-task-field="defaultEnvironmentId"]',
-      name: 'Default environment (canvas drop)',
+      name: localized(`${TASK_TABS}.DefaultEnvironment`),
       offers: ['__unchanged__', 'env-forest', 'env-cave'],
       choose: 'env-cave',
       read: (patch) => patch.defaultEnvironmentId,
@@ -460,8 +477,8 @@ describe('Gathering task editor steppers', () => {
     {
       id: 'stamina cost modifier',
     tab: 'requirements',
-      trigger: '.fabricate-select-trigger[aria-label="Per-actor cost modifiers"]',
-      name: 'Per-actor cost modifiers',
+      name: localized(`${ECONOMY}.TaskStaminaModifiers`),
+      trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifiers`)}"]`,
       offers: ['mod-a', 'mod-b'],
       choose: 'mod-b',
       read: (patch) => patch.staminaCostModifiers?.[0]?.modifierId,
@@ -470,8 +487,8 @@ describe('Gathering task editor steppers', () => {
     {
       id: 'stamina modifier sign',
     tab: 'requirements',
-      trigger: '.fabricate-select-trigger[aria-label="Operator"]',
-      name: 'Operator',
+      name: localized(`${ECONOMY}.TaskStaminaModifierOperator`),
+      trigger: `.fabricate-select-trigger[aria-label="${localized(`${ECONOMY}.TaskStaminaModifierOperator`)}"]`,
       offers: ['-', '+'],
       choose: '-',
       read: (patch) => patch.staminaCostModifiers?.[0]?.operator,
@@ -481,7 +498,7 @@ describe('Gathering task editor steppers', () => {
       id: 'deplete',
     tab: 'overview',
       trigger: '[data-gathering-task-node-deplete]',
-      name: 'Deplete',
+      name: localized(`${ECONOMY}.TaskNodeDeplete`),
       offers: ['onStart', 'onSuccess'],
       choose: 'onSuccess',
       read: (patch) => patch.nodes?.depletionTiming,
@@ -491,7 +508,7 @@ describe('Gathering task editor steppers', () => {
       id: 'respawn policy',
     tab: 'overview',
       trigger: '[data-gathering-task-node-respawn]',
-      name: 'Respawn',
+      name: localized(`${ECONOMY}.TaskNodeRespawn`),
       offers: ['manual', 'overTime', 'nonRegenerating'],
       choose: 'nonRegenerating',
       read: (patch) => patch.nodes?.respawn?.policy,
@@ -501,7 +518,7 @@ describe('Gathering task editor steppers', () => {
       id: 'respawn interval unit',
     tab: 'overview',
       trigger: '[data-gathering-task-node-interval-unit]',
-      name: 'Respawn interval unit',
+      name: localized(`${ECONOMY}.RespawnIntervalUnit`),
       offers: ['minutes', 'hours', 'days', 'weeks'],
       choose: 'days',
       read: (patch) => patch.nodes?.respawn?.intervalUnit,
@@ -511,7 +528,7 @@ describe('Gathering task editor steppers', () => {
       id: 'gain mode',
     tab: 'overview',
       trigger: '[data-gathering-task-node-gain-mode]',
-      name: 'Each interval',
+      name: localized(`${ECONOMY}.RespawnGainMode`),
       offers: ['guaranteed', 'chance', 'expression'],
       choose: 'expression',
       read: (patch) => patch.nodes?.respawn?.gainMode,
@@ -554,9 +571,9 @@ describe('Gathering task editor steppers', () => {
       Boolean(hint),
       `${picker} points \`aria-describedby\` at "${described}", which names no element`
     );
-    assert.match(
+    assert.equal(
       hint.textContent.replaceAll(/\s+/gu, ' ').trim(),
-      /tagged scene region/u,
+      localized(`${TASK_TABS}.DefaultEnvironmentHint`),
       'and the element it names is the canvas-drop hint, not another caption'
     );
   });
@@ -579,7 +596,7 @@ describe('Gathering task editor steppers', () => {
     );
     assert.equal(
       selectTriggerText(root, picker),
-      'None (ask on drop)',
+      localized(`${TASK_TABS}.DefaultEnvironmentNone`),
       'and the trigger reads the sentinel back'
     );
   });
@@ -600,24 +617,29 @@ describe('Gathering task editor steppers', () => {
 
 // ── One override field, labelled for the routed check's target ─────────
 describe('the task check override follows the routed check evaluation', () => {
+  const SUBJECT = 'Riverbed Ore';
+  const EXPRESSION = '@skills.smith.level';
   const evaluation = ({ direction = 'under', source = 'attribute', kind = 'add' } = {}) => ({
     product: 'sum',
     direction,
-    target: { source, expression: '@skills.smith.level', adjustmentKind: kind },
+    target: { source, expression: EXPRESSION, adjustmentKind: kind },
   });
 
   const CHARACTERS = {
     'actor-sera': { name: 'Sera Vane', rollData: { skills: { smith: { level: 12 } } } },
     'actor-idrin': { name: 'Idrin Ashfall', rollData: {} },
   };
+  const SERA = CHARACTERS['actor-sera'].name;
+  const IDRIN = CHARACTERS['actor-idrin'].name;
   const ROSTER = [
-    { id: 'actor-sera', name: 'Sera Vane', img: '' },
-    { id: 'actor-idrin', name: 'Idrin Ashfall', img: '' },
+    { id: 'actor-sera', name: SERA, img: '' },
+    { id: 'actor-idrin', name: IDRIN, img: '' },
   ];
+  const seraValue = sourceValue(SERA, EXPRESSION, 12);
 
   async function mountOverride(task, config, roster = ROSTER) {
     const updates = [];
-    let current = { id: 'task-1', name: 'Riverbed Ore', dropRows: [], ...task };
+    let current = { id: 'task-1', name: SUBJECT, dropRows: [], ...task };
     const root = await harness.mount({
       task: current,
       activeTab: 'requirements',
@@ -672,18 +694,12 @@ describe('the task check override follows the routed check evaluation', () => {
       { evaluation: evaluation({ source: 'fixed' }) }
     );
     assert.equal(view.card().dataset.gatheringTaskOverrideField, 'dcOverride');
-    assert.equal(view.heading(), 'Target override');
-    assert.equal(
-      view.hint(),
-      'Replaces the system target for this task. The total must stay at or under it.'
-    );
-    assert.equal(view.label(), 'Target');
-    assert.equal(view.input().placeholder, 'System default');
+    assert.equal(view.heading(), localized(`${GATHERING}.TaskOverrideTarget`));
+    assert.equal(view.hint(), rendered(`${GATHERING}.TaskOverrideTargetHint`, { cmp: MEET }));
+    assert.equal(view.label(), localized(`${GATHERING}.TaskOverrideTargetLabel`));
+    assert.equal(view.input().placeholder, PLACEHOLDER);
     assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'no preset Select');
-    assert.equal(
-      view.kept(),
-      'A difficulty adjustment override of +2 is kept on this task. This system does not read it, so it is not shown for editing.'
-    );
+    assert.equal(view.kept(), keptAdjustment('+2'));
     assert.ok(
       view.root.querySelector('[data-gathering-task-override-kept]').classList.contains('manager-callout'),
       'the kept value is a standing Callout'
@@ -692,9 +708,9 @@ describe('the task check override follows the routed check evaluation', () => {
     view.input().value = '12';
     view.input().dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     assert.deepEqual(view.updates.at(-1), { dcOverride: 12 }, 'it writes only the DC override');
-    assert.equal(view.sees(), 'Riverbed Ore · stay at or under 15', 'the line read the system target');
+    assert.equal(view.sees(), fixedUnder(SUBJECT, 15), 'the line read the system target');
     await view.sync();
-    assert.equal(view.sees(), 'Riverbed Ore · stay at or under 12', 'and follows the override');
+    assert.equal(view.sees(), fixedUnder(SUBJECT, 12), 'and follows the override');
     assert.ok(!view.card().querySelector('[data-override-preview-actor]'), 'a fixed target reads no one');
     clear(view.input());
     assert.deepEqual(view.updates.at(-1), { dcOverride: null }, 'clearing restores the default');
@@ -703,26 +719,17 @@ describe('the task check override follows the routed check evaluation', () => {
   it('a character value edits the adjustment override, keeping the dormant DC', async () => {
     const view = await mountOverride({ dcOverride: 15 }, { evaluation: evaluation() });
     assert.equal(view.card().dataset.gatheringTaskOverrideField, 'adjustmentOverride');
-    assert.equal(view.heading(), 'Difficulty adjustment override');
-    assert.equal(
-      view.hint(),
-      'Adjusts the character value this task is attempted against. Added to the value.'
-    );
-    assert.equal(view.label(), 'Adjustment');
+    assert.equal(view.heading(), localized(`${GATHERING}.TaskOverrideAdjustment`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskOverrideAddHint`));
+    assert.equal(view.label(), localized(`${GATHERING}.TaskOverrideAdjustmentLabel`));
     assert.equal(view.input().value, '', 'unset reads the placeholder');
-    assert.equal(view.input().placeholder, 'System default');
-    assert.equal(
-      view.kept(),
-      'A DC override of 15 is kept on this task. This system does not read it, so it is not shown for editing.'
-    );
+    assert.equal(view.input().placeholder, PLACEHOLDER);
+    assert.equal(view.kept(), keptDc(15));
 
-    assert.equal(
-      view.sees(),
-      'Riverbed Ore · stay at or under the character value (@skills.smith.level)'
-    );
-    assert.equal(view.note(), 'Choose a character in Preview as to see what this resolves to.');
+    assert.equal(view.sees(), noCharacter(SUBJECT, EXPRESSION));
+    assert.equal(view.note(), NO_ACTOR_NOTE);
     await view.previewAs('actor-sera');
-    assert.equal(view.sees(), 'Riverbed Ore · stay at or under 12 (Sera Vane @skills.smith.level 12)');
+    assert.equal(view.sees(), underAt(SUBJECT, seraValue, 12));
     assert.equal(view.note(), '');
 
     commit(view.input(), '−2');
@@ -730,7 +737,7 @@ describe('the task check override follows the routed check evaluation', () => {
     await view.sync();
     assert.equal(
       view.sees(),
-      'Riverbed Ore · stay at or under 10 (Sera Vane @skills.smith.level 12, −2)',
+      underAt(SUBJECT, `${seraValue}, −2`, 10),
       'the chosen character survives the edit'
     );
     assert.equal(view.input().value, '−2', 'the saved value reopens formatted');
@@ -749,10 +756,7 @@ describe('the task check override follows the routed check evaluation', () => {
       { adjustmentOverride: 0.7 },
       { evaluation: evaluation({ kind: 'multiply' }) }
     );
-    assert.equal(
-      view.hint(),
-      'Adjusts the character value this task is attempted against. Multiplied, rounded down.'
-    );
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskOverrideMultiplyHint`));
     assert.equal(view.input().value, '×0.7');
     commit(view.input(), '×½');
     assert.deepEqual(view.updates.at(-1), { adjustmentOverride: 0.5 });
@@ -765,15 +769,12 @@ describe('the task check override follows the routed check evaluation', () => {
       { dcOverride: 14, adjustmentOverride: -2 },
       { evaluation: evaluation({ direction: 'over', source: 'fixed' }) }
     );
-    assert.equal(view.heading(), 'DC override');
-    assert.equal(view.hint(), 'Replaces the system DC for this task.');
-    assert.equal(view.label(), 'DC');
+    assert.equal(view.heading(), localized(`${GATHERING}.TaskDcOverrideTitle`));
+    assert.equal(view.hint(), localized(`${GATHERING}.TaskDcOverrideHint`));
+    assert.equal(view.label(), localized(`${GATHERING}.TaskDcOverride`));
     assert.equal(view.input().value, '14');
-    assert.equal(
-      view.kept(),
-      'A difficulty adjustment override of −2 is kept on this task. This system does not read it, so it is not shown for editing.'
-    );
-    assert.equal(view.sees(), 'Riverbed Ore · DC 14', 'every check shows the line');
+    assert.equal(view.kept(), keptAdjustment('−2'));
+    assert.equal(view.sees(), fixedOver(SUBJECT, 14), 'every check shows the line');
   });
 
   it('a fixed-range routed check is graded by its ranges, so it shows no Player sees line', async () => {
@@ -787,11 +788,8 @@ describe('the task check override follows the routed check evaluation', () => {
 
   it('with no characters in the world the line names the formula and the picker offers only No actor', async () => {
     const view = await mountOverride({ adjustmentOverride: -2 }, { evaluation: evaluation() }, []);
-    assert.equal(
-      view.sees(),
-      'Riverbed Ore · stay at or under the character value (@skills.smith.level, −2)'
-    );
-    assert.equal(view.note(), 'Choose a character in Preview as to see what this resolves to.');
+    assert.equal(view.sees(), noCharacter(SUBJECT, `${EXPRESSION}, −2`));
+    assert.equal(view.note(), NO_ACTOR_NOTE);
     view.card().querySelector('[data-override-preview-actor]').click();
     await harness.setProps({});
     const options = [...view.root.querySelectorAll('[data-popover-option]')].map(
@@ -803,10 +801,7 @@ describe('the task check override follows the routed check evaluation', () => {
   it('a character without the value is named rather than read as zero', async () => {
     const view = await mountOverride({ adjustmentOverride: -2 }, { evaluation: evaluation() });
     await view.previewAs('actor-idrin');
-    assert.equal(
-      view.sees(),
-      'Idrin Ashfall has no value at @skills.smith.level. The check cannot resolve for them.'
-    );
+    assert.equal(view.sees(), unresolved(IDRIN, EXPRESSION));
     assert.equal(view.note(), '', 'a chosen character needs no note');
   });
 
@@ -818,10 +813,7 @@ describe('the task check override follows the routed check evaluation', () => {
     assert.equal(view.input().getAttribute('aria-invalid'), 'true');
     const message = view.card().querySelector('[data-gathering-task-override-invalid]');
     assert.ok(Boolean(message), 'the field names the invalid override');
-    assert.equal(
-      message.textContent.trim(),
-      'This override does not suit its kind: an added adjustment must be a finite number and a multiplier must be above zero.'
-    );
+    assert.equal(message.textContent.trim(), localized(`${GATHERING}.TaskOverrideInvalidForKind`));
     assert.equal(view.input().getAttribute('aria-describedby'), message.id);
   });
 
@@ -855,15 +847,13 @@ describe('the task check override follows the routed check evaluation', () => {
   it('a count check edits the successes override in the one Stepper, with no presets', async () => {
     const view = await mountOverride({ dcOverride: 14, adjustmentOverride: -2 }, countConfig());
     assert.equal(view.card().dataset.gatheringTaskOverrideField, 'successesOverride');
-    assert.equal(view.heading(), 'Successes needed override');
-    assert.equal(
-      view.hint(),
-      'Replaces the successes needed for this task. The pool and threshold still come from the check.'
-    );
-    assert.equal(view.label(), 'Successes needed');
+    const OVERRIDES = `${CHECKS}.Count.Overrides`;
+    assert.equal(view.heading(), localized(`${OVERRIDES}.Title`));
+    assert.equal(view.hint(), localized(`${OVERRIDES}.HintTask`));
+    assert.equal(view.label(), localized(`${OVERRIDES}.Label`));
     assert.ok(!view.input(), 'neither dormant override is offered for editing');
-    assert.equal(successesInput(view).placeholder, 'System default');
-    assert.equal(successesInput(view).getAttribute('aria-label'), 'Successes needed');
+    assert.equal(successesInput(view).placeholder, PLACEHOLDER);
+    assert.equal(successesInput(view).getAttribute('aria-label'), localized(`${OVERRIDES}.Label`));
     assert.ok(!view.card().querySelector('.fabricate-select-trigger'), 'no preset Select');
     assert.equal(
       view.card().querySelectorAll('button').length,
@@ -874,17 +864,14 @@ describe('the task check override follows the routed check evaluation', () => {
       [...view.root.querySelectorAll('[data-gathering-task-override-kept]')].map((node) =>
         node.textContent.trim()
       ),
-      [
-        'A DC override of 14 is kept on this task. This system does not read it, so it is not shown for editing.',
-        'A difficulty adjustment override of −2 is kept on this task. This system does not read it, so it is not shown for editing.',
-      ]
+      [keptDc(14), keptAdjustment('−2')]
     );
-    assert.equal(view.sees(), 'Riverbed Ore · 2 successes needed');
+    assert.equal(view.sees(), successesLine(SUBJECT, 2));
 
     commit(successesInput(view), '3');
     assert.deepEqual(view.updates.at(-1), { successesOverride: 3 }, 'it writes only the successes');
     await view.sync();
-    assert.equal(view.sees(), 'Riverbed Ore · 3 successes needed', 'the line follows the override');
+    assert.equal(view.sees(), successesLine(SUBJECT, 3), 'the line follows the override');
     view.card().querySelector('.fab-stepper button:first-of-type').click();
     assert.deepEqual(view.updates.at(-1), { successesOverride: 2 }, 'the − button steps it down');
     await view.sync();
@@ -898,10 +885,10 @@ describe('the task check override follows the routed check evaluation', () => {
 
   it('a count check names one success needed in the singular', async () => {
     const view = await mountOverride({}, countConfig(3));
-    assert.equal(view.sees(), 'Riverbed Ore · 3 successes needed', 'the check\'s own count by default');
+    assert.equal(view.sees(), successesLine(SUBJECT, 3), 'the check\'s own count by default');
     commit(successesInput(view), '1');
     await view.sync();
-    assert.equal(view.sees(), 'Riverbed Ore · 1 success needed');
+    assert.equal(view.sees(), successesLine(SUBJECT, 1));
   });
 });
 
@@ -982,7 +969,7 @@ describe('the depleted-marker art picker', () => {
   it('clears it from the visible Remove image button too', async () => {
     const view = await mountDepleted('marker.webp');
     const clear = view.root.querySelector('[data-gathering-task-depleted-image-clear]');
-    assert.equal(clear.textContent.trim(), 'Remove image');
+    assert.equal(clear.textContent.trim(), localized(`${ECONOMY}.DepletedSwapImageClear`));
     clear.click();
     assert.deepEqual(view.updates.at(-1)?.nodes?.depletedBehavior, null);
   });
@@ -1014,7 +1001,7 @@ describe('the task identity art picker', () => {
       },
     });
     const tile = root.querySelector(':scope .manager-task-core-grid .fab-art-picker-tile');
-    assert.equal(tile.getAttribute('aria-label'), 'Choose task image');
+    assert.equal(tile.getAttribute('aria-label'), localized(`${TASK_TABS}.ChooseImage`));
     assert.equal(tile.querySelector('img').getAttribute('src'), 'icons/task.webp');
     assert.equal(tile.disabled, false, 'a host with a file picker can open it');
     tile.click();
@@ -1105,10 +1092,11 @@ describe('the task editor`s four tabs', () => {
   });
 
   it('leads Results with its notices: the blocking errors above the panel, then the warnings', async () => {
+    const errors = ['Rich tier needs a result set', 'A set has no results'];
     const { root, chosen } = await mountTabs({
       activeTab: 'results',
       routedOutcomeTiers: [],
-      validation: { valid: false, errors: ['Rich tier needs a result set', 'A set has no results'] },
+      validation: { valid: false, errors },
     });
     // The scroller chain `manager-layout-side-rail-fixtures.js` measures: the strip and the page
     // notice are the view's own children, outside the one scrolling tab panel.
@@ -1124,9 +1112,16 @@ describe('the task editor`s four tabs', () => {
     const blocking = page.querySelector('[data-gathering-task-results-validation]');
     assert.equal(blocking.getAttribute('role'), 'alert');
     assert.equal(blocking.dataset.noticeTone, 'danger');
-    assert.match(blocking.textContent, /2 result issues block save/);
+    assert.equal(
+      blocking.querySelector('.fab-notice-title').textContent.trim(),
+      rendered(`${TASK_TABS}.Results.ValidationBlocksSave`, { count: errors.length })
+    );
     const review = blocking.querySelector('button');
-    assert.equal(review.textContent.trim(), 'Review in Validation', 'a count with an action');
+    assert.equal(
+      review.textContent.trim(),
+      localized(`${TASK_TABS}.Validation.Review`),
+      'a count with an action'
+    );
     review.click();
     assert.deepEqual(chosen, ['validation'], 'the action opens Validation');
     assert.equal(stack.dataset.noticePosition, 'stack');
@@ -1301,8 +1296,8 @@ describe('the Results tab`s notices and authoring', () => {
       ':scope [role="tabpanel"] [data-gathering-task-results="progressive"]'
     );
     assert.ok(Boolean(empty), 'the panel says why it is empty');
-    assert.match(empty.textContent, /Results are not authored here/);
-    assert.match(empty.textContent, /Gathering resolution card on Overview/);
+    assert.ok(mentions(empty.textContent, `${TASK_TABS}.Results.ProgressiveTitle`));
+    assert.ok(mentions(empty.textContent, `${TASK_TABS}.Results.ProgressiveHint`));
   });
 
   it('adds, renames and removes a Check task`s result sets', async () => {
@@ -1370,7 +1365,7 @@ describe('the Results tab`s notices and authoring', () => {
 
     await next('.manager-task-drops-card');
     const search = view.root.querySelector(
-      ':scope .manager-task-drops-card input[aria-label="Search drop rules"]'
+      `:scope .manager-task-drops-card input[aria-label="${SEARCH_DROPS}"]`
     );
     search.value = 'Ash';
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
@@ -1397,7 +1392,7 @@ describe('the Results tab`s notices and authoring', () => {
     const rowOf = (id) => view.root.querySelector(`[data-gathering-task-drop-id="${id}"]`);
     rowOf('drop-b').querySelector('[data-gathering-task-drop-move="up"]').click();
     rowOf('drop-a').querySelector(':scope [data-gathering-task-drop-component-cell] button').click();
-    const quantity = rowOf('drop-a').querySelector('input[aria-label="Quantity"]');
+    const quantity = rowOf('drop-a').querySelector(`input[aria-label="${localized(`${TASK_TABS}.Quantity`)}"]`);
     quantity.value = '7';
     quantity.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     quantity.value = '12';
@@ -1440,7 +1435,7 @@ describe('the Results tab`s notices and authoring', () => {
       rank.textContent.trim()
     );
   const searchDrops = async (view, term) => {
-    const search = view.root.querySelector(':scope input[aria-label="Search drop rules"]');
+    const search = view.root.querySelector(`:scope input[aria-label="${SEARCH_DROPS}"]`);
     search.value = term;
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     await view.sync();
@@ -1463,7 +1458,9 @@ describe('the Results tab`s notices and authoring', () => {
     await searchDrops(view, 'nothing like this');
     const table = view.root.querySelector('[data-gathering-task-drops-table]');
     assert.equal(table.querySelectorAll('tr[data-gathering-task-drop-id]').length, 0);
-    assert.match(table.querySelector('tbody').textContent, /No drop rules match/);
+    assert.ok(
+      mentions(table.querySelector('tbody').textContent, `${TASK_TABS}.EmptyDropSearchTitle`)
+    );
     assert.ok(!table.querySelector('thead'), 'no column head above no rows');
 
     await searchDrops(view, '');
@@ -1548,7 +1545,7 @@ describe('the Results tab`s notices and authoring', () => {
 
     await keep(10);
     await next();
-    const search = view.root.querySelector(':scope input[aria-label="Search drop rules"]');
+    const search = view.root.querySelector(`:scope input[aria-label="${SEARCH_DROPS}"]`);
     search.value = 'ash';
     search.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
     await show();
@@ -1612,7 +1609,7 @@ describe('the Results tab`s notices and authoring', () => {
     });
     const rowB = view.root.querySelector('[data-gathering-task-drop-id="drop-b"]');
     for (const selector of [
-      'input[aria-label="Quantity"]',
+      `input[aria-label="${localized(`${TASK_TABS}.Quantity`)}"]`,
       'input[type="range"]',
       'input[type="number"]',
       '[data-gathering-task-drop-move="up"]',
@@ -1652,7 +1649,9 @@ describe('the Results tab`s notices and authoring', () => {
     await harness.setProps({ activeTab: 'requirements', task: view.task() });
     await view.press('[data-gathering-add-stamina-modifier]');
     assert.equal(view.task().staminaCostModifiers.length, 2, 'Add modifier appends a row');
-    await view.press('[data-gathering-stamina-modifier="mod-row-1"] [aria-label="Remove"]');
+    await view.press(
+      `[data-gathering-stamina-modifier="mod-row-1"] [aria-label="${localized(`${ECONOMY}.RemoveModifier`)}"]`
+    );
     assert.deepEqual(
       view.task().staminaCostModifiers.map((entry) => entry.modifierId),
       ['mod-a'],

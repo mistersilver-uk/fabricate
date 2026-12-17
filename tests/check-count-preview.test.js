@@ -21,10 +21,29 @@ import { countDigestFormula } from '../src/ui/svelte/apps/manager/checks/countPr
 import { tileLabel } from '../src/ui/presenters/countDiceTiles.js';
 import { normalizeCheckEvaluation } from '../src/systems/normalize/checkEvaluation.js';
 import { installCountDice } from './helpers/countEngineDice.js';
+import { createKeyedI18n, rendered } from './helpers/localizedCopy.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
-const text = (_key, fallback) => fallback;
+const i18n = createKeyedI18n({ fillSlots: true });
+const keyed = (key) => i18n.localize(key);
+const SIM = 'FABRICATE.Admin.Manager.Checks.Simulator.';
+const sim = (name, data = null) => rendered(`${SIM}${name}`, data);
+const countFormula = (pool, die, comparison, threshold) =>
+  rendered('FABRICATE.Admin.Manager.Checks.Digest.CountFormula', {
+    pool,
+    die,
+    comparison,
+    threshold,
+  });
+const oddsCopy = (name, expected) =>
+  rendered(`FABRICATE.Admin.Manager.Checks.Odds.${name}`, { expected });
+const netLine = (qualified, cancelled, net) => sim('CountNet', { qualified, cancelled, net });
+const needs = (required, margin) => sim('Needs', { required, margin });
+const SUCCESS = rendered('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeSuccess');
+const FAILURE = rendered('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeFailure');
+const BOTCH = rendered('FABRICATE.Admin.Manager.Checks.Odds.Botch');
+const PRODUCED = sim('Produced', { record: sim('RecordNoun') });
 const REAL = recordedRollDouble();
 const LAB_ROLL = createLabRoll({
   random: () => 0.5,
@@ -84,7 +103,7 @@ function plan({ draft, activity = 'crafting', mode = 'simple', actor = IDRIN, re
 function oddsFor(previewPlan, actor = previewPlan.actor, sandbox = {}) {
   const abstention = previewAbstention(previewPlan, character(actor));
   const enumeration = previewEnumeration(previewPlan, abstention, { Roll: LAB_ROLL });
-  return buildOddsModel({ plan: previewPlan, enumeration, abstention, sandbox }, text);
+  return buildOddsModel({ plan: previewPlan, enumeration, abstention, sandbox }, keyed);
 }
 
 const rowsOf = (odds) => odds.rows.map((row) => [row.id, row.percent]);
@@ -96,7 +115,7 @@ async function rolled(previewPlan, faces) {
     const result = await runCheckPreview(previewPlan);
     const readout = buildReadoutModel(
       { plan: previewPlan, result, rolling: false, resolved: true },
-      text
+      keyed
     );
     return { result, readout, formulas: dice.formulas(), constructed: dice.constructed };
   } finally {
@@ -127,18 +146,21 @@ describe('a count preview plan', () => {
   it('labels each record by its successes needed, and a progressive record by name alone', () => {
     const evaluation = normalizeCheckEvaluation(SMITHING.evaluation);
     const records = buildPreviewRecords({ check: SMITHING, defaultLabel: 'Default' });
+    const PREVIEW_AS = 'FABRICATE.Admin.Manager.Checks.PreviewAs.';
+    const successes = (count) => rendered(`${PREVIEW_AS}RecordSuccesses`, { count });
+    const oneSuccess = rendered(`${PREVIEW_AS}RecordSuccessOne`);
     assert.deepEqual(
-      labelPreviewRecords(records, { evaluation }, text).map((record) => record.label),
+      labelPreviewRecords(records, { evaluation }, keyed).map((record) => record.label),
       [
-        'Default · 2 successes',
-        'Simple Work · 1 success',
-        'Fine Craft · 2 successes',
-        'Masterwork · 4 successes',
-        'Unset Work · 2 successes',
+        `Default · ${successes(2)}`,
+        `Simple Work · ${oneSuccess}`,
+        `Fine Craft · ${successes(2)}`,
+        `Masterwork · ${successes(4)}`,
+        `Unset Work · ${successes(2)}`,
       ]
     );
     assert.deepEqual(
-      labelPreviewRecords(records, { evaluation, progressive: true }, text).map((r) => r.label),
+      labelPreviewRecords(records, { evaluation, progressive: true }, keyed).map((r) => r.label),
       ['Default', 'Simple Work', 'Fine Craft', 'Masterwork', 'Unset Work']
     );
   });
@@ -146,16 +168,16 @@ describe('a count preview plan', () => {
   it('names the digest roll row with the authored expressions', () => {
     const evaluation = normalizeCheckEvaluation(SMITHING.evaluation);
     assert.equal(
-      countDigestFormula(SMITHING, evaluation, text),
-      'Roll · (@skills.smith.rank + 2)d10 · each ≥ 8',
+      countDigestFormula(SMITHING, evaluation, keyed),
+      countFormula('(@skills.smith.rank + 2)', 10, '≥', 8),
       'a base that reads the character is bracketed, so it is not read as a sum with the dice'
     );
     const strictUnder = normalizeCheckEvaluation(count({ die: 20, base: '2', threshold: '13' }, 'under'));
     assert.equal(
-      countDigestFormula({ thresholdMode: 'exceed' }, strictUnder, text),
-      'Roll · 2d20 · each < 13'
+      countDigestFormula({ thresholdMode: 'exceed' }, strictUnder, keyed),
+      countFormula('2', 20, '<', 13)
     );
-    assert.equal(countDigestFormula({}, normalizeCheckEvaluation({}), text), null);
+    assert.equal(countDigestFormula({}, normalizeCheckEvaluation({}), keyed), null);
   });
 
   it('drops a rolled result when the pool changes underneath it', () => {
@@ -204,7 +226,7 @@ describe('count abstention', () => {
     const abstention = previewAbstention(previewPlan, null);
     assert.equal(abstention.reason, PREVIEW_ABSTENTIONS.targetInvalid);
     assert.equal(abstention.refusal.refusedInput, 'threshold');
-    const readout = buildReadoutModel({ plan: previewPlan, result: null, abstention }, text);
+    const readout = buildReadoutModel({ plan: previewPlan, result: null, abstention }, keyed);
     assert.match(readout.abstain.hint, /threshold/i);
   });
 });
@@ -219,7 +241,7 @@ describe('count odds', () => {
       ['success', 44.4],
     ]);
     assert.equal(odds.expected, '1.33');
-    assert.equal(odds.domain, 'nearly exact · expected 1.33', 'recursion leaves a residual');
+    assert.equal(odds.domain, oddsCopy('CountNearlyExact', '1.33'), 'recursion leaves a residual');
   });
 
   it('charts routed tiers worst to best, the Botch first', () => {
@@ -231,6 +253,16 @@ describe('count odds', () => {
       ['fine', 19.6],
       ['master', 3],
     ]);
+  });
+
+  it('labels a routed pool with no tier to land in as unrouted', () => {
+    const evaluation = count({ die: 10, base: '6', threshold: '8' });
+    const draft = { ...FORAGING, evaluation, relativeOutcomes: [] };
+    const odds = oddsFor(plan({ draft, activity: 'gathering', mode: 'routed', actor: null }));
+    assert.deepEqual(
+      odds.rows.map((row) => [row.id, row.label]),
+      [['unrouted', rendered('FABRICATE.Admin.Manager.Checks.Odds.Unrouted')]]
+    );
   });
 
   it('charts a literal roll-under pool with no actor, exactly', () => {
@@ -247,7 +279,14 @@ describe('count odds', () => {
       ['failure', 57.7],
       ['success', 42.3],
     ]);
-    assert.equal(odds.domain, 'exact · expected 1.30');
+    assert.equal(odds.domain, oddsCopy('CountExact', '1.30'));
+    assert.deepEqual(
+      odds.rows.map((row) => [row.id, row.label]),
+      [
+        ['failure', FAILURE],
+        ['success', SUCCESS],
+      ]
+    );
   });
 
   it('splits no Botch without cancelling, nor when a net below zero can still succeed', () => {
@@ -395,11 +434,11 @@ describe('the count readout', () => {
     assert.equal(readout.count.dice.more, 0);
     assert.equal(tileLabel(readout.count.dice.tiles[1], (key) => key), '10, qualified and exploded');
     assert.deepEqual([readout.total, readout.totalValue], ['2', 2]);
-    assert.deepEqual(readout.medallion, { value: '2', caption: 'net' });
-    assert.equal(readout.breakdown, '4 qualified − 2 cancelled = 2 net');
-    assert.equal(readout.targetLine, 'needs 2 · margin +0', 'a zero margin is signed');
-    assert.equal(readout.card.title, 'Success');
-    assert.equal(readout.card.detail, 'The recipe’s result set is produced');
+    assert.deepEqual(readout.medallion, { value: '2', caption: sim('CaptionNet') });
+    assert.equal(readout.breakdown, netLine(4, 2, 2));
+    assert.equal(readout.targetLine, needs(2, '+0'), 'a zero margin is signed');
+    assert.equal(readout.card.title, SUCCESS);
+    assert.equal(readout.card.detail, PRODUCED);
     assert.equal(readout.hasFormula, true);
   });
 
@@ -433,7 +472,7 @@ describe('the count readout', () => {
     };
     const { readout } = await rolled(plan({ draft, actor: null }), [1, 4]);
     assert.equal(tileLabel(readout.count.dice.tiles[0], (key) => key), '1, qualified and cancelled');
-    assert.equal(readout.breakdown, '2 qualified − 1 cancelled = 1 net');
+    assert.equal(readout.breakdown, netLine(2, 1, 1));
   });
 
   it('reports a botch with the true minus and says so on the band', async () => {
@@ -462,11 +501,11 @@ describe('the count readout', () => {
       readout.count.dice.tiles.map((tile) => tile.marks.join(' ')),
       ['cancelled', 'cancelled', 'cancelled']
     );
-    assert.equal(readout.card.detail, 'Net below zero');
-    assert.equal(readout.card.title, 'Botch', 'named as the odds panel names it, not as its band');
+    assert.equal(readout.card.detail, sim('NetBelowZero'));
+    assert.equal(readout.card.title, BOTCH, 'named as the odds panel names it, not as its band');
     assert.equal(
       readout.targetLine,
-      'needs 1 · a net below zero is a botch',
+      sim('NeedsBotch', { required: 1 }),
       "the record's count, not the Failure tier's 0 the net graded into"
     );
     assert.equal(readout.marginKind, 'botch');
@@ -478,9 +517,9 @@ describe('the count readout', () => {
     const { readout } = await rolled(plan({ draft }), [1, 1, 1, 1, 1, 1]);
     assert.equal(readout.count.botch, true, 'the net is below zero');
     assert.equal(readout.card.tone, 'success');
-    assert.equal(readout.card.title, 'Success');
-    assert.equal(readout.card.detail, 'The recipe’s result set is produced');
-    assert.equal(readout.targetLine, 'needs 2 · margin −8', 'the normal line, naming no botch');
+    assert.equal(readout.card.title, SUCCESS);
+    assert.equal(readout.card.detail, PRODUCED);
+    assert.equal(readout.targetLine, needs(2, '−8'), 'the normal line, naming no botch');
     assert.equal(readout.marginKind, 'margin');
   });
 
@@ -494,25 +533,25 @@ describe('the count readout', () => {
     assert.equal(constructed.length, 0, 'nothing was rolled');
     assert.equal(readout.count.zeroPool, true);
     assert.deepEqual(readout.count.dice, { tiles: [], more: 0 });
-    assert.deepEqual(readout.medallion, { value: '0', caption: 'net' });
-    assert.equal(readout.breakdown, 'pool reduced to 0');
-    assert.equal(readout.targetLine, 'needs 1 · margin −1');
+    assert.deepEqual(readout.medallion, { value: '0', caption: sim('CaptionNet') });
+    assert.equal(readout.breakdown, sim('PoolZero'));
+    assert.equal(readout.targetLine, needs(1, '−1'));
     assert.deepEqual(readout.note, {
       kind: 'zero-pool',
-      text: 'The pool was reduced to zero, so the check fails automatically.',
+      text: sim('NoteZeroPool'),
     });
-    assert.deepEqual([readout.card.tone, readout.card.title], ['danger', 'Failure']);
+    assert.deepEqual([readout.card.tone, readout.card.title], ['danger', FAILURE]);
   });
 
   it('shows a progressive pool’s raw net and awards what is left above zero', async () => {
     const draft = { evaluation: count({ die: 6, base: '2', threshold: '7', required: 1, cancel: WORST }), checkBreakage: { triggers: [] } };
     const { readout } = await rolled(plan({ draft, mode: 'progressive', actor: null }), [1, 3]);
     assert.equal(readout.totalValue, -1);
-    assert.equal(readout.card.title, 'Awards 0', 'with no typed difficulty list');
-    assert.equal(readout.targetLine, 'value spent', 'a progressive check grades no required count');
+    assert.equal(readout.card.title, sim('AwardValue', { value: 0 }), 'with no typed list');
+    assert.equal(readout.targetLine, sim('ValueSpent'), 'a progressive check grades no count');
     assert.equal(
       readout.card.detail,
-      'The value is spent down the recipe’s ordered results, each costing its own difficulty.',
+      sim('AwardDetail'),
       'a progressive net below zero keeps its award detail'
     );
   });
@@ -531,7 +570,7 @@ describe('the count readout', () => {
   it('states that a dynamic required count was not previewed by running its macro', () => {
     const readout = buildReadoutModel(
       { plan: plan({ draft: { ...SMITHING, dcMode: 'dynamic' } }), result: null },
-      text
+      keyed
     );
     assert.equal(readout.dynamicNote, 'dynamic-required');
   });

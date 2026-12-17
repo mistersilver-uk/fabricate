@@ -86,7 +86,11 @@
   );
   const respawnDuration = $derived(
     respawnSecondsUntil != null
-      ? formatRespawnDuration(respawnSecondsUntil, globalThis.game?.time?.calendar ?? null)
+      ? formatRespawnDuration(
+          respawnSecondsUntil,
+          globalThis.game?.time?.calendar ?? null,
+          localize
+        )
       : ''
   );
   const respawnEtaText = $derived(

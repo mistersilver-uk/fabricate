@@ -1380,7 +1380,7 @@ test('essence group tile resolves the essence NAME + icon (never the raw id) and
   const state = result.ingredientStates.find((s) => s.groupId === 'g-ess');
   assert.ok(state, 'the essence group has an ingredient tile');
   // The raw essenceId (a generated id) must NOT appear in the description.
-  assert.equal(state.description, '2x Restorative essence', 'tile shows the resolved essence name');
+  assert.match(state.description, /^2x Restorative\b/, 'tile shows the resolved essence name');
   assert.ok(!state.description.includes(essenceId), 'the raw essence id never leaks into the tile');
   assert.equal(state.icon, 'fas fa-heart', 'the essence definition icon is carried on the tile');
   assert.equal(state.isEssence, true, 'the tile is marked for essence glyph rendering');
@@ -1651,8 +1651,8 @@ test('a currency requirement the world cannot resolve carries the reason, not a 
 
   assert.equal(result.canCraft, false);
   assert.equal(state.isCurrency, true);
-  assert.match(state.issue, /Currency configuration is invalid/);
-  assert.match(state.issue, /actor data path/, 'and it names what is unavailable');
+  assert.notEqual(state.issue, '', 'an unresolvable ladder carries a configuration reason');
+  assert.ok(state.issue.includes(UNSPENDABLE_GOLD_UNITS[0].label), 'it names the unit');
 });
 
 test('the shopping requirement carries the same currency cost and reason', () => {
@@ -1666,7 +1666,7 @@ test('the shopping requirement carries the same currency cost and reason', () =>
   }).ingredientStates;
 
   assert.equal(state.need, 250, 'the max-need merge reads the cost, not the occurrence count');
-  assert.match(state.issue, /Currency configuration is invalid/);
+  assert.ok(state.issue.includes(UNSPENDABLE_GOLD_UNITS[0].label), 'it carries the same reason');
 });
 
 test('a non-currency requirement is not marked as currency and carries no reason', () => {

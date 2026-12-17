@@ -20,7 +20,7 @@ const MODULE = {
   description: '<b>Tom & "Jerry"</b>',
   version: '1.2.3',
   authors: 'Ann, Bob',
-  url: 'https://example.com/m',
+  url: 'https://github.com/ann/my-module',
 };
 const CONTEXT = { gameSystemId: 'dnd5e', installedPackageIds: ['addon', 'my-world'] };
 
@@ -95,9 +95,29 @@ test('each field rule reports its field and code', () => {
     [{ version: '01.0.0' }, 'version', 'invalidVersion'],
     [{ authors: 'Ann, , Bob' }, 'authors', 'blankAuthor'],
     [{ url: 'example.invalid/pack' }, 'url', 'invalidUrl'],
+    [{ url: '/modules/pack' }, 'url', 'invalidUrl'],
+    [{ url: 'not a url' }, 'url', 'invalidUrl'],
+    [{ url: 'ftp://files.example.com/pack.zip' }, 'url', 'invalidUrl'],
+    [{ url: 'mailto:ann@example.com' }, 'url', 'invalidUrl'],
+    [{ url: 'https:example.com' }, 'url', 'invalidUrl'],
+    [{ url: 'https://example.com/a b' }, 'url', 'invalidUrl'],
   ];
   for (const [patch, field, code] of cases) {
     assert.deepEqual(validateModuleFields({ ...MODULE, ...patch }, CONTEXT), [{ field, code }]);
+  }
+});
+
+test('an http or https address on any host passes, with or without a trailing slash', () => {
+  const urls = [
+    'https://github.com/ann/repo/',
+    'https://gitlab.com/ann/my-module',
+    'https://example.com/modules/my-module',
+    'https://example.com/modules/my-module/',
+    // ratchet-exempt(lint): a plain-http address is the accepted input under test
+    'http://example.com/my-module',
+  ];
+  for (const url of urls) {
+    assert.deepEqual(validateModuleFields({ ...MODULE, url }, CONTEXT), [], url);
   }
 });
 

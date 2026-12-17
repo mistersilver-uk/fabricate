@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, before, after } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
@@ -10,7 +8,10 @@ import { SignatureValidator } from '../../src/systems/SignatureValidator.js';
 import { versionedTransitionResult } from '../../src/systems/versionedCommandResults.js';
 import { toAlchemyRecords } from '../helpers/alchemySubmissionRecords.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
+import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import { CLAIM, press, wireRetainedClaim } from '../helpers/retainedClaimDialogWorld.js';
+import { repoRoot } from '../helpers/sourceScan.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
 
 let compiler;
@@ -67,15 +68,13 @@ function baseListing(overrides = {}) {
   };
 }
 
-const EN = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../../lang/en.json'), 'utf8')
-);
-
+const { lookup } = createLangBackedI18n(repoRoot);
 /** Resolve a dotted `lang/en.json` path to its string leaf, or undefined. */
-function langLeaf(key) {
-  const leaf = key.split('.').reduce((node, segment) => node?.[segment], EN);
-  return typeof leaf === 'string' ? leaf : undefined;
-}
+const langLeaf = (key) => (typeof lookup(key) === 'string' ? lookup(key) : undefined);
+
+const slotted = createKeyedI18n({ fillSlots: true }).localize; // the notices fill the token's slots
+const REFUSAL = 'FABRICATE.Check.AdditionalDiceRefusal';
+const DICE = 'FABRICATE.App.RollPrompt.AdditionalDice';
 
 // Replies in the shapes the command layer serializes and `executePublicBrew` merges.
 function brewRun(status) {
@@ -120,7 +119,7 @@ function makeServices(overrides = {}) {
     notify: (message) => calls.notify.push(message),
     craftErrorMessage: () => 'failed',
     // The REAL shipped strings: an echoing stub would hide a missing lang leaf.
-    localize: (key) => langLeaf(key) ?? key,
+    localize: overrides.localize ?? ((key) => langLeaf(key) ?? key),
     getSelectedCraftingActorId: () => overrides.actorId ?? 'pc',
     getCraftingComponentSourceIds: () => overrides.sourceIds ?? [],
     getSelectedAlchemySystemId: () => alchemySystem,
@@ -519,7 +518,7 @@ describe('alchemyStore', () => {
     const replies = [
       {
         success: false,
-        cancelled: true,
+        cancelled: true, data: { boughtDice: { count: 5 } },
         additionalDiceRefusal: 'spendUnconfirmed',
         additionalDiceNotice: { dice: 1, limit: 1, available: 2, label: '', source: 'path' },
       },
@@ -531,8 +530,9 @@ describe('alchemyStore', () => {
       },
       { success: false, cancelled: true },
     ];
-    const harness = makeServices({ submitAlchemyAttempt: async () => replies.shift() });
-    harness.services.getCraftingSourceActors = () => [{ id: 'pc', name: 'Brenna' }];
+    const harness = makeServices({ localize: slotted, submitAlchemyAttempt: async () => replies.shift() });
+    const actor = { id: 'pc', name: 'Brenna' };
+    harness.services.getCraftingSourceActors = () => [actor];
     const store = createAlchemyStore({ services: harness.services });
     await store.load();
     flushSync();
@@ -544,35 +544,35 @@ describe('alchemyStore', () => {
     const refused = await brewOnce();
     assert.equal(refused.cancelled, true);
     assert.deepEqual(harness.calls.notify, [
-      "The value that pays for Brenna's additional dice did not fall by 1 as expected, so the check was not rolled. Check the value on the character.",
+      rendered(`${REFUSAL}.SpendUnconfirmedUnlabelled`, { actor: actor.name, n: 1 }),
     ]);
     assert.equal(store.lastBrew, null, 'a refused brew records no banner');
     await brewOnce();
-    assert.equal(harness.calls.notify[1], '2 spent; the roll could not be completed.');
+    assert.equal(harness.calls.notify[1], rendered(`${DICE}.SpentUnlabelled`, { n: 2 }));
     const before = harness.calls.notify.length;
     assert.equal((await brewOnce()).cancelled, true, 'positive control: the dismissal ran');
     assert.equal(harness.calls.notify.length, before, 'a dismissal raises nothing');
   });
 
   it('raises one warning for a Journal-shaped refused brew, and banners its reason', async () => {
-    const sentence =
-      "Brenna's Focus did not fall by 1 as expected, so the check was not rolled. Check the value on the character.";
+    const notice = { label: 'Focus', source: 'path', actorName: 'Brenna' };
+    const sentence = rendered(`${REFUSAL}.SpendUnconfirmed`, { actor: notice.actorName, resource: notice.label, n: 1 });
     const replies = [
       {
         success: false,
         reason: 'additional-dice-refused',
         additionalDiceRefusal: 'spendUnconfirmed',
-        additionalDiceNotice: { dice: 1, label: 'Focus', source: 'path', actorName: 'Brenna' },
+        additionalDiceNotice: { dice: 1, ...notice },
       },
       {
         success: false,
         reason: 'roll-unavailable',
         message: 'The check is misconfigured.',
         boughtDice: 2,
-        additionalDiceNotice: { dice: 2, label: 'Focus', source: 'path', actorName: 'Brenna' },
+        additionalDiceNotice: { dice: 2, ...notice },
       },
     ];
-    const harness = makeServices({ submitAlchemyAttempt: async () => replies.shift() });
+    const harness = makeServices({ localize: slotted, submitAlchemyAttempt: async () => replies.shift() });
     const store = createAlchemyStore({ services: harness.services });
     await store.load();
     flushSync();
@@ -587,7 +587,7 @@ describe('alchemyStore', () => {
     assert.deepEqual([store.lastBrew.status, store.lastBrew.message], ['refused', sentence]);
     await brewOnce();
     assert.deepEqual(harness.calls.notify.slice(1), [
-      '2 Focus spent; the roll could not be completed.',
+      rendered(`${DICE}.Spent`, { n: 2, resource: notice.label }),
       'The check is misconfigured.',
     ]);
   });

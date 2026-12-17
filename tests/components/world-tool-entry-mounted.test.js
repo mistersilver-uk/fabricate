@@ -9,8 +9,8 @@ import { tick } from 'svelte';
 import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 import { dispatchDrop, dispatchRejectedDrops } from '../helpers/dropPayloads.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { settle } from '../helpers/listboxKeyboardDriver.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   CHOICE_GROUP_RAW_MODULES,
   CHOICE_GROUP_COMPILED_MODULES,
@@ -27,9 +27,13 @@ import {
   TOOL_TREE_RAW_MODULES,
   WORLD_TOOL_SCOPE_RAW_MODULES,
 } from '../helpers/toolMountModules.js';
+import {
+  WORLD_TOOL_ENTRY_COMPILED_MODULES,
+  WORLD_TOOL_ENTRY_RAW_MODULES,
+} from '../helpers/worldToolEntryModules.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const LANG = createLangBackedI18n(repoRoot);
+const copy = (key, data = {}) => rendered(`FABRICATE.Admin.Manager.${key}`, data);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -37,100 +41,21 @@ const harness = createMountedComponentHarness({
   componentPath: 'src/ui/svelte/apps/manager/scoped/WorldToolEntryPage.svelte',
   runeModules: TYPEAHEAD_RUNE_MODULES,
   rawModules: [
-    // The raw closure the shared `<Select>` reaches through `SearchablePopover`.
     ...SEARCHABLE_POPOVER_RAW_MODULES,
     ...KIND_MENU_RAW_MODULES,
     ...CHOICE_GROUP_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     ...TOOL_TREE_RAW_MODULES,
     ...WORLD_TOOL_SCOPE_RAW_MODULES,
-    // The BUFFERED edit this page stages into.
-    'src/ui/svelte/apps/manager/scoped/scopedEntryDraft.js',
-    'src/ui/svelte/components/stepperLabels.js',
-    'src/ui/svelte/util/chanceColorScale.js',
-    'src/ui/svelte/util/dropRateTier.js',
-    'src/utils/rollFormulaRollability.js',
-    // The linked-item card's two leaves.
-    'src/ui/svelte/actions/dragDrop.js',
-    'src/ui/svelte/util/dropUtils.js',
-    // Surplus: nothing this tree renders imports the copy module.
-    'src/systems/characterModifierPrerequisiteCopy.js',
-    'src/systems/characterPrerequisites.js',
-    // The breakage tab's repair editor. The world entry mounts
-    // the SAME `ToolRepairRequirements` the system editor does, so the recipe ingredient tree
-    // behind it joins this closure: the add-new essence offer and the currency display/store
-    // conversion its rows read.
-    'src/ui/model/essenceValidation.js',
-    'src/ui/presenters/recipeCurrency.js',
-    // And `SearchablePopover`'s own three, which arrive with it.
-    'src/ui/svelte/actions/dismissOnOutsideClick.js',
-    'src/ui/svelte/actions/portal.js',
-    'src/ui/svelte/actions/anchoredPopover.js',
-    'src/ui/svelte/util/overlayBounds.js',
-    'src/ui/svelte/util/iconPickerPopover.js',
-    'src/ui/svelte/util/listboxNavigation.js',
-    'src/ui/svelte/util/pickerOptionModel.js',
-    'src/ui/svelte/util/appLocalizer.js',
+    ...WORLD_TOOL_ENTRY_RAW_MODULES,
   ],
   compiledModules: [
     ...TOOL_TREE_COMPILED_MODULES,
-    'src/ui/svelte/components/ArmedDangerButton.svelte',
-    // `ToolRequirementsTab` imports it statically, so it is in the graph though world scope never
-    // draws it, and an omitted `.svelte` hangs this suite as `# cancelled`.
-    'src/ui/svelte/components/Callout.svelte',
-    // The world modifier library's row. The prerequisite list
-    // and the bonus list are both this one component, so omitting it HANGS the suite.
-    'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
-    'src/ui/svelte/components/EditorTabs.svelte',
-    'src/ui/svelte/components/EditorValidationSurface.svelte',
-    // The linked-item card and the requirements tab. Both are shipped components
-    // this page renders rather than second copies of them, so both join the manifest; a
-    // rendered `.svelte` the harness omits HANGS this suite and reports `# cancelled`.
-    'src/ui/svelte/components/ItemDropZone.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/RadioCardGroup.svelte',
-    'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    // The shared world-modifier row the Tool bonus list renders: an omission hangs this suite.
-    'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolRequirementsTab.svelte',
-    // Each requirements section is a `ToolInheritCard` over the shared inherit row.
-    'src/ui/svelte/apps/manager/tools/ToolInheritCard.svelte',
-    'src/ui/svelte/apps/manager/scoped/InheritRow.svelte',
-    'src/ui/svelte/components/SelectionCheckbox.svelte',
-    'src/ui/svelte/apps/manager/scoped/ScopedEntityPreview.svelte',
-    'src/ui/svelte/apps/manager/scoped/ScopedValidationTab.svelte',
-    'src/ui/svelte/apps/manager/scoped/WorldToolEntryPage.svelte',
-    // The rail is the shared `ToolBehaviorPreview`.
-    'src/ui/svelte/apps/manager/tools/ToolBehaviorPreview.svelte',
-    // The Breakage tab's two mode-argument controls.
-    'src/ui/svelte/apps/manager/tools/ToolReplacementTarget.svelte',
-    'src/ui/svelte/components/DropTarget.svelte',
-    'src/ui/svelte/apps/manager/tools/ToolRepairRequirements.svelte',
-    // Every ingredient set is drawn in the set card.
-    'src/ui/svelte/components/SetCard.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte',
-    'src/ui/svelte/components/ChoiceGroup.svelte',
-    'src/ui/svelte/components/PickerRow.svelte',
-    'src/ui/svelte/components/PickerRowAmount.svelte',
-    'src/ui/svelte/components/PickerRowNameField.svelte',
-    'src/ui/svelte/components/PickerRowRewardBody.svelte',
-    'src/ui/svelte/components/Field.svelte',
     ...KIND_MENU_COMPILED_MODULES,
     ...CHOICE_GROUP_COMPILED_MODULES,
-    // The per-row match-type segmented control those three render.
-    'src/ui/svelte/components/SegmentedControl.svelte',
     ...PAGINATION_COMPILED_MODULES,
-    // The shared `<Select>`'s whole compiled closure.
     ...SELECT_COMPILED_MODULES,
-    'src/ui/svelte/components/ChanceSlider.svelte',
-    'src/ui/svelte/components/Stepper.svelte',
-    // The design-system primitives this editor's tree renders.
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-    'src/ui/svelte/components/Well.svelte',
+    ...WORLD_TOOL_ENTRY_COMPILED_MODULES,
   ],
 });
 
@@ -267,11 +192,15 @@ function assertWellInCard(node, what) {
 }
 
 describe('the world Tool entry', () => {
+  let restoreI18n;
+
   before(async () => {
     await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
   });
 
   after(() => {
+    restoreI18n();
     harness.teardown();
   });
 
@@ -289,9 +218,9 @@ describe('the world Tool entry', () => {
       // write - every field here persists on change - so the consequence has to reach a GM
       // before the click rather than after it. It sits on the control it qualifies, where
       // `ArmedDangerButton` and `StatusToggle` both also expose it as the hover title.
-      assert.match(
+      assert.equal(
         target.querySelector('[data-world-tool-entry-enabled]').getAttribute('aria-label'),
-        /2 crafting systems have this Tool and lose it while this is off\./
+        copy('Tools.WorldEnabledReach', { count: 2 })
       );
       assert.ok(
         !card.querySelector('[data-world-tool-entry-enabled-reach]'),
@@ -301,9 +230,9 @@ describe('the world Tool entry', () => {
 
     it('pluralises the reach for a single member', async () => {
       const target = await mountTab({ scope: scopeFor({}, 1) });
-      assert.match(
+      assert.equal(
         target.querySelector('[data-world-tool-entry-enabled]').getAttribute('aria-label'),
-        /1 crafting system has this Tool/
+        copy('Tools.WorldEnabledReachOne', { count: 1 })
       );
     });
 
@@ -407,7 +336,11 @@ describe('the world Tool entry', () => {
         assert.deepEqual(
           notified,
           [
-            'Saving the breakage settings did not complete; the name had already been saved. The requested Setting update was refused',
+            copy('Scoped.Save.FailedAfter', {
+              section: copy('Scoped.Save.StepBreakage'),
+              landed: copy('Scoped.Save.StepToolIdentity'),
+              error: 'The requested Setting update was refused',
+            }),
           ],
           'ONE sentence, naming the step that stopped and the one that had landed durably before it — and the identity fragment is THIS editor’s field set, which is its name alone'
         );
@@ -496,9 +429,9 @@ describe('the world Tool entry', () => {
       );
       assert.equal(descriptor.token, 'world-tool-delete:pick', 'the arm token names the record');
       // THE REACH SURVIVES AS THE CONTROL'S ACCESSIBLE NAME.
-      assert.match(
+      assert.equal(
         descriptor.idleAriaLabel,
-        /2 crafting systems that have it/,
+        `${copy('Scoped.Entry.DeleteAria', { name: 'Mining Pick' })} — ${copy('Scoped.Entry.DeleteReach', { count: 2 })}`,
         'the reach a GM cannot recover afterwards has to reach them before the second press'
       );
       await descriptor.run();
@@ -704,9 +637,9 @@ describe('the world Tool entry', () => {
 
       const zone = card.querySelector('[data-tool-source-card]');
       assert.ok(Boolean(zone), 'and it is the SHIPPED drop zone rather than a static tile');
-      assert.match(
-        zone.querySelector('[data-tool-source-drop-hint]').textContent,
-        /Drop another Item here to replace the linked source\./
+      assert.equal(
+        zone.querySelector('[data-tool-source-drop-hint]').textContent.trim(),
+        copy('Tools.Editor.SourceDropHint')
       );
       // One action and two lines, which is what the tile carries. A Copy beside Unlink or a raw
       // `Item.pick` on a third line would displace the hint that says what dropping onto the
@@ -765,19 +698,21 @@ describe('the world Tool entry', () => {
       // THE CHIP STATES THE EXCEPTION. `No source item` is a real answer about a record and it
       // keeps its pill, where `Linked` on every other record stated the rule.
       const card = target.querySelector('[data-world-tool-entry-card="linked-item"]');
-      assert.match(card.querySelector('.manager-chip').textContent, /No source item/);
+      assert.equal(
+        card.querySelector('.manager-chip').textContent.trim(),
+        copy('Scoped.List.SourceUnlinked')
+      );
       // THE COPY MATCHES THE CONTROLS. It used to promise `name, art and description are
       // authored here` on a screen with no art control and no colour control; the art comes
       // from the linked Item and there is nothing to author it with, so the hint says that.
       const hint = target.querySelector('[data-world-tool-entry-unlinked]').textContent;
-      assert.match(hint, /name below is all this record has/);
-      assert.match(hint, /art comes from the linked Item/);
+      assert.equal(hint.trim(), copy('Scoped.Entry.UnlinkedItemHint'));
       // The display label's helper tells the truth about the fallback. With no Item there is
       // nothing to inherit, so the field is not optional here and the helper says so rather than
       // promising that a blank resolves to something.
-      assert.match(
-        target.querySelector('[data-world-tool-entry-name-hint]').textContent,
-        /no name to fall back on/
+      assert.equal(
+        target.querySelector('[data-world-tool-entry-name-hint]').textContent.trim(),
+        copy('Scoped.Entry.DisplayLabelUnlinkedHint')
       );
     });
 
@@ -831,9 +766,9 @@ describe('the world Tool entry', () => {
       const input = target.querySelector(':scope [data-world-tool-entry-field="name"] input');
       // THE PLACEHOLDER IS THE LINKED ITEM'S LIVE NAME.
       assert.equal(input.getAttribute('placeholder'), 'Mining Pick');
-      assert.match(
-        target.querySelector('[data-world-tool-entry-name-hint]').textContent,
-        /Leave blank to use the linked Item name/
+      assert.equal(
+        target.querySelector('[data-world-tool-entry-name-hint]').textContent.trim(),
+        copy('Scoped.Entry.DisplayLabelInheritHint')
       );
       // AND A BLANK RESOLVES rather than leaving the screen unnamed. The drop tile's title is the
       // resolved name, so it is the one element that proves the fallback is real.
@@ -869,8 +804,8 @@ describe('the world Tool entry', () => {
       );
       assert.equal(
         loaded.querySelector('[data-tool-source-drop-hint]').textContent.trim(),
-        LANG.lookup('FABRICATE.Admin.Manager.Scoped.Entry.SourceMissingDropHint'),
-        'a missing source says so in the hint, in the words `lang/en.json` ships'
+        copy('Scoped.Entry.SourceMissingDropHint'),
+        'a missing source says so in the hint, by its own key'
       );
 
       const unloaded = await mountTab({ scope: scopeFor(), worldItems: [] });
@@ -878,9 +813,9 @@ describe('the world Tool entry', () => {
         !unloaded.querySelector('[data-tool-source-card]').hasAttribute('data-item-drop-state'),
         'an EMPTY roster is a roster that has not loaded, not a broken link'
       );
-      assert.match(
-        unloaded.querySelector('[data-tool-source-drop-hint]').textContent,
-        /replace the linked source/,
+      assert.equal(
+        unloaded.querySelector('[data-tool-source-drop-hint]').textContent.trim(),
+        copy('Tools.Editor.SourceDropHint'),
         'and it keeps the healthy link`s hint'
       );
     });
@@ -899,9 +834,9 @@ describe('the world Tool entry', () => {
         !zone.hasAttribute('data-item-drop-state'),
         'a compendium source draws no drop state'
       );
-      assert.match(
-        zone.querySelector('[data-tool-source-drop-hint]').textContent,
-        /replace the linked source/
+      assert.equal(
+        zone.querySelector('[data-tool-source-drop-hint]').textContent.trim(),
+        copy('Tools.Editor.SourceDropHint')
       );
 
       const gone = await mountTab({
@@ -960,7 +895,7 @@ describe('the world Tool entry', () => {
       assert.ok(Boolean(badge), 'the Validation tab keeps its own count badge');
       assert.deepEqual(
         [badge.textContent.trim(), badge.dataset.badgeTone, badge.getAttribute('aria-label')],
-        ['✓', 'neutral', 'All checks pass'],
+        ['✓', 'neutral', copy('Tools.Editor.AllValid')],
         'a passing tick is neutral and named'
       );
     });
@@ -1040,18 +975,23 @@ describe('the world Tool entry', () => {
       // No heading above the list: the section header row runs straight into it, and the AND
       // rule introduces the gate pair in one muted sentence.
       const card = target.querySelector('[data-tool-rule-card="prerequisites"]');
-      assert.equal(card.textContent.includes('Which prerequisites'), false);
+      assert.deepEqual(
+        [...card.querySelector('.manager-tool-prerequisite-list').children]
+          .filter((child) => !child.matches('legend.visually-hidden, [data-tool-prerequisite-row]'))
+          .map((child) => child.outerHTML),
+        [],
+        'only the screen-reader legend and the rows: no micro-label heads the list'
+      );
       // `legendVisible` is what paints `RadioCardGroup`'s own legend.
       assert.ok(!card.querySelector('.is-legend-visible'), 'the gate pair paints no heading');
       assert.equal(
         card.querySelector('.manager-resolution-mode-legend').textContent.trim(),
-        'When prerequisites fail',
+        copy('Tools.Editor.GateMode'),
         'and keeps its accessible name'
       );
-      assert.ok(
-        card.textContent.includes(
-          'All selected prerequisites are required (AND). When a character fails them:'
-        )
+      assert.equal(
+        card.querySelector('[data-tool-prerequisites-summary]').textContent.trim(),
+        copy('Tools.Editor.RequiredAll')
       );
     });
 
@@ -1066,7 +1006,7 @@ describe('the world Tool entry', () => {
 
       assert.equal(
         target.querySelector('[data-tool-prerequisite-empty]').textContent.trim(),
-        'No character prerequisites are defined in this world yet. They are defined under World, Rules and resources.'
+        copy('Tools.Editor.NoPrerequisites')
       );
       assert.ok(
         !target.querySelector('[data-tool-prerequisite-list]'),
@@ -1130,7 +1070,7 @@ describe('the world Tool entry', () => {
       );
       assert.equal(
         target.querySelector('[data-tool-bonus-note]').textContent.trim(),
-        'Applies @prof to any check this tool is used for, in the way that check applies bonuses.'
+        copy('Tools.Editor.BonusApplied', { expression: '@prof' })
       );
 
       rows[1].querySelector('input[type="radio"]').click();
@@ -1171,9 +1111,9 @@ describe('the world Tool entry', () => {
       for (const section of ['prerequisites', 'bonus']) {
         const card = target.querySelector(`[data-tool-rule-card="${section}"]`);
         assert.ok(Boolean(card), `${section} draws its own card`);
-        assert.match(
-          card.querySelector(`[data-tool-section-note="${section}"]`).textContent,
-          /2 crafting systems inherit this world default today\./,
+        assert.equal(
+          card.querySelector(`[data-tool-section-note="${section}"]`).textContent.trim(),
+          copy('Scoped.Entry.InheritCount', { count: 2 }),
           `${section} states its reach inside its own card`
         );
       }
@@ -1183,18 +1123,22 @@ describe('the world Tool entry', () => {
     it('heads each requirements section once, with the toggle on the header row', async () => {
       const target = await mountTab({ scope: scopeFor(), tab: 'requirements' });
       for (const [section, eyebrow, title] of [
-        ['prerequisites', 'Prerequisites', 'Character prerequisites'],
-        ['bonus', 'Bonus', 'Bonus to the check'],
+        [
+          'prerequisites',
+          'Tools.Editor.PrerequisitesEyebrow',
+          'Tools.Editor.CharacterPrerequisites',
+        ],
+        ['bonus', 'Tools.Editor.BonusEyebrow', 'Tools.Editor.BonusToCheck'],
       ]) {
         const card = target.querySelector(`[data-tool-rule-card="${section}"]`);
         assert.equal(
           card.querySelector(`[data-tool-rule-eyebrow="${section}"]`).textContent.trim(),
-          eyebrow,
+          copy(eyebrow),
           'the eyebrow is the short word'
         );
         assert.equal(
           card.querySelector('.manager-tool-rule-card-title h3').textContent.trim(),
-          title,
+          copy(title),
           'and the title is the sentence'
         );
       }
@@ -1275,8 +1219,11 @@ describe('the world Tool entry', () => {
       assert.ok(rules.includes('prerequisites'), 'the character gate is stated');
       assert.ok(rules.includes('bonus'), 'and so is the check bonus');
       const text = target.querySelector('[data-world-tool-entry-preview]').textContent;
-      assert.match(text, /1 prerequisite/);
-      assert.match(text, /Adds @prof/);
+      assert.ok(text.includes(copy('Tools.Editor.PrerequisiteOne')), 'one prerequisite');
+      assert.ok(
+        text.includes(copy('Tools.Editor.PreviewBonusValue', { expression: '@prof' })),
+        'and the bonus names its expression'
+      );
     });
   });
 
@@ -1300,7 +1247,7 @@ describe('the world Tool entry', () => {
       // not a pass state, and the fork recoloured it to success-green.
       const usability = rail.querySelector('[data-tool-preview-usability]');
       assert.ok(Boolean(usability), 'the usability fact is stated');
-      assert.match(usability.textContent, /Usable, with no check bonus/);
+      assert.equal(usability.textContent.trim(), copy('Tools.Editor.PreviewUsableNoBonus'));
     });
 
     it('states what the RECORD is, under the shared `Effective rules` heading', async () => {
@@ -1311,9 +1258,12 @@ describe('the world Tool entry', () => {
       // rules heading read `THE WORLD DEFAULTS, RESOLVED` where the design says `Effective
       // rules` at BOTH scopes. `contextText` carries the first as an opt-in prop; the second is
       // simply the shared component's own.
-      assert.match(rail.textContent, /Linked game-world Item/);
-      assert.doesNotMatch(rail.textContent, /crafting systems/);
-      assert.match(rail.textContent, /Effective rules/i);
+      assert.equal(
+        rail.querySelector(':scope [data-tool-preview-identity] p').textContent.trim(),
+        copy('Scoped.Entry.LinkedItemSub'),
+        'the context is the source line, not a count of crafting systems'
+      );
+      assert.ok(rail.textContent.includes(copy('Tools.Editor.EffectiveRules')));
     });
 
     it('pages `Required for` rather than printing a dead `and n more` sentence', async () => {
@@ -1336,7 +1286,11 @@ describe('the world Tool entry', () => {
         Boolean(region.querySelector('.fabricate-pagination')),
         'and the overflow is a pager rather than a sentence with nothing behind it'
       );
-      assert.doesNotMatch(region.textContent, /more$/);
+      assert.equal(
+        region.querySelector('nav').nextElementSibling,
+        null,
+        'the pager ends the region, with no sentence after it'
+      );
     });
 
     it('names the empty case without an unresolvable {system} token', async () => {
@@ -1344,9 +1298,9 @@ describe('the world Tool entry', () => {
       scope.entries.find((candidate) => candidate.id === 'pick').requiredBy = [];
       const target = await mountTab({ scope });
       // The shared component's own empty hint interpolates a SYSTEM name.
-      assert.match(
-        target.querySelector('[data-tool-required-for-empty]').textContent,
-        /Nothing requires this Tool yet\./
+      assert.equal(
+        target.querySelector('[data-tool-required-for-empty]').textContent.trim(),
+        copy('Tools.PreviewPanel.RequiredForNone')
       );
     });
   });
@@ -1386,9 +1340,9 @@ describe('the world Tool entry', () => {
         scope: scopeFor({ breakage: { mode: 'breakageChance', breakageChance: 5 } }),
         tab: 'breakage',
       });
-      assert.match(
-        target.querySelector('[data-world-tool-entry-chance-band]').textContent,
-        /Rarely breaks/
+      assert.equal(
+        target.querySelector('[data-world-tool-entry-chance-band]').textContent.trim(),
+        copy('Tools.ChanceBandRare')
       );
       // The ramp arrives as the shipped token through the shipped control class.
       assert.ok(
@@ -1399,18 +1353,18 @@ describe('the world Tool entry', () => {
 
     it('moves the band with the value, and names the unbreakable case separately', async () => {
       for (const [breakageChance, expected] of [
-        [0, /Unbreakable/],
-        [22, /Breaks now and then/],
-        [45, /Breaks often/],
-        [90, /Breaks almost every use/],
+        [0, 'Tools.ChanceBandNever'],
+        [22, 'Tools.ChanceBandOccasional'],
+        [45, 'Tools.ChanceBandOften'],
+        [90, 'Tools.ChanceBandConstant'],
       ]) {
         const target = await mountTab({
           scope: scopeFor({ breakage: { mode: 'breakageChance', breakageChance } }),
           tab: 'breakage',
         });
-        assert.match(
-          target.querySelector('[data-world-tool-entry-chance-band]').textContent,
-          expected,
+        assert.equal(
+          target.querySelector('[data-world-tool-entry-chance-band]').textContent.trim(),
+          copy(expected),
           `${breakageChance}% reads as its own band`
         );
       }
@@ -1424,8 +1378,8 @@ describe('the world Tool entry', () => {
       assert.equal(card.dataset.toolReplacementDrop, undefined);
       const zone = card.querySelector('[data-tool-replacement-drop]');
       assert.ok(zone?.matches('.fab-drop-target.is-stack'), 'the empty face is the drop target');
-      assert.match(zone.textContent, /Drop a managed Component here/);
-      assert.match(zone.textContent, /Click to search/);
+      assert.ok(zone.textContent.includes(copy('Tools.Editor.ReplacementDropLabel')));
+      assert.ok(zone.textContent.includes(copy('Tools.Editor.ReplacementSearchLabel')));
     });
 
     it('draws the chosen Component, its source and an unlink once one is attached', async () => {
@@ -1439,9 +1393,9 @@ describe('the world Tool entry', () => {
         'ingot'
       );
       assert.match(card.textContent, /Iron Ingot/);
-      assert.match(
-        card.querySelector('[data-tool-replacement-source]').textContent,
-        /A Component in the world catalogue/
+      assert.equal(
+        card.querySelector('[data-tool-replacement-source]').textContent.trim(),
+        `Iron Ingot${copy('Tools.Editor.ReplacementSourceWorld')}`
       );
       assert.ok(
         Boolean(card.querySelector('[data-tool-replacement-unlink]')),
@@ -1469,7 +1423,7 @@ describe('the world Tool entry', () => {
       // THE SOURCE IS A LINE INSIDE THE TRIGGER, under the name. Before.
       const meta = trigger.querySelector('[data-popover-trigger-meta]');
       assert.ok(Boolean(meta), 'the source is the trigger meta line');
-      assert.equal(meta.textContent.trim(), 'A Component in the world catalogue');
+      assert.equal(meta.textContent.trim(), copy('Tools.Editor.ReplacementSourceWorld'));
 
       // AND THE UNLINK IS A SIBLING OF THE TRIGGER. A button inside a button is dropped by the
       // browser and the picker stops opening, so the nesting is the defect this guards.
@@ -1581,15 +1535,14 @@ describe('the world Tool entry', () => {
       );
       const editor = target.querySelector('[data-tool-repair-requirements]');
       assert.ok(Boolean(editor), 'the repair editor renders for the mode that needs it');
-      assert.match(
-        editor.textContent,
-        /Iron Ingot/,
+      assert.ok(
+        editor.textContent.includes('Iron Ingot'),
         'and names the world Component the seed holds'
       );
       // THE SEED SENTENCE. A world repair list is copied on adoption and never read back.
-      assert.match(
-        target.querySelector('[data-world-tool-entry-repair-note]').textContent,
-        /copied into a crafting system the moment that system adopts this Tool/
+      assert.equal(
+        target.querySelector('[data-world-tool-entry-repair-note]').textContent.trim(),
+        copy('Tools.Editor.RepairSeedNote')
       );
     });
 
@@ -1618,18 +1571,23 @@ describe('the world Tool entry', () => {
         0,
         'the second heading level is gone'
       );
-      assert.match(editor.querySelector('.manager-kicker').textContent, /Repair requirements/);
+      assert.equal(
+        editor.querySelector('.manager-kicker').textContent.trim(),
+        copy('Tools.Editor.Repair')
+      );
       assert.equal(
         editor.querySelector('[data-tool-repair-count]').textContent.trim(),
-        '2 requirements',
+        copy('Tools.Editor.RepairCount', { count: 2 }),
         "the design states the set's size beside its eyebrow"
       );
       const hint = editor.querySelector('[data-tool-repair-hint]');
-      assert.match(hint.textContent, /One ingredient set, no recipe needed/);
-      assert.match(hint.textContent, /consumed to mend a broken copy/);
+      assert.equal(
+        hint.textContent.trim(),
+        copy('Tools.Editor.RepairHint', { or: copy('Tools.Editor.RepairHintOr') })
+      );
       assert.equal(
         hint.querySelector('.manager-tool-repair-or').textContent,
-        'or…',
+        copy('Tools.Editor.RepairHintOr'),
         'and emphasises the control it tells the GM to reach for'
       );
     });
@@ -1637,7 +1595,10 @@ describe('the world Tool entry', () => {
     // THE COUNT'S EMPTY FACE, which is a different word rather than a zero: `none yet`.
     it('states `none yet` when the repair set is empty', async () => {
       const target = await mountBreakage({ mode: 'flagBroken' });
-      assert.equal(target.querySelector('[data-tool-repair-count]').textContent.trim(), 'none yet');
+      assert.equal(
+        target.querySelector('[data-tool-repair-count]').textContent.trim(),
+        copy('Tools.Editor.RepairCountNone')
+      );
     });
 
     // THE CHOICE-GROUP NOTE IS THE REPAIR SENTENCE.
@@ -1662,7 +1623,7 @@ describe('the world Tool entry', () => {
         '[data-tool-repair-requirements] .manager-recipe-any-one-of-hint'
       );
       assert.ok(Boolean(note), 'a two-option group draws the `Any one of` head');
-      assert.equal(note.textContent.trim(), 'any one of these mends it');
+      assert.equal(note.textContent.trim(), copy('Tools.Editor.RepairAnyOneOfHint'));
     });
 
     it('counts the world components carrying each tag in the repair tag adder', async () => {
@@ -1692,7 +1653,10 @@ describe('the world Tool entry', () => {
             .querySelector('.fabricate-picker-popover')
             .querySelectorAll('[role="option"]'),
         ].map((node) => node.textContent.replaceAll(/\s+/gu, ' ').trim()),
-        ['#oak 1 component', '#wood 2 components']
+        [
+          `#oak ${copy('Recipe.TagComponentCountOne')}`,
+          `#wood ${copy('Recipe.TagComponentCount', { count: 2 })}`,
+        ]
       );
     });
 
@@ -1768,9 +1732,11 @@ describe('the world Tool entry', () => {
       await choose('a');
       await choose('b');
       assert.deepEqual(chips(), ['a', 'b'], 'both picks show while in flight');
-      assert.match(
-        target.querySelector('[data-tool-repair-summary]').textContent,
-        /\bb\b/u,
+      assert.equal(
+        target.querySelector('[data-tool-repair-summary]').textContent.trim(),
+        copy('Tools.Editor.RepairSummary', {
+          list: `${copy('Tools.Editor.RepairSummaryAnyOf')}a, b`,
+        }),
         'and the summary reads the in-flight list'
       );
       await publish(writes[0].groups);
@@ -1946,7 +1912,12 @@ describe('the world Tool entry', () => {
       assert.ok(Boolean(summary), 'the repair block states what mending consumes');
       assert.equal(
         summary.textContent.trim(),
-        'Mending consumes Iron Ingot or 2\u00d7 Glass Shard + all of rare.',
+        copy('Tools.Editor.RepairSummary', {
+          list: [
+            `Iron Ingot${copy('Tools.Editor.RepairSummaryOr')}2× Glass Shard`,
+            `${copy('Tools.Editor.RepairSummaryAllOf')}rare`,
+          ].join(copy('Tools.Editor.RepairSummaryAnd')),
+        }),
         'alternatives join with " or ", requirements join with " + "'
       );
     });
@@ -1986,7 +1957,11 @@ describe('the world Tool entry', () => {
       const summary = target.querySelector('[data-tool-repair-summary]').textContent.trim();
       assert.equal(
         summary,
-        'Mending consumes unset component + unset essence + unset currency + unset tag.',
+        copy('Tools.Editor.RepairSummary', {
+          list: ['Component', 'Essence', 'Currency', 'Tag']
+            .map((kind) => copy(`Tools.Editor.RepairSummaryUnset${kind}`))
+            .join(copy('Tools.Editor.RepairSummaryAnd')),
+        }),
         'every kind falls back to its own localized unset name'
       );
       for (const id of ['sm-iron-ingot', 'sm-fire', 'zorkmid']) {
@@ -1996,9 +1971,9 @@ describe('the world Tool entry', () => {
 
     it('says nothing can mend a copy when the repair set is empty', async () => {
       const target = await mountBreakage({ mode: 'flagBroken' });
-      assert.match(
-        target.querySelector('[data-tool-repair-summary]').textContent,
-        /Nothing listed/
+      assert.equal(
+        target.querySelector('[data-tool-repair-summary]').textContent.trim(),
+        copy('Tools.Editor.RepairSummaryEmpty')
       );
     });
 
@@ -2046,15 +2021,16 @@ describe('the world Tool entry', () => {
     it('says the same thing on the card, in the summary and in the rail', async () => {
       const target = await mountTab({ scope: scopeFor(UNLIMITED), tab: 'breakage' });
       const chosen = target.querySelector('[data-world-tool-entry-breakage-mode="unlimited"]');
-      assert.match(chosen.textContent, /Unlimited uses/);
-      assert.match(
-        target.querySelector('[data-world-tool-entry-breakage-summary]').textContent,
-        /Unlimited uses/,
+      const unlimited = copy('Tools.SummaryUnlimitedUses');
+      assert.ok(chosen.textContent.includes(unlimited));
+      assert.ok(
+        target
+          .querySelector('[data-world-tool-entry-breakage-summary]')
+          .textContent.includes(unlimited),
         'the summary under the cards used to disagree with the card above it'
       );
-      assert.match(
-        target.querySelector('[data-tool-preview-breakage]').textContent,
-        /Unlimited uses/,
+      assert.ok(
+        target.querySelector('[data-tool-preview-breakage]').textContent.includes(unlimited),
         'and the rail beside them, which always read this state correctly'
       );
     });
@@ -2068,9 +2044,8 @@ describe('the world Tool entry', () => {
         false,
         'an authored `Unlimited uses` was reported as a mode with no value behind it'
       );
-      assert.match(
-        row.textContent,
-        /The breakage mode has a value/,
+      assert.ok(
+        row.textContent.includes(copy('Scoped.Entry.CheckBreakageValue')),
         'and the row states the passing wording rather than the missing one'
       );
     });

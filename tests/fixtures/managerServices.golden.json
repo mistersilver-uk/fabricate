@@ -3,6 +3,7 @@
     "adjustCraftingSessions": "function",
     "choiceDialog": "function",
     "confirmDialog": "function",
+    "copyReference": "function",
     "copyToClipboard": "function",
     "deleteOwnedRecipeItem": "function",
     "downloadBytes": "function",
@@ -501,6 +502,14 @@
       "Item.hammer"
     ],
     [
+      "clipboard.copyPlainText",
+      "Item.hammer"
+    ],
+    [
+      "notify.info",
+      "[FABRICATE.Admin.Manager.Reference.Copied]"
+    ],
+    [
       "FilePicker.construct",
       "image",
       "worlds/current.webp"
@@ -527,7 +536,10 @@
     ],
     [
       "DialogV2.prompt",
-      "Import Recipes",
+      [
+        "importJson",
+        "overwrite"
+      ],
       false
     ],
     [
@@ -545,7 +557,10 @@
     ],
     [
       "DialogV2.prompt",
-      "Import Crafting System",
+      [
+        "importFile",
+        "conflictMode"
+      ],
       false
     ],
     [

@@ -21,5 +21,12 @@ manager-publish-module-warnings
 manager-publish-module-invalid
 manager-publish-module-short
 manager-publish-module-long
+manager-publish-module-url-off
+manager-publish-module-url-on
+manager-publish-module-paged
+manager-publish-module-paged-16
+manager-publish-module-references-paged
+manager-publish-module-restore
+manager-publish-module-restore-equal
 manager-publish-module-unavailable
 manager-header-narrow
