@@ -396,7 +396,7 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
   // The row exactly as `PickerRow` renders a tag requirement: the plate.
   const tagRow = (caseName, chips) =>
     stamp(`
-    <div class="manager-recipe-ingredient-option-row is-tag" data-recipe-option data-case="${caseName}">
+    <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-tag" data-recipe-option data-case="${caseName}">
       <span class="manager-recipe-option-lead is-tag"><i class="fas fa-tag"></i></span>
       ${kindPickerFixture('Tag')}
       <span class="manager-recipe-option-tags" data-recipe-option-tags>${chips}
@@ -412,7 +412,7 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
 
   // The reference: a NAMED component requirement, the commonest row on either surface.
   const componentRow = stamp(`
-    <div class="manager-recipe-ingredient-option-row is-component" data-recipe-option data-case="component">
+    <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component" data-recipe-option data-case="component">
       <span class="manager-recipe-option-lead is-component"><i class="fas fa-cube"></i></span>
       ${kindPickerFixture('Component')}
       <span class="manager-recipe-option-name-field">
@@ -651,7 +651,7 @@ test('a suggestion reads from the left edge the typed query does, under the host
             <!-- The list as it renders: portalled out of the row to the application root, with the
                  placement the typeahead panel action writes inline, beneath the field and sharing
                  its left edge. -->
-            <span class="manager-recipe-option-suggestions" role="listbox" style="left: 0px; right: auto; width: 300px; min-width: 300px; max-width: 300px; max-height: 232px; top: 34px; bottom: auto;">
+            <span class="fabricate-picker-row-panel manager-recipe-option-suggestions" role="listbox" style="left: 0px; right: auto; width: 300px; min-width: 300px; max-width: 300px; max-height: 232px; top: 34px; bottom: auto;">
               <button type="button" class="manager-recipe-option-suggestion" data-recipe-option-suggestion="sm-iron-ingot" role="option" tabindex="-1" aria-selected="false">
                 <i class="fas fa-cube manager-recipe-option-mark is-component"></i><span>Iron Ingot</span>
               </button>
@@ -913,7 +913,7 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
           <main class="fabricate-manager">
             ${withScopeHash(
               `<div class="fabricate-picker-popover manager-travel-popover" data-probe="panel" style="width: 300px; min-width: 300px; max-width: 300px">
-                <div class="manager-recipe-tag-create" data-probe="footer">
+                <div class="fabricate-picker-footer-offer" data-probe="footer">
                   <button type="button" class="fabricate-button is-ghost is-full-width" data-recipe-tag-create title="New tag “${name}”">
                     <i class="fa-solid fa-plus"></i><span data-probe="label">New tag “${name}”</span>
                   </button>
@@ -1083,7 +1083,7 @@ test('every requirement kind marks itself in its OWN tint, on the plate and on t
 
   try {
     const rowFor = (kind, icon) => `
-      <div class="manager-recipe-ingredient-option-row is-${kind}" data-recipe-option>
+      <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-${kind}" data-recipe-option>
         <span class="manager-recipe-option-lead is-${kind}" data-plate="${kind}"><i class="${icon}"></i></span>
         ${kindPickerFixture(kind)}
         <span class="manager-recipe-option-name-field">
@@ -1176,7 +1176,7 @@ test("the requirement row draws the library specimen's figures", async () => {
         </head>
         <body>
           <main class="fabricate-manager" style="width: 820px">
-            <div class="manager-recipe-ingredient-option-row is-component" data-recipe-option>
+            <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component" data-recipe-option>
               <span class="manager-recipe-option-lead is-component" data-probe="lead"><i class="fas fa-cube"></i></span>
               ${kindPickerFixture('Component')}
               <span class="manager-recipe-option-name-field">
@@ -1192,13 +1192,13 @@ test("the requirement row draws the library specimen's figures", async () => {
               </div>
             </div>
             <div class="manager-progressive-stage-row">
-              <div class="manager-recipe-ingredient-option-row is-component is-result" data-probe="stage">
+              <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component is-result" data-probe="stage">
                 <span class="manager-recipe-option-name-field">
                   <span class="manager-recipe-option-chosen"><span class="manager-recipe-option-plate"><i class="fas fa-cube"></i></span><span class="manager-recipe-option-chosen-name">Herb</span></span>
                 </span>
               </div>
             </div>
-            <div class="manager-recipe-ingredient-option-row is-component" data-recipe-option>
+            <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component" data-recipe-option>
               <span class="manager-recipe-option-lead is-empty"><i class="fas fa-cube"></i></span>
               <span class="manager-recipe-option-name-field">
                 <span class="manager-recipe-option-search" data-probe="search">

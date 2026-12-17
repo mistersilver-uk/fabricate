@@ -63,10 +63,9 @@ const ICON_BUTTON_CLASSES = composedClasses(
  * so its contract is read from the markup instead — by the same rule that nothing is restated.
  */
 /** `Field` composes exactly two unconditional literals — its root and its hook class. */
-const FIELD_CLASSES = composedClasses(
-  read('src/ui/svelte/components/Field.svelte'),
-  'Field'
-).join(' ');
+const FIELD_CLASSES = composedClasses(read('src/ui/svelte/components/Field.svelte'), 'Field').join(
+  ' '
+);
 
 /** `SearchField`'s `is-compact` literal belongs to a conditional expression. */
 const SEARCH_CLASSES = composedClasses(
@@ -168,11 +167,21 @@ const LINK_FIELD_CLASSES = (() => {
 const PILL_SELECT_OWN_CLASSES = (() => {
   const source = read('src/ui/svelte/components/ModifierPillSelect.svelte');
   const match = source.match(/class=\{`(fabricate-pill-select[^`$]*)\$\{/u);
-  assert.ok(match, 'ModifierPillSelect must write its family root at the head of the class it hands `Field`');
+  assert.ok(
+    match,
+    'ModifierPillSelect must write its family root at the head of the class it hands `Field`'
+  );
   return match[1].trim();
 })();
 
 const PILL_SELECT_CLASSES = `${FIELD_CLASSES} ${PILL_SELECT_OWN_CLASSES}`;
+
+/**
+ * The requirement row's namespace root ahead of its family class, and its portaled suggestion
+ * list's own root. The mounted picker-row matrix holds that the row and the list emit these.
+ */
+const PICKER_ROW_OWN_CLASSES = 'fabricate-picker-row manager-recipe-ingredient-option-row';
+const PICKER_ROW_PANEL_CLASSES = 'fabricate-picker-row-panel manager-recipe-option-suggestions';
 
 const PAGINATION_CLASSES = (() => {
   const source = read('src/ui/svelte/components/Pagination.svelte');
@@ -460,6 +469,23 @@ const CONTROLS = Object.freeze([
     markup: (host) =>
       `<div class="fabricate-field fabricate-pill-select manager-availability-multi" role="group" aria-label="Modifiers" data-probe="${host}-pill-select-empty"><div class="manager-availability-pill-row" data-probe="${host}-pill-select-empty-row"><span class="manager-muted manager-availability-any" data-probe="${host}-pill-select-any">No modifiers selected.</span></div></div>`,
   }),
+  // THE REQUIREMENT ROW, whose root is the probe and whose parts are probed beside it: the lead
+  // plate, the name field with its chosen subject and clear, the controls and the remove.
+  Object.freeze({
+    id: 'picker-row',
+    classes: `${PICKER_ROW_OWN_CLASSES} is-component`,
+    comparesBox: false,
+    markup: (host) =>
+      `<div class="${PICKER_ROW_OWN_CLASSES} is-component" data-recipe-option="" data-probe="${host}-picker-row"><span class="manager-recipe-option-lead is-component" aria-hidden="true" data-probe="${host}-picker-row-lead"><i class="fas fa-cube"></i></span><span class="manager-recipe-option-name-field" data-probe="${host}-picker-row-name"><span class="manager-recipe-option-chosen" data-probe="${host}-picker-row-chosen"><span class="manager-recipe-option-plate" data-probe="${host}-picker-row-plate"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-mark"></i></span><span class="manager-recipe-option-chosen-name" data-probe="${host}-picker-row-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear" aria-label="Clear" data-probe="${host}-picker-row-clear"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></span><div class="manager-recipe-option-controls" data-probe="${host}-picker-row-controls"><button type="button" class="manager-recipe-option-remove" aria-label="Remove" data-probe="${host}-picker-row-remove"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>`,
+  }),
+  // The portaled list is its own root, so it is probed as one, with a suggestion and its glyph.
+  Object.freeze({
+    id: 'picker-row-panel',
+    classes: PICKER_ROW_PANEL_CLASSES,
+    comparesBox: false,
+    markup: (host) =>
+      `<div><span class="${PICKER_ROW_PANEL_CLASSES}" role="listbox" aria-label="Components" data-probe="${host}-picker-row-panel"><button type="button" class="manager-recipe-option-suggestion" role="option" data-probe="${host}-picker-row-suggestion"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-suggestion-mark"></i><span>Iron Ingot</span></button></span></div>`,
+  }),
 ]);
 
 /** Probes measured across the three hosts that are not themselves `CONTROLS` entries. */
@@ -528,6 +554,18 @@ const EXTRA_PROBES = Object.freeze([
   'pill-select-remove',
   'pill-select-empty-row',
   'pill-select-any',
+  // And the requirement row's: every part below is painted by a rule the re-rooting swapped.
+  'picker-row-lead',
+  'picker-row-name',
+  'picker-row-chosen',
+  'picker-row-plate',
+  'picker-row-mark',
+  'picker-row-chosen-name',
+  'picker-row-clear',
+  'picker-row-controls',
+  'picker-row-remove',
+  'picker-row-suggestion',
+  'picker-row-suggestion-mark',
 ]);
 
 /** The family RAIL whose rendered border box follows the host's `box-sizing`; the switch's track declares its own. */
@@ -594,6 +632,9 @@ const GLYPH_ONLY_PROBES = Object.freeze([
   // the tile lays out at 0x0 in every host. Its DECLARED values are compared instead, in all
   // three, which is where the family's claim lives.
   'link-field-compact-icon',
+  // And the requirement row's two kind glyphs, whose tint is what the family declares.
+  'picker-row-mark',
+  'picker-row-suggestion-mark',
 ]);
 
 /** The family's shared base rule, as the browser serialises its prelude. */
@@ -1006,7 +1047,6 @@ const OPTION_CARDS_RADIO_COMPARED = Object.freeze([
   'font-family',
 ]);
 
-
 /** ── THE TWO FAMILIES THAT OWN NO CONTROL AT ALL ──────────────────── */
 
 /** The status card's own box: a centred row of glyph, copy and switch on a toned surface. */
@@ -1234,6 +1274,118 @@ const PILL_SELECT_REMOVE_COMPARED = Object.freeze([
 /** The empty face's placeholder line — the family's own 28px floor and its centring. */
 const PILL_SELECT_ANY_COMPARED = Object.freeze(['min-height', 'display', 'align-items']);
 
+/** What the comparison reads on the requirement row and its parts. */
+const PICKER_ROW_COMPARED = Object.freeze([
+  'display',
+  'flex-wrap',
+  'align-items',
+  'gap',
+  'min-height',
+  'min-width',
+  'padding-top',
+  'padding-left',
+  'border-top-width',
+  'border-top-style',
+  'border-top-color',
+  'border-radius',
+  'background-color',
+  'box-sizing',
+]);
+const PICKER_ROW_LEAD_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'justify-content',
+  'width',
+  'height',
+  'border-top-width',
+  'border-top-style',
+  'border-radius',
+  'background-color',
+  'font-size',
+]);
+const PICKER_ROW_NAME_COMPARED = Object.freeze([
+  'position',
+  'display',
+  'align-items',
+  'flex-grow',
+  'gap',
+  'min-width',
+]);
+const PICKER_ROW_CHOSEN_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'gap',
+  'min-height',
+  'border-top-width',
+  'border-top-style',
+  'border-top-color',
+  'border-radius',
+  'background-color',
+]);
+const PICKER_ROW_PLATE_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'justify-content',
+  'width',
+  'height',
+  'border-radius',
+]);
+const PICKER_ROW_CLEAR_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'justify-content',
+  'width',
+  'height',
+  'border-top-width',
+  'border-radius',
+  'color',
+  'background-color',
+]);
+const PICKER_ROW_CONTROLS_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'gap',
+  'flex-shrink',
+]);
+const PICKER_ROW_NAME_TEXT_COMPARED = Object.freeze([
+  'min-width',
+  'overflow',
+  'text-overflow',
+  'white-space',
+]);
+const PICKER_ROW_PANEL_COMPARED = Object.freeze([
+  'position',
+  'z-index',
+  'display',
+  'flex-direction',
+  'gap',
+  'max-height',
+  'padding-top',
+  'border-top-width',
+  'border-top-style',
+  'border-top-color',
+  'border-radius',
+  'background-color',
+  'overflow-y',
+]);
+const PICKER_ROW_SUGGESTION_COMPARED = Object.freeze([
+  'display',
+  'align-items',
+  'justify-content',
+  'gap',
+  'width',
+  'height',
+  'padding-left',
+  'border-top-width',
+  'border-radius',
+  'color',
+  'font-size',
+  'font-weight',
+  'text-align',
+  'cursor',
+]);
+const PICKER_ROW_MARK_COMPARED = Object.freeze(['color']);
+
 const COMPARED_BY_CONTROL = Object.freeze({
   pagination: COMPARED,
   field: FIELD_COMPARED,
@@ -1313,14 +1465,24 @@ const COMPARED_BY_CONTROL = Object.freeze({
   'pill-select-label': PILL_SELECT_LABEL_COMPARED,
   'pill-select-remove': PILL_SELECT_REMOVE_COMPARED,
   'pill-select-any': PILL_SELECT_ANY_COMPARED,
+  'picker-row': PICKER_ROW_COMPARED,
+  'picker-row-lead': PICKER_ROW_LEAD_COMPARED,
+  'picker-row-name': PICKER_ROW_NAME_COMPARED,
+  'picker-row-chosen': PICKER_ROW_CHOSEN_COMPARED,
+  'picker-row-plate': PICKER_ROW_PLATE_COMPARED,
+  'picker-row-mark': PICKER_ROW_MARK_COMPARED,
+  'picker-row-chosen-name': PICKER_ROW_NAME_TEXT_COMPARED,
+  'picker-row-clear': PICKER_ROW_CLEAR_COMPARED,
+  'picker-row-controls': PICKER_ROW_CONTROLS_COMPARED,
+  'picker-row-remove': PICKER_ROW_CLEAR_COMPARED,
+  'picker-row-panel': PICKER_ROW_PANEL_COMPARED,
+  'picker-row-suggestion': PICKER_ROW_SUGGESTION_COMPARED,
+  'picker-row-suggestion-mark': PICKER_ROW_MARK_COMPARED,
 });
 
 /** Every property any control compares, which is what one page load has to collect. */
 const ALL_COMPARED = Object.freeze([
-  ...new Set([
-    ...COMPARED,
-    ...Object.values(COMPARED_BY_CONTROL).flat(),
-  ]),
+  ...new Set([...COMPARED, ...Object.values(COMPARED_BY_CONTROL).flat()]),
 ]);
 
 /**
@@ -1999,9 +2161,7 @@ test('the toggle and the slider declare their own control chrome rather than inh
   try {
     await tab.setContent(document_(sheet));
     const rules = await readRules(tab);
-    const base = rules.filter(
-      (rule) => rule.selectorText === '.fabricate-toggle.fabricate-toggle'
-    );
+    const base = rules.filter((rule) => rule.selectorText === '.fabricate-toggle.fabricate-toggle');
     assert.equal(base.length, 1, 'the switch`s base rule must be declared exactly once');
     assert.match(base[0].cssText, /width:\s*auto/, 'the switch sizes to its content, not its cell');
     assert.match(base[0].cssText, /max-width:\s*78px/);
@@ -2194,7 +2354,11 @@ test('the filter bar and the card declare their own box rather than inheriting i
   assert.equal(toolbar['padding-top'], '12px');
   assert.equal(toolbar['padding-left'], '12px');
   for (const edge of ['top', 'right', 'bottom', 'left']) {
-    assert.equal(toolbar[`border-${edge}-width`], '1px', `the bar's ${edge} edge must be a 1px border`);
+    assert.equal(
+      toolbar[`border-${edge}-width`],
+      '1px',
+      `the bar's ${edge} edge must be a 1px border`
+    );
     assert.equal(toolbar[`border-${edge}-style`], 'solid', `the bar's ${edge} edge must be solid`);
   }
   assert.equal(toolbar['border-radius'], '9px');
@@ -2223,7 +2387,10 @@ test('the filter bar and the card declare their own box rather than inheriting i
   );
 
   // AND NEITHER IS TYPED BY ITS FAMILY. Both inherit the harness's ambient font.
-  for (const [label, style] of [['toolbar', toolbar], ['card', card]]) {
+  for (const [label, style] of [
+    ['toolbar', toolbar],
+    ['card', card],
+  ]) {
     assert.match(
       style['font-family'],
       /Signika/,
@@ -2297,7 +2464,7 @@ test('neither the filter bar nor the card declares a font floor or a focus pair'
           .map((rule) => `${rule.selectorText} :: ${rule.cssText}`),
         [],
         `\`${root}\` declares type. Neither of these families owns a control, so neither gets a ` +
-          'font floor: every control in the bar is the CALLER\'s, and flooring one here is the ' +
+          "font floor: every control in the bar is the CALLER's, and flooring one here is the " +
           'displacement the requirement refuses.'
       );
 
@@ -2378,10 +2545,17 @@ const NEGATIVE_CONTROLS =
 
 test('both option-card fixtures carry only classes RadioCardGroup writes', () => {
   const card = CONTROLS.find((control) => control.id === 'option-cards').markup('bare');
-  const start = NEGATIVE_CONTROLS.lastIndexOf('<label', NEGATIVE_CONTROLS.indexOf('manager-resolution-option'));
+  const start = NEGATIVE_CONTROLS.lastIndexOf(
+    '<label',
+    NEGATIVE_CONTROLS.indexOf('manager-resolution-option')
+  );
   const negative = NEGATIVE_CONTROLS.slice(start, NEGATIVE_CONTROLS.indexOf('</label>', start));
   assert.ok(start !== -1, 'the negative control no longer draws an option card');
-  assert.deepEqual(classesNotWritten(`${card}${negative}`), [], 'a static copy drifted from the component');
+  assert.deepEqual(
+    classesNotWritten(`${card}${negative}`),
+    [],
+    'a static copy drifted from the component'
+  );
 });
 
 /**
@@ -2523,9 +2697,7 @@ test('the validation surface declares no font floor and no focus pair', async ()
         bareElement.map((rule) => rule.selectorText).join(', ')
     );
     const typedBareElement = bareElement.filter((rule) =>
-      rule.properties.some(
-        (property) => property.startsWith('font') || property === 'line-height'
-      )
+      rule.properties.some((property) => property.startsWith('font') || property === 'line-height')
     );
     assert.deepEqual(
       typedBareElement.map((rule) => `${rule.selectorText} :: ${rule.cssText}`),
@@ -2587,14 +2759,14 @@ test('the option-card family declares no font floor of its own', async () => {
     assert.equal(
       floorGroup.length,
       1,
-      `expected exactly one shared font-floor group, found ${floorGroup.length}. Its members are`+
-        ' pinned in `FAMILY_FONT_FLOOR_MEMBERS`, so a change to the group reds there first; this'+
+      `expected exactly one shared font-floor group, found ${floorGroup.length}. Its members are` +
+        ' pinned in `FAMILY_FONT_FLOOR_MEMBERS`, so a change to the group reds there first; this' +
         ' clause reads nothing if the prelude has moved.'
     );
     assert.ok(
       !named.test(floorGroup[0].selectorText),
-      '`.fabricate-option-cards` has joined the shared font-floor group. It must not: the same '+
-        'group already carries `.fabricate-field :is(input, textarea)`, which reaches '+
+      '`.fabricate-option-cards` has joined the shared font-floor group. It must not: the same ' +
+        'group already carries `.fabricate-field :is(input, textarea)`, which reaches ' +
         'this family`s radios through the root the two families share.'
     );
   } finally {
@@ -2838,7 +3010,10 @@ test('the link field family declares no font floor and no focus pair', async () 
         'lose their family ring to this one.'
     );
 
-    for (const displaced of ['.fabricate-icon-button:focus', '.fabricate-icon-button:focus-visible']) {
+    for (const displaced of [
+      '.fabricate-icon-button:focus',
+      '.fabricate-icon-button:focus-visible',
+    ]) {
       const rule = rules.find((candidate) => candidate.selectorText === displaced);
       assert.ok(
         Boolean(rule),
@@ -2927,7 +3102,11 @@ test('the font floor is declared between the area baseline and the rule that res
 
     const only = (predicate, label) => {
       const found = rules.filter(predicate);
-      assert.equal(found.length, 1, `${label} must be declared exactly once; found ${found.length}`);
+      assert.equal(
+        found.length,
+        1,
+        `${label} must be declared exactly once; found ${found.length}`
+      );
       return rules.indexOf(found[0]);
     };
 

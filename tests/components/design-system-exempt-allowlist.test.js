@@ -262,6 +262,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/components/RouteSources.svelte': {
     '<button': 1,
   },
+  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte': {
+    '<Button': 1,
+  },
   'src/ui/svelte/components/SearchField.svelte': {
     '<Field': 1,
   },
@@ -300,11 +303,11 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-search.fabricate-search:where(.is-compact) input border-radius: 6px': 1,
     '.fabricate-toggle.fabricate-toggle.is-on .manager-status-toggle-knob margin-left: 16px': 1,
     '.fabricate-source-picker-popover.essence-source-picker-popover .essence-source-picker-option border-radius: 9px': 1,
-    '.fabricate-manager .manager-recipe-option-lead border-radius: 6px': 1,
-    '.fabricate-manager .manager-recipe-option-chosen border-radius: 7px': 1,
-    '.fabricate-manager .manager-recipe-option-plate border-radius: 6px': 1,
-    '.fabricate-manager .manager-recipe-option-search border-radius: 7px': 1,
-    '.fabricate-manager .manager-recipe-option-remove border-radius: 7px': 1,
+    '.fabricate-picker-row .manager-recipe-option-lead border-radius: 6px': 1,
+    '.fabricate-picker-row .manager-recipe-option-chosen border-radius: 7px': 1,
+    '.fabricate-picker-row .manager-recipe-option-plate border-radius: 6px': 1,
+    '.fabricate-picker-row .manager-recipe-option-search border-radius: 7px': 1,
+    '.fabricate-picker-row .manager-recipe-option-remove border-radius: 7px': 1,
     '.fabricate-nav .manager-nav-subitem border-radius: 7px': 1,
     '.fabricate-search.fabricate-search.is-compact min-height: 32px': 1,
     '.fabricate-picker .manager-travel-portrait, .fabricate-picker-popover .manager-travel-portrait height: 32px': 1,

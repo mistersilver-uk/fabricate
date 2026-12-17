@@ -291,7 +291,7 @@ const FIXTURE = `
                   <span class="fabricate-sortable-list-ordinal" data-m="stage-ordinal">1</span>
                   <!-- A salvage stage is the requirement row, its DC and Edit link in
                        the row's trailing controls, as the recipe stage row draws them. -->
-                  <div class="manager-recipe-ingredient-option-row is-component is-result">
+                  <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component is-result">
                     <span class="manager-recipe-option-name-field">
                       <span class="manager-recipe-option-chosen">
                         <span class="manager-recipe-option-plate"><img alt=""></span>
