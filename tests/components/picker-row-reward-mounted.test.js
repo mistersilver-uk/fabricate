@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { fromValue, toValue } from '../../src/ui/svelte/components/pickerRowKinds.js';
+import { assertClassSet } from '../helpers/classSet.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
@@ -222,12 +223,22 @@ describe('PickerRow: a knowledge result its system cannot honour', () => {
     assert.ok(!target.querySelector('[data-recipe-option-search]'), 'never an unnamed search');
     assert.ok(target.querySelector('[data-recipe-remove="result-item"]'), 'and it can be removed');
     const hint = localized(`${RECIPE}.MissingRecipeHint`);
+    // The face's own element is held by its class set and attributes, under the row's root.
+    assert.ok(face.closest('.fabricate-picker-row'), 'the face sits in its row');
+    assertClassSet(face, 'manager-recipe-option-name-field');
+    assert.deepEqual(
+      face.getAttributeNames().map((name) => [name, face.getAttribute(name)]),
+      [
+        ['class', face.className],
+        ['data-recipe-option-knowledge', ''],
+        ['data-recipe-option-missing', 'r-gone'],
+      ]
+    );
     assert.equal(
-      face.outerHTML.replace(/picker-row-unknown-\d+/, 'picker-row-unknown-N'),
-      '<span class="manager-recipe-option-name-field" data-recipe-option-knowledge="" ' +
-        'data-recipe-option-missing="r-gone"><span class="manager-recipe-req-tag is-disabled" ' +
+      face.innerHTML.replace(/picker-row-unknown-\d+/, 'picker-row-unknown-N'),
+      '<span class="manager-recipe-req-tag is-disabled" ' +
         `title="${hint}">${localized(`${RECIPE}.MissingRecipe`)}</span> <span hidden="" id="picker-row-unknown-N">${hint}` +
-        '</span></span>',
+        '</span>',
       'the knowledge face draws as it did before component and currency gained theirs'
     );
   });
