@@ -150,7 +150,7 @@ const MULTI_SELECT_ADOPTERS = Object.freeze([
   'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
   // The requirement row's tag adder: each choice writes one add or one remove at
   // once, so its held tags are announced selected through `multiple` rather than `SetPicker`.
-  'src/ui/svelte/components/PickerRow.svelte',
+  'src/ui/svelte/components/PickerRowTagField.svelte',
   // The routing line's Assign: each choice assigns or unassigns one source at once,
   // so a set's assigned sources are announced selected through `multiple`.
   'src/ui/svelte/components/RouteSources.svelte',

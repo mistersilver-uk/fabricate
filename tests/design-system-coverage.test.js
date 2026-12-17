@@ -838,8 +838,7 @@ const UNDOCUMENTED_ROWS = [
   // The single-caller stage body; `<SortableList>`'s read-only unit specifies its parent.
   'src/ui/svelte/apps/manager/StageComplicationList.svelte',
   'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
-  // The ordinary kind of growth: a member of the set that no
-  // `library.html` specimen names.
+  // The ordinary kind of growth: a member of the set that no `library.html` specimen names.
   'src/ui/svelte/apps/manager/VocabularyPanel.svelte',
   // The shared vocabulary shell and its per-panel card. No `library.html` specimen names
   // a page-level vocabulary layout, and each is a COMPOSITION over entries that do exist.
@@ -865,7 +864,7 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
   'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'src/ui/svelte/components/ChanceSlider.svelte',
-  // ChoiceGroupAwardHeader and the four PickerRow* parts below each have one caller.
+  // ChoiceGroupAwardHeader and the five PickerRow* parts below each have one caller.
   // `Chip`'s root frame, one caller; `<Chip>` specifies its parent.
   'src/ui/svelte/components/ChipFrame.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
@@ -878,6 +877,7 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
+  'src/ui/svelte/components/PickerRowTagField.svelte',
   // The range bar's single-caller marker; `<RangeBar>` specifies its parent.
   'src/ui/svelte/components/RangeBarMarker.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
