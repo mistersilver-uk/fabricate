@@ -16,7 +16,6 @@ import {
   missingGroupBlocker,
   unfundedEssenceGroupIds,
 } from '../../systems/stageReadiness.js';
-import { optionLeaves } from '../../utils/ingredientOptionLeaves.js';
 
 import { selectedIngredientIndex } from './runJournalIngredientOptions.js';
 
@@ -92,9 +91,8 @@ export function choiceAvailability({
       const resolved = probe({ optionIndex: index, heldItemId: item.itemId });
       const available = resolved?.success === true;
       // Feasible: only what the solver routed elsewhere. Refused: what the remainder takes.
-      const own = new Set(optionLeaves(option));
       const claims = available
-        ? iterableToArray(resolved.plan).filter((entry) => !own.has(entry.ingredient))
+        ? iterableToArray(resolved.plan).filter((entry) => entry.ingredient !== option)
         : remainder.plan;
       return { ...item, claimed: unitsOf(claims, item.itemId), available };
     });
