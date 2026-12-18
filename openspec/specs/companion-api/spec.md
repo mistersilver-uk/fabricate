@@ -696,7 +696,7 @@ It writes nothing, reads no actor and is not GM-gated, and it answers `notReady`
 `side` is `'result'` when absent, and only `undefined` counts as absent.
 
 It answers `{ success, problems, outcome, message }`, where `validated` answers `success: true` and `problems` lists every problem found as `{ code, memberIndex }`.
-An empty `problems` means the save finds nothing wrong in the fields this member reads: for every field the member reads, it refuses at least what the save refuses, and every code blocks a save.
+An empty `problems` means the save finds nothing wrong in the fields this member reads: it refuses at least what the save refuses, and every code blocks a save.
 `memberIndex` is the member's 0-based index in `members`, and `null` for a group-level code.
 The codes are taken from the predicates `Result.validate` and the recipe editor's `groupProblems` refuse a save on:
 
