@@ -1077,6 +1077,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-rolled-overlap',
     'manager-recipe-edit-results-group-rolled-overlap-narrow',
     'manager-recipe-edit-validation-choice-group',
+    // Its specimen mounted through the published seam.
+    'manager-published-choice-groups-specimen',
   ]),
   'src/ui/svelte/components/ChoiceGroup.svelte': Object.freeze([
     'manager-recipe-edit-ingredients',
@@ -1095,6 +1097,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-tool-stress-repair',
     'world-tool-entry-on-break-repair',
     'manager-gathering-task-editor-straight-rolled',
+    // Its specimen mounted through the published seam.
+    'manager-published-choice-groups-specimen',
   ]),
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte': Object.freeze([
     'manager-recipe-edit-results-group-player-anyone',
@@ -1106,6 +1110,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-rolled-overlap-narrow',
     'manager-recipe-edit-results-group-failure-role',
     'manager-recipe-edit-validation-choice-group',
+    // Its specimen mounted through the published seam.
+    'manager-published-choice-groups-specimen',
   ]),
   'src/ui/svelte/components/KindAdder.svelte': Object.freeze([
     'manager-recipe-edit-ingredients',

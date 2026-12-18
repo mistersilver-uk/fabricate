@@ -100,7 +100,7 @@ const FIELD_INVALID_REASON = Object.freeze({
 });
 const ROW_FORMULA_REASON = Object.freeze({
   reason:
-    'the input needs data-recipe-option-formula, a reserved hook no companion passes, which only the amount of Fabricate’s own row writes',
+    'the input needs data-recipe-option-formula, a reserved hook no companion passes, which only Fabricate’s own row amount and choice group selection write',
 });
 const RANGE_CELL_REASON = Object.freeze({
   reason:
@@ -143,11 +143,15 @@ export const ARIA_KEY_SELECTORS = Object.freeze([
     ROW_FORMULA_REASON,
   ],
   [
+    'styles/fabricate-manager-recipe-editor.css: .fabricate-choice-group input[data-recipe-option-formula][aria-invalid="true"]',
+    ROW_FORMULA_REASON,
+  ],
+  [
     'styles/fabricate-manager-recipe-editor.css: .fabricate-manager input[data-recipe-option-formula][aria-invalid="true"]',
     ROW_FORMULA_REASON,
   ],
   [
-    'styles/fabricate-manager-recipe-editor.css: .fabricate-manager .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range][aria-invalid="true"]',
+    'styles/fabricate-manager-recipe-editor.css: .fabricate-choice-group .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range][aria-invalid="true"]',
     RANGE_CELL_REASON,
   ],
   [

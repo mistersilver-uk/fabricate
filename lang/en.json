@@ -4293,6 +4293,7 @@
           "AddAnIngredient": "Add an ingredient",
           "AlternativeAdder": "Alternative",
           "OrTrigger": "or…",
+          "OrTriggerName": "{word} {heading}",
           "OrTriggerHint": "Accept another kind of ingredient in place of this one.",
           "AcceptInstead": "Accept instead",
           "PickComponent": "Pick component",
@@ -4387,6 +4388,7 @@
           "AddAResult": "Add a result",
           "AddAnAlternative": "Add an alternative",
           "ChoiceGroup": {
+            "Requirement": "Requirement",
             "Settings": "How this choice group awards",
             "StrategyLabel": "How many it awards",
             "AnyOneOf": "Any one of",

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the published ChoiceGroup adds its callbacks, census row and focusable elements to the lists this file pins by name
 /**
  * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
@@ -1151,7 +1152,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges forty-eight focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1166,6 +1167,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/ActionMenu.svelte: div',
       'src/ui/svelte/components/Button.svelte: svelte:element',
       'src/ui/svelte/components/Chip.svelte: button',
+      'src/ui/svelte/components/ChoiceGroup.svelte: div',
       'src/ui/svelte/components/Disclosure.svelte: button',
       'src/ui/svelte/components/EditorTabs.svelte: button',
       'src/ui/svelte/components/IconButton.svelte: button',
@@ -1180,6 +1182,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/PickerRowNameField.svelte: button',
       'src/ui/svelte/components/PickerRowNameField.svelte: button',
       'src/ui/svelte/components/PickerRowNameField.svelte: input',
+      'src/ui/svelte/components/PickerRowRangeCell.svelte: input',
       'src/ui/svelte/components/PickerRowRewardBody.svelte: input',
       'src/ui/svelte/components/PickerRowRewardBody.svelte: input',
       'src/ui/svelte/components/PickerRowTagField.svelte: button',
@@ -1273,6 +1276,8 @@ describe('each entry matches its component declaration', () => {
         'PickerRow.onCreate: 2',
         'KindAdder.onAdd: 1',
         'RollDataExpressionInput.onChange: 1',
+        'ChoiceGroup.onChange: 1',
+        'ChoiceGroup.onRemove: 0',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -3208,6 +3213,7 @@ describe('the module sheet and every component style against the published Inspe
         'PickerRow',
         'KindAdder',
         'RollDataExpressionInput',
+        'ChoiceGroup',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
@@ -3501,7 +3507,7 @@ describe('the module sheet and every component style against the published Butto
     );
   });
 
-  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 51 readings of any stylesheet, each kept off a published control', () => {
+  it('reads a shipped aria key, aria-pressed, aria-checked, aria-busy, aria-disabled or aria-modal in 52 readings of any stylesheet, each kept off a published control', () => {
     const keys = PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => ariaKeysOf(entry));
     const names = [...new Set(keys)];
     assert.deepEqual(

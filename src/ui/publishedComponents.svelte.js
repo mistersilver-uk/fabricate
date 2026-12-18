@@ -16,6 +16,7 @@ import BandedBar from './svelte/components/BandedBar.svelte';
 import Button from './svelte/components/Button.svelte';
 import Callout from './svelte/components/Callout.svelte';
 import Chip from './svelte/components/Chip.svelte';
+import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
 import Disclosure from './svelte/components/Disclosure.svelte';
 import EditorTabs from './svelte/components/EditorTabs.svelte';
 import EmptyState from './svelte/components/EmptyState.svelte';
@@ -96,6 +97,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/PickerRow.svelte': PickerRow,
   'src/ui/svelte/components/KindAdder.svelte': KindAdder,
   'src/ui/svelte/components/RollDataExpressionInput.svelte': RollDataExpressionInput,
+  'src/ui/svelte/components/ChoiceGroup.svelte': ChoiceGroup,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

@@ -9,6 +9,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 
+import { ingredientOffer } from '../../src/ui/presenters/ingredientOffer.js';
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
 import { installKeyedI18n, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
@@ -525,7 +526,7 @@ describe('the Actions browser the route draws', () => {
   });
 });
 
-describe('ChoiceGroup’s kindsAllowed and orHint', () => {
+describe('ingredientOffer’s kindsAllowed and ChoiceGroup’s orHint', () => {
   let ChoiceGroup;
   let host;
   let mounted;
@@ -548,7 +549,7 @@ describe('ChoiceGroup’s kindsAllowed and orHint', () => {
     essenceOptions: [{ id: 'fire', name: 'Fire', icon: 'fas fa-fire' }],
     currencyUnits: WORLD_CURRENCY.units,
   };
-  function draw(props) {
+  function draw({ kindsAllowed, currencyEnabled, ...props }) {
     host?.remove();
     if (mounted) unmount(mounted);
     host = document.createElement('div');
@@ -556,11 +557,12 @@ describe('ChoiceGroup’s kindsAllowed and orHint', () => {
     document.body.appendChild(host);
     mounted = mount(ChoiceGroup, {
       target: host,
-      props: { ...BASE, ...props },
+      props: { offer: ingredientOffer({ ...BASE, kindsAllowed, currencyEnabled }), ...props },
       context: managerLocalizer(),
     });
     flushSync();
-    return host.innerHTML;
+    // The box's pill id is unique to each mount, so a second mount is compared without it.
+    return host.innerHTML.replaceAll(/c\d+-any-one-of/g, 'cN-any-one-of');
   }
   async function offered(props) {
     draw({ group: group([component('a', 'coal')]), ...props });

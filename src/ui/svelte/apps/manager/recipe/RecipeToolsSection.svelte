@@ -21,6 +21,7 @@
 <script>
   import { tick } from 'svelte';
 
+  import { ingredientOffer } from '../../../../presenters/ingredientOffer.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Kicker from '../../../components/Kicker.svelte';
@@ -90,6 +91,9 @@
       offered: !used.has(tool.id),
     }));
   });
+  const offer = $derived(
+    ingredientOffer({ toolOptions, kindsAllowed: ['tool'], currencyEnabled: false })
+  );
   const groups = $derived(toolRequirementGroups(scope, pending));
 
   function edit(id, next) {
@@ -129,9 +133,7 @@
   {#each groups as group (group.id)}
     <ChoiceGroup
       {group}
-      {toolOptions}
-      kindsAllowed={['tool']}
-      currencyEnabled={false}
+      {offer}
       anyOneOfHint={text(
         'FABRICATE.Admin.Manager.Recipe.AnyOneOfToolsHint',
         'crafter needs any one of these tools'

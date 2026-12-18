@@ -2025,7 +2025,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
 
 test('Repeats is the "up to N, by roll" drawing\'s quiet 26px status button', async () => {
   const button = (hook, disabled = '') =>
-    `<button type="button" class="fabricate-button manager-recipe-award-repeats" ${hook} ${disabled}><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Unique</span></button>`;
+    `<div class="fabricate-choice-group"><button type="button" class="fabricate-button manager-recipe-award-repeats" ${hook} ${disabled}><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Unique</span></button></div>`;
   const context = await openLayoutContext({
     viewport: { width: 640, height: 200 },
     deviceScaleFactor: 1,

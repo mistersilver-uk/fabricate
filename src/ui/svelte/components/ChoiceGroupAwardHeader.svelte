@@ -17,19 +17,20 @@
   Rest spread:
   - `{...rest}` lands on the root, written after `class`.
 
+  Copy:
+  - Every word localizes through the `APP_LOCALIZER` context; a mount with none draws the English.
+
   Invariants:
   - The repeats button's slot is as wide as its wider word, so toggling it moves nothing after it.
 -->
-<script module>
-  // Minted per instance: the help line's and the selection caption's ids, and the chooser's radios.
-  let headerSeq = 0;
-</script>
-
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import Button from './Button.svelte';
   import SegmentedControl from './SegmentedControl.svelte';
   import Select from './Select.svelte';
-  import { localizeOr } from '../util/localizeOr.js';
   import RollDataExpressionInput from './RollDataExpressionInput.svelte';
   import PickerRowAmount from './PickerRowAmount.svelte';
   import {
@@ -44,10 +45,38 @@
   } from './resultGroupEdits.js';
   import { formulaFloorProblem } from './resultRows.js';
 
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  // The hooks the strategy select and the count write, as literals so every attribute spread is the header's own.
+  const STRATEGY_HOOK = { 'data-recipe-group-strategy': '' };
+  const COUNT_AMOUNT = {
+    min: MIN_AWARD_COUNT,
+    ariaLabel: localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountLabel',
+      'How many it awards at most'
+    ),
+    modeAriaLabel: localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountModeLabel',
+      'Fixed or rolled count'
+    ),
+    formulaAriaLabel: localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountFormulaLabel',
+      'Rolled count'
+    ),
+    decrementLabel: localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountDecrement',
+      'Award fewer'
+    ),
+    incrementLabel: localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountIncrement',
+      'Award more'
+    ),
+    inputProps: { 'data-recipe-group-count': '' },
+  };
+
   let { group = {}, class: className = '', onChange = () => {}, ...rest } = $props();
 
-  headerSeq += 1;
-  const instance = headerSeq;
+  // Unique to the mount: the help line's and the selection caption's ids, and the chooser's radios.
+  const instance = $props.id();
   // An edit that changes nothing, a re-picked strategy, emits nothing.
   const emit = (next) => next !== group && onChange(next);
   const helpId = `fabricate-award-help-${instance}`;
@@ -170,7 +199,7 @@
         'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.StrategyLabel',
         'How many it awards'
       )}
-      triggerProps={{ 'data-recipe-group-strategy': '' }}
+      triggerProps={STRATEGY_HOOK}
       onChange={(next) => emit(withStrategy(group, next))}
     />
     {#if upTo}
@@ -179,30 +208,7 @@
           value={countValue}
           rollable
           invalid={countInvalid}
-          amount={{
-            min: MIN_AWARD_COUNT,
-            ariaLabel: localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountLabel',
-              'How many it awards at most'
-            ),
-            modeAriaLabel: localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountModeLabel',
-              'Fixed or rolled count'
-            ),
-            formulaAriaLabel: localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountFormulaLabel',
-              'Rolled count'
-            ),
-            decrementLabel: localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountDecrement',
-              'Award fewer'
-            ),
-            incrementLabel: localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.CountIncrement',
-              'Award more'
-            ),
-            inputProps: { 'data-recipe-group-count': '' },
-          }}
+          amount={COUNT_AMOUNT}
           onChange={(patch) => onChange(withCount(group, patch))}
         />
       </span>

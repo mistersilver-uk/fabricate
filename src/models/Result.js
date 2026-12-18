@@ -8,6 +8,7 @@ import {
 } from '../utils/choiceGroupShape.js';
 import {
   QUANTITY_FORMULA_PROBLEMS,
+  normalizeQuantityFormula,
   quantityFormulaProblem,
 } from '../utils/rollFormulaRollability.js';
 
@@ -21,7 +22,10 @@ export {
   GROUP_CHOOSERS,
   isChoiceGroup,
 } from '../utils/choiceGroupShape.js';
-export { quantityFormulaErrors } from '../utils/rollFormulaRollability.js';
+export {
+  normalizeQuantityFormula,
+  quantityFormulaErrors,
+} from '../utils/rollFormulaRollability.js';
 
 /** Fields the constructor rebuilds exactly from absence. */
 export const RESULT_OMITTED_WHEN_DEFAULT = {
@@ -40,12 +44,6 @@ export const RESULT_OMITTED_WHEN_DEFAULT = {
   selectionFormula: isNull,
   selectionRange: isNull,
 };
-
-/** The persisted form of an amount formula: a trimmed non-empty string, or `null` for absent. */
-export function normalizeQuantityFormula(value) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  return text.length > 0 ? text : null;
-}
 
 /** A stored property macro uuid: a string trimmed, blank as `null`; any other falsy value is
  *  `null`, and a truthy non-string is kept so `validate` still refuses it (`data-models` Result). */

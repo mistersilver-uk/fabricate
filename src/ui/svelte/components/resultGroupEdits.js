@@ -12,7 +12,6 @@ import {
   ladderProblems,
 } from '../../../utils/choiceGroupShape.js';
 import { diceEngine, quantityFormulaErrors } from '../../../utils/rollFormulaRollability.js';
-import { newDraftId } from '../util/draftId.js';
 
 import { emptyResult } from './pickerRowKinds.js';
 
@@ -34,7 +33,7 @@ const blank = (text) => typeof text !== 'string' || text.trim() === '';
  * A flat result converted in place: it keeps its id as the group and its pick becomes the first
  * alternative, beside an empty row of `kind`; the group opens on any one of, the player choosing.
  */
-export function convertToGroup(entry, kind, firstId = newDraftId(), addedId = newDraftId()) {
+export function convertToGroup(entry, kind, firstId, addedId) {
   return {
     id: entry.id,
     alternatives: [{ ...withoutRange(entry), id: firstId }, emptyResult(kind, addedId)],
@@ -42,7 +41,7 @@ export function convertToGroup(entry, kind, firstId = newDraftId(), addedId = ne
 }
 
 /** `group` with an empty alternative of `kind` appended. */
-export function withAlternative(group, kind, id = newDraftId()) {
+export function withAlternative(group, kind, id) {
   return { ...group, alternatives: [...group.alternatives, emptyResult(kind, id)] };
 }
 

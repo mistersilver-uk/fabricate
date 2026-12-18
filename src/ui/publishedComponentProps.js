@@ -358,6 +358,27 @@ function assertRequired(entry, copy) {
   }
 }
 
+/**
+ * M24 over a validated copy: a `data` key stating `listMember` or `onlyMembers`, passed, whose value
+ * is not a plain object, whose `listMember` is not an array, or which holds a member its
+ * `onlyMembers` does not list.
+ */
+function assertShape(entry, copy) {
+  for (const [key, { listMember, onlyMembers }] of Object.entries(entry.props)) {
+    if ((listMember === undefined && onlyMembers === undefined) || copy[key] === undefined)
+      continue;
+    const value = copy[key];
+    if (!hasPlainPrototype(value) || Array.isArray(value)) {
+      throw refuse(`"${key}" must be a plain object`);
+    }
+    if (listMember !== undefined && !Array.isArray(value[listMember])) {
+      throw refuse(`"${key}.${listMember}" must be an array`);
+    }
+    const stray = Object.keys(value).find((name) => onlyMembers && !onlyMembers.includes(name));
+    if (stray !== undefined) throw refuse(`"${key}.${stray}" is not a member of "${key}"`);
+  }
+}
+
 /** M23 over a validated copy: a key passed while the key its `refusedWhen` names holds `true`. */
 function assertNotRefused(entry, copy) {
   for (const [key, { refusedWhen }] of Object.entries(entry.props)) {
@@ -409,7 +430,8 @@ function assertContains(entry, copy) {
 }
 
 /**
- * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9, M23 and M22.
+ * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9, M24, M23
+ * and M22.
  * A `data` value in it lacks the members `STRIPPED_ITEM_MEMBERS` names, and the caller's own object
  * is never changed. Each key is configurable, so the seam can drop an absent callback key from it.
  */
@@ -426,6 +448,7 @@ export function copyProps(entry, props) {
     Object.defineProperty(copy, key, own);
   }
   assertRequired(entry, copy);
+  assertShape(entry, copy);
   assertNotRefused(entry, copy);
   assertContains(entry, copy);
   return copy;

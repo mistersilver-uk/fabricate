@@ -4,6 +4,8 @@
  * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
  * `publishedComponentSeam.js`.
  */
+import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
+
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({
     name: 'TierTrack',
@@ -729,71 +731,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
     root: 'any',
     standaloneRoot: true,
   }),
-  Object.freeze({
-    name: 'PickerRow',
-    path: 'src/ui/svelte/components/PickerRow.svelte',
-    version: 1,
-    props: Object.freeze({
-      value: Object.freeze({ kind: 'data', required: true }),
-      kinds: Object.freeze({ kind: 'data', required: true }),
-      catalogue: Object.freeze({ kind: 'data' }),
-      disabled: Object.freeze({ kind: 'data' }),
-      invalid: Object.freeze({ kind: 'data' }),
-      amount: Object.freeze({ kind: 'data' }),
-      removable: Object.freeze({ kind: 'data' }),
-      allowAny: Object.freeze({ kind: 'data' }),
-      kindLabels: Object.freeze({ kind: 'data' }),
-      levelLabel: Object.freeze({ kind: 'data' }),
-      removeLabel: Object.freeze({ kind: 'data' }),
-      amountLabels: Object.freeze({ kind: 'data' }),
-      menuHeading: Object.freeze({ kind: 'data' }),
-      menuHint: Object.freeze({ kind: 'data' }),
-      createTemplates: Object.freeze({ kind: 'data' }),
-      labels: Object.freeze({ kind: 'data' }),
-      onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
-      onRemove: Object.freeze({ kind: 'callback' }),
-      onSelect: Object.freeze({ kind: 'callback', requiredWhen: 'allowAny', args: 1 }),
-      onCreate: Object.freeze({ kind: 'callback', args: 2 }),
-      trailing: Object.freeze({ kind: 'slot', element: 'span' }),
-    }),
-    rest: true,
-    root: 'fabricate',
-    overlays: true,
-  }),
-  Object.freeze({
-    name: 'KindAdder',
-    path: 'src/ui/svelte/components/KindAdder.svelte',
-    version: 1,
-    props: Object.freeze({
-      kinds: Object.freeze({ kind: 'data', required: true }),
-      label: Object.freeze({ kind: 'data', required: true }),
-      ariaLabel: Object.freeze({ kind: 'data' }),
-      heading: Object.freeze({ kind: 'data' }),
-      kindLabels: Object.freeze({ kind: 'data' }),
-      size: Object.freeze({ kind: 'data' }),
-      onAdd: Object.freeze({ kind: 'callback', required: true, args: 1 }),
-    }),
-    rest: false,
-    root: 'fabricate',
-    overlays: true,
-  }),
-  Object.freeze({
-    name: 'RollDataExpressionInput',
-    path: 'src/ui/svelte/components/RollDataExpressionInput.svelte',
-    version: 1,
-    props: Object.freeze({
-      value: Object.freeze({ kind: 'data' }),
-      onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
-      ariaLabel: Object.freeze({ kind: 'data', required: true }),
-      placeholder: Object.freeze({ kind: 'data' }),
-      disabled: Object.freeze({ kind: 'data' }),
-      tokens: Object.freeze({ kind: 'data' }),
-      tokensLabel: Object.freeze({ kind: 'data', requiredWhen: 'tokens' }),
-      'aria-describedby': Object.freeze({ kind: 'aria' }),
-      'aria-invalid': Object.freeze({ kind: 'aria' }),
-    }),
-    rest: true,
-    root: 'fabricate',
-    restOn: 'control',
-  }),
+  ...REQUIREMENT_EDITOR_ENTRIES,
 ]);

@@ -5567,8 +5567,8 @@ describe('RecipeEditView (mounted)', () => {
     );
     assert.equal(
       trigger.getAttribute('aria-label'),
-      NEUTRAL,
-      'the trigger is named for the flat Accept instead list'
+      recipeText('OrTriggerName', { word: recipeText('OrTrigger'), heading: NEUTRAL }),
+      'the trigger is named by its visible word, then the flat Accept instead list'
     );
 
     await openOrMenu(target, 'grp-1');

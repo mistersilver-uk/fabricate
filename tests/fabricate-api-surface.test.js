@@ -224,6 +224,7 @@ function specifiedComponentGroups() {
     'Popover',
     'TintSwatches',
     'PickerRow, KindAdder and RollDataExpressionInput',
+    'ChoiceGroup',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -331,6 +332,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'PickerRow',
       'KindAdder',
       'RollDataExpressionInput',
+      'ChoiceGroup',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -1013,6 +1015,24 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         rest: true,
         root: 'fabricate',
         overlays: false,
+      },
+      ChoiceGroup: {
+        version: 1,
+        props: {
+          group: required,
+          offer: required,
+          ...Object.fromEntries(
+            ['side', 'anyOneOfHint', 'orHint', 'addAlternativeLabel', 'kindLabels'].map((key) => [
+              key,
+              optional,
+            ])
+          ),
+          onChange: { kind: 'callback', required: true },
+          onRemove: { kind: 'callback', required: false },
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: true,
       },
     });
     assert.deepEqual(

@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules harness is one new entry
+// ratchet-exempt(file-size): `SCAN_HELPERS` must name every helper that reads files, and the session-rules and choice group harnesses are new entries
 /**
  * Bounds the source-text pin sites per test file against the base commit, following text across
  * imports over the whole `tests/**` corpus. Every non-test module that reads files is listed with
@@ -81,6 +81,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/buttonCascadeProbe.js': 'fixture',
   'tests/helpers/checkEvidenceFixtures.js': 'fixture',
   'tests/helpers/chipTone.js': 'legacy-scan',
+  'tests/helpers/choiceGroupHarness.js': 'fixture',
   'tests/helpers/companionContractOutcomes.js': 'fixture',
   'tests/helpers/compile-svelte-module.js': 'fixture',
   'tests/helpers/componentEditViewModules.js': 'fixture',

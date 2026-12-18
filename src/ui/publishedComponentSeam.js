@@ -190,6 +190,24 @@ function isSoundRefusingFlag(entry, spec, key) {
   );
 }
 
+/** Whether a key's `listMember` is sound: a non-empty string, on a `required` `data` key. */
+function isSoundListMember(entry, spec) {
+  const name = spec.listMember;
+  return typeof name === 'string' && name !== '' && spec.kind === 'data' && spec.required === true;
+}
+
+/** Whether a key's `onlyMembers` is sound: distinct non-empty strings, on a `data` key. */
+function isSoundOnlyMembers(entry, spec) {
+  const names = spec.onlyMembers;
+  return (
+    spec.kind === 'data' &&
+    Array.isArray(names) &&
+    names.length > 0 &&
+    new Set(names).size === names.length &&
+    names.every((name) => typeof name === 'string' && name !== '')
+  );
+}
+
 /** Each conditional member a prop may state, and the test that member must pass at registration. */
 const MEMBER_SOUNDNESS = Object.freeze([
   ['requiredWhen', isSoundGuard],
@@ -198,16 +216,20 @@ const MEMBER_SOUNDNESS = Object.freeze([
   ['waivedBy', isSoundWaiver],
   ['waivedWhen', isSoundWaivingFlag],
   ['refusedWhen', isSoundRefusingFlag],
+  ['listMember', isSoundListMember],
+  ['onlyMembers', isSoundOnlyMembers],
 ]);
 
 /**
  * Throws where a manifest entry states a shape this seam does not know. Each entry is a frozen
  * `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`.
  * A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?,
- * itemContains?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
+ * itemContains?, listMember?, onlyMembers?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
  * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
  * `waivedWhen` names the `data` key whose `true` lets it be empty, `refusedWhen` the `data` key whose
- * `true` refuses it, `requiredWhen` names the `data` key
+ * `true` refuses it, `listMember` the member a `required` `data` key's plain object holds as an
+ * array and `onlyMembers` the only members a `data` key's plain object may hold, `requiredWhen`
+ * names the `data` key
  * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
  * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
  * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through

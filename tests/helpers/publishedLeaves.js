@@ -62,6 +62,18 @@ const REAGENT_TABS = Object.freeze([
 ]);
 
 /** Each leaf's root, props and next, its two readings or a reader of the props, and its shell. */
+const CHOICE_OFFER = Object.freeze({
+  kinds: ['component'],
+  catalogue: {
+    component: [
+      { id: 'c-iron', label: 'Iron ingot', icon: 'fas fa-cube' },
+      { id: 'c-coal', label: 'Coal', icon: 'fas fa-cube' },
+    ],
+  },
+});
+const CHOICE_IRON = Object.freeze({ kind: 'component', id: 'c-iron', quantity: 1 });
+const CHOICE_COAL = Object.freeze({ kind: 'component', id: 'c-coal', quantity: 2 });
+
 export const LEAVES = Object.freeze([
   {
     name: 'Avatar',
@@ -451,5 +463,24 @@ export const LEAVES = Object.freeze([
     next: { value: '2d6 + 1', onChange() {}, ariaLabel: 'Amount' },
     read: (root) => root.value,
     drawn: (given) => given.value,
+  },
+  {
+    name: 'ChoiceGroup',
+    under: 'fabricate',
+    root: '.fabricate-choice-group',
+    props: {
+      group: { members: [CHOICE_IRON, CHOICE_COAL] },
+      offer: CHOICE_OFFER,
+      anyOneOfHint: 'whichever is to hand',
+      onChange() {},
+    },
+    next: {
+      group: { members: [CHOICE_IRON, CHOICE_COAL] },
+      offer: CHOICE_OFFER,
+      anyOneOfHint: 'whichever burns longest',
+      onChange() {},
+    },
+    read: (root) => root.querySelector('.manager-recipe-any-one-of-hint').textContent.trim(),
+    drawn: (given) => given.anyOneOfHint,
   },
 ]);

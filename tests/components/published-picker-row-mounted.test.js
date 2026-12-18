@@ -252,7 +252,7 @@ describe('the published PickerRow names', () => {
         amount: 'How many Iron ingot',
         decrement: 'Fewer',
         increment: 'More',
-        menu: 'Or accept',
+        menu: 'or… Or accept',
       }
     );
   });
