@@ -1490,7 +1490,6 @@
 .fabricate-manager .manager-system-row.is-selected {
   border-color: var(--fab-accent-border);
   background: var(--fab-surface-active);
-  box-shadow: inset 3px 0 0 var(--fab-accent);
 }
 
 .fabricate-manager .manager-system-row:focus {
