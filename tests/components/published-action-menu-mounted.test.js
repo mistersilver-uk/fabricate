@@ -1,13 +1,11 @@
 /**
- * The published `ActionMenu` on Fabricate's real Svelte runtime, through a fresh seam
- * registered with the adapter's own table, under a Fabricate window root: the trigger,
- * menu and items named by the companion's strings, an item's `data` dropped, the menu opening with
- * focus on an item, the keys among the items, Escape and Tab closing it, the held Enter it cancels,
- * a choice reaching `onSelect` with the item's `id`, the keys and presses that stop at the trigger
- * and the menu, the menu hosted by the `overlayHost` option, the nearest `.fabricate-app` and the
- * standalone layer, `destroy` and `update` while open, a second window, every refusal the entry
- * adds, the standalone style root and layer it is drawn under in a companion's own shell,
- * both View Lab specimens, and the marker on each focus the menu moves.
+ * The published `ActionMenu` on Fabricate's real Svelte runtime, through a fresh seam with the
+ * adapter's own table, under a Fabricate window root: trigger, menu and items named by the
+ * companion's strings, an item's `data` dropped and `tone` kept, the menu opening with focus on an
+ * item, the keys among the items, Escape and Tab closing it, the held Enter it cancels, a choice
+ * reaching `onSelect` with its `id`, keys and presses stopping at trigger and menu, the menu in
+ * `overlayHost`, the nearest `.fabricate-app` or the standalone layer, `destroy` and `update` while
+ * open, a second window, each refusal, its standalone root and layer, both specimens and the marks.
  * Limit: happy-dom has no `:focus-visible` heuristic and paints nothing, so the marker clauses
  * prove where the stamp lands, not that a pointer-opened menu needs it or that it draws a ring.
  * Limit: happy-dom activates no button on a key, so a choice by key is its click.
@@ -268,11 +266,13 @@ describe('the published ActionMenu names', () => {
     );
   });
 
-  it('drops an item’s data, hook and title on mount and on update, and leaves the caller’s item unchanged', async () => {
+  it('drops an item’s data, hook and title on mount and on update, keeps its tone, and leaves the caller’s item unchanged', async () => {
     const data = { 'data-action': 'close', 'data-x': '1' };
-    const carrying = [{ ...ACTIONS[0], data, hook: 'close', title: 'Shut' }, ACTIONS[2]];
+    const carried = { tone: 'standing', hook: 'close', title: 'Shut' };
+    const carrying = [{ ...ACTIONS[0], data, ...carried }, ACTIONS[2]];
     const { update, trigger } = mountMenu({ items: carrying });
     await open(trigger());
+    assert.ok(itemsIn()[0].classList.contains('is-standing'), 'the tone tints the item');
     const DRAWN = '[data-action], [data-x], [data-menu-item], [title]';
     const drawn = () => itemsIn().filter((item) => item.matches(DRAWN));
     assert.equal(drawn().length, 0, 'neither attribute is drawn on mount');

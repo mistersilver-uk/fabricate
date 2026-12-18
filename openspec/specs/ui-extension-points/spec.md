@@ -441,7 +441,7 @@ Its `optionDataAttr` is never published, because it takes an attribute name.
 - `Pagination`'s `showPageSize`, `multiPageOnly` and `edge` are not published at version 1; publishing one later is additive.
 - `IconPicker`'s `disabled` and `bounds` are not published at version 1; publishing one later is additive.
 Its `triggerClass` and `triggerStyle` are never published, being a class and a style under other names, and nor are `onTriggerContextMenu` and `onTriggerKeydown`, which are called with an event.
-- `ActionMenu`'s `disabled`, `heading`, `panelLabel`, `triggerIcon` and `triggerTitle` are not published at version 1, and nor is an item's `tone`; publishing one later is additive.
+- `ActionMenu`'s `disabled`, `heading`, `panelLabel`, `triggerIcon` and `triggerTitle` are not published at version 1; publishing one later is additive.
 Its `open` is not published at version 1, and publishing it later as a `value` key is additive.
 Its `triggerClass`, `menuClass` and `triggerProps` are never published, being classes and attributes under other names, and nor is `trigger`, a snippet called with arguments.
 - `Modal`'s `onSubmit` and `width` are not published at version 1; publishing one later is additive.
@@ -2049,7 +2049,7 @@ Each group states the accepted values of every key that entry publishes.
 - **`ActionMenu`.**
   - It is Fabricate's overflow menu (`<Menu>` in the library): an icon-only trigger button showing Fabricate's overflow glyph, which opens a menu of commands, in an overlay, each of which `onSelect` reports as it is chosen.
     The trigger is the only focusable element inside `target`, so to return focus to the `ActionMenu` the companion focuses its trigger, `target.querySelector('button')`.
-  - `items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger }`, of which `id` and `label` are required.
+  - `items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger, tone }`, of which `id` and `label` are required.
     `id` is a string unique within `items`, which `onSelect` reports.
     `label` is the item's final display text and its accessible name, and it names the command, not the record, because the trigger identifies the record.
     A label too long for the menu is cut with an ellipsis, and its whole text stays its name.
@@ -2057,6 +2057,7 @@ Each group states the accepted values of every key that entry publishes.
     `disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose.
     `danger: true` draws the item in the danger family's text ink, which clears 4.5:1 on the menu's ground and on a hovered or focused item in every palette.
     In `foundry-native` that ink is the window's ordinary text ink, so the item's label, not its colour, states what it does, and the companion gives a danger item an `icon`.
+    `tone` is a requirement kind, `component`, `tag`, `currency`, `essence`, `knowledge`, `standing` or `activity`, and tints the item's glyph in that kind's colour and never its label, so it shows only on an item with an `icon`; any other value is private.
     Fabricate drops an item's other members, `data`, `hook` and `title` among them, and never writes them.
     With `items` empty, or every item disabled, a press opens a menu with no item to choose, focus rests on the menu itself, and Escape, Tab or a press outside it closes it.
     A companion with no command to offer leaves the menu unmounted.
@@ -2096,7 +2097,7 @@ Each group states the accepted values of every key that entry publishes.
   - An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and enabled.
     `destroy` removes the trigger and closes the menu, so where the trigger or an item holds focus the companion moves focus to an element of its own first.
   - A menu opened after Foundry 14 moves the window is placed and heard in the window that then holds the trigger, its focus and arrow keys included, as Overlays states.
-- **Private:** `ActionMenu`'s glyph, its trigger, menu, item and type figures, its colours beyond what its group states, the menu's placement and width, an item's `tone`, its `manager-action-menu-*` classes and `data-action-menu-*` hooks, and how Fabricate draws a menu in its own rows, adders and kind menus.
+- **Private:** `ActionMenu`'s glyph, its trigger, menu, item and type figures, its colours beyond what its group states, the menu's placement and width, its `manager-action-menu-*` classes and `data-action-menu-*` hooks, and how Fabricate draws a menu in its own rows, adders and kind menus.
 
 ### Modal
 

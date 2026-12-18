@@ -4116,7 +4116,7 @@ const picker = fabUi.mount('IconPicker', { target, props: props() });
 
 `ActionMenu` draws Fabricate's overflow menu (`<Menu>` in the design-system library): an icon-only trigger button showing Fabricate's overflow glyph, which opens a menu of commands, in an overlay, each of which `onSelect` reports as it is chosen.
 The trigger is the only focusable element inside `target`, so to return focus to the `ActionMenu`, focus its trigger, `target.querySelector('button')`.
-`items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger }`, of which `id` and `label` are required.
+`items` is required and is an array of the menu's commands, in order, each `{ id, label, icon, disabled, danger, tone }`, of which `id` and `label` are required.
 `id` is a string unique within `items`, which `onSelect` reports.
 `label` is the item's final display text and its accessible name, and it names the command, not the record, because the trigger identifies the record.
 A label too long for the menu is cut with an ellipsis, and its whole text stays its name.
@@ -4124,6 +4124,7 @@ A label too long for the menu is cut with an ellipsis, and its whole text stays 
 `disabled: true` draws the item dimmed as a natively disabled button, which the arrow keys skip and a press does not choose.
 `danger: true` draws the item in the danger family's text ink, which clears 4.5:1 on the menu's ground and on a hovered or focused item in every palette.
 In `foundry-native` that ink is the window's ordinary text ink, so let the item's label, not its colour, state what it does, and give a danger item an `icon`.
+`tone` is a requirement kind, `component`, `tag`, `currency`, `essence`, `knowledge`, `standing` or `activity`, and tints the item's glyph in that kind's colour and never its label, so it shows only on an item with an `icon`; any other value is private.
 Fabricate drops an item's other members, `data`, `hook` and `title` among them, and never writes them.
 With `items` empty, or every item disabled, a press opens a menu with no item to choose, focus rests on the menu itself, and Escape, Tab or a press outside it closes it; with no command to offer, leave the menu unmounted.
 `ariaLabel` is required and is final display text naming the trigger and the menu, as "Reagent actions for Flask", and it is also the trigger's tooltip, shown as the [`IconButton`](#iconbutton) section states.
@@ -4163,7 +4164,7 @@ The trigger's ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface
 The item's ring clears 3:1 against its raised fill over the menu's ground, and against that ground, in every palette.
 An `update` keeps the trigger, so focus stays on it, and an `update` while the menu is open redraws its items in place, focus staying on the item that holds it while that item is still drawn and enabled; `destroy` removes the trigger and closes the menu, so where the trigger or an item holds focus, move focus to an element of your own first.
 A menu opened after Foundry 14 moves the window is placed and heard in the window that then holds the trigger, its focus and arrow keys included, as [Overlays](#overlays) states.
-Its glyph, its trigger, menu, item and type figures, its colours beyond what this section states, the menu's placement and width, an item's `tone`, and its `manager-action-menu-*` classes and `data-action-menu-*` hooks are private.
+Its glyph, its trigger, menu, item and type figures, its colours beyond what this section states, the menu's placement and width, and its `manager-action-menu-*` classes and `data-action-menu-*` hooks are private.
 `disabled`, `heading`, `panelLabel`, `triggerIcon`, `triggerTitle` and `open` are not published at version 1, and `triggerClass`, `menuClass`, `triggerProps` and `trigger` never are, so each is refused, as is a `class`.
 
 A worked menu follows: a reagent row's commands on a panel inside a Fabricate window, for example in an extension target.
