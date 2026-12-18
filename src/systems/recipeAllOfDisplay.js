@@ -33,7 +33,7 @@ export function chosenAllOfParts(option, missingEntry, cardOf) {
     if (!entry) return card;
     const satisfied = entry.have >= entry.need;
     return card.isCurrency
-      ? { ...card, satisfied }
+      ? { ...card, satisfied, affordable: satisfied }
       : { ...card, have: entry.have, need: entry.need, satisfied };
   });
 }

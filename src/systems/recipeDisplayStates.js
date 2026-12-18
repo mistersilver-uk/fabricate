@@ -62,7 +62,6 @@ function consumedItemForGroup(selection, group, chosenOption) {
     const byGroup = entries.find((entry) => entry?.essenceGroupIds?.includes(groupId));
     if (byGroup) return byGroup.item ?? null;
   }
-  if (isAllOfOption(chosenOption)) return null;
   return entries.find((entry) => entry.ingredient === chosenOption)?.item || null;
 }
 
@@ -242,9 +241,12 @@ function buildEssenceIngredientState(recipe, deps, group, option, selection, con
 /** The display state for a group whose chosen option is an All-of: its parts' cards, every one met
  * unless the resolver's missing report says otherwise. */
 function buildAllOfIngredientState(recipe, deps, chosenOption, context, base, missingEntry) {
-  const units = deps.currencyUnits?.(recipe) ?? [];
-  const cardOf = (part, index) =>
-    buildOptionChoice(recipe, deps, part, index, context.availableItems, () => true, units);
+  const cardContext = {
+    availableItems: context.availableItems,
+    affordCurrency: () => true,
+    currencyUnits: deps.currencyUnits?.(recipe) ?? [],
+  };
+  const cardOf = (part, index) => allOfPartCard(recipe, deps, part, index, cardContext);
   const parts = chosenAllOfParts(chosenOption, missingEntry, cardOf);
   return { ...base, ...allOfCard(parts), componentId: null };
 }
@@ -409,11 +411,23 @@ function buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, cont
   };
 }
 
-/** An All-of alternative's card: each part's own option card, `satisfied` when every part is. */
-function buildAllOfOptionChoice(recipe, deps, option, optionIndex, context) {
+/** One All-of part's option card, carrying the component and description a requirement row is
+ * keyed by. */
+function allOfPartCard(recipe, deps, part, index, context) {
   const { availableItems, affordCurrency, currencyUnits } = context;
+  return {
+    ...buildOptionChoice(recipe, deps, part, index, availableItems, affordCurrency, currencyUnits),
+    componentId: resolveIngredientVisual(recipe, deps, part).componentId ?? null,
+    description: resolveIngredientDescription(recipe, deps, part),
+  };
+}
+
+/** An All-of alternative's card: each part's own option card, `satisfied` when every part is.
+ * Known limit: each part is judged against raw stock, so two parts drawing on one stack can both
+ * read met here while the resolver, which shares one ledger, refuses the option. */
+function buildAllOfOptionChoice(recipe, deps, option, optionIndex, context) {
   const parts = option.allOf.map((part, index) =>
-    buildOptionChoice(recipe, deps, part, index, availableItems, affordCurrency, currencyUnits)
+    allOfPartCard(recipe, deps, part, index, context)
   );
   return { ...allOfCard(parts), optionIndex, isCurrency: false, costLabel: '', affordable: true };
 }
@@ -440,7 +454,7 @@ function buildGroupOptionChoice(recipe, deps, group, option, optionIndex, contex
 /** The distinct held stacks a tag option matches, or `[]` when the option is not a tag option
  * (component/currency/exact-item options resolve to a single item and offer no stack choice). */
 function heldStacksForTagOption(recipe, deps, option, availableItems) {
-  if (isAllOfOption(option) || option?.match?.type !== 'tags') return [];
+  if (option?.match?.type !== 'tags') return [];
   return (availableItems || [])
     .filter((item) => deps.matchesItem(recipe, option, item))
     .map((item) => ({
@@ -598,6 +612,9 @@ export function shoppingIngredientKey(state) {
   return `desc:${label}`;
 }
 
+/** An All-of is bought as its parts, each merged with the other rows that name its material. */
+const shoppingEntriesOf = (state) => (state.isAllOf ? state.parts : [state]);
+
 /** The material requirement to craft a recipe once via any ingredient set, for the shopping list:
  * unlike a craftability evaluation it unions every set, taking the maximum `need`. Its `deps`
  * extends the display bag with the per-evaluation seams only this aggregation reads. */
@@ -646,14 +663,15 @@ export function buildShoppingRequirement(
           };
 
     // Keep the highest-need state per component (need = worst-case single set).
-    for (const state of buildIngredientStates(
+    const states = buildIngredientStates(
       recipe,
       deps,
       set,
       selection,
       availableItems,
       currencyIssue
-    )) {
+    );
+    for (const state of states.flatMap(shoppingEntriesOf)) {
       const key = shoppingIngredientKey(state);
       const existing = ingredientByKey.get(key);
       if (!existing || (state.need ?? 0) > (existing.need ?? 0)) {
