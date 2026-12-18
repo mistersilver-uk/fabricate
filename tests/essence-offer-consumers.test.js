@@ -34,6 +34,8 @@ const ROW_CALLERS_WITHOUT_ESSENCES = Object.freeze({
     'A salvage result names a component and nothing else, so its catalogue has no essence kind.',
   'src/ui/svelte/components/ChoiceGroup.svelte':
     "The group draws its caller's offer, whose essence catalogue `ingredientOffer.js` projects.",
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte':
+    "The group's ingredient side draws the same offer, whose essence catalogue `ingredientOffer.js` projects.",
   'src/ui/svelte/apps/manager/ProgressiveStageList.svelte':
     'A progressive stage names a component and nothing else, so its catalogue has no essence kind.',
   'src/ui/publishedComponents.svelte.js':

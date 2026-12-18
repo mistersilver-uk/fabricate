@@ -4,7 +4,8 @@
   ANY one of its alternatives. Two or more render 8px apart, with no separator, inside the
   `Any one of` box, whose member rows draw no convert control; a single alternative renders as a
   bare `PickerRow allowAny`. It emits a shallow-updated copy via `onChange(nextGroup)` and is
-  dropped entirely via `onRemove()`.
+  dropped entirely via `onRemove()`. The ingredient side is `ChoiceGroupIngredient.svelte`, handed
+  every prop the result side does not read.
 
   The bare row's `or…` and the box's one `Alternative` adder open the same kind menu, one heading
   per side over one subset in one order, and both append an OR alternative for the row's own field
@@ -42,7 +43,8 @@
   import { ALL_OF_GLYPH, joinAllOfNames } from '../../presenters/allOfJoin.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
-  import { emptyIngredientOption, fromValue, subjectName, toValue } from './pickerRowKinds.js';
+  import ChoiceGroupIngredient from './ChoiceGroupIngredient.svelte';
+  import { fromValue, subjectName, toValue } from './pickerRowKinds.js';
   import { isChoiceGroup, rangeProblems } from '../../../utils/choiceGroupShape.js';
   import { createPendingFocus } from '../util/pendingFocus.js';
   import ChoiceGroupAwardHeader from './ChoiceGroupAwardHeader.svelte';
@@ -58,8 +60,6 @@
   import { resultAmountInvalid, uniqueRowKeys } from './resultRows.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
-  const instance = $props.id();
-  const pillId = `${instance}-any-one-of`;
 
   let {
     group = {},
@@ -91,61 +91,32 @@
     onRemove = () => {},
   } = $props();
 
-  // The control half of the validation row action. A duplicate-alternative, duplicate-requirement
-  // or requirement-overlap issue is about this requirement rather than one field inside it, so the
-  // card is the destination and `recipeReadiness.js` addresses it as `ingredient-group-<id>` — the
-  // same literal written on both sides rather than imported, because sharing it would put the
-  // producer in the closure of the four suites that mount this card. The pair is held together
-  // behaviourally instead: `recipe-validation-tab.test.js` reads the address the producer hands
-  // the row action and `recipe-edit-mounted.test.js` resolves it onto this element.
-  //
-  // An un-normalized group carries no id, so it gets no address and the producer emits a
-  // route-only issue; `undefined` removes the attribute rather than writing a matchable empty.
-  // The card takes focus, so it is a group named by what it is: the box by its `Any one of` pill,
-  // and one member, or none, as the one requirement it is.
-  const validationTarget = $derived(group?.id ? `ingredient-group-${group.id}` : undefined);
-
   // The mapped form's members are row values already; the recipe forms map their records.
   const mapped = $derived(Array.isArray(group?.members));
-  const listKey = $derived(mapped ? 'members' : side === 'result' ? 'alternatives' : 'options');
+  const listKey = $derived(mapped ? 'members' : 'alternatives');
   const valueOf = (entry) => (mapped ? entry : toValue(entry));
   const written = (entry, value) => keepingRange(entry, mapped ? value : fromValue(entry, value));
-  const blankOf = (kind) =>
-    mapped ? { kind, id: '', tags: [], tagMatch: 'any', quantity: 1 } : emptyIngredientOption(kind);
+  const blankOf = (kind) => ({ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 });
   const withEntries = (entries) => ({ ...group, [listKey]: entries });
 
-  const options = $derived(
-    side !== 'result' && Array.isArray(group?.[listKey]) ? group[listKey] : []
-  );
-  const hasAlternatives = $derived(options.length >= 2);
   const { kinds, readonlyKinds, catalogue } = $derived(offer);
 
-  // The kind menu's one heading per side, shared by the bare row's `or…` and the box's adder.
+  // The result side's kind menu heading, shared by the bare row's `or…` and the box's adder.
   const menuHeading = $derived(
-    side === 'result'
-      ? localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')
-      : localizeOr('FABRICATE.Admin.Manager.Recipe.AcceptInstead', 'Accept instead')
+    localizeOr('FABRICATE.Admin.Manager.Recipe.AddAnAlternative', 'Add an alternative')
   );
 
-  function updateOption(index, nextOption) {
-    onChange(withEntries(options.map((option, i) => (i === index ? nextOption : option))));
+  // The ingredient side's edits, each handed on whole.
+  function changeIngredient(next) {
+    onChange(next);
   }
 
-  // Removing the last alternative drops the whole requirement; otherwise focus moves to the option
-  // taking the removed one's place, else the one before, as a result member's does.
-  function removeOption(index) {
-    if (options.length <= 1) {
-      onRemove();
-      return;
-    }
-    const rest = options.filter((_, i) => i !== index);
-    const at = Math.min(index, rest.length - 1);
-    focusOn(at, rest[at], FIRST_CONTROL);
-    onChange(withEntries(rest));
+  function removeIngredient() {
+    onRemove();
   }
 
-  // Choosing a kind appends an alternative carrying its kind and no value, and focus moves to its
-  // name field once the caller hands that entry back; a removed member's moves to the member taking
+  // Choosing a kind appends a member carrying its kind and no value, and focus moves to its name
+  // field once the caller hands that entry back; a removed member's moves to the member taking
   // its place, else the one before. The next group that does not hold the entry disarms the focus,
   // so a refused write never moves it.
   let root = $state(null);
@@ -154,8 +125,8 @@
   const FIRST_CONTROL = 'button:not([disabled]), input:not([disabled])';
   const focusOn = (at, entry, selector = NAME_FIELD) => pendingFocus.arm({ at, entry, selector });
 
-  // Whether `entries[at]` is `entry`: the same id where it carries one (a result member), else the
-  // same unnamed subject (an id-less ingredient option).
+  // Whether `entries[at]` is `entry`: the same id where it carries one (a recipe member), else the
+  // same subject (a mapped member).
   function holds(entries, at, entry) {
     const arrived = entries[at];
     if (!arrived) return false;
@@ -164,19 +135,8 @@
     return now.kind === then.kind && now.id === then.id && String(now.tags) === String(then.tags);
   }
 
-  // The group with a blank option of `type` appended, focus armed on its name field.
-  function withOptionOf(type) {
-    const option = blankOf(type);
-    focusOn(options.length, option);
-    return withEntries([...options, option]);
-  }
-
-  function selectKind(type) {
-    onChange(withOptionOf(type));
-  }
-
   // The result side's box: a recipe's choice group, or any mapped group.
-  const boxed = $derived(side === 'result' && (mapped || isChoiceGroup(group)));
+  const boxed = $derived(mapped || isChoiceGroup(group));
   const members = $derived(boxed ? group[listKey] : []);
   // A recipe's alternatives key by their own minted id, a repeat taking a suffix. A mapped member's
   // `id` names its subject, which its own edits set and clear, so mapped rows key by a held list
@@ -200,7 +160,7 @@
 
   // Runs once per group the caller hands back.
   $effect(() => {
-    const entries = side === 'result' ? members : options;
+    const entries = members;
     pendingFocus.settle(
       ({ at, entry }) => holds(entries, at, entry),
       ({ at, selector }) => {
@@ -263,9 +223,9 @@
     return next;
   }
 
-  // The box adder's kind, on either side.
+  // The box adder's kind.
   function addAlternative(kind) {
-    onChange(side === 'result' ? withMemberOf(kind) : withOptionOf(kind));
+    onChange(withMemberOf(kind));
   }
 
   // The award header's settings, its next group handed on whole.
@@ -374,7 +334,7 @@
   </div>
 {/snippet}
 
-<!-- The interim read-only row of an All-of option or member, removable and nothing else. -->
+<!-- The interim read-only row of an All-of member, removable and nothing else. -->
 {#snippet allOfRow(entry, index)}
   {@const name = nameOf(entry)}
   <Chip
@@ -387,7 +347,7 @@
     removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
       name,
     })}
-    onRemove={() => (side === 'result' ? removeMember(index) : removeOption(index))}
+    onRemove={() => removeMember(index)}
     data-recipe-all-of-row
   >
     {name}
@@ -411,90 +371,17 @@
     {@render alternativeAdder()}
   </div>
 {:else}
-  <div
-    bind:this={root}
-    class="fabricate-choice-group manager-recipe-ingredient-requirement"
-    class:has-alternatives={hasAlternatives}
-    role="group"
-    aria-labelledby={hasAlternatives ? pillId : undefined}
-    aria-label={hasAlternatives
-      ? undefined
-      : localizeOr('FABRICATE.Admin.Manager.Recipe.ChoiceGroup.Requirement', 'Requirement')}
-    data-recipe-group
-    data-recipe-group-id={group?.id || ''}
-    data-validation-target={validationTarget}
-    tabindex="-1"
-    data-keyboard-focus="true"
-  >
-    {#if hasAlternatives}
-      <!-- ANY ONE OF box: an accent-bordered container with a header pill and hint. -->
-      <div class="manager-recipe-any-one-of-head">
-        <span class="manager-recipe-any-one-of-pill" data-recipe-any-one-of>
-          <i class="fas fa-code-branch" aria-hidden="true"></i>
-          <span id={pillId}
-            >{localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}</span
-          >
-        </span>
-        <span class="manager-recipe-any-one-of-hint"
-          >{anyOneOfHint ||
-            localizeOr(
-              'FABRICATE.Admin.Manager.Recipe.AnyOneOfHint',
-              'crafter picks a component or a tagged item'
-            )}</span
-        >
-      </div>
-      <div class="manager-recipe-ingredient-requirement-options">
-        {#each options as option, index (index)}
-          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-          {#if isAllOfOption(option)}
-            {@render allOfRow(option, index)}
-          {:else}
-            <PickerRow
-              detail={optionDetail ? detailOf : null}
-              value={valueOf(option)}
-              {kinds}
-              {catalogue}
-              {readonlyKinds}
-              {kindLabels}
-              {onCreate}
-              {createTemplates}
-              onChange={(value) => updateOption(index, written(option, value))}
-              onRemove={() => removeOption(index)}
-            />
-          {/if}
-        {/each}
-      </div>
-      {@render alternativeAdder()}
-    {:else}
-      <!-- Bare requirement: a single row with the "or…" menu inline at its right end. -->
-      <div class="manager-recipe-ingredient-requirement-options">
-        {#each options as option, index (index)}
-          {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-          {#if isAllOfOption(option)}
-            {@render allOfRow(option, index)}
-          {:else}
-            <PickerRow
-              detail={optionDetail ? detailOf : null}
-              value={valueOf(option)}
-              {kinds}
-              {catalogue}
-              {readonlyKinds}
-              {kindLabels}
-              {onCreate}
-              {createTemplates}
-              allowAny
-              {menuHeading}
-              menuHint={orHint}
-              onSelect={selectKind}
-              onChange={(value) => updateOption(index, written(option, value))}
-              onRemove={() => removeOption(index)}
-            />
-          {/if}
-        {/each}
-      </div>
-      {#if options.length === 0}
-        {@render alternativeAdder()}
-      {/if}
-    {/if}
-  </div>
+  <ChoiceGroupIngredient
+    {group}
+    {offer}
+    {onCreate}
+    {createTemplates}
+    {anyOneOfHint}
+    {orHint}
+    {addAlternativeLabel}
+    {kindLabels}
+    {optionDetail}
+    onChange={changeIngredient}
+    onRemove={removeIngredient}
+  />
 {/if}

@@ -47,6 +47,7 @@ const HISTORY_PRESENTATION_READERS = [
 // picker's closures localize through the app root's context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
   'ChoiceGroup',
+  'ChoiceGroupIngredient',
   'EditorValidationSurface',
   'ChoiceGroupAwardHeader',
   'PickerRow',
@@ -104,10 +105,16 @@ export const IMPLIED_MODULES = Object.freeze(
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
     ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
-    // The choice group names an All-of through the host-free join over the leaf helper.
+    // The choice group names an All-of through the host-free join over the leaf helper, and draws
+    // its ingredient side through its own sub-part.
     [
       `${COMPONENTS}/ChoiceGroup.svelte`,
-      [...CONTEXT_LOCALIZER_MODULES, ALL_OF_JOIN_MODULE, LEAF_MODULE],
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        ALL_OF_JOIN_MODULE,
+        LEAF_MODULE,
+        `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
+      ],
     ],
     // The row's tag arm and level cell, drawn by every tree that draws the row.
     [

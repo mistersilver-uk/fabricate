@@ -1125,6 +1125,14 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // Its specimen mounted through the published seam.
     'manager-published-choice-groups-specimen',
   ]),
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte': Object.freeze([
+    'manager-recipe-edit-ingredients',
+    'manager-recipe-edit-ingredients-choice-group',
+    'manager-recipe-edit-ingredients-suggestions',
+    'manager-recipe-edit-ingredients-adder-menu',
+    'manager-tool-stress-repair',
+    'world-tool-entry-on-break-repair',
+  ]),
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte': Object.freeze([
     'manager-recipe-edit-results-group-player-anyone',
     'manager-recipe-edit-results-group-player-upto',

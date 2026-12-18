@@ -1507,6 +1507,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/ChoiceGroupIngredient.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/ChoiceGroup.svelte"],
+      "why": [
+        "The ingredient side of a choice group: the bare row or the `Any one of` box over the requirement's options.",
+        "ONE caller, `src/ui/svelte/components/ChoiceGroup.svelte`, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/ChoiceGroupAwardHeader.svelte",
       "library": null,
       "evidence": "broad",
