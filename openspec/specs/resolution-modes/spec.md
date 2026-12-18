@@ -78,6 +78,7 @@ A rolled group rolls its `selectionFormula` once for each alternative it draws, 
 Without repeats each later roll reads only the alternatives not yet awarded; with repeats N is exact.
 A group whose chooser is the player awards nothing when the stage resolves: it persists a pending award choice that the player settles once, and the unversioned award paths refuse a recipe carrying one before anything is consumed.
 `progressive` carries no choice group, because it awards every ordered entry its roll affords (`data-models/spec.md` § Result, requirement 14).
+An All-of Alternative is one alternative under every chooser and award strategy, and awarding it awards every one of its rows; it is offered only in `simple`, `routedByIngredients` and `routedByCheck` recipes.
 
 ### Scenario: A failure-role set awards its group
 
@@ -101,6 +102,24 @@ A group whose chooser is the player awards nothing when the stage resolves: it p
 - **WHEN** a versioned stage awards a group whose chooser is the player and whose N is at least one
 - **THEN** the stage completes holding a pending award choice and awards nothing from the group until it is settled
 - **AND** an unversioned craft carrying such a group is refused before it consumes anything
+
+### Scenario: An All-of Alternative counts as one alternative
+
+- **WHEN** a group offers an All-of Alternative of two rows beside one other alternative under any one of, up to N or a rolled chooser
+- **THEN** the All-of Alternative is one pick, one rung of the ladder and one draw
+- **AND** the most a player may pick under up to 2 is two alternatives, whatever the All-of Alternative holds
+
+### Scenario: Awarding an All-of Alternative awards every row
+
+- **WHEN** a draw or a pick lands on an All-of Alternative
+- **THEN** every row is awarded once, each through its own kind and with its own rolled amount
+- **AND** with repeats a second draw landing on it awards every row again
+
+### Scenario: A pending All-of Alternative is claimable only when every row is
+
+- **WHEN** a pending choice offers an All-of Alternative one of whose rows cannot be claimed now
+- **THEN** the All-of Alternative cannot be picked, for the reason that row gives
+- **AND** it does not hold the next stage on its own
 
 ## Check Source
 
