@@ -633,7 +633,9 @@ function reachFaults(control, pins, entries = ENTRIES) {
     const judged = owner && pin.defaults.every((key) => !passed.has(key)) ? owner : entry;
     return defaultsPinFaults({ ...control, entry: judged }, pin, followed);
   }
-  if (pin !== null && owner && followed.keys.length === 0) return [];
+  // A key pin naming a passed-through key is the drawing entry's, so its guard must still read it.
+  const passedKey = typeof pin === 'string' && [...through.values()].includes(pin);
+  if (pin !== null && owner && followed.keys.length === 0 && !passedKey) return [];
   if (pin !== null) {
     if (!Object.hasOwn(entry.props, pin)) {
       return [`${id} is pinned to ${pin}, which ${entry.name} does not publish`];
@@ -2904,6 +2906,15 @@ describe('a published child drawn inside another entry', () => {
       'is pinned null under a guard that names shown',
     ]);
     assert.deepEqual(tailsOf('shown', [passing, quiet]), []);
+    // The same pin once the child's guard no longer reads the passed key.
+    const unguarded = syntheticReader({
+      [E]: "<script>import C from './C.svelte'; let { label, shown } = $props();</script><C name={label} {shown} />",
+      [C]: CHILD.replace('{#if shown}', '{#if name}'),
+    });
+    const [stale] = controlsOf(passing, unguarded);
+    assert.deepEqual(reachFaults(stale, { [CHILD_PRESS]: 'shown' }, [passing, quiet]), [
+      `${CHILD_PRESS} is pinned to shown, which no guard above it names`,
+    ]);
     // A key the child's entry publishes itself stays that entry's to judge.
     assert.deepEqual(tailsOf(null, [passing, child]), []);
   });
