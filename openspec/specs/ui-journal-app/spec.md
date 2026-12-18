@@ -105,8 +105,9 @@ Filtered-empty copy MUST say No matching active runs or No matching finished run
 The current-stage order MUST be identity/actions and applicable notices, progress/navigation, stage purpose/name, Produces above Consumes, current TIME/CHECK summaries, This run, and guidance.
 An ingredient-route comparison MUST use visible RadioCardGroup choices showing each route's output through dense ListRow and its shortage or unresolved-selection consequence, including alternatives not selected.
 A route label MUST be human-readable: an unnamed authored set takes its ordinal position, never its raw id.
-The unstarted stage MUST draw a choice group of two or more component, currency or All-of options as a Choose one band (`design-system` §Choose one band) whose chosen frame writes the stage's option override.
-The band MUST be locked once the stage is started, and a browsed stage MUST draw it inert.
+A choice group of two or more component, currency or All-of options draws as a Choose one band (`design-system` §Choose one band).
+The unstarted, editable stage draws a Choose one band that writes the option override; a stage that is not editable draws it locked, a started stage shows its receipt in its place, and browsed stages draw it inert.
+A band's coin part reads its own affordability, and an override naming a removed option keeps the fallback frame chosen and short until it is replaced.
 A supplied material MUST NOT be painted short solely because another requirement blocks the whole plan; execution and candidate feasibility still respect the canonical shared-stock ledger.
 Known physical shortage MUST disable execution — including the begin control at an unstarted stage's own start boundary — while keeping permitted selection repair available.
 Automatic blockers MUST spend nothing and retain the completion preference.

@@ -3079,16 +3079,20 @@ A frame is the UI word for an alternative.
 An All-of Alternative MUST be one frame with one tile per part.
 Each tile MUST show the stock spare after every claim above the band over the stock needed.
 A claim above the band is one made by a group outside every band, by a band authored earlier, or by an earlier part of the same frame.
-The band is one single-select `radiogroup` of `radio` frames with one tab stop on the chosen frame, whose arrow, Home and End keys move focus only and whose Enter or Space chooses the focused frame.
-A short frame stays pressable and is described by its foot, which states in words what it needs.
-A locked band is a named group of inert frames, the chosen one drawn and the others dimmed to 'Not used'.
+Every frame's state, and each part's, MUST agree with the solver: the chosen frame's from the selection, and every other frame's from the selection resolved with that option chosen.
+A frame the solver refuses without a part short by count MUST say so in general words, never as a need of zero.
+The band is one single-select `radiogroup` of `radio` frames, named by its group, with one tab stop on the chosen frame, whose arrow, Home and End keys move focus only and whose Enter or Space chooses the focused frame.
+Every chosen frame MUST carry the `--fab-surface-active` fill, so focus on an unchosen frame never reads as chosen, and focus on the chosen frame thickens its outline to a 4px `--fab-accent` band at offset 0.
+A short frame stays pressable, and its foot states in words what it needs.
+While a command is pending the band stays a `radiogroup`, marked `aria-busy`, and ignores presses.
+A locked band is a named group of inert frames, the chosen one drawn and the others dimmed to 'Not used'; a locked chosen short frame states its shortage in words beneath 'Chosen'.
 `ChoiceBand` is the shared primitive that draws it, so the crafting rail and the journal stage use one band.
 
 #### Scenario: The band opens on the solver's default frame
 
 - **WHEN** a player opens a recipe whose choice group renders as a band
 - **THEN** the frame the solver picked by default is the chosen frame
-- **AND** choosing another frame changes no element's size or position
+- **AND** choosing between frames moves nothing in the band or the rail
 
 #### Scenario: A short frame is chosen
 
