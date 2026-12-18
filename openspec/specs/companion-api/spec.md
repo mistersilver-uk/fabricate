@@ -696,27 +696,27 @@ It writes nothing, reads no actor and is not GM-gated, and it answers `notReady`
 `side` is `'result'` when absent, and only `undefined` counts as absent.
 
 It answers `{ success, problems, outcome, message }`, where `validated` answers `success: true` and `problems` lists every problem found as `{ code, memberIndex }`.
-An empty `problems` means the save would accept the group: for every field the member reads, it refuses at least what the save refuses, and every code blocks a save.
+An empty `problems` means the save finds nothing wrong in the fields this member reads: for every field the member reads, it refuses at least what the save refuses, and every code blocks a save.
 `memberIndex` is the member's 0-based index in `members`, and `null` for a group-level code.
 The codes are taken from the predicates `Result.validate` and the recipe editor's `groupProblems` refuse a save on:
 
 - Group-level, in the order the save reads them: `tooFew` for fewer than two members; `unknownChooser` and `unknownAwardStrategy` (`knownSetting`); for an `upTo` group, `countMissing`, `countAmbiguous` and `countNotWhole` (`countProblem`), else `countFormulaUnrollable` and `countFormulaNeverPositive` for its `awardCountFormula`; for a `rolled` group, `selectionMissing` where it has no `selectionFormula`, else `selectionUnrollable` and `selectionNeverPositive`, then `unranged` (`ladderProblems`).
 - Member-level, in member order: `fraction`, `inverted` and `overlap` for a `rolled` group (`rangeProblems`), then `amountUnrollable` and `amountNeverPositive` for the member's `quantityFormula`.
 
-Every formula is normalized (`normalizeQuantityFormula`) and held to the `quantityFormulaErrors` floor, and with no `Roll` no formula code is reported, as `Result.validate` reports none.
+Every formula is normalized (`normalizeQuantityFormula`) and held to the `quantityFormulaErrors` floor, and with no `Roll` no rollability code is reported, as `Result.validate` reports none; `selectionMissing` needs no `Roll` and is still reported.
 The member reports ladder problems in more detail than the save: where a member is unranged the save reports `unranged` alone, and the member also reports each other member's `fraction`, `inverted` or `overlap`.
 A rolled group's range check grows with the square of the member count, and no cap is set on it.
 
-Three save checks are left out, each for a stated reason:
+Three groups of the save's checks are left out, each for a stated reason:
 
 - Duplicate member ids: a mapped member is told apart by its place in `members`, and its `id` names the subject it awards rather than the member.
-- A member's `kind`, and a quantity on a kind that takes none: the kinds a member may hold include the companion's own, which this member cannot know.
+- A member's `kind` and its kind-specific fields (a quantity on a kind that takes none, a component's item, a currency's unit, a knowledge result's recipe): the kinds a member may hold include the companion's own, which this member cannot know.
 - Nested alternatives: the mapped `members` shape holds `PickerRow` values, which carry none.
 
 The problem codes are open by declaration and closed by enumeration, as outcomes are: a new code may appear without a `schemaVersion` bump, renaming or removing one is a bump, and a caller treats an unknown code as blocking.
 
 A `side` of `'ingredient'`, a declared side this member does not serve, is refused as `sideUnsupported`, as `costTypeUnsupported` refuses a declared but unserved cost axis.
-A request that is not a plain object, any other `side` that is not `'result'`, `null` included, a `group` that is not a plain object, and a `members` that is not a dense array of plain objects are refused as `invalidGroup`.
+A request that is not a plain object, a `side` other than `'result'` or `'ingredient'`, `null` included, a `group` that is not a plain object, and a `members` that is not a dense array of plain objects are refused as `invalidGroup`.
 A plain object is one whose prototype is `Object.prototype` or `null`.
 Both refusals answer `success: false` and an empty `problems`, rather than throwing, as `invalidAwards` and `invalidCosts` refuse a malformed request; a read that throws is refused as `invalidGroup` too, as a last resort.
 Its key table lives in `src/systems/companionChoiceGroupContract.js`, beside `companionContract.js`, which declares only its row and its tokens.
