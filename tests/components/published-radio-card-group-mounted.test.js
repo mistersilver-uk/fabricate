@@ -145,7 +145,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published RadioCardGroup', () => {
-  it('describes the nine keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the thirteen keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('RadioCardGroup');
     assert.deepEqual(Object.keys(described.props), [
       'options',
@@ -157,6 +157,10 @@ describe('the published RadioCardGroup', () => {
       'disabled',
       'disabledOptions',
       'activation',
+      'multiple',
+      'max',
+      'capReason',
+      'countTemplate',
     ]);
     assert.deepEqual(described.props.onChange, { kind: 'callback', required: true });
     assert.equal(described.root, 'any');

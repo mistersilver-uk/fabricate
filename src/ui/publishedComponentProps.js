@@ -358,6 +358,15 @@ function assertRequired(entry, copy) {
   }
 }
 
+/** M23 over a validated copy: a key passed while the key its `refusedWhen` names holds `true`. */
+function assertNotRefused(entry, copy) {
+  for (const [key, { refusedWhen }] of Object.entries(entry.props)) {
+    if (refusedWhen === undefined || copy[key] === undefined || copy[refusedWhen] !== true)
+      continue;
+    throw refuse(`"${key}" is refused when "${refusedWhen}" is true`);
+  }
+}
+
 /** A value M22 compares a name with: a number by its digits, anything else as it is. */
 const asLabel = (value) => (typeof value === 'number' ? String(value) : value);
 
@@ -400,7 +409,7 @@ function assertContains(entry, copy) {
 }
 
 /**
- * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9 and M22.
+ * The validated copy one mount or update renders: M7, M8, M10-M15, M17 and M20, then M9, M23 and M22.
  * A `data` value in it lacks the members `STRIPPED_ITEM_MEMBERS` names, and the caller's own object
  * is never changed. Each key is configurable, so the seam can drop an absent callback key from it.
  */
@@ -417,6 +426,7 @@ export function copyProps(entry, props) {
     Object.defineProperty(copy, key, own);
   }
   assertRequired(entry, copy);
+  assertNotRefused(entry, copy);
   assertContains(entry, copy);
   return copy;
 }

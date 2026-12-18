@@ -457,3 +457,30 @@ describe('RadioCardGroup names each radio by its title and describes it by what 
     );
   });
 });
+
+describe('RadioCardGroup keeps a caller’s aria-describedby beside its own', () => {
+  const mountWith = (props) =>
+    radioHarness.mount({
+      legend: 'Mode',
+      options: RADIO_OPTIONS.map((option) => ({ ...option })),
+      'aria-describedby': 'caller-help',
+      ...props,
+    });
+  const describedBy = (root) => root.querySelector('fieldset').getAttribute('aria-describedby');
+
+  it('lands a caller’s ids alone where the group has no note', async () => {
+    const root = await mountWith({ value: 'simple' });
+    assert.equal(describedBy(root), 'caller-help');
+  });
+
+  it('joins them after the group’s note, never in place of it', async () => {
+    const root = await mountWith({
+      multiple: true,
+      max: 2,
+      value: ['simple'],
+      countTemplate: '{picked} of {max}',
+    });
+    const note = root.querySelector('[data-radio-card-count]');
+    assert.equal(describedBy(root), `${note.id} caller-help`);
+  });
+});

@@ -357,11 +357,12 @@ It exists once Fabricate's own `init` listener has run, so a companion reads it 
 
 ### The manifest and versioning
 
-- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, contains?, itemContains?, element?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
+- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, element?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
 `requiredWhen` names another `data` key of the same entry; the key is required while that key is truthy.
 Giving an existing key `requiredWhen` is a narrowing.
 `waivedBy` lists other `data` keys of the same entry, none `required`, on a `required` `text` or `data` key, which may then be absent or `''` while every key it lists holds a non-blank string (M9), as `Chip`'s `children` lists `icon` and `ariaLabel`; `describe` does not state it and still reports the key `required`, and giving an existing key `waivedBy` is a widening.
 `waivedWhen` names another `data` key of the same entry, neither `required` nor `requiredWhen`, on a `required` `text`, `data` or `callback` key, which may then be absent, or `''` where it is not a `callback`, while that key holds exactly `true` (M9), as `SelectionCheckbox`'s `label` and `onChange` name `decorative`; registration refuses any other `waivedWhen` with `<name> "<key>" has an unknown waivedWhen "<value>"`, `describe` does not state it and still reports the key `required`, and giving an existing key `waivedWhen` is a widening.
+`refusedWhen` names another `data` key of the same entry, neither `required` nor `requiredWhen`, on a key that is neither itself, which is then refused when it is passed while that key holds exactly `true` (M23), as `RadioCardGroup`'s `activation` names `multiple`; `describe` does not state it, and giving an existing key `refusedWhen` is a narrowing, unless the key it names is new in the same change, which refuses no call accepted before.
 `contains` names a `text` key, or a `required` `data` key, of the same entry, on a `data` key whose non-blank string must contain that key's words as one whole run (M22), and whose blank or non-string value is dropped from the props so it writes no name, the `text` key then counting white space alone as empty (M9); `describe` does not state it, and giving an existing key `contains` is a narrowing.
 `itemContains` pairs member names of a `data` key's array items as `{ <member>: <other member> }`, each item's non-blank string `<member>` having to contain the words of its `<other member>`, a string or a number held as its digits, as one whole run (M22), as `SegmentedControl`'s `options` pairs `ariaLabel` with `label`; `describe` does not state it, and giving an existing key `itemContains` is a narrowing.
 `restOn` is `'control'` where the component's rest keys land on a control it draws, and is otherwise absent.
@@ -503,6 +504,7 @@ A lazy entry mounts, draws and behaves, its focus and keyboard behaviour include
 It refuses a `standaloneRoot` that is neither absent nor `true` with an `Error` ending `<name> has an unknown standaloneRoot "<value>"`, and one on a `root` other than `'any'` with one ending `<name> states standaloneRoot on the root "<root>"`.
 It refuses a `requiredWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, that sits on a `slot`, `aria` or `value` key, or that sits beside `required`, with an `Error` ending `<name> "<key>" has an unknown requiredWhen "<other>"`.
 It refuses a `waivedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is not `required` or not `text`, `data` or `callback`, with an `Error` ending `<name> "<key>" has an unknown waivedWhen "<other>"`.
+It refuses a `refusedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is `required` or `requiredWhen`, with an `Error` ending `<name> "<key>" has an unknown refusedWhen "<other>"`.
 It refuses a `contains` that is not a string naming a `text` key of the entry, or that sits on a key that is not `data`, with an `Error` ending `<name> "<key>" has an unknown contains "<other>"`.
 It refuses a `value` key whose `initial` is not a string, number, boolean or `null` with one ending `<name> "<key>" has an initial that is not a string, number, boolean or null`, and an entry that lists a value key's synthesised `on<Key>Change` as a key of its own with one ending `<name> "<on<Key>Change>" collides with the change callback of "<key>"`.
 It refuses a `lazy` that is not a boolean with an `Error` ending `<name> has an unknown lazy "<value>"`, a lazy entry its runtime binds to no loader or to a component with one ending `<name> is lazy, so its runtime binds a loader and no component`, and an entry that is not lazy bound to a loader with one ending `<name> is not lazy, so its runtime binds no loader`.
@@ -1808,6 +1810,17 @@ Each group states the accepted values of every key that entry publishes.
     Only the exact string `'manual'` draws a manual group, and any other value, `'Manual'` and `true` among them, draws an automatic one.
     `columns`, `layout`, `disabled` and `disabledOptions` draw and disable the same under either.
     A Fabricate that predates `activation` refuses it with `"activation" is not a data attribute`, and `describe('RadioCardGroup').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - `multiple` is `true` or `false` and defaults to `false`: `true` draws a checkbox in each card in place of the radio, the design system's selection box, for several choices among a few options, and only the exact `true` draws it.
+    Each checkbox is named by its option's `label` and described as a radio is, carries the group's private `name`, and is its own Tab stop, so the arrow keys move nothing and `Space` or a press checks or clears it.
+    `value` under `multiple` is an array of the chosen options' values, each card whose `value` it holds drawn chosen; a `value` that is not an array chooses none, and an entry naming no option is kept and draws nothing.
+    `onChange` under `multiple` is called with one argument, a new array: `value` with the pressed option's `value` appended, or with each entry of it removed, and after it returns, or throws, every checkbox is drawn as the mount's `value` says, so a change the companion declines leaves each box as it was.
+    `activation` beside `multiple` `true` is refused with `"activation" is refused when "multiple" is true` (M23).
+  - `max` is a positive whole number and is optional: under `multiple`, once `value` names `max` options or more, each counted once, every card it does not hold is disabled natively and each it holds stays enabled, so a pick is cleared before another is made; an entry naming no option, or a repeat, takes no place under the cap, and any other `max` sets no cap.
+    A `value` already naming more options than `max` is drawn as given, and no further card can be picked.
+  - `capReason` is optional final display text that joins the group description while the cap disables a card with no reason of its own; a card `disabledOptions` names draws its own reason instead, and a card the cap alone disables draws none, its box described by the group's note as well because a disabled box leaves the Tab order.
+  - `countTemplate` is optional final display text over `{picked}`, how many options `value` names, each once, and `{max}`, drawn under `multiple` with a cap as a visible note above the cards that describes the fieldset and is announced politely and whole when it changes; with no cap it draws nothing, an empty note stays in the accessibility tree hidden from view, and with neither `countTemplate` nor `capReason` the group draws no note.
+    Naming `multiple`, `max`, `capReason` and `countTemplate` is additive, and the entry stays at `version` 1; a Fabricate that predates one refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+    The box's keyboard ring is the accent, 2px wide and 2px clear of the box, and clears 3:1 on the grounds the radio's ring does.
   - In an automatic group each control is a native radio, so the group consumes no key itself: the platform's radio group moves focus to the next or the previous enabled radio on the arrow keys, wrapping at either end and skipping a disabled one, and checks it, and `Space` checks the focused radio.
     Each such check fires `change`, which calls `onChange`, and every key still bubbles to a companion's `keydown` listener above `target`.
   - In a manual group the arrow keys, Home and End move focus and choose nothing, so a companion that writes a persisted setting on each choice is told of a choice only when the user makes one.
@@ -2804,7 +2817,7 @@ A dropped `aria-label` is release-noted.
 - **`mount` is synchronous, renders on Fabricate's own Svelte runtime, and returns with the DOM in place.**
 Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and the seam calls `flushSync` only as the value resync: before an `on<Key>Change` delivery and once after it when the delivery changed the value, inside the user's event, never inside an effect or flush, and not once the mount has ended.
 - `mount` and `mountMany` throw only the fixed validation errors below, each message prefixed with `Fabricate | published components:` and a space, and each a `TypeError` except M1, which is an `Error`.
-- `mountMany` throws M1 to M20 and M22 where `mount` throws them for the same name and an item, except that a target a stale mount has not left empty is M6; it throws M5 also for a target that two items name, and M21 where its `items` is not an array.
+- `mountMany` throws M1 to M20, M22 and M23 where `mount` throws them for the same name and an item, except that a target a stale mount has not left empty is M6; it throws M5 also for a target that two items name, and M21 where its `items` is not an array.
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 | | Condition | Message tail |
@@ -2831,6 +2844,7 @@ Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and
 | M20 | A `value` key holding a value that is not a string, number, boolean or `null` (a function is M10) | `"<key>" must be a string, number, boolean or null` |
 | M21 | `mountMany`'s `items` is not an array, by `Array.isArray`; checked after M3 and M19, and before any item | `items must be an array` |
 | M22 | A `data` key stating `contains` holds a non-blank string that does not contain the words and symbols of the `text` key it names as one run of whole words, compared after NFKC normalisation and case folding with punctuation and spacing dropped (`Button`'s `ariaLabel` and `children`), or an item of a `data` key stating `itemContains` holds such a member that does not contain its paired member (`SegmentedControl`'s option `ariaLabel` and `label`), `<key>` and `<other>` then naming the item as `options[<index>].ariaLabel` and `options[<index>].label`, the first such item first; checked after M9 | `"<key>" must contain the text of "<other>" ("<text>" is not in "<name>")` |
+| M23 | A key stating `refusedWhen` is passed, not `undefined`, while the key it names holds exactly `true`, checked after M9 and before M22 | `"<key>" is refused when "<other>" is true` |
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 - **A target holds a mount only while its handle is live and the target still contains the mount's root.**
@@ -2840,7 +2854,7 @@ Otherwise `mount` destroys the stale entry first, then checks that the target is
 
 ### Updating and destroying
 
-- **`update(props)` is validated with M7 to M15, M17, M20 and M22 and is atomic**: when it throws, the previous props stay rendered.
+- **`update(props)` is validated with M7 to M15, M17, M20, M22 and M23 and is atomic**: when it throws, the previous props stay rendered.
 - `update` replaces the props and never merges them, except that an omitted or `undefined` `value` key keeps its current value; any other omitted key reads `undefined` and the component's default applies, and nothing remounts.
 - `update` returns `true` once accepted, with the DOM reflecting it after the next flush, or at once under the value resync, and `false` after `destroy` or a fault.
 - `update` writes the host's props under Fabricate's `untrack`, so a call from inside a `$derived` on Fabricate's own runtime is not an unsafe mutation.
@@ -3164,6 +3178,13 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** focus moves to the next enabled option's radio, which stays unchecked, and Fabricate calls nothing
 - **AND** Space or Enter on that radio, or a press on its card, calls `onChange` once with its `value`, and Enter submits no form
 - **AND** a mount that passes any other `activation` draws the automatic group, whose ArrowRight checks the radio and calls `onChange`
+
+#### Scenario: A multiple option card group picks up to its cap
+
+- **WHEN** a companion mounts `RadioCardGroup` with `multiple: true`, `max: 2`, a `value` of one option and a `countTemplate`, and the user presses an unchosen card
+- **THEN** Fabricate calls `onChange` once with `value` and that option's `value` appended
+- **AND** once the companion's `update` passes both, every unchosen card is disabled and refuses a press, each chosen card stays enabled, and the count note reads the filled template beside `capReason`
+- **AND** a mount that passes `activation` beside `multiple: true` throws M23
 
 #### Scenario: A published segmented control
 

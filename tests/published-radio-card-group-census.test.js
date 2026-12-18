@@ -1,10 +1,10 @@
 /**
- * The module sheet and every component style against the published `RadioCardGroup`: the 40
+ * The module sheet and every component style against the published `RadioCardGroup`: the 46
  * selectors that name its root class, which of them a published group can match, where those
  * sit and what they draw, the one rule that names a writable root class without the root,
- * the classes its file spells on the root and on a card, and the keyboard ring on its radio, which
- * the accent draws 2px wide and 2px clear and which clears 3:1 on the grounds a published group
- * sits on, the chosen card's included.
+ * the classes its file spells on the root and on a card, and the keyboard rings on its radio and
+ * on its `multiple` box, which the accent draws 2px wide and 2px clear and which clear 3:1 on the
+ * grounds a published group sits on, the chosen card's included.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, and takes on
  * trust that no extension target sits inside the fieldset, which draws no content slot.
  */
@@ -80,6 +80,11 @@ const DOT = `${SHEET}: .fabricate-option-cards .manager-resolution-option input[
 
 const OWN_RING =
   ".fabricate-option-cards .manager-resolution-option input[type='radio']:focus-visible";
+/** The `multiple` box's ring, on the wrapper of `SelectionCheckbox`'s hidden input. */
+const BOX = 'manager-resolution-option-check';
+const BOX_RING = `.fabricate-option-cards .${BOX}:has(:focus-visible)`;
+/** The box's hidden input draws nothing to strip, so its ring stands with no `:focus` rule. */
+const NO_STRIP = '0 reaching selectors carry :focus';
 const MODULE_RINGS = Object.freeze([
   '.fabricate input:focus-visible',
   '.fabricate-field input:focus-visible',
@@ -90,11 +95,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(GROUP, 'RadioCardGroup');
 
 describe('the module sheet and every component style against the published RadioCardGroup', () => {
-  it('reaches a published group through 35 of the 40 selectors that name its root', () => {
+  it('reaches a published group through 41 of the 46 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 40, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 46, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [...UNREACHED].sort(byName));
-    assert.equal(reachingOf(shipped).length, 35);
+    assert.equal(reachingOf(shipped).length, 41);
     assert.deepEqual(
       staleAncestors(GROUP, shipped, publishedManagerClasses()),
       [],
@@ -114,6 +119,10 @@ describe('the module sheet and every component style against the published Radio
           'disabled',
           'disabledOptions',
           'activation',
+          'multiple',
+          'max',
+          'capReason',
+          'countTemplate',
         ],
         'fabricate',
       ],
@@ -121,10 +130,25 @@ describe('the module sheet and every component style against the published Radio
     );
   });
 
-  it('draws a published group alike under any ancestor but the reflow, with the radio’s own ring and dot alone', () => {
+  it('draws a published group alike under any ancestor but the reflow, with the radio’s own ring and dot, and the box’s ring, alone', () => {
     const reaching = reachingOf(census());
     assert.deepEqual(placementFaults(reaching, GROUP, []), [REFLOW]);
-    assert.deepEqual(ringFaults(reaching, GROUP), [DOT]);
+    const boxed = ({ written }) => written.includes(BOX);
+    const radio = ({ written }) => written.includes("type='radio'");
+    assert.deepEqual(
+      ringFaults(
+        reaching.filter((row) => !boxed(row)),
+        GROUP
+      ),
+      [DOT]
+    );
+    assert.deepEqual(
+      ringFaults(
+        reaching.filter((row) => !radio(row)),
+        GROUP
+      ),
+      [NO_STRIP]
+    );
     assert.deepEqual(dataHooksOf(reaching), [], 'no reaching rule reads a data-* hook');
   });
 
@@ -232,6 +256,13 @@ describe('the option cards census, synthetic', () => {
 
 describe('the keyboard ring on the published RadioCardGroup’s radio', () => {
   defineAccentRingContrast(OWN_RING, {
+    moduleRings: MODULE_RINGS,
+    stacks: [['--fab-surface-soft', '--fab-bg-2']],
+  });
+});
+
+describe('the keyboard ring on the published RadioCardGroup’s multiple box', () => {
+  defineAccentRingContrast(BOX_RING, {
     moduleRings: MODULE_RINGS,
     stacks: [['--fab-surface-soft', '--fab-bg-2']],
   });

@@ -37,6 +37,11 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
+    // The `multiple` group's box and count template, in every tree that draws the group.
+    [
+      `${COMPONENTS}/RadioCardGroup.svelte`,
+      [`${COMPONENTS}/SelectionCheckbox.svelte`, 'src/utils/fillPlaceholders.js'],
+    ],
     [RUN_DETAIL, [HEADER_META_MODULE]],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
     // The row's tag arm and level cell, drawn by every tree that draws the row.
