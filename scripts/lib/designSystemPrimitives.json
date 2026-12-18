@@ -1071,6 +1071,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/ChoiceBand.svelte",
+      "library": "<ChoiceBand>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The Choose one band: a choice group's options drawn at once as fixed-height frames of read-only slot tiles, one chosen, drawn by `apps/crafting/detail/RequirementRail` and by `apps/journal/StageChoiceBands`, so it clears the two-importer bar.",
+        "`library.html`'s `<ChoiceBand>` specifies it, and it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Meter.svelte",
       "library": "<Meter>",
       "status": "shipped",
@@ -1157,7 +1168,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The player-side requirement chooser: a row of slot tiles over `SlotTile`, one open slot through a caller-owned `openSlotId` the component never writes, and the open slot's alternatives as pressable tiles.",
+        "The player-side requirement chooser: a row of slot tiles over `SlotTile`, one open slot through a caller-owned `openSlotId` the component never writes, and the open slot's alternatives as pressable tiles, for every choice group that keeps its slot; a Choose one band draws through `ChoiceBand` instead.",
         "`library.html`'s `<RequirementChooser>` specifies it, and it is shared."
       ]
     },
@@ -1401,7 +1412,7 @@
       "evidence": "broad",
       "callers": ["src/ui/svelte/apps/journal/StepDetails.svelte"],
       "why": [
-        "The Journal's slot row, implementing the specified library component.",
+        "The Journal's slot row, implementing the specified library component, for every choice group that keeps its slot; a Choose one band draws through `ChoiceBand` instead.",
         "Its independent importer, `src/ui/svelte/apps/journal/StepDetails.svelte`, is below the two-importer membership bar, and crafting draws `RequirementChooser` instead."
       ]
     },

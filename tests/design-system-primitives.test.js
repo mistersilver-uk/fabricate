@@ -114,6 +114,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/ChipFrame.svelte',
   // The requirement row family, each part on the states that draw it.
+  'src/ui/svelte/components/ChoiceBand.svelte',
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
   // One open slot's candidates, as a single-select radiogroup.

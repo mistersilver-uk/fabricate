@@ -1894,6 +1894,77 @@
     }
   },
   {
+    "spec": "<ChoiceBand>",
+    "cap": "one band — chosen, ready and short frames",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ChoiceBand.svelte",
+    "window": "player",
+    "props": {
+      "label": "Choose one",
+      "hint": "Tiles count what is left after everything above.",
+      "orLabel": "or",
+      "chosenId": "0",
+      "frames": [
+        {
+          "id": "0",
+          "label": "Option 1: Moonsilver, 4 of 2",
+          "foot": "Chosen",
+          "short": false,
+          "tiles": [
+            {
+              "key": "0-0",
+              "name": "Moonsilver",
+              "icon": "fas fa-star",
+              "tint": "lavender",
+              "pip": "4/2",
+              "short": false
+            }
+          ]
+        },
+        {
+          "id": "1",
+          "label": "Option 2: Oak haft and Moonsilver, ready",
+          "foot": "Ready",
+          "short": false,
+          "tiles": [
+            {
+              "key": "1-0",
+              "name": "Oak haft",
+              "icon": "fas fa-hammer",
+              "tint": "mist",
+              "pip": "1/1",
+              "short": false
+            },
+            {
+              "key": "1-1",
+              "name": "Moonsilver",
+              "icon": "fas fa-star",
+              "tint": "lavender",
+              "pip": "2/1",
+              "short": false
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Option 3: Sinew, 1 of 3, need 2 more",
+          "foot": "Need 2 more Sinew",
+          "short": true,
+          "tiles": [
+            {
+              "key": "2-0",
+              "name": "Sinew",
+              "icon": "fas fa-hammer",
+              "tint": "mist",
+              "pip": "1/3",
+              "short": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "spec": "<RunProgress> <StageNav> <StageCard>",
     "cap": "progress — one track per stage, filled, part-filled, empty",
     "draws": ":scope > div",

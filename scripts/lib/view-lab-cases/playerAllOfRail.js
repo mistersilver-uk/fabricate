@@ -16,7 +16,6 @@ const SOURCES = Object.freeze([
   CRAFTING_SIMPLE,
   /^src\/ui\/svelte\/stores\/craftingStore/,
   /^src\/ui\/presenters\/(?:allOfLabel|choiceBandFrames)\.js$/,
-  /^src\/ui\/svelte\/components\/ChoiceBand\.svelte$/,
   /^src\/systems\/(?:recipeDisplayStates|recipeAllOfDisplay|recipeBandDisplay|choiceBandReport)\.js$/,
   /^src\/ui\/svelte\/util\/requirementSlots\.js$/,
 ]);
