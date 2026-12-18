@@ -158,6 +158,7 @@
   border-bottom: 1px solid var(--fab-border);
   background: var(--fab-bg-0);
   container-type: inline-size;
+  container-name: fabricate-page-header;
 }
 
 .fabricate-page-header .manager-heading {
