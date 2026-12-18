@@ -1,7 +1,8 @@
 /**
  * The All-of Alternative on the real Ingredients tab and the Tool repair set: the mode gate on `and`,
  * a split All-of spliced into the set as requirements with ids, focus on the first of them, and
- * the tab's polite region saying so after focus has moved.
+ * the tab's polite region saying so after focus has moved, and each All-of readiness issue's
+ * address resolving onto the drawn requirement.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -9,6 +10,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, tick } from 'svelte';
 import { createClassComponent } from 'svelte/legacy';
 
+import { evaluateRecipeReadiness } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
+import { ALL_OF_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
@@ -134,6 +137,41 @@ describe('a split All-of becomes requirements of the set', () => {
       target.querySelector('[data-recipe-ingredients-announcer]').textContent.trim(),
       rendered('FABRICATE.Admin.Manager.Recipe.AllOf.Split', { count: 2 })
     );
+  });
+});
+
+describe('an All-of readiness issue', () => {
+  it('addresses a control the mounted tab draws', async () => {
+    const empty = { quantity: 1, match: { type: 'component', componentId: null } };
+    const groups = [
+      { id: 'g1', options: [{ allOf: [component('oak'), empty] }, component('bone')] },
+      { id: 'g2', options: [{ allOf: [component('oak'), component('oak')] }, component('bone')] },
+      {
+        id: 'g3',
+        options: [
+          component('hide'),
+          { allOf: ['oak', 'hide', 'bone', 'oak', 'hide'].map(component) },
+        ],
+      },
+    ];
+    await openTab(groups);
+    const { issues } = evaluateRecipeReadiness({
+      name: 'Wrap',
+      ingredientSets: [{ id: 's1', ingredientGroups: groups }],
+    });
+    const raised = issues.filter((issue) => ALL_OF_ISSUES.includes(issue.id));
+    assert.deepEqual(
+      raised.map((issue) => issue.id).sort(),
+      [...ALL_OF_ISSUES, 'allOfPartRepeated'].sort()
+    );
+    for (const issue of raised) {
+      const control = target.querySelector(`[data-validation-target="${issue.focusTarget}"]`);
+      assert.ok(control, `${issue.id} addresses a drawn control`);
+      assert.ok(
+        control.querySelector('[data-recipe-all-of]'),
+        `${issue.id}: the requirement holding it`
+      );
+    }
   });
 });
 

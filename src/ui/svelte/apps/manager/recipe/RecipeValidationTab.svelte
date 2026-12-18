@@ -68,6 +68,7 @@
     hasResultGroup: ['CheckResultGroup', 'Every step has at least one result set'],
     stepsNamed: ['CheckStepsNamed', 'Every step is named'],
     noDuplicateMatches: ['CheckNoDuplicateMatches', 'No duplicate component or tag matches'],
+    allOfOptionsValid: ['CheckAllOfOptionsValid', 'Every all-of option is complete'],
     noRequirementOverlap: ['CheckNoRequirementOverlap', 'No overlapping ingredient requirements'],
     routedResultGroupsRouted: [
       'CheckRoutedResultGroupsRouted',
@@ -157,12 +158,25 @@
       'IssueAlchemyResultSelection',
       'An alchemy recipe must resolve to exactly one result set before it can be enabled.',
     ],
+    allOfPartEmpty: [
+      'IssueAllOfPartEmpty',
+      'Option {option} of {name} needs something chosen for every requirement.',
+    ],
+    allOfPartRepeated: [
+      'IssueAllOfPartRepeated',
+      'Option {option} of {name} lists one requirement twice, so combine them into one row with the total amount.',
+    ],
+    allOfTooLong: [
+      'IssueAllOfTooLong',
+      'Option {option} of {name} is long for players, who see one tile per requirement, so consider splitting it.',
+    ],
   };
 
   // Display grouping only. A check id not listed falls into "requirements".
   const CHECK_CATEGORY = {
     hasIngredientSet: 'ingredients',
     noDuplicateMatches: 'ingredients',
+    allOfOptionsValid: 'ingredients',
     noRequirementOverlap: 'ingredients',
     hasResultGroup: 'results',
     routedResultGroupsRouted: 'results',
@@ -258,7 +272,9 @@
       );
     }
     const meta = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
-    const base = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
+    const worded = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
+    // An issue naming its place, as an All-of option does, fills its slots from `params`.
+    const base = issue.params ? fill(worded, issue.params) : worded;
     return issue.stepName ? `${issue.stepName}: ${base}` : base;
   }
 

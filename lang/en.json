@@ -4588,6 +4588,7 @@
             "CheckResultGroupIterative": "The last step has at least one result set",
             "CheckStepsNamed": "Every step is named",
             "CheckNoDuplicateMatches": "No duplicate component or tag matches",
+            "CheckAllOfOptionsValid": "Every all-of option is complete",
             "CheckNoRequirementOverlap": "No overlapping ingredient requirements",
             "CheckRoutedResultGroupsRouted": "Every check-mode result set is assigned a check outcome",
             "CheckRoutedOutcomeTiersProduced": "Every check success outcome produces a result set",
@@ -4615,6 +4616,9 @@
             "IssueChoiceGroupRanges": "A rolled choice of rewards needs a range of whole numbers on every alternative, with no two overlapping and none running backwards.",
             "IssueChoiceGroupCount": "An up-to choice of rewards needs one count: a positive whole number, or a roll that can be rolled.",
             "IssueAlchemyResultSelection": "An alchemy recipe must resolve to exactly one result set before it can be enabled.",
+            "IssueAllOfPartEmpty": "Option {option} of {name} needs something chosen for every requirement.",
+            "IssueAllOfPartRepeated": "Option {option} of {name} lists one requirement twice, so combine them into one row with the total amount.",
+            "IssueAllOfTooLong": "Option {option} of {name} is long for players, who see one tile per requirement, so consider splitting it.",
             "GoToRequirements": "Go to requirements"
           },
           "PlayerVisibility": "Player visibility",

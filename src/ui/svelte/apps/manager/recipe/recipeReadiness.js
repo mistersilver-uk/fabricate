@@ -31,6 +31,7 @@ import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { groupProblems } from '../../../components/resultGroupEdits.js';
 
 import { iterativeRecipeReadiness } from './iterative/iterativeRecipeReadiness.js';
+import { ALL_OF_ISSUES, collectAllOfReadiness } from './recipeAllOfReadiness.js';
 import { buildRoutingModel } from './recipeRoutingModel.js';
 
 function asArray(value) {
@@ -622,6 +623,14 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   issues.push(...duplicateIssues);
   checks.push({ id: 'noDuplicateMatches', satisfied: duplicateIssues.length === 0 });
 
+  appendReadiness(
+    { checks, issues },
+    collectAllOfReadiness(executionSteps, (step, group) => ({
+      ...focusTag(ingredientGroupTarget(group)),
+      ...stepTag(step, isMultiStep),
+    }))
+  );
+
   const overlapIssues = collectRequirementOverlapIssues(
     executionSteps,
     isMultiStep,
@@ -701,6 +710,7 @@ export const CHECK_TO_ISSUES = Object.freeze({
   hasIngredientSet: ['noIngredientSet'],
   hasResultGroup: ['noResultGroup'],
   noDuplicateMatches: ['duplicateAlternative', 'duplicateRequirement'],
+  allOfOptionsValid: ALL_OF_ISSUES,
   noRequirementOverlap: ['requirementOverlap'],
   routedResultGroupsRouted: ['unroutedResultGroup'],
   routedOutcomeTiersProduced: ['unproducedOutcomeTier'],
