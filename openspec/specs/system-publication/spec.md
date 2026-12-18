@@ -42,6 +42,7 @@ A GM MUST be able to publish one or more crafting systems as one Foundry module 
 The ZIP MUST contain `module.json`, `scripts/register.js`, `publication.json` and one NeDB `packs/<pack>.db` per declared Item pack, under a folder named by the module id.
 Only Item documents MUST be packaged.
 Every pack MUST declare the source world's game system, and `compatibility.minimum` MUST be the running core generation.
+`module.json` MUST declare one `packFolders` entry named `Fabricate Crafting Components` holding every declared pack, so Foundry merges every publication's packs into that one compendium folder.
 The download MUST be the builder's bytes unchanged, and the Publication Record and then each changed Export Version MUST be written only after it, so a failed build or download writes nothing.
 Every one of those writes MUST be attempted even when an earlier one fails, and a failed write MUST be reported as a download that was saved but not recorded, never as a failed build.
 The module id MUST be a valid package id and MUST NOT be `fabricate`, `world`, `core`, the source world's game system, or an installed package other than an earlier publication, compared case-insensitively.
@@ -53,7 +54,7 @@ Any other non-empty value is refused as `invalidUrl`.
 
 - **Given** two selected systems
 - **When** the GM downloads
-- **Then** the ZIP declares one Item pack per system and `publication.json` lists both systems
+- **Then** the ZIP declares one Item pack per system, both in the `Fabricate Crafting Components` pack folder, and `publication.json` lists both systems
 
 #### Scenario: the record write fails after the download
 
@@ -219,7 +220,8 @@ Each shipped system MUST be classified against its Installation Record entry and
 
 `nameCollision` MUST be decided before any record is consulted, so a same-name system with another id is never overwritten.
 When two modules of one run ship the same `systemId` and the earlier module's system is `install`, `update` or `missing`, the later module's system MUST be classified `alreadyPresent` and is never offered for opt-in.
-When any system is `install`, `update` or `missing` and the record's `declined` is not the module's current version, one `DialogV2` prompt MUST list every system of every offered module with its status.
+When any system is `install`, `update` or `missing` and the record's `declined` is not the module's current version, one `DialogV2` prompt MUST list every system of every offered module by name with its status.
+A row's visible label MUST NOT show the system id; the installer MUST instead log every prompted module's id and each of its systems' id, name and status to the console before the prompt.
 Every interpolated string in the prompt MUST be HTML-escaped, the prompt MUST pass `rejectClose: false`, and its controls MUST carry `data-fabricate-publication-*` attributes or a `data-action`.
 The prompt MUST say that updating replaces the components, essences and tools the module installed, including the GM's changes to them, and MUST warn that a system record is overwritten whenever a row is `update` or an opt-in.
 Declining or closing the prompt MUST record `declined` as the module version, and MUST write nothing else.
