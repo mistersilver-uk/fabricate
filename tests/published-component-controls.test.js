@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): a name gate's fault fixtures call the file-private helpers they pin, so they sit beside them
 /**
  * What a published entry that draws a control must hold, over the files each entry's
  * drawn closure reaches (`helpers/publishedClosureDrawn.js`): every `callback` key is called from

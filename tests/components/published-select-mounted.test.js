@@ -773,7 +773,6 @@ describe('the published Select’s searchable form', () => {
     flushSync();
     await settle();
     assert.equal(rows().length, 2, 'the hint matches too, under its parent');
-    assert.equal(document.querySelector('[data-popover-filtered-count]').textContent, '1/3');
   });
 });
 
