@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the published ChoiceGroup specimen is one new case, kept beside the published PickerRow specimens it pairs with
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
  * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame

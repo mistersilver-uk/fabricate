@@ -102,12 +102,8 @@ function exportedLiteral(readFile, path, name) {
 class PublishableGateError extends Error {
   name = 'PublishableGateError';
 }
-
-function spreadFault(name, why) {
-  return new PublishableGateError(
-    `publishable gate: the published manifest spreads ${name}, but ${why}`
-  );
-}
+const spreadFault = (name, why) =>
+  new PublishableGateError(`publishable gate: the manifest spreads ${name}, but ${why}`);
 
 /**
  * The published entries `src/ui/publishedComponentManifest.js` spells, read from text rather than
