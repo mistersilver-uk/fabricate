@@ -163,7 +163,6 @@ describe('the searchable Select', () => {
     await open();
     await type('min');
     press(query(), 'ArrowDown');
-    press(query(), 'ArrowDown');
     press(query(), 'Enter');
     await settle();
     assert.deepEqual(chosen, ['miners']);
@@ -185,7 +184,7 @@ describe('the searchable Select', () => {
     );
   });
 
-  it('opens on Enter from a closed trigger, and not on an arrow or a typed character', async () => {
+  it('leaves Enter to the closed trigger’s press, which opens it, and opens on no arrow or typed character', async () => {
     await mountSelect(SEARCH);
     trigger().focus();
     for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'm']) {
@@ -193,10 +192,12 @@ describe('the searchable Select', () => {
       await settle();
       assert.ok(!panel(), `${key} on the closed trigger opens nothing`);
     }
+    const enter = press(trigger(), 'Enter');
+    assert.ok(!enter.defaultPrevented, 'Enter is left to the button, whose press it makes');
     trigger().click();
     flushSync();
     await settle();
-    assert.ok(Boolean(panel()), 'the press Enter makes on a button opens it');
+    assert.ok(Boolean(panel()), 'the press opens the list');
   });
 
   it('closes on Shift+Tab from the query and returns focus to the trigger', async () => {
@@ -303,7 +304,14 @@ describe('the Select’s create row', () => {
     assert.ok(stops.at(-2) === query() && stops.at(-1) === createRow(), 'the query is before it');
   });
 
-  for (const typed of ['ember court', 'EMBER COURT', 'Ember  Court', '  ember   court ']) {
+  for (const typed of [
+    'ember court',
+    'EMBER COURT',
+    'Ember  Court',
+    '  ember   court ',
+    'Ember\tCourt',
+    'Ember\u{A0}Court',
+  ]) {
     it(`is not offered for ${JSON.stringify(typed)}, which names an option`, async () => {
       await withCreate();
       await open();
@@ -395,6 +403,42 @@ describe('the Select’s two-level tree', () => {
     assert.deepEqual(labels(), ['Ember Court', 'Heralds']);
     assert.equal(description(rowNamed('Heralds')), FACTIONS[3].label);
     assert.equal(countText(), `1/${FACTIONS.length}`, 'the parent is not counted');
+  });
+
+  it('marks the kept parent and skips it with the cursor, which a pointer can still choose', async () => {
+    await mountSelect(SEARCH);
+    await open();
+    await type('herald');
+    assert.ok(rowNamed('Ember Court').hasAttribute('data-filter-context'), 'the parent is marked');
+    assert.ok(!rowNamed('Heralds').hasAttribute('data-filter-context'), 'the match is not');
+    const active = () => query().getAttribute('aria-activedescendant');
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      press(query(), key);
+      assert.equal(active(), rowNamed('Heralds').id, `${key} lands on the match alone`);
+    }
+    press(query(), 'Enter');
+    await settle();
+    assert.deepEqual(chosen, ['heralds'], 'the arrows and Enter choose the match');
+    await open();
+    await type('herald');
+    rowNamed('Ember Court').click();
+    flushSync();
+    await settle();
+    assert.deepEqual(chosen, ['heralds', 'court'], 'a press chooses the parent');
+  });
+
+  it('unmarks the parent once a later query matches it', async () => {
+    await mountSelect(SEARCH);
+    await open();
+    await type('herald');
+    assert.ok(rowNamed('Ember Court').hasAttribute('data-filter-context'));
+    await type('ember');
+    assert.deepEqual(labels(), ['Ember Court']);
+    assert.ok(
+      !rowNamed('Ember Court').hasAttribute('data-filter-context'),
+      'the match is unmarked'
+    );
+    assert.equal(countText(), `1/${FACTIONS.length}`);
   });
 
   it('keeps Ember Court above Heralds for a query that drops the parent alone', async () => {

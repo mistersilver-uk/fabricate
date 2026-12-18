@@ -45,7 +45,7 @@ export function optionTreeLevels(options) {
   });
 }
 
-/** A label as the create row compares it: trimmed, inner white space collapsed, lower-cased. */
+/** A label as the create row compares it: trimmed, inner whitespace collapsed, lower-cased. */
 const comparableLabel = (label) =>
   String(label ?? '')
     .trim()
@@ -54,7 +54,7 @@ const comparableLabel = (label) =>
 
 /**
  * The query-aware `footerAction` of a select's create row: offered for a trimmed query that no
- * option's label already names, ignoring case and runs of white space, and handing `onPress` that query.
+ * option's label already names, ignoring case and runs of whitespace, and handing `onPress` that query.
  */
 export function createRowAction({ template, labels, onPress }) {
   const taken = new Set(labels.map(comparableLabel));
@@ -67,8 +67,9 @@ export function createRowAction({ template, labels, onPress }) {
 }
 
 /**
- * `filter` for a tree drawn by `level`: a level-0 row the query drops is still listed, marked
- * `filterContext`, above each level-1 row it keeps, so a child never draws under another parent.
+ * `filter` for a tree drawn by `level`: a level-0 row the query drops is still listed above each
+ * level-1 row it keeps, as a copy marked `filterContext` and `data-filter-context`, so a child never
+ * draws under another parent.
  */
 export function withTreeParents(filter) {
   return (options, query) => {
@@ -81,7 +82,8 @@ export function withTreeParents(filter) {
       if (option.level !== 1) parent = { option, listed: matched.has(option) };
       if (!matched.has(option)) continue;
       if (option.level === 1 && parent && !parent.listed) {
-        listed.push({ ...parent.option, filterContext: true });
+        const data = { ...parent.option.data, 'data-filter-context': '' };
+        listed.push({ ...parent.option, filterContext: true, data });
         parent.listed = true;
       }
       listed.push(option);

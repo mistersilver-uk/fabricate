@@ -1495,7 +1495,7 @@ Each group states the accepted values of every key that entry publishes.
     Two options whose values are the same string, as `1` and `'1'`, cannot be drawn: `mount` and `update` accept them, and the mount faults when the list opens, so the companion passes no such pair.
     Each option may also carry `hint`, `icon` and `level`: `hint` is final display text drawn as a second line under the label and read as part of the option's name, `icon` is a Font Awesome class drawn as a glyph before the label and hidden from its name, as `fas fa-hammer`, and `level` is `0` or `1`, where `1` indents the option under the nearest option above it at `0` and describes it by that option's `label`, so a screen reader hears the parent after the option's name.
     A numeric `level` of `1` or more draws at `1`, any other value draws at `0`, and a `1` with no option at `0` above it draws at `0`, so the list is at most two levels deep.
-    A nested option the query keeps is drawn under its own parent: when the query drops the parent, the parent is still listed above it, and the count counts only the options the query matches.
+    A nested option the query keeps is drawn under its own parent: when the query drops the parent, the parent is still listed above it, drawn muted and skipped by ArrowUp, ArrowDown, Home and End though a press still chooses it, and the count counts only the options the query matches.
     Any other member is dropped from the copy Fabricate draws, and an empty `options`, which `mount` and `update` both accept, opens a list that draws nothing and says nothing, so the companion should not offer an empty select.
   - `value` is the chosen option's `value`, matched by `===`, so `25` and `'25'` differ; absent, `null`, or matching no option, the trigger shows `placeholder`, and which row the list marks for a `value` that matches none is private.
     A `value` that is neither a string, a number nor `null` is outside the contract, and what is drawn for it is private.
@@ -2838,11 +2838,11 @@ A value built up by a mutation after its declaration, such as `const box = {}; O
 - **The seam drops a stripped member from a copy of every item on `mount` and on `update`.**
 It does so silently, never from the caller's object, and it tolerates a value that is not an array and an item that is `null` or a primitive.
 It also keeps only the members `ALLOWED_ITEM_MEMBERS` names for a key whose component draws a member the published form does not state: a `FillBar` share keeps `weight` and `tone`, so a `color`, `background` or any other member it carries is dropped and never drawn, and so does each share of a `StageBars` stage, a row naming the member below the key that holds those items.
-A `Select` option keeps `value`, `label`, `hint`, `icon` and `level`, so a `badge`, `disabled` or any other member it carries is dropped and never drawn.
+A `Select` option keeps `value`, `label`, `hint`, `icon` and `level`, so a `badge`, `disabled`, `group` or any other member it carries is dropped and never drawn.
 It passes `undefined` for a withheld value, on `mount` and on `update`, and refuses nothing for it: `SearchField`'s `density` of `'compact'` draws the default shell.
 A function anywhere in the value is still M10, and a value that is not data is still M11.
 A dropped `aria-label` is release-noted.
-A private `disabled` or `badge` member of an item of `Select.options`, which the seam drew before `Select.options` kept only its allowed members, is no longer drawn through the seam, and is release-noted.
+A private `disabled`, `badge` or `group` member of an item of `Select.options`, which the seam drew before `Select.options` kept only its allowed members, is no longer drawn through the seam, and is release-noted.
 
 #### Scenario: A publishable candidate that is neither published nor listed
 

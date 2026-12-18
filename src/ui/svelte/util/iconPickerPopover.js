@@ -147,6 +147,9 @@ function labelShortfall(label) {
   return range.getBoundingClientRect().width - label.getBoundingClientRect().width;
 }
 
+/** A shortfall at or below this is float noise in an unclipped label, not a clip. */
+const CLIP_TOLERANCE = 0.01;
+
 /** The widest width each open panel has needed; a panel element lives for one open. */
 const grownPanelWidths = new WeakMap();
 
@@ -173,7 +176,7 @@ export function measureWidestOptionLabel({ popover } = {}) {
     shortfall = Math.max(shortfall, labelShortfall(label));
   }
   const current = popover.getBoundingClientRect().width;
-  const measured = shortfall > 0 ? Math.ceil(current + shortfall) : 0;
+  const measured = shortfall > CLIP_TOLERANCE ? Math.ceil(current + shortfall) : 0;
   const contentWidth = Math.max(measured, grownPanelWidths.get(popover) ?? 0);
   if (contentWidth > 0) grownPanelWidths.set(popover, contentWidth);
   return { contentWidth };

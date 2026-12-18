@@ -27,17 +27,19 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-select-tree-search',
     label:
-      'Specimen, mounted through the published seam — two searchable selects side by side on the --fab-bg-1 ground, Faction at the 38px form rung and Patron at the 30px inline rung, each showing Bladesmiths, after two steps: a press on Faction, which opened its list inside the ground with focus in its query field, and smith typed there. The list reads 3 of 5 at its head above the query field holding smith, then Smithing Guild with its hammer glyph, Bladesmiths ticked and filled as the chosen row and Locksmiths, each nested row indented 16px past the guild’s label, and below them the create row, a ghost button with a plus glyph reading New faction “smith”. The frame draws inside the manager window; the focus model, the live count and each nested row’s description are the mounted suites’',
+      'Specimen, mounted through the published seam — two searchable selects side by side on the --fab-bg-1 ground, Faction at the 38px form rung and Patron at the 30px inline rung, each showing Bladesmiths, after two steps: a press on Faction, which opened its list inside the ground with focus in its query field, and s typed there. The list reads 4 of 5 at its head above the query field holding s, then Smithing Guild with its hammer glyph, Bladesmiths ticked and filled as the chosen row and Locksmiths, each nested row indented 16px past the guild’s label, then Ember Court drawn muted with its crown glyph, which the query dropped and keeps only above its matched Heralds, indented beneath it over its hint Criers and envoys, and below them the create row, a ghost button with a plus glyph reading New faction “s”. The frame draws inside the manager window; the focus model, the live count and each nested row’s description are the mounted suites’',
     // Beyond the smoke: a companion mounts it through `api.ui` and is offered a create row.
     reaches: 'beyond',
     smokeLabels: [],
     query: { specimen: 'published-select-tree' },
-    steps: [{ selector: TREE_TRIGGER('form') }, { selector: `${TREE_LIST} input`, fill: 'smith' }],
-    // The narrowed tree with the chosen child described by its parent, and the create row offered.
+    steps: [{ selector: TREE_TRIGGER('form') }, { selector: `${TREE_LIST} input`, fill: 's' }],
+    // The narrowed tree with the chosen child described by its parent, a dropped parent kept marked
+    // above its matched child, and the create row offered.
     expectSelector:
       `body:has(${TREE_TRIGGER('form')}[aria-expanded="true"])` +
       `:has(${TREE_OPTION('bladesmiths')}[aria-selected="true"][aria-describedby] .fabricate-select-indent)` +
       `:has(${TREE_OPTION('smithing')} .fabricate-select-icon.fa-hammer)` +
+      `:has(${TREE_OPTION('court')}[data-filter-context] .fabricate-select-icon.fa-crown)` +
       ` ${CREATE_ROW}`,
     expectCenterHit: [CREATE_ROW, TREE_OPTION('locksmiths')],
     expectContained: TREE_CONTAINMENT,

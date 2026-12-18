@@ -141,6 +141,12 @@ describe('picker option model: the list arithmetic', () => {
           ['scribes', false],
         ]
       );
+      assert.deepEqual(
+        listed[0].data,
+        { 'data-filter-context': '' },
+        'the row is marked for the DOM'
+      );
+      assert.ok(!tree[0].filterContext && !tree[0].data, 'a copy is marked, not the caller’s row');
     });
 
     it('leaves a kept parent unmarked and an empty query to the filter it wraps', () => {

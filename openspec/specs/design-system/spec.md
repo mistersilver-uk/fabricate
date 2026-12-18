@@ -2775,6 +2775,7 @@ The form without `showSearch` keeps every word of the contract above it: the tri
 An option may carry an `icon`, a glyph drawn before its label and hidden from its name, and a `level` of 0 or 1 that draws the list as a two-level tree.
 A level-1 option is indented under the nearest level-0 option above it, and its accessible description names that parent by its label, so a screen reader hears where a child sits without the indent; a numeric `level` of `1` or more draws at `1`, any other value draws at 0, and a level-1 option with no parent above it draws at 0, so the tree is capped at two levels.
 A query that keeps a level-1 option and drops its parent still lists the parent above it, so a child never draws under another parent, and the polite count counts only the options the query matches.
+Such a context parent is drawn muted and skipped by the cursor, while a pointer can still choose it.
 The level is drawn by `SelectOptionLevel.svelte`, a part beside the panel, so the panel does not grow for a select-only concept.
 
 A searchable select may offer a create row: `createTemplate`, whose `{name}` is the trimmed query, and `onCreate(query)`, over the panel's query-aware footer action.
