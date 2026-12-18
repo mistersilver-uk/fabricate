@@ -23,7 +23,7 @@
           name={option.name || localize('FABRICATE.App.Journal.History.UnknownMaterial')}
           art={option.img ?? ''}
           icon={option.icon ?? 'fas fa-box'}
-          quantity={quantityText(option.need, localize)}
+          quantity={option.kind === 'allOf' ? '' : quantityText(option.need, localize)}
         />
       {/each}
     {:else}<span>{localize('FABRICATE.App.Journal.History.NoInputs')}</span>{/each}

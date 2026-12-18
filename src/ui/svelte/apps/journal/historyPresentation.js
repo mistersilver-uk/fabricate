@@ -1,4 +1,6 @@
 /** Read-only presentation of the builder's entitled evidence, with no catalogue or runtime reads. */
+import { isAllOfOption } from '../../../../utils/ingredientOptionLeaves.js';
+import { allOfName } from '../../../presenters/allOfLabel.js';
 import { RESULT_KIND_GLYPHS } from '../../../presenters/resultKindGlyphs.js';
 import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../util/toolAlternativeChip.js';
 
@@ -439,4 +441,12 @@ export function presentHistory(run, localize) {
       count: stages.length,
     }),
   };
+}
+
+/** A recorded option's name; an All-of Alternative's parts are joined through the shared label. */
+export function historicalOptionName(option, index) {
+  if (isAllOfOption(option)) {
+    return allOfName(option.allOf.map((part, partIndex) => historicalOptionName(part, partIndex)));
+  }
+  return String(option?.name ?? option?.match?.value ?? option?.componentId ?? `#${index + 1}`);
 }

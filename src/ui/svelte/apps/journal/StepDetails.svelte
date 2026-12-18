@@ -10,6 +10,7 @@
   import JournalFactRow from './JournalFactRow.svelte';
   import { arrayOrEmpty } from '../../../../utils/scalars.js';
   import {
+    historicalOptionName,
     presentCurrencySpends,
     presentEssenceSpend,
     presentMaterials,
@@ -117,12 +118,7 @@
             index: selectedOptionIndex,
             id: option?.id ?? null,
             kind: option?.match?.type ?? 'component',
-            name: String(
-              option?.name ??
-                option?.match?.value ??
-                option?.componentId ??
-                `#${selectedOptionIndex + 1}`
-            ),
+            name: historicalOptionName(option, selectedOptionIndex),
             img: option?.img ?? null,
             icon: option?.icon ?? null,
             colorToken: option?.colorToken ?? null,

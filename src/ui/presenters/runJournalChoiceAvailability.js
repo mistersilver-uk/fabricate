@@ -16,6 +16,7 @@ import {
   missingGroupBlocker,
   unfundedEssenceGroupIds,
 } from '../../systems/stageReadiness.js';
+import { optionLeaves } from '../../utils/ingredientOptionLeaves.js';
 
 import { selectedIngredientIndex } from './runJournalIngredientOptions.js';
 
@@ -51,9 +52,12 @@ function unitsOf(plan, itemId) {
     .reduce((sum, entry) => sum + Math.max(0, Number(entry.quantity) || 0), 0);
 }
 
-/** An essence or currency option holds no stack: it reads as its need while it can be funded. */
+const UNSTOCKED_KINDS = new Set(['essence', 'currency', 'allOf']);
+
+/** An essence, currency or All-of option holds no stack: it reads as its need while it can be
+ * funded. */
 function heldOf(presentation) {
-  if (presentation.kind !== 'essence' && presentation.kind !== 'currency') {
+  if (!UNSTOCKED_KINDS.has(presentation.kind)) {
     return presentation.candidates.reduce((sum, item) => sum + item.held, 0);
   }
   return presentation.available ? presentation.need : 0;
@@ -88,8 +92,9 @@ export function choiceAvailability({
       const resolved = probe({ optionIndex: index, heldItemId: item.itemId });
       const available = resolved?.success === true;
       // Feasible: only what the solver routed elsewhere. Refused: what the remainder takes.
+      const own = new Set(optionLeaves(option));
       const claims = available
-        ? iterableToArray(resolved.plan).filter((entry) => entry.ingredient !== option)
+        ? iterableToArray(resolved.plan).filter((entry) => !own.has(entry.ingredient))
         : remainder.plan;
       return { ...item, claimed: unitsOf(claims, item.itemId), available };
     });
