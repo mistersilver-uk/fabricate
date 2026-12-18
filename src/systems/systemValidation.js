@@ -151,6 +151,8 @@ const READINESS_ISSUE_MESSAGES = {
     'An “Any one of” group offers an “All of” option, which this mode cannot use.',
   RECIPE_ALL_OF_ESSENCE_PART: 'An “All of” option holds an essence part.',
   RECIPE_ALL_OF_NESTED_PART: 'An “All of” option holds a part that nests other options.',
+  RECIPE_RESULT_ALL_OF_MODE:
+    'A choice of rewards offers an “All of” option, which this mode cannot use.',
 };
 
 function readinessMessage(code) {
@@ -232,7 +234,8 @@ function collectRecipeIssues(system, recipes, systemComponents) {
       issues.push(tagRecipeIssue(issue, projected));
     }
     for (const { code } of validateAllOfAlternatives(projected, mode).issues) {
-      const refusal = { id: code, severity: 'critical', blocks: 'enable', target: 'ingredients' };
+      const target = code === 'RECIPE_RESULT_ALL_OF_MODE' ? 'results' : 'ingredients';
+      const refusal = { id: code, severity: 'critical', blocks: 'enable', target };
       issues.push(tagRecipeIssue(refusal, projected));
     }
   }

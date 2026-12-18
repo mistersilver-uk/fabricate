@@ -3,6 +3,7 @@
 
 import { resultGroupRequired } from '../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
+import { isAllOfAlternative, isChoiceGroup } from '../utils/choiceGroupShape.js';
 import { isAllOfOption, optionParts } from '../utils/ingredientOptionLeaves.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
@@ -259,15 +260,32 @@ const isNestedPart = (part) =>
   arrayOrEmpty(part?.alternatives).length > 0 ||
   part?.startingCounterRules != null;
 
+/** A recipe's `key` lists, its own and every step's, in order. */
+const recipeAndSteps = (recipe, key) => [
+  ...arrayOrEmpty(recipe?.[key]),
+  ...arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.[key])),
+];
+
+/** One refusal per result set holding a choice group that offers an All-of Alternative, under a mode
+ *  outside `ALL_OF_MODES`; progressive refuses every choice group already. */
+function resultAllOfIssues(recipe, mode) {
+  if (ALL_OF_MODES.has(mode) || mode === 'progressive') return [];
+  const offers = (result) => isChoiceGroup(result) && result.alternatives.some(isAllOfAlternative);
+  return recipeAndSteps(recipe, 'resultGroups').flatMap((group, groupIndex) => {
+    if (!arrayOrEmpty(group?.results).some(offers)) return [];
+    const name = typeof group?.name === 'string' ? group.name.trim() : '';
+    const params = { group: name || String(groupIndex + 1), mode };
+    return [resolutionModeIssue(RECIPE_MODE_ISSUE_CODES.RESULT_ALL_OF_MODE, params)];
+  });
+}
+
 /**
  * The coded refusals each ingredient group offering an All-of Alternative raises under `mode`, for a
- * `Recipe` or its JSON: a mode outside `ALL_OF_MODES`, an essence part, and a nested part.
+ * `Recipe` or its JSON: a mode outside `ALL_OF_MODES`, an essence part, and a nested part; then each
+ * result set's refusal of its mode.
  */
 export function validateAllOfAlternatives(recipe, mode = 'simple') {
-  const sets = [
-    ...arrayOrEmpty(recipe?.ingredientSets),
-    ...arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
-  ];
+  const sets = recipeAndSteps(recipe, 'ingredientSets');
   const codes = RECIPE_MODE_ISSUE_CODES;
   const issues = [];
   for (const set of sets) {
@@ -287,7 +305,7 @@ export function validateAllOfAlternatives(recipe, mode = 'simple') {
       }
     }
   }
-  return fromIssues(issues);
+  return fromIssues([...issues, ...resultAllOfIssues(recipe, mode)]);
 }
 
 /** Validation required to persist a recipe: structural and completeness integrity plus
