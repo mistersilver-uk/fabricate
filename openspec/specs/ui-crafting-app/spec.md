@@ -992,6 +992,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Show the outcome-tier table for `routedByCheck` recipes, with each tier's
   awarded results (success tiers only).
 - Show blocking reasons when not craftable (derived from `browseStatus`).
+  A chosen short frame of a Choose one band adds one blocking reason naming its first short part with that part's have and need, and Craft keeps its shipped enabled policy.
 - Essence requirements use the GM-authored `EssenceDefinition.icon` after canonical icon normalization for legacy set-level requirements, first-class essence ingredient tiles, and essence choices within mixed alternatives.
   Missing or unusable icons use `DEFAULT_ESSENCE_ICON`.
   An essence's authored `EssenceDefinition.colorToken` additionally tints its glyph and its pool bar through the shared `--fab-tag-*` palette, and a `null` or unrecognized token falls back to the theme accent — which is what every essence renders as today, so an unauthored system is unchanged.
@@ -1008,24 +1009,28 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A set's fixed, choice and essence requirements render in ONE rail of uniform slot tiles, replacing the separate image grid, the stacked alternatives picker, and the essence list.
   Three disconnected surfaces cannot tell a player which requirement still needs attention, which is the whole job of this area.
 - Every slot carries one of three states — **met**, **partial**, **short** — because a two-state surface renders an untouched choice and a genuinely unaffordable one identically, and marks a half-filled essence as an error.
-  A fixed requirement is met at or above its need and short below it; an unchosen choice slot is **partial** (a to-do, never an error); a chosen choice slot is met or short on its own numbers; an essence requirement is short at zero delivered, partial while partly delivered, and met when fully delivered.
+  A fixed requirement is met at or above its need and short below it; an unchosen choice slot of a group that keeps its slot is **partial** (a to-do, never an error); a chosen choice slot is met or short on its own numbers; an essence requirement is short at zero delivered, partial while partly delivered, and met when fully delivered.
   A fixed CURRENCY requirement is the one exception to the ratio rule: it is binary by construction, so its state comes from its affordability verdict rather than from comparing a have against a need.
 - A currency requirement tile renders its cost in place of a have/need pip.
-- An All-of option renders as one tile named by its parts' names joined through the locale's join key, with the full name as its title and a fixed glyph in place of art.
-  Its pip states the parts met over the parts total, and it is short while any part is short.
-  Its accessible name speaks the parts joined with "and" and states in words how many parts are ready.
-  A short All-of alternative stays choosable; once chosen it blocks the craft, and the refusal names its first short part with that part's own have and need.
+- A choice group of two or more component, currency or All-of options renders as a Choose one band beneath an "Every craft uses" row of the other slots, never as a slot (`design-system` §Choose one band).
+  A band is never unchosen: it opens on the solver's default frame.
+  An All-of option is one frame with one tile per part, each tile reading the stock spare after every claim above the band over the part's need.
+  Each frame's foot states in words whether it is chosen, ready, not used, needs more of a part or uses stock claimed above.
+  A short frame stays choosable; once chosen it blocks the craft, and the refusal names its first short part with that part's own have and need.
+  A read-only rail draws the band locked.
+  A one-option All-of group renders its parts as fixed slots.
 - A currency configuration reason renders once per rail, not per tile: the reason belongs to the world's configuration rather than to any one requirement, so repeating it per tile would assert it as a property of each.
 - At most ONE chooser is open at a time; the open slot is the rail's single point of interaction.
 - A choice slot whose chosen option is an essence keeps its own chooser: its panel shows the alternatives with the shared essence pool beneath them, so the player can switch to any other alternative at any time.
   A choice slot's caption states its alternative count whichever kind of option is chosen.
+  This and the chooser bullets below apply only to groups that keep their slot.
 - An essence alternative reports the essence the held stacks carry against its authored amount, and reads satisfied exactly when the resolver would consider that alternative fundable.
   Fundable is not funded: the slot's own ratio still reports what the pool allocation delivers.
 - A tag option matching several held stacks opens its held-stack picker in the slot's panel: the shared `ChoiceOptionList` radiogroup, one candidate per stack, each reading held against the slot's need.
   A stack held short of the need has its chip and name dimmed, with its reading at full opacity, and is still offered and described by that reading; the picker reads held stock only, so no stack is disabled; contention surfaces in the slot's verdict.
 - Focus auto-advances to the first unsatisfied slot until the player opens a slot themselves, after which the player's choice sticks.
   The remembered slot is re-validated on every read against the live slot list, falling back to the first unsatisfied slot and then to the first slot, so changing set, step or recipe can never leave a stale or absent chooser open.
-  Clicking the open slot's tile again closes the chooser instead of reopening it, and the closed choice is remembered the same scoped way: it stays closed until the player opens a slot again (including re-clicking the same tile), while changing set, step or recipe re-derives the default open slot as before.
+  For a group that keeps its slot, clicking the open slot's tile again closes the chooser instead of reopening it, and the closed choice is remembered the same scoped way: it stays closed until the player opens a slot again (including re-clicking the same tile), while changing set, step or recipe re-derives the default open slot as before.
 - Auto-advance never steals focus, and it announces through its **own** live region rather than the progressive stage list's reorder region, because a progressive recipe renders both surfaces at once.
 - The rail is a **disclosure**, not a tablist: fixed slots are not selectable, so tab semantics would promise a selection the surface does not offer.
   A choice or essence slot is a `<button>` carrying `aria-expanded` and `aria-controls` over the whole tile column, and the panel it opens is labelled back at its tile.
@@ -1033,7 +1038,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A fixed slot is `role="img"` with a label, because an `aria-label` on a non-focusable span exposes nothing.
 - Open state is drawn as an accent-soft fill plus a caption line, never as an accent ring: the app already paints an accent ring for `:focus-visible`, so a ring would make "focused" and "open" indistinguishable to a keyboard user.
   Open state and satisfaction are independent, so the open treatment sits on top of the status border rather than replacing it.
-- "Pick for me" fills the set's unmade choices and suggests an essence allocation.
+- "Pick for me" fills the set's unmade choices and tag slots and suggests an essence allocation.
+  It leaves every Choose one band on its current pick.
   It ranks a group's alternatives by whether they are satisfied, then by coverage (what is held over what is needed), then by authored order, so an essence amount is never compared against an item count.
   An All-of option's coverage is its parts met over its parts total.
   When it switches a group onto an essence alternative, it suggests the allocation for the new selection rather than keeping the previous one.
