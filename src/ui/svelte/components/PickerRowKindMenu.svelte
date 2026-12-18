@@ -7,7 +7,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which also names the trigger, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
+  | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which the trigger's name holds after its visible word, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
   | `word` / `kindLabels` | localized string / `{ [kind]: string }` | `''` / `{}` | The trigger's visible word, empty reading "or…", and the caller's word per kind. |
 -->
 <script>
@@ -35,6 +35,14 @@
   const eyebrow = $derived(
     heading || text('FABRICATE.Admin.Manager.Recipe.AcceptInstead', 'Accept instead')
   );
+  const shown = $derived(word || text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…'));
+  // The name holds the visible word first (WCAG 2.2 success criterion 2.5.3), then the eyebrow.
+  const name = $derived(
+    text('FABRICATE.Admin.Manager.Recipe.OrTriggerName', '{word} {heading}', {
+      word: shown,
+      heading: eyebrow,
+    })
+  );
 </script>
 
 {#snippet orTrigger(attributes)}
@@ -42,15 +50,14 @@
     type="button"
     class="manager-recipe-or-trigger"
     data-keyboard-focus="true"
-    aria-label={eyebrow}
+    aria-label={name}
     title={hint ||
       text(
         'FABRICATE.Admin.Manager.Recipe.OrTriggerHint',
         'Accept another kind of ingredient in place of this one.'
       )}
     {disabled}
-    {...attributes}
-    ><span>{word || text('FABRICATE.Admin.Manager.Recipe.OrTrigger', 'or…')}</span></button
+    {...attributes}><span>{shown}</span></button
   >
 {/snippet}
 

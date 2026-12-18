@@ -1,12 +1,13 @@
 /**
  * `PickerRowKindMenu`'s copy is the caller's: the ingredient side keeps "Accept
- * instead" and its hint, and a result row passes its own eyebrow and hint.
+ * instead" and its hint, and a result row passes its own eyebrow and hint. The trigger is named by
+ * its visible word, then the eyebrow, so its name holds what it shows.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import {
   createMountedComponentHarness,
   KIND_MENU_COMPILED_MODULES,
@@ -42,7 +43,7 @@ async function openMenu(props) {
 
 before(async () => {
   await harness.setup();
-  restoreI18n = installKeyedI18n();
+  restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => {
   restoreI18n();
@@ -54,7 +55,13 @@ describe('PickerRowKindMenu: the caller’s eyebrow and hint', () => {
   it('reads the ingredient side’s copy when the caller passes none', async () => {
     const { trigger, heading } = await openMenu({});
     assert.equal(heading, localized(`${RECIPE}.AcceptInstead`));
-    assert.equal(trigger.getAttribute('aria-label'), localized(`${RECIPE}.AcceptInstead`));
+    assert.equal(
+      trigger.getAttribute('aria-label'),
+      rendered(`${RECIPE}.OrTriggerName`, {
+        word: localized(`${RECIPE}.OrTrigger`),
+        heading: localized(`${RECIPE}.AcceptInstead`),
+      })
+    );
     assert.equal(trigger.getAttribute('title'), localized(`${RECIPE}.OrTriggerHint`));
   });
 
@@ -71,7 +78,13 @@ describe('PickerRowKindMenu: the caller’s eyebrow and hint', () => {
     };
     const { trigger, heading } = await openMenu(copy);
     assert.equal(heading, copy.heading);
-    assert.equal(trigger.getAttribute('aria-label'), copy.heading);
+    assert.equal(
+      trigger.getAttribute('aria-label'),
+      rendered(`${RECIPE}.OrTriggerName`, {
+        word: localized(`${RECIPE}.OrTrigger`),
+        heading: copy.heading,
+      })
+    );
     assert.equal(trigger.getAttribute('title'), copy.hint);
     const entries = [...trigger.ownerDocument.querySelectorAll('[role="menuitem"]')];
     assert.deepEqual(
