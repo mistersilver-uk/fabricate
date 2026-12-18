@@ -155,7 +155,7 @@ describe('an override selecting an All-of Alternative', () => {
     const set = setOf([component('bone'), allOf(component('oak'), component('leather'))]);
     const items = [stack('oak-1', 'oak'), stack('lea-1', 'leather')];
     const selection = solve(set, items, {
-      optionOverrides: { g1: { optionIndex: 1, heldItemId: 'bone-1' } },
+      optionOverrides: { g1: { optionIndex: 1, heldItemId: 'oak-1' } },
     });
     assert.equal(selection.success, true);
     assert.deepEqual(
@@ -208,6 +208,29 @@ describe('the greedy short-part report', () => {
     const [missing] = selection.missingGroups;
     assert.ok(missing.ingredient === bundle);
     assert.deepEqual([missing.have, missing.need], [2, 3]);
+  });
+});
+
+describe('the joint search over a shared ledger', () => {
+  it('does not spend the head part twice when a later group needs the same tag', () => {
+    const set = setOf([allOf(woodTag(), component('oak'))], [component('pine')]);
+    const selection = solve(set, [stack('oak-1', 'oak', 1, ['wood']), stack('pine-1', 'pine', 2, ['wood'])]);
+    assert.equal(selection.success, true);
+  });
+
+  it('does not craft an All-of whose currency part is unaffordable', () => {
+    const set = setOf([allOf(component('oak'), silver(10))]);
+    const selection = solve(set, [stack('oak-1', 'oak')], { affordCurrency: () => false });
+    assert.equal(selection.success, false);
+  });
+
+  it('reports the first short part when several parts are short', () => {
+    const set = setOf([allOf(component('oak', 2), component('leather', 3))]);
+    const selection = solve(set, [stack('oak-1', 'oak'), stack('lea-1', 'leather', 2)], {
+      optionOverrides: { g1: { optionIndex: 0 } },
+    });
+    const [missing] = selection.missingGroups;
+    assert.deepEqual([missing.have, missing.need], [1, 2]);
   });
 });
 

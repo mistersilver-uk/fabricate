@@ -74,6 +74,24 @@ function liveRecipeComponentIds(recipeJson) {
   return ids;
 }
 
+test('copy-import rewrites every part component id of an All-of Alternative', () => {
+  const fixture = buildCopyImportComponentFixture();
+  const group = fixture.recipes[0].ingredientSets[0].ingredientGroups[0];
+  const part = (componentId) => ({ quantity: 1, match: { type: 'component', componentId } });
+  group.options.push({ allOf: [part('comp-ore'), part('comp-herb')] });
+  const copy = prepareForImport(fixture, 'copy', { worldEntityIndex: EMPTY_WORLD_ENTITY_INDEX });
+  const newIds = new Map(
+    fixture.system.components.map((component, i) => [component.id, copy.system.components[i].id])
+  );
+  const copied = copy.recipes[0].ingredientSets[0].ingredientGroups[0].options[1].allOf;
+  assert.deepEqual(
+    copied.map((entry) => entry.match.componentId),
+    [newIds.get('comp-ore'), newIds.get('comp-herb')]
+  );
+  assert.notEqual(newIds.get('comp-ore'), 'comp-ore');
+  assert.notEqual(newIds.get('comp-herb'), 'comp-herb');
+});
+
 // (a) Regenerate + remap every reference category
 
 test('(a) copy-import regenerates every component id and remaps every reference site', () => {

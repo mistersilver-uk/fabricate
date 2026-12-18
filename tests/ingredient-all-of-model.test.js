@@ -77,12 +77,9 @@ describe('IngredientGroup normalization', () => {
   it('leaves a pre-feature group byte-identical', () => {
     const options = [component('oak', { alternatives: [component('ash')] }), component('bone')];
     const json = new IngredientGroup({ id: 'g1', name: 'Grip', options }).toJSON();
-    const expected = {
-      id: 'g1',
-      name: 'Grip',
-      options: options.map((option) => Ingredient.fromJSON(option).toJSON()),
-    };
-    assert.equal(JSON.stringify(json), JSON.stringify(expected));
+    // Frozen from the pre-feature serializer, so a changed key order or field fails here.
+    const frozen = '{"id":"g1","name":"Grip","options":[{"match":{"type":"component","componentId":"oak"},"componentId":"oak","quantity":1,"alternatives":[{"match":{"type":"component","componentId":"ash"},"componentId":"ash","quantity":1}]},{"match":{"type":"component","componentId":"bone"},"componentId":"bone","quantity":1}]}';
+    assert.equal(JSON.stringify(json), frozen);
   });
 
   it('refuses an All-of with fewer than two parts in model validation', () => {
@@ -186,7 +183,7 @@ describe('outside recipe ingredient sets', () => {
 
   it('refuses an All-of as an iterative material option', () => {
     const option = allOf(component('oak'), component('ash'));
-    assert.notEqual(iterativeEntryFault('materialOption', option), null);
-    assert.notEqual(iterativeEntryFault('materialOption', { id: 'm1', ...option }), null);
+    assert.equal(iterativeEntryFault('materialOption', option), 'id');
+    assert.equal(iterativeEntryFault('materialOption', { id: 'm1', ...option }), 'match');
   });
 });
