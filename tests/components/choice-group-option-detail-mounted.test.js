@@ -71,3 +71,60 @@ describe('ChoiceGroup with optionDetail', () => {
     });
   }
 });
+
+describe('ChoiceGroup over an All-of option (interim guard)', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  const bundle = { allOf: [component('ore'), component('coal')] };
+  const group = { id: 'g3', options: [component('ore'), bundle, tags] };
+  const offer = FORMS.box.offer;
+
+  it('draws the All-of as one read-only row beside the editable rows', async () => {
+    const root = await harness.mount({
+      group,
+      offer,
+    });
+    const row = root.querySelector('[data-recipe-all-of-row]');
+
+    assert.ok(row, 'the All-of has its own row');
+    assert.equal(
+      root.querySelectorAll('[data-recipe-option]').length,
+      2,
+      'only the others are pickers'
+    );
+    assert.ok(!row.querySelector('input'), 'and it offers no field to edit');
+    assert.ok(row.querySelector('[data-recipe-remove="alternative"]'));
+  });
+
+  it('keeps the All-of untouched when a sibling row is edited', async () => {
+    const changes = [];
+    const root = await harness.mount({
+      group,
+      offer,
+      onChange: (next) => changes.push(next),
+    });
+    const input = root.querySelector('[data-recipe-option] input[data-recipe-option-quantity]');
+    input.value = '3';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    const [next] = changes.slice(-1);
+    assert.ok(next, 'the edit was emitted');
+    assert.equal(next.options.length, 3);
+    assert.ok(next.options[1] === bundle, 'the All-of is the same object, not a rebuilt row');
+  });
+
+  it('removes only the All-of from its own remove button', async () => {
+    const changes = [];
+    const root = await harness.mount({
+      group,
+      offer,
+      onChange: (next) => changes.push(next),
+    });
+    root.querySelector('[data-recipe-all-of-row] [data-recipe-remove]').click();
+
+    assert.deepEqual(changes.at(-1).options, [group.options[0], group.options[2]]);
+  });
+});
