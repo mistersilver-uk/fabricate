@@ -94,6 +94,10 @@ function buildSlot(state, index, chosenGroupIds) {
     // A currency slot reports neither `have` nor `need`: its `need` is a price and its
     // `have` is always 0, so a "0/100" pip would state a shortfall the player may not have.
     isCurrency: state?.isCurrency === true,
+    // An All-of reports its parts met as `have` and its parts total as `need`.
+    isAllOf: state?.isAllOf === true,
+    parts: Array.isArray(state?.parts) ? state.parts : [],
+    spokenName: toText(state?.spokenName),
     // Carried per slot because that is the projection's shape, but rendered ONCE per rail: the
     // reason belongs to the world's configuration, not to any one requirement.
     issue: toText(state?.issue),
@@ -246,6 +250,9 @@ export function buildConsumptionPlan(craftability, { chosenGroupIds = [] } = {})
 
 // Held over needed, so an essence amount is never compared against an item count.
 function coverageOf(option) {
+  if (Array.isArray(option?.parts) && option.parts.length > 0) {
+    return option.parts.filter((part) => part?.satisfied === true).length / option.parts.length;
+  }
   const need = toCount(option?.need);
   return need > 0 ? toCount(option?.have) / need : toCount(option?.have);
 }
