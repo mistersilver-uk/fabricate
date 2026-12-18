@@ -19,7 +19,7 @@ import {
   validatePublicationManifest,
 } from './publicationManifestReader.js';
 import { reconcilePublicationPack } from './publicationPackRepair.js';
-import { buildPublicationPromptContent } from './publicationPrompt.js';
+import { buildPublicationPromptContent, publicationPromptDetails } from './publicationPrompt.js';
 import {
   readInstallationRecords,
   readPublicationRecords,
@@ -72,7 +72,8 @@ export class PublicationInstaller {
    * `settings` holds `getSetting`/`setSetting`; `manifests` `fetch`/`route`; `packs` `get`,
    * `deleteItems`, `createItems`; `importer` `listSystems`, `validate`, `prepare`, `importPack`,
    * `worldEntityIndex`; `modules` `version`/`title`; `gm` `isActiveGM`/`isGM`; `prompt(content)`
-   * answers `{ optIns }` or `null`; `notify(level, message)`, `localize(key, data)` and `now()`.
+   * answers `{ optIns }` or `null`; `notify(level, message)`, `localize(key, data)` and `now()`;
+   * the optional `log(message, details)` receives the prompted systems' ids before the prompt.
    */
   constructor(seams) {
     this._seams = seams;
@@ -223,6 +224,7 @@ export class PublicationInstaller {
       for (const candidate of offered) this._report(state, candidate.moduleId, 'aborted');
       return;
     }
+    this._seams.log?.('Fabricate | Publication install prompt', publicationPromptDetails(offered));
     const content = buildPublicationPromptContent({
       modules: offered,
       localize: (key) => this._seams.localize(key),

@@ -1,7 +1,9 @@
 /**
- * The install prompt's `DialogV2` content: every system of every offered module with its status,
- * every interpolated string escaped. Repair renders each unclaimed `alreadyPresent` system as an
- * unchecked opt-in checkbox; its controls carry `data-fabricate-publication-*` attributes.
+ * The install prompt's `DialogV2` content: every system of every offered module by name with its
+ * status, every interpolated string escaped. A system's id stays out of the visible label and goes
+ * to the console through {@link publicationPromptDetails}. Repair renders each unclaimed
+ * `alreadyPresent` system as an unchecked opt-in checkbox; its controls carry
+ * `data-fabricate-publication-*` attributes.
  */
 import { escapeHtml } from '../utils/html.js';
 
@@ -38,7 +40,7 @@ function systemAttributes(moduleId, system) {
 function systemRow(moduleId, system, { localize, repair }) {
   const attributes = systemAttributes(moduleId, system);
   const label =
-    `${escapeHtml(system.name || system.systemId)} <code>${escapeHtml(system.systemId)}</code> ` +
+    `${escapeHtml(system.name || system.systemId)} ` +
     `(${escapeHtml(localize(statusLabelKey(system.status)))})`;
   if (isOptInRow(system, repair)) {
     return (
@@ -82,6 +84,18 @@ export function buildPublicationPromptContent({ modules, localize, repair = fals
     '<div data-fabricate-publication-prompt>' +
     `<p>${escapeHtml(localize(introKey))}</p>${warning}${sections.join('')}</div>`
   );
+}
+
+/**
+ * The ids behind the prompt's rows, for the console: `{ moduleId, title, systems: { systemId, name,
+ * status }[] }[]` in prompt order.
+ */
+export function publicationPromptDetails(modules) {
+  return modules.map((module) => ({
+    moduleId: module.moduleId,
+    title: module.title,
+    systems: module.systems.map(({ systemId, name, status }) => ({ systemId, name, status })),
+  }));
 }
 
 /** The opt-in rows ticked in the dialog's `form`, as `{ moduleId, systemId }[]`. */
