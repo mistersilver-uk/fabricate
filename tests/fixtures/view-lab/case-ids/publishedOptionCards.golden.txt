@@ -1,0 +1,3 @@
+manager-published-option-cards-specimen
+manager-published-option-cards-manual
+manager-published-option-cards-multiple

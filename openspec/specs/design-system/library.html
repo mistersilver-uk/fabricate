@@ -2370,6 +2370,44 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The radio is named by the title alone and described by the badge, the description and the example, in that order.
           A disabled card dims its badge and example with the rest of its parts.</span>
       </div>
+      <div class="unit">
+        <span class="cap">row &mdash; several, up to a cap</span>
+        <div style="display:grid;gap:8px">
+          <div class="k-hint" style="color:var(--fab-text-muted)">2 of 2 chosen. Clear one to pick another.</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start">
+          <div style="border:1px solid var(--fab-accent-border);background:linear-gradient(var(--fab-surface-soft),var(--fab-surface-soft)),var(--fab-bg-2);border-radius:11px;padding:12px;display:grid;gap:6px;align-content:start">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;min-width:0;display:grid;gap:6px">
+                <div style="font-size:12.5px;font-weight:600;color:var(--fab-text)">Forage</div>
+                <div class="k-hint" style="color:var(--fab-text-muted)">Gather what grows nearby.</div>
+              </div>
+              <span style="width:16px;height:16px;box-sizing:border-box;border-radius:6px;border:1px solid var(--fab-accent);background:var(--fab-accent);color:var(--fab-on-accent);display:flex;align-items:center;justify-content:center;flex:none"><svg class="i" style="width:10px;height:10px"><use href="#i-check"/></svg></span>
+            </div>
+          </div>
+          <div style="border:1px solid var(--fab-accent-border);background:linear-gradient(var(--fab-surface-soft),var(--fab-surface-soft)),var(--fab-bg-2);border-radius:11px;padding:12px;display:grid;gap:6px;align-content:start">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;min-width:0;display:grid;gap:6px">
+                <div style="font-size:12.5px;font-weight:600;color:var(--fab-text)">Hunt</div>
+                <div class="k-hint" style="color:var(--fab-text-muted)">Track game through the wilds.</div>
+              </div>
+              <span style="width:16px;height:16px;box-sizing:border-box;border-radius:6px;border:1px solid var(--fab-accent);background:var(--fab-accent);color:var(--fab-on-accent);display:flex;align-items:center;justify-content:center;flex:none"><svg class="i" style="width:10px;height:10px"><use href="#i-check"/></svg></span>
+            </div>
+          </div>
+          <div style="border:1px solid var(--fab-border);background:var(--fab-bg-2);border-radius:11px;padding:12px;display:grid;gap:6px;align-content:start">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;min-width:0;display:grid;gap:6px">
+                <div style="font-size:12.5px;font-weight:600;color:var(--fab-text-secondary);opacity:.45">Mine</div>
+                <div class="k-hint" style="color:var(--fab-text-muted);opacity:.45">Dig ore from the hills.</div>
+              </div>
+              <span style="width:16px;height:16px;box-sizing:border-box;border-radius:6px;border:1px solid var(--fab-control-outline);flex:none;opacity:.45"></span>
+            </div>
+          </div>
+          </div>
+        </div>
+        <span class="k-hint"><code>multiple</code> draws the selection box in place of the radio, and <code>max</code> caps the picks: at the cap every unchosen card is disabled and dims as a disabled card does, while a chosen one stays live so a pick is cleared before another is made.
+          The count note above the cards is the group&rsquo;s description, announced politely as it changes, and carries the cap reason while the cap holds, because a disabled box is not a tab stop.
+          Focus-visible rings the box as it rings the radio, a 2px accent outline at offset 2.</span>
+      </div>
       </div>
     </div>
     <div class="notes">
@@ -2418,6 +2456,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>groupName</b> &mdash; the radios&rsquo; shared name; optional, falling back to a name unique to the mount</li>
           <li><b>disabled</b> the whole group &middot; <b>disabledOptions</b> {value, reason}[], default <code>[]</code> &mdash; each entry disables the option it names and draws its <code>reason</code> beneath the description; <code>reason</code> is an already-localized string with no <code>reasonKey</code>, required by contract and drawn when non-empty; an entry naming no option is ignored; one entry per value, and where a value is named twice the first non-empty reason wins, so a later empty one does not erase it</li>
           <li><b>activation</b> <code>automatic</code> | <code>manual</code>, default <code>automatic</code> &mdash; <code>manual</code> holds the arrow keys, Home and End to moving focus over the native radios, so only Space, Enter or a press chooses; any other value draws <code>automatic</code></li>
+          <li><b>multiple</b> &mdash; only <code>true</code> draws the selection box in each card in place of the radio; <code>value</code> is then an array and <code>onChange</code> takes the new array, the pressed value appended or removed &middot; <b>max</b> a positive whole number, the cap at which every unchosen card is disabled while a chosen one stays live &middot; <b>capReason</b> final text joining the group description while the cap holds &middot; <b>countTemplate</b> final text over <code>{picked}</code> and <code>{max}</code>, the visible note above the cards that describes the group and is announced politely</li>
           <li><b>optionBody</b>(option) &mdash; read-only content inside a card; the radio stays its only control; the reveal itself stays a caller&rsquo;s <code>&lt;Well&gt;</code></li>
           <li><b>cardId</b> &middot; <b>optionDataAttr</b> &middot; <b>class</b> &middot; a rest spread on the root</li>
           <li class="k-hint"><b>TARGET</b> &mdash; none.</li>

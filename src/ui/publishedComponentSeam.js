@@ -172,6 +172,24 @@ function isSoundWaivingFlag(entry, spec, key) {
   );
 }
 
+/**
+ * Whether a key's `refusedWhen` is sound: on a key neither `required` nor `requiredWhen`, naming
+ * another `data` key of the entry that is neither itself.
+ */
+function isSoundRefusingFlag(entry, spec, key) {
+  const name = spec.refusedWhen;
+  const flag = typeof name === 'string' && Object.hasOwn(entry.props, name) && entry.props[name];
+  return (
+    Boolean(flag) &&
+    name !== key &&
+    flag.kind === 'data' &&
+    flag.required !== true &&
+    flag.requiredWhen === undefined &&
+    spec.required !== true &&
+    spec.requiredWhen === undefined
+  );
+}
+
 /** Each conditional member a prop may state, and the test that member must pass at registration. */
 const MEMBER_SOUNDNESS = Object.freeze([
   ['requiredWhen', isSoundGuard],
@@ -179,15 +197,17 @@ const MEMBER_SOUNDNESS = Object.freeze([
   ['itemContains', isSoundItemContains],
   ['waivedBy', isSoundWaiver],
   ['waivedWhen', isSoundWaivingFlag],
+  ['refusedWhen', isSoundRefusingFlag],
 ]);
 
 /**
  * Throws where a manifest entry states a shape this seam does not know. Each entry is a frozen
  * `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`.
- * A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, contains?,
+ * A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?,
  * itemContains?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
  * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
- * `waivedWhen` names the `data` key whose `true` lets it be empty, `requiredWhen` names the `data` key
+ * `waivedWhen` names the `data` key whose `true` lets it be empty, `refusedWhen` the `data` key whose
+ * `true` refuses it, `requiredWhen` names the `data` key
  * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
  * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
  * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through

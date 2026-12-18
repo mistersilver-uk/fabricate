@@ -1054,7 +1054,7 @@ test('(a) an EditorTabs change publishes its twenty frames, then the specimen th
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) a RadioCardGroup change publishes its six frames, then the two specimens that mount it through the seam, then the three that mount it with and without a Fabricate root', () => {
+test('(a) a RadioCardGroup change publishes its six frames, then the three specimens that mount it through the seam, then the three that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/RadioCardGroup.svelte';
   const frames = [
     'world-tool-entry-requirements',
@@ -1065,6 +1065,7 @@ test('(a) a RadioCardGroup change publishes its six frames, then the two specime
     'fabricate-journal-lifecycle-ingredient-route',
     'manager-published-option-cards-specimen',
     'manager-published-option-cards-manual',
+    'manager-published-option-cards-multiple',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

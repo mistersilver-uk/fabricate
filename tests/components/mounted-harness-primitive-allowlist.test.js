@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { IMPLIED_MODULES } from '../helpers/impliedComponentModules.js';
 import {
   arraysOf,
   arraysOfFile,
@@ -16,6 +17,7 @@ import {
   SCOPE_HELPER,
   scopedSharedPaths,
   spreadPathsOf,
+  truncatedRostersIn,
 } from '../helpers/mountedRosterReader.js';
 import { stripComments } from '../helpers/sourceScan.js';
 
@@ -374,10 +376,12 @@ function gapsIn(suitePath, suite) {
   const named = componentPaths.filter((path) => compiled.has(path));
   const gaps = rosters.flatMap(({ line, paths }) => {
     const own = componentPaths.filter((path) => paths.includes(path));
+    // The harness compiles a listed component's implied modules beside it, so those are named too.
+    const supplied = new Set([...own, ...own.flatMap((path) => IMPLIED_MODULES.get(path) ?? [])]);
     const where = line === null ? '' : ` (the roster at line ${line})`;
     return SHARED_PRIMITIVES.filter(
       (primitive) =>
-        !own.includes(primitive) && own.some((path) => closures.get(path).has(primitive))
+        !supplied.has(primitive) && own.some((path) => closures.get(path).has(primitive))
     ).map(
       (primitive) =>
         `${suitePath} mounts a tree that renders ${primitive} but never compiles it${where}`
@@ -431,6 +435,23 @@ test('a roster passed by name or shorthand is read as a spread, and a call on it
   assert.ok(shorthand.gaps.includes(selectGap), 'a roster passed by shorthand is read');
   const call = gapsOf(`const TREE = ['${SELECT_HOST}'];`, 'h({ @KEY: TREE.filter(Boolean) });');
   assert.deepEqual(call.named, [], 'a call on a roster stays unread, as the harness test needs');
+});
+
+test('a primitive the harness compiles beside a listed component is named, and no other is', () => {
+  const CHECKBOX = SHARED_PRIMITIVES.find((path) => path.endsWith('/SelectionCheckbox.svelte'));
+  const [implying, unimplying] = ['RadioCardGroup', 'BulkSelectionToolbar'].map((name) =>
+    componentPaths.find((path) => path.endsWith(`/${name}.svelte`))
+  );
+  assert.ok(IMPLIED_MODULES.get(implying).includes(CHECKBOX), 'the implying component names it');
+  assert.ok(closures.get(unimplying).has(CHECKBOX), 'the other component renders it too');
+  const gapsOf = (path) =>
+    gapsIn(SYNTHETIC_SUITE, `h({ compiledModules: ['${path}'] });`).gaps.filter((gap) =>
+      gap.includes(CHECKBOX)
+    );
+  assert.deepEqual(gapsOf(implying), []);
+  assert.deepEqual(gapsOf(unimplying), [
+    `${SYNTHETIC_SUITE} mounts a tree that renders ${CHECKBOX} but never compiles it (the roster at line 1)`,
+  ]);
 });
 
 const [BUTTON, ARMED_DANGER_BUTTON, INSPECTOR_CARD] = [
@@ -695,49 +716,6 @@ function rosterSources() {
     }
   }
   return [...sources].map((file) => relative(repoRoot, file).replaceAll('\\', '/'));
-}
-
-/** How many multi-line rosters a helper exports, and each the reader captures short. */
-function truncatedRostersIn(sourcePath) {
-  const source = readRepoFile(sourcePath);
-  const rosterNames = [...source.matchAll(/^export const (\w+) = Object\.freeze\(\[$/gm)].map(
-    ([, name]) => name
-  );
-
-  // Ground truth is one quoted path per line inside the declaration.
-  const declaredPathsOf = (name) => {
-    const start = source.indexOf(`export const ${name} = Object.freeze([`);
-    const end = source.indexOf('\n]);', start);
-    assert.ok(end > start, `${name} is a frozen array literal closed by ']);'`);
-    return [...source.slice(start, end).matchAll(/^\s*'([\w./@-]+)',?\s*$/gm)].map(([, p]) => p);
-  };
-
-  // The real reader, driven through a synthetic file beside the helper that imports every roster.
-  const resolved = new Map(
-    importedArraysOf(
-      `import { ${rosterNames.join(', ')} } from './${posix.basename(sourcePath)}';`,
-      sourcePath
-    )
-  );
-
-  const truncated = [];
-  for (const name of rosterNames) {
-    const declared = declaredPathsOf(name);
-    const roster = resolved.get(name);
-    if (roster === undefined) {
-      truncated.push(`${sourcePath}: ${name} was not resolved by importedArraysOf at all`);
-      continue;
-    }
-    const captured = literalsIn(roster.body);
-    const missing = declared.filter((path) => !captured.includes(path));
-    if (missing.length > 0) {
-      truncated.push(
-        `${sourcePath}: ${name} resolves ${captured.length} of ${declared.length} paths; ` +
-          `a bracket character in its comments truncated the capture before ${missing.join(', ')}`
-      );
-    }
-  }
-  return { rosters: rosterNames.length, truncated };
 }
 
 test('every exported roster the guard reader resolves through is captured whole', () => {

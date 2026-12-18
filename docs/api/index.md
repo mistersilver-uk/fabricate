@@ -2141,7 +2141,7 @@ The published components, in publication order:
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
 | `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly` | yes |
-| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation` | yes |
+| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
 | `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `perPageAriaLabel` | no |
 | `IconPicker` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `listLabel` (required), `searchLabel` (required), `searchPlaceholder`, `noMatchesText` (required), `tint`, `iconOnly` | no |
@@ -3764,6 +3764,17 @@ An item that names no option is ignored, and where a value is named twice the fi
 Only the exact string `'manual'` draws a manual group, and any other value, `'Manual'` and `true` among them, draws an automatic one.
 `columns`, `layout`, `disabled` and `disabledOptions` draw and disable the same under either.
 A Fabricate that predates `activation` refuses it with `"activation" is not a data attribute`, and `describe('RadioCardGroup').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+`multiple` is `true` or `false` and defaults to `false`: `true` draws a checkbox in each card in place of the radio, the design system's selection box, for several choices among a few options, and only the exact `true` draws it.
+Each checkbox is named by its option's `label` and described as a radio is, carries the group's private `name`, and is its own Tab stop, so the arrow keys move nothing and `Space` or a press checks or clears it.
+`value` under `multiple` is an array of the chosen options' values, each card whose `value` it holds drawn chosen; a `value` that is not an array chooses none, and an entry naming no option is kept and draws nothing.
+`onChange` under `multiple` is called with one argument, a new array: `value` with the pressed option's `value` appended, or with each entry of it removed, and after it returns, or throws, every checkbox is drawn as the mount's `value` says, so a change you decline leaves each box as it was.
+`activation` beside `multiple` `true` is refused with `"activation" is refused when "multiple" is true`.
+`max` is a positive whole number and is optional: under `multiple`, once `value` holds `max` entries or more, every card it does not hold is disabled natively and each it holds stays enabled, so a pick is cleared before another is made; any other value sets no cap.
+A `value` already longer than `max` is drawn as given, and no further card can be picked.
+`capReason` is optional final display text that joins the group description while the cap disables a card; a card `disabledOptions` names draws its own reason instead, and a card the cap alone disables draws none, its reason reached through the group description because a disabled box leaves the Tab order.
+`countTemplate` is optional final display text over `{picked}`, the length of `value`, and `{max}`, empty with no cap, drawn under `multiple` as a visible note above the cards that describes the fieldset and is announced politely when it changes; with neither `countTemplate` nor `capReason` the group draws no note.
+Naming `multiple`, `max`, `capReason` and `countTemplate` is additive, and the entry stays at `version` 1; a Fabricate that predates one refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+The box's keyboard ring is the accent, 2px wide and 2px clear of the box, and clears 3:1 on the grounds the radio's ring does.
 In an automatic group each control is a native radio, so the group consumes no key itself: the platform's radio group moves focus to the next or the previous enabled radio on the arrow keys, wrapping at either end and skipping a disabled one, and checks it, and `Space` checks the focused radio.
 Each such check fires `change`, which calls `onChange`, and every key still bubbles to a `keydown` listener of yours above `target`.
 In a manual group the arrow keys, Home and End move focus and choose nothing, so a companion that writes a persisted setting on each choice is told of a choice only when the user makes one.
@@ -5255,6 +5266,7 @@ A required `ariaLabel`, `label`, `title` or `legend` prop that no `contains` pro
 A prop whose `requiredWhen` names a truthy prop is refused the same way while that prop is truthy, with `<name> requires a non-empty "<key>" when "<other>" is truthy`; with several, the first prop `describe` lists is named.
 A required prop that its component's section lets be empty while other props hold text, as `Chip`'s `children` beside `icon` and `ariaLabel`, is refused with `<name> requires a non-blank "<other>" when "<key>" is empty` while only some of them do, naming the first that does not.
 A required prop that its component's section lets be empty while another prop is `true`, as `SelectionCheckbox`'s `label` and `onChange` beside `decorative: true`, may be absent, or `''` where it is not a callback prop, while that prop is exactly `true`, and is refused as any required prop is otherwise; `describe` still reports it `required`.
+A prop that its component's section refuses while another prop is `true`, as `RadioCardGroup`'s `activation` beside `multiple: true`, throws `"<key>" is refused when "<other>" is true` when it is passed while that prop is exactly `true`; `describe` does not state it.
 The full list of fixed messages is in the `ui-extension-points` specification's Published UI Components section.
 
 Fill a content slot by mounting a component of your own into its element, or by appending an element you own.

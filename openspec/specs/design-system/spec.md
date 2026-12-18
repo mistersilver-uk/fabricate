@@ -1740,6 +1740,7 @@ A list's arrangement, list or grid, is the view toggle, which is that segmented 
 An on/off property of the record in its own editor, drawn as a card, is the toggle card — the settings-row toggle at card scale.
 Option cards are the two-to-four-way choice above, used when each side needs its own sentence.
 Neither is a mode of the other.
+`ChoiceOptionList`/`RequirementChooser` settle a run's Pending Award Choice against run state; option cards pick where the caller owns the settlement.
 Independent criteria that narrow a list are filter toggles, because any combination is valid.
 A one-of-N SCOPE the list is always in — rather than a filter that can be cleared — is a segmented control in the same bar; a segmented whose value could be "none" is a toggle in disguise.
 Where those independent criteria are a FIXED SET of named values rather than properties of the record, the filter is the shared picker's multi-select mode, which states the combination in one trigger and is not a `Search`, because nothing is typed.
@@ -1860,6 +1861,29 @@ A GRIP is the pointer's drag handle and the keyboard's move control, one per ord
 - **WHEN** a `<Field>` outside a `RuleRow` body renders a first-child `<span>` caption above a text input, in the manager or in a host carrying no application root
 - **THEN** the caption computes 8.5px at weight 700, `0.11em` tracking, upper case and the muted ink, and the input computes 12.5px at weight 500
 - **AND** a caption whose own class declares any of those properties keeps that class's value, and a span that is not the first child takes none of them
+
+### Requirement: Option cards choose several up to a stated cap
+
+Option cards' `multiple` MUST draw the selection box in each card in place of the radio, so a pick of several among a few options that each need a sentence is the option cards' own mode and never a second card component.
+Each box is named by its option's title alone and described as the radio is, its value is an array, and a press appends the option's value or removes it.
+Under `max`, once the value holds that many entries or more, every card it does not hold MUST be disabled and dim as a disabled card does, and each card it holds MUST stay enabled, so a pick is cleared before another is made.
+A value already past the cap is drawn as given, with every further pick disabled.
+A card's own `disabledOptions` reason is drawn on that card and wins over the cap reason, and a card the cap alone disables draws no reason of its own.
+The count note, filled from `countTemplate` over `{picked}` and `{max}`, and the cap reason while the cap holds, are the group's description, drawn above the cards and announced politely as they change, because a disabled box leaves the tab order and its reason is reached through the group.
+`activation` does nothing under `multiple`, whose boxes are each a tab stop, and the published seam refuses the two together.
+The box's keyboard ring is the radio's, a 2px accent outline 2px clear, drawn around the box (`option-cards-multiple-mounted.test.js`, `radio-card-group-multiple-rendered.test.js`).
+
+#### Scenario: A pick at the cap
+
+- **WHEN** a `multiple` group with `max` 2 holds two values
+- **THEN** every unchosen card is disabled and refuses a press, and each chosen card stays enabled
+- **AND** the group's description carries the count and the cap reason
+- **AND** clearing a chosen card enables the others again
+
+#### Scenario: A value past the cap
+
+- **WHEN** a `multiple` group with `max` 2 is given three values
+- **THEN** all three cards are drawn chosen and every other card is disabled
 
 ### Requirement: A tab strip always keeps a tab stop, and names and describes a tab from its own entry
 

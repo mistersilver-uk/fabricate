@@ -1,12 +1,16 @@
 <!--
-  A fieldset of radio cards for one choice among a few options, drawn as the library's
-  `<OptionCards>`: one card per option with an optional chip, a title and badge, a description
-  line, an example line and an optional `optionBody` beneath them.
+  A fieldset of option cards, the library's `<OptionCards>`: radios for one choice among a few
+  options, or under `multiple` checkboxes for several up to a cap. Each card holds an optional
+  chip, a title and badge, a description line, an example line and an optional `optionBody`.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | string | `''` | The chosen option's `value`. Not bindable: the caller owns it and moves it in `onChange`. |
+  | `value` | string, or under `multiple` a string array | `''` | The chosen option's `value`, or each chosen one's. Not bindable: the caller owns it and moves it in `onChange`. A non-array under `multiple` chooses none. |
+  | `multiple` | boolean | `false` | Only `true` draws `SelectionCheckbox` boxes in place of radios; `activation` does nothing under it. |
+  | `max` | positive integer | none | Under `multiple`, the cap: once `value` holds this many entries, or more as given, every unchosen card is disabled and a chosen one stays enabled. Any other value sets no cap. |
+  | `capReason` | string | `''` | Final display text joining the group description while the cap disables a card; a card's own `disabledOptions` reason is drawn on it instead. |
+  | `countTemplate` | string | `''` | Under `multiple`, a visible note in the group description over `{picked}` and `{max}` (empty with no cap), announced politely when it changes. |
   | `groupName` | string | `''` | The radios' shared `name`, unique per rendered group; empty falls back to a name unique to the mount. |
   | `legend` | string | `''` | The fieldset's name, final display text, visually hidden unless `legendVisible`; required by contract. |
   | `hint` | string | `''` | Final display text drawn as a warning note under the legend; none when empty. |
@@ -22,9 +26,10 @@
     card that has a chip, at the card padding otherwise. The radio stays the card's only control.
 
   Callbacks:
-  - `onChange(value)` — the chosen input's value string; required by contract, and never fired for
-    a disabled option or group. When it returns, or throws, every radio of this group is checked
-    as `value` then says, so a change the caller declines leaves the previous radio checked.
+  - `onChange(value)` — the chosen input's value string, or under `multiple` the new array, `value`
+    with the pressed option appended or removed; required by contract, and never fired for a
+    disabled option or group. When it returns, or throws, every input of this group is checked as
+    `value` then says, so a change the caller declines leaves the previous choice checked.
 
   Rest spread:
   - `{...rest}` lands on the `<Field>` fieldset root, written after `class`, and carries the
@@ -43,11 +48,15 @@
     is never dimmed.
   - It declares no font floor: its root is also `Field`'s fieldset, whose (0,1,1) floor reaches
     every radio (`searchable-popover-area-scope.test.js`).
+  - A capped checkbox is disabled, so it leaves the tab order and its reason is the group
+    description's (`option-cards-multiple-mounted.test.js`).
 -->
 <script>
+  import { fill } from '../../../utils/fillPlaceholders.js';
   import Chip from './Chip.svelte';
   import Field from './Field.svelte';
   import Medallion from './Medallion.svelte';
+  import SelectionCheckbox from './SelectionCheckbox.svelte';
 
   // The Chip tones that clear 4.5:1 on the card's rest and chosen grounds in every palette.
   const BADGE_TONES = new Set(['positive', 'warning', 'info', 'danger', 'accent', 'secondary']);
@@ -65,6 +74,10 @@
     disabled = false,
     disabledOptions = [],
     activation = 'automatic',
+    multiple = false,
+    max = undefined,
+    capReason = '',
+    countTemplate = '',
     optionDataAttr = '',
     optionBody = null,
     onChange = () => {},
@@ -86,7 +99,18 @@
     ])
   );
 
-  const isOff = (option) => disabled || reasons.has(option.value);
+  const many = $derived(multiple === true);
+  const picks = $derived(many && Array.isArray(value) ? value : []);
+  const cap = $derived(Number.isInteger(max) && max > 0 ? max : null);
+  const capped = $derived(cap !== null && picks.length >= cap);
+  const countNote = $derived(
+    countTemplate ? fill(countTemplate, { picked: picks.length, max: cap ?? '' }) : ''
+  );
+  const groupNote = $derived([countNote, capped ? capReason : ''].filter((part) => part).join(' '));
+  const notes = $derived(many && Boolean(countTemplate || capReason));
+
+  const isChosen = (option) => (many ? picks.includes(option.value) : option.value === value);
+  const isOff = (option) => disabled || reasons.has(option.value) || (capped && !isChosen(option));
   const badgeOf = (option) =>
     typeof option.badge?.label === 'string' && option.badge.label.trim()
       ? {
@@ -131,6 +155,12 @@
     next?.focus();
   }
 
+  /** A checkbox's press: `value` with the option appended or removed, for the caller to accept. */
+  function toggle(option, checked) {
+    if (isOff(option)) return;
+    onChange(checked ? [...picks, option.value] : picks.filter((pick) => pick !== option.value));
+  }
+
   function choose(option, event) {
     const radios = event.currentTarget.closest('fieldset').querySelectorAll('input[type="radio"]');
     try {
@@ -146,6 +176,7 @@
   id={cardId}
   class={`fabricate-option-cards is-wide manager-resolution-mode-card manager-radio-card-group${legendVisible ? ' is-legend-visible' : ''}${layout === 'stacked' ? ' is-stacked' : ''}${extraClasses}`}
   {disabled}
+  aria-describedby={notes ? `${uid}-count` : undefined}
   {...rest}
 >
   <legend class="manager-resolution-mode-legend">{legend}</legend>
@@ -155,16 +186,33 @@
       <span>{hint}</span>
     </p>
   {/if}
+  {#if notes}
+    <p
+      class="manager-resolution-mode-count"
+      id={`${uid}-count`}
+      aria-live="polite"
+      data-radio-card-count
+    >
+      {groupNote}
+    </p>
+  {/if}
   <div
     class="manager-resolution-mode-options"
     style={`--manager-radio-card-columns: ${trackCount}`}
   >
     {#each options as option, index (option.value)}
-      {@const chosen = option.value === value}
+      {@const chosen = isChosen(option)}
       {@const hasDesc = Boolean(option.description)}
       {@const hasExample = Boolean(option.example)}
       {@const badge = badgeOf(option)}
       {@const reason = reasons.get(option.value) || ''}
+      {@const description = describedBy(index, [
+        ['badge', Boolean(badge)],
+        ['desc', hasDesc],
+        ['example', hasExample],
+        ['reason', Boolean(reason)],
+        ['body', Boolean(optionBody)],
+      ])}
       <label
         class="manager-resolution-option"
         class:is-active={chosen}
@@ -229,23 +277,33 @@
               >
             {/if}
           </span>
-          <input
-            type="radio"
-            {name}
-            value={option.value}
-            checked={chosen}
-            disabled={isOff(option)}
-            aria-labelledby={`${uid}-${index}-title`}
-            aria-describedby={describedBy(index, [
-              ['badge', Boolean(badge)],
-              ['desc', hasDesc],
-              ['example', hasExample],
-              ['reason', Boolean(reason)],
-              ['body', Boolean(optionBody)],
-            ])}
-            onchange={(event) => choose(option, event)}
-            onkeydown={roam}
-          />
+          {#if many}
+            <span class="manager-resolution-option-check"
+              ><SelectionCheckbox
+                wrapper="contents"
+                density="compact"
+                checked={chosen}
+                disabled={isOff(option)}
+                {name}
+                value={option.value}
+                aria-labelledby={`${uid}-${index}-title`}
+                aria-describedby={description}
+                onChange={(checked) => toggle(option, checked)}
+              /></span
+            >
+          {:else}
+            <input
+              type="radio"
+              {name}
+              value={option.value}
+              checked={chosen}
+              disabled={isOff(option)}
+              aria-labelledby={`${uid}-${index}-title`}
+              aria-describedby={description}
+              onchange={(event) => choose(option, event)}
+              onkeydown={roam}
+            />
+          {/if}
         </span>
         {#if optionBody}
           <div class="manager-resolution-option-body" id={`${uid}-${index}-body`}>

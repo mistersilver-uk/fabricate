@@ -555,6 +555,17 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       width: 480,
       reach: reach('input', CARD_HOVER),
     },
+    // The box's ring is drawn on the span that holds it.
+    'cards-multiple': {
+      props: cardsProps({
+        multiple: true,
+        value: ['forge'],
+        max: 2,
+        countTemplate: '{picked}/{max}',
+      }),
+      width: 480,
+      reach: reach('input:checked', CARD_HOVER, { selector: '.manager-resolution-option-check' }),
+    },
   }),
   SegmentedControl: Object.freeze({
     'segmented-default': chosenSegment({}),

@@ -96,6 +96,13 @@ import {
   isEventReference,
   scriptFunctions,
 } from './helpers/publishedEventSites.js';
+import {
+  forwardedFaults,
+  importedLocal,
+  isGuardRead,
+  isHandedInto,
+  isTruthinessRead,
+} from './helpers/publishedForwardedCallbacks.js';
 import { forwardedProps } from './helpers/publishedForwardedProps.js';
 import { repoRoot } from './helpers/sourceScan.js';
 import { styleRules } from './helpers/svelteStructureContract.js';
@@ -184,35 +191,6 @@ const ENTRY_EVENTS = Object.freeze({
   },
 });
 
-const CALLS = new Set(['CallExpression', 'NewExpression', 'TaggedTemplateExpression']);
-
-/** Whether a reference is read in the test of an `{#if}`, neither called there nor handed to a call. */
-function isGuardRead(node, ancestors) {
-  const at = ancestors.findLastIndex((ancestor) => ancestor.type === 'IfBlock');
-  if (at === -1) return false;
-  const path = [...ancestors.slice(at + 1), node];
-  if (path[0] !== ancestors[at].test) return false;
-  return path.every((step) => !CALLS.has(step.type));
-}
-
-/**
- * Whether a reference is only tested for truthiness where it stands, as an `{#if}` test reads it:
- * the one argument of `Boolean(…)`, the operand of `!`, the test of `?:` or the left of `&&`,
- * none of which yields the function itself.
- */
-function isTruthinessRead(node, parent) {
-  if (parent?.type === 'UnaryExpression') return parent.operator === '!';
-  if (parent?.type === 'ConditionalExpression') return parent.test === node;
-  if (parent?.type === 'LogicalExpression') return parent.operator === '&&' && parent.left === node;
-  return (
-    parent?.type === 'CallExpression' &&
-    parent.callee?.type === 'Identifier' &&
-    parent.callee.name === 'Boolean' &&
-    parent.arguments.length === 1 &&
-    parent.arguments[0] === node
-  );
-}
-
 /**
  * Where each reference to `local` sits: `'event'` in an admitted event attribute or a script
  * function only events reach, `'guard'` in an `{#if}` test or a truthiness test, or `'other'`;
@@ -241,191 +219,6 @@ function referenceSites(ast, local, extra) {
   return sites;
 }
 
-/** The script functions referenced only as a `use:` directive's name, each named by one at least. */
-function actionFunctions(ast, functions) {
-  const used = new Set();
-  const referenced = new Set();
-  walkWithAncestors(ast.fragment, (node) => {
-    if (node.type === 'UseDirective') used.add(node.name);
-  });
-  for (const root of [ast.instance, ast.fragment]) {
-    walkWithAncestors(root, (node, ancestors) => {
-      const parent = ancestors.at(-1);
-      const member = parent?.type === 'MemberExpression' && parent.property === node;
-      if (node.type === 'Identifier' && parent?.id !== node && !(member && !parent.computed)) {
-        referenced.add(node.name);
-      }
-    });
-  }
-  const actions = [...functions].filter(([name]) => used.has(name) && !referenced.has(name));
-  return actions.map(([, node]) => node);
-}
-
-const LISTENER_CALLS = new Set(['addEventListener', 'removeEventListener']);
-
-/**
- * Whether a reference to a `listeners` function is a member value of the object that is a `use:`
- * directive's whole expression, or the listener argument of an `addEventListener` or
- * `removeEventListener` call inside an action function, the `destroy` it returns included.
- */
-function isListenerSite(node, ancestors, actions) {
-  const [directive, object, property] = ancestors.slice(-3);
-  if (property?.type === 'Property' && property.value === node && !property.computed) {
-    return directive?.type === 'UseDirective' && directive.expression === object;
-  }
-  const call = ancestors.at(-1);
-  const { callee } = call ?? {};
-  const listening =
-    call?.type === 'CallExpression' &&
-    call.arguments[1] === node &&
-    callee?.type === 'MemberExpression' &&
-    !callee.computed &&
-    LISTENER_CALLS.has(callee.property.name);
-  return listening && actions.some((action) => ancestors.includes(action));
-}
-
-/**
- * The local name the instance script binds by importing `into.name` from `into.from`, or `null`.
- * A holder factory is known by its import, never by a bare name.
- */
-function importedLocal(ast, into) {
-  for (const statement of ast.instance?.content.body ?? []) {
-    if (statement.type !== 'ImportDeclaration' || statement.source.value !== into?.from) continue;
-    const specifier = statement.specifiers.find(
-      ({ type, imported }) => type === 'ImportSpecifier' && imported?.name === into.name
-    );
-    if (specifier) return specifier.local.name;
-  }
-  return null;
-}
-
-/**
- * Whether a reference is the whole value of the plain `as` member of an object literal handed to
- * a call of `local`, the holder factory's imported binding; a getter never is.
- */
-function isHandedInto(node, ancestors, as, local) {
-  const [call, object, property] = ancestors.slice(-3);
-  return (
-    local !== null &&
-    property?.type === 'Property' &&
-    property.kind === 'init' &&
-    !property.computed &&
-    (property.key?.name ?? property.key?.value) === as &&
-    property.value === node &&
-    object?.type === 'ObjectExpression' &&
-    call?.type === 'CallExpression' &&
-    call.callee?.type === 'Identifier' &&
-    call.callee.name === local &&
-    call.arguments.includes(object)
-  );
-}
-
-/**
- * Where one reference to a `by` function sits: a call inside a `listeners` function
- * (`'listener'`), an admitted event attribute of an element that `events` lists, as
- * `referenceSites` reads one (`'event'`), the whole value of a child component's attribute `as` lists, or with `into` such
- * a member of the holder config `into` takes (`'handed:<name>'`), or else `'other'`.
- */
-function byFunctionSite(node, ancestors, as, listening, intoLocal, events = []) {
-  const parent = ancestors.at(-1);
-  const called = parent?.type === 'CallExpression' && parent.callee === node;
-  if (called && listening.some((listener) => ancestors.includes(listener))) return 'listener';
-  const heard = ancestors.findLast((ancestor) => ancestor.type === 'Attribute');
-  if (events.includes(heard?.name) && isEventReference(ancestors)) return 'event';
-  if (intoLocal !== undefined) {
-    const into = as.find((name) => isHandedInto(node, ancestors, name, intoLocal));
-    return into ? `handed:${into}` : 'other';
-  }
-  const [component, attribute, tag] = ancestors.slice(-3);
-  const passed = component?.type === 'Component' && as.includes(attribute?.name) && tag === parent;
-  return passed ? `handed:${attribute.name}` : 'other';
-}
-
-/** Whether a function node contains a call of one of the named functions. */
-function callsAny(fn, names) {
-  let found = false;
-  if (fn) {
-    walkWithAncestors(fn, (node) => {
-      if (node.type === 'CallExpression' && names.includes(node.callee?.name)) found = true;
-    });
-  }
-  return found;
-}
-
-/**
- * What a forwarded callback key breaks: a reference that is not a call inside a function `by`
- * lists, nor a truthiness test as `referenceSites` admits one, a reference to one that is neither
- * the whole value of a child component's attribute `as` names, an admitted event attribute of an
- * element that `events` lists nor a call inside a function `listeners` lists, one handed to no
- * child nor event, a name of a list `as` that no such function is handed
- * as, and a reference to a `listeners` function that `isListenerSite` does not admit.
- */
-function forwardedFaults(ast, key, local, { by, as: names, into, listeners = [], events = [] }) {
-  const listed = [by].flat();
-  const as = [names ?? []].flat();
-  const asWords = as.join(' or ');
-  const functions = scriptFunctions(ast);
-  const holders = listed.map((name) => functions.get(name)).filter(Boolean);
-  const listening = listeners.map((name) => functions.get(name)).filter(Boolean);
-  const actions = actionFunctions(ast, functions);
-  const intoLocal = into ? importedLocal(ast, into) : undefined;
-  const faults = new Set();
-  for (const name of listeners) {
-    if (!callsAny(functions.get(name), listed)) {
-      faults.add(
-        `${name} is listed as a listener but is no script function that calls ${listed.join(', ')}`
-      );
-    }
-  }
-  const handed = new Map(listed.map((name) => [name, 0]));
-  const handedAs = new Set();
-  const heard = new Set();
-  for (const root of [ast.instance, ast.fragment]) {
-    walkWithAncestors(root, (node, ancestors) => {
-      if (node.type !== 'Identifier') return;
-      const parent = ancestors.at(-1);
-      if (parent?.type === 'MemberExpression' && parent.property === node && !parent.computed)
-        return;
-      if (
-        node.name === local &&
-        ancestors.every((above) => above.init?.callee?.name !== '$props')
-      ) {
-        const called = parent?.type === 'CallExpression' && parent.callee === node;
-        const inside = holders.some((holder) => ancestors.includes(holder));
-        const tested = isGuardRead(node, ancestors) || isTruthinessRead(node, parent);
-        if (!tested && (!called || !inside)) {
-          faults.add(`${key} is called outside ${listed.join(', ')}`);
-        }
-      }
-      if (parent?.id === node) return;
-      if (listeners.includes(node.name)) {
-        if (isListenerSite(node, ancestors, actions)) heard.add(node.name);
-        else faults.add(`${node.name} is referenced but as an action's listener`);
-      } else if (handed.has(node.name)) {
-        const site = byFunctionSite(node, ancestors, as, listening, intoLocal, events);
-        if (site === 'event') handed.set(node.name, handed.get(node.name) + 1);
-        if (site.startsWith('handed:')) {
-          handed.set(node.name, handed.get(node.name) + 1);
-          handedAs.add(site.slice('handed:'.length));
-        }
-        if (site === 'other') faults.add(`${node.name} is referenced but as a child's ${asWords}`);
-      }
-    });
-  }
-  for (const [name, count] of handed) {
-    if (count === 0 && as.length > 0) faults.add(`${name} is handed to no child as ${asWords}`);
-  }
-  // A list states each name it holds: a name no function is handed as is a stale pin.
-  for (const name of as.length > 1 ? as : []) {
-    if (!handedAs.has(name)) faults.add(`no function ${listed.join(', ')} is handed as ${name}`);
-  }
-  // With no child to hand it to, a listener is the only way the key is reached, so each must be.
-  for (const name of as.length > 0 ? [] : listeners) {
-    if (!heard.has(name)) faults.add(`${name} is listed as a listener but no action is handed it`);
-  }
-  return [...faults];
-}
-
 /**
  * What each `callback` key of an entry breaks: referenced outside an event, or called by none; a
  * key `forwarded` pins is judged by `forwardedFaults` instead.
@@ -434,7 +227,7 @@ function eventFaults(entry, ast, forwarded = FORWARDED_CALLBACKS, events = ENTRY
   const callbacks = propLocals(ast).filter(({ key }) => entry.props[key]?.kind === 'callback');
   return callbacks.flatMap(({ key, local }) => {
     const pin = forwarded[entry.name]?.[key];
-    if (pin) return forwardedFaults(ast, key, local, pin);
+    if (pin) return forwardedFaults(ast, key, local, pin, events[entry.name]);
     const sites = referenceSites(ast, local, events[entry.name]);
     return [
       ...(sites.includes('other') ? [`${key} ${OUTSIDE_AN_EVENT}`] : []),
@@ -2808,6 +2601,34 @@ describe('a control drawn in a closure child, and a callback handed to one', () 
     assert.deepEqual(listedOf('<C onclick={pickAll} /><div oninput={choose}></div>', '', typed), [
       "choose is referenced but as a child's onclick",
       'choose is handed to no child as onclick',
+    ]);
+  });
+
+  it('passes a pinned function called inside a function that is the whole value of a child’s listed prop, and no other wrapper', () => {
+    assert.deepEqual(
+      forwardedOf(CHOOSE, '{#each [1] as id}<C onSelect={() => choose(id)} />{/each}'),
+      []
+    );
+    for (const [markup, fault] of [
+      ['<C onPress={() => choose(1)} />', "choose is referenced but as a child's onSelect"],
+      ['<C onSelect={() => run(choose)} />', "choose is referenced but as a child's onSelect"],
+      ['<C onSelect={[() => choose(1)]} />', "choose is referenced but as a child's onSelect"],
+    ]) {
+      assert.ok(forwardedOf(CHOOSE, markup).includes(fault), markup);
+    }
+  });
+
+  it('passes a pinned function an element hears on an event the entry’s own row admits', () => {
+    const changed = { E: { onPick: { by: 'choose', as: 'onSelect', events: ['onchange'] } } };
+    const ast = templateOf(
+      E,
+      `<script>import C from './C.svelte'; let { onPick } = $props(); ${CHOOSE}</script>` +
+        '<C onSelect={choose} /><input onchange={(event) => choose(event)} />'
+    ).ast;
+    const entry = { name: 'E', props: { onPick: callback } };
+    assert.deepEqual(eventFaults(entry, ast, changed, { E: { onchange: { tag: 'input' } } }), []);
+    assert.deepEqual(eventFaults(entry, ast, changed, {}), [
+      "choose is referenced but as a child's onSelect",
     ]);
   });
 

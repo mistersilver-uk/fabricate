@@ -4,7 +4,7 @@
  * component paths the suite's temp tree compiles.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -125,3 +125,46 @@ export const factoryBodiesIn = (suite, factories) =>
         new RegExp(String.raw`export function ${name}\([\s\S]*?\n\}\n`)
       )[0],
     }));
+
+/** How many multi-line rosters a helper exports, and each the reader captures short. */
+export function truncatedRostersIn(sourcePath) {
+  const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
+  const rosterNames = [...source.matchAll(/^export const (\w+) = Object\.freeze\(\[$/gm)].map(
+    ([, name]) => name
+  );
+
+  // Ground truth is one quoted path per line inside the declaration.
+  const declaredPathsOf = (name) => {
+    const start = source.indexOf(`export const ${name} = Object.freeze([`);
+    const end = source.indexOf('\n]);', start);
+    if (end <= start) throw new Error(`${name} is not a frozen array literal closed by ']);'`);
+    return [...source.slice(start, end).matchAll(/^\s*'([\w./@-]+)',?\s*$/gm)].map(([, p]) => p);
+  };
+
+  // The real reader, driven through a synthetic file beside the helper that imports every roster.
+  const resolved = new Map(
+    importedArraysOf(
+      `import { ${rosterNames.join(', ')} } from './${basename(sourcePath)}';`,
+      sourcePath
+    )
+  );
+
+  const truncated = [];
+  for (const name of rosterNames) {
+    const declared = declaredPathsOf(name);
+    const roster = resolved.get(name);
+    if (roster === undefined) {
+      truncated.push(`${sourcePath}: ${name} was not resolved by importedArraysOf at all`);
+      continue;
+    }
+    const captured = literalsIn(roster.body);
+    const missing = declared.filter((path) => !captured.includes(path));
+    if (missing.length > 0) {
+      truncated.push(
+        `${sourcePath}: ${name} resolves ${captured.length} of ${declared.length} paths; ` +
+          `a bracket character in its comments truncated the capture before ${missing.join(', ')}`
+      );
+    }
+  }
+  return { rosters: rosterNames.length, truncated };
+}

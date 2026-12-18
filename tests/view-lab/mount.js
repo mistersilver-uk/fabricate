@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so a new fixture adds its row here
 /**
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
  * `data-view-lab-error` on `<body>`; the driver waits on those and never on a timer.
@@ -797,6 +798,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-tabs': () => import('./fixtures/PublishedTabs.svelte'),
   // A breakage choice of three cards whose choice the companion's own update draws.
   'published-option-cards': () => import('./fixtures/PublishedOptionCards.svelte'),
+  // Four activity cards capped at two, whose picks the companion's own update draws.
+  'published-option-cards-multiple': () => import('./fixtures/PublishedOptionCardsMultiple.svelte'),
   // An ingredient filter and a page size whose choice the companion's own update draws.
   'published-segmented': () => import('./fixtures/PublishedSegmented.svelte'),
   // The panel surface, the 34px rung and option names.

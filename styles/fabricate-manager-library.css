@@ -3295,6 +3295,18 @@
   color: var(--fab-warning);
 }
 
+/* The `multiple` group's count and cap reason, the group's description: a quiet line, not a warning. */
+.fabricate-option-cards .manager-resolution-mode-count {
+  margin: 0;
+  color: var(--fab-text-muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.fabricate-option-cards .manager-resolution-mode-count:empty {
+  display: none;
+}
+
 .fabricate-option-cards .manager-resolution-mode-options {
   display: grid;
   grid-template-columns: repeat(var(--manager-radio-card-columns, 2), minmax(0, 1fr));
@@ -3414,7 +3426,8 @@
   justify-self: start;
 }
 
-.fabricate-option-cards.is-stacked .manager-resolution-option-head > input[type='radio'] {
+.fabricate-option-cards.is-stacked .manager-resolution-option-head > input[type='radio'],
+.fabricate-option-cards.is-stacked .manager-resolution-option-head > .manager-resolution-option-check {
   grid-area: 1 / 2;
 }
 
@@ -3432,8 +3445,21 @@
 .fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-badge,
 .fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-desc,
 .fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-example,
-.fabricate-option-cards .manager-resolution-option.is-disabled input[type='radio'] {
+.fabricate-option-cards .manager-resolution-option.is-disabled input[type='radio'],
+.fabricate-option-cards .manager-resolution-option.is-disabled .manager-resolution-option-check {
   opacity: 0.45;
+}
+
+/* The `multiple` group's box is `SelectionCheckbox`'s, whose input is hidden, so its wrapper takes the radio's ring. */
+.fabricate-option-cards .manager-resolution-option-check {
+  display: inline-flex;
+  flex: none;
+  border-radius: 6px;
+}
+
+.fabricate-option-cards .manager-resolution-option-check:has(:focus-visible) {
+  outline: 2px solid var(--fab-accent);
+  outline-offset: 2px;
 }
 
 /* The radio: a 16px ring on bg-1, 1px at rest and 4px of accent when chosen, drawn over Foundry's native control. */
