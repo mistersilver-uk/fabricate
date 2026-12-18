@@ -60,5 +60,7 @@ export const IMPLIED_MODULES = Object.freeze(
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
     ],
+    // The select's tree level, drawn in every row of every tree that draws the select.
+    [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],
   ])
 );

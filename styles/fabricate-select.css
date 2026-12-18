@@ -1,4 +1,4 @@
-/* === the app's one select === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed, so every element these rules paint is one that primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
+/* === the app's one select === `components/Select.svelte` composes `SearchablePopover` with the query field suppressed unless the caller asks for search, so every element these rules paint is one that primitive renders and every class they hang from is one `Select` hands it through a `*Class` prop. */
 
 /* THE FOUNDRY HOST RESET IS THE FIRST DECLARATIONS, and each answers a core rule rather than a preference. */
 .fabricate-select-trigger {
@@ -173,6 +173,27 @@
 
 .fabricate-select-option[aria-selected='true'] .fabricate-select-tick {
   opacity: 1;
+}
+
+/* A level-1 row's indent: one 8px spacer, beside the row's own 8px gap, so its label and glyph sit 16px in from a level-0 row's while the tick keeps its column. */
+.fabricate-select-indent {
+  flex: none;
+  width: var(--fab-space-2);
+}
+
+/* Under a parent that draws a glyph, the indent also spans that glyph and its gap, so the nested label still sits 16px past the parent's label. */
+.fabricate-select-indent-past-glyph {
+  width: calc(14px + var(--fab-space-2) + var(--fab-space-2));
+}
+
+/* An option's glyph, quiet and at the label's type size, before the label; its 14px column is the one a nested row's indent spans. */
+.fabricate-select-icon {
+  flex: none;
+  width: 14px;
+  color: var(--fab-text-subtle);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .fabricate-select-lines {

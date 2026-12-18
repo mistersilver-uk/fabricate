@@ -1,8 +1,8 @@
 <!--
   THE APP'S ONE SELECT, which the design system's specimen states in one line: "Every select in the
   app renders this list". It is a THIN COMPOSITION over `SearchablePopover` with the query field
-  suppressed; what it owns is the SELECT'S OWN vocabulary — a `{value, label, hint, badge, group}`
-  option shape, three published size rungs, the tick column and the `<Field as="div">` labelled form.
+  suppressed unless `showSearch` asks for it; what it owns is the SELECT'S OWN vocabulary — a
+  `{value, label, hint, badge, group, icon, level}` option shape, three published size rungs, the tick column and the `<Field as="div">` labelled form.
   Why it is app-drawn at all is `openspec/specs/design-system/spec.md`'s, under "The Foundry contract
   binds every primitive".
 
@@ -11,7 +11,7 @@
   | --- | --- | --- | --- |
   | `value` | string \| number \| null | `null` | The chosen option's `value`; `null` shows `placeholder`. BOTH SIDES OF THE SELECTION TEST MUST BE STRINGIFIED, because the primitive writes a STRICT `option.id === value` and `'25' === 25` leaves no row marked. `valueForId` maps back, so `onChange` hands the caller the value it passed in. |
   | `onChange(value)` | function | no-op | REQUIRED. Called with the option's own `value`, typed as the caller passed it. |
-  | `options` | `[{ value, label, hint?, badge?, disabled?, disabledReason?, group? }]` | `[]` | `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
+  | `options` | `[{ value, label, hint?, badge?, disabled?, disabledReason?, group?, icon?, level? }]` | `[]` | `icon` is a Font Awesome glyph before the label; `level` 1 indents a row under the nearest level-0 row above it, which its `aria-describedby` names, any higher level draws at 1 and a nested row with no row above it at 0. `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
   | `size` | `'form'` \| `'inline'` \| `'toolbar'` | `'form'` | 38px/radius 9/12.5px/`--fab-surface-soft`, 30px/radius 7/11.5px/`--fab-bg-2`, 34px/radius 9/11.5px at 600/`--fab-bg-1`. It names a height, a corner, a type size AND a fill, because the fill is its own axis. The trigger's width is its slot's, not a rung's: see `fill`. |
   | `fill` | boolean | `false` | Only the literal `true` stretches the picker root and its trigger to the width of the slot they sit in, so a choice never changes the trigger's width; the value ellipsises and the chevron keeps the trailing edge. Other per-site skin is still a descendant rule of the caller's own wrapper class. |
   | `showTick` / `placeholder` | boolean / string | `true` / `''` | The selected column, a property of the LIST rather than of an option and with callers on both polarities; and the trigger's text while `value` is null. |
@@ -21,6 +21,9 @@
   | `ariaLabel` / `ariaLabelledBy` | string / id list | `''` | The accessible name when there is no `label`. ONE OF THE THREE IS REQUIRED, and `ariaLabel` IS NEVER PASSED BESIDE `ariaLabelledBy`, which wins and would leave the string dead text free to drift. All three name the OPEN PANEL as well as the trigger, so a control given only a `hint` or an `error` would open an unnamed dialog wrapping an unnamed list. |
   | `ariaDescribedBy` / `id` / `name` | id list / strings | `''` | The trigger's description, overriding this component's own note span and never routed through `triggerProps`; and two attributes forwarded to the trigger button, neither required, because the labelled form names its trigger with `aria-labelledby`. |
   | `readonly` | boolean | `false` | Takes focus and REFUSES to open. Mapped to `triggerAriaDisabled`, not to `disabled`: a disabled button does not take focus, so "takes focus and refuses" could not be built on it. |
+  | `showSearch` / `searchLabel` / `searchPlaceholder` / `noMatchesHint` | boolean / strings | `false` / `''` | A truthy `showSearch` draws the query field: the trigger then announces a `dialog`, opening moves focus into the query, Escape closes and refocuses the trigger, and Tab moves on through the panel's own stops. The strings are the query's name, its placeholder and the filtered emptiness, passed through. |
+  | `filteredCountTemplate` / `matchHint` | `'{matched} of {total}'` / boolean | `''` / `false` | The searchable form's polite count, drawn only when set; and a truthy `matchHint` lets a query match `hint` as well as `label`. |
+  | `createTemplate` / `onCreate(query)` | string with `{name}` / function | `''` / `undefined` | The searchable form's create row, offered while the trimmed query names no option's label; a press hands `onCreate` that query and closes the panel. |
   | `disabled` / `invalid` / `mono` / `icon` / `class` | booleans / Font Awesome classes / class string | `false` / `false` / `false` / `''` / `''` | The whole control off; `aria-invalid` and the danger border; the value in the mono face with tabular figures; a leading glyph on the trigger; and an extra class on the picker ROOT, so a call site can reach the trigger's own box with a descendant rule. |
 
   Rest spread:
@@ -48,7 +51,14 @@
   import Chip from './Chip.svelte';
   import Field from './Field.svelte';
   import SearchablePopover from './SearchablePopover.svelte';
+  import SelectOptionLevel from './SelectOptionLevel.svelte';
   import { measureWidestOptionLabel } from '../util/iconPickerPopover.js';
+  import {
+    createRowAction,
+    labelOrHintSubstringFilter,
+    labelSubstringFilter,
+    optionTreeLevels,
+  } from '../util/pickerOptionModel.js';
 
   const UNCHANGED_OPTION_ID = '__unchanged__';
 
@@ -85,6 +95,14 @@
     invalid = false,
     mono = false,
     icon = '',
+    showSearch = false,
+    searchLabel = '',
+    searchPlaceholder = '',
+    noMatchesHint = '',
+    filteredCountTemplate = '',
+    matchHint = false,
+    createTemplate = '',
+    onCreate = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
@@ -105,17 +123,43 @@
     ariaDescribedBy || (labelled && (error || hint) ? noteId : '')
   );
 
+  const treeLevels = $derived(optionTreeLevels(options));
+
   const popoverOptions = $derived(
-    options.map((option) => ({
-      id: String(option.value),
-      dataId: option.value === '' ? UNCHANGED_OPTION_ID : String(option.value),
-      label: option.label,
-      hint: option.hint,
-      badge: option.badge,
-      group: option.group,
-      disabled: Boolean(option.disabled),
-      disabledReason: option.disabledReason,
-    }))
+    options.map((option, index) => {
+      const { level, parent, parentGlyph } = treeLevels[index];
+      const parentId = level === 1 ? `${instanceId}-parent-${index}` : undefined;
+      return {
+        id: String(option.value),
+        dataId: option.value === '' ? UNCHANGED_OPTION_ID : String(option.value),
+        label: option.label,
+        hint: option.hint,
+        badge: option.badge,
+        group: option.group,
+        disabled: Boolean(option.disabled),
+        disabledReason: option.disabledReason,
+        icon: option.icon,
+        level,
+        parentId,
+        parentLabel: parent,
+        parentGlyph,
+        data: parentId ? { 'aria-describedby': parentId } : undefined,
+      };
+    })
+  );
+
+  function create(query) {
+    onCreate(query);
+  }
+
+  const createAction = $derived(
+    Boolean(onCreate) && showSearch && createTemplate
+      ? createRowAction({
+          template: createTemplate,
+          labels: options.map((option) => option?.label),
+          onPress: create,
+        })
+      : null
   );
 
   const optionGroups = $derived.by(() => {
@@ -205,6 +249,8 @@
   {#if showTick}
     <span class="fabricate-select-tick" aria-hidden="true"><i class="fas fa-check"></i></span>
   {/if}
+  <SelectOptionLevel {option} />
+  {#if option.icon}<i class={`fabricate-select-icon ${option.icon}`} aria-hidden="true"></i>{/if}
   {#if option.hint}
     <span class="fabricate-select-lines">
       <span class="fabricate-select-label">{option.label}</span>
@@ -228,8 +274,15 @@
     options={popoverOptions}
     {optionGroups}
     value={String(value)}
-    showSearch={false}
-    triggerHasPopup="listbox"
+    {showSearch}
+    triggerHasPopup={showSearch ? 'dialog' : 'listbox'}
+    {searchLabel}
+    {searchPlaceholder}
+    {noMatchesHint}
+    showFilteredCount={Boolean(showSearch && filteredCountTemplate)}
+    filteredCountTemplate={filteredCountTemplate || undefined}
+    filterOptions={matchHint ? labelOrHintSubstringFilter : labelSubstringFilter}
+    footerAction={createAction}
     {pickerClass}
     {triggerClass}
     {valueClass}

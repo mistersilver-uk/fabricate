@@ -18,6 +18,53 @@ export function labelSubstringFilter(options, query) {
   );
 }
 
+/** `labelSubstringFilter` that also keeps a row whose `hint` contains the query. */
+export function labelOrHintSubstringFilter(options, query) {
+  if (!query) return options;
+  return options.filter((option) =>
+    [option.label, option.hint].some((text) =>
+      String(text || '')
+        .toLowerCase()
+        .includes(query)
+    )
+  );
+}
+
+/**
+ * Each option's drawn tree level and, at level 1, the label of the level-0 option above it and
+ * whether that option draws a glyph. Any level of 1 or more draws at 1, so the tree is two levels
+ * deep, and a nested option with no option above it draws at level 0.
+ */
+export function optionTreeLevels(options) {
+  let parent = null;
+  return options.map((option) => {
+    const nested = Number.isInteger(option?.level) && option.level >= 1;
+    if (nested && parent !== null) return { level: 1, ...parent };
+    parent = { parent: String(option?.label ?? ''), parentGlyph: Boolean(option?.icon) };
+    return { level: 0, parent: '', parentGlyph: false };
+  });
+}
+
+/**
+ * The query-aware `footerAction` of a select's create row: offered for a trimmed query that no
+ * option's label already names, in any case, and handing `onPress` that query.
+ */
+export function createRowAction({ template, labels, onPress }) {
+  const taken = new Set(
+    labels.map((label) =>
+      String(label ?? '')
+        .trim()
+        .toLowerCase()
+    )
+  );
+  return {
+    template,
+    hook: 'create',
+    offer: (typed) => !taken.has(typed.toLowerCase()),
+    onActivate: ({ query }) => onPress(query),
+  };
+}
+
 /**
  * The rows bucketed in declared-group order, each carrying the flat-order `offset` its first row
  * sits at; unknown-group and ungrouped rows land last in one unlabelled bucket, and an emptied
