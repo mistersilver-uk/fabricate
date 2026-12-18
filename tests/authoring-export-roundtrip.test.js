@@ -10,11 +10,16 @@ import assert from 'node:assert/strict';
 // The shared harness installs the minimal Foundry globals + the single-store
 // GatheringEnvironmentStore harness and the export resolution helpers.
 const { makeHarness, exportCurrent } = await import('./helpers/authoringExportHarness.js');
-const { validateImportData, prepareForImport } =
-  await import('../src/systems/CraftingSystemExporter.js');
+const { validateImportData, prepareForImport } = await import(
+  '../src/systems/CraftingSystemExporter.js'
+);
 const { CompendiumImporter } = await import('../src/systems/CompendiumImporter.js');
-const { buildFullAuthoringFixture, FIXTURE_SYSTEM_ID, FIXTURE_REALM_ID, normalizeExportEnvelope } =
-  await import('./helpers/fullAuthoringFixture.js');
+const {
+  buildFullAuthoringFixture,
+  FIXTURE_SYSTEM_ID,
+  FIXTURE_REALM_ID,
+  normalizeExportEnvelope,
+} = await import('./helpers/fullAuthoringFixture.js');
 const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 
@@ -97,9 +102,7 @@ function assertFutureCheckFields(payload, authoredEvaluations, stage) {
   assert.equal(payload.system.craftingCheck.simple.tiers[0].adjustment, 0.5);
   assert.equal(payload.system.craftingCheck.simple.tiers[0].successes, 3);
   assert.equal(payload.system.craftingCheck.routed.relativeOutcomes[0].adjustment, 0.2);
-  const salvage = payload.system.components.find(
-    (component) => component.id === 'comp-herb'
-  ).salvage;
+  const salvage = payload.system.components.find((component) => component.id === 'comp-herb').salvage;
   assert.equal(salvage.adjustmentOverride, 0.5);
   assert.equal(salvage.successesOverride, 2);
   assert.equal(payload.gatheringConfig.system.tasks[0].adjustmentOverride, 0.2);
@@ -122,29 +125,17 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
           quantity: 3,
           // A rolled amount must survive export → import → export verbatim.
           quantityFormula: '1d4+1',
-          propertyMacroUuid: 'Macro.herb-properties',
-        },
-      ],
-    },
+          propertyMacroUuid: 'Macro.herb-properties'
+        }
+      ]
+    }
   ];
   // A recipe result's rolled amount, authored through the result card, rides the same trip.
-  const rolledResult = {
-    id: 'res-rolled',
-    componentId: 'comp-herb',
-    quantity: 2,
-    quantityFormula: '1d4+1',
-  };
+  const rolledResult = { id: 'res-rolled', componentId: 'comp-herb', quantity: 2, quantityFormula: '1d4+1' };
   fixture.recipes[0].resultGroups = [{ id: 'rg-1', name: 'Vigor', results: [rolledResult] }];
   // …and so does a salvage result's, authored through the salvage row.
-  const herbSalvage = fixture.system.components.find(
-    (component) => component.id === 'comp-herb'
-  ).salvage;
-  herbSalvage.resultGroups = [
-    {
-      ...herbSalvage.resultGroups[0],
-      results: [{ ...rolledResult, id: 'salv-rolled', componentId: 'comp-ore' }],
-    },
-  ];
+  const herbSalvage = fixture.system.components.find((component) => component.id === 'comp-herb').salvage;
+  herbSalvage.resultGroups = [{ ...herbSalvage.resultGroups[0], results: [{ ...rolledResult, id: 'salv-rolled', componentId: 'comp-ore' }] }];
   fixture.system.exportVersion = '1.4.2';
   const h = makeHarness(fixture);
 
@@ -345,10 +336,10 @@ test('copy-mode: id rebind is self-consistent (env→task linkage preserved)', (
           id: 'copy-result',
           componentId: 'comp-herb',
           systemItemId: 'comp-herb',
-          quantity: 2,
-        },
-      ],
-    },
+          quantity: 2
+        }
+      ]
+    }
   ];
   fixture.system.exportVersion = '2.0.1';
   const h = makeHarness(fixture);
@@ -415,10 +406,7 @@ test('round-trip: an All-of Alternative survives export → import → export by
     {
       id: 'set-1',
       ingredientGroups: [
-        {
-          id: 'grp-1',
-          options: [{ allOf: [part('comp-ore'), part('comp-herb')] }, part('comp-ore')],
-        },
+        { id: 'grp-1', options: [{ allOf: [part('comp-ore'), part('comp-herb')] }, part('comp-ore')] },
       ],
     },
   ];

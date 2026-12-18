@@ -5,54 +5,21 @@
  * on a gathering task.
  */
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { tick } from 'svelte';
 
 import { recipeResultKinds } from '../../src/ui/svelte/components/resultRows.js';
 import { recipeText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
+import { mountResultCard, RESULT_CARD_HARNESS } from '../helpers/recipeResultCardHarness.js';
 import { missingCensusHooks } from '../helpers/resultRowCensus.js';
 import { seededRollClass, withRoll } from '../helpers/seededRoll.js';
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
-import {
-  createMountedComponentHarness,
-  RESULT_ROW_COMPILED_MODULES,
-  RESULT_ROW_RAW_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  SELECT_COMPILED_MODULES,
-  TYPEAHEAD_RUNE_MODULES,
-} from '../helpers/svelte-component-harness.js';
-
-const CARD_PATH = 'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const harness = createMountedComponentHarness({
-  repoRoot: resolve(import.meta.dirname, '../..'),
+  ...RESULT_CARD_HARNESS,
   tmpPrefix: 'fabricate-result-card-',
-  rawModules: [
-    ...SEARCHABLE_POPOVER_RAW_MODULES,
-    ...RESULT_ROW_RAW_MODULES,
-    'src/ui/model/complicationSummary.js',
-    'src/ui/svelte/apps/manager/complicationVocabularies.js',
-    'src/ui/svelte/apps/manager/recipe/setDrafts.js',
-  ],
-  runeModules: TYPEAHEAD_RUNE_MODULES,
-  compiledModules: [
-    ...SELECT_COMPILED_MODULES,
-    ...RESULT_ROW_COMPILED_MODULES,
-    'src/ui/svelte/components/IconButton.svelte',
-    'src/ui/svelte/components/RowDisclosure.svelte',
-    'src/ui/svelte/components/SortableList.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/manager/ComplicationSummaryRow.svelte',
-    'src/ui/svelte/apps/manager/StageComplicationList.svelte',
-    'src/ui/svelte/apps/manager/ProgressiveStageList.svelte',
-    // The set card and the routing line every result set draws.
-    'src/ui/svelte/components/SetCard.svelte',
-    'src/ui/svelte/components/RouteSources.svelte',
-    CARD_PATH,
-  ],
-  componentPath: CARD_PATH,
 });
 
 const choice = (name, data = {}) => recipeText(`ChoiceGroup.${name}`, data);
@@ -73,24 +40,8 @@ const { Roll: SEEDED_ROLL } = seededRollClass({
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
-/**
- * Mount the card controlled: every emitted group is recorded and fed back as its `group`. A recipe
- * card unless `extra` says otherwise; `surface: undefined` takes the card's own default.
- */
-async function mountCard(results, extra = {}) {
-  const groups = [];
-  const target = await harness.mount({
-    group: { id: 'grp-1', name: 'Primary', results },
-    componentOptions: COMPONENTS,
-    surface: 'recipe',
-    onChange: async (next) => {
-      groups.push(next);
-      await harness.setProps({ group: next });
-    },
-    ...extra,
-  });
-  return { target, groups };
-}
+const mountCard = (results, extra = {}) =>
+  mountResultCard(harness, results, { componentOptions: COMPONENTS, ...extra });
 
 const rows = (target) => [...target.querySelectorAll('[data-recipe-result-item]')];
 const radio = (row, mode) => row.querySelector(`[data-recipe-option-amount-mode="${mode}"] input`);
