@@ -7,6 +7,13 @@
 /** Whether a result is a choice group: `alternatives` present, whatever its length. */
 export const isChoiceGroup = (result) => Array.isArray(result?.alternatives);
 
+/** The result rows one choice-group alternative stands for: the alternative itself. */
+export const alternativeLeaves = (alternative) => [alternative];
+
+/** What one result entry can award: each choice-group alternative's rows, else the entry itself. */
+export const resultLeaves = (result) =>
+  isChoiceGroup(result) ? result.alternatives.flatMap(alternativeLeaves) : [result];
+
 /** What one result entry can award: a choice group's alternatives, else the entry itself. */
 export const awardedResults = (result) => (isChoiceGroup(result) ? result.alternatives : [result]);
 
