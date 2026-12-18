@@ -1010,6 +1010,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A fixed requirement is met at or above its need and short below it; an unchosen choice slot is **partial** (a to-do, never an error); a chosen choice slot is met or short on its own numbers; an essence requirement is short at zero delivered, partial while partly delivered, and met when fully delivered.
   A fixed CURRENCY requirement is the one exception to the ratio rule: it is binary by construction, so its state comes from its affordability verdict rather than from comparing a have against a need.
 - A currency requirement tile renders its cost in place of a have/need pip.
+- An All-of option renders as one tile named by its parts' names joined through the locale's join key, with the full name as its title and a fixed glyph in place of art.
+  Its pip states the parts met over the parts total, and it is short while any part is short.
+  Its accessible name speaks the parts joined with "and" and states in words how many parts are ready.
+  A short All-of alternative stays choosable; once chosen it blocks the craft, and the refusal names its first short part with that part's own have and need.
 - A currency configuration reason renders once per rail, not per tile: the reason belongs to the world's configuration rather than to any one requirement, so repeating it per tile would assert it as a property of each.
 - At most ONE chooser is open at a time; the open slot is the rail's single point of interaction.
 - A choice slot whose chosen option is an essence keeps its own chooser: its panel shows the alternatives with the shared essence pool beneath them, so the player can switch to any other alternative at any time.
@@ -1030,6 +1034,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   Open state and satisfaction are independent, so the open treatment sits on top of the status border rather than replacing it.
 - "Pick for me" fills the set's unmade choices and suggests an essence allocation.
   It ranks a group's alternatives by whether they are satisfied, then by coverage (what is held over what is needed), then by authored order, so an essence amount is never compared against an item count.
+  An All-of option's coverage is its parts met over its parts total.
   When it switches a group onto an essence alternative, it suggests the allocation for the new selection rather than keeping the previous one.
   It lives in the rail header, scoped to the rail: the rail renders inside step and routed bodies while Craft is the recipe's identity-header primary outside the scrolling body.
   On an infeasible inventory it returns the best partial suggestion and an honest shortfall rather than throwing or looping.
@@ -1045,12 +1050,14 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The surplus is stated in words beneath the source list, one sentence per essence ("{essence}: {amount} more than required", the journal stage's own wording), and the consumption-plan panel states the same line.
 - The **consumption-plan panel** states what the craft will spend before it is spent: one row per planned item with the quantity that item contributes, plus a pending line naming the requirements still to choose.
   That "still to choose" list is joined with the platform list formatter rather than an authored separator key, so the join is correct in every locale.
+- A chosen All-of option enters the consumption plan as one row per part, each with that part's own quantity, holding and verdict, because the craft spends every part.
 - Legacy set-level essence requirements (`IngredientSet.essences`) are threshold-only and never consumed, so they cannot enter the pool.
   They keep their existing requirement-row presentation.
 
 #### Shopping List Panel
 
 - Session-scoped aggregation of materials needed for queued recipes.
+- A chosen All-of option is shopped as its parts, each merged with the other rows that name the same material.
 - Shown only on the Crafting tab.
 - Essence shortages from first-class ingredient states and legacy set-level essence states retain the first nonblank GM-authored icon across aggregation.
   Later blank values do not erase it.
