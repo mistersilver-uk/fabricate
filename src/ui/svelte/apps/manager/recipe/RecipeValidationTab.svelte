@@ -129,6 +129,18 @@
       'IssueMissingTaughtRecipe',
       'A result teaches a recipe that is no longer in this system, so every craft is refused.',
     ],
+    RECIPE_ALL_OF_MODE: [
+      'IssueAllOfMode',
+      'An OR group offers an All of option, which this recipe mode cannot use.',
+    ],
+    RECIPE_ALL_OF_ESSENCE_PART: [
+      'IssueAllOfEssencePart',
+      'An All of option holds an essence part, which it cannot spend.',
+    ],
+    RECIPE_ALL_OF_NESTED_PART: [
+      'IssueAllOfNestedPart',
+      'An All of option holds a part that nests other options.',
+    ],
     choiceGroupInProgressive: [
       'IssueChoiceGroupInProgressive',
       'A progressive system awards every stage in order, so a result set cannot hold a choice of rewards.',
