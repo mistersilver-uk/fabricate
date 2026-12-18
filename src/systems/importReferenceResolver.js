@@ -8,6 +8,8 @@
  * different value, updated in place), `retained` (resolved unchanged) or `reported`.
  */
 
+import { alternativeLeaves } from '../utils/choiceGroupShape.js';
+import { optionLeaves } from '../utils/ingredientOptionLeaves.js';
 import { randomBase36 } from '../utils/randomId.js';
 
 import { reportIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
@@ -348,7 +350,7 @@ function recipeResults(recipe) {
   return [
     ...groups.flatMap((group) => arrayOf(group?.results)),
     ...arrayOf(recipe?.results),
-  ].flatMap((result) => [result, ...arrayOf(result?.alternatives)]);
+  ].flatMap((result) => [result, ...arrayOf(result?.alternatives).flatMap(alternativeLeaves)]);
 }
 
 /**
@@ -618,22 +620,18 @@ function collectBrokenInternalReferences(payload, out) {
   for (const tool of arrayOf(system.tools)) reportToolComponentRefs(tool); // ratchet-exempt(world-scope): import
   for (const tool of arrayOf(slice.tools)) reportToolComponentRefs(tool); // ratchet-exempt(world-scope): import
 
-  // Recipe ingredient, result and catalyst refs, recursive `alternatives[]` and flat aliases
-  // included, top level and per step. `ownerType` travels with the owner because a
-  // COMPONENT's salvage refs share these walkers.
+  // Recipe ingredient, result and catalyst refs, every option leaf and flat alias included, top
+  // level and per step. `ownerType` travels with the owner: COMPONENT salvage shares these walkers.
   const reportIngredientRef = (ref, owner, ownerType) => {
-    if (!ref || typeof ref !== 'object') return;
-    const componentId =
-      (ref.match && typeof ref.match === 'object'
-        ? ref.match.componentId || ref.match.systemItemId
-        : null) ||
-      ref.componentId ||
-      ref.systemItemId ||
-      null;
-    if (componentId && !componentIds.has(componentId)) {
-      push(REFERENCE_KINDS.COMPONENT_LINK, ownerType, owner, componentId);
+    for (const leaf of optionLeaves(ref)) {
+      if (!leaf || typeof leaf !== 'object') continue;
+      const match = leaf.match && typeof leaf.match === 'object' ? leaf.match : {};
+      const componentId =
+        match.componentId || match.systemItemId || leaf.componentId || leaf.systemItemId || null;
+      if (componentId && !componentIds.has(componentId)) {
+        push(REFERENCE_KINDS.COMPONENT_LINK, ownerType, owner, componentId);
+      }
     }
-    for (const alt of arrayOf(ref.alternatives)) reportIngredientRef(alt, owner, ownerType);
   };
   const recipeIds = idSet(payload.recipes);
   const reportResultRef = resultReferenceReporter(payload, { componentIds, recipeIds }, push);
@@ -719,7 +717,8 @@ function reportRecipeItemLinks(payload, { recipeIds, recipeItemIds }, push) {
 function resultReferenceReporter(payload, { componentIds, recipeIds }, push) {
   const reportRewardRef = rewardReferenceReporter(payload, recipeIds, push);
   const report = (result, owner, ownerType) => {
-    for (const member of arrayOf(result?.alternatives)) report(member, owner, ownerType);
+    for (const member of arrayOf(result?.alternatives).flatMap(alternativeLeaves))
+      report(member, owner, ownerType);
     reportRewardRef(result, owner, ownerType);
     const references = new Set([result?.componentId, result?.systemItemId].filter(Boolean));
     for (const componentId of references) {

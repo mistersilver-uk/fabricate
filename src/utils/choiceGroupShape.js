@@ -14,9 +14,6 @@ export const alternativeLeaves = (alternative) => [alternative];
 export const resultLeaves = (result) =>
   isChoiceGroup(result) ? result.alternatives.flatMap(alternativeLeaves) : [result];
 
-/** What one result entry can award: a choice group's alternatives, else the entry itself. */
-export const awardedResults = (result) => (isChoiceGroup(result) ? result.alternatives : [result]);
-
 /** Who picks a choice group's award, and how many it awards; the first of each is the default. */
 export const GROUP_CHOOSERS = Object.freeze(['playerChooses', 'rolled']);
 export const GROUP_AWARD_STRATEGIES = Object.freeze(['anyOne', 'upTo']);

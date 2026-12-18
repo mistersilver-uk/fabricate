@@ -5,6 +5,7 @@
  */
 import { getFabricateFlag, setFabricateFlag } from '../config/flags.js';
 import { isChoiceGroup } from '../models/Result.js';
+import { resultLeaves } from '../utils/choiceGroupShape.js';
 import { cloneJson } from '../utils/scalars.js';
 
 import { groupEvidenceFields } from './choiceGroupAward.js';
@@ -355,7 +356,7 @@ function knowledgeRefusals(result, { recipe, seams }) {
 const awardableResults = (groups) =>
   list(groups)
     .flatMap((group) => list(group?.results))
-    .flatMap((result) => (isChoiceGroup(result) ? result.alternatives : [result]));
+    .flatMap(resultLeaves);
 
 const progressiveGroupRefusals = (groups) =>
   list(groups)

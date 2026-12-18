@@ -12,6 +12,8 @@
 // descriptor, `layoutGraph` and `filterGraph` carry it through UNCHANGED, and a graph is complete
 // only when `bound.complete` is true.
 
+import { resultLeaves } from '../../../utils/choiceGroupShape.js';
+
 import { DEFAULT_RECIPE_IMAGE } from './recipeImageIcons.js';
 
 // ---------------------------------------------------------------------------
@@ -51,21 +53,16 @@ export function extractComponentIds(recipe) {
   const outputIds = new Set();
 
   for (const set of recipe.ingredientSets || []) {
-    for (const group of set.ingredientGroups || []) {
-      for (const option of group.options || []) {
-        const cid = option?.match?.componentId || option?.componentId || option?.systemItemId;
-        if (cid) inputIds.add(cid);
-      }
-    }
-    // Legacy flat ingredients
-    for (const ing of set.ingredients || []) {
-      const cid = ing?.match?.componentId || ing?.componentId || ing?.systemItemId;
+    const groupOptions = (set.ingredientGroups || []).flatMap((group) => group.options || []);
+    // The legacy flat `ingredients` rows count too.
+    for (const option of [...groupOptions, ...(set.ingredients || [])]) {
+      const cid = option?.match?.componentId || option?.componentId || option?.systemItemId;
       if (cid) inputIds.add(cid);
     }
   }
 
   for (const group of recipe.resultGroups || []) {
-    for (const result of (group.results || []).flatMap((r) => r?.alternatives ?? [r])) {
+    for (const result of (group.results || []).flatMap(resultLeaves)) {
       const cid = result?.componentId || result?.systemItemId;
       if (cid) outputIds.add(cid);
     }
