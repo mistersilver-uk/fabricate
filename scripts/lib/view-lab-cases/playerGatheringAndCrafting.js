@@ -17,6 +17,7 @@ import {
 import { playerCase, responsiveLayout } from './caseFactories.js';
 import { playerAdditionalDicePromptCases } from './playerAdditionalDicePromptCases.js';
 import { playerAdvantagePromptCases } from './playerAdvantagePromptCases.js';
+import { playerAllOfRailCases } from './playerAllOfRailCases.js';
 import { playerCountResultCases } from './playerCountResultCases.js';
 
 /** The single-subject roll prompt: Fabricate's own modal, mounted over the player window. */
@@ -2032,6 +2033,7 @@ export const CASES = Object.freeze([
     expectSelector: `${ITERATIVE_FACE('goal')}:has([data-crafting-status="requirementsUnmet"]):not(:has([data-crafting-craft], [data-recipe-blocking])) [data-iterative-requirements-unmet] .fab-notice.is-warning`,
   }),
   ...playerCountResultCases(),
+  ...playerAllOfRailCases(),
   ...playerAdvantagePromptCases(),
   ...playerAdditionalDicePromptCases(),
 ]);
