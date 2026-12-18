@@ -1869,7 +1869,8 @@ Each box is named by its option's title alone and described as the radio is, its
 Under `max`, once the value holds that many entries or more, every card it does not hold MUST be disabled and dim as a disabled card does, and each card it holds MUST stay enabled, so a pick is cleared before another is made.
 A value already past the cap is drawn as given, with every further pick disabled.
 A card's own `disabledOptions` reason is drawn on that card and wins over the cap reason, and a card the cap alone disables draws no reason of its own.
-The count note, filled from `countTemplate` over `{picked}` and `{max}`, and the cap reason while the cap holds, are the group's description, drawn above the cards and announced politely as they change, because a disabled box leaves the tab order and its reason is reached through the group.
+The count note, filled from `countTemplate` over `{picked}` and `{max}` while a cap is set, and the cap reason while the cap disables a card with no reason of its own, are the group's description, drawn above the cards and announced politely and whole as they change, because a disabled box leaves the tab order and its reason is reached through the group; a capped box is described by the note too, and an empty note stays in the accessibility tree, hidden from view.
+`{picked}` and the cap count each entry of `value` that names an option once.
 `activation` does nothing under `multiple`, whose boxes are each a tab stop, and the published seam refuses the two together.
 The box's keyboard ring is the radio's, a 2px accent outline 2px clear, drawn around the box (`option-cards-multiple-mounted.test.js`, `radio-card-group-multiple-rendered.test.js`).
 

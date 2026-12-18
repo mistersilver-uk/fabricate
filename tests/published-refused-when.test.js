@@ -1,6 +1,7 @@
 /**
  * A manifest key's `refusedWhen` on the published seam: M23 refuses the key passed while the data
- * key it names holds exactly `true`, on mount and on update, `describe` states nothing of it, and
+ * key it names holds exactly `true`, on mount, on update and in `mountMany` before any item is
+ * drawn, `describe` states nothing of it, and
  * registration refuses one that names no sound flag.
  */
 import assert from 'node:assert/strict';
@@ -49,6 +50,18 @@ describe('a refusedWhen key', () => {
     );
   });
 
+  it('M23: refuses a mountMany whose later item passes the key beside the flag, drawing no item', () => {
+    const { ui } = seamWith({ table: [GROUPED] });
+    const first = new FakeTarget();
+    const items = [
+      { target: first, props: props({ activation: 'manual' }) },
+      { target: new FakeTarget(), props: props({ multiple: true, activation: 'manual' }) },
+    ];
+    assert.throws(() => ui.mountMany('Grouped', items), refusal(MESSAGE));
+    assert.throws(() => ui.mountMany('Grouped', items.toReversed()), refusal(MESSAGE));
+    assert.doesNotThrow(() => ui.mount('Grouped', { target: first, props: props() }), 'unheld');
+  });
+
   for (const [claim, overrides] of [
     ['the flag is absent', { activation: 'manual' }],
     ['the flag is not exactly true', { multiple: 'true', activation: 'manual' }],
@@ -90,6 +103,11 @@ describe('a refusedWhen key', () => {
     [
       'a required key it sits on',
       refusing({ kind: 'data', required: true, refusedWhen: 'multiple' }),
+      'multiple',
+    ],
+    [
+      'a requiredWhen key it sits on',
+      refusing({ kind: 'data', requiredWhen: 'multiple', refusedWhen: 'multiple' }),
       'multiple',
     ],
     ['a list', refusing({ kind: 'data', refusedWhen: ['multiple'] }), '["multiple"]'],

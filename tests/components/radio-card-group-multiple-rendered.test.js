@@ -2,8 +2,8 @@
  * The published `RadioCardGroup` under `multiple` on Fabricate's real runtime in Chromium, mounted
  * through the page-session seam by `tests/fixtures/radio-card-multiple/mount.js` under a Vite dev
  * server: a card the cap disables refuses the pointer at the point it is drawn, a chosen card at
- * the cap takes it and lifts the cap, Tab stops only on enabled boxes, and the box's keyboard ring
- * is the radio's, 2px of accent 2px clear.
+ * the cap takes it and lifts the cap, Tab stops only on enabled boxes, the box's keyboard ring
+ * is the radio's, 2px of accent 2px clear, and an empty note stays in the tree, hidden from view.
  */
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
@@ -104,5 +104,29 @@ describe('a multiple RadioCardGroup at its cap, in Chromium', () => {
       };
     });
     assert.deepEqual(ring, { style: 'solid', width: '2px', offset: '2px', accent: true });
+  });
+
+  it('keeps an empty cap note in the tree, hidden from view, and draws the reason once the cap bites', async () => {
+    const NOTE = '[data-reason-only] > [data-radio-card-count]';
+    const read = () =>
+      page.$eval(NOTE, (note) => {
+        const style = getComputedStyle(note);
+        const fieldset = note.closest('fieldset');
+        return {
+          text: note.textContent.trim(),
+          display: style.display,
+          position: style.position,
+          describes: fieldset.getAttribute('aria-describedby').split(' ').includes(note.id),
+        };
+      });
+    const before = await read();
+    assert.equal(before.text, '');
+    assert.notEqual(before.display, 'none');
+    assert.equal(before.position, 'absolute');
+    assert.ok(before.describes, 'the fieldset is described by the empty note');
+    await page.click('[data-reason-only] input[type="checkbox"][value="north"]');
+    const capped = await read();
+    assert.equal(capped.text, 'One road at a time');
+    assert.equal(capped.position, 'static');
   });
 });

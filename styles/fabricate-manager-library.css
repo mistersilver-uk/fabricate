@@ -3303,8 +3303,14 @@
   line-height: 1.5;
 }
 
+/* An empty note stays in the accessibility tree, so its first words are announced; it is hidden from view and out of the flow. */
 .fabricate-option-cards .manager-resolution-mode-count:empty {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .fabricate-option-cards .manager-resolution-mode-options {

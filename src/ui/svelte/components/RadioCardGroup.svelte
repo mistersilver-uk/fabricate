@@ -8,9 +8,9 @@
   | --- | --- | --- | --- |
   | `value` | string, or under `multiple` a string array | `''` | The chosen option's `value`, or each chosen one's. Not bindable: the caller owns it and moves it in `onChange`. A non-array under `multiple` chooses none. |
   | `multiple` | boolean | `false` | Only `true` draws `SelectionCheckbox` boxes in place of radios; `activation` does nothing under it. |
-  | `max` | positive integer | none | Under `multiple`, the cap: once `value` holds this many entries, or more as given, every unchosen card is disabled and a chosen one stays enabled. Any other value sets no cap. |
-  | `capReason` | string | `''` | Final display text joining the group description while the cap disables a card; a card's own `disabledOptions` reason is drawn on it instead. |
-  | `countTemplate` | string | `''` | Under `multiple`, a visible note in the group description over `{picked}` and `{max}` (empty with no cap), announced politely when it changes. |
+  | `max` | positive integer | none | Under `multiple`, the cap: once `value` names this many options, or more as given, every unchosen card is disabled and a chosen one stays enabled. Each entry is counted once and only where it names an option. Any other value sets no cap. |
+  | `capReason` | string | `''` | Final display text joining the group description while the cap disables a card that has no reason of its own; a card's own `disabledOptions` reason is drawn on it instead. A card the cap disables is described by the note too. |
+  | `countTemplate` | string | `''` | Under `multiple` with a cap, a visible note in the group description over `{picked}` and `{max}`, announced politely and whole when it changes; with no cap it draws nothing. An empty note stays in the accessibility tree, hidden from view. |
   | `groupName` | string | `''` | The radios' shared `name`, unique per rendered group; empty falls back to a name unique to the mount. |
   | `legend` | string | `''` | The fieldset's name, final display text, visually hidden unless `legendVisible`; required by contract. |
   | `hint` | string | `''` | Final display text drawn as a warning note under the legend; none when empty. |
@@ -33,7 +33,8 @@
 
   Rest spread:
   - `{...rest}` lands on the `<Field>` fieldset root, written after `class`, and carries the
-    group's hooks, `data-radio-card-group` among them; `class` is appended to the root's own.
+    group's hooks, `data-radio-card-group` among them; `class` is appended to the root's own. A
+    caller's `aria-describedby` is joined after the group's own note, never in place of it.
 
   Invariants:
   - Each radio is named by its option's title and described by its badge, description, example,
@@ -82,6 +83,8 @@
     optionBody = null,
     onChange = () => {},
     class: extraClass = '',
+    // A caller's own description ids, joined after the group's note rather than replacing it.
+    'aria-describedby': describedByCaller = undefined,
     ...rest
   } = $props();
 
@@ -100,17 +103,30 @@
   );
 
   const many = $derived(multiple === true);
-  const picks = $derived(many && Array.isArray(value) ? value : []);
+  // `value` as given, which a press appends to or removes from, so an entry naming no option stays.
+  const given = $derived(many && Array.isArray(value) ? value : []);
+  // What the cap and `{picked}` count: each entry that names an option, once.
+  const picks = $derived(
+    [...new Set(given)].filter((pick) => options.some((option) => option.value === pick))
+  );
   const cap = $derived(Number.isInteger(max) && max > 0 ? max : null);
   const capped = $derived(cap !== null && picks.length >= cap);
   const countNote = $derived(
-    countTemplate ? fill(countTemplate, { picked: picks.length, max: cap ?? '' }) : ''
+    countTemplate && cap !== null ? fill(countTemplate, { picked: picks.length, max: cap }) : ''
   );
-  const groupNote = $derived([countNote, capped ? capReason : ''].filter((part) => part).join(' '));
   const notes = $derived(many && Boolean(countTemplate || capReason));
 
-  const isChosen = (option) => (many ? picks.includes(option.value) : option.value === value);
+  const isChosen = (option) => (many ? given.includes(option.value) : option.value === value);
   const isOff = (option) => disabled || reasons.has(option.value) || (capped && !isChosen(option));
+  // Whether the cap is what disables a card: an unchosen one with no reason of its own.
+  const capBites = $derived(
+    capped && !disabled && options.some((option) => !isChosen(option) && !reasons.has(option.value))
+  );
+  const groupNote = $derived([countNote, capBites ? capReason : ''].filter(Boolean).join(' '));
+  // The note joins the group's description, and a caller's own ids are kept beside it.
+  const groupDescribedBy = $derived(
+    [notes ? `${uid}-count` : '', describedByCaller].filter(Boolean).join(' ') || undefined
+  );
   const badgeOf = (option) =>
     typeof option.badge?.label === 'string' && option.badge.label.trim()
       ? {
@@ -158,7 +174,8 @@
   /** A checkbox's press: `value` with the option appended or removed, for the caller to accept. */
   function toggle(option, checked) {
     if (isOff(option)) return;
-    onChange(checked ? [...picks, option.value] : picks.filter((pick) => pick !== option.value));
+    const without = given.filter((pick) => pick !== option.value);
+    onChange(checked ? [...without, option.value] : without);
   }
 
   function choose(option, event) {
@@ -176,7 +193,7 @@
   id={cardId}
   class={`fabricate-option-cards is-wide manager-resolution-mode-card manager-radio-card-group${legendVisible ? ' is-legend-visible' : ''}${layout === 'stacked' ? ' is-stacked' : ''}${extraClasses}`}
   {disabled}
-  aria-describedby={notes ? `${uid}-count` : undefined}
+  aria-describedby={groupDescribedBy}
   {...rest}
 >
   <legend class="manager-resolution-mode-legend">{legend}</legend>
@@ -191,6 +208,7 @@
       class="manager-resolution-mode-count"
       id={`${uid}-count`}
       aria-live="polite"
+      aria-atomic="true"
       data-radio-card-count
     >
       {groupNote}
@@ -287,7 +305,9 @@
                 {name}
                 value={option.value}
                 aria-labelledby={`${uid}-${index}-title`}
-                aria-describedby={description}
+                aria-describedby={capped && !chosen && notes
+                  ? [description, `${uid}-count`].filter(Boolean).join(' ')
+                  : description}
                 onChange={(checked) => toggle(option, checked)}
               /></span
             >

@@ -2,8 +2,8 @@
  * The published `RadioCardGroup` under `multiple`, on Fabricate's real Svelte runtime through a
  * fresh seam: a `SelectionCheckbox` box per card, a press appending or removing its value, a
  * declined change put back, the cap that disables every unchosen card and leaves a chosen one
- * enabled, a value already over the cap, the count note and cap reason in the group description,
- * a card's own reason winning, and `activation` refused beside it (M23).
+ * enabled, a value already over the cap, what the cap counts, the count note and cap reason in
+ * the group description, a card's own reason winning, and `activation` refused beside it (M23).
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -199,6 +199,60 @@ describe('a multiple RadioCardGroup', () => {
     handle.destroy();
   });
 
+  it('counts each entry naming an option once, keeping an unknown entry through a press', async () => {
+    const stale = mountGroup({ value: ['ghost'], max: 1, disabledOptions: [] });
+    const twice = mountGroup({ value: ['forage', 'forage'], disabledOptions: [] });
+    await settle();
+    assert.deepEqual(
+      enabledValues(stale.boxes()),
+      OPTIONS.map(({ value }) => value),
+      'an entry naming no option takes no place under the cap'
+    );
+    assert.equal(stale.note().textContent, fill(COUNT, { picked: 0, max: 1 }));
+    stale.card('hunt').click();
+    assert.deepEqual(stale.calls, [[['ghost', 'hunt']]]);
+    assert.equal(twice.note().textContent, fill(COUNT, { picked: 1, max: 2 }));
+    assert.deepEqual(
+      enabledValues(twice.boxes()),
+      OPTIONS.map(({ value }) => value)
+    );
+    twice.card('hunt').click();
+    twice.card('forage').click();
+    assert.deepEqual(twice.calls, [[['forage', 'forage', 'hunt']], [[]]]);
+    stale.handle.destroy();
+    twice.handle.destroy();
+  });
+
+  it('lifts the cap when the options change under a chosen value', async () => {
+    const { handle, props, boxes, note } = mountGroup({
+      value: ['forage', 'hunt'],
+      disabledOptions: [],
+    });
+    await settle();
+    assert.deepEqual(enabledValues(boxes()), ['forage', 'hunt']);
+    handle.update({ ...props, options: OPTIONS.filter(({ value }) => value !== 'forage') });
+    await settle();
+    assert.deepEqual(enabledValues(boxes()), ['hunt', 'mine', 'fish']);
+    assert.equal(note().textContent, fill(COUNT, { picked: 1, max: 2 }));
+    handle.destroy();
+  });
+
+  for (const max of [0, -1, 1.5, '2', NaN, null]) {
+    it(`sets no cap for a max of ${String(max)}`, async () => {
+      const { handle, boxes } = mountGroup({
+        value: ['forage', 'hunt', 'mine'],
+        max,
+        disabledOptions: [],
+      });
+      await settle();
+      assert.deepEqual(
+        enabledValues(boxes()),
+        OPTIONS.map(({ value }) => value)
+      );
+      handle.destroy();
+    });
+  }
+
   it('draws a non-array value as no choice', async () => {
     const { handle, boxes } = mountGroup({ value: 'forage' });
     await settle();
@@ -219,11 +273,12 @@ describe('a multiple RadioCardGroup', () => {
 describe('the group description of a multiple RadioCardGroup', () => {
   const idsOf = (node, name) => (node.getAttribute(name) ?? '').split(' ');
 
-  it('fills the count note, describes the fieldset by it and announces it politely', async () => {
+  it('fills the count note, describes the fieldset by it and announces it politely and whole', async () => {
     const { target, handle, note } = mountGroup();
     await settle();
     assert.equal(note().textContent, fill(COUNT, { picked: 1, max: 2 }));
     assert.equal(note().getAttribute('aria-live'), 'polite');
+    assert.equal(note().getAttribute('aria-atomic'), 'true');
     assert.ok(idsOf(target.querySelector('fieldset'), 'aria-describedby').includes(note().id));
     handle.destroy();
   });
@@ -237,14 +292,40 @@ describe('the group description of a multiple RadioCardGroup', () => {
     assert.ok(idsOf(box('fish'), 'aria-describedby').includes(own.id));
     assert.ok(!card('mine').querySelector('[data-radio-card-reason]'), 'a capped card draws none');
     assert.ok(box('mine').disabled, 'and leaves the tab order');
+    assert.ok(idsOf(box('mine'), 'aria-describedby').includes(note().id), 'the note says why');
+    assert.ok(!idsOf(box('forage'), 'aria-describedby').includes(note().id), 'a chosen box not');
     handle.destroy();
   });
 
-  it('fills an empty max where no cap is set, and draws no note without a template or reason', async () => {
+  it('states the cap reason only while the cap disables a card with no reason of its own', async () => {
+    const reasoned = mountGroup({
+      value: ['forage', 'hunt'],
+      disabledOptions: [
+        { value: 'mine', reason: 'no pick' },
+        { value: 'fish', reason: 'no water' },
+      ],
+    });
+    const below = mountGroup({ countTemplate: '', disabledOptions: [] });
+    await settle();
+    assert.equal(reasoned.note().textContent, fill(COUNT, { picked: 2, max: 2 }));
+    assert.equal(below.note().textContent, '', 'an empty note before the cap');
+    assert.ok(
+      idsOf(below.target.querySelector('fieldset'), 'aria-describedby').includes(below.note().id),
+      'stays the group description'
+    );
+    below.card('hunt').click();
+    below.handle.update({ ...below.props, value: ['forage', 'hunt'] });
+    await settle();
+    assert.equal(below.note().textContent, CAP);
+    reasoned.handle.destroy();
+    below.handle.destroy();
+  });
+
+  it('draws an empty count with no cap, and no note without a template or reason', async () => {
     const open = mountGroup({ max: undefined });
     const bare = mountGroup({ countTemplate: '', capReason: '' });
     await settle();
-    assert.equal(open.note().textContent, fill(COUNT, { picked: 1, max: '' }));
+    assert.equal(open.note().textContent, '');
     assert.ok(!bare.note(), 'no note');
     assert.ok(!bare.target.querySelector('fieldset').hasAttribute('aria-describedby'));
     open.handle.destroy();

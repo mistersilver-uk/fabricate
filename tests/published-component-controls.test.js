@@ -2613,6 +2613,7 @@ describe('a control drawn in a closure child, and a callback handed to one', () 
       ['<C onPress={() => choose(1)} />', "choose is referenced but as a child's onSelect"],
       ['<C onSelect={() => run(choose)} />', "choose is referenced but as a child's onSelect"],
       ['<C onSelect={[() => choose(1)]} />', "choose is referenced but as a child's onSelect"],
+      ['<C onSelect={() => () => choose(1)} />', "choose is referenced but as a child's onSelect"],
     ]) {
       assert.ok(forwardedOf(CHOOSE, markup).includes(fault), markup);
     }

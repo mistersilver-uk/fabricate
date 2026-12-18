@@ -114,9 +114,13 @@ export function isHandedInto(node, ancestors, as, local) {
   );
 }
 
+const isFunctionNode = (node) =>
+  node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
+
 /**
  * The child component attribute `as` lists whose whole value is a function that calls a `by`
- * function, as `onChange={(on) => toggle(option, on)}` does, or `null`.
+ * function itself, as `onChange={(on) => toggle(option, on)}` does, or `null`: a call nested in an
+ * inner function the wrapper only returns is not the wrapper's.
  */
 function wrappingAttribute(ancestors, called, as) {
   const at = ancestors.findLastIndex((ancestor) => ancestor.type === 'Attribute');
@@ -128,7 +132,8 @@ function wrappingAttribute(ancestors, called, as) {
     as.includes(attribute.name) &&
     tag?.type === 'ExpressionTag' &&
     tag.expression === wrapper &&
-    (wrapper.type === 'ArrowFunctionExpression' || wrapper.type === 'FunctionExpression');
+    isFunctionNode(wrapper) &&
+    !ancestors.slice(at + 3).some(isFunctionNode);
   return wraps ? attribute.name : null;
 }
 
