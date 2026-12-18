@@ -65,7 +65,7 @@
     // A tag row's new-tag footer, `PickerRow`'s `onCreate(kind, name)` and `createTemplates`; `null` draws none.
     onCreate = null,
     createTemplates = {},
-    // WHAT THE `Any one of` PILL'S NOTE SAYS: a Tool's REPAIR set is a different sentence about
+    // What the `Any one of` pill's note says: a Tool's repair set is a different sentence about
     // the same shape, and this note is the only place the two differ. Empty falls through to the
     // recipe editor's own copy, so every other call site is byte-identical.
     anyOneOfHint = '',
@@ -88,12 +88,12 @@
     onRemove = () => {},
   } = $props();
 
-  // THE CONTROL HALF of the validation row action. A duplicate-alternative, duplicate-requirement
-  // or requirement-overlap issue is about THIS requirement rather than one field inside it, so the
+  // The control half of the validation row action. A duplicate-alternative, duplicate-requirement
+  // or requirement-overlap issue is about this requirement rather than one field inside it, so the
   // card is the destination and `recipeReadiness.js` addresses it as `ingredient-group-<id>` — the
   // same literal written on both sides rather than imported, because sharing it would put the
   // producer in the closure of the four suites that mount this card. The pair is held together
-  // BEHAVIOURALLY instead: `recipe-validation-tab.test.js` reads the address the producer hands
+  // behaviourally instead: `recipe-validation-tab.test.js` reads the address the producer hands
   // the row action and `recipe-edit-mounted.test.js` resolves it onto this element.
   //
   // An un-normalized group carries no id, so it gets no address and the producer emits a
