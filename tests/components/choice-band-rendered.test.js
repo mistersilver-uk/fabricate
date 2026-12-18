@@ -1,7 +1,7 @@
 /**
  * ChoiceBand measured in Chromium: every frame on a line is 136px tall whatever its state, choosing
  * another frame moves and resizes nothing, a frame wider than its band wraps its tiles inside it,
- * and a short frame receives the pointer at its centre.
+ * a short frame receives the pointer at its centre, and focus never reads as the chosen mark.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -136,6 +136,25 @@ describe('ChoiceBand, rendered', () => {
       return at?.closest('[data-choice-band-frame]')?.dataset.choiceBandFrame ?? '';
     });
     assert.equal(hit, 'b');
+  });
+
+  it('tells the focused frame from the chosen one by more than an outline', async () => {
+    await tab.setContent(page(wrapped(markup.second, 860)), { waitUntil: 'load' });
+    const faceOf = (id) =>
+      tab.evaluate((frameId) => {
+        const style = getComputedStyle(
+          document.querySelector(`[data-choice-band-frame="${frameId}"]`)
+        );
+        return { outline: style.outlineWidth, fill: style.backgroundColor };
+      }, id);
+    const chosenAtRest = await faceOf('b');
+    await tab.keyboard.press('Tab');
+    assert.equal(await tab.evaluate(() => document.activeElement.dataset.choiceBandFrame), 'b');
+    const chosenFocused = await faceOf('b');
+    assert.notEqual(chosenFocused.outline, chosenAtRest.outline, 'focus thickens the chosen ring');
+    await tab.evaluate(() => document.querySelector('[data-choice-band-frame="a"]').focus());
+    const unchosenFocused = await faceOf('a');
+    assert.notEqual(unchosenFocused.fill, chosenAtRest.fill, 'only the chosen frame is filled');
   });
 
   it('wraps a frame wider than its band inside the band', async () => {

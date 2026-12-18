@@ -306,6 +306,7 @@
     <StageChoiceBands
       {bands}
       locked={!editable}
+      {busy}
       onChoose={(groupId, optionIndex) => writeOverride(groupId, { optionIndex })}
     />
   {:else if historicalRequirements.length > 0}

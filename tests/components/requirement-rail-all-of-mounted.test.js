@@ -86,7 +86,11 @@ describe('RequirementRail over a band group', () => {
       ['requirement-0'],
       'the band group draws no tile in the slot row'
     );
-    assert.ok(target.querySelector('[data-requirement-band="g-grip"][role="radiogroup"]'));
+    const band = target.querySelector('[data-requirement-band="g-grip"][role="radiogroup"]');
+    assert.equal(
+      band.getAttribute('aria-label'),
+      localized(`${BAND}.TitleNamed`, { group: 'Grip' })
+    );
     assert.equal(framesIn(target).length, 3);
     assert.ok(target.textContent.includes(localized(`${BAND}.Fixed`)));
   });
@@ -109,7 +113,7 @@ describe('RequirementRail over a band group', () => {
     assert.equal(short.getAttribute('aria-checked'), 'false');
   });
 
-  it('names a short frame first short part, and a tag part tile, by its have and need', async () => {
+  it('names a short frame first short part, each tile by its own have and need', async () => {
     const target = await mountRail();
     const short = framesIn(target)[1];
     const tiles = [...short.querySelectorAll('[data-slot-state]')];
@@ -117,7 +121,7 @@ describe('RequirementRail over a band group', () => {
     assert.deepEqual(
       tiles.map((tile) => tile.dataset.slotState),
       ['met', 'short'],
-      'the tag part reads met and the sinew short'
+      'the binder reads met and the sinew short'
     );
     assert.ok(footOf(short).includes(localized(`${BAND}.NeedMore`, { count: 2, name: 'Sinew' })));
     assert.ok(!short.hasAttribute('aria-disabled'));
@@ -194,6 +198,22 @@ describe('RequirementRail over a band group', () => {
         ['fixed', 'short'],
       ]
     );
+  });
+
+  it('drops the always-used heading while a row above the bands is itself a choice', async () => {
+    const mixed = {
+      ...BAND_CHOICE,
+      band: false,
+      groupId: 'g-mixed',
+      options: [option(0, [OAK], true), option(1, [STRIP], true)],
+    };
+    const target = await mountRail({
+      choices: [BAND_CHOICE, mixed],
+      states: [state('g-mixed', { choiceCount: 2 }), state('g-grip')],
+    });
+
+    assert.ok(target.querySelector('[data-requirement-band="g-grip"]'));
+    assert.ok(!target.textContent.includes(localized(`${BAND}.Fixed`)));
   });
 
   it('draws a read-only rail band as a locked record', async () => {

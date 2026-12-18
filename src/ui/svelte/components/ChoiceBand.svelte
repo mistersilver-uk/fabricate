@@ -5,10 +5,11 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `frames` | `{ id, label, foot, footDetail?, short, tiles }[]` | `[]` | `label` is the frame's whole accessible reading and `foot` its visible state line; `tiles` are `{ key, name, art?, icon?, tint?, pip, short }`. |
+  | `frames` | `{ id, label, foot, footDetail?, short, tiles }[]` | `[]` | `label` is the frame's whole accessible reading, `foot` its visible state line and `footDetail` the line describing it; `tiles` are `{ key, name, art?, icon?, tint?, pip, short }`. |
   | `chosenId` | frame id | `''` | The chosen frame. The caller owns it; a frame id that names no frame chooses none. |
   | `locked` | boolean | `false` | Draws every frame as a labelled image, and dims every frame but the chosen one. |
-  | `label` / `hint` / `orLabel` | localized strings | `''` | The band's kicker, the hint beside it, and the separator drawn between frames. |
+  | `busy` | boolean | `false` | A command is pending: the band is `aria-busy`, still a radiogroup, and ignores presses. |
+  | `label` / `hint` / `orLabel` | localized strings | `''` | The band's kicker and accessible name, the hint beside it, and the separator drawn between frames. |
 
   Callbacks:
   - `onChange(frameId)` — a frame was pressed, Space or Enter included; pressing the chosen one
@@ -20,18 +21,21 @@
   Invariants:
   - Manual activation: arrows, Home and End move focus among the frames and choose nothing; the
     one tab stop sits on the chosen frame.
-  - A short frame stays pressable, carries no `aria-disabled`, and is described by its foot.
-  - A frame's state changes its border, fill and outline only, never its size or position.
+  - A short frame stays pressable, carries no `aria-disabled`, and is described by its foot detail.
+  - Choosing changes a frame's border, fill and outline only, never its size or position; the
+    chosen fill, not the outline, is what tells the chosen frame from the focused one.
   - Pinned by `tests/components/choice-band-mounted.test.js`.
 -->
 <script>
   import Kicker from './Kicker.svelte';
   import SlotTile from './SlotTile.svelte';
+  import { roamRadios } from '../util/manualRadioRoam.js';
 
   let {
     frames = [],
     chosenId = '',
     locked = false,
+    busy = false,
     label = '',
     hint = '',
     orLabel = '',
@@ -43,32 +47,15 @@
   const uid = $props.id();
   const items = $derived(Array.isArray(frames) ? frames : []);
   const tabStop = $derived(items.some((frame) => frame.id === chosenId) ? chosenId : items[0]?.id);
-  const footId = (index) => `${uid}-foot-${index}`;
-
-  const STEPS = Object.freeze({
-    ArrowDown: () => 1,
-    ArrowUp: () => -1,
-    ArrowRight: (dir) => (dir === 'rtl' ? -1 : 1),
-    ArrowLeft: (dir) => (dir === 'rtl' ? 1 : -1),
-  });
+  const detailId = (index) => `${uid}-detail-${index}`;
 
   function roam(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const frame = event.currentTarget;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!event.repeat) frame.click();
-      return;
-    }
-    const step = Object.hasOwn(STEPS, event.key) ? STEPS[event.key] : null;
-    if (!step && event.key !== 'Home' && event.key !== 'End') return;
-    event.preventDefault();
-    const radios = [...frame.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]')];
-    const at = radios.indexOf(frame);
-    const next = step
-      ? radios[(at + step(getComputedStyle(frame).direction) + radios.length) % radios.length]
-      : radios.at(event.key === 'Home' ? 0 : -1);
-    next?.focus();
+    const group = event.currentTarget.closest('[role="radiogroup"]');
+    roamRadios(event, [...group.querySelectorAll('[role="radio"]')]);
+  }
+
+  function press(frameId) {
+    if (!busy) onChange?.(frameId);
   }
 </script>
 
@@ -86,10 +73,10 @@
       />
     {/each}
   </span>
-  <span class="fab-choice-band-foot" id={footId(index)} data-choice-band-foot>
+  <span class="fab-choice-band-foot" data-choice-band-foot>
     <span class="fab-choice-band-foot-line">{frame.foot}</span>
     {#if frame.footDetail}
-      <span class="fab-choice-band-foot-detail">{frame.footDetail}</span>
+      <span class="fab-choice-band-foot-detail" id={detailId(index)}>{frame.footDetail}</span>
     {/if}
   </span>
 {/snippet}
@@ -97,8 +84,10 @@
 <section
   class={['fab-choice-band', extraClass]}
   class:is-locked={locked}
+  class:is-busy={busy && !locked}
   role={locked ? 'group' : 'radiogroup'}
   aria-label={label || undefined}
+  aria-busy={(busy && !locked) || undefined}
   data-choice-band
   {...rest}
 >
@@ -109,7 +98,11 @@
   <div class="fab-choice-band-frames">
     {#each items as frame, index (frame.id)}
       {@const chosen = frame.id === chosenId}
-      {#if index > 0}<span class="fab-choice-band-or" aria-hidden="true">{orLabel}</span>{/if}
+      {#if index > 0}
+        <span class="fab-choice-band-or" aria-hidden="true"
+          ><Kicker as="span">{orLabel}</Kicker></span
+        >
+      {/if}
       {#if locked}
         <div
           class="fab-choice-band-frame"
@@ -132,12 +125,12 @@
           role="radio"
           aria-checked={chosen}
           aria-label={frame.label}
-          aria-describedby={frame.short === true ? footId(index) : undefined}
+          aria-describedby={frame.footDetail ? detailId(index) : undefined}
           tabindex={frame.id === tabStop ? 0 : -1}
           data-keyboard-focus="true"
           data-choice-band-frame={frame.id}
           data-frame-state={frame.short === true ? 'short' : 'ready'}
-          onclick={() => onChange?.(frame.id)}
+          onclick={() => press(frame.id)}
           onkeydown={roam}
         >
           {@render face(frame, index)}
@@ -183,11 +176,8 @@
   }
 
   .fab-choice-band-or {
-    color: var(--fab-text-subtle);
-    font-size: 8.5px;
-    font-weight: 600;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
+    display: flex;
+    align-items: center;
   }
 
   /* The height is a floor, not a box: a frame wider than its band wraps its tiles and grows. */
@@ -213,18 +203,36 @@
     cursor: pointer;
   }
 
+  .is-busy button.fab-choice-band-frame {
+    cursor: progress;
+  }
+
+  button.fab-choice-band-frame:not(.is-chosen):hover {
+    background: var(--fab-surface-raised);
+  }
+
   .fab-choice-band-frame.is-short {
     border-color: var(--fab-danger-border);
   }
 
+  .fab-choice-band-frame.is-chosen {
+    background: var(--fab-surface-active);
+  }
+
   .fab-choice-band-frame.is-chosen:not(.is-short) {
     border-color: var(--fab-accent-border);
-    background: var(--fab-surface-active);
   }
 
   button.fab-choice-band-frame.is-chosen {
     outline: 2px solid var(--fab-accent);
     outline-offset: 2px;
+  }
+
+  /* The module focus ring repeats the chosen outline, so focus on the chosen frame thickens it to
+     a 4px band hugging the frame, as a pressed SlotTile does. */
+  button.fab-choice-band-frame.is-chosen:focus-visible {
+    outline-width: 4px;
+    outline-offset: 0;
   }
 
   .fab-choice-band-frame.is-unused {
@@ -254,6 +262,12 @@
     overflow: hidden;
     font-size: 10px;
     line-height: 14px;
+  }
+
+  /* A ready frame's foot toggles between its two state words as the choice moves, so it never sizes
+     the frame; a short frame's foot reads the same chosen or not, and may. */
+  .fab-choice-band-frame:not(.is-short) .fab-choice-band-foot {
+    contain: inline-size;
   }
 
   .fab-choice-band-foot-line {

@@ -48,6 +48,14 @@ function mountDetail(choices, extra = {}) {
 
 const noticeOf = (target) => target.querySelector('[data-recipe-blocking]');
 
+/** Craft is offered and pressable. */
+function assertCraftEnabled(target) {
+  const craft = target.querySelector('[data-crafting-craft]');
+  assert.ok(Boolean(craft), 'Craft is offered');
+  assert.equal(craft.disabled, false);
+  assert.equal(craft.dataset.craftingCraftDisabled, 'false');
+}
+
 describe('RecipeDetail with a Choose one band', () => {
   let restoreI18n;
   before(async () => {
@@ -63,7 +71,7 @@ describe('RecipeDetail with a Choose one band', () => {
   it('adds no reason and keeps Craft while the chosen frame is ready', async () => {
     const target = await mountDetail([bandChoice(0, 'Grip')]);
     assert.ok(!noticeOf(target), 'nothing blocks the craft');
-    assert.ok(target.querySelector('[data-crafting-craft]'), 'Craft is offered');
+    assertCraftEnabled(target);
   });
 
   it('names the first blocked band first short part with its spare and need', async () => {

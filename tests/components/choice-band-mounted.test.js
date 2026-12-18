@@ -92,16 +92,19 @@ describe('ChoiceBand', () => {
     assert.equal(target.querySelectorAll('.fab-choice-band-or[aria-hidden="true"]').length, 2);
   });
 
-  it('keeps a short frame pressable, undisabled and described by its foot', async () => {
+  it('keeps a short frame pressable, undisabled and described by its foot detail alone', async () => {
     const { target, chosen } = await mountBand();
     const short = frame(target, 'b');
-    const foot = short.querySelector('[data-choice-band-foot]');
+    const detail = document.querySelector(`[id="${short.getAttribute('aria-describedby')}"]`);
 
     assert.ok(!short.hasAttribute('aria-disabled'), 'a short frame is never aria-disabled');
     assert.equal(short.disabled, false);
     assert.equal(short.getAttribute('data-frame-state'), 'short');
-    assert.equal(short.getAttribute('aria-describedby'), foot.id);
-    assert.ok(foot.textContent.includes(FRAMES[1].footDetail));
+    assert.equal(
+      detail.textContent.trim(),
+      FRAMES[1].footDetail,
+      'the label already reads the foot'
+    );
     assert.ok(!frame(target, 'a').hasAttribute('aria-describedby'));
 
     short.click();
@@ -150,6 +153,19 @@ describe('ChoiceBand', () => {
     press(c, 'Enter');
     press(c, 'Enter', { repeat: true });
     assert.deepEqual(chosen, ['c'], 'a held Enter chooses once');
+  });
+
+  it('stays a radiogroup while busy, marked busy, and ignores presses', async () => {
+    const { target, chosen } = await mountBand({ busy: true });
+    const band = target.querySelector('[data-choice-band]');
+
+    assert.equal(band.getAttribute('role'), 'radiogroup');
+    assert.equal(band.getAttribute('aria-busy'), 'true');
+    frame(target, 'b').click();
+    press(frame(target, 'c'), 'Enter');
+    assert.deepEqual(chosen, []);
+    const idle = await mountBand();
+    assert.ok(!idle.target.querySelector('[data-choice-band]').hasAttribute('aria-busy'));
   });
 
   it('draws a locked band as labelled images, dimming all but the chosen frame', async () => {

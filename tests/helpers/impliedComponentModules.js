@@ -20,9 +20,15 @@ const RESULT_ALL_OF_READERS = [
   'src/ui/model/recipeBrowserModel.js',
 ];
 const RESULT_ALL_OF_MODULES = [...ALL_OF_NAME_MODULES, 'src/utils/choiceGroupShape.js'];
+// The manual radio keys a radio group of frames or cards roams by.
+const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
 // A Choose one band's presenter and frame, drawn wherever a requirement rail is.
 const CHOICE_BAND_PRESENTER_MODULES = [...ALL_OF_LABEL, 'src/ui/presenters/choiceBandFrames.js'];
-const CHOICE_BAND_MODULES = [...CHOICE_BAND_PRESENTER_MODULES, `${COMPONENTS}/ChoiceBand.svelte`];
+const CHOICE_BAND_MODULES = [
+  ...CHOICE_BAND_PRESENTER_MODULES,
+  `${COMPONENTS}/ChoiceBand.svelte`,
+  RADIO_ROAM_MODULE,
+];
 // The stage's requirement derivation and its Choose one bands, drawn by every tree drawing a stage.
 const STAGE_BAND_MODULES = [
   'src/ui/svelte/apps/journal/stageRequirements.js',
@@ -74,10 +80,16 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
-    // The `multiple` group's box and count template, in every tree that draws the group.
+    [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE]],
+    // The `multiple` group's box and count template, and the manual radio keys, in every tree that
+    // draws the group.
     [
       `${COMPONENTS}/RadioCardGroup.svelte`,
-      [`${COMPONENTS}/SelectionCheckbox.svelte`, 'src/utils/fillPlaceholders.js'],
+      [
+        `${COMPONENTS}/SelectionCheckbox.svelte`,
+        'src/utils/fillPlaceholders.js',
+        RADIO_ROAM_MODULE,
+      ],
     ],
     ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', CHOICE_BAND_MODULES],
     // The header's Craft reason for a chosen short band frame.

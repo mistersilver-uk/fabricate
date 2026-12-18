@@ -7,6 +7,7 @@
   | --- | --- | --- | --- |
   | `bands` | `stageBands` output | `[]` | Each band's options carry the stage report per part. |
   | `locked` | boolean | `false` | Draws every band as an inert record. |
+  | `busy` | boolean | `false` | A command is pending: the bands stay drawn as choices and ignore presses. |
 
   Callbacks:
   - `onChoose(groupId, optionIndex)` — a frame was pressed; the caller writes the override.
@@ -17,7 +18,7 @@
   import ChoiceBand from '../../components/ChoiceBand.svelte';
   import { tintOf } from './stageRequirements.js';
 
-  let { bands = [], locked = false, onChoose = null } = $props();
+  let { bands = [], locked = false, busy = false, onChoose = null } = $props();
 
   const artOf = (part) => ({
     art: part?.img ?? '',
@@ -32,7 +33,8 @@
     frames={band.frames}
     chosenId={band.chosenId}
     {locked}
-    label={localize('FABRICATE.App.Crafting.Band.Title')}
+    {busy}
+    label={band.title}
     hint={locked ? '' : localize('FABRICATE.App.Crafting.Band.Hint')}
     orLabel={localize('FABRICATE.App.Crafting.Band.Or')}
     onChange={(frameId) => onChoose?.(choice.groupId, Number(frameId))}

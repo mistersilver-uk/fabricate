@@ -58,6 +58,7 @@
   import Field from './Field.svelte';
   import Medallion from './Medallion.svelte';
   import SelectionCheckbox from './SelectionCheckbox.svelte';
+  import { roamRadios } from '../util/manualRadioRoam.js';
 
   // The Chip tones that clear 4.5:1 on the card's rest and chosen grounds in every palette.
   const BADGE_TONES = new Set(['positive', 'warning', 'info', 'danger', 'accent', 'secondary']);
@@ -140,35 +141,14 @@
       .map(([part]) => `${uid}-${index}-${part}`)
       .join(' ') || undefined;
 
-  // Steps through the enabled radios a manual group's keys take, by key; `dir` swaps left and right.
-  const STEPS = Object.freeze({
-    ArrowDown: () => 1,
-    ArrowUp: () => -1,
-    ArrowRight: (dir) => (dir === 'rtl' ? -1 : 1),
-    ArrowLeft: (dir) => (dir === 'rtl' ? 1 : -1),
-  });
-
-  /** A manual group's keys: focus moves and nothing is checked, and Enter clicks the focused radio once per press. */
+  /** A manual group's keys roam its enabled radios; an automatic group keeps the native keys. */
   function roam(event) {
-    if (activation !== 'manual' || event.altKey || event.ctrlKey || event.metaKey) return;
-    const radio = event.currentTarget;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!event.repeat) radio.click();
-      return;
-    }
-    const step = Object.hasOwn(STEPS, event.key) ? STEPS[event.key] : null;
-    if (!step && event.key !== 'Home' && event.key !== 'End') return;
-    event.preventDefault();
-    const radios = [...radio.closest('fieldset').querySelectorAll('input[type="radio"]')].filter(
-      (node) => !node.matches(':disabled')
+    if (activation !== 'manual') return;
+    const radios = event.currentTarget.closest('fieldset').querySelectorAll('input[type="radio"]');
+    roamRadios(
+      event,
+      [...radios].filter((node) => !node.matches(':disabled'))
     );
-    const at = radios.indexOf(radio);
-    const count = radios.length;
-    const next = step
-      ? radios[(at + step(getComputedStyle(radio).direction) + count) % count]
-      : radios.at(event.key === 'Home' ? 0 : -1);
-    next?.focus();
   }
 
   /** A checkbox's press: `value` with the option appended or removed, for the caller to accept. */

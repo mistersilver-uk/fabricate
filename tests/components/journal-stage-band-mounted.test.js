@@ -56,7 +56,17 @@ const option = (index, name, available, held) => ({
 });
 const QUENCH = option(0, 'Quench Oil', true, 2);
 const BRINE = option(1, 'Brine', false, 0);
+const SALT = option(0, 'Salt', true, 1);
+const ASH = option(1, 'Ash', false, 1);
+const LYE = {
+  ...option(2, 'Lye', false, 0),
+  kind: 'allOf',
+  need: 2,
+  candidates: [],
+  parts: [SALT, { ...ASH, need: 3 }],
+};
 
+/** The builder's shape: an override naming a removed option leaves no index and no option. */
 function availability({ selectedOptionIndex = 0, chosen = QUENCH } = {}) {
   return {
     routes: [],
@@ -64,18 +74,26 @@ function availability({ selectedOptionIndex = 0, chosen = QUENCH } = {}) {
       {
         groupId: 'g-quench',
         selectedOptionIndex,
-        options: [QUENCH, BRINE],
+        options: [QUENCH, BRINE, LYE],
         band: true,
-        report: [[{ have: 2, need: 1, claimedAbove: 0 }], [{ have: 0, need: 1, claimedAbove: 0 }]],
+        report: [
+          [{ have: 2, need: 1, claimedAbove: 0, satisfied: true }],
+          [{ have: 0, need: 1, claimedAbove: 0 }],
+          [
+            { have: 1, need: 1, claimedAbove: 0 },
+            { have: 1, need: 3, claimedAbove: 0 },
+          ],
+        ],
       },
     ],
     requirements: [{ groupId: 'g-quench', name: 'Quench', selectedOptionIndex, option: chosen }],
   };
 }
 
-function mountStage({ editable = true, ...shape } = {}) {
+function mountStage({ editable = true, busy = false, ...shape } = {}) {
   const writes = [];
   const journal = {
+    busyRunId: busy ? 'run-1' : null,
     setSelection: (_run, plan) => {
       writes.push(plan.ingredientOptionOverrides);
     },
@@ -105,6 +123,10 @@ describe('StepDetails with a Choose one band', () => {
     const { target } = await mountStage();
 
     assert.equal(bandIn(target).getAttribute('role'), 'radiogroup');
+    assert.equal(
+      bandIn(target).getAttribute('aria-label'),
+      localized('FABRICATE.App.Crafting.Band.TitleNamed', { group: 'Quench' })
+    );
     assert.ok(!target.querySelector('[data-slot-id="g-quench"]'), 'the band group draws no slot');
     assert.equal(frame(target, '0').getAttribute('aria-checked'), 'true');
     assert.ok(
@@ -120,19 +142,42 @@ describe('StepDetails with a Choose one band', () => {
     assert.deepEqual(writes, [{ 'g-quench': { optionIndex: 1 } }]);
   });
 
-  it('keeps a stale pick chosen and short, and says the selection went stale', async () => {
-    const { target } = await mountStage({ selectedOptionIndex: 1, chosen: null });
+  it('draws an All-of frame one tile per part, each against its own report', async () => {
+    const { target } = await mountStage();
+    const tiles = [...frame(target, '2').querySelectorAll('[data-slot-state]')];
 
-    assert.equal(frame(target, '1').getAttribute('aria-checked'), 'true');
-    assert.equal(frame(target, '1').dataset.frameState, 'short');
+    assert.deepEqual(
+      tiles.map((tile) => tile.dataset.slotState),
+      ['met', 'short']
+    );
+    assert.equal(frame(target, '2').dataset.frameState, 'short');
+  });
+
+  it('keeps a stale pick chosen on its fallback, short, and says the selection went stale', async () => {
+    const { target } = await mountStage({ selectedOptionIndex: null, chosen: null });
+
+    assert.equal(frame(target, '0').getAttribute('aria-checked'), 'true');
+    assert.equal(frame(target, '0').dataset.frameState, 'short');
+    assert.ok(
+      frame(target, '0').textContent.includes(localized('FABRICATE.App.Crafting.Band.Stale'))
+    );
     assert.ok(target.textContent.includes(localized('FABRICATE.App.Journal.Stage.StaleSelection')));
+  });
+
+  it('keeps the band a choice while a command is pending, marked busy and writing nothing', async () => {
+    const { target, writes } = await mountStage({ busy: true });
+
+    assert.equal(bandIn(target).getAttribute('role'), 'radiogroup');
+    assert.equal(bandIn(target).getAttribute('aria-busy'), 'true');
+    frame(target, '1').click();
+    assert.deepEqual(writes, []);
   });
 
   it('draws a locked stage band inert, writing nothing', async () => {
     const { target, writes } = await mountStage({ editable: false });
 
     assert.equal(bandIn(target).getAttribute('role'), 'group');
-    assert.equal(target.querySelectorAll('[data-choice-band-frame][role="img"]').length, 2);
+    assert.equal(target.querySelectorAll('[data-choice-band-frame][role="img"]').length, 3);
     frame(target, '1').click();
     assert.deepEqual(writes, []);
   });

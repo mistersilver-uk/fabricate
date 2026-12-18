@@ -274,6 +274,8 @@
       .filter((slot) => slot.band && optionChoices.has(slot.groupId))
       .map((slot) => optionChoices.get(slot.groupId))
   );
+  // The heading claims every row is always used, so a row that is itself a choice drops it.
+  const alwaysUsed = $derived(rowSlots.every((slot) => !optionChoices.has(slot.groupId)));
   let bandAnnouncement = $state('');
 
   function chooseFrame(choice, frameId) {
@@ -339,7 +341,7 @@
       </p>
     {/if}
 
-    {#if bands.length > 0 && chooserSlots.length > 0}
+    {#if bands.length > 0 && chooserSlots.length > 0 && alwaysUsed}
       <div class="requirement-rail-region">
         <Kicker as="span">{localize('FABRICATE.App.Crafting.Band.Fixed')}</Kicker>
         <span class="requirement-rail-region-hint">
@@ -371,7 +373,7 @@
         frames={band.frames}
         chosenId={band.chosenId}
         locked={readOnly}
-        label={localize('FABRICATE.App.Crafting.Band.Title')}
+        label={band.title}
         hint={readOnly ? '' : localize('FABRICATE.App.Crafting.Band.Hint')}
         orLabel={localize('FABRICATE.App.Crafting.Band.Or')}
         onChange={(frameId) => chooseFrame(choice, frameId)}
@@ -379,7 +381,7 @@
       />
     {/each}
 
-    <p class="requirement-rail-live" role="status" aria-live="polite" data-requirement-rail-live>
+    <p class="visually-hidden" role="status" aria-live="polite" data-requirement-rail-live>
       {liveText}
     </p>
   </section>
@@ -422,11 +424,5 @@
   .requirement-rail-region-hint {
     color: var(--fab-text-subtle);
     font-size: 10.5px;
-  }
-
-  .requirement-rail-live {
-    margin: 0;
-    font-size: 11px;
-    color: var(--fab-text-muted);
   }
 </style>
