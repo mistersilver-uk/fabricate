@@ -73,3 +73,46 @@ export const STAGE_ITEMS = Object.freeze([
   stack('sinew', 1),
   stack('bone', 3, ['bone']),
 ]);
+
+const afford = (balance) => (match) => balance >= Number(match?.amount);
+const purse = (balance) => ({ balanceIn: () => balance, worth: () => 1 });
+
+/**
+ * Bands where a part-by-part count could disagree with the solver, each over group `g`: a tag part
+ * sharing a stack with an exact part, the same with the tag part authored and listed first, a coin
+ * option under a fixed coin cost each affordable alone, and a coin option the purse holds but the
+ * spender refuses.
+ */
+export const VERDICT_CASES = Object.freeze({
+  tagSharesStack: {
+    groups: [
+      {
+        id: 'g',
+        options: [component('steel'), { allOf: [tagged('bone', 2), component('bone', 2)] }],
+      },
+    ],
+    items: [stack('steel', 1), stack('bone', 3, ['bone']), stack('antler', 2, ['bone'])],
+  },
+  tagListedFirst: {
+    groups: [
+      { id: 'g', options: [component('steel'), { allOf: [tagged('bone'), component('bone')] }] },
+    ],
+    items: [stack('bone', 1, ['bone']), stack('antler', 1, ['bone'])],
+  },
+  coinsAbove: {
+    groups: [
+      { id: 'fixed', options: [coins('sp', 20)] },
+      { id: 'g', options: [component('oak'), coins('sp', 15)] },
+    ],
+    items: [],
+    affordCurrency: afford(30),
+    balance: purse(30),
+  },
+  coinsRefused: {
+    groups: [{ id: 'g', options: [component('oak'), coins('sp', 15)] }],
+    items: [],
+    overrides: { g: { optionIndex: 1 } },
+    affordCurrency: () => false,
+    balance: purse(30),
+  },
+});

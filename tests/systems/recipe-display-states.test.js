@@ -522,8 +522,8 @@ test('a stack sub-choice prefers the override, then the planned stack', () => {
   assert.equal(fromOverride.selectedHeldItemId, 'Item.c');
 });
 
-test('a currency option choice labels its cost through the positional units array', () => {
-  // The positional `currencyUnits` is resolved once per evaluation and is not the recipe-scoped
+test('a currency option choice labels its cost through the evaluation units', () => {
+  // The evaluation's `currencyUnits` is resolved once per evaluation and is not the recipe-scoped
   // `deps.currencyUnits` seam, which describes the option itself.
   const deps = makeDeps({ currencyUnits: [{ id: 'gp', name: 'Recipe Gold' }] });
   const options = [currencyOption('gp', 100), componentOption('c-iron')];
@@ -537,8 +537,7 @@ test('a currency option choice labels its cost through the positional units arra
     selection,
     [],
     null,
-    () => true,
-    [{ id: 'gp', name: 'Evaluation Gold' }]
+    { affordCurrency: () => true, currencyUnits: [{ id: 'gp', name: 'Evaluation Gold' }] }
   );
   assert.equal(choice.options[0].costLabel, '100 Evaluation Gold');
   assert.equal(choice.options[0].name, '100 Recipe Gold');

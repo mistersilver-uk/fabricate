@@ -4,7 +4,7 @@
  * elsewhere never locks a candidate. A candidate's `claimed` is what the rest of the
  * stage takes of that stack: exclusive component and tag claims plus the essence allocation's units.
  */
-import { createBandReporter, routesToBand } from '../../systems/choiceBandReport.js';
+import { createBandReporter, metPart, routesToBand } from '../../systems/choiceBandReport.js';
 import {
   idOf,
   iterableToArray,
@@ -52,9 +52,12 @@ function unitsOf(plan, itemId) {
     .reduce((sum, entry) => sum + Math.max(0, Number(entry.quantity) || 0), 0);
 }
 
-/** Per option, per part, `{ have, need, claimedAbove }` against the stage's selection, read off
- * the presentations' held candidates. */
-function bandReport(group, ingredientSet, selection, options) {
+/**
+ * Per option, per part, `{ have, need, claimedAbove }` against the stage's selection, read off the
+ * presentations' held candidates; an option the probe funds reads every part met. A currency part
+ * is judged on its own affordability, `affords(row)`.
+ */
+function bandReport(group, ingredientSet, selection, options, affords) {
   const groups = iterableToArray(ingredientSet.ingredientGroups);
   const presentationOf = new Map();
   for (const [index, option] of iterableToArray(group?.options).entries()) {
@@ -65,7 +68,7 @@ function bandReport(group, ingredientSet, selection, options) {
       presentationOf.set(row, allOf ? presentation.parts[at] : presentation);
     }
   }
-  return createBandReporter({
+  const report = createBandReporter({
     groups,
     plan: iterableToArray(selection?.plan),
     spends: iterableToArray(selection?.currencySpends),
@@ -75,10 +78,11 @@ function bandReport(group, ingredientSet, selection, options) {
         held: item.held,
       })),
     currencyOf: (row) => ({
-      have: presentationOf.get(row)?.available ? Number(row?.match?.amount) || 0 : 0,
+      have: affords(row) ? Number(row?.match?.amount) || 0 : 0,
       claimedAbove: 0,
     }),
   }).reportBand(groups.indexOf(group));
+  return report.map((parts, index) => (options[index].available ? parts.map(metPart) : parts));
 }
 
 const UNSTOCKED_KINDS = new Set(['essence', 'currency', 'allOf']);
@@ -115,6 +119,10 @@ export function choiceAvailability({
     )
   );
   const probe = (override) => resolve(stage, { ...optionOverrides, [groupId]: override });
+  // A lone currency part resolves alone, so only its own affordability decides it.
+  const affords = (row) =>
+    resolve(Object.create(ingredientSet, { ingredientGroups: { value: [{ options: [row] }] } }), {})
+      ?.success === true;
   const options = iterableToArray(group?.options).map((option, index) => {
     const presentation = present(option, index, probe({ optionIndex: index })?.success === true);
     presentation.candidates = presentation.candidates.map((item) => {
@@ -135,7 +143,7 @@ export function choiceAvailability({
     options,
     ...(routesToBand(group) && {
       band: true,
-      report: bandReport(group, ingredientSet, selection, options),
+      report: bandReport(group, ingredientSet, selection, options, affords),
     }),
   };
 }

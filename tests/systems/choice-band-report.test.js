@@ -5,6 +5,7 @@ import { after, before, describe, it } from 'node:test';
 import {
   STAGE_GROUPS,
   STAGE_ITEMS,
+  VERDICT_CASES,
   coins,
   component,
   deps,
@@ -32,21 +33,25 @@ after(() => restoreI18n?.());
 /** The option choices for `groups` over `items`, resolved the way the manager resolves a set. */
 function choicesFor(groups, items, { overrides = {}, affordCurrency, balance = null } = {}) {
   const ingredientSet = IngredientSet.fromJSON({ ingredientGroups: groups });
-  const selection = ingredientSet.resolveIngredientSelection(
-    items,
-    (option, item) => matchesItem(null, option, item),
-    { optionOverrides: overrides, affordCurrency }
-  );
+  const resolve = (optionOverrides) =>
+    ingredientSet.resolveIngredientSelection(
+      items,
+      (option, item) => matchesItem(null, option, item),
+      { optionOverrides, affordCurrency }
+    );
   const choices = buildIngredientChoices(
     null,
     deps,
     ingredientSet,
-    selection,
+    resolve(overrides),
     items,
     overrides,
-    affordCurrency,
-    [{ id: 'sp', abbreviation: 'sp', label: 'Silver' }],
-    balance
+    {
+      affordCurrency,
+      currencyUnits: [{ id: 'sp', abbreviation: 'sp', label: 'Silver' }],
+      currencyBalance: balance,
+      probe: (groupId, override) => resolve({ ...overrides, [groupId]: override }),
+    }
   );
   return new Map(choices.map((choice) => [choice.groupId, choice]));
 }
@@ -136,11 +141,88 @@ describe('a currency part in the band report', () => {
     assert.equal(silver.parts[0].isCurrency, true);
   });
 
+  it('counts a fixed cost and the option own earlier coin part against one purse', () => {
+    const worth = { sp: 10, gp: 100 };
+    const balance = {
+      balanceIn: (unit) => Math.floor(1000 / worth[unit]),
+      worth: (unit) => worth[unit],
+    };
+    const purseGroups = [
+      { id: 'fixed', options: [coins('sp', 20)] },
+      { id: 'g', options: [component('oak'), { allOf: [coins('sp', 5), coins('gp', 1)] }] },
+    ];
+    const [, allOf] = choicesFor(purseGroups, [], { balance, affordCurrency: () => true }).get(
+      'g'
+    ).options;
+    assert.deepEqual(reportOf(allOf), [
+      { have: 100, need: 5, claimedAbove: 20 },
+      { have: 10, need: 1, claimedAbove: 3 },
+    ]);
+  });
+
   it('reads an unreadable balance as the affordance verdict', () => {
     const balance = { balanceIn: () => null, worth: () => 1 };
     const [, affordable] = choicesFor(groups, [], { balance, affordCurrency: () => true }).get(
       'g'
     ).options;
     assert.deepEqual(reportOf(affordable), [{ have: 40, need: 40, claimedAbove: 0 }]);
+  });
+});
+
+describe('a band that agrees with the solver part by part', () => {
+  /** Group `g` of the named case, under the case's own overrides unless `overrides` is given. */
+  const caseChoice = (name, overrides = VERDICT_CASES[name].overrides) => {
+    const { groups, items, ...rest } = VERDICT_CASES[name];
+    return choicesFor(groups, items, { ...rest, overrides }).get('g');
+  };
+  const verdicts = (option) => [option.satisfied, option.parts.map((part) => part.satisfied)];
+
+  it('reads an unchosen All-of met when the solver funds it through a shared tag stack', () => {
+    const choice = caseChoice('tagSharesStack');
+    assert.equal(choice.selectedOptionIndex, 0);
+    assert.deepEqual(verdicts(choice.options[1]), [true, [true, true]]);
+  });
+
+  it('reads the same All-of met part by part once chosen', () => {
+    const choice = caseChoice('tagSharesStack', { g: { optionIndex: 1 } });
+    assert.equal(choice.selectedOptionIndex, 1);
+    assert.deepEqual(verdicts(choice.options[1]), [true, [true, true]]);
+    assert.ok(
+      choice.options[1].parts.every((part) => part.have - part.claimedAbove >= part.need),
+      'every pip covers its need'
+    );
+  });
+
+  it('claims the exact part before a tag part listed first on the same stack', () => {
+    const choice = caseChoice('tagListedFirst');
+    assert.equal(choice.selectedOptionIndex, 1);
+    assert.deepEqual(reportOf(choice.options[1]), [
+      { have: 2, need: 1, claimedAbove: 1 },
+      { have: 1, need: 1, claimedAbove: 0 },
+    ]);
+    assert.deepEqual(verdicts(choice.options[1]), [true, [true, true]]);
+    assert.deepEqual(verdicts(choice.options[0]), [false, [false]]);
+  });
+
+  it('reads a coin option met when the spender affords each cost alone', () => {
+    const choice = caseChoice('coinsAbove');
+    assert.equal(choice.selectedOptionIndex, 1);
+    assert.deepEqual(verdicts(choice.options[1]), [true, [true]]);
+    assert.deepEqual(reportOf(choice.options[1]), [{ have: 30, need: 15, claimedAbove: 15 }]);
+  });
+
+  it('reads a coin option short when the spender refuses it, whatever the purse holds', () => {
+    const choice = caseChoice('coinsRefused');
+    assert.equal(choice.selectedOptionIndex, 1);
+    assert.deepEqual(verdicts(choice.options[1]), [false, [false]]);
+    assert.deepEqual(reportOf(choice.options[1]), [{ have: 30, need: 15, claimedAbove: 0 }]);
+  });
+
+  it('takes a short part and its spare from the resolver missing entry', () => {
+    const choice = choicesFor(STAGE_GROUPS, STAGE_ITEMS, {
+      overrides: { 'g-band-2': { optionIndex: 1 } },
+    }).get('g-band-2');
+    assert.deepEqual(verdicts(choice.options[1]), [false, [true, false]]);
+    assert.equal(choice.options[1].parts[1].have - choice.options[1].parts[1].claimedAbove, 0);
   });
 });

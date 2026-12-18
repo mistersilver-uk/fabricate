@@ -10,6 +10,7 @@ import {
   NAMES,
   STAGE_GROUPS,
   STAGE_ITEMS,
+  VERDICT_CASES,
   component,
   deps,
   matchesItem,
@@ -38,25 +39,25 @@ before(() => {
 });
 after(() => restoreI18n?.());
 
-function craftabilityFor(groups, overrides = {}) {
+function craftabilityFor(groups, overrides = {}, { items = STAGE_ITEMS, ...currency } = {}) {
   const ingredientSet = IngredientSet.fromJSON({ ingredientGroups: groups });
-  const selection = ingredientSet.resolveIngredientSelection(
-    STAGE_ITEMS,
-    (option, item) => matchesItem(null, option, item),
-    { optionOverrides: overrides }
+  const resolve = (optionOverrides) =>
+    ingredientSet.resolveIngredientSelection(
+      items,
+      (option, item) => matchesItem(null, option, item),
+      { optionOverrides, affordCurrency: currency.affordCurrency }
+    );
+  const selection = resolve(overrides);
+  const choices = buildIngredientChoices(null, deps, ingredientSet, selection, items, overrides, {
+    affordCurrency: currency.affordCurrency,
+    currencyBalance: currency.balance ?? null,
+    probe: (groupId, override) => resolve({ ...overrides, [groupId]: override }),
+  });
+  // Tagged as the manager tags them, so a group offering a choice reads as a choice slot.
+  const states = buildIngredientStates(null, deps, ingredientSet, selection, items).map(
+    (state) => ({ ...state, hasChoice: choices.some((choice) => choice.groupId === state.groupId) })
   );
-  return {
-    canCraft: selection.success,
-    ingredientStates: buildIngredientStates(null, deps, ingredientSet, selection, STAGE_ITEMS),
-    ingredientChoices: buildIngredientChoices(
-      null,
-      deps,
-      ingredientSet,
-      selection,
-      STAGE_ITEMS,
-      overrides
-    ),
-  };
+  return { canCraft: selection.success, ingredientStates: states, ingredientChoices: choices };
 }
 
 const choiceOf = (craftability, groupId) =>
@@ -142,6 +143,19 @@ describe('the band presenter over the engine report', () => {
     );
   });
 
+  it('keeps a locked chosen short frame shortage in words, not colour alone', () => {
+    const locked = choiceBandFrames(choiceOf(craftability, 'g-band-2'), { locked: true });
+    const shortage = localized(`${BAND}.NeedMore`, { count: 1, name: NAMES.steel });
+    assert.equal(locked.frames[0].foot, localized(`${BAND}.Chosen`));
+    assert.equal(locked.frames[0].footDetail, shortage);
+    assert.equal(locked.frames[0].label, second.frames[0].label, 'the label reads the shortage');
+  });
+
+  it('titles the band by its group', () => {
+    const choice = choiceOf(craftability, 'g-band-1');
+    assert.equal(first.title, localized(`${BAND}.TitleNamed`, { group: choice.groupName }));
+  });
+
   it('announces a choice by its frame position and group', () => {
     const choice = choiceOf(craftability, 'g-band-1');
     assert.equal(
@@ -152,10 +166,7 @@ describe('the band presenter over the engine report', () => {
 });
 
 describe('the rail slots of a band', () => {
-  const groups = [
-    ...STAGE_GROUPS.slice(0, 3),
-    { id: 'g-mixed', options: [component('oak'), tagged('bone')] },
-  ];
+  const groups = [...STAGE_GROUPS, { id: 'g-mixed', options: [component('oak'), tagged('bone')] }];
   const craftability = craftabilityFor(groups);
   const slots = buildRequirementSlots(craftability);
   const slot = (groupId) => slots.find((entry) => entry.groupId === groupId);
@@ -168,13 +179,81 @@ describe('the rail slots of a band', () => {
     assert.equal(slot('g-mixed').band, false);
   });
 
-  it('never opens or advances onto a band', () => {
-    assert.notEqual(resolveOpenSlotId({ slots, scopeKey: 'set' }), 'g-band-1');
+  it('reads a short band group short, never partial', () => {
+    assert.equal(slot('g-band-2').state, 'short');
+    assert.equal(slot('g-band-2').slotId, null);
+  });
+
+  it('never opens or advances onto a band, even the first short group', () => {
+    const bandsFirst = buildRequirementSlots(
+      craftabilityFor([
+        STAGE_GROUPS[3],
+        { id: 'g-mixed', options: [component('oak'), tagged('bone')] },
+      ])
+    );
+    const opened = resolveOpenSlotId({ slots: bandsFirst, scopeKey: 'set' });
+    assert.ok(!['g-band-1', 'g-band-2'].includes(opened), 'no band opens');
+    assert.ok(!['g-band-1', 'g-band-2'].includes(resolveOpenSlotId({ slots, scopeKey: 'set' })));
   });
 
   it('leaves every band on its pick when Pick for me suggests', () => {
     const suggested = suggestChoiceOverrides(craftability);
     assert.ok(!Object.hasOwn(suggested, 'g-band-1'), 'the band keeps its current pick');
     assert.ok(Object.hasOwn(suggested, 'g-mixed'), 'a slot group is still filled');
+  });
+});
+
+describe('the band presenter agrees with the solver', () => {
+  const caseBand = (name, overrides = VERDICT_CASES[name].overrides) => {
+    const { groups, items, affordCurrency, balance } = VERDICT_CASES[name];
+    const craftability = craftabilityFor(groups, overrides ?? {}, {
+      items,
+      affordCurrency,
+      balance,
+    });
+    return { craftability, band: choiceBandFrames(choiceOf(craftability, 'g')) };
+  };
+  const readings = (band) =>
+    band.frames.map((frame) => [frame.short, frame.tiles.map((tile) => tile.short)]);
+
+  it('draws an All-of met through a shared tag stack ready, chosen or not', () => {
+    assert.deepEqual(readings(caseBand('tagSharesStack').band)[1], [false, [false, false]]);
+    const chosen = caseBand('tagSharesStack', { g: { optionIndex: 1 } });
+    assert.equal(chosen.band.chosenId, '1');
+    assert.deepEqual(readings(chosen.band)[1], [false, [false, false]]);
+    assert.equal(chosen.band.frames[1].foot, localized(`${BAND}.Chosen`));
+    assert.equal(choiceBandReason(chosen.craftability), '');
+  });
+
+  it('draws a tag part listed first ready once its exact part claims first', () => {
+    const { craftability, band } = caseBand('tagListedFirst');
+    assert.equal(craftability.canCraft, true);
+    assert.deepEqual(readings(band), [
+      [true, [true]],
+      [false, [false, false]],
+    ]);
+    assert.deepEqual(
+      band.frames[1].tiles.map((tile) => tile.pip),
+      ['1/1', '1/1']
+    );
+  });
+
+  it('draws a coin option the spender affords ready under a fixed coin cost', () => {
+    const { craftability, band } = caseBand('coinsAbove');
+    assert.equal(craftability.canCraft, true);
+    assert.deepEqual(readings(band)[1], [false, [false]]);
+    assert.equal(band.frames[1].tiles[0].pip, '15/15');
+    assert.equal(choiceBandReason(craftability), '');
+  });
+
+  it('draws a refused coin option short in general words, never a zero count', () => {
+    const { craftability, band } = caseBand('coinsRefused');
+    assert.equal(craftability.canCraft, false);
+    assert.deepEqual(readings(band)[1], [true, [true]]);
+    assert.equal(band.frames[1].foot, localized(`${BAND}.Short`));
+    assert.equal(
+      choiceBandReason(craftability),
+      localized(`${BAND}.ReasonShort`, { group: choiceOf(craftability, 'g').groupName })
+    );
   });
 });

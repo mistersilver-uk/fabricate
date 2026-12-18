@@ -1129,6 +1129,7 @@
         },
         "Band": {
           "Title": "Choose one",
+          "TitleNamed": "Choose one: {group}",
           "Hint": "Everything in the option you pick is used.",
           "Fixed": "Every craft uses",
           "FixedHint": "Always used.",
@@ -1136,6 +1137,8 @@
           "Ready": "Ready",
           "Chosen": "Chosen",
           "NotUsed": "Not used",
+          "Short": "Not enough for this option",
+          "Stale": "No longer available",
           "NeedMore": "Need {count} more {name}",
           "NeedMoreCurrency": "Need {count} {unit} more {name}",
           "UsedAbove": "{count} used above",
@@ -1144,7 +1147,8 @@
           "Frame": "Option {n}: {parts}. {state}",
           "Announce": "Chose option {n} for {group}.",
           "Reason": "The option chosen for {group} needs {need} {name} and you can use {have}.",
-          "ReasonCurrency": "The option chosen for {group} needs {need} {unit} {name} and you can use {have} {unit}."
+          "ReasonCurrency": "The option chosen for {group} needs {need} {unit} {name} and you can use {have} {unit}.",
+          "ReasonShort": "The option chosen for {group} needs more than you can use."
         },
         "Pool": {
           "Title": "Essence pool",

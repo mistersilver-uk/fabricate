@@ -131,17 +131,26 @@ export function stageSlots({ availability, editable, busy, localize }) {
   });
 }
 
-/** The band groups as `choiceBandFrames` choices: each option's parts carry the stage report. */
+/**
+ * The band groups as `choiceBandFrames` choices: each option's parts carry the stage report. An
+ * override naming a removed option keeps the fallback frame chosen, read short and stale.
+ */
 export function stageBands(availability) {
   return arrayOrEmpty(availability?.requirements).flatMap((requirement, index) => {
     const groupId = groupIdOf(requirement, index);
     const choice = choiceOf(availability, groupId);
     if (choice?.band !== true) return [];
+    const stale = !requirement?.option;
+    const selectedOptionIndex =
+      Number(requirement?.selectedOptionIndex ?? choice.selectedOptionIndex) || 0;
     const options = arrayOrEmpty(choice.options).map((option, at) => {
       const parts = option?.kind === 'allOf' ? arrayOrEmpty(option.parts) : [option];
+      const optionIndex = Number(option?.index ?? at);
+      const staleChoice = stale && optionIndex === selectedOptionIndex;
       return {
-        optionIndex: Number(option?.index ?? at),
-        satisfied: option?.available === true,
+        optionIndex,
+        satisfied: option?.available === true && !staleChoice,
+        stale: staleChoice,
         parts: parts.map((part, partIndex) => ({
           name: part?.name ?? '',
           img: part?.img ?? null,
@@ -152,13 +161,7 @@ export function stageBands(availability) {
       };
     });
     return [
-      {
-        groupId,
-        groupName: String(requirement?.name ?? ''),
-        selectedOptionIndex: Number(requirement?.selectedOptionIndex ?? choice.selectedOptionIndex),
-        options,
-        stale: !requirement?.option,
-      },
+      { groupId, groupName: String(requirement?.name ?? ''), selectedOptionIndex, options, stale },
     ];
   });
 }

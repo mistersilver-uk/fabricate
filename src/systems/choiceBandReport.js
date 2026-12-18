@@ -2,7 +2,7 @@
  * The Choose one band's stock report: which groups draw as a band, and for each band option's
  * parts the stock held, the stock needed and what every claim above the band already takes.
  * Claims above a band are every group outside a band, then the bands authored before it, then the
- * option's own earlier parts. Pure: callers inject the stacks a part matches and currency reads.
+ * option's own other parts, exact ones before tags. Pure: callers inject stacks and currency reads.
  */
 import { isAllOfOption, optionParts } from '../utils/ingredientOptionLeaves.js';
 
@@ -10,6 +10,7 @@ const BAND_MATCH_TYPES = new Set(['component', 'currency']);
 
 const toCount = (value) => Math.max(0, Number(value) || 0);
 const isCurrencyPart = (part) => part?.match?.type === 'currency';
+const isTagPart = (part) => part?.match?.type === 'tags';
 const isPlannablePart = (part) =>
   !isAllOfOption(part) && part?.match?.type !== 'essence' && !isCurrencyPart(part);
 
@@ -25,6 +26,12 @@ export function routesToBand(group) {
 /** The indices of a set's groups that draw as bands. */
 export function bandGroupIndices(groups) {
   return new Set(groups.flatMap((group, index) => (routesToBand(group) ? [index] : [])));
+}
+
+/** A part the resolver reads met: its claims above trimmed so its spare covers its need. */
+export function metPart(part) {
+  const claimedAbove = Math.min(part.claimedAbove, Math.max(0, part.have - part.need));
+  return { ...part, claimedAbove, satisfied: true };
 }
 
 /** Each authored row, option or All-of part, to the index of the group that authors it. */
@@ -95,16 +102,20 @@ export function createBandReporter({ groups, plan = [], spends = [], stacksOf, c
     return (groups[index]?.options ?? []).map((option) => {
       const taken = new Map(above);
       const prior = [...spendsAbove];
-      return optionParts(option).map((part) => {
+      const report = (part) => {
         const need = partNeed(part);
         if (isCurrencyPart(part)) {
-          const report = { ...currencyOf(part, prior), need };
+          const stock = { ...currencyOf(part, prior), need };
           prior.push({ unit: part.match.unit, amount: need, ingredient: part });
-          return report;
+          return stock;
         }
         if (!isPlannablePart(part)) return { have: 0, need, claimedAbove: 0 };
         return itemPartReport(part, need, stacksOf(part), taken);
-      });
+      };
+      // Exact parts claim before tag parts, which can take any matching stack, as the solver does.
+      const parts = optionParts(option);
+      const reports = new Map(parts.filter((part) => !isTagPart(part)).map((p) => [p, report(p)]));
+      return parts.map((part) => reports.get(part) ?? report(part));
     });
   }
 

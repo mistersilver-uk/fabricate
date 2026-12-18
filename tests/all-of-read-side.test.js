@@ -48,19 +48,23 @@ const deps = {
   currencyUnits: () => [],
 };
 
-const set = () =>
+const set = (extraOptions = []) =>
   IngredientSet.fromJSON({
     ingredientGroups: [
       {
         id: 'g1',
-        options: [{ allOf: [component('oak'), component('leather')] }, component('bone')],
+        options: [
+          { allOf: [component('oak'), component('leather')] },
+          component('bone'),
+          ...extraOptions,
+        ],
       },
     ],
   });
 
 /** Everything the rail reads for `items`, resolved the way the manager resolves a set. */
-function evaluate(items, optionOverrides = {}) {
-  const ingredientSet = set();
+function evaluate(items, optionOverrides = {}, extraOptions = []) {
+  const ingredientSet = set(extraOptions);
   const selection = ingredientSet.resolveIngredientSelection(
     items,
     (option, item) => matchesItem(null, option, item),
@@ -166,15 +170,21 @@ describe('the missing report of an All-of option', () => {
 });
 
 describe('Pick for me over an All-of option', () => {
+  // A tag option keeps the group off the Choose one band, whose pick Pick for me leaves alone.
+  const tagOption = { quantity: 1, match: { type: 'tags', tags: ['unheld'] } };
+  const suggested = (items) =>
+    suggestChoiceOverrides(evaluate(items, {}, [tagOption]).craftability).g1.optionIndex;
+
   it('prefers the option that is satisfied, then the one with most parts met', () => {
-    const met = evaluate([stack('oak'), stack('leather')]);
-    assert.equal(suggestChoiceOverrides(met.craftability).g1.optionIndex, 0);
+    assert.equal(suggested([stack('oak'), stack('leather')]), 0);
+    assert.equal(suggested([stack('bone')]), 1);
+    assert.equal(suggested([stack('oak')]), 0);
+  });
 
-    const onlyBone = evaluate([stack('bone')]);
-    assert.equal(suggestChoiceOverrides(onlyBone.craftability).g1.optionIndex, 1);
-
-    const halfBundle = evaluate([stack('oak')]);
-    assert.equal(suggestChoiceOverrides(halfBundle.craftability).g1.optionIndex, 0);
+  it('leaves a group drawn as a band on its current pick', () => {
+    const { craftability } = evaluate([stack('bone')]);
+    assert.equal(craftability.ingredientChoices[0].band, true);
+    assert.equal(suggestChoiceOverrides(craftability).g1, undefined);
   });
 });
 

@@ -1,7 +1,7 @@
 /**
  * The Choose one band's frames and the Craft reason, formatted from a band choice's report: each
- * option's parts with `{ have, need, claimedAbove }` and the option's `satisfied` verdict. It
- * derives no state of its own, so a frame reads short exactly when the craft would refuse it.
+ * option's parts with `{ have, need, claimedAbove, satisfied }` and the option's `satisfied`
+ * verdict. It derives no state of its own, so a frame reads short exactly when the craft refuses.
  */
 import { localize } from '../svelte/util/foundryLocalize.js';
 
@@ -20,10 +20,15 @@ export function partStock(part) {
 
 const partsOf = (option) => (Array.isArray(option?.parts) ? option.parts : []);
 
-/** The first part, in authored order, whose spare stock falls short of its need. */
+/** Whether a part reads short: its own verdict, else its spare stock against its need. */
+const isShortPart = (part) =>
+  typeof part?.satisfied === 'boolean'
+    ? !part.satisfied
+    : partStock(part).spare < partStock(part).need;
+
+/** The first part, in authored order, that reads short, or null. */
 export function firstShortPart(option) {
-  const parts = partsOf(option);
-  return parts.find((part) => partStock(part).spare < partStock(part).need) ?? parts[0] ?? null;
+  return partsOf(option).find(isShortPart) ?? null;
 }
 
 const unitWords = (part) => ({
@@ -31,9 +36,15 @@ const unitWords = (part) => ({
   name: String(part?.name ?? ''),
 });
 
-function shortFoot(part) {
-  const { spare, need, have, claimedAbove } = partStock(part);
-  const count = need - spare;
+/** How many more of a short part the option needs; 0 when no count shows it short. */
+const shortCount = (part) => (part ? Math.max(0, partStock(part).need - partStock(part).spare) : 0);
+
+function shortFoot(option) {
+  if (option?.stale === true) return { foot: localize(`${BAND}.Stale`) };
+  const part = firstShortPart(option);
+  const count = shortCount(part);
+  if (count === 0) return { foot: localize(`${BAND}.Short`) };
+  const { have, need, claimedAbove } = partStock(part);
   const foot = part?.isCurrency
     ? localize(`${BAND}.NeedMoreCurrency`, { count, ...unitWords(part) })
     : localize(`${BAND}.NeedMore`, { count, name: String(part?.name ?? '') });
@@ -44,9 +55,14 @@ function shortFoot(part) {
   };
 }
 
+/** A locked frame reads chosen or not used; a chosen short one keeps its shortage in its detail. */
 function footOf(option, { chosen, locked }) {
-  if (locked) return { foot: localize(chosen ? `${BAND}.Chosen` : `${BAND}.NotUsed`) };
-  if (option?.satisfied !== true) return shortFoot(firstShortPart(option));
+  const short = option?.satisfied !== true;
+  if (locked) {
+    const foot = localize(chosen ? `${BAND}.Chosen` : `${BAND}.NotUsed`);
+    return { foot, footDetail: chosen && short ? shortFoot(option).foot : '' };
+  }
+  if (short) return shortFoot(option);
   return { foot: localize(chosen ? `${BAND}.Chosen` : `${BAND}.Ready`) };
 }
 
@@ -64,7 +80,7 @@ function tileOf(part, index, artOf) {
     name: String(part?.name ?? ''),
     ...artOf(part),
     pip: `${spare}/${need}`,
-    short: spare < need,
+    short: isShortPart(part),
   };
 }
 
@@ -89,14 +105,18 @@ export function choiceBandFrames(choice, { artOf = () => ({}), locked = false } 
       label: localize(`${BAND}.Frame`, {
         n: index + 1,
         parts: allOfSpokenName(parts.map(partReading)),
-        state: foot,
+        state: locked && footDetail ? footDetail : foot,
       }),
       tiles: parts.map((part, partIndex) => tileOf(part, partIndex, artOf)),
     };
   });
+  const groupName = String(choice?.groupName ?? '');
   return {
     groupId: choice?.groupId ?? null,
-    groupName: String(choice?.groupName ?? ''),
+    groupName,
+    title: groupName
+      ? localize(`${BAND}.TitleNamed`, { group: groupName })
+      : localize(`${BAND}.Title`),
     chosenId,
     frames,
   };
@@ -128,9 +148,11 @@ export function choiceBandReason(craftability) {
       (option) => option?.optionIndex === choice.selectedOptionIndex
     );
     if (!chosen || chosen.satisfied === true) continue;
+    const group = String(choice.groupName ?? '');
     const part = firstShortPart(chosen);
+    if (shortCount(part) === 0) return localize(`${BAND}.ReasonShort`, { group });
     const { spare, need } = partStock(part);
-    const words = { group: String(choice.groupName ?? ''), need, have: spare, ...unitWords(part) };
+    const words = { group, need, have: spare, ...unitWords(part) };
     return localize(part?.isCurrency ? `${BAND}.ReasonCurrency` : `${BAND}.Reason`, words);
   }
   return '';

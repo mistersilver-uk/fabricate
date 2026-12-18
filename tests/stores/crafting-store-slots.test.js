@@ -598,6 +598,32 @@ describe('craftingStore requirement rail and essence pool', () => {
     assert.equal(calls.evaluateSelectedSet.length, 0, 'a component switch needs no second pass');
   });
 
+  it('pickForMe fills a slot choice and leaves a band on the frame the player chose', async () => {
+    const band = {
+      kind: 'option',
+      band: true,
+      groupId: 'g-band',
+      selectedOptionIndex: 1,
+      options: [
+        { optionIndex: 0, have: 9, satisfied: true, parts: [] },
+        { optionIndex: 1, have: 0, satisfied: false, parts: [] },
+      ],
+    };
+    const baked = essenceCraftability();
+    baked.ingredientStates.push({ groupId: 'g-band', name: 'Grip', need: 1, have: 0 });
+    baked.ingredientChoices.push(band);
+    const { store } = await loadedStore({
+      recipes: [poolRecipe({ ingredientSets: [{ id: 'set-a', craftability: baked }] })],
+    });
+    store.chooseIngredientOption('g-band', { optionIndex: 1 });
+    store.pickForMe('Picked for you.');
+    flushSync();
+
+    const picked = { optionIndex: 1, heldItemId: null };
+    assert.deepEqual(store.selectedIngredientOptions['g-band'], picked, 'the band keeps its pick');
+    assert.deepEqual(store.selectedIngredientOptions['g-herb'], picked, 'the slot is filled');
+  });
+
   // The pool a switch onto an essence alternative needs is not the one the
   // previous selection suggested, so the store asks the resolver for the new one.
   it('pickForMe re-suggests the pool when it switches a group onto an essence alternative', async () => {
