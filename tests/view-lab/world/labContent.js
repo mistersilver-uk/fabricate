@@ -1,9 +1,9 @@
-// ratchet-exempt(file-size): the two All-of recipes sit beside the other Smithing rail recipes the player cases open
 /**
  * The View Lab's fixture content. Imagery uses real Foundry core icon paths, served from the
  * harvested cache.
  */
 
+import { labAllOfRecipes } from './labAllOfRecipes.js';
 import { seedJournalPrototype } from './labJournalPrototype.js';
 
 /** Foundry serves `public/` at the web root; the lab mounts the harvested cache here. */
@@ -18,10 +18,8 @@ export const LAB_SYSTEM_IDS = Object.freeze({
   ALCHEMY: 'lab-alchemy',
   JEWELRY: 'lab-jewelry',
   RUNEWORK: 'lab-runework',
-  // A SECOND alchemy-mode system, and the only reason it exists is that the player's discipline
-  // chooser cannot render without one: `alchemyStore`'s `needsChooser` is `systems.length > 1 &&
-  // !activeSystemId`, so with a single discipline the chooser is not a state the app can be driven
-  // into — it is a screen that does not exist.
+  // A second alchemy-mode system, which the player's discipline chooser needs: `alchemyStore`'s
+  // `needsChooser` is `systems.length > 1 && !activeSystemId`, so one discipline never draws it.
   TIDEWRACK: 'lab-tidewrack',
   // The world's SECOND `routedByIngredients` system, and the only one whose multi-step feature is
   // on: Jewellery's is deliberately off so its collapsed-editor frame keeps its subject, so the
@@ -38,7 +36,7 @@ export function component(id, name, icon, { categories = [], ...extra } = {}) {
     name,
     originItemUuid: `Item.${id}`,
     img: `${ICON_BASE}/${icon}`,
-    // SINGULAR, and translated from the authored list here rather than at every call site.
+    // Singular, and translated from the authored list here rather than at every call site.
     category: categories[0] ?? '',
     tags: [],
     difficulty: 1,
@@ -829,8 +827,7 @@ export function recipe(id, name, systemId, icon, { categories = [], ...config } 
     ingredientSets: [],
     resultGroups: [],
     toolIds: [],
-    // SINGULAR, translated from the authored list here — exactly as `component()` does, and for
-    // exactly the same reason.
+    // Singular, translated from the authored list here as `component()` does.
     category: categories[0] ?? '',
     ...config,
   };
@@ -1198,74 +1195,6 @@ const SMITHING_RECIPES = [
       resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
       check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
       toolIds: ['sm-tool-hammer'],
-    }
-  ),
-  // The rail's All-of tile: one option that spends two components together. The held haft and
-  // leather meet it; silver ore is held by nobody, so the second recipe's bundle reads short.
-  recipe(
-    'sm-r-allof-met',
-    'Wrap a Hafted Axe',
-    LAB_SYSTEM_IDS.SMITHING,
-    'weapons/swords/sword-guard-worn.webp',
-    {
-      description: 'A haft and a leather strip together, or a deep sapphire instead.',
-      categories: ['Weaponsmithing'],
-      ingredientSets: [
-        {
-          id: 'sm-set-allof-met',
-          name: 'Hafted stock',
-          ingredientGroups: [
-            {
-              id: 'sm-set-allof-met-g1',
-              name: 'Grip',
-              options: [
-                {
-                  allOf: [
-                    { componentId: 'sm-oak-haft', quantity: 1 },
-                    { componentId: 'sm-leather', quantity: 1 },
-                  ],
-                },
-                { componentId: 'sm-sapphire', quantity: 1 },
-              ],
-            },
-          ],
-        },
-      ],
-      resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
-      check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
-    }
-  ),
-  recipe(
-    'sm-r-allof-short',
-    'Wrap a Silvered Axe',
-    LAB_SYSTEM_IDS.SMITHING,
-    'weapons/swords/sword-guard-worn.webp',
-    {
-      description: 'Coal alone will do; a haft with silver ore is the finer way.',
-      categories: ['Weaponsmithing'],
-      ingredientSets: [
-        {
-          id: 'sm-set-allof-short',
-          name: 'Silvered stock',
-          ingredientGroups: [
-            {
-              id: 'sm-set-allof-short-g1',
-              name: 'Binding',
-              options: [
-                { componentId: 'sm-coal', quantity: 1 },
-                {
-                  allOf: [
-                    { componentId: 'sm-oak-haft', quantity: 1 },
-                    { componentId: 'sm-silver-ore', quantity: 1 },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-      resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
-      check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
     }
   ),
   recipe(
@@ -3230,6 +3159,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
     systems,
     recipes: [
       ...SMITHING_RECIPES,
+      ...labAllOfRecipes({ recipe, systemId: LAB_SYSTEM_IDS.SMITHING }),
       ...HERBALISM_RECIPES,
       ...ALCHEMY_RECIPES.map((entry) =>
         journalCaseState === 'alchemy' && entry.id === 'al-r-fire'

@@ -1,7 +1,8 @@
 /**
  * The player's requirement rail over an All-of option: one tile joining its parts, its pip the
  * parts met, short when any part is. `sm-r-allof-met` holds both parts; `sm-r-allof-short` is
- * short its silver ore. Each recipe opens its one choice slot on selection.
+ * short its silver ore. Each recipe opens its one choice slot on selection, at the default size and
+ * at 1024x640.
  */
 
 import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
@@ -40,34 +41,39 @@ function allOfCase({ id, label, recipeId, recipeName, expectSelector, kinds = []
   });
 }
 
-export function playerAllOfRailCases() {
-  const met = {
-    recipeId: 'sm-r-allof-met',
-    recipeName: 'Wrap a Hafted Axe',
-    expectSelector: `:has(${ALL_OF_ALTERNATIVE(0, 'met')})`,
-  };
-  const short = {
-    recipeId: 'sm-r-allof-short',
-    recipeName: 'Wrap a Silvered Axe',
-    expectSelector: `:has(${ALL_OF_ALTERNATIVE(1, 'short')})`,
-  };
-  return [
-    allOfCase({
-      id: 'player-crafting-all-of-met',
-      label: 'Player app — Crafting rail with a met All-of option',
-      ...met,
-    }),
-    allOfCase({
-      id: 'player-crafting-all-of-short',
-      label: 'Player app — Crafting rail with a short All-of option',
-      ...short,
-    }),
-    allOfCase({
-      id: 'player-crafting-all-of-narrow',
-      label: 'Player app — Crafting rail with a short All-of option at 1024x640',
-      position: { width: 1024, height: 640 },
-      kinds: ['responsive'],
-      ...short,
-    }),
-  ];
-}
+const MET = {
+  recipeId: 'sm-r-allof-met',
+  recipeName: 'Wrap a Hafted Axe',
+  expectSelector: `:has(${ALL_OF_ALTERNATIVE(0, 'met')})`,
+};
+const SHORT = {
+  recipeId: 'sm-r-allof-short',
+  recipeName: 'Wrap a Silvered Axe',
+  expectSelector: `:has(${ALL_OF_ALTERNATIVE(1, 'short')})`,
+};
+const NARROW = { position: { width: 1024, height: 640 }, kinds: ['responsive'] };
+
+export const CASES = Object.freeze([
+  allOfCase({
+    id: 'player-crafting-all-of-met',
+    label: 'Player app — Crafting rail with a met All-of option',
+    ...MET,
+  }),
+  allOfCase({
+    id: 'player-crafting-all-of-met-narrow',
+    label: 'Player app — Crafting rail with a met All-of option at 1024x640',
+    ...NARROW,
+    ...MET,
+  }),
+  allOfCase({
+    id: 'player-crafting-all-of-short',
+    label: 'Player app — Crafting rail with a short All-of option',
+    ...SHORT,
+  }),
+  allOfCase({
+    id: 'player-crafting-all-of-narrow',
+    label: 'Player app — Crafting rail with a short All-of option at 1024x640',
+    ...NARROW,
+    ...SHORT,
+  }),
+]);
