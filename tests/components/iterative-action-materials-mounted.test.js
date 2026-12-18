@@ -561,7 +561,8 @@ describe('ingredientOffer’s kindsAllowed and ChoiceGroup’s orHint', () => {
       context: managerLocalizer(),
     });
     flushSync();
-    return host.innerHTML;
+    // The box's pill id is unique to each mount, so a second mount is compared without it.
+    return host.innerHTML.replaceAll(/c\d+-any-one-of/g, 'cN-any-one-of');
   }
   async function offered(props) {
     draw({ group: group([component('a', 'coal')]), ...props });

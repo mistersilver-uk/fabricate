@@ -20,12 +20,13 @@
   `ChoiceGroupAwardHeader`, its rolled members carrying `PickerRowRangeCell`, and a member removed
   down to one unwraps it (`resultGroupEdits.js`).
 
-  THE MAPPED FORM, the published one: a `group` holding `members`, each a `PickerRow` value which
+  The mapped form, the published one: a `group` holding `members`, each a `PickerRow` value which
   may carry a `selectionRange`, beside the optional `chooser`, `awardStrategy`, `awardCount` and
   `awardCountFormula` (and `selectionFormula` and `withReplacement`, which the header writes). Its
   rows read and write the values as they are, so a member of any kind round-trips unchanged; a
   removed member leaves the group a group, and the last one calls `onRemove()`. On the result side
-  it is always the box; on the ingredient side one member is the bare row.
+  it is always the box; on the ingredient side one member is the bare row, and none draws the adder
+  alone, so the first member is added as any other.
 
   Copy: `anyOneOfHint`, `orHint`, `addAlternativeLabel` and `kindLabels` are the caller's own words,
   each winning over the localized one where non-empty; every other word localizes through the
@@ -54,6 +55,8 @@
   import { resultAmountInvalid, uniqueRowKeys } from './resultRows.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  const instance = $props.id();
+  const pillId = `${instance}-any-one-of`;
 
   let {
     group = {},
@@ -95,7 +98,8 @@
   //
   // An un-normalized group carries no id, so it gets no address and the producer emits a
   // route-only issue; `undefined` removes the attribute rather than writing a matchable empty.
-  // The card takes focus, so it is a group named by what it is: any one of its members.
+  // The card takes focus, so it is a group named by what it is: the box by its `Any one of` pill,
+  // and one member, or none, as the one requirement it is.
   const validationTarget = $derived(group?.id ? `ingredient-group-${group.id}` : undefined);
 
   // The mapped form's members are row values already; the recipe forms map their records.
@@ -124,13 +128,17 @@
     onChange(withEntries(options.map((option, i) => (i === index ? nextOption : option))));
   }
 
-  // Removing the LAST alternative drops the whole requirement.
+  // Removing the last alternative drops the whole requirement; otherwise focus moves to the option
+  // taking the removed one's place, else the one before, as a result member's does.
   function removeOption(index) {
     if (options.length <= 1) {
       onRemove();
       return;
     }
-    onChange(withEntries(options.filter((_, i) => i !== index)));
+    const rest = options.filter((_, i) => i !== index);
+    const at = Math.min(index, rest.length - 1);
+    focusOn(at, rest[at], FIRST_CONTROL);
+    onChange(withEntries(rest));
   }
 
   // Choosing a kind appends an alternative carrying its kind and no value, and focus moves to its
@@ -167,8 +175,9 @@
   // The result side's box: a recipe's choice group, or any mapped group.
   const boxed = $derived(side === 'result' && (mapped || isChoiceGroup(group)));
   const members = $derived(boxed ? group[listKey] : []);
-  // A mapped member's `id` names its subject, which two members may share, so they key by place.
-  const memberKeys = $derived(mapped ? members.map((_, index) => index) : uniqueRowKeys(members));
+  // Each member keys by its id, a repeat of one taking a suffix, so a removed member's neighbours
+  // keep their rows, and an edit in progress on one stays on it.
+  const memberKeys = $derived(uniqueRowKeys(members));
 
   // Runs once per group the caller hands back.
   $effect(() => {
@@ -353,7 +362,10 @@
     class="fabricate-choice-group manager-recipe-ingredient-requirement"
     class:has-alternatives={hasAlternatives}
     role="group"
-    aria-label={localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}
+    aria-labelledby={hasAlternatives ? pillId : undefined}
+    aria-label={hasAlternatives
+      ? undefined
+      : localizeOr('FABRICATE.Admin.Manager.Recipe.ChoiceGroup.Requirement', 'Requirement')}
     data-recipe-group
     data-recipe-group-id={group?.id || ''}
     data-validation-target={validationTarget}
@@ -365,9 +377,11 @@
       <div class="manager-recipe-any-one-of-head">
         <span class="manager-recipe-any-one-of-pill" data-recipe-any-one-of>
           <i class="fas fa-code-branch" aria-hidden="true"></i>
-          <span>{localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}</span>
+          <span id={pillId}
+            >{localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}</span
+          >
         </span>
-        <span class="manager-recipe-any-one-of-hint manager-muted"
+        <span class="manager-recipe-any-one-of-hint"
           >{anyOneOfHint ||
             localizeOr(
               'FABRICATE.Admin.Manager.Recipe.AnyOneOfHint',
@@ -416,6 +430,9 @@
           />
         {/each}
       </div>
+      {#if options.length === 0}
+        {@render alternativeAdder()}
+      {/if}
     {/if}
   </div>
 {/if}

@@ -80,7 +80,6 @@ afterEach(() => {
 
 const OFFER = Object.freeze({
   kinds: ['component', 'tool'],
-  readonlyKinds: [],
   catalogue: {
     component: [{ id: 'c-iron', label: 'Iron ingot', icon: 'fas fa-cube' }],
     tool: [{ id: 't-tongs', label: 'Tongs', icon: 'fas fa-screwdriver-wrench' }],
@@ -166,11 +165,14 @@ describe('the published ChoiceGroup names', () => {
     [...target.querySelectorAll(selector)].map((element) => element.getAttribute('aria-label'));
   const filled = (names) => names.length > 0 && names.every((name) => name?.trim());
 
-  it('names the requirement card and each row’s controls by Fabricate’s own words', () => {
+  it('names the box by its visible pill, and each row’s controls by Fabricate’s own words', () => {
     const { target } = mountGroup();
     const card = target.querySelector('[data-recipe-group]');
     assert.equal(card.getAttribute('role'), 'group');
-    assert.ok(card.getAttribute('aria-label')?.trim(), 'the focusable card is named');
+    assert.equal(card.getAttribute('aria-label'), null);
+    const pill = document.querySelector(`[id="${card.getAttribute('aria-labelledby')}"]`);
+    assert.ok(target.querySelector('[data-recipe-any-one-of]').contains(pill), 'the pill names it');
+    assert.ok(pill.textContent.trim(), 'the pill has words');
     for (const selector of [
       '[data-recipe-remove]',
       '.fabricate-select-trigger[data-recipe-option-kind]',
@@ -178,6 +180,15 @@ describe('the published ChoiceGroup names', () => {
       '[data-stepper-increment]',
     ]) {
       assert.ok(filled(named(target, selector)), `${selector} is named`);
+    }
+  });
+
+  it('names one member, and none, as the one requirement it is, not as a choice', () => {
+    for (const members of [[iron()], []]) {
+      const { target } = mountGroup({ group: { members } });
+      const card = target.querySelector('[data-recipe-group]');
+      assert.equal(card.getAttribute('aria-labelledby'), null);
+      assert.equal(card.getAttribute('aria-label'), 'Requirement');
     }
   });
 
@@ -244,7 +255,7 @@ describe('the published ChoiceGroup root', () => {
 
   it('refuses the recipe callers’ private props', () => {
     const target = fabricateTarget(targets);
-    for (const key of ['reward', 'optionDetail']) {
+    for (const key of ['reward', 'optionDetail', 'onCreate', 'createTemplates', 'mintId']) {
       assert.throws(
         () =>
           ui().mount('ChoiceGroup', {
@@ -253,6 +264,135 @@ describe('the published ChoiceGroup root', () => {
           }),
         { name: 'TypeError', message: `${REFUSAL}"${key}" is not a prop of ChoiceGroup` }
       );
+    }
+  });
+});
+
+describe('the published ChoiceGroup refusals', () => {
+  for (const [claim, props, message] of [
+    [
+      'a result group in the recipe form',
+      { side: 'result', group: { alternatives: [iron(), tongs()] } },
+      '"group.members" must be an array',
+    ],
+    [
+      'members that are not a list',
+      { group: { members: 'x' } },
+      '"group.members" must be an array',
+    ],
+    [
+      'an offer’s read-only kinds',
+      { offer: { ...OFFER, readonlyKinds: ['tool'] } },
+      '"offer.readonlyKinds" is not a member of "offer"',
+    ],
+  ]) {
+    it(`refuses ${claim}, drawing nothing`, () => {
+      const target = fabricateTarget(targets);
+      assert.throws(() => mountGroup(props, target), {
+        name: 'TypeError',
+        message: `${REFUSAL}${message}`,
+      });
+      assert.equal(target.childNodes.length, 0);
+    });
+  }
+});
+
+describe('the published ChoiceGroup with no member', () => {
+  it('draws the adder alone on the ingredient side, which appends the first member', async () => {
+    const offer = { ...OFFER, kinds: ['component'] };
+    const { target, changes } = mountGroup({ group: { members: [] }, offer });
+    assert.equal(rows(target).length, 0);
+    target.querySelector('[data-recipe-add="alternative"]').click();
+    await settle();
+    const blank = { kind: 'component', id: '', tags: [], tagMatch: 'any', quantity: 1 };
+    assert.deepEqual(changes, [[{ members: [blank] }]]);
+  });
+});
+
+describe('the published ChoiceGroup focus', () => {
+  const ONE_KIND = { ...OFFER, kinds: ['component'] };
+  const coal = () => ({ kind: 'component', id: 'c-coal', tags: [], tagMatch: 'any', quantity: 1 });
+
+  /**
+   * Mounted with `props` and settled, so its first effect has run before the user acts; `handBack`
+   * passes its last change back, past the task focus moves in.
+   */
+  async function mountHeld(props) {
+    const mounted = mountGroup(props);
+    await settle();
+    const handBack = async () => {
+      mounted.handle.update({ ...mounted.props, group: mounted.changes.at(-1)[0] });
+      await settle();
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    };
+    return { ...mounted, handBack };
+  }
+
+  for (const side of ['ingredient', 'result']) {
+    it(`moves to the appended member’s name field on the ${side} side`, async () => {
+      const { target, handBack } = await mountHeld({ side, offer: ONE_KIND });
+      target.querySelector('[data-recipe-add="alternative"]').click();
+      await settle();
+      await handBack();
+      const field = rows(target)[2].querySelector('[data-recipe-option-search]');
+      assert.ok(field, 'the new member’s name field');
+      assert.ok(document.activeElement === field, 'focus is in the new member’s name field');
+    });
+
+    it(`moves to the member taking a removed one’s place on the ${side} side`, async () => {
+      const group = { members: [iron(), coal(), tongs()] };
+      const { target, handBack } = await mountHeld({ side, group });
+      rows(target)[1].querySelector('[data-recipe-remove]').click();
+      await settle();
+      await handBack();
+      assert.equal(rows(target).length, 2);
+      assert.ok(rows(target)[1].contains(document.activeElement), 'the tongs row holds focus');
+    });
+  }
+});
+
+describe('the published ChoiceGroup kind words and root', () => {
+  const kindLabels = { tool: 'Implement', component: 'Part' };
+  const blankTool = () => ({ kind: 'tool', id: '', tags: [], tagMatch: 'any', quantity: 1 });
+
+  it('names each kind in the bare row, a result member and the adder’s menu', async () => {
+    const bare = mountGroup({ kindLabels, group: { members: [tongs()] } });
+    const bareKind = rows(bare.target)[0].querySelector('[data-recipe-option-kind]');
+    assert.ok(bareKind.textContent.includes('Implement'), 'the bare row’s kind word');
+    const result = mountGroup({ kindLabels, side: 'result' });
+    const memberKind = rows(result.target)[1].querySelector('[data-recipe-option-kind]');
+    assert.ok(memberKind.textContent.includes('Implement'), 'a result member’s kind word');
+    result.target.querySelector('[data-recipe-add="alternative"]').click();
+    await settle();
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) =>
+      item.textContent.trim()
+    );
+    assert.ok(items.includes('Part') && items.includes('Implement'), 'the adder’s menu');
+  });
+
+  it('names a rolled member’s bounds by its kind word when it names no subject', () => {
+    const group = {
+      chooser: 'rolled',
+      members: [
+        { ...iron(), selectionRange: { from: 1, to: 3 } },
+        { ...blankTool(), selectionRange: { from: 4, to: 6 } },
+      ],
+    };
+    const { target } = mountGroup({ kindLabels, side: 'result', group });
+    const bounds = rows(target)[1].querySelectorAll('input[data-recipe-range]');
+    for (const bound of bounds) {
+      assert.ok(bound.closest('label').textContent.includes('Implement'), 'the bound’s name');
+    }
+  });
+
+  it('writes its root class on the result box and on the ingredient card', () => {
+    const result = mountGroup({ side: 'result' });
+    assert.ok(result.target.querySelector('[data-recipe-result-group].fabricate-choice-group'));
+    for (const members of [[iron(), tongs()], [iron()]]) {
+      const { target } = mountGroup({ group: { members } });
+      assert.ok(target.querySelector('[data-recipe-group].fabricate-choice-group'));
     }
   });
 });

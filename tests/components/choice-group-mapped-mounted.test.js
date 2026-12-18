@@ -104,3 +104,34 @@ describe('ChoiceGroup’s mapped form', () => {
     assert.deepEqual(changes[0].members[0], { ...ranged, quantity: 3 });
   });
 });
+
+describe('ChoiceGroup’s mapped bare row and shared ids', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  it('appends a blank member from the bare row’s or…, keeping the group', async () => {
+    const group = { members: [tongs()], chooser: 'playerChooses' };
+    const { root, changes } = await mountGroup(group, { offer: { ...OFFER, kinds: ['tool'] } });
+    root.querySelector('.manager-recipe-or-trigger').click();
+    const blank = { kind: 'tool', id: '', tags: [], tagMatch: 'any', quantity: 1 };
+    assert.deepEqual(changes, [{ ...group, members: [tongs(), blank] }]);
+  });
+
+  it('keeps an edit in progress on its own row when a member sharing an id is removed', async () => {
+    const coal = { kind: 'component', id: 'c-coal', tags: [], tagMatch: 'any', quantity: 1 };
+    const spare = { ...iron(), quantity: 5 };
+    const { root, changes } = await mountGroup(
+      { members: [iron(), coal, spare] },
+      { side: 'result' }
+    );
+    const typed = rows(root)[1].querySelector('[data-stepper-input]');
+    typed.value = '9';
+    rows(root)[0].querySelector('[data-recipe-remove="result-alternative"]').click();
+    await harness.setProps({ group: changes.at(-1) });
+    const [first, second] = rows(root).map((row) => row.querySelector('[data-stepper-input]'));
+    assert.ok(first === typed, 'the coal row keeps its own field');
+    assert.equal(first.value, '9', 'and the typed amount on it');
+    assert.equal(second.value, '5', 'the iron member that shared the id draws its own amount');
+  });
+});
