@@ -144,6 +144,23 @@ export function offeredIngredientKinds({
   ];
 }
 
+/** The kinds an All-of Alternative's part may be: a surface's own, less essence and tool. */
+export const allOfPartKinds = (kinds) =>
+  kinds.filter((kind) => kind !== 'essence' && kind !== 'tool');
+
+/** The `and` menu's trigger word, heading and accessible name, from the row's subject `name`. */
+export const allOfMenuCopy = (name, translate) => ({
+  word: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Trigger', 'and'),
+  heading: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Heading', 'Needed with {name}', {
+    name,
+  }),
+  ariaLabel: translate(
+    'FABRICATE.Admin.Manager.Recipe.AllOf.AddNamed',
+    'Add a requirement needed with {name}',
+    { name }
+  ),
+});
+
 const AMOUNT_ON_MATCH = new Set(['essence', 'currency']);
 const SUBJECT_KEY = {
   component: 'componentId',

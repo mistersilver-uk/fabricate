@@ -287,6 +287,15 @@ describe('the published PickerRow root', () => {
   it('refuses a target with no Fabricate window ancestor, and renders nothing', () => {
     refusedOutside('PickerRow', { value: unnamed('component'), kinds: ['component'] });
   });
+
+  it('does not forward allowAllOf, which the editor alone passes', () => {
+    const target = fabricateTarget(targets);
+    const props = { value: unnamed('component'), kinds: ['component'], allowAllOf: true };
+    assert.throws(() => ui().mount('PickerRow', { target, props: { ...props, onChange() {} } }), {
+      name: 'TypeError',
+    });
+    assert.ok(!target.querySelector('[data-recipe-option]'), 'nothing is drawn');
+  });
 });
 
 /** An adder mounted with `props` over a two-kind adder's, its `onAdd` recorded. */

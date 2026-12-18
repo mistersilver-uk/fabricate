@@ -4462,6 +4462,11 @@
           "ResultAdder": "Result",
           "AddAResult": "Add a result",
           "AddAnAlternative": "Add an alternative",
+          "AllOf": {
+            "Trigger": "and",
+            "Heading": "Needed with {name}",
+            "AddNamed": "Add a requirement needed with {name}"
+          },
           "ChoiceGroup": {
             "Requirement": "Requirement",
             "Settings": "How this choice group awards",
