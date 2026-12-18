@@ -277,6 +277,8 @@ const LIBRARY_RECIPE_CATEGORIES = [
   { name: 'Weaponsmithing', count: 7 },
   { name: 'Alchemy', count: 2 },
 ];
+/** A path-like category name, the way a GM files a large library, longer than the `toolbar` rung's panel. */
+const LONG_RECIPE_CATEGORY = 'Weapons Workbench / Ammunition / Rifle Rounds / Armour-Piercing';
 const LIBRARY_COMPONENTS = [
   {
     id: 'c-ingot',
@@ -581,6 +583,18 @@ const SUBJECTS = {
       props: {
         recipes: LIBRARY_RECIPES,
         recipeCategories: LIBRARY_RECIPE_CATEGORIES,
+        showRecipeCategories: true,
+      },
+    }),
+  'recipes-browser-long-category': () =>
+    mount(RecipesBrowserView, {
+      target: mountPoint,
+      props: {
+        recipes: [
+          ...LIBRARY_RECIPES,
+          { id: 'r-ap', name: 'AP Rifle Rounds', category: LONG_RECIPE_CATEGORY, enabled: true },
+        ],
+        recipeCategories: [...LIBRARY_RECIPE_CATEGORIES, { name: LONG_RECIPE_CATEGORY, count: 1 }],
         showRecipeCategories: true,
       },
     }),
