@@ -189,6 +189,13 @@ function producedRecipe() {
             ],
           },
           essenceOption(),
+          // An All-of Alternative's parts each name a component.
+          {
+            allOf: [
+              { quantity: 1, match: { type: 'component', componentId: 'comp-1' } },
+              { quantity: 2, match: { type: 'component', componentId: 'comp-1' } },
+            ],
+          },
         ],
       },
     ],

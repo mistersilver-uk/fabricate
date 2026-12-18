@@ -1,6 +1,7 @@
 /** Cascade planning for vocabulary deletion. */
 
 import { GENERAL_COMPONENT_CATEGORY } from '../../utils/componentCategories.js';
+import { isAllOfOption } from '../../utils/ingredientOptionLeaves.js';
 import { GENERAL_RECIPE_CATEGORY } from '../../utils/recipeCategories.js';
 
 function vocabularyKey(value) {
@@ -77,14 +78,36 @@ function stripTagFromRefs(refs, target) {
   return changed ? next : null;
 }
 
+const emptiedTagPart = (part) => part?.match?.type === 'tags' && part.match.tags.length === 0;
+
+// A group's options with the tag stripped, or null when none changed. An All-of Alternative left with
+// a tagless part goes whole, since its AND can no longer be met as authored.
+function stripTagFromOptions(options, target) {
+  if (!Array.isArray(options)) return null;
+  let changed = false;
+  const next = [];
+  for (const option of options) {
+    const rewritten = isAllOfOption(option)
+      ? stripTagFromRefs(option.allOf, target)
+      : stripTagFromRefs([option], target);
+    if (!rewritten) next.push(option);
+    else if (!isAllOfOption(option)) next.push(rewritten[0]);
+    else if (!rewritten.some(emptiedTagPart)) next.push({ ...option, allOf: rewritten });
+    changed ||= Boolean(rewritten);
+  }
+  return changed ? next : null;
+}
+
+// A group the strip leaves with no option is removed.
 function stripTagFromGroups(groups, target) {
   let changed = false;
-  const next = groups.map((group) => {
-    const options = stripTagFromRefs(group?.options, target);
-    if (!options) return group;
-    changed = true;
-    return { ...group, options };
-  });
+  const next = [];
+  for (const group of groups) {
+    const options = stripTagFromOptions(group?.options, target);
+    if (!options) next.push(group);
+    else if (options.length > 0) next.push({ ...group, options });
+    changed ||= Boolean(options);
+  }
   return changed ? next : null;
 }
 

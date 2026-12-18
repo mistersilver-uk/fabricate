@@ -83,6 +83,7 @@ import { effectiveToolBreakageAuthority } from '../../systems/toolBreakageAuthor
 import { ingredientSetToolsAreActive } from '../../systems/toolCheckBonus.js';
 import { resultLeaves } from '../../utils/choiceGroupShape.js';
 import { findMatchingComponent } from '../../utils/essenceResolver.js';
+import { groupParts } from '../../utils/ingredientOptionLeaves.js';
 // The player-visible per-stage complication forecast, attached to the stage rows this
 // builder already publishes. Another deliberately import-free leaf (its one import is the
 // pure `complicationPlan.js`), so the audience filter reaches the panel without the
@@ -2299,15 +2300,14 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Index one ingredient group's options as consumed components (role `ingredient`).
-   * Each option's `match` is expanded through the match-handler registry, so a tag
-   * matcher lists every component that satisfies it (a direct `component` match still
-   * expands to its own id), deduped per (componentId, source) via the shared `seen`.
+   * Index one ingredient group's option parts as consumed components (role `ingredient`), each
+   * `match` expanded through the match-handler registry (a tag lists every matching component),
+   * deduped per (componentId, source) via the shared `seen`.
    * @private
    */
   _indexIngredientOptions(group, { componentUsedBy, recipeEntry, seen, system }) {
     const systemComponents = resolvedComponentsFor(system);
-    for (const option of Array.isArray(group?.options) ? group.options : []) {
+    for (const option of groupParts(group)) {
       for (const componentId of this._optionConsumedComponentIds(option, systemComponents)) {
         pushUse(componentUsedBy, componentId, { ...recipeEntry, role: 'ingredient' }, seen);
       }

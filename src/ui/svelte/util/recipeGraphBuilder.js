@@ -13,6 +13,7 @@
 // only when `bound.complete` is true.
 
 import { resultLeaves } from '../../../utils/choiceGroupShape.js';
+import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 
 import { DEFAULT_RECIPE_IMAGE } from './recipeImageIcons.js';
 
@@ -53,7 +54,7 @@ export function extractComponentIds(recipe) {
   const outputIds = new Set();
 
   for (const set of recipe.ingredientSets || []) {
-    const groupOptions = (set.ingredientGroups || []).flatMap((group) => group.options || []);
+    const groupOptions = (set.ingredientGroups || []).flatMap(groupParts);
     // The legacy flat `ingredients` rows count too.
     for (const option of [...groupOptions, ...(set.ingredients || [])]) {
       const cid = option?.match?.componentId || option?.componentId || option?.systemItemId;

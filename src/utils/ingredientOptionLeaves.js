@@ -23,3 +23,6 @@ export const optionLeaves = (option) =>
 
 /** Every row a group's options reference, in option order. */
 export const groupLeaves = (group) => arrayOrEmpty(group?.options).flatMap(optionLeaves);
+
+/** Every row a group's options spend, in option order, without legacy `alternatives`. */
+export const groupParts = (group) => arrayOrEmpty(group?.options).flatMap(optionParts);

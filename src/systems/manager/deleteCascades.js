@@ -6,6 +6,7 @@
  */
 import { normalizeSelectionIds } from '../../utils/bulkSelectionModel.js';
 import { advanceDefinitionRevision } from '../../utils/definitionIndex.js';
+import { optionParts } from '../../utils/ingredientOptionLeaves.js';
 import {
   recipeLostItsShape,
   recipeReferencesAnyComponent,
@@ -757,8 +758,8 @@ async function stripEssencesFromRecipes(io, systemId, removedIds) {
 }
 
 /**
- * Strip an essence from ingredient sets: remove the legacy per-set map key and any essence option
- * from each group, drop groups left with no options, then sets left with nothing. `ingredients` is
+ * Strip an essence from ingredient sets: remove the legacy per-set map key and any option with an
+ * essence part from each group, drop groups left with no options, then empty sets. `ingredients` is
  * resolved, never spread through: a stale persisted flat `ingredients` mirror would keep a set alive
  * on the deleted essence alone, failing persistence mid-cascade and letting `IngredientSet`
  * resurrect the option. A group-authored set drops the mirror; a legacy flat-shape set
@@ -774,7 +775,7 @@ export function stripEssenceFromSets(sets, essenceId) {
       const ingredientGroups = (set.ingredientGroups || [])
         .map((group) => ({
           ...group,
-          options: (group.options || []).filter((option) => !isDeletedEssence(option)),
+          options: (group.options || []).filter((ref) => !optionParts(ref).some(isDeletedEssence)),
         }))
         .filter((group) => (group.options?.length || 0) > 0);
       const next = { ...set, essences, ingredientGroups };
