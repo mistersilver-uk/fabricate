@@ -176,7 +176,7 @@
   const boxed = $derived(side === 'result' && (mapped || isChoiceGroup(group)));
   const members = $derived(boxed ? group[listKey] : []);
   // A recipe's alternatives key by their own minted id, a repeat taking a suffix. A mapped member's
-  // `id` names its SUBJECT, which its own edits set and clear, so mapped rows key by a held list
+  // `id` names its subject, which its own edits set and clear, so mapped rows key by a held list
   // instead: one key per position, kept in step with the group's own append and remove, so a row
   // survives its own edit and a sibling's removal. A caller handing back a list of another length
   // keeps the leading keys and mints for the rest.
