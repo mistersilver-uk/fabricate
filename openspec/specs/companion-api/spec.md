@@ -101,7 +101,11 @@ Distinctness is therefore decided by **document identity**, never by `id`: an UN
 A compendium actor is a template rather than a character at the table, and the refusal is deliberate on the member that DELETES: whether such an address resolves at all otherwise depends on whether anything has loaded that pack yet, and a write gate whose answer depends on load state is worse than one that refuses outright.
 A pack's `locked` flag is not the protection here — it is enforced on the collection's own management methods and not at the database layer.
 
-Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, and refuses `notReady` before the module is ready rather than throwing.
+Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing.
+The declared exceptions answer about the caller's own request rather than about the world, read no actor and write nothing, so a GM gate would refuse a player a question that discloses and changes nothing:
+
+- `validateChoiceGroup`.
+
 A member reachable from a handler that fires on **every connected client** additionally requires the caller to declare its **call site**, and for a broadcast call site refuses `notElected` unless this client is the elected executor (`game.users.activeGM?.id === game.user?.id`).
 **The election admits assistant GMs and prefers a full GM only when one is connected**: `Users#activeGM` is `getDesignatedUser(u => u.active && u.isGM)`, `getDesignatedUser` returns the highest-role qualifying user with a deterministic id tie-break, and `User#isGM` is `hasRole(ASSISTANT)` — so a sole connected assistant **is** elected, and an assistant-only table is not silently dead.
 
@@ -112,7 +116,7 @@ A member's own **request validation, and its call-site and election gates, run A
 Two costs are recorded with the rule rather than left for a companion author to discover: a GM holding a stale `actorId` answers `noActor` before any call-site check, and a pre-`ready` call answers `notReady` before `invalidCallSite`.
 
 The one authorization rule — caller is a GM, and the `actorId` resolves to an actor the caller may act as — exists **once**, as a shared preamble, for every GM-gated **actor-targeted** member, and each such member supplies its **own** refusal strings to it.
-A member that targets no actor is GM-gated by its own inline check and answers its own `gmOnly` string; the rule as stated here is a conjunction, and a member satisfying only its first conjunct is not a second copy of it.
+A member that targets no actor, and is not a declared exception, is GM-gated by its own inline check and answers its own `gmOnly` string; the rule as stated here is a conjunction, and a member satisfying only its first conjunct is not a second copy of it.
 A failed grant must not report itself in the words of a failed reset.
 
 ## The Outcome Vocabulary
@@ -684,6 +688,28 @@ These proofs have stated limits:
 - an `actorInventory` delta that coincidentally equals the credited amount reads as applied;
 - a knowledge probe reads the learned entry with `granted: true` and the intended `grantedBy`, which is not unique to one operation, so a later matching grant also reads as applied;
 - only world actors are supported, and an unlinked token's synthetic actor is refused.
+
+## The Choice Group Validator
+
+`validateChoiceGroup({ group, side })` is a `stable` member that validates a **result-side** Choice Group in the published mapped `group` shape (`ui-extension-points/spec.md` § ChoiceGroup): its chooser, its award strategy, its selection ranges and its rolled amounts.
+It writes nothing, reads no actor and is not GM-gated, and it answers `notReady` before readiness.
+`side` is `'result'` when absent; the consume side is not validated by this member.
+
+It answers `{ success, problems, outcome, message }`, where `validated` answers `success: true` and `problems` lists every problem found as `{ code, memberIndex }`, an empty list meaning the group is sound.
+`memberIndex` is the member's index in `members`, and `null` for a group-level code.
+The codes are taken from the predicates `Result.validate` refuses a save on, so the member and the save cannot drift:
+
+- Group-level: `unknownChooser` and `unknownAwardStrategy` (`knownSetting`); `missing`, `both` and `notWhole` for an `upTo` group (`countProblem`); `unranged` for a `rolled` group (`ladderProblems`).
+- Member-level: `fraction`, `inverted` and `overlap` for a `rolled` group (`rangeProblems`); `unrollable` and `neverPositive` for a member's `quantityFormula` (the `quantityFormulaErrors` floor).
+
+A request that is not a plain object, a `group` that is not a plain object, a `members` that is not an array of plain objects, and a `side` other than `'result'` are refused as `invalidGroup`, with `success: false` and an empty `problems`, rather than thrown, as `invalidAwards` and `invalidCosts` refuse a malformed request.
+Its key table lives in `src/systems/companionChoiceGroupContract.js`, beside `companionContract.js`, which declares only its row and its tokens.
+
+## The Outcome Vocabulary Added By The Choice Group Validator
+
+The Choice Group Validator adds exactly these outcomes: `validated` and `invalidGroup`.
+Of these, only `validated` answers `success: true`.
+It also reuses the shared `notReady`, and never answers `gmOnly` or `noActor`.
 
 ## The Publication Registration Surface
 

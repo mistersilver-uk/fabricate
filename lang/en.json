@@ -2882,6 +2882,13 @@
         "NotReady": "Fabricate is still starting up, so pooled holdings cannot be taken yet."
       }
     },
+    "ChoiceGroup": {
+      "Validation": {
+        "Validated": "The choice group was checked; each problem found is listed by its code.",
+        "InvalidGroup": "The choice group to check must be a result-side group: an object whose members are a list of objects.",
+        "NotReady": "Fabricate is still starting up, so a choice group cannot be checked yet."
+      }
+    },
     "Admin": {
       "Title": "Crafting Admin",
       "Selected": "Selected:",

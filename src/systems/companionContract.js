@@ -46,7 +46,7 @@ export const COMPANION_MEMBER_KINDS = Object.freeze({
   accessor: 'accessor',
 });
 
-/** One frozen member row; the table below is fourteen TUPLES through this one factory. */
+/** One frozen member row; the table below is fifteen TUPLES through this one factory. */
 function companionMember([name, host, path, promise, kind]) {
   return Object.freeze({ name, host, path, promise, kind });
 }
@@ -84,6 +84,7 @@ export const COMPANION_MEMBERS = Object.freeze(
     ['creditCurrency', HOST_FACADE, 'creditCurrency', STABLE, METHOD],
     ['readPooledHoldings', HOST_FACADE, 'readPooledHoldings', STABLE, METHOD],
     ['consumePooledHoldings', HOST_FACADE, 'consumePooledHoldings', STABLE, METHOD],
+    ['validateChoiceGroup', HOST_FACADE, 'validateChoiceGroup', STABLE, METHOD],
   ].map(companionMember)
 );
 
@@ -91,8 +92,8 @@ export const COMPANION_MEMBERS = Object.freeze(
  * The outcome vocabulary, open by declaration and closed by enumeration: a member may emit a new
  * outcome without a bump, renaming or removing one is a bump, and callers branch on `success`
  * first and treat an unknown `outcome` as a generic refusal. Each token maps to itself.
- * `gmOnly` and `notReady` are answered by all eight `stable` members that are methods, and
- * `noActor` by the seven of those that target an actor (not `resolveBulkCheckDecision`).
+ * `notReady` is answered by every `stable` method member, `gmOnly` by all but the declared
+ * exception `validateChoiceGroup`, and `noActor` by the seven that target an actor.
  */
 export const COMPANION_OUTCOMES = Object.freeze({
   // Shared, in the gate order GM -> actor -> readiness.
@@ -179,6 +180,10 @@ export const COMPANION_OUTCOMES = Object.freeze({
   consumeFailed: 'consumeFailed',
   insufficient: 'insufficient',
   notAttempted: 'notAttempted',
+
+  // validateChoiceGroup (`companionChoiceGroupContract.js`).
+  validated: 'validated',
+  invalidGroup: 'invalidGroup',
 });
 
 /**
@@ -304,10 +309,7 @@ export const BULK_CHECK_DECISION_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.notReady]: 'FABRICATE.Check.BulkDecision.NotReady',
 });
 
-/**
- * The bulk decision's generic refusal, a string with no outcome: `rollFailed` would misdescribe a
- * member that never rolls and `cancelled` would report a malfunction as a decline.
- */
+/** The bulk decision's generic refusal, with no outcome: `rollFailed` and `cancelled` would lie. */
 const BULK_CHECK_DECISION_FALLBACK_KEY = 'FABRICATE.Check.BulkDecision.Failed';
 
 /**
@@ -774,10 +776,7 @@ export function pooledHoldingsReadResult(outcome, messageData = null, record = n
   );
 }
 
-/**
- * The row outcomes under which a write was issued (`attempted: true`); a shortfall row is refused
- * before any write.
- */
+/** Row outcomes that issued a write (`attempted: true`); a shortfall row is refused before one. */
 const ATTEMPTED_CONSUME_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.consumed,
   COMPANION_OUTCOMES.consumeFailed,

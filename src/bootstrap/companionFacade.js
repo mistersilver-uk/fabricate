@@ -9,6 +9,10 @@ import {
   resolveBulkCheckDecision as resolveStandaloneBulkCheckDecision,
   rollActorCheck as rollStandaloneActorCheck,
 } from '../systems/companionCheckRoll.js';
+import {
+  choiceGroupValidationResult,
+  validateChoiceGroup as validateResultChoiceGroup,
+} from '../systems/companionChoiceGroupContract.js';
 import { awardComponents as awardComponentsToActor } from '../systems/companionComponentAward.js';
 import {
   CURRENCY_CREDIT_MESSAGE_KEYS,
@@ -42,6 +46,7 @@ import {
 } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { localize as bridgeLocalize } from '../ui/svelte/util/foundryBridge.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
+import { diceEngine } from '../utils/rollFormulaRollability.js';
 
 // No pair for `resolveBulkCheckDecision`: it takes no `actorId` and never reaches the preamble.
 const ROLL_ACTOR_CHECK_GATE_KEYS = Object.freeze({
@@ -376,5 +381,14 @@ export const companionFacade = {
       { callSite, costs },
       this._pooledConsumptionSeams()
     );
+  },
+
+  /**
+   * The declared exception to the GM gate: it answers about the caller's own request, reads no
+   * actor and writes nothing; § The Choice Group Validator.
+   */
+  async validateChoiceGroup(request) {
+    if (this.ready !== true) return choiceGroupValidationResult(COMPANION_OUTCOMES.notReady);
+    return validateResultChoiceGroup(request, diceEngine());
   },
 };

@@ -705,6 +705,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. |
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool — naming each cost by name and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. GM-gated, addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
 | `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
+| `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its chooser, award strategy, selection ranges and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -729,7 +730,7 @@ Every `stable` behavioural member **that reads or acts on one specific actor** t
 `resolveBulkCheckDecision` is the one that does not: it reads no actor, rolls nothing and writes nothing, so it takes none — an ownership gate on an argument a member never reads would advertise a check that is not there.
 The two **pooled holdings** members are the other exception, and they take an `actorUuids` **list** instead: they answer about a set rather than one actor, and the one of them that deletes needs an address an unlinked token cannot share with its prototype.
 That reasoning is in *Reading And Taking Pooled Holdings* below, and it is a stated departure rather than an inconsistency.
-Every `stable` behavioural member is **GM-gated**, and every one refuses rather than throws before the module is ready.
+Every `stable` behavioural member is **GM-gated** but `validateChoiceGroup`, which answers about your own request rather than about the world, and every one refuses rather than throws before the module is ready.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
 A member's own request validation — including the `callSite` and election gates the two check-roll members add — runs **after** the readiness refusal.
 Two consequences follow, and they are stated here rather than left to be discovered: a GM holding a **stale `actorId`** answers `noActor` before any call-site check, and a pre-`ready` call answers `notReady` before `invalidCallSite`.
@@ -1129,6 +1130,39 @@ Both resolve an actor's owned stacks through the published `findComponentItems`,
 That is correct here — this pair must match exactly what salvage and bulk destroy match, or a gate would predict a write it does not perform.
 What the **read** avoids is the *other* hop: resolving your cost's `name` to a crafting-system **definition** goes through the definition index's own silent primitive, so a companion polling holdings every stage does not register as reliance on the name fallback.
 The item-side hits are deduped per session on `(systemId, definition, item name)`, so polling cannot inflate them either.
+
+### Validating A Choice Group
+
+`validateChoiceGroup({ group, side })` checks a result-side choice group before you save it, by the rules Fabricate's own recipe editor refuses a save on.
+`group` is the [`ChoiceGroup`](#choicegroup) `group` value, and `side` is `'result'`, the default.
+Any player may call it: it reads no actor, writes nothing and is not GM-gated.
+
+It answers `{ success, problems, outcome, message }`.
+`validated` is `success: true` with every problem found in `problems`, and an empty list means the group is sound.
+Each problem is `{ code, memberIndex }`, where `memberIndex` is the member's place in `members`, or `null` for a problem with the group as a whole.
+
+| Code | Level | Means |
+|:-----|:------|:------|
+| `unknownChooser` | group | `chooser` is neither `'playerChooses'` nor `'rolled'`. |
+| `unknownAwardStrategy` | group | `awardStrategy` is neither `'anyOne'` nor `'upTo'`. |
+| `missing` | group | An `'upTo'` group has neither `awardCount` nor `awardCountFormula`. |
+| `both` | group | An `'upTo'` group has both. |
+| `notWhole` | group | An `'upTo'` group's `awardCount` is not a positive whole number. |
+| `unranged` | group | A `'rolled'` group has a member without both ends of its `selectionRange`. |
+| `fraction` | member | A `'rolled'` group's member has a range end that is not a whole number. |
+| `inverted` | member | A `'rolled'` group's member has `from` above `to`. |
+| `overlap` | member | A `'rolled'` group's member shares a value with another member's range. |
+| `unrollable` | member | The member's `quantityFormula` cannot be rolled. |
+| `neverPositive` | member | The member's `quantityFormula` can never award a positive amount. |
+
+A request that is not an object, a `group` that is not an object or whose `members` is not a list of objects, and a `side` other than `'result'` are refused as `invalidGroup`, with `success: false` and no problems.
+Before Fabricate is ready it refuses `notReady`.
+
+```javascript
+const result = await game.fabricate.validateChoiceGroup({ group });
+if (!result.success) return ui.notifications.warn(game.i18n.localize(result.message));
+const blocking = result.problems.filter((problem) => problem.memberIndex === null);
+```
 
 ### The Outcome Vocabulary
 
