@@ -74,7 +74,7 @@
   <Field as="div" {size} invalid={blocking}>
     <RollDataExpressionInput
       data-iterative-amount={kind}
-      aria-label={ariaLabel}
+      {ariaLabel}
       aria-invalid={blocking ? 'true' : undefined}
       aria-describedby={faults.length > 0 ? faultId : undefined}
       {value}

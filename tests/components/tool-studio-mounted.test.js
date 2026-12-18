@@ -1193,7 +1193,7 @@ describe('Tool Studio editor (mounted)', () => {
     await tick();
     await settle();
     assert.equal(field.value, 'brine', 'the absent tag is typed');
-    assert.ok(!document.querySelector('[data-recipe-tag-create]'), 'and no footer offers it');
+    assert.ok(!document.querySelector('[data-popover-offer="tags"]'), 'and no footer offers it');
   });
 
   it('reads a zero for a vocabulary tag named like an Object.prototype member', async () => {
@@ -1264,7 +1264,7 @@ describe('Tool Studio editor (mounted)', () => {
 
     root.querySelector('[data-recipe-group-id="component"] .manager-recipe-or-trigger').click();
     await tick();
-    document.querySelector('[data-recipe-add="alternative-essence"]').click();
+    document.querySelector('[data-menu-item="alternative-essence"]').click();
     await tick();
     // A new alternative essence option starts unnamed.
     assert.deepEqual(patches.at(-1).repairRequirements[0].options[1].match, {
@@ -1316,7 +1316,7 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(patches.length, 0, 'opening the menu writes nothing');
     document
       .querySelector(
-        ':scope .manager-recipe-ingredient-menu [data-recipe-add="ingredient-component"]'
+        ':scope .manager-recipe-ingredient-menu [data-menu-item="ingredient-component"]'
       )
       .click();
     await tick();
@@ -1358,7 +1358,7 @@ describe('Tool Studio editor (mounted)', () => {
       trigger.click();
       await tick();
       return [...document.querySelectorAll(items)].map((item) =>
-        item.getAttribute('data-recipe-add')
+        item.getAttribute('data-menu-item')
       );
     };
     assert.deepEqual(

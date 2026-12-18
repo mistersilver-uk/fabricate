@@ -113,14 +113,14 @@
       id: 'duplicate',
       label: text('FABRICATE.Admin.Manager.Recipe.DuplicateIngredientSet', 'Duplicate set'),
       icon: 'fas fa-clone',
-      data: { 'data-recipe-duplicate': 'ingredient-set' },
+      hook: 'duplicate-ingredient-set',
     },
     {
       id: 'remove',
       label: text('FABRICATE.Admin.Manager.Recipe.RemoveIngredientSet', 'Remove set'),
       icon: 'fas fa-trash',
       danger: true,
-      data: { 'data-recipe-remove': 'ingredient-set' },
+      hook: 'remove-ingredient-set',
     },
   ]);
 

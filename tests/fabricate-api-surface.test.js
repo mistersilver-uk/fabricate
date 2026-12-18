@@ -223,6 +223,7 @@ function specifiedComponentGroups() {
     'Typeahead',
     'Popover',
     'TintSwatches',
+    'PickerRow, KindAdder and RollDataExpressionInput',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -327,6 +328,9 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'Typeahead',
       'Popover',
       'TintSwatches',
+      'PickerRow',
+      'KindAdder',
+      'RollDataExpressionInput',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -939,6 +943,71 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         },
         rest: false,
         root: 'any',
+        overlays: false,
+      },
+      PickerRow: {
+        version: 1,
+        props: {
+          value: required,
+          kinds: required,
+          ...Object.fromEntries(
+            [
+              'catalogue',
+              'disabled',
+              'invalid',
+              'amount',
+              'removable',
+              'allowAny',
+              'kindLabels',
+              'levelLabel',
+              'removeLabel',
+              'amountLabels',
+              'menuHeading',
+              'menuHint',
+              'createTemplates',
+              'labels',
+            ].map((key) => [key, optional])
+          ),
+          onChange: { kind: 'callback', required: true },
+          onRemove: { kind: 'callback', required: false },
+          onSelect: { kind: 'callback', required: false, requiredWhen: 'allowAny' },
+          onCreate: { kind: 'callback', required: false },
+          trailing: slot,
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: true,
+      },
+      KindAdder: {
+        version: 1,
+        props: {
+          kinds: required,
+          label: required,
+          ariaLabel: optional,
+          heading: optional,
+          kindLabels: optional,
+          size: optional,
+          onAdd: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: true,
+      },
+      RollDataExpressionInput: {
+        version: 1,
+        props: {
+          value: optional,
+          onChange: { kind: 'callback', required: true },
+          ariaLabel: required,
+          placeholder: optional,
+          disabled: optional,
+          tokens: optional,
+          tokensLabel: { kind: 'data', required: false, requiredWhen: 'tokens' },
+          'aria-describedby': { kind: 'aria', required: false },
+          'aria-invalid': { kind: 'aria', required: false },
+        },
+        rest: true,
+        root: 'fabricate',
         overlays: false,
       },
     });

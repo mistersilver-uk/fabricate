@@ -106,6 +106,7 @@ manager-published-typeahead-free-text
 manager-published-typeahead-open-on-empty
 manager-published-popover-specimen
 manager-published-tint-swatches-specimen
+manager-published-picker-rows-specimen
 published-standalone
 published-standalone-light
 published-standalone-select-open

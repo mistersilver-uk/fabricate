@@ -131,7 +131,7 @@
       label: localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveResultSet', 'Remove result set'),
       icon: 'fas fa-trash',
       danger: true,
-      data: { 'data-recipe-remove': 'result-set' },
+      hook: 'remove-result-set',
     },
   ]);
   const implicitLine = $derived.by(() => {

@@ -8,6 +8,7 @@
   | --- | --- | --- | --- |
   | `value` | string | `''` | The stored expression, shown byte for byte. |
   | `placeholder` | string | `''` | The caller's example, which is where a leading `@` is taught. |
+  | `ariaLabel` | string | `''` | The input's accessible name, where the caller writes no `aria-label` of its own through the rest. |
   | `disabled` | boolean | `false` | Disables the input and every token together; the reading stays. |
   | `tokens` | string[] | `[]` | The insertable terms in row order, each a single term; a blank one is dropped. |
   | `tokensLabel` | string | `''` | The token group's accessible name, required with `tokens` and never defaulted. |
@@ -53,12 +54,14 @@
   let {
     value = '',
     placeholder = '',
+    ariaLabel = '',
     disabled = false,
     tokens = [],
     tokensLabel = '',
     resolve = undefined,
     unresolvedLabel = '',
     class: extraClass = '',
+    'aria-describedby': callerDescribedBy = undefined,
     onChange = () => {},
     ...rest
   } = $props();
@@ -211,7 +214,9 @@
     return /^[+\-*/%]/u.test(right) ? ' ' : ' + ';
   }
 
-  function insertToken(token) {
+  // A token's index rides on its button, so the press is this one handler rather than a closure.
+  function pressToken(event) {
+    const token = drawnTokens[Number(event.currentTarget.dataset.exprToken)];
     const mine = openEdit();
     const expression = input.value;
     const [start, end] = insertionRange(expression, input.selectionStart, input.selectionEnd);
@@ -237,8 +242,9 @@
   value={String(value ?? '')}
   {placeholder}
   {disabled}
+  aria-label={ariaLabel || undefined}
   {...rest}
-  aria-describedby={describedBy(readingText ? readingId : '', rest['aria-describedby'])}
+  aria-describedby={describedBy(readingText ? readingId : '', callerDescribedBy)}
   oninput={typed}
 />
 {#if readingText || drawnTokens.length > 0}
@@ -260,7 +266,8 @@
             role="dashed"
             class="fab-expr-input-token"
             {disabled}
-            onclick={() => insertToken(token)}
+            data-expr-token={index}
+            onclick={pressToken}
           >
             <span class="fab-truncate">{token}</span>
           </Button>

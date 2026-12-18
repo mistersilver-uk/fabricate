@@ -152,7 +152,7 @@ function materialCases() {
       ],
       expectSelector:
         '[data-iterative-section="costs"] [data-recipe-add="material"][aria-expanded="true"]',
-      expectCenterHit: ['[data-recipe-add="material"]', '[data-recipe-add="material-currency"]'],
+      expectCenterHit: ['[data-recipe-add="material"]', '[data-menu-item="material-currency"]'],
     }),
     editor('-currency', 'material with a currency option', {
       state: 'materialsCurrency',

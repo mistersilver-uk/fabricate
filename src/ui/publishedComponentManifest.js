@@ -1,26 +1,8 @@
 /**
- * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is a
- * frozen `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?,
- * standaloneRoot? }`, appended and never interleaved, and a breaking change to one bumps its own
- * `version`. A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, contains?,
- * itemContains?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
- * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
- * `waivedWhen` names the `data` key whose `true` lets it be empty, `requiredWhen` names the `data` key
- * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
- * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
- * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through
- * `handle.slot`, in a `<div>` unless `element` says `'span'`. `root` is the ancestor the target needs:
- * `'any'`, `'fabricate'` or `'manager'`. A `callback` key takes a function, called with its first
- * `args` arguments, none when unstated. An entry whose rest keys land on a control it draws also
- * states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest keys, and
- * `tooltip: true` where that control carries Foundry's tooltip, which makes M13 refuse
- * `RESERVED_ON_A_TOOLTIP` too; the `describe` result leaves both out. An `aria` key is an ARIA
- * attribute of its own name on such an entry: the component declares no prop for it, so it lands on
- * that control with the rest keys. `overlays: true` marks an entry that opens an overlay, which the
- * seam hosts by its mount's `overlayHost` chain; absent, it opens none. `lazy: true` marks an entry
- * whose code `load` fetches, which no entry before `Kicker` may state. `standaloneRoot: true`, on an
- * `'any'` entry alone, marks one the seam draws under the standalone style root in a target with no
- * Fabricate root; `describe` leaves it out.
+ * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
+ * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape
+ * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
+ * `publishedComponentSeam.js`.
  */
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({
@@ -742,5 +724,72 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
     rest: false,
     root: 'any',
     standaloneRoot: true,
+  }),
+  Object.freeze({
+    name: 'PickerRow',
+    path: 'src/ui/svelte/components/PickerRow.svelte',
+    version: 1,
+    props: Object.freeze({
+      value: Object.freeze({ kind: 'data', required: true }),
+      kinds: Object.freeze({ kind: 'data', required: true }),
+      catalogue: Object.freeze({ kind: 'data' }),
+      disabled: Object.freeze({ kind: 'data' }),
+      invalid: Object.freeze({ kind: 'data' }),
+      amount: Object.freeze({ kind: 'data' }),
+      removable: Object.freeze({ kind: 'data' }),
+      allowAny: Object.freeze({ kind: 'data' }),
+      kindLabels: Object.freeze({ kind: 'data' }),
+      levelLabel: Object.freeze({ kind: 'data' }),
+      removeLabel: Object.freeze({ kind: 'data' }),
+      amountLabels: Object.freeze({ kind: 'data' }),
+      menuHeading: Object.freeze({ kind: 'data' }),
+      menuHint: Object.freeze({ kind: 'data' }),
+      createTemplates: Object.freeze({ kind: 'data' }),
+      labels: Object.freeze({ kind: 'data' }),
+      onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
+      onRemove: Object.freeze({ kind: 'callback' }),
+      onSelect: Object.freeze({ kind: 'callback', requiredWhen: 'allowAny', args: 1 }),
+      onCreate: Object.freeze({ kind: 'callback', args: 2 }),
+      trailing: Object.freeze({ kind: 'slot', element: 'span' }),
+    }),
+    rest: true,
+    root: 'fabricate',
+    overlays: true,
+  }),
+  Object.freeze({
+    name: 'KindAdder',
+    path: 'src/ui/svelte/components/KindAdder.svelte',
+    version: 1,
+    props: Object.freeze({
+      kinds: Object.freeze({ kind: 'data', required: true }),
+      label: Object.freeze({ kind: 'data', required: true }),
+      ariaLabel: Object.freeze({ kind: 'data' }),
+      heading: Object.freeze({ kind: 'data' }),
+      kindLabels: Object.freeze({ kind: 'data' }),
+      size: Object.freeze({ kind: 'data' }),
+      onAdd: Object.freeze({ kind: 'callback', required: true, args: 1 }),
+    }),
+    rest: false,
+    root: 'fabricate',
+    overlays: true,
+  }),
+  Object.freeze({
+    name: 'RollDataExpressionInput',
+    path: 'src/ui/svelte/components/RollDataExpressionInput.svelte',
+    version: 1,
+    props: Object.freeze({
+      value: Object.freeze({ kind: 'data' }),
+      onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),
+      ariaLabel: Object.freeze({ kind: 'data', required: true }),
+      placeholder: Object.freeze({ kind: 'data' }),
+      disabled: Object.freeze({ kind: 'data' }),
+      tokens: Object.freeze({ kind: 'data' }),
+      tokensLabel: Object.freeze({ kind: 'data', requiredWhen: 'tokens' }),
+      'aria-describedby': Object.freeze({ kind: 'aria' }),
+      'aria-invalid': Object.freeze({ kind: 'aria' }),
+    }),
+    rest: true,
+    root: 'fabricate',
+    restOn: 'control',
   }),
 ]);

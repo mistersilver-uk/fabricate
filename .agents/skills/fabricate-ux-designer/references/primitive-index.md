@@ -36,7 +36,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | Identity art picked as a picture | `<ArtPicker>` | `src/ui/svelte/components/ArtPicker.svelte` | `art`, `onPick`/`onClear`, `locked`, bg-2 ground, border-strong edge | Art that is an identity is picked as a picture |
 | A linked Foundry document | `<LinkField>` | `src/ui/svelte/components/ItemDropZone.svelte` | `state` linked/missing/empty, `documentType`, `compact`, `onDrop`/`onUnlink`/`onRelink` | The Foundry contract binds every primitive |
 | A drop that starts an action: create, import or choose | `<DropTarget>` | `src/ui/svelte/components/DropTarget.svelte` | `layout` banner/stack, `rejected`, `disabled`, `onDrop`/`onActiveChange`, dashed border-strong edge, solid accent edge while over | A drop that starts an action lands on a drop target |
-| A roll-data formula | `<ExprInput>` | `src/ui/svelte/components/RollDataExpressionInput.svelte` | `tokens`, `resolve`, `unresolvedLabel`, mono face, no box of its own | Every interactive primitive declares its full state set |
+| A roll-data formula | `<ExprInput>` | `src/ui/svelte/components/RollDataExpressionInput.svelte` | `tokens`, `ariaLabel`, `resolve`, `unresolvedLabel`, mono face, no box of its own; published through `api.ui` without `resolve` | Every interactive primitive declares its full state set |
 | Spans or thresholds along a number line | `<RangeBar>` | `src/ui/svelte/components/ThresholdBandStrip.svelte` | `binding` relative/fixed/simple/start, `markers`, `ticks`, `readonly`, band-strip fill and ink | Geometry comes from the published ladders |
 
 ## Marks and labels
@@ -125,9 +125,9 @@ A primitive marked target is specified in the library but not yet shipped.
 
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
-| A requirement or reward row | `<PickerRow>` | `src/ui/svelte/components/PickerRow.svelte` | `kinds`, `catalogue`, `amount`, `rollable`, `removable`, `reward`, `trailing` | One requirement row serves both sides of a recipe |
+| A requirement or reward row | `<PickerRow>` | `src/ui/svelte/components/PickerRow.svelte` | `kinds` incl. a companion's `standing` (with `level`) and `activity`, `catalogue`, `amount` (`format: 'signed'`), `rollable`, `removable`, `reward`, `trailing`; published through `api.ui` | One requirement row serves both sides of a recipe |
 | A row's amount or formula | `<PickerRowAmount>` | `src/ui/svelte/components/PickerRowAmount.svelte` | `amount`, `rollable`, `formula`, `readonly`, `invalid` | One requirement row serves both sides of a recipe |
-| Adding a row of a chosen kind | `<KindAdder>` | `src/ui/svelte/components/KindAdder.svelte` | `kinds`, `label`, `heading`, `size` default or 28, `onAdd` | One requirement row serves both sides of a recipe |
+| Adding a row of a chosen kind | `<KindAdder>` | `src/ui/svelte/components/KindAdder.svelte` | `kinds`, `label`, `heading`, `kindLabels`, `size` default or 28, `onAdd`; published through `api.ui` | One requirement row serves both sides of a recipe |
 | A result-side choice group | `<ChoiceGroup>` | `src/ui/svelte/components/ChoiceGroup.svelte` | `group`, `side`, `offer`, `catalogue`, `reward`, `onChange`/`onRemove` | A result-side choice group states who chooses and how many it awards |
 | A condition and its effect, edited | `<RuleRow>` | `src/ui/svelte/components/RuleRow.svelte` | `schema`, `value`, `presets`, `collapsible` | Near-neighbour primitives are routed by a stated rule |
 | A rule read back as a sentence | `<RuleSentence>` | `src/ui/svelte/components/RuleSentence.svelte` | `sentence` built from keys, `missingClauseKey` | Naming, announcement and hit targets are component obligations |

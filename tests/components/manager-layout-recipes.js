@@ -32,7 +32,7 @@ import {
   OR_MENU_KINDS,
   OR_MENU_LABELS,
   assertOneTrackPerGridChild,
-  kindPickerFixture,
+  kindTriggerFixture,
   orMenuSource,
 } from './manager-layout-recipes-fixtures.js';
 
@@ -377,28 +377,19 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
       ['manager-segment-label', segmentedScoped.hashClass],
     ].reduce((html, [className, hash]) => withScopeHash(html, className, hash), markup);
 
-  // The trailing cluster is identical on every requirement row whatever its kind.
-  const controls = `
-      <div class="manager-recipe-option-controls">
-        <div class="fab-stepper">
-          <button type="button" class="fab-stepper-adjunct"><i class="fas fa-minus"></i></button>
-          <input type="number" class="fab-stepper-input manager-recipe-option-quantity" value="2">
-          <button type="button" class="fab-stepper-adjunct"><i class="fas fa-plus"></i></button>
-        </div>
-        <div class="fabricate-action-menu"><button type="button" class="manager-recipe-or-trigger"><span>or…</span></button></div>
-        <button type="button" class="manager-recipe-option-remove"><i class="fas fa-xmark"></i></button>
-      </div>`;
-
   const tagChips = `
         <span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="abrasive"><span>#abrasive</span><button type="button" class="manager-recipe-tag-remove"><i class="fas fa-times"></i></button></span>
         <span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="hide"><span>#hide</span><button type="button" class="manager-recipe-tag-remove"><i class="fas fa-times"></i></button></span>`;
 
-  // The row exactly as `PickerRow` renders a tag requirement: the plate.
-  const tagRow = (caseName, chips) =>
+  // The row exactly as `PickerRow` renders a requirement: the plate, the kind control, the tag arm
+  // or the named component (the reference, the commonest row on either surface), and the trailing
+  // cluster, identical on every row whatever its kind. One literal, so every part sits under the
+  // row's root where the area-scope gate reads it.
+  const requirementRow = (kind, caseName, chips = '') =>
     stamp(`
-    <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-tag" data-recipe-option data-case="${caseName}">
-      <span class="manager-recipe-option-lead is-tag"><i class="fas fa-tag"></i></span>
-      ${kindPickerFixture('Tag')}
+    <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-${kind}" data-recipe-option data-case="${caseName}">
+      <span class="manager-recipe-option-lead is-${kind}"><i class="fas fa-${kind === 'tag' ? 'tag' : 'cube'}"></i></span>
+      <div class="fabricate-picker manager-travel-picker fabricate-select manager-recipe-option-kind">${kindTriggerFixture(kind === 'tag' ? 'Tag' : 'Component')}</div>${kind === 'tag' ? `
       <span class="manager-recipe-option-tags" data-recipe-option-tags>${chips}
         <div class="fabricate-picker manager-travel-picker manager-recipe-tag-picker">
           <button type="button" class="manager-recipe-tag-trigger" data-recipe-add-tag><i class="fa-solid fa-plus"></i><span class="manager-travel-picker-value">Tag</span></button>
@@ -407,17 +398,19 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
       <div class="manager-segmented is-tag" role="radiogroup" aria-label="Tag match">
         <label class="manager-segment is-active"><input type="radio" class="manager-segment-input" name="tag-match-1" checked><span class="manager-segment-label">Any of</span></label>
         <label class="manager-segment"><input type="radio" class="manager-segment-input" name="tag-match-1"><span class="manager-segment-label">All of</span></label>
-      </div>${controls}
-    </div>`);
-
-  // The reference: a NAMED component requirement, the commonest row on either surface.
-  const componentRow = stamp(`
-    <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component" data-recipe-option data-case="component">
-      <span class="manager-recipe-option-lead is-component"><i class="fas fa-cube"></i></span>
-      ${kindPickerFixture('Component')}
+      </div>` : `
       <span class="manager-recipe-option-name-field">
         <span class="manager-recipe-option-chosen" data-recipe-option-chosen><span class="manager-recipe-option-plate"><i class="fas fa-cube manager-recipe-option-mark is-component"></i></span><span class="manager-recipe-option-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear"><i class="fa-solid fa-xmark"></i></button></span>
-      </span>${controls}
+      </span>`}
+      <div class="manager-recipe-option-controls">
+        <div class="fab-stepper">
+          <button type="button" class="fab-stepper-adjunct"><i class="fas fa-minus"></i></button>
+          <input type="number" class="fab-stepper-input manager-recipe-option-quantity" value="2">
+          <button type="button" class="fab-stepper-adjunct"><i class="fas fa-plus"></i></button>
+        </div>
+        <div class="fabricate-action-menu"><button type="button" class="manager-recipe-or-trigger"><span>or…</span></button></div>
+        <button type="button" class="manager-recipe-option-remove"><i class="fas fa-xmark"></i></button>
+      </div>
     </div>`);
 
   // `manager-recipe-edit-ingredients-cost` photographs the first.
@@ -458,9 +451,9 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
           <body>
             <main class="fabricate-manager">
               <div class="harness-row-width">
-                ${componentRow}
-                ${tagRow('populated', tagChips)}
-                ${tagRow('empty', '')}
+                ${requirementRow('component', 'component')}
+                ${requirementRow('tag', 'populated', tagChips)}
+                ${requirementRow('tag', 'empty')}
               </div>
             </main>
           </body>
@@ -914,7 +907,7 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
             ${withScopeHash(
               `<div class="fabricate-picker-popover manager-travel-popover" data-probe="panel" style="width: 300px; min-width: 300px; max-width: 300px">
                 <div class="fabricate-picker-footer-offer" data-probe="footer">
-                  <button type="button" class="fabricate-button is-ghost is-full-width" data-recipe-tag-create title="New tag “${name}”">
+                  <button type="button" class="fabricate-button is-ghost is-full-width" data-popover-offer="tags" title="New tag “${name}”">
                     <i class="fa-solid fa-plus"></i><span data-probe="label">New tag “${name}”</span>
                   </button>
                 </div>
@@ -929,7 +922,7 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
     const report = await page.evaluate(() => {
       const at = (probe) => document.querySelector(`[data-probe="${probe}"]`);
       const panel = at('panel');
-      const button = document.querySelector('[data-recipe-tag-create]');
+      const button = document.querySelector('[data-popover-offer="tags"]');
       const label = at('label');
       const panelStyle = getComputedStyle(panel);
       return {
@@ -1085,7 +1078,7 @@ test('every requirement kind marks itself in its OWN tint, on the plate and on t
     const rowFor = (kind, icon) => `
       <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-${kind}" data-recipe-option>
         <span class="manager-recipe-option-lead is-${kind}" data-plate="${kind}"><i class="${icon}"></i></span>
-        ${kindPickerFixture(kind)}
+        <div class="fabricate-picker manager-travel-picker fabricate-select manager-recipe-option-kind">${kindTriggerFixture(kind)}</div>
         <span class="manager-recipe-option-name-field">
           <span class="manager-recipe-option-chosen" data-recipe-option-chosen>
             <span class="manager-recipe-option-plate"><i class="${icon} manager-recipe-option-mark is-${kind}" data-mark="${kind}"></i></span>
@@ -1178,7 +1171,7 @@ test("the requirement row draws the library specimen's figures", async () => {
           <main class="fabricate-manager" style="width: 820px">
             <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component" data-recipe-option>
               <span class="manager-recipe-option-lead is-component" data-probe="lead"><i class="fas fa-cube"></i></span>
-              ${kindPickerFixture('Component')}
+              <div class="fabricate-picker manager-travel-picker fabricate-select manager-recipe-option-kind">${kindTriggerFixture('Component')}</div>
               <span class="manager-recipe-option-name-field">
                 <span class="manager-recipe-option-chosen" data-probe="cell">
                   <span class="manager-recipe-option-plate" data-probe="plate"><i class="fas fa-cube manager-recipe-option-mark is-component"></i></span>
@@ -1552,7 +1545,7 @@ test('a choice group stands its header, rows and 28px adder 8px apart, with no s
   }
 });
 
-test('kindPickerFixture spells classes Select.svelte still emits, not dead markup', () => {
+test('kindTriggerFixture spells classes Select.svelte still emits, not dead markup', () => {
   const selectSource = readFileSync(
     resolve(__dirname, '../../src/ui/svelte/components/Select.svelte'),
     'utf8'
@@ -1560,7 +1553,7 @@ test('kindPickerFixture spells classes Select.svelte still emits, not dead marku
   for (const spelled of ['fabricate-select-trigger', 'fabricate-select-value']) {
     assert.ok(
       selectSource.includes(spelled),
-      `${spelled} (from the kind picker fixture) is no longer in Select.svelte's source`
+      `${spelled} (from the kind trigger fixture) is no longer in Select.svelte's source`
     );
   }
   assert.ok(
@@ -1721,7 +1714,7 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
       '<div class="manager-action-menu-list" role="menu" aria-labelledby="or-menu-heading">' +
       OR_MENU_KINDS.map(
         (kind) =>
-          `<button type="button" class="manager-action-menu-item is-${kind}" role="menuitem" data-recipe-add="alternative-${kind}" data-kind="${kind}">` +
+          `<button type="button" class="manager-action-menu-item is-${kind}" role="menuitem" data-menu-item="alternative-${kind}" data-kind="${kind}">` +
           `<i class="${OR_MENU_GLYPHS[kind]}"></i>` +
           `<span>${OR_MENU_LABELS[kind]}</span></button>`
       ).join('') +
@@ -1730,13 +1723,6 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
     kickerScoped.hashClass
   );
 
-  // The reference marks: the same four classes, on the plate a requirement ROW draws.
-  const referenceRows = OR_MENU_KINDS.map(
-    (kind) =>
-      `<span class="manager-recipe-option-lead is-${kind}">` +
-      `<i class="${OR_MENU_GLYPHS[kind]} manager-recipe-option-mark is-${kind}" data-reference-mark="${kind}"></i></span>`
-  ).join('');
-
   const context = await openLayoutContext({
     viewport: { width: 640, height: 520 },
     deviceScaleFactor: 1,
@@ -1744,6 +1730,8 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
   const page = await context.newPage();
 
   try {
+    // The reference marks: the same four classes, on the plate a requirement ROW draws, written
+    // under the page's rooted `<main>`.
     await page.setContent(`
       <!doctype html>
       <html lang="en">
@@ -1762,7 +1750,7 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
         </head>
         <body>
           <main class="fabricate-manager fabricate-picker-row">
-            ${referenceRows}
+            ${OR_MENU_KINDS.map((kind) => `<span class="manager-recipe-option-lead is-${kind}"><i class="${OR_MENU_GLYPHS[kind]} manager-recipe-option-mark is-${kind}" data-reference-mark="${kind}"></i></span>`).join('')}
             ${panel}
           </main>
         </body>
@@ -1773,7 +1761,7 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
       const panelNode = document.querySelector('.manager-recipe-or-menu');
       const panelStyle = getComputedStyle(panelNode);
       const heading = panelNode.querySelector('.fab-kicker');
-      const entries = [...panelNode.querySelectorAll('[data-recipe-add]')].map((entry) => {
+      const entries = [...panelNode.querySelectorAll('[data-menu-item]')].map((entry) => {
         const glyph = entry.querySelector('i');
         const label = entry.querySelector('span');
         const style = getComputedStyle(entry);

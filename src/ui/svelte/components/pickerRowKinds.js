@@ -100,12 +100,12 @@ export function kindMeta(matchType) {
 
 /**
  * The kind menu's `ActionMenu` items: the offered `kinds` in table order, each carrying its glyph,
- * its tone and the `data-recipe-add="<hook>-<tone>"` hook. Every trigger of the kind menu reads
+ * its tone and the `<hook>-<tone>` item hook, drawn as `data-menu-item`. Every trigger of the kind menu reads
  * this list, so the convert control and each adder state one subset in one order.
  *
  * @param {ReadonlyArray<string>} kinds the surface's offered match types or result kinds
  * @param {(key: string, fallback: string) => string} [translate] the caller's localizer
- * @param {string} [hook] the hook's prefix: `alternative`, `ingredient` or `result`
+ * @param {string} [hook] the hook's prefix: `alternative`, `ingredient` or `result`; empty hooks the tone alone
  * @param {Record<string, string>} [words] the caller's own word per kind, which wins
  */
 export function kindMenuItems(
@@ -116,8 +116,13 @@ export function kindMenuItems(
 ) {
   return KIND_ORDER.filter((kind) => kinds.includes(kind)).map((kind) => {
     const { icon, tone } = KIND_META[kind];
-    const data = { 'data-recipe-add': `${hook}-${tone}` };
-    return { id: kind, label: kindWord(kind, translate, words), icon, tone, data };
+    return {
+      id: kind,
+      label: kindWord(kind, translate, words),
+      icon,
+      tone,
+      hook: hook ? `${hook}-${tone}` : tone,
+    };
   });
 }
 
@@ -150,15 +155,12 @@ const OPTION_KINDS = [...INGREDIENT_KINDS, 'tool'];
 const RESULT_SUBJECT_KEY = { component: 'componentId', currency: 'unit', knowledge: 'recipeId' };
 
 /**
- * The read-only face per result kind, its hooks and its words, for a row whose kind its system
+ * The read-only face per result kind, its words, for a row whose kind its system
  * cannot honour: a currency while currency is off, and a knowledge result while no player can see
  * a learned recipe. Each keeps its value visible and says why.
  */
 export const READONLY_FACES = Object.freeze({
   currency: Object.freeze({
-    field: { 'data-recipe-option-currency': '' },
-    subject: { 'data-recipe-currency-unit': '', 'data-recipe-currency-readonly': '' },
-    marker: { 'data-recipe-currency-disabled': '' },
     fallback: ['FABRICATE.Admin.Manager.Recipe.CurrencyDisabledUnitFallback', 'Currency'],
     tag: ['FABRICATE.Admin.Manager.Recipe.CurrencyDisabledTag', 'Currency off'],
     hint: [
@@ -167,9 +169,6 @@ export const READONLY_FACES = Object.freeze({
     ],
   }),
   knowledge: Object.freeze({
-    field: { 'data-recipe-option-knowledge': '' },
-    subject: { 'data-recipe-knowledge-readonly': '' },
-    marker: { 'data-recipe-knowledge-disabled': '' },
     fallback: ['FABRICATE.Admin.Manager.Recipe.KnowledgeTypeLabel', 'Recipe knowledge'],
     tag: ['FABRICATE.Admin.Manager.Recipe.KnowledgeDisabledTag', 'Learning off'],
     hint: [

@@ -4226,7 +4226,7 @@ export function registerEnvironmentsCases() {
       'manual mode offers the Available to add list instead'
     );
     assert.ok(
-      !target.querySelector('[data-action="force-include"]'),
+      !target.querySelector('[data-action="force-include"],[data-menu-item="force-include"]'),
       'and no force add anywhere: manual mode has no filter for one to override'
     );
     assert.ok(!target.querySelector('.manager-environment-force-include'), 'nor the labelled one');

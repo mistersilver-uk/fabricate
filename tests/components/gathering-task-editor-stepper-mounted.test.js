@@ -1321,7 +1321,7 @@ describe('the Results tab`s notices and authoring', () => {
       ['', 'Rich']
     );
     const firstCard = view.root.querySelectorAll('[data-recipe-result-set-id]')[0];
-    await chooseSetCardAction(firstCard, '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(firstCard, '[data-menu-item="remove-result-set"]');
     await view.sync();
     assert.deepEqual(
       view.task().resultGroups.map((group) => group.id),

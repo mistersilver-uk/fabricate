@@ -54,7 +54,8 @@ function items() {
       id: 'middle',
       label: 'Force add',
       icon: 'fas fa-plus',
-      data: { 'data-action': 'force-include' },
+      hook: 'force-include',
+      title: 'Adds it past the filter',
     },
     { id: 'note', label: 'Enable in library first', disabled: true },
     { id: 'last', label: 'Exclude from environment', icon: 'fas fa-ban', danger: true },
@@ -168,8 +169,9 @@ describe('ActionMenu announces a MENU, never a listbox', () => {
 
   it('a caller’s per-item hooks and modifiers survive the primitive', async () => {
     const target = await open(await harness.mount(props()));
-    const forced = target.querySelector('[data-action="force-include"]');
-    assert.ok(Boolean(forced), 'the per-item `data` map is stamped on the item button');
+    const forced = target.querySelector('[data-menu-item="force-include"]');
+    assert.ok(Boolean(forced), 'the per-item hook is stamped on the item button');
+    assert.equal(forced.title, 'Adds it past the filter', 'and its title');
     assert.equal(
       forced.getAttribute('role'),
       'menuitem',

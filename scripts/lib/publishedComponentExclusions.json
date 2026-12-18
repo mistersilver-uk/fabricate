@@ -37,6 +37,10 @@
       "reason": "no-consumer: three data props over a ladder whose yield-name title and four per-item attribute channels are fixed when it is published."
     },
     {
+      "path": "src/ui/svelte/components/PickerRowAmount.svelte",
+      "reason": "part-of:src/ui/svelte/components/PickerRow.svelte: the amount slot PickerRow draws, which takes the row's value, amount object and copy as props."
+    },
+    {
       "path": "src/ui/svelte/components/RowDisclosure.svelte",
       "reason": "no-consumer: a row's chevron toggle; a companion discloses with a published Button and aria-expanded."
     },

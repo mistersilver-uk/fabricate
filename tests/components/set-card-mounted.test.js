@@ -240,13 +240,13 @@ describe('SetCard: the kebab', () => {
         {
           id: 'duplicate',
           label: 'Duplicate',
-          data: { 'data-recipe-duplicate': 'ingredient-set' },
+          hook: 'duplicate-ingredient-set',
         },
         {
           id: 'remove',
           label: 'Remove',
           danger: true,
-          data: { 'data-recipe-remove': 'ingredient-set' },
+          hook: 'remove-ingredient-set',
         },
       ],
       onAction: (id) => {
@@ -260,9 +260,11 @@ describe('SetCard: the kebab', () => {
     );
     await openMenu(target);
     assert.ok(
-      Boolean(target.querySelector('[role="menuitem"][data-recipe-duplicate="ingredient-set"]'))
+      Boolean(target.querySelector('[role="menuitem"][data-menu-item="duplicate-ingredient-set"]'))
     );
-    const remove = target.querySelector('[role="menuitem"][data-recipe-remove="ingredient-set"]');
+    const remove = target.querySelector(
+      '[role="menuitem"][data-menu-item="remove-ingredient-set"]'
+    );
     assert.ok(remove.classList.contains('is-danger'));
     remove.click();
     await settle();

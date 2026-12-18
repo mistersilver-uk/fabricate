@@ -69,8 +69,8 @@ const MATERIAL = (id) => `[data-iterative-section="costs"] [data-iterative-mater
 const draftMaterials = () =>
   JSON.parse(JSON.stringify(editor.ctx.route.actionDraft.materials ?? null));
 const menuItems = () =>
-  [...document.querySelectorAll('.manager-recipe-or-menu [data-recipe-add]')].map(
-    (item) => item.dataset.recipeAdd
+  [...document.querySelectorAll('.manager-recipe-or-menu [data-menu-item]')].map(
+    (item) => item.dataset.menuItem
   );
 /** Lets the pending focus, which runs as a task, land. */
 const focusSettles = async () => {
@@ -124,7 +124,7 @@ describe('Action Materials in the action editor', () => {
     const { route } = await editor.open('hammer', currencyOn());
     await press('[data-recipe-add="material"]');
     assert.deepEqual(menuItems(), ['material-component', 'material-currency']);
-    document.querySelector('[data-recipe-add="material-currency"]').click();
+    document.querySelector('[data-menu-item="material-currency"]').click();
     await focusSettles();
     assert.deepEqual(draftMaterials(), [
       {
@@ -153,7 +153,7 @@ describe('Action Materials in the action editor', () => {
     await editor.open('normalise', currencyOn());
     await press(`${MATERIAL('bed')} .manager-recipe-or-trigger`);
     assert.deepEqual(menuItems(), ['alternative-component', 'alternative-currency']);
-    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    document.querySelector('[data-menu-item="alternative-component"]').click();
     await settle();
     assert.deepEqual(
       draftMaterials()[0].options.map((option) => option.id),
@@ -296,7 +296,7 @@ describe('Action Materials in the action editor', () => {
     await editor.open('normalise', currencyOn(false));
     await press(`${MATERIAL('bed')} .manager-recipe-or-trigger`);
     assert.deepEqual(menuItems(), ['alternative-component']);
-    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    document.querySelector('[data-menu-item="alternative-component"]').click();
     await settle();
     assert.deepEqual(
       draftMaterials()[0].options.map((option) => [option.id, option.match.type]),
@@ -325,7 +325,7 @@ describe('Action Materials in the action editor', () => {
     await settle();
     const fuel = draftMaterials()[0];
     await press(`${MATERIAL('ash')} .manager-recipe-or-trigger`);
-    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    document.querySelector('[data-menu-item="alternative-component"]').click();
     await settle();
     assert.deepEqual(
       draftMaterials().map((material) => material.options.map((option) => option.id)),

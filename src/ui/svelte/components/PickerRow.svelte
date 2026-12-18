@@ -83,6 +83,19 @@
   } from './pickerRowKinds.js';
 
   const KIND_HOOK = { 'data-recipe-option-kind': '' };
+  // The read-only faces' hooks, written here as literals so every attribute the row spreads is its own.
+  const FACE_HOOKS = {
+    currency: {
+      field: { 'data-recipe-option-currency': '' },
+      subject: { 'data-recipe-currency-unit': '', 'data-recipe-currency-readonly': '' },
+      marker: { 'data-recipe-currency-disabled': '' },
+    },
+    knowledge: {
+      field: { 'data-recipe-option-knowledge': '' },
+      subject: { 'data-recipe-knowledge-readonly': '' },
+      marker: { 'data-recipe-knowledge-disabled': '' },
+    },
+  };
   const LEVEL_HOOK = { 'data-recipe-option-level': '' };
 
   tagMatchGroupSeq += 1;
@@ -151,8 +164,16 @@
       .map((kind) => ({ value: kind, label: kindWord(kind) }))
   );
 
-  function emit(next) {
-    onChange({ ...value, ...next });
+  // The whole next value; each function the row hands a part calls `onChange` itself.
+  const nextValue = (patch) => ({ ...value, ...patch });
+  function emit(patch) {
+    onChange(nextValue(patch));
+  }
+  function selectKind(kind) {
+    onSelect(kind);
+  }
+  function create(kind, name) {
+    return onCreate(kind, name);
   }
 
   // A held level belongs to the subject it ranks, so it leaves with that subject or its kind.
@@ -161,7 +182,7 @@
   // Retype this row. The subject and the tags leave with the old kind.
   function setKind(kind) {
     if (kind === matchType) return;
-    emit({ kind, id: '', tags: [], tagMatch: 'any', ...withoutLevel() });
+    onChange(nextValue({ kind, id: '', tags: [], tagMatch: 'any', ...withoutLevel() }));
   }
 
   let rowRoot = $state(null);
@@ -174,7 +195,7 @@
   // Naming a row with no clear swaps its search for a cell holding nothing focusable, so focus moves
   // on to the toggle, else the naming body, else the row's next control, once the cell renders.
   function choose(id) {
-    emit({ id, ...withoutLevel() });
+    onChange(nextValue({ id, ...withoutLevel() }));
     if (clearable || !id) return;
     setTimeout(() => {
       const next = NEXT_AFTER_PICK.map((selector) => rowRoot?.querySelector(selector));
@@ -264,7 +285,7 @@
   );
   function setLevel(chosenLevel) {
     const entry = levels.find((level) => String(level.id) === chosenLevel);
-    emit({ level: entry ? entry.id : undefined });
+    onChange(nextValue({ level: entry ? entry.id : undefined }));
   }
   const levelName = $derived(
     labelOr(
@@ -333,7 +354,8 @@
       {labels}
       tagWord={kindWord('tags')}
       {createTemplate}
-      {onCreate}
+      creatable={Boolean(onCreate)}
+      onCreate={create}
       {disabled}
       onChange={emit}
     />
@@ -345,12 +367,14 @@
     </span>
   {:else if face}
     <!-- A kind its system cannot honour: an inert static label, its value still visible. -->
-    <span class="manager-recipe-option-name-field" {...face.field}>
-      <span class="manager-recipe-currency-unit is-readonly" {...face.subject}
+    <span class="manager-recipe-option-name-field" {...FACE_HOOKS[matchType].field}>
+      <span class="manager-recipe-currency-unit is-readonly" {...FACE_HOOKS[matchType].subject}
         >{chosen?.label || value?.id || faceWord(face.fallback)}</span
       >
-      <span class="manager-recipe-req-tag is-disabled" {...face.marker} title={faceWord(face.hint)}
-        >{faceWord(face.tag)}</span
+      <span
+        class="manager-recipe-req-tag is-disabled"
+        {...FACE_HOOKS[matchType].marker}
+        title={faceWord(face.hint)}>{faceWord(face.tag)}</span
       >
     </span>
   {:else if missing && matchType === 'knowledge'}
@@ -382,7 +406,8 @@
         describedBy={reward && matchType === 'knowledge' ? hintId : ''}
         {labels}
         {createTemplate}
-        {onCreate}
+        creatable={Boolean(onCreate)}
+        onCreate={create}
         onChoose={choose}
       />
     {/key}
@@ -428,7 +453,7 @@
         hint={menuHint}
         word={labels?.or ?? ''}
         {kindLabels}
-        {onSelect}
+        onSelect={selectKind}
       />
     {/if}
 

@@ -62,6 +62,10 @@ const VARIANTS = Object.freeze({
     'manager-published-tint-swatches-specimen',
   'manager-published-tint-swatches-specimen-hearth-herb':
     'manager-published-tint-swatches-specimen',
+  // The published requirement rows, adder and formula field, on the palette whose kind tones read
+  // lowest and on a light one.
+  'manager-published-picker-rows-specimen-foundry-native': 'manager-published-picker-rows-specimen',
+  'manager-published-picker-rows-specimen-hearth-herb': 'manager-published-picker-rows-specimen',
   // The published thin tracks and neutral band on the palettes where their
   // inks and track read weakest.
   'manager-published-fill-bar-bands-specimen-foundry-native':

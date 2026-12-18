@@ -99,7 +99,7 @@
         : 'manager-checks-value-path'}
       {...attr(hooks.expression)}
       data-validation-target={validationTarget || undefined}
-      aria-label={label || undefined}
+      ariaLabel={label || undefined}
       aria-describedby={resolution ? resolutionId : undefined}
       aria-invalid={pathFaulted ? 'true' : 'false'}
       {value}
@@ -113,7 +113,7 @@
     <RollDataExpressionInput
       {...attr(hooks.expression)}
       data-validation-target={validationTarget || undefined}
-      aria-label={label || undefined}
+      ariaLabel={label || undefined}
       aria-describedby={resolution ? `${resolutionId} ${hintId}` : hintId}
       {value}
       {placeholder}

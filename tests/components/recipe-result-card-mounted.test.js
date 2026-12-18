@@ -370,7 +370,7 @@ describe('RecipeResultGroupCard: the Result adder', () => {
       ...doc.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]'),
     ];
     assert.deepEqual(
-      entries.map((entry) => [entry.getAttribute('data-recipe-add'), entry.textContent.trim()]),
+      entries.map((entry) => [entry.getAttribute('data-menu-item'), entry.textContent.trim()]),
       [
         ['result-component', kind('component')],
         ['result-currency', kind('currency')],
@@ -1015,7 +1015,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
       return {
         heading: menu.querySelector('.manager-action-menu-heading').textContent.trim(),
         items: [...menu.querySelectorAll('[role="menuitem"]')].map((entry) => [
-          entry.getAttribute('data-recipe-add'),
+          entry.getAttribute('data-menu-item'),
           entry.textContent.trim(),
         ]),
       };
@@ -1060,7 +1060,7 @@ describe('RecipeResultGroupCard: a result choice group', () => {
     assert.deepEqual(fromBox, fromRow, 'the convert menu’s heading, entries and order');
 
     target.ownerDocument
-      .querySelector(':scope .manager-recipe-or-menu [data-recipe-add="alternative-knowledge"]')
+      .querySelector(':scope .manager-recipe-or-menu [data-menu-item="alternative-knowledge"]')
       .click();
     await tick();
     await settle();

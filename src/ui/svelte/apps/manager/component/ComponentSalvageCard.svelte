@@ -306,7 +306,7 @@
                     ),
                     icon: 'fas fa-trash',
                     danger: true,
-                    data: { 'data-remove-salvage-group': '' },
+                    hook: 'remove-salvage-group',
                   },
                 ]}
                 onAction={(id) => {

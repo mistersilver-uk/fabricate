@@ -29,7 +29,7 @@
       heldName &&
       heldName.scrollWidth <= heldName.clientWidth &&
       options.every((option) => option.querySelector('.manager-travel-option-trailing')) &&
-      root.querySelector('.fabricate-picker-popover [data-recipe-tag-create]')
+      root.querySelector('.fabricate-picker-popover [data-popover-offer="tags"]')
     );
   }
 </script>

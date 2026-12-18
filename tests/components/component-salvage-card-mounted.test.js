@@ -107,7 +107,7 @@ describe('ComponentSalvageCard', () => {
     name.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
     await chooseSetCardAction(
       target.querySelector(':scope [data-salvage-group="grp-2"]'),
-      '[data-remove-salvage-group]'
+      '[data-menu-item="remove-salvage-group"]'
     );
     target
       .querySelector(':scope [data-salvage-group="grp-1"] [data-remove-salvage-result]')

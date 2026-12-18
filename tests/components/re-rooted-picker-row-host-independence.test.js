@@ -5,7 +5,8 @@
  * row, its tag chip, tag adder and Rolled amount, and its portaled suggestion list, under a bare
  * host, an application host and the manager host, and each part's computed geometry and type must
  * agree in all three. The class strings are the shared helper's, which the mounted picker-row
- * matrix holds that the row and the open list emit.
+ * matrix holds that the row and the open list emit; the row's is written out so its parts sit under
+ * the row's root where the area-scope gate reads them, and held to the helper's below.
  */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -34,7 +35,7 @@ const CONTROLS = Object.freeze([
     classes: `${PICKER_ROW_OWN_CLASSES} is-component`,
     comparesBox: false,
     markup: (host) =>
-      `<div class="${PICKER_ROW_OWN_CLASSES} is-component" data-recipe-option="" data-probe="${host}-picker-row"><span class="manager-recipe-option-lead is-component" aria-hidden="true" data-probe="${host}-picker-row-lead"><i class="fas fa-cube"></i></span><span class="manager-recipe-option-name-field" data-probe="${host}-picker-row-name"><span class="manager-recipe-option-chosen" data-probe="${host}-picker-row-chosen"><span class="manager-recipe-option-plate" data-probe="${host}-picker-row-plate"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-mark"></i></span><span class="manager-recipe-option-chosen-name" data-probe="${host}-picker-row-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear" aria-label="Clear" data-probe="${host}-picker-row-clear"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></span><span class="manager-recipe-option-tags" data-recipe-option-tags=""><span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="herb" data-probe="${host}-picker-row-tag-chip"><span>#herb</span><button type="button" class="manager-recipe-tag-remove" aria-label="Remove tag" data-probe="${host}-picker-row-tag-remove"><i class="fas fa-times" aria-hidden="true"></i></button></span><button type="button" class="manager-recipe-tag-trigger" aria-label="Add tag" data-probe="${host}-picker-row-tag-trigger"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Tag</span></button></span><input type="text" data-recipe-option-formula="" aria-label="Rolled amount" value="2d4" data-probe="${host}-picker-row-formula"><div class="manager-recipe-option-controls" data-probe="${host}-picker-row-controls"><button type="button" class="manager-recipe-option-remove" aria-label="Remove" data-probe="${host}-picker-row-remove"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>`,
+      `<div class="fabricate-picker-row manager-recipe-ingredient-option-row is-component" data-recipe-option="" data-probe="${host}-picker-row"><span class="manager-recipe-option-lead is-component" aria-hidden="true" data-probe="${host}-picker-row-lead"><i class="fas fa-cube"></i></span><span class="manager-recipe-option-name-field" data-probe="${host}-picker-row-name"><span class="manager-recipe-option-chosen" data-probe="${host}-picker-row-chosen"><span class="manager-recipe-option-plate" data-probe="${host}-picker-row-plate"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-mark"></i></span><span class="manager-recipe-option-chosen-name" data-probe="${host}-picker-row-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear" aria-label="Clear" data-probe="${host}-picker-row-clear"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span></span><span class="manager-recipe-option-tags" data-recipe-option-tags=""><span class="manager-chip is-tag is-lit is-tag-run manager-recipe-tag-chip" data-recipe-tag="herb" data-probe="${host}-picker-row-tag-chip"><span>#herb</span><button type="button" class="manager-recipe-tag-remove" aria-label="Remove tag" data-probe="${host}-picker-row-tag-remove"><i class="fas fa-times" aria-hidden="true"></i></button></span><button type="button" class="manager-recipe-tag-trigger" aria-label="Add tag" data-probe="${host}-picker-row-tag-trigger"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Tag</span></button></span><input type="text" data-recipe-option-formula="" aria-label="Rolled amount" value="2d4" data-probe="${host}-picker-row-formula"><div class="manager-recipe-option-controls" data-probe="${host}-picker-row-controls"><button type="button" class="manager-recipe-option-remove" aria-label="Remove" data-probe="${host}-picker-row-remove"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>`,
   }),
   // The portaled list is its own root, so it is probed as one, with a suggestion and its glyph.
   Object.freeze({
@@ -45,6 +46,10 @@ const CONTROLS = Object.freeze([
       `<div><span class="${PICKER_ROW_PANEL_CLASSES}" role="listbox" aria-label="Components" data-probe="${host}-picker-row-panel"><button type="button" class="manager-recipe-option-suggestion" role="option" data-probe="${host}-picker-row-suggestion"><i class="fas fa-cube manager-recipe-option-mark is-component" aria-hidden="true" data-probe="${host}-picker-row-suggestion-mark"></i><span>Iron Ingot</span></button></span></div>`,
   }),
 ]);
+
+test('the probe row is written with the classes the helper holds the row emits', () => {
+  assert.ok(CONTROLS[0].markup('bare').startsWith(`<div class="${CONTROLS[0].classes}" `));
+});
 
 /** Probes measured across the three hosts that are not themselves `CONTROLS` entries. */
 const EXTRA_PROBES = Object.freeze([

@@ -118,23 +118,23 @@ export const OR_MENU_GLYPHS = {
 };
 // ── The kind picker ──────────────────────────────────────────────────────────────────────
 /**
- * The requirement row's kind control exactly as `PickerRow` renders it: the picker ROOT
- * with the trigger nested inside, because the root is where `.fabricate-select` and the caller's
+ * The requirement row's kind TRIGGER exactly as `PickerRow` renders it, for a row that writes the
+ * picker ROOT around it: the root is where `.fabricate-select` and the caller's
  * `.manager-recipe-option-kind` land while the rung is `.fabricate-select
  * .fabricate-select-trigger-inline`. A trigger-only fixture matches neither, and the row-parity and
- * tint measurements would go fictional green on markup the app no longer emits.
+ * tint measurements would go fictional green on markup the app no longer emits. The root stays in
+ * the row's own literal, under the row's root, where the area-scope gate reads it.
  *
  * @param {string} label The chosen kind's own word, as the trigger shows it and an unnamed row
  *   names it.
- * @returns {string} The picker's markup.
+ * @returns {string} The trigger's markup.
  */
-export function kindPickerFixture(label) {
+export function kindTriggerFixture(label) {
   return (
-    '<div class="fabricate-picker manager-travel-picker fabricate-select manager-recipe-option-kind">' +
     '<button type="button" class="fabricate-select-trigger fabricate-select-trigger-inline"' +
     ' data-recipe-option-kind data-select-size="inline" role="combobox" aria-haspopup="listbox"' +
     ` aria-expanded="false" aria-label="Kind of ${label}" title="Kind of ${label}">` +
     `<span class="manager-travel-picker-value fabricate-select-value">${label}</span>` +
-    '<i class="fas fa-chevron-down" aria-hidden="true"></i></button></div>'
+    '<i class="fas fa-chevron-down" aria-hidden="true"></i></button>'
   );
 }

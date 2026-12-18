@@ -823,12 +823,12 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   );
   await repairIngredientAdder.click();
   const addRepairGroup = page.locator(
-    '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]'
+    '.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]'
   );
   await assertPointerTarget(
     page,
     addRepairGroup,
-    '[data-recipe-add="ingredient-tag"]',
+    '[data-menu-item="ingredient-tag"]',
     'Tool repair AND control'
   );
   await withSingleToolStoreMutation(
@@ -872,12 +872,12 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
   );
   await repairAlternativeAdder.click();
   const addRepairAlternative = page.locator(
-    '.manager-recipe-or-menu [data-recipe-add="alternative-component"]'
+    '.manager-recipe-or-menu [data-menu-item="alternative-component"]'
   );
   await assertPointerTarget(
     page,
     addRepairAlternative,
-    '[data-recipe-add="alternative-component"]',
+    '[data-menu-item="alternative-component"]',
     'Tool repair OR add-component control'
   );
   await withSingleToolStoreMutation(

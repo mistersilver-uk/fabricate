@@ -461,7 +461,7 @@ describe('CompositionList mounted layout', () => {
     assert.deepEqual(calls.at(-1), ['exclude', 'task', 'included']);
 
     let menu = await openRowMenu('included');
-    const removeItem = menu.querySelector('[data-action="exclude"]');
+    const removeItem = menu.querySelector('[data-menu-item="exclude"]');
     assert.ok(removeItem, 'included manual task menu exposes the removal action');
     assert.equal(removeItem.textContent.trim(), copy('Remove'));
     removeItem.click();
@@ -486,7 +486,7 @@ describe('CompositionList mounted layout', () => {
     nonMatchingQuick.click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'nonmatching']);
     assert.ok(
-      !target.querySelector('[data-action="force-include"]'),
+      !target.querySelector('[data-action="force-include"],[data-menu-item="force-include"]'),
       'and manual mode renders no force add anywhere: not on this row, not in any menu'
     );
     assert.ok(
@@ -500,21 +500,21 @@ describe('CompositionList mounted layout', () => {
     );
 
     menu = await openRowMenu('candidate');
-    menu.querySelector('[data-action="include"]').click();
+    menu.querySelector('[data-menu-item="include"]').click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'candidate']);
 
     menu = await openRowMenu('nonmatching');
-    menu.querySelector('[data-action="include"]').click();
+    menu.querySelector('[data-menu-item="include"]').click();
     assert.deepEqual(calls.at(-1), ['include', 'task', 'nonmatching']);
 
     menu = await openRowMenu('disabled');
     assert.deepEqual(menuTexts(menu), disabledNoteMenu('Task'));
     assert.ok(
-      !menu.querySelector('[data-action="include"]'),
+      !menu.querySelector('[data-menu-item="include"]'),
       'the library gate precedes both modes, so a disabled record cannot be added'
     );
     assert.ok(
-      !menu.querySelector('[data-action="force-include"]'),
+      !menu.querySelector('[data-menu-item="force-include"]'),
       'and no force can reach past it either'
     );
     menu.querySelectorAll('button').item(1).click();
@@ -584,14 +584,14 @@ describe('CompositionList mounted layout', () => {
     // `mode !== 'manual'` would render it in NO state at all; rendering it is half the contract,
     // and CLICKING it is the other half — a control that renders and calls nothing is no control.
     const menu = await openRowMenu('nonmatching');
-    const forceAdd = menu.querySelector('[data-action="force-include"]');
+    const forceAdd = menu.querySelector('[data-menu-item="force-include"]');
     assert.ok(Boolean(forceAdd), 'the automatic-mode Non-matching row menu offers Force add');
     assert.equal(forceAdd.textContent.trim(), copy('ForceAdd'));
     forceAdd.click();
     assert.deepEqual(calls.at(-1), ['forceInclude', 'task', 'nonmatching']);
 
     const excludedMenu = await openRowMenu('excluded-nonmatching');
-    const restore = excludedMenu.querySelector('[data-action="restore"]');
+    const restore = excludedMenu.querySelector('[data-menu-item="restore"]');
     assert.ok(Boolean(restore), 'the excluded row menu offers Restore');
     restore.click();
     assert.deepEqual(calls.at(-1), ['restore', 'task', 'excluded-nonmatching']);
@@ -599,7 +599,7 @@ describe('CompositionList mounted layout', () => {
     const disabledMenu = await openRowMenu('disabled');
     assert.deepEqual(menuTexts(disabledMenu), disabledNoteMenu('Task'));
     assert.ok(
-      !disabledMenu.querySelector('[data-action="force-include"]'),
+      !disabledMenu.querySelector('[data-menu-item="force-include"]'),
       'a force cannot revive a library-disabled record, so the row offers a note instead'
     );
   });
@@ -660,7 +660,7 @@ describe('CompositionList mounted layout', () => {
       'the labelled Force add belongs to automatic mode and must not render in manual mode'
     );
     assert.ok(
-      !target.querySelector('[data-action="force-include"]'),
+      !target.querySelector('[data-action="force-include"],[data-menu-item="force-include"]'),
       'and neither does its row-menu twin: manual mode is plain add and remove'
     );
 

@@ -85,7 +85,7 @@ const GROUP_MEMBER = (id, n) =>
 /** Convert the `n`th flat row of the set matching `set` through its `or…`, adding `kind`. */
 const CONVERT_ROW = (set, n, kind) => [
   { selector: `${set} ${RESULT_ROW(n)} .manager-recipe-or-trigger` },
-  { selector: `.manager-recipe-or-menu [data-recipe-add="alternative-${kind}"]` },
+  { selector: `.manager-recipe-or-menu [data-menu-item="alternative-${kind}"]` },
 ];
 const GROUP_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
@@ -1139,7 +1139,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '[data-recipe-group].has-alternatives:has([data-recipe-any-one-of])' +
       ':has([data-recipe-option] + [data-recipe-option])' +
-      ':not(:has(.manager-recipe-or-trigger, [data-recipe-add^="alternative-"])) ' +
+      ':not(:has(.manager-recipe-or-trigger, [data-menu-item^="alternative-"])) ' +
       '.manager-recipe-requirement-adds:has(> :only-child) [data-recipe-add="alternative"][aria-haspopup="menu"]',
     expectContained: [
       {
@@ -1283,9 +1283,9 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     steps: NEW_TAG_STEPS,
     expectView: 'recipe-edit',
-    expectSelector: '.fabricate-picker-popover [data-recipe-tag-create]',
-    expectContained: [{ container: '.fabricate-manager', target: '[data-recipe-tag-create]' }],
-    expectCenterHit: '[data-recipe-tag-create]',
+    expectSelector: '.fabricate-picker-popover [data-popover-offer="tags"]',
+    expectContained: [{ container: '.fabricate-manager', target: '[data-popover-offer="tags"]' }],
+    expectCenterHit: '[data-popover-offer="tags"]',
     kinds: ['manager', 'recipes'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
@@ -1301,7 +1301,10 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     reaches: 'beyond',
     query: { system: 'lab-herbalism' },
-    steps: [...NEW_TAG_STEPS, { selector: '.fabricate-picker-popover [data-recipe-tag-create]' }],
+    steps: [
+      ...NEW_TAG_STEPS,
+      { selector: '.fabricate-picker-popover [data-popover-offer="tags"]' },
+    ],
     expectView: 'recipe-edit',
     expectSelector: '.fabricate-picker-popover [role="option"][title="#ve"][aria-selected="true"]',
     expectContained: [{ container: '.fabricate-manager', target: '.fabricate-picker-popover' }],
@@ -1329,17 +1332,17 @@ export const CASES = Object.freeze([
     expectView: 'recipe-edit',
     // Named on the last kind, not on the panel.
     expectSelector:
-      '.fabricate-action-menu-panel.manager-recipe-or-menu [data-recipe-add="alternative-currency"]',
+      '.fabricate-action-menu-panel.manager-recipe-or-menu [data-menu-item="alternative-currency"]',
     // The panel is portaled to the manager root, so containment against the scrolling editor pane would be a false claim.
     expectContained: [{ container: '.fabricate-manager', target: '.manager-recipe-or-menu' }],
     // …and it is actually on top: a menu drawn under its row is contained, visible and useless.
-    expectCenterHit: '.manager-recipe-or-menu [data-recipe-add="alternative-component"]',
+    expectCenterHit: '.manager-recipe-or-menu [data-menu-item="alternative-component"]',
     // The shared panel's 11 and items' 7, which the kind menu inherits.
     expectLayout: {
       controls: [
         { selector: '.manager-recipe-or-menu', styles: 'border-radius: 11px' },
         {
-          selector: '.manager-recipe-or-menu [data-recipe-add="alternative-component"]',
+          selector: '.manager-recipe-or-menu [data-menu-item="alternative-component"]',
           styles: 'border-radius: 7px',
         },
       ],
@@ -1375,9 +1378,9 @@ export const CASES = Object.freeze([
     expectSelector:
       '.fabricate-manager:has([data-recipe-group].has-alternatives [data-recipe-add="alternative"][aria-expanded="true"]) ' +
       '.fabricate-action-menu-panel.manager-recipe-or-menu:has(.manager-action-menu-heading) ' +
-      '[role="menu"][aria-labelledby] [data-recipe-add="alternative-currency"]',
+      '[role="menu"][aria-labelledby] [data-menu-item="alternative-currency"]',
     expectContained: [{ container: '.fabricate-manager', target: '.manager-recipe-or-menu' }],
-    expectCenterHit: '.manager-recipe-or-menu [data-recipe-add="alternative-tag"]',
+    expectCenterHit: '.manager-recipe-or-menu [data-menu-item="alternative-tag"]',
     expectLayout: {
       containerSelector: '.manager-recipe-ingredients-section',
       alignedLeft: '[data-recipe-add="alternative"][aria-expanded="true"], .manager-recipe-or-menu',
@@ -1385,7 +1388,7 @@ export const CASES = Object.freeze([
       controls: [
         { selector: '.manager-recipe-or-menu', styles: 'border-radius: 11px' },
         {
-          selector: '.manager-recipe-or-menu [data-recipe-add="alternative-tag"]',
+          selector: '.manager-recipe-or-menu [data-menu-item="alternative-tag"]',
           styles: 'border-radius: 7px',
         },
       ],
@@ -1414,11 +1417,11 @@ export const CASES = Object.freeze([
     expectView: 'recipe-edit',
     expectSelector:
       '.fabricate-action-menu-panel.manager-recipe-ingredient-menu:has(.manager-action-menu-heading) ' +
-      '[role="menu"][aria-labelledby] [data-recipe-add="ingredient-tag"]',
+      '[role="menu"][aria-labelledby] [data-menu-item="ingredient-tag"]',
     expectContained: [
       { container: '.fabricate-manager', target: '.manager-recipe-ingredient-menu' },
     ],
-    expectCenterHit: '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]',
+    expectCenterHit: '.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]',
     // The menu opens from the adder's start edge, at the shared panel's 11 and items' 7.
     expectLayout: {
       containerSelector: '.manager-recipe-ingredients-section',
@@ -1427,7 +1430,7 @@ export const CASES = Object.freeze([
       controls: [
         { selector: '.manager-recipe-ingredient-menu', styles: 'border-radius: 11px' },
         {
-          selector: '.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]',
+          selector: '.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]',
           styles: 'border-radius: 7px',
         },
       ],
@@ -1866,7 +1869,7 @@ export const CASES = Object.freeze([
     expectView: 'recipe-edit',
     expectSelector:
       '.fabricate-action-menu-panel.manager-recipe-result-menu:has(.manager-action-menu-heading) ' +
-      '[role="menu"][aria-labelledby] [data-recipe-add="result-knowledge"]',
+      '[role="menu"][aria-labelledby] [data-menu-item="result-knowledge"]',
     // The menu opens from the adder's start edge, over the list it adds to and never the nav rail.
     expectLayout: {
       containerSelector: '.manager-recipe-results-section',
@@ -1876,7 +1879,7 @@ export const CASES = Object.freeze([
       controls: [
         { selector: '.manager-recipe-result-menu', styles: 'border-radius: 11px' },
         {
-          selector: '.manager-recipe-result-menu [data-recipe-add="result-currency"]',
+          selector: '.manager-recipe-result-menu [data-menu-item="result-currency"]',
           styles: 'border-radius: 7px',
         },
       ],
@@ -1884,7 +1887,7 @@ export const CASES = Object.freeze([
     expectContained: [
       { container: '.manager-recipe-results-section', target: '.manager-recipe-result-menu' },
     ],
-    expectCenterHit: '.manager-recipe-result-menu [data-recipe-add="result-currency"]',
+    expectCenterHit: '.manager-recipe-result-menu [data-menu-item="result-currency"]',
     kinds: ['manager', 'recipes'],
     sourceMatches: [...REWARD_SOURCES, ...ANCHORED_POPOVER_SOURCES],
   }),
@@ -2494,8 +2497,8 @@ export const CASES = Object.freeze([
       ],
       expectView: 'recipe-edit',
       expectSelector:
-        '.fabricate-manager > .fabricate-action-menu-panel [data-recipe-remove="result-set"]',
-      expectCenterHit: '.fabricate-action-menu-panel [data-recipe-remove="result-set"]',
+        '.fabricate-manager > .fabricate-action-menu-panel [data-menu-item="remove-result-set"]',
+      expectCenterHit: '.fabricate-action-menu-panel [data-menu-item="remove-result-set"]',
       ...(position && { position }),
       kinds: position ? ['manager', 'recipes', 'responsive'] : ['manager', 'recipes'],
       sourceMatches: [...SET_SOURCES, ...ANCHORED_POPOVER_SOURCES],

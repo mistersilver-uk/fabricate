@@ -241,9 +241,6 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/components/EmptyState.svelte': {
     '.manager-empty.is-compact > div > i height: 32px': 1,
   },
-  'src/ui/svelte/components/KindAdder.svelte': {
-    '<Button': 1,
-  },
   'src/ui/svelte/components/ListState.svelte': {
     '<Notice': 1,
     '.fabricate-list-state-mark background: var(--fab-border-strong)': 1,
@@ -261,9 +258,6 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/components/RouteSources.svelte': {
     '<button': 1,
-  },
-  'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte': {
-    '<Button': 1,
   },
   'src/ui/svelte/components/SearchField.svelte': {
     '<Field': 1,

@@ -9,7 +9,7 @@
   | --- | --- | --- | --- |
   | `tags` / `tagMatch` / `entries` | the row's tags, `'any'` \| `'all'`, `catalogue.tags` | `[]` / `'any'` / `[]` | What the row holds and the vocabulary it lists. |
   | `labels` / `tagWord` | the row's `labels` / string | `{}` / `''` | The caller's copy, and the trigger's word. |
-  | `createTemplate` / `onCreate` | string / callback \| `null` | `''` / `null` | The footer's text and the row's create seam; `null` draws no footer. |
+  | `createTemplate` / `creatable` | string / boolean | `''` / `false` | The footer's text, and whether it is drawn, calling `onCreate`. |
   | `disabled` | boolean | `false` | Every control off. |
 
   Callbacks:
@@ -36,7 +36,8 @@
     labels = {},
     tagWord = '',
     createTemplate = '',
-    onCreate = null,
+    creatable = false,
+    onCreate = () => {},
     disabled = false,
     onChange = () => {},
   } = $props();
@@ -94,7 +95,7 @@
   );
   const newTagName = (query) => {
     const name = normalizeTag(String(query ?? '').replace(/^\s*#/, ''));
-    return onCreate && name && !listedTags.has(name) ? name : '';
+    return creatable && name && !listedTags.has(name) ? name : '';
   };
 
   // A press while the write is pending, or again for the name already added before `tags` moves,
@@ -123,7 +124,7 @@
     copy('removeTag', 'FABRICATE.Admin.Manager.Recipe.RemoveTag', 'Remove tag')
   );
   const tagFooter = $derived(
-    onCreate
+    creatable
       ? {
           template:
             createTemplate ||
@@ -131,7 +132,7 @@
           offer: newTagName,
           onActivate: ({ query }) => createTag(newTagName(query)),
           keepOpen: true,
-          hook: { 'data-recipe-tag-create': '' },
+          hook: 'tags',
           disabled,
         }
       : null

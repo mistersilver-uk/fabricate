@@ -1,0 +1,578 @@
+/**
+ * The published controls gate's pin tables, which `tests/published-component-controls.test.js`
+ * judges: where each focusable control the shipped closures draw is reached, what names it, and
+ * how each forwarded callback reaches a child. They are data, so a newly published entry adds rows
+ * here and the gate's clauses stay in the suite.
+ */
+
+/**
+ * Each focusable element the shipped closures draw, by file and static hook: the published key
+ * whose guard draws it, `'always'` for one no guard hides, `{ defaults, heldBy }` for one drawn
+ * while each prop of `defaults`, which the entry does not publish, keeps its default, `heldBy`
+ * naming the mounted clause that holds it, or `null` for one no published key reaches; a file two
+ * entries reach may take a `{ byEntry }` row of each one's pin, resolved by `pinsFor`.
+ */
+export const FOCUSABLE_REACH = Object.freeze({
+  // One item for each of `items`.
+  'src/ui/svelte/components/ActionMenu.svelte: button': 'items',
+  // The unheaded menu, drawn while the menu is open and `heading` keeps its default; `KindAdder`
+  // passes the menu its own `heading`, so under it the menu is drawn or not by that key.
+  'src/ui/svelte/components/ActionMenu.svelte: div': {
+    byEntry: {
+      ActionMenu: {
+        defaults: ['heading', 'open'],
+        heldBy:
+          'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+      },
+      PickerRow: {
+        defaults: ['heading', 'open'],
+        heldBy:
+          'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+      },
+      KindAdder: 'heading',
+    },
+  },
+  // The headed menu's list, under `heading`, which the `ActionMenu` entry does not publish and
+  // `KindAdder` passes the menu as its own.
+  'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': {
+    byEntry: { ActionMenu: null, PickerRow: null, KindAdder: 'heading' },
+  },
+  'src/ui/svelte/components/Button.svelte: svelte:element': 'always',
+  // The picker's own trigger, its `trigger` snippet, which no guard hides.
+  'src/ui/svelte/components/IconPicker.svelte: button': 'always',
+  // The whole-row button, drawn only while `onOpen` holds a function; a control in
+  // `trailing` is the companion's, so the file draws no other.
+  'src/ui/svelte/components/ListRow.svelte: button': 'onOpen',
+  // Under `removeControl`, a derived of three props the entry does not publish.
+  'src/ui/svelte/components/Chip.svelte: button[data-chip-remove]': null,
+  // The head, which no guard hides.
+  'src/ui/svelte/components/Disclosure.svelte: button': 'always',
+  // One tab button for each item of `tabs`.
+  'src/ui/svelte/components/EditorTabs.svelte: button': 'tabs',
+  'src/ui/svelte/components/IconButton.svelte: button': 'always',
+  // The dialog element, a `tabindex="-1"` target drawn while `open`.
+  'src/ui/svelte/components/Modal.svelte: div[data-manager-modal]': 'open',
+  // The panel, a `tabindex="-1"` target drawn while `open` and its anchor is present.
+  'src/ui/svelte/components/Popover.svelte: div': 'open',
+  // Its body, focus's fallback and a Tab stop only while it overflows with no control in it.
+  'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': 'body',
+  'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': 'action',
+  'src/ui/svelte/components/Notice.svelte: button[data-notice-dismiss]': 'dismissable',
+  // One radio for each item of `options`.
+  'src/ui/svelte/components/RadioCardGroup.svelte: input': 'options',
+  // The picker's own trigger, past every trigger form `Select` does not pass; `IconPicker` passes
+  // its own `trigger` snippet.
+  'src/ui/svelte/components/SearchablePopover.svelte: button': {
+    byEntry: {
+      Select: {
+        defaults: [
+          'anchor',
+          'inlineSearchTrigger',
+          'open',
+          'trigger',
+          'triggerButton',
+          'triggerChip',
+        ],
+        heldBy:
+          'tests/components/published-select-mounted.test.js: the published Select draws its trigger alone',
+      },
+      IconPicker: null,
+      PickerRow: null,
+    },
+  },
+  // The inline query and its close control, under `inlineSearchTrigger`, which `Select` does not pass.
+  'src/ui/svelte/components/SearchablePopover.svelte: button[data-picker-inline-close]': null,
+  'src/ui/svelte/components/SearchablePopover.svelte: input': null,
+  // The panel and its rows, which its own file draws unguarded; the query field, under `showSearch`,
+  // which `Select` turns off and `IconPicker` keeps at its default.
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': 'always',
+  // The list, a `tabindex="-1"` target drawn while rows are listed, under the panel's own props.
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div[data-popover-list]': null,
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': 'always',
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
+    byEntry: {
+      Select: null,
+      PickerRow: null,
+      IconPicker: {
+        defaults: ['inlineSearchTrigger', 'showSearch'],
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker opens its list',
+      },
+    },
+  },
+  // In the `control` snippet, which both branches of `{#if label}` render.
+  'src/ui/svelte/components/SearchField.svelte: input': 'always',
+  // One radio for each item of `options`.
+  'src/ui/svelte/components/SegmentedControl.svelte: input': 'options',
+  'src/ui/svelte/components/StatusToggle.svelte: button': {
+    defaults: ['as'],
+    heldBy:
+      'tests/components/published-toggle-mounted.test.js: the default draws the button host alone',
+  },
+  // Drawn only when `as`, which the entry does not publish, is `'checkbox'`.
+  'src/ui/svelte/components/StatusToggle.svelte: input': null,
+  // In the `control` snippet, which both wrapper forms render and reach reads as unguarded; the
+  // decorative form draws neither.
+  'src/ui/svelte/components/SelectionCheckbox.svelte: input': 'always',
+  // In snippets both branches of `{#if isVertical}` render, which reach reads as unguarded.
+  'src/ui/svelte/components/Stepper.svelte: button[data-stepper-decrement]': 'always',
+  'src/ui/svelte/components/Stepper.svelte: button[data-stepper-increment]': 'always',
+  // The number field and the formatted mode's text field are the two branches of one guard, on `format`.
+  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': 'format',
+  'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': 'format',
+  // One row for each of `options`.
+  'src/ui/svelte/components/Typeahead.svelte: button': 'options',
+  // One radio for each tint `tints` offers, all ten when it offers none.
+  'src/ui/svelte/components/TintSwatches.svelte: button': 'tints',
+  // The No-colour radio, drawn only beside `onClear`, which the entry does not publish.
+  'src/ui/svelte/components/TintSwatches.svelte: button[data-manager-color-none]': null,
+  // The remove, in a snippet the row renders under `removable`, which reach reads as unguarded.
+  'src/ui/svelte/components/PickerRow.svelte: button': 'always',
+  // The `or…` menu's trigger, the name field's controls and a tag chip's remove, each under a guard
+  // on its part's own props, which the gate does not follow across files.
+  'src/ui/svelte/components/PickerRowKindMenu.svelte: button': 'always',
+  'src/ui/svelte/components/PickerRowNameField.svelte: button': null,
+  'src/ui/svelte/components/PickerRowNameField.svelte: button[data-recipe-option-clear]': null,
+  'src/ui/svelte/components/PickerRowNameField.svelte: button[data-recipe-option-create]': null,
+  'src/ui/svelte/components/PickerRowNameField.svelte: input[data-recipe-option-search]': null,
+  'src/ui/svelte/components/PickerRowTagField.svelte: button[data-recipe-remove]': null,
+  // The field, which no guard hides.
+  'src/ui/svelte/components/RollDataExpressionInput.svelte: input': 'always',
+  'tests/fixtures/published-components/PublishedProbe.svelte: button[data-probe-press]': 'always',
+  'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-count]': 'always',
+  'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-query]': 'always',
+});
+
+/**
+ * The reached controls of a closure file other than the entry's own, by id: the published keys
+ * whose text names it, which the gate does not follow across files, or the group sentence that
+ * states its `vocabulary`, and the mounted clause that reads its accessible name; a control two
+ * entries reach takes a `{ byEntry }` row.
+ */
+export const CLOSURE_NAMES = Object.freeze({
+  // `PickerRow`'s `or…` trigger, named by `menuHint` or else Fabricate's own words.
+  'src/ui/svelte/components/PickerRowKindMenu.svelte: button': {
+    entry: 'PickerRow',
+    vocabulary: true,
+    heldBy: 'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+  },
+  'src/ui/svelte/components/SearchablePopover.svelte: button': {
+    entry: 'Select',
+    keys: ['ariaLabel'],
+    heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+  },
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': {
+    byEntry: {
+      PickerRow: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+      },
+      Select: {
+        keys: ['ariaLabel'],
+        heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+      },
+      IconPicker: {
+        keys: ['listLabel'],
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+      },
+    },
+  },
+  // `Select`'s, each row's `label` member, which the entry's group states is required;
+  // `IconPicker`'s, each glyph's vocabulary label, which its group states.
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': {
+    byEntry: {
+      PickerRow: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+      },
+      Select: {
+        keys: ['options'],
+        heldBy: 'tests/components/published-select-mounted.test.js: the published Select names',
+      },
+      IconPicker: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+      },
+    },
+  },
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
+    entry: 'IconPicker',
+    keys: ['searchLabel'],
+    heldBy:
+      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+  },
+});
+
+/**
+ * The reached controls of an entry's own file whose name the gate cannot follow, by id: the
+ * published keys whose items' text names it, and the mounted clause that reads its accessible name.
+ */
+export const OWN_NAMES = Object.freeze({
+  // The remove, named by `removeLabel` or else Fabricate's own words, filled with the subject.
+  'src/ui/svelte/components/PickerRow.svelte: button': {
+    entry: 'PickerRow',
+    vocabulary: true,
+    heldBy: 'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+  },
+  // Each tint's `labels` text, or else Fabricate's own name for it.
+  'src/ui/svelte/components/TintSwatches.svelte: button': {
+    entry: 'TintSwatches',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-tint-swatches-mounted.test.js: the published TintSwatches names',
+  },
+  // Each item's `label`, which the entry's group states is required.
+  'src/ui/svelte/components/ActionMenu.svelte: button': {
+    entry: 'ActionMenu',
+    keys: ['items'],
+    heldBy:
+      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
+  },
+  // `ariaLabel`, through `panelName`'s `$derived` past `panelLabel`, which the entry does not publish.
+  'src/ui/svelte/components/ActionMenu.svelte: div': {
+    entry: 'ActionMenu',
+    keys: ['ariaLabel'],
+    heldBy:
+      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
+  },
+  // The companion's own text in `head`, a slot the button's content renders.
+  'src/ui/svelte/components/Disclosure.svelte: button': {
+    entry: 'Disclosure',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-disclosure-rendered.test.js: the published Disclosure names',
+  },
+  // Each option's `label`, which the entry's group states is required, in the row's own text; the
+  // row's other form, Fabricate's own `itemLabel`, is drawn only without `options`, which it requires.
+  'src/ui/svelte/components/Typeahead.svelte: button': {
+    entry: 'Typeahead',
+    keys: ['options'],
+    heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead names',
+  },
+  // `ariaLabel`, or else the `title` heading it points at, the required key `ariaLabel` waives.
+  'src/ui/svelte/components/Popover.svelte: div': {
+    entry: 'Popover',
+    keys: ['title', 'ariaLabel'],
+    heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
+  },
+  // The body, focus's fallback, whose content is the companion's own, as its group states.
+  'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': {
+    entry: 'Popover',
+    vocabulary: true,
+    heldBy: 'tests/components/published-popover-mounted.test.js: the published Popover names',
+  },
+  // `name`, which the entry requires, drawn in a span of the button's own content.
+  'src/ui/svelte/components/ListRow.svelte: button': {
+    entry: 'ListRow',
+    keys: ['name'],
+    heldBy: 'tests/components/published-list-row-mounted.test.js: the published ListRow names',
+  },
+  // `ariaLabel`, through the `$derived` that falls back to Fabricate's own copy.
+  'src/ui/svelte/components/IconPicker.svelte: button': {
+    entry: 'IconPicker',
+    keys: ['ariaLabel'],
+    heldBy:
+      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+  },
+  // Each tab's `label`, which the entry's group states is required; its `aria-label` is written
+  // only under props the entry does not publish.
+  'src/ui/svelte/components/EditorTabs.svelte: button': {
+    entry: 'EditorTabs',
+    keys: ['tabs'],
+    heldBy:
+      'tests/components/published-editor-tabs-mounted.test.js: the published EditorTabs names',
+  },
+  // Each option's `label`, which the entry's group states is required, through the radio's
+  // `aria-labelledby`.
+  'src/ui/svelte/components/RadioCardGroup.svelte: input': {
+    entry: 'RadioCardGroup',
+    keys: ['options'],
+    heldBy:
+      'tests/components/published-radio-card-group-mounted.test.js: the published RadioCardGroup names',
+  },
+  // A required text key that `ariaLabel` waives, drawn as the button's own content.
+  'src/ui/svelte/components/StatusToggle.svelte: button': {
+    entry: 'StatusToggle',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-toggle-label-mounted.test.js: the published StatusToggle names',
+  },
+  // A required text key that `ariaLabel` waives, through the input's wrapping `<label>`.
+  'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
+    entry: 'SelectionCheckbox',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-selection-checkbox-mounted.test.js: the published SelectionCheckbox names',
+  },
+  // Each option's `label`, which the entry's group states is required, through the radio's
+  // wrapping `<label>`.
+  'src/ui/svelte/components/SegmentedControl.svelte: input': {
+    entry: 'SegmentedControl',
+    keys: ['options'],
+    heldBy:
+      'tests/components/published-segmented-control-mounted.test.js: the published SegmentedControl names',
+  },
+});
+
+/**
+ * The reached controls an entry draws from another published entry's own file, by entry then id:
+ * the drawing entry's required `data` keys that feed the control's name, which the gate does not
+ * follow across files, and the mounted clause that reads its accessible name.
+ */
+export const NESTED_NAMES = Object.freeze({
+  // Each control a part of the row draws through another published entry: named by the row's
+  // own copy members, or else Fabricate's own words, which its group states.
+  PickerRow: {
+    'src/ui/svelte/components/ActionMenu.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/ActionMenu.svelte: div': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/RollDataExpressionInput.svelte: input': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/SegmentedControl.svelte: input': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: button[data-stepper-decrement]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: button[data-stepper-increment]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    },
+  },
+  // The menu's items by `kindLabels` or Fabricate's kind words, and the trigger by `label`.
+  KindAdder: {
+    'src/ui/svelte/components/ActionMenu.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
+    },
+    'src/ui/svelte/components/ActionMenu.svelte: div': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
+    },
+    // The headed list, named by the adder's own `heading`, which draws it.
+    'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': {
+      keys: ['heading'],
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
+    },
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
+    },
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      keys: ['label'],
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
+    },
+  },
+  // Each token, by its own text in `tokens`.
+  RollDataExpressionInput: {
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput names',
+    },
+  },
+  ActionMenu: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['ariaLabel'],
+      heldBy:
+        'tests/components/published-action-menu-mounted.test.js: the published ActionMenu names',
+    },
+  },
+  Modal: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['closeLabel'],
+      heldBy: 'tests/components/published-modal-mounted.test.js: the published Modal names',
+    },
+  },
+  Typeahead: {
+    'src/ui/svelte/components/SearchField.svelte: input': {
+      keys: ['ariaLabel'],
+      heldBy: 'tests/components/published-typeahead-mounted.test.js: the published Typeahead names',
+    },
+  },
+  ToggleCard: {
+    'src/ui/svelte/components/StatusToggle.svelte: button': {
+      keys: ['title'],
+      heldBy:
+        'tests/components/published-toggle-card-mounted.test.js: the published ToggleCard names',
+    },
+  },
+  Pagination: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['previousLabel', 'nextLabel'],
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: the published Pagination names',
+    },
+    // Each size's numeral, from the sizes offered and the size shown.
+    'src/ui/svelte/components/SegmentedControl.svelte: input': {
+      keys: ['pageSizeOptions', 'pageSize'],
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: the published Pagination names',
+    },
+  },
+});
+
+/**
+ * The callback keys an entry hands a closure child as the child's own callback, which the gate
+ * does not follow into the child: the script function, or the list of them, that calls the key,
+ * the child's prop each is passed as, and the mounted clause that operates the child by pointer
+ * and by key. A `listeners` list names the script functions that may also call one of those
+ * functions, each handed only to an action, as `forwardedFaults` states; `as` may list several
+ * props, each of which one function at least is handed as, and `events` the admitted event
+ * attributes of an element on which a listed function may be heard instead; a pin with no `as` hands
+ * its function to no child, and its listeners alone call it.
+ */
+export const FORWARDED_CALLBACKS = Object.freeze({
+  PickerRow: {
+    onChange: {
+      by: ['emit', 'setKind', 'choose', 'setLevel'],
+      as: ['onChange', 'onChoose'],
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow value',
+    },
+    onSelect: {
+      by: 'selectKind',
+      as: 'onSelect',
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow callbacks and slot',
+    },
+    onCreate: {
+      by: 'create',
+      as: 'onCreate',
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published PickerRow callbacks and slot',
+    },
+  },
+  RollDataExpressionInput: {
+    // The field's own edit, and a token's press, which `Button` hands its element's click.
+    onChange: {
+      by: ['typed', 'pressToken'],
+      as: 'onclick',
+      events: ['oninput'],
+      heldBy:
+        'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput',
+    },
+  },
+  KindAdder: {
+    onAdd: {
+      by: ['add', 'addOnly'],
+      as: ['onSelect', 'onclick'],
+      heldBy: 'tests/components/published-picker-row-mounted.test.js: the published KindAdder',
+    },
+  },
+  Select: {
+    onChange: {
+      by: 'choose',
+      as: 'onSelect',
+      heldBy: 'tests/components/published-select-mounted.test.js: a choice in the published Select',
+    },
+  },
+  IconPicker: {
+    onChange: {
+      by: 'selectIcon',
+      as: 'onSelect',
+      heldBy:
+        'tests/components/published-icon-picker-mounted.test.js: a choice in the published IconPicker',
+    },
+  },
+  Modal: {
+    // `requestClose` is the close control's `onclick`, and the outside-press and Escape listeners call it.
+    onClose: {
+      by: 'requestClose',
+      as: 'onclick',
+      listeners: ['dismissFromOutside', 'handleKeydown'],
+      heldBy: 'tests/components/published-modal-mounted.test.js: closing the published Modal',
+    },
+  },
+  Popover: {
+    // The outside-press and Escape listeners its actions are handed call `requestClose`.
+    onClose: {
+      by: 'requestClose',
+      listeners: ['dismissFromOutside', 'closeOnEscape'],
+      heldBy: 'tests/components/published-popover-mounted.test.js: closing the published Popover',
+    },
+  },
+  ToggleCard: {
+    onToggle: {
+      by: 'toggle',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-toggle-card-mounted.test.js: a press on the published ToggleCard',
+    },
+  },
+  // Handed to the holder's config, whose option click and field keydown call them.
+  Typeahead: {
+    onChange: {
+      by: 'choose',
+      as: 'onChoose',
+      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
+      heldBy:
+        'tests/components/published-typeahead-mounted.test.js: a choice in the published Typeahead',
+    },
+    onFreeText: {
+      by: 'commitFree',
+      as: 'onEnterUnchosen',
+      into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
+      heldBy:
+        'tests/components/published-typeahead-mounted.test.js: free text in the published Typeahead',
+    },
+  },
+  Pagination: {
+    onPageChange: {
+      by: ['previousPage', 'nextPage'],
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: a page turn in the published Pagination',
+    },
+    onPageSizeChange: {
+      by: 'changePageSize',
+      as: 'onChange',
+      heldBy:
+        'tests/components/published-pagination-mounted.test.js: a page-size choice in the published Pagination',
+    },
+  },
+});

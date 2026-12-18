@@ -92,7 +92,7 @@ export const CASES = Object.freeze([
     steps: [{ selector: '[data-manager-export]' }],
     expectView: 'systems',
     expectSelector:
-      '.fabricate-manager .fabricate-action-menu-panel[role="menu"] [data-manager-publish-module]',
+      '.fabricate-manager .fabricate-action-menu-panel[role="menu"] [data-menu-item="publish-module"]',
     kinds: ['manager', 'systems'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,

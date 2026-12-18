@@ -700,7 +700,7 @@ const INGREDIENT_MENU_ITEMS = '.manager-recipe-ingredient-menu [role="menuitem"]
 
 /** The open menu's item hooks, in order. */
 const menuHooks = (items = OR_MENU_ITEMS) =>
-  [...document.querySelectorAll(items)].map((item) => item.getAttribute('data-recipe-add'));
+  [...document.querySelectorAll(items)].map((item) => item.getAttribute('data-menu-item'));
 
 // Press `trigger`, a node or a selector on `root`, as a pointer does: its mousedown dismisses any
 // other open menu, and its click opens this one. Awaits the render.
@@ -714,7 +714,7 @@ async function openKindMenu(root, trigger) {
 // Open a kind menu from `trigger`, await its render, and choose the item hooked `itemHook`.
 async function pickKind(root, trigger, itemHook) {
   await openKindMenu(root, trigger);
-  document.querySelector(`.fabricate-action-menu-panel [data-recipe-add="${itemHook}"]`).click();
+  document.querySelector(`.fabricate-action-menu-panel [data-menu-item="${itemHook}"]`).click();
   await flushRender();
 }
 
@@ -2301,7 +2301,7 @@ describe('RecipeEditView (mounted)', () => {
 
   it('removes a routed result set from its kebab', async () => {
     const { target, patches } = await checkRouted(ROUTED_RESULT_GROUPS);
-    await chooseSetCardAction(resultCard(target, 1), '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(resultCard(target, 1), '[data-menu-item="remove-result-set"]');
     assert.deepEqual(
       patches.at(-1).resultGroups.map((group) => group.id),
       ['grp-a']
@@ -2812,7 +2812,7 @@ describe('RecipeEditView (mounted)', () => {
     await flushRender();
     await chooseSetCardAction(
       target.querySelector('[data-recipe-set-id="iset-b"]'),
-      '[data-recipe-remove="ingredient-set"]'
+      '[data-menu-item="remove-ingredient-set"]'
     );
     await flushRender();
     assert.deepEqual(
@@ -2853,7 +2853,7 @@ describe('RecipeEditView (mounted)', () => {
     );
     await chooseSetCardAction(
       target.querySelector('[data-recipe-set-id="iset-a"]'),
-      '[data-recipe-remove="ingredient-set"]'
+      '[data-menu-item="remove-ingredient-set"]'
     );
     await flushRender();
     assert.deepEqual(
@@ -2872,7 +2872,7 @@ describe('RecipeEditView (mounted)', () => {
       { ...RECIPE, complex: true, resultGroups: ROUTED_RESULT_GROUPS },
       { tab: 'results', complex: true }
     );
-    await chooseSetCardAction(resultCard(target, 1), '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(resultCard(target, 1), '[data-menu-item="remove-result-set"]');
     await flushRender();
     assert.deepEqual(
       current().resultGroups.map((group) => group.id),
@@ -2896,7 +2896,7 @@ describe('RecipeEditView (mounted)', () => {
         routedCheck: { tiers: TIER_OPTIONS },
       }
     );
-    await chooseSetCardAction(resultCard(target, 0), '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(resultCard(target, 0), '[data-menu-item="remove-result-set"]');
     await flushRender();
     assert.ok(
       document.activeElement.matches('[data-recipe-add="result-set"]'),
@@ -3583,7 +3583,7 @@ describe('RecipeEditView (mounted)', () => {
     // Duplicate the FIRST set (its card carries data-recipe-set-id="set-1").
     await chooseSetCardAction(
       target.querySelector('[data-recipe-set-id="set-1"]'),
-      '[data-recipe-duplicate="ingredient-set"]'
+      '[data-menu-item="duplicate-ingredient-set"]'
     );
     assert.equal(patches.length, 1, 'onUpdateRecipe invoked once');
     const nextSets = patches[0].ingredientSets;
@@ -4922,7 +4922,7 @@ describe('RecipeEditView (mounted)', () => {
     await openKindMenu(target, '[data-recipe-set-id="set-1"] [data-recipe-add="ingredient"]');
     assert.equal(patches.length, 0, 'opening the menu writes nothing');
     document
-      .querySelector('.manager-recipe-ingredient-menu [data-recipe-add="ingredient-tag"]')
+      .querySelector('.manager-recipe-ingredient-menu [data-menu-item="ingredient-tag"]')
       .click();
     await tick();
     await settle();
@@ -5333,7 +5333,7 @@ describe('RecipeEditView (mounted)', () => {
             .querySelector('.manager-recipe-or-menu .manager-action-menu-heading')
             ?.textContent.trim(),
           items: [...document.querySelectorAll(OR_MENU_ITEMS)].map((item) => [
-            item.getAttribute('data-recipe-add'),
+            item.getAttribute('data-menu-item'),
             item.textContent.trim(),
           ]),
           converting: [...group.querySelectorAll('[data-recipe-option]')].filter((row) =>
@@ -5512,7 +5512,7 @@ describe('RecipeEditView (mounted)', () => {
       'alternative-essence',
     ]) {
       assert.ok(
-        document.querySelector(`[data-recipe-add="${token}"]`),
+        document.querySelector(`[data-menu-item="${token}"]`),
         `the "or..." menu offers ${token}`
       );
     }
@@ -5540,8 +5540,8 @@ describe('RecipeEditView (mounted)', () => {
     );
     const menu = document.querySelector('.manager-recipe-or-menu [role="menu"]');
     assert.deepEqual(
-      [...menu.querySelectorAll('[data-recipe-add]')].map((option) =>
-        option.getAttribute('data-recipe-add')
+      [...menu.querySelectorAll('[data-menu-item]')].map((option) =>
+        option.getAttribute('data-menu-item')
       ),
       ['alternative-component', 'alternative-tag', 'alternative-essence', 'alternative-currency'],
       'all four kinds are flat OR alternatives, in the kind order the row select uses'
@@ -5612,7 +5612,7 @@ describe('RecipeEditView (mounted)', () => {
     assert.ok(Boolean(heading), 'the panel carries the eyebrow that names what choosing does');
     assert.equal(heading.textContent.trim(), recipeText('AcceptInstead'));
 
-    const entries = [...popover.querySelectorAll('[role="menu"] [data-recipe-add]')];
+    const entries = [...popover.querySelectorAll('[role="menu"] [data-menu-item]')];
     assert.deepEqual(
       entries.map((entry) => entry.querySelector('span').textContent.trim()),
       kindWords,
@@ -7176,7 +7176,7 @@ describe('RecipeEditView (mounted)', () => {
       { id: 'grp-2', name: 'Bonus', results: [] },
     ]);
     const second = target.querySelector('[data-recipe-result-set-id="grp-2"]');
-    await chooseSetCardAction(second, '[data-recipe-remove="result-set"]');
+    await chooseSetCardAction(second, '[data-menu-item="remove-result-set"]');
     assert.equal(patches.length, 1, 'removing a group patches the recipe once');
     assert.equal(patches[0].resultGroups.length, 1, 'the result group array shrank by one');
     assert.equal(patches[0].resultGroups[0].id, 'grp-1', 'the survivor keeps its id');
@@ -7262,7 +7262,7 @@ describe('RecipeEditView (mounted)', () => {
       await flushRender();
       const kinds = [
         ...document.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]'),
-      ].map((entry) => entry.getAttribute('data-recipe-add'));
+      ].map((entry) => entry.getAttribute('data-menu-item'));
       editHarness.remount();
       return kinds.map((hook) => hook.replace('result-', ''));
     };
@@ -7372,7 +7372,7 @@ describe('RecipeEditView (mounted)', () => {
       await flushRender();
       const kinds = [
         ...document.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]'),
-      ].map((entry) => entry.getAttribute('data-recipe-add'));
+      ].map((entry) => entry.getAttribute('data-menu-item'));
       assert.deepEqual(kinds, ['result-component', 'result-currency', 'result-knowledge'], path);
       editHarness.remount();
     }
@@ -7969,7 +7969,7 @@ describe('RecipeEditView — a tag row creates an absent tag (mounted)', () => {
     await settle();
     const panel = document.querySelector('.fabricate-picker-popover');
     await typeInto(panel.querySelector(':scope .manager-travel-popover-search input'), '  Brine ');
-    document.querySelector('[data-recipe-tag-create]').click();
+    document.querySelector('[data-popover-offer="tags"]').click();
     await flushRender();
   }
 

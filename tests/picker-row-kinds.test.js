@@ -393,7 +393,7 @@ test('the kind menu lists the offered kinds in table order, toned and hooked fro
     ])
   );
   assert.deepEqual(
-    items.map((item) => item.data['data-recipe-add']),
+    items.map((item) => item.hook),
     ['alternative-component', 'alternative-tag', 'alternative-currency']
   );
   assert.equal(
@@ -404,10 +404,15 @@ test('the kind menu lists the offered kinds in table order, toned and hooked fro
   assert.equal(kindMenuItems(['essence'])[0].label, 'Essence', 'and the fallback without one');
   assert.deepEqual(
     kindMenuItems(['knowledge', 'currency', 'component'], undefined, 'result').map(
-      (item) => item.data['data-recipe-add']
+      (item) => item.hook
     ),
     ['result-component', 'result-currency', 'result-knowledge'],
     'a result adder hooks its entries as results'
+  );
+  assert.deepEqual(
+    kindMenuItems(['tags'], undefined, '').map((item) => item.hook),
+    ['tag'],
+    'an empty prefix, a published adder’s, hooks the tone alone'
   );
   assert.deepEqual(
     kindMenuItems(['unknown']),

@@ -135,19 +135,17 @@
       label: text('FABRICATE.Admin.Manager.ExportJson', 'Export JSON'),
       icon: 'fas fa-file-code',
       disabled: !selectedSystemId,
-      data: { 'data-manager-export-json': '' },
+      hook: 'export-json',
     },
     {
       id: 'publish-module',
       label: text('FABRICATE.Admin.Manager.PublishModule.Action', 'Publish as module'),
       icon: 'fas fa-box-archive',
       disabled: !publishModuleAvailable,
-      data: {
-        'data-manager-publish-module': '',
-        title: publishModuleAvailable
-          ? undefined
-          : text('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable', ''),
-      },
+      hook: 'publish-module',
+      title: publishModuleAvailable
+        ? undefined
+        : text('FABRICATE.Admin.Manager.PublishModule.ActionUnavailable', ''),
     },
   ]);
 

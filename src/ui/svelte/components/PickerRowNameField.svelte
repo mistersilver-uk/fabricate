@@ -15,7 +15,7 @@
   | `nameProps` | attribute object | `{}` | The caller's hooks on the field, spread before its own. |
   | `describedBy` | element id | `''` | The search input's description, a help line the row draws. |
   | `labels` | the row's `labels` | `{}` | The caller's `search`, `empty`, `noMatches` and `clearHint`, which win over this field's own. |
-  | `createTemplate` / `onCreate` | string / callback \| `null` | `''` / `null` | With both, the list's last option offers to create the typed name, trimmed, while no entry's label matches it ignoring case; `{name}` in the template is that name. |
+  | `createTemplate` / `creatable` | string / boolean | `''` / `false` | With both, the list's last option offers to create the typed name, trimmed, while no entry's label matches it ignoring case; `{name}` in the template is that name. |
 
   Callbacks:
   - `onChoose(id)` — a suggestion was committed, or `''` when the cell is cleared.
@@ -52,7 +52,8 @@
     describedBy = '',
     labels = {},
     createTemplate = '',
-    onCreate = null,
+    creatable = false,
+    onCreate = () => {},
     onChoose = () => {},
   } = $props();
 
@@ -109,7 +110,7 @@
   // The typed name the list's last option offers to create, or '' while no create is offered.
   const typedName = $derived(query.trim());
   const createName = $derived(
-    onCreate &&
+    creatable &&
       createTemplate &&
       typedName &&
       !entries.some((entry) => String(entry.label || '').toLowerCase() === normalizedQuery)

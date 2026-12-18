@@ -8,7 +8,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `action` | `{ template, offer, onActivate, keepOpen, hook, disabled }` | — | `offer(query)` is falsy to hide the row, `true` to name it by the trimmed query, or a string naming it; `template`'s `{name}` is that name. |
+  | `action` | `{ template, offer, onActivate, keepOpen, hook, disabled }` | — | `offer(query)` is falsy to hide the row, `true` to name it by the trimmed query, or a string naming it; `template`'s `{name}` is that name; `hook` is the row's `data-popover-offer` token. |
   | `query` / `close` / `focusSearch` | raw query / dismissal / call | `''` | The panel's own, handed on. |
 
   Invariants:
@@ -35,9 +35,8 @@
 
 {#if name}
   <div class="fabricate-picker-footer-offer">
-    <!-- ratchet-exempt(design-system): the spread carries one `data-*` hook -->
     <Button
-      {...action.hook}
+      data-popover-offer={action.hook || undefined}
       icon="fa-solid fa-plus"
       role="ghost"
       fullWidth

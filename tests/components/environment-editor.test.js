@@ -495,25 +495,25 @@ describe('environment composition editor structure', () => {
   defineStructureContract(
     'the manual Available to add menu offers a plain include and no force add at all',
     { file: LIST, fn: 'availableMenuItems' },
-    { property: [['data-action', 'include']], propertyNo: [['data-action', 'force-include']] }
+    { property: [['hook', 'include']], propertyNo: [['hook', 'force-include']] }
   );
 
   defineStructureContract(
     'the automatic-mode Non-matching menu is where a task force-add lives',
     { file: LIST, fn: 'nonMatchingMenuItems' },
-    { property: [['data-action', 'force-include']], compares: ['notMatching', 'libraryDisabled'] }
+    { property: [['hook', 'force-include']], compares: ['notMatching', 'libraryDisabled'] }
   );
 
   defineStructureContract(
     'task restore remains available from the excluded menu',
     { file: LIST, fn: 'excludedMenuItems' },
-    { property: [['data-action', 'restore']] }
+    { property: [['hook', 'restore']] }
   );
 
   defineStructureContract(
     'and remove/exclude from the included one',
     { file: LIST, fn: 'includedMenuItems' },
-    { property: [['data-action', 'exclude']] }
+    { property: [['hook', 'exclude']] }
   );
 
   defineStructureContract(

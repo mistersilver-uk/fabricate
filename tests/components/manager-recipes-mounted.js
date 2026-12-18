@@ -888,12 +888,12 @@ export function registerRecipesCases() {
       await tick();
       flushSync();
       const entries = [...target.querySelectorAll(':scope .manager-recipe-result-menu [role="menuitem"]')];
-      return { target, kinds: entries.map((entry) => entry.getAttribute('data-recipe-add')) };
+      return { target, kinds: entries.map((entry) => entry.getAttribute('data-menu-item')) };
     };
     const { target, kinds } = await resultKindsFor('knowledge');
     assert.deepEqual(kinds, ['result-component', 'result-currency', 'result-knowledge']);
     target
-      .querySelector(':scope .manager-recipe-result-menu [data-recipe-add="result-knowledge"]')
+      .querySelector(':scope .manager-recipe-result-menu [data-menu-item="result-knowledge"]')
       .click();
     await tick();
     flushSync();

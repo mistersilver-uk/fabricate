@@ -35,7 +35,7 @@ const PUBLISH_MODAL = Object.freeze({
 const OPEN_EXPORT_MENU = { selector: '[data-manager-export]' };
 const OPEN_PUBLISH = [
   OPEN_EXPORT_MENU,
-  { selector: '[role="menuitem"][data-manager-publish-module]' },
+  { selector: '[role="menuitem"][data-menu-item="publish-module"]' },
 ];
 const TICK_URL = { selector: '[data-publish-url-toggle]' };
 /** The query that fills the world to 20 systems, so the systems table pages. */
