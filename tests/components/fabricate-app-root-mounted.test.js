@@ -130,6 +130,7 @@ const harness = createMountedComponentHarness({
     'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
+    'src/utils/ingredientOptionLeaves.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',
     // The award face's rows.
     'src/ui/presenters/awardChoiceRows.js',

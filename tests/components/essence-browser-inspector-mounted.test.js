@@ -40,6 +40,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/stores/worldScopeProjection.js',
     'src/systems/worldVocabulary.js',
     'src/ui/model/vocabularyUsage.js',
+    'src/utils/ingredientOptionLeaves.js',
     'src/utils/componentCategories.js',
     'src/utils/categoryNormalization.js',
     'src/utils/recipeCategories.js',

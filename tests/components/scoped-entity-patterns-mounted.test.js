@@ -21,6 +21,7 @@ const SCOPED_RAW_MODULES = [
   // this closure and names the miss, unlike the hand-rolled trees elsewhere.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/utils/componentCategories.js',
   // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',

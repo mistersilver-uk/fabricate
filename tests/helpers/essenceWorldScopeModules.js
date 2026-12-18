@@ -24,6 +24,7 @@ export const ESSENCE_WORLD_SCOPE_RAW_MODULES = Object.freeze([
   // hand-rolled trees elsewhere.
   'src/systems/worldVocabulary.js',
   'src/ui/model/vocabularyUsage.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/utils/componentCategories.js',
   // The one implementation behind both category shims; imports nothing.
   'src/utils/categoryNormalization.js',

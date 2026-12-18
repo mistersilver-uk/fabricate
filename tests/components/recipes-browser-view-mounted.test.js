@@ -74,11 +74,10 @@ const RECIPE_RAW_MODULES = [
   // The lifted browse state's default page size, which the browse-list composable reads.
   'src/ui/model/managerBrowserViewState.js',
   'src/ui/model/recipeBrowserModel.js',
-  // The row's labelled pills, and the iterative pill rule the model reads with its closure.
+  // The row's labelled pills, the iterative pill rule the model reads, and the status table both headers read.
   'src/ui/svelte/apps/manager/recipes/recipeStatusPills.js',
   'src/ui/svelte/apps/manager/recipes/recipeBrowserLabels.js',
   'src/ui/model/iterativeRecipeIssues.js',
-  // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
   'src/systems/iterative/materialBasis.js',
@@ -104,6 +103,8 @@ const RECIPE_RAW_MODULES = [
   'src/models/componentStartRules.js',
   'src/config/stackQuantityPathPresets.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/Tool.js',
   'src/systems/characterLibraries.js',
   'src/systems/countEvaluation.js',
@@ -119,10 +120,9 @@ const RECIPE_RAW_MODULES = [
   'src/toolBreakageRuntime.js',
   'src/systems/checkRouting.js',
   'src/systems/craftingCheckRefusal.js',
-  // ... and the Session Supply policy readiness judges, with the flag key it writes under.
+  // ... the Session Supply policy readiness judges, with its flag key, and the shared component read seam.
   'src/systems/iterative/sessionSupply.js',
   'src/config/flags.js',
-  // ... which reads the components a material may name through the shared read seam.
   'src/systems/scopedEntityReads.js',
   'src/utils/sourceReferenceUnion.js',
   'src/systems/worldScopeEntityGrouping.js',
