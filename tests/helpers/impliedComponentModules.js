@@ -50,13 +50,11 @@ export const IMPLIED_MODULES = Object.freeze(
     ],
     [RUN_DETAIL, [HEADER_META_MODULE]],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
-    // The interim All-of row: a read-only `ListRow` named by the shared label.
+    // The interim All-of row is named by the shared label over the leaf helper.
     [
       `${COMPONENTS}/ChoiceGroup.svelte`,
       [
         ...CONTEXT_LOCALIZER_MODULES,
-        `${COMPONENTS}/ListRow.svelte`,
-        `${COMPONENTS}/Medallion.svelte`,
         'src/ui/presenters/allOfLabel.js',
         'src/utils/ingredientOptionLeaves.js',
       ],

@@ -95,7 +95,7 @@ describe('ChoiceGroup over an All-of option (interim guard)', () => {
       'only the others are pickers'
     );
     assert.ok(!row.querySelector('input'), 'and it offers no field to edit');
-    assert.ok(row.querySelector('[data-recipe-remove="alternative"]'));
+    assert.equal(row.querySelectorAll('button').length, 1, 'its one control is the remove');
   });
 
   it('keeps the All-of untouched when a sibling row is edited', async () => {
@@ -103,9 +103,13 @@ describe('ChoiceGroup over an All-of option (interim guard)', () => {
     const root = await harness.mount({
       group,
       offer,
-      onChange: (next) => changes.push(next),
+      onChange: (next) => {
+        changes.push(next);
+      },
     });
-    const input = root.querySelector('[data-recipe-option] input[data-recipe-option-quantity]');
+    const input = root.querySelector(
+      ':scope [data-recipe-option] input[data-recipe-option-quantity]'
+    );
     input.value = '3';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -121,9 +125,11 @@ describe('ChoiceGroup over an All-of option (interim guard)', () => {
     const root = await harness.mount({
       group,
       offer,
-      onChange: (next) => changes.push(next),
+      onChange: (next) => {
+        changes.push(next);
+      },
     });
-    root.querySelector('[data-recipe-all-of-row] [data-recipe-remove]').click();
+    root.querySelector(':scope [data-recipe-all-of-row] button').click();
 
     assert.deepEqual(changes.at(-1).options, [group.options[0], group.options[2]]);
   });
