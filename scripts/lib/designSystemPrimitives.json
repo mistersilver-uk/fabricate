@@ -787,7 +787,8 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The app's one select: a trigger, an option list over `SearchablePopover` with the query field suppressed, and a configurable tick.",
+        "The app's one select: a trigger, an option list over `SearchablePopover` with the query field suppressed unless `showSearch` asks for it, and a configurable tick.",
+        "Options carry an `icon` and a `level` of 0 or 1, a two-level tree whose nested row is described by its parent; the searchable form adds a polite count, opt-in hint matching and a create row over the panel's query-aware `footerAction`.",
         "Its family is in the global sheet and the component has no `<style>` block: the `.fabricate-select-*` rules in `styles/fabricate.css`, some of them CALL-SITE overrides on the trigger box.",
         "`library.html`'s `<Select>` specifies it, and both applications render it, so it is shared.",
         "`fill` stretches the trigger to the width of its slot so a companion's column keeps one width whichever option is chosen; it is the one trigger-box prop, and every other per-site skin stays a descendant rule of the caller's wrapper."
@@ -1274,6 +1275,16 @@
       "why": [
         "The query-aware footer row of `SearchablePopover`'s `footerAction`.",
         "ONE caller, `src/ui/svelte/components/SearchablePopoverPanel.svelte`, and it carries the `<SearchPopover>` entry that specifies its parent rather than a specimen of its own."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/SelectOptionLevel.svelte",
+      "library": "<Select>",
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/Select.svelte"],
+      "why": [
+        "The tree level inside one `Select` option row: a level-1 row's indent and the hidden parent label its `aria-describedby` names.",
+        "One caller, `src/ui/svelte/components/Select.svelte`, and it carries the `<Select>` entry that specifies its parent rather than a specimen of its own; it sits beside `SearchablePopoverPanel` so the panel does not grow for a select-only concept."
       ]
     },
     {

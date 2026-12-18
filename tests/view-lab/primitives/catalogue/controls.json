@@ -989,6 +989,84 @@
   },
   {
     "spec": "<Field> <Select> <Search>",
+    "cap": "tree level — the part alone, under a parent with a glyph",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/SelectOptionLevel.svelte",
+    "fixture": "SelectOptionLevelRows",
+    "slot": {
+      "width": 260,
+      "height": 90
+    },
+    "note": "The part standing alone in the two list rows the select draws around it: its indent spans the parent's glyph column and one step more, so the nested label sits 16px past the parent's. The hidden text its row's description names is the parent's label.",
+    "undrawn": {
+      "Smithing Guild-parent": "the hidden parent label's id, which the row's aria-describedby names, not its words",
+      "fas fa-hammer": "the parent's glyph class, not words"
+    },
+    "data": {
+      "parent": "Smithing Guild",
+      "parentIcon": "fas fa-hammer",
+      "child": "Bladesmiths"
+    },
+    "props": {
+      "option": {
+        "level": 1,
+        "parentId": "Smithing Guild-parent",
+        "parentLabel": "Smithing Guild",
+        "parentGlyph": true
+      }
+    }
+  },
+  {
+    "spec": "<Field> <Select> <Search>",
+    "cap": "searchable — a two-level tree with a create row",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/Select.svelte",
+    "fixture": "SelectSearchTree",
+    "slot": {
+      "width": 300,
+      "height": 300
+    },
+    "note": "The act opens the trigger and types a query three of the five options hold, so the panel draws the count, the guild with its glyph, its two nested crafts and the create row for the query. A boxed slot, because the panel is portaled to the window.",
+    "undrawn": {
+      "Faction": "the trigger's, the panel's and the list's accessible name; the drawing draws no name",
+      "Search factions": "the query field's name; the drawing shows the field holding a query",
+      "Name": "the query field's placeholder; the drawing shows the field holding a query",
+      "No faction matches": "the filtered emptiness; the typed query matches three options",
+      "Ember Court": "an option's label; the typed query does not match it",
+      "Heralds": "an option's label; the typed query does not match it",
+      "{matched} of {total}": "the count's template; the drawing shows it filled, “3 of 5”",
+      "New faction “{name}”": "the create row's template; the drawing shows it filled with the query",
+      "smithing": "an option's value, not its words",
+      "bladesmiths": "an option's value, not its words",
+      "locksmiths": "an option's value, not its words",
+      "court": "an option's value, not its words",
+      "heralds": "an option's value, not its words",
+      "fas fa-hammer": "an option's glyph class, not words",
+      "fas fa-crown": "an option's glyph class, not words"
+    },
+    "data": {
+      "typed": "smith"
+    },
+    "props": {
+      "ariaLabel": "Faction",
+      "value": "bladesmiths",
+      "showSearch": true,
+      "searchLabel": "Search factions",
+      "searchPlaceholder": "Name",
+      "noMatchesHint": "No faction matches",
+      "filteredCountTemplate": "{matched} of {total}",
+      "createTemplate": "New faction “{name}”",
+      "options": [
+        { "value": "smithing", "label": "Smithing Guild", "icon": "fas fa-hammer" },
+        { "value": "bladesmiths", "label": "Bladesmiths", "level": 1 },
+        { "value": "locksmiths", "label": "Locksmiths", "level": 1 },
+        { "value": "court", "label": "Ember Court", "icon": "fas fa-crown" },
+        { "value": "heralds", "label": "Heralds", "level": 1 }
+      ]
+    }
+  },
+  {
+    "spec": "<Field> <Select> <Search>",
     "draws": ".k-lbl",
     "path": "src/ui/svelte/components/Field.svelte",
     "props": {

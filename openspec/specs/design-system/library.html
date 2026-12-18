@@ -2578,6 +2578,33 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The remaining ones are the manager&rsquo;s.</span>
         </div>
       <div class="unit">
+        <span class="cap">searchable &mdash; a two-level tree with a create row</span>
+        <div style="width:270px">
+          <div class="k-field focus ring">Faction<svg class="i chev" aria-hidden="true"><use href="#i-cu"/></svg></div>
+          <div style="margin-top:6px;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:5px;display:grid;gap:2px">
+            <div style="display:flex;justify-content:flex-end;padding:2px 8px"><span class="k-count" style="color:var(--fab-text-muted)">3 of 5</span></div>
+            <div class="k-field" style="height:30px;border-radius:7px"><span>smith</span></div>
+            <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><svg class="i" style="width:12px;height:12px"><use href="#i-leaf"/></svg>Smithing Guild</div>
+            <div style="padding:8px 10px 8px 26px;border-radius:7px;font-size:12px;font-weight:500;background:var(--fab-surface-active);color:var(--fab-text);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;color:var(--fab-accent)"><use href="#i-check"/></svg>Bladesmiths</div>
+            <div style="padding:8px 10px 8px 26px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg>Locksmiths</div>
+            <div style="padding-top:4px;border-top:1px solid var(--fab-border)">
+              <span class="k-btn ghost r30" style="display:flex;width:100%;box-sizing:border-box"><svg class="i"><use href="#i-plus"/></svg><span>New faction &ldquo;smith&rdquo;</span></span>
+            </div>
+          </div>
+        </div>
+        <span class="k-hint"><b><code>showSearch</code></b> draws the query field and moves focus into it; the count is a polite live region.
+          A nested row is indented under the nearest top-level row above it and described by that row&rsquo;s label, and the tree stops at two levels.
+          The create row is a focus stop below the list, offered while the query names no option.</span>
+      </div>
+      <div class="unit">
+        <span class="cap">tree level &mdash; the part alone, under a parent with a glyph</span>
+        <div style="width:240px;display:grid;gap:2px">
+          <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><svg class="i" style="width:12px;height:12px"><use href="#i-leaf"/></svg>Smithing Guild</div>
+          <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><span style="width:30px;flex:none"></span>Bladesmiths</div>
+        </div>
+        <span class="k-hint"><code>SelectOptionLevel.svelte</code> draws a nested row&rsquo;s indent and the hidden parent label its description names; under a parent with a glyph the indent spans that glyph column too, so the nested label sits 16px past the parent&rsquo;s.</span>
+      </div>
+      <div class="unit">
         <span class="cap">fill &mdash; a trigger as wide as the box it sits in</span>
         <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
           <div style="width:220px">
@@ -2634,7 +2661,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>value</b> · <b>onChange</b> <span class="req">required</span> &mdash; one-way: <code>value</code> is a plain prop with no <code>$bindable</code>, and <code>onChange</code> hands back the caller&rsquo;s own typed value</li>
           <li><b>size</b> form | inline | toolbar · <b>mono</b></li>
           <li><b>showTick</b> boolean = true — the selected column in the option list</li>
-          <li><b>options</b> {value, label, hint?, badge?, disabledReason?, group?}[]</li>
+          <li><b>options</b> {value, label, hint?, badge?, disabledReason?, group?, icon?, level?}[] &mdash; <code>icon</code> a glyph before the label; <code>level</code> 0 | 1, a two-level tree whose nested row is described by its parent&rsquo;s label</li>
+          <li><b>showSearch</b> boolean = false &mdash; the query field; the trigger then announces a <code>dialog</code>, focus enters the query on open and Escape returns it to the trigger · <b>searchLabel · searchPlaceholder · noMatchesHint</b> passed through · <b>filteredCountTemplate</b> the polite count · <b>matchHint</b> boolean = false, the query also matches <code>hint</code></li>
+          <li><b>createTemplate</b> · <b>onCreate</b>(query) &mdash; the create row, offered while the trimmed query names no option, <code>{name}</code> being that query</li>
           <li><b>placeholder</b> — the trigger&rsquo;s text while <code>value</code> is null</li>
           <li><b>fill</b> boolean = false — only <code>true</code> stretches the trigger to its slot&rsquo;s width, the one trigger-box prop; every other per-site skin is a descendant rule of the caller&rsquo;s wrapper</li>
           <li><b>minWidth · maxWidth</b> — the panel&rsquo;s width band, which replaces the rung&rsquo;s own; a call site states one where the rung&rsquo;s floor cuts a label or its ceiling sits under a wider trigger</li>
@@ -2674,7 +2703,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       And <code>triggerProps</code> is part of the declared surface because call sites drive their control by a <code>data-*</code> hook that a registry step, the mounted suites and the Foundry smoke all address.
       It is NOT enough for a native tooltip: <code>SearchablePopover</code> spreads it first and then writes <code>title</code>, <code>aria-label</code> and <code>aria-labelledby</code> from its own props, so any of the three placed in <code>triggerProps</code> is deleted.
       A <code>triggerTitle</code> pass-through and an <code>ariaDescribedBy</code> beside the two name props carry the DESCRIPTION the labelled form draws: its <code>hint</code> or <code>error</code> span carries an <code>id</code> the trigger points at, and a caller drawing its own conditional hint passes the id it drew.
-      The declared surface is <b>26</b> props, <code>fill</code> among them.<br><br><b>Declared with no caller on this commit</b>, and held by test rather than by a frame: <code>mono</code>, <code>icon</code>, <code>error</code>, <code>readonly</code>, and the option shape&rsquo;s <code>badge</code> and <code>disabledReason</code>.
+      The declared surface is <b>34</b> props, <code>fill</code> among them.<br><br><b>Search, a tree and a create row.</b> <code>showSearch</code> draws the picker&rsquo;s own query field, so the searchable select announces a <code>dialog</code> and the field holds the cursor; <code>level</code> is drawn by <code>SelectOptionLevel.svelte</code>, a part beside the panel, as a spacer after the tick column that puts the nested label 16px past its parent&rsquo;s, the parent&rsquo;s glyph column included, and a hidden description naming the parent; the create row is the panel&rsquo;s query-aware <code>footerAction</code>, built by <code>createRowAction</code>; and hint matching is opt-in, so no existing caller&rsquo;s filter changes.<br><br><b>Declared with no caller on this commit</b>, and held by test rather than by a frame: <code>mono</code>, <code>icon</code>, <code>error</code>, <code>readonly</code>, and the option shape&rsquo;s <code>badge</code> and <code>disabledReason</code>.
       <code>triggerTitle</code> is set in the recipe studio, and <code>placeholder</code>, <code>invalid</code> and the option shape&rsquo;s <code>disabled</code> at the checks trigger editor&rsquo;s tier-step target.
       This register is CORRECTED as well as shortened, and it separates the component props from the option shape&rsquo;s fields, because the two <code>disabled</code>s are different declarations.
       The prop <code>label</code> has callers at the interactables call sites, the prop <code>disabled</code> at <code>InteractableConfigRoot.svelte</code> and the manager&rsquo;s <code>BulkEditSelect.svelte</code>, and <code>hint</code> at the world currency provider field.

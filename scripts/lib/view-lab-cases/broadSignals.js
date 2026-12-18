@@ -736,10 +736,18 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-select-layer',
     'manager-published-select-fill-specimen',
     'manager-published-select-modal-dialog',
+    // The searchable tree: a query with its create row, and the whole tree at the inline rung.
+    'manager-published-select-tree-search',
+    'manager-published-select-tree-inline',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-select-open',
     'published-standalone-in-window',
+  ]),
+  // The select's tree level, an internal part of the select above, on the two frames that nest a row.
+  'src/ui/svelte/components/SelectOptionLevel.svelte': Object.freeze([
+    'manager-published-select-tree-search',
+    'manager-published-select-tree-inline',
   ]),
   // The essence source picker, whose panel moved wholesale onto the primitive above.
   'src/ui/svelte/components/EssenceSourceSelector.svelte': Object.freeze([
