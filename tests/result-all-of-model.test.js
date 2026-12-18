@@ -16,6 +16,9 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { RECIPE_MODE_ISSUE_CODES } = await import('../src/systems/resolutionModeIssueCodes.js');
 const { validateAllOfAlternatives } = await import('../src/systems/recipeValidation.js');
 const { normalizeSalvageResult } = await import('../src/systems/normalize/salvage.js');
+const { evaluateSystemValidation } = await import('../src/systems/systemValidation.js');
+const { systemValidationGroups } =
+  await import('../src/ui/svelte/apps/manager/systemValidationGroups.js');
 
 const gem = (id = 'gem', extra = {}) => ({ id, componentId: 'gem', quantity: 2, ...extra });
 const coin = (id = 'coin', extra = {}) => ({ id, kind: 'currency', unit: 'gp', ...extra });
@@ -169,6 +172,30 @@ describe('validateAllOfAlternatives on results', () => {
     ]);
     const plain = [{ id: 'pick', alternatives: [gem('a'), gem('b')] }];
     assert.deepEqual(issueCodes(recipeWith(plain), 'alchemy'), []);
+  });
+
+  it('raises an enable-blocking issue on the system Validation page, addressed to the results tab', () => {
+    const system = { id: 'sys', name: 'Still', resolutionMode: 'alchemy' };
+    const report = evaluateSystemValidation(system, {
+      recipes: [recipeWith(offering())],
+      components: [],
+    });
+    const code = RECIPE_MODE_ISSUE_CODES.RESULT_ALL_OF_MODE;
+    const issue = report.issues.find((entry) => entry.code === code);
+    assert.ok(issue, 'the refusal reaches the report');
+    assert.deepEqual(
+      [issue.kind, issue.severity, issue.blocks, issue.entityId, issue.nav.tab],
+      ['recipe', 'critical', 'enable', 'r', 'results']
+    );
+    const asked = [];
+    systemValidationGroups(report, {
+      system,
+      text: (key, fallback) => {
+        asked.push(key);
+        return fallback;
+      },
+    });
+    assert.ok(asked.some((key) => key.endsWith('.IssueResultAllOfMode')));
   });
 });
 
