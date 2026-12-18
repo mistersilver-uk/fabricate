@@ -80,6 +80,15 @@ Canonical mapping: `IngredientGroup`, `Result.alternatives`
 
 Spec reference: openspec/specs/design-system/spec.md, openspec/specs/data-models/spec.md
 
+## All-of Alternative
+
+It has no id of its own and is addressed by its position among the group's options, and a one-part All-of is stored as that part.
+Its parts are component, tag or currency ingredients that never nest, and it is valid only in a recipe ingredient set under the `simple`, `routedByIngredients` and `routedByCheck` modes.
+
+Canonical mapping: `IngredientAllOf`, `{ allOf: Ingredient[] }`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
+
 ## Award Strategy
 
 Where the ROLL is the **Chooser**, `up to N` additionally states whether repeats are allowed — unique awards, or the same alternative more than once, which makes N exact.

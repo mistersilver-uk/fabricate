@@ -2205,19 +2205,24 @@ Represent one required ingredient slot where at least one option must be satisfi
 IngredientGroup = {
   id: string,
   name?: string,
-  options: Ingredient[], // OR options; one option satisfies the group
+  options: (Ingredient | { allOf: Ingredient[] })[], // OR options; one option satisfies the group
 }
 ```
 
 ### Requirements
 
-1. `options` must contain at least one `Ingredient`.
+1. `options` must contain at least one option.
 2. A group is satisfied when any one option is satisfied.
+   An All-of Alternative is satisfied when every part is, against one shared ledger.
 3. All groups in an `IngredientSet` must be satisfied.
 4. OR-group semantics are always enabled and are not controlled by a feature toggle.
 5. `IngredientGroup.toJSON()` emits exactly `{id, name, options}`, and omits none of its own keys; the payload reduction at group level comes entirely from its OPTIONS, which are filtered by the Ingredient omission table.
+   An All-of Alternative option serializes as `{ allOf: [part.toJSON()…] }`.
    `checkOutcomeIds` is NOT an ingredient-group field and never has been — it lives on `ResultGroup`, and its omission is recorded under Recipe requirement 18.
    The group's own `name` is a further omission candidate (`data.name || ''`, read only through `typeof === 'string' && trim()` guards) but is deliberately out of scope for this omission table, whose omissions are exactly the fields its per-field reader audit covered.
+6. An All-of Alternative holds two or more component, tag or currency Ingredients and carries no `id`.
+   It is stored as its part when it has one.
+   It never nests: a part carries no `allOf`, no `alternatives` and no `startingCounterRules`.
 
 ## Ingredient
 
@@ -3274,6 +3279,7 @@ Tool = {
    New Manager authoring is Component-only: the Tool Studio never creates or edits the direct Item discriminator.
    Direct Item targets remain normalized and executable solely for backward compatibility with already-persisted Tools, and an unrelated Tool edit or immediate enabled toggle must preserve them byte-for-byte.
    `flagBroken` permits zero or more repair `IngredientGroup`s; every present group must be complete canonical `IngredientGroup`/`Ingredient` JSON whose options use valid Component, Tag, Essence, or Currency match shapes and numeric positive option quantities.
+   A repair `IngredientGroup` option MUST be an `Ingredient`, and an All-of Alternative is refused.
    Every breakage consumer resolves and creates exactly one quantity-one replacement before deleting the original.
    Direct UUID resolution awaits `fromUuid` and accepts only a returned Document with `documentName === "Item"`; null, index entries, and non-Item Documents fail.
    Resolution failure, missing creation API, a throw, and null/empty creation preserve the original and are not reported as `replaced`.
