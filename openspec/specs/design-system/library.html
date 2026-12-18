@@ -2582,11 +2582,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <div style="width:270px">
           <div class="k-field focus ring">Faction<svg class="i chev" aria-hidden="true"><use href="#i-cu"/></svg></div>
           <div style="margin-top:6px;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:5px;display:grid;gap:2px">
-            <div style="display:flex;justify-content:flex-end;padding:2px 8px"><span class="k-count" style="color:var(--fab-text-muted)">3 of 5</span></div>
+            <div style="display:flex;justify-content:flex-end;padding:2px 8px"><span class="k-count" style="color:var(--fab-text-muted)">4 of 7</span></div>
             <div class="k-field" style="height:30px;border-radius:7px"><span>smith</span></div>
             <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><svg class="i" style="width:14px;height:14px"><use href="#i-leaf"/></svg>Smithing Guild</div>
             <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;background:var(--fab-surface-active);color:var(--fab-text);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;color:var(--fab-accent)"><use href="#i-check"/></svg><span style="width:30px;flex:none"></span>Bladesmiths</div>
             <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><span style="width:30px;flex:none"></span>Locksmiths</div>
+            <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg>Tidewatch</div>
+            <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><span style="width:8px;flex:none"></span>Shipsmiths</div>
             <div style="padding-top:4px;border-top:1px solid var(--fab-border)">
               <span class="k-btn ghost r30" style="display:flex;width:100%;box-sizing:border-box"><svg class="i"><use href="#i-plus"/></svg><span>New faction &ldquo;smith&rdquo;</span></span>
             </div>
@@ -2594,15 +2596,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint"><b><code>showSearch</code></b> draws the query field and moves focus into it; the count is a polite live region.
           A nested row is indented under the nearest top-level row above it and described by that row&rsquo;s label, and the tree stops at two levels.
+          <code>SelectOptionLevel.svelte</code>, a part of the select, draws the indent and the hidden parent label: the nested row&rsquo;s leading content sits 16px past its parent&rsquo;s label, and under a parent with a glyph the indent also spans that glyph column.
+          A query that keeps a nested row keeps its parent listed above it, uncounted, as Tidewatch is here.
           The create row is a focus stop below the list, offered while the query names no option.</span>
-      </div>
-      <div class="unit">
-        <span class="cap">tree level &mdash; the part alone, under a parent with a glyph</span>
-        <div style="width:240px;display:grid;gap:2px">
-          <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><svg class="i" style="width:14px;height:14px"><use href="#i-leaf"/></svg>Smithing Guild</div>
-          <div style="padding:8px 10px;border-radius:7px;font-size:12px;font-weight:500;color:var(--fab-text-secondary);display:flex;gap:8px;align-items:center"><svg class="i" style="width:11px;height:11px;opacity:0"><use href="#i-check"/></svg><span style="width:30px;flex:none"></span>Bladesmiths</div>
-        </div>
-        <span class="k-hint"><code>SelectOptionLevel.svelte</code> draws a nested row&rsquo;s indent and the hidden parent label its description names; under a parent with a glyph the indent spans that glyph column too, so the nested row&rsquo;s leading content, its own glyph or else its label, sits 16px past the parent&rsquo;s label.</span>
       </div>
       <div class="unit">
         <span class="cap">fill &mdash; a trigger as wide as the box it sits in</span>

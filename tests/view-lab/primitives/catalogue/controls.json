@@ -989,53 +989,30 @@
   },
   {
     "spec": "<Field> <Select> <Search>",
-    "cap": "tree level — the part alone, under a parent with a glyph",
-    "draws": ":scope > div",
-    "path": "src/ui/svelte/components/SelectOptionLevel.svelte",
-    "fixture": "SelectOptionLevelRows",
-    "slot": {
-      "width": 260,
-      "height": 90
-    },
-    "note": "The part standing alone in the two list rows the select draws around it: its indent spans the parent's glyph column and one step more, so the nested row's leading content sits 16px past the parent's label. The hidden text its row's description names is the parent's label.",
-    "data": {
-      "parent": "Smithing Guild",
-      "parentIcon": "fas fa-hammer",
-      "child": "Bladesmiths"
-    },
-    "props": {
-      "option": {
-        "level": 1,
-        "parentId": "Smithing Guild-parent",
-        "parentLabel": "Smithing Guild",
-        "parentGlyph": true
-      }
-    }
-  },
-  {
-    "spec": "<Field> <Select> <Search>",
     "cap": "searchable — a two-level tree with a create row",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/Select.svelte",
     "fixture": "SelectSearchTree",
     "slot": {
       "width": 300,
-      "height": 300
+      "height": 370
     },
-    "note": "The act opens the trigger and types a query three of the five options hold, so the panel draws the count, the guild with its glyph, its two nested crafts and the create row for the query. A boxed slot, because the panel is portaled to the window.",
+    "note": "The act opens the trigger and types a query four of the seven options hold, so the panel draws the count, the guild with its glyph and its two nested crafts, the plain Tidewatch kept above its nested Shipsmiths, and the create row for the query. A boxed slot, because the panel is portaled to the window.",
     "undrawn": {
       "Search factions": "the query field's name; the drawing shows the field holding a query",
       "Name": "the query field's placeholder; the drawing shows the field holding a query",
-      "No faction matches": "the filtered emptiness; the typed query matches three options",
+      "No faction matches": "the filtered emptiness; the typed query matches four options",
       "Ember Court": "an option's label; the typed query does not match it",
       "Heralds": "an option's label; the typed query does not match it",
-      "{matched} of {total}": "the count's template; the drawing shows it filled, “3 of 5”",
+      "{matched} of {total}": "the count's template; the drawing shows it filled, “4 of 7”",
       "New faction “{name}”": "the create row's template; the drawing shows it filled with the query",
       "smithing": "an option's value, not its words",
       "bladesmiths": "an option's value, not its words",
       "locksmiths": "an option's value, not its words",
       "court": "an option's value, not its words",
-      "heralds": "an option's value, not its words"
+      "heralds": "an option's value, not its words",
+      "tidewatch": "an option's value, not its words",
+      "shipsmiths": "an option's value, not its words"
     },
     "data": {
       "typed": "smith"
@@ -1054,7 +1031,9 @@
         { "value": "bladesmiths", "label": "Bladesmiths", "level": 1 },
         { "value": "locksmiths", "label": "Locksmiths", "level": 1 },
         { "value": "court", "label": "Ember Court", "icon": "fas fa-crown" },
-        { "value": "heralds", "label": "Heralds", "level": 1 }
+        { "value": "heralds", "label": "Heralds", "level": 1 },
+        { "value": "tidewatch", "label": "Tidewatch" },
+        { "value": "shipsmiths", "label": "Shipsmiths", "level": 1 }
       ]
     }
   },

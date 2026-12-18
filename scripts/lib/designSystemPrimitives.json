@@ -1279,12 +1279,12 @@
     },
     {
       "path": "src/ui/svelte/components/SelectOptionLevel.svelte",
-      "library": "<Select>",
+      "library": null,
       "evidence": "broad",
       "callers": ["src/ui/svelte/components/Select.svelte"],
       "why": [
         "The tree level inside one `Select` option row: a level-1 row's indent and the hidden parent label its `aria-describedby` names.",
-        "One caller, `src/ui/svelte/components/Select.svelte`, and it carries the `<Select>` entry that specifies its parent rather than a specimen of its own; it sits beside `SearchablePopoverPanel` so the panel does not grow for a select-only concept."
+        "One caller, `src/ui/svelte/components/Select.svelte`, and it names no library entry: `<Select>` specifies its parent, whose searchable tree specimen draws it; it sits beside `SearchablePopoverPanel` so the panel does not grow for a select-only concept."
       ]
     },
     {
