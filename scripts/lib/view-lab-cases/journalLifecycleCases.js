@@ -802,7 +802,7 @@ export function journalLifecycleCases() {
       lacks('[data-journal-verdict]', '[data-run-action-bar]', '[data-history-items="produced"]'),
   };
   const pointerTargets = {
-    'waiting-open-choice': '[data-choice-id]:not(:disabled)',
+    'waiting-open-choice': '[data-journal-stage-band] [data-choice-band-frame="0"]',
     'cancel-confirmation': '[data-run-action="cancel-confirm"]',
     paused: '[data-run-action="resume"]',
     'ingredient-route': '[data-journal-route]',

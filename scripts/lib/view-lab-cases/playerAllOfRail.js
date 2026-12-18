@@ -2,8 +2,9 @@
  * The player's requirement rail over a band group: a Choose one band whose All-of option is one
  * frame of a tile per part. `sm-r-allof-met` opens on its held All-of; `sm-r-allof-short` opens on
  * its coal, and pressing the short All-of frame chooses it and refuses the craft with its reason;
- * `sm-r-allof-none` funds neither option, so its default frame opens short. Each runs at the default
- * size and at 1024x640, where every frame stays inside its band.
+ * `sm-r-allof-none` funds neither option, so its default frame opens short; `sm-r-allof-claimed`
+ * draws its fixed row above two bands, the first's All-of short through the haft claimed above.
+ * Each runs at the default size and at 1024x640, where every frame stays inside its band.
  * Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend Horseshoe's smith's
  * kit of two ingots and the guild bounty, as one entry in its group's Well.
  */
@@ -71,6 +72,16 @@ const NONE = {
   recipeName: 'Wrap a Moonsilver Axe',
   expectHas: [frame(0, 'short', 'true')],
 };
+const claimedBand = (group) => `[data-requirement-band="sm-set-allof-claimed-${group}"]`;
+const CLAIMED = {
+  recipeId: 'sm-r-allof-claimed',
+  recipeName: 'Wrap a Bound Axe',
+  expectHas: [
+    '[data-recipe-section="requirement-rail"] .requirement-rail-region',
+    `${claimedBand('g2')} [data-choice-band-frame="0"][data-frame-state="short"]`,
+    `${claimedBand('g3')} [data-choice-band-frame="0"][aria-checked="true"]`,
+  ],
+};
 const NARROW = { position: { width: 1024, height: 640 }, kinds: ['responsive'] };
 
 export const CASES = Object.freeze([
@@ -114,6 +125,11 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/(?:allOfLabel|resultOutputRows)\.js$/,
       /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
     ],
+  }),
+  allOfCase({
+    id: 'player-crafting-all-of-claimed',
+    label: 'Player app — Crafting bands below a fixed row that claims the All-of part',
+    ...CLAIMED,
   }),
   allOfCase({
     id: 'player-crafting-all-of-none',

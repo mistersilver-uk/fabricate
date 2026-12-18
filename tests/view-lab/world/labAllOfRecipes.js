@@ -1,9 +1,10 @@
 /**
- * The rail's All-of fixtures: two Smithing recipes whose one group offers an option spending two
- * components together. The held haft and leather meet the first; silver ore is held by nobody, so
- * the second recipe's All-of reads short, and the third holds no option it can fund at all. `recipe`
- * is the lab's recipe factory, passed in by
- * `labContent.js`, which spreads these beside its other Smithing recipes.
+ * The rail's All-of fixtures: Smithing recipes whose band offers an option spending two components
+ * together. The held haft and leather meet the first; silver ore is held by nobody, so the second
+ * recipe's All-of reads short, and the third holds no option it can fund at all. The fourth spends
+ * every held haft on a fixed requirement above two bands, so its All-of reads short through claims.
+ * `recipe` is the lab's recipe factory, passed in by `labContent.js`, which spreads these beside its
+ * other Smithing recipes.
  */
 export function labAllOfRecipes({ recipe, systemId }) {
   return [
@@ -97,6 +98,53 @@ export function labAllOfRecipes({ recipe, systemId }) {
                       { componentId: 'sm-silver-ore', quantity: 1 },
                     ],
                   },
+                ],
+              },
+            ],
+          },
+        ],
+        resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
+        check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
+      }
+    ),
+    recipe(
+      'sm-r-allof-claimed',
+      'Wrap a Bound Axe',
+      systemId,
+      'weapons/swords/sword-guard-worn.webp',
+      {
+        description:
+          'Every haft goes into the head, so the grip takes coal; then a whetstone or a ruby.',
+        categories: ['Weaponsmithing'],
+        ingredientSets: [
+          {
+            id: 'sm-set-allof-claimed',
+            name: 'Bound stock',
+            ingredientGroups: [
+              {
+                id: 'sm-set-allof-claimed-g1',
+                name: 'Head',
+                options: [{ componentId: 'sm-oak-haft', quantity: 4 }],
+              },
+              {
+                id: 'sm-set-allof-claimed-g2',
+                name: 'Grip',
+                options: [
+                  {
+                    allOf: [
+                      { componentId: 'sm-oak-haft', quantity: 1 },
+                      { componentId: 'sm-leather', quantity: 1 },
+                    ],
+                  },
+                  { componentId: 'sm-coal', quantity: 1 },
+                ],
+              },
+              {
+                id: 'sm-set-allof-claimed-g3',
+                name: 'Edge',
+                options: [
+                  { componentId: 'sm-whetstone', quantity: 1 },
+                  { componentId: 'sm-ruby', quantity: 1 },
                 ],
               },
             ],
