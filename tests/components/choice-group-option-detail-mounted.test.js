@@ -1,4 +1,4 @@
-/** `ChoiceGroup`'s `optionDetail`: drawn last inside each ingredient-side row's card, and absent, no change. */
+/** `ChoiceGroup`'s `optionDetail`, and its interim guard over an All-of option or result member. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -178,5 +178,63 @@ describe('ChoiceGroup over an All-of option (interim guard)', () => {
     root.querySelector(':scope [data-recipe-all-of-row] button').click();
 
     assert.deepEqual(changes.at(-1).options, [group.options[0], group.options[2]]);
+  });
+});
+
+describe('ChoiceGroup over a result All-of member (interim guard)', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  const offer = {
+    kinds: ['component'],
+    readonlyKinds: [],
+    catalogue: {
+      component: COMPONENTS.map(({ id, name }) => ({ id, label: name, icon: 'fas fa-cube' })),
+    },
+  };
+  const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+  const bundle = {
+    id: 'kit',
+    allOf: [row('k1', 'ore'), row('k2', 'coal')],
+    selectionRange: { from: 1, to: 3 },
+  };
+  const group = {
+    id: 'loot',
+    chooser: 'rolled',
+    selectionFormula: '1d6',
+    alternatives: [bundle, { ...row('g', 'ore'), selectionRange: { from: 4, to: 6 } }],
+  };
+  const mount = (changes) =>
+    harness.mount({ side: 'result', group, offer, onChange: (next) => changes.push(next) });
+
+  it('draws the All-of as one read-only member that keeps its range cell', async () => {
+    const root = await mount([]);
+    const member = root.querySelector('[data-recipe-all-of-row]')?.parentElement;
+    assert.ok(member?.hasAttribute('data-recipe-result-member'), 'the All-of is a member row');
+    assert.equal(member.querySelectorAll('input[data-recipe-range]').length, 2);
+    assert.equal(member.querySelectorAll('input:not([data-recipe-range])').length, 0);
+    assert.equal(root.querySelectorAll('[data-recipe-result-member]').length, 2);
+  });
+
+  it('writes a typed range onto the All-of alone', async () => {
+    const changes = [];
+    const root = await mount(changes);
+    const member = root.querySelector('[data-recipe-all-of-row]').parentElement;
+    const input = member.querySelector('input[data-recipe-range="to"]');
+    input.value = '2';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const [kit, sibling] = changes.at(-1).alternatives;
+    assert.deepEqual(kit.selectionRange, { from: 1, to: 2 });
+    assert.ok(kit.allOf === bundle.allOf, 'its rows are untouched');
+    assert.ok(sibling === group.alternatives[1]);
+  });
+
+  it('removing the sibling hands back the All-of rows, never an All-of', async () => {
+    const changes = [];
+    const root = await mount(changes);
+    const members = root.querySelectorAll('[data-recipe-result-member]');
+    members[1].querySelector('[data-recipe-remove="result-alternative"]').click();
+    assert.deepEqual(changes.at(-1), bundle.allOf);
   });
 });

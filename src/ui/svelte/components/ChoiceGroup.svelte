@@ -34,7 +34,11 @@
     subjectName,
     toValue,
   } from './pickerRowKinds.js';
-  import { isChoiceGroup, rangeProblems } from '../../../utils/choiceGroupShape.js';
+  import {
+    isAllOfAlternative,
+    isChoiceGroup,
+    rangeProblems,
+  } from '../../../utils/choiceGroupShape.js';
   import { localizeOr } from '../util/localizeOr.js';
   import { createPendingFocus } from '../util/pendingFocus.js';
   import ChoiceGroupAwardHeader from './ChoiceGroupAwardHeader.svelte';
@@ -225,8 +229,12 @@
   // stated before it, so a half-typed number does not flash an overlap.
   let held = $state(null);
   const problems = $derived(held ?? (rolled ? rangeProblems(members) : []));
-  // An alternative is named as its row names itself: its subject, else its kind's word.
-  const nameOf = (entry) => subjectName(toValue(entry), offer.catalogue, localizeOr);
+  // An alternative is named as its row names itself: its subject, else its kind's word, and an
+  // All-of as its rows' names joined.
+  const nameOf = (entry) =>
+    isAllOfAlternative(entry)
+      ? allOfName(entry.allOf.map(nameOf))
+      : subjectName(toValue(entry), offer.catalogue, localizeOr);
 
   const RANGE_PROBLEMS = {
     fraction: [
@@ -280,48 +288,59 @@
   }
 </script>
 
-<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). -->
+<!-- A rolled member's selecting range, its ladder problem stated beside it. -->
+{#snippet rangeCell(entry, index)}
+  <PickerRowRangeCell
+    range={entry?.selectionRange}
+    name={nameOf(entry)}
+    problem={problemText(problems[index])}
+    onChange={(range) => {
+      held ??= problems;
+      updateMember(index, withRange(entry, range));
+    }}
+    onCommit={() => (held = null)}
+  />
+{/snippet}
+
+<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). Until the
+     editor authors All-of rows, an All-of member is its read-only row, keeping its range cell. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
-  {#snippet rangeTrailing()}
-    <PickerRowRangeCell
-      range={entry?.selectionRange}
-      name={nameOf(entry)}
-      problem={problemText(problems[index])}
-      onChange={(range) => {
-        held ??= problems;
-        updateMember(index, withRange(entry, range));
-      }}
-      onCommit={() => (held = null)}
+  {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
+  {#if isAllOfAlternative(entry)}
+    <div class="choice-group-all-of-member" data-recipe-option data-recipe-result-member>
+      {@render allOfRow(nameOf(entry), () => removeMember(index))}
+      {#if rolled}{@render rangeCell(entry, index)}{/if}
+    </div>
+  {:else}
+    <PickerRow
+      value={toValue(entry)}
+      kinds={offer.kinds}
+      catalogue={offer.catalogue}
+      readonlyKinds={offer.readonlyKinds}
+      rollable
+      {reward}
+      clearable={false}
+      removeHook={member ? 'result-alternative' : 'result-item'}
+      invalid={resultAmountInvalid(entry, localizeOr)}
+      class={reward ? 'is-result is-reward' : 'is-result'}
+      data-recipe-result-member={member ? '' : undefined}
+      data-recipe-result-item={member ? undefined : ''}
+      allowAny={reward && !member}
+      {menuHeading}
+      menuHint={localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.ConvertHint',
+        'Offer another reward in place of this one.'
+      )}
+      trailing={member && rolled ? rangeTrailing : null}
+      onSelect={convert}
+      onChange={(value) =>
+        member
+          ? updateMember(index, keepingRange(entry, fromValue(entry, value)))
+          : onChange(fromValue(entry, value))}
+      onRemove={() => (member ? removeMember(index) : onRemove())}
     />
-  {/snippet}
-  <PickerRow
-    value={toValue(entry)}
-    kinds={offer.kinds}
-    catalogue={offer.catalogue}
-    readonlyKinds={offer.readonlyKinds}
-    rollable
-    {reward}
-    clearable={false}
-    removeHook={member ? 'result-alternative' : 'result-item'}
-    invalid={resultAmountInvalid(entry, localizeOr)}
-    class={reward ? 'is-result is-reward' : 'is-result'}
-    data-recipe-result-member={member ? '' : undefined}
-    data-recipe-result-item={member ? undefined : ''}
-    allowAny={reward && !member}
-    {menuHeading}
-    menuHint={localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.ConvertHint',
-      'Offer another reward in place of this one.'
-    )}
-    trailing={member && rolled ? rangeTrailing : null}
-    onSelect={convert}
-    onChange={(value) =>
-      member
-        ? updateMember(index, keepingRange(entry, fromValue(entry, value)))
-        : onChange(fromValue(entry, value))}
-    onRemove={() => (member ? removeMember(index) : onRemove())}
-  />
+  {/if}
 {/snippet}
 
 <!-- The box's one adder, over the kind menu the bare row's `or…` opens. -->
@@ -344,9 +363,8 @@
   </div>
 {/snippet}
 
-<!-- The interim read-only row of an All-of option, removable and nothing else. -->
-{#snippet allOfRow(option, index)}
-  {@const name = allOfName(option.allOf.map(partName))}
+<!-- The interim read-only row of an All-of option or member, removable and nothing else. -->
+{#snippet allOfRow(name, remove)}
   <Chip
     tone="neutral"
     density="row"
@@ -357,7 +375,7 @@
     removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
       name,
     })}
-    onRemove={() => removeOption(index)}
+    onRemove={remove}
     data-recipe-all-of-row
   >
     {name}
@@ -410,7 +428,7 @@
         {#each options as option, index (index)}
           {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           {#if isAllOfOption(option)}
-            {@render allOfRow(option, index)}
+            {@render allOfRow(allOfName(option.allOf.map(partName)), () => removeOption(index))}
           {:else}
             <PickerRow
               detail={optionDetail ? detailOf : null}
@@ -433,7 +451,7 @@
         {#each options as option, index (index)}
           {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           {#if isAllOfOption(option)}
-            {@render allOfRow(option, index)}
+            {@render allOfRow(allOfName(option.allOf.map(partName)), () => removeOption(index))}
           {:else}
             <PickerRow
               detail={optionDetail ? detailOf : null}
@@ -456,3 +474,11 @@
     {/if}
   </div>
 {/if}
+
+<style>
+  .choice-group-all-of-member {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+  }
+</style>

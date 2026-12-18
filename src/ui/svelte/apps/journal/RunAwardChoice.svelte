@@ -26,7 +26,6 @@
   import { localize } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import {
-    awardPip,
     awardSlot,
     canConfirm,
     claimableIds,
@@ -69,11 +68,11 @@
     };
   }
 
-  /** The picks by name and amount, as the notice after the last settle names them. */
+  /** The picks by name and the pip their tiles draw, as the notice after the last settle names them. */
   const pickedNames = (choice, picks) =>
-    (choice.alternatives ?? [])
-      .filter((alternative) => picks.includes(alternative.id))
-      .map((alternative) => `${alternative.name} ${awardPip(alternative)}`.trim());
+    awardSlot(choice, picks, localize)
+      .alternatives.filter((tile) => picks.includes(tile.id))
+      .map((tile) => `${tile.name} ${tile.pip}`.trim());
 
   async function confirm(choice) {
     const picks = picksOf(choice);

@@ -10956,7 +10956,8 @@
       "UnknownTool": "Unknown Tool",
       "UnknownItem": "Unknown Item",
       "AllOfJoin": "{left} + {right}",
-      "AllOfJoinSpoken": "{left} and {right}"
+      "AllOfJoinSpoken": "{left} and {right}",
+      "AllOfRewards": "{count} rewards"
     },
     "Tool": {
       "BrokenNameSuffix": " (broken)"
