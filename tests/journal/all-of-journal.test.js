@@ -11,8 +11,9 @@ const { presentIngredientOption } =
   await import('../../src/ui/presenters/runJournalOptionPresentation.js');
 const { choiceAvailability } =
   await import('../../src/ui/presenters/runJournalChoiceAvailability.js');
-const { historicalOptionName } =
+const { historicalOptionName, historicalRequirement } =
   await import('../../src/ui/svelte/apps/journal/historyPresentation.js');
+const { ALL_OF_GLYPH } = await import('../../src/ui/presenters/allOfLabel.js');
 
 let restoreI18n;
 before(() => {
@@ -59,31 +60,33 @@ describe('presenting an All-of option to the journal', () => {
   });
 });
 
-describe('the claim filter over an All-of option', () => {
-  it('does not count the All-of option\'s own parts as claimed elsewhere', () => {
+describe('the availability of an All-of option', () => {
+  it('offers no held-stack pick and reads as its parts once it can be funded', () => {
     const ingredientGroup = group();
     const [bundle] = ingredientGroup.options;
-    const [oak, leather] = bundle.parts;
-    const ingredientSet = { ingredientGroups: [ingredientGroup] };
-    const resolve = () => ({
-      success: true,
-      missingGroups: [],
-      plan: [
-        { ingredient: oak, item: { uuid: 'oak-1' }, quantity: 1 },
-        { ingredient: leather, item: { uuid: 'leather-1' }, quantity: 1 },
-      ],
-    });
-    const present = (_option, index, available) => ({
-      index,
-      kind: index === 0 ? 'allOf' : 'component',
-      need: 1,
-      available,
-      candidates: [{ itemId: 'oak-1', held: 1 }],
-    });
+    const items = [
+      { uuid: 'oak-1', name: 'Oak', system: { quantity: 1 } },
+      { uuid: 'leather-1', name: 'Leather', system: { quantity: 1 } },
+    ];
+    const heldSeams = {
+      ...seams,
+      matchItem: (_recipe, option, item) => item.uuid.startsWith(option.match?.componentId),
+    };
+    const resolve = () => ({ success: true, missingGroups: [], plan: [] });
+    const present = (option, index, available) =>
+      presentIngredientOption(heldSeams, {
+        group: ingredientGroup,
+        option,
+        index,
+        available,
+        recipe: { craftingSystemId: 's1' },
+        items,
+        system: {},
+      });
 
     const result = choiceAvailability({
       group: ingredientGroup,
-      ingredientSet,
+      ingredientSet: { ingredientGroups: [ingredientGroup] },
       optionOverrides: {},
       selection: { selectedIngredients: [bundle] },
       resolve,
@@ -92,9 +95,14 @@ describe('the claim filter over an All-of option', () => {
     const [bundleOption] = result.options;
 
     assert.equal(result.selectedOptionIndex, 0);
-    assert.equal(bundleOption.candidates[0].claimed, 0);
-    assert.equal(bundleOption.candidates[0].available, true);
+    assert.equal(bundleOption.kind, 'allOf');
+    assert.deepEqual(bundleOption.candidates, []);
+    assert.equal(bundleOption.need, bundle.parts.length);
     assert.equal(bundleOption.held, bundleOption.need);
+    assert.deepEqual(
+      bundleOption.parts.map((part) => part.candidates.map((item) => item.itemId)),
+      [['oak-1'], ['leather-1']]
+    );
   });
 });
 
@@ -106,5 +114,29 @@ describe('a recorded All-of option in the history', () => {
     );
     assert.equal(name, joined(joined('oak', 'Leather'), '#3'));
     assert.equal(historicalOptionName({ name: 'Bone' }, 1), 'Bone');
+  });
+
+  it('reads a recorded All-of choice as one option needing its parts, with no held-item pick', () => {
+    const recorded = {
+      id: 'g1',
+      name: 'Grip',
+      options: [{ name: 'Bone' }, { allOf: [{ name: 'Oak' }, { name: 'Leather' }] }],
+    };
+    const overrides = { g1: { optionIndex: 1, heldItemId: 'stale-pick' } };
+    const requirement = historicalRequirement(recorded, 0, { overrides, localize: (key) => key });
+
+    assert.equal(requirement.selectedOptionIndex, 1);
+    assert.equal(requirement.selectedItemId, null);
+    assert.deepEqual(
+      [requirement.option.kind, requirement.option.icon, requirement.option.need],
+      ['allOf', ALL_OF_GLYPH, 2]
+    );
+    assert.equal(requirement.option.name, joined('Oak', 'Leather'));
+
+    const plain = historicalRequirement(recorded, 0, {
+      overrides: { g1: { optionIndex: 0, heldItemId: 'bone-1' } },
+      localize: (key) => key,
+    });
+    assert.deepEqual([plain.option.kind, plain.selectedItemId], ['component', 'bone-1']);
   });
 });
