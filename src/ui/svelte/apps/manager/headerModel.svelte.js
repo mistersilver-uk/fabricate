@@ -368,7 +368,7 @@ function viewSubtitle(inputs) {
     return interpolate(
       text(
         'FABRICATE.Admin.Manager.Essence.Subtitle',
-        'What each essence does on craft in {system}. Disabling stops the crafting effect — ingredient matching still sees the value. Names, icons and colours come from the Essence Catalogue.'
+        'What each essence does on craft in {system}.'
       ),
       { system: selectedSystem?.name || '' }
     );

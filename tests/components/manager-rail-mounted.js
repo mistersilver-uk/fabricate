@@ -584,15 +584,15 @@ export function registerRailCases() {
       'the shell eyebrow is the shared Kicker primitive, not the manager class it replaces'
     );
     assert.deepEqual(
-      ['[data-page-kicker]', '.manager-subtitle'].map((node) =>
+      ['.manager-subtitle'].map((node) =>
         target.querySelector(`.manager-header ${node}`).textContent.trim()
       ),
-      ['Browse', 'SystemLibraryHint'].map(manager)
+      ['SystemLibraryHint'].map(manager)
     );
     // A closed key set: no `Systems View` kicker, `System library` title or admin launch button.
     assert.deepEqual(
       localizedIn(target.querySelector('.manager-header').textContent).map(({ key }) => key),
-      ['Nav.Systems', 'Browse', 'Title', 'SystemLibraryHint', 'Import', 'Export', 'Create'].map(
+      ['Nav.Systems', 'Title', 'SystemLibraryHint', 'Import', 'Export', 'Create'].map(
         (key) => `${MANAGER}.${key}`
       )
     );
