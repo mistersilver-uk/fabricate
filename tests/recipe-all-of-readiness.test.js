@@ -8,12 +8,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
+import { ALL_OF_ISSUES } from '../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
 import {
   CHECK_TO_ISSUES,
   evaluateRecipeReadiness,
   recipeValidationRowStates,
 } from '../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
-import { ALL_OF_ISSUES } from '../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
 
 const component = (componentId) => ({ quantity: 1, match: { type: 'component', componentId } });
 const currency = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'gp', amount } });

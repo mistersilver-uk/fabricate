@@ -135,7 +135,7 @@ describe('ChoiceGroup over an All-of option', () => {
         changes.push(next);
       },
     });
-    root.querySelector('[data-recipe-all-of] [data-recipe-remove="all-of"]').click();
+    root.querySelector(':scope [data-recipe-all-of] [data-recipe-remove="all-of"]').click();
 
     assert.deepEqual(changes.at(-1).options, [group.options[0], group.options[2]]);
   });

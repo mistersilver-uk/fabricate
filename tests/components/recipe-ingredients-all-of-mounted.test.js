@@ -10,8 +10,8 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, tick } from 'svelte';
 import { createClassComponent } from 'svelte/legacy';
 
-import { evaluateRecipeReadiness } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { ALL_OF_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
+import { evaluateRecipeReadiness } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
@@ -112,7 +112,7 @@ describe('a split All-of becomes requirements of the set', () => {
       { id: 'g1', options: [kit, component('bone')] },
     ]);
     const removes = target.querySelectorAll(
-      '[data-recipe-group-id="g1"] [data-recipe-remove="alternative"]'
+      ':scope [data-recipe-group-id="g1"] [data-recipe-remove="alternative"]'
     );
     [...removes].at(-1).click();
     await settle();
@@ -161,8 +161,8 @@ describe('an All-of readiness issue', () => {
     });
     const raised = issues.filter((issue) => ALL_OF_ISSUES.includes(issue.id));
     assert.deepEqual(
-      raised.map((issue) => issue.id).sort(),
-      [...ALL_OF_ISSUES, 'allOfPartRepeated'].sort()
+      raised.map((issue) => issue.id).toSorted((a, b) => a.localeCompare(b)),
+      [...ALL_OF_ISSUES, 'allOfPartRepeated'].toSorted((a, b) => a.localeCompare(b))
     );
     for (const issue of raised) {
       const control = target.querySelector(`[data-validation-target="${issue.focusTarget}"]`);
