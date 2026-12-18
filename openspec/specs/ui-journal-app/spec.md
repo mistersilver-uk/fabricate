@@ -123,6 +123,7 @@ A route nobody has chosen yet MUST be asked for rather than reported as a select
 Past/future browsing MUST retain progress/navigation but omit separate TIME/CHECK summaries and current countdowns.
 The browsed stage MUST pair its own inert Consumed/Produced or Will consume/Will produce evidence, including route or outcome-ladder output within that pairing, followed by This run and looking-back/ahead guidance.
 Future input previews MUST enumerate every entitled authored requirement kind, option and route without selecting, consuming or persisting intent.
+A future input preview MUST present an All-of option as one row named by its parts joined through the shared label, with the layer glyph and no quantity of its own.
 Future output copy MUST identify a future-stage preview rather than the current stage.
 Past stages use recorded checks and routes; future choices open only when the stage becomes current.
 
@@ -280,6 +281,7 @@ It is polite and never blocking, and it keeps one instance from saving through t
 Ordinary history MUST NOT show active progress, StageNav, editable materials, primary/pause/cancel/preference controls, countdowns, the TIME/CHECK pair, expanded Run record, or a titled What to expect card, except an award pending composition's confirm.
 Typed recorded evidence, never localized mode text or subsequently edited configuration, selects the history branch.
 Checked successful single-stage history MUST show Final check once, recorded materials/choices, actual Crafted, This run and closed guidance.
+A recorded All-of choice MUST read as one requirement named by its parts joined through the shared label, with no quantity of its own and no held-item pick.
 Confirmed no-check history uses Resolution instead; missing check evidence is Not recorded, never proof of No check.
 A failed checked single-stage verdict owns its actual roll without a duplicate summary; failed no-check history may retain Resolution after its verdict.
 Salvage results use Recovered and gathering results use Brought back instead of Crafted.

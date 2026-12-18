@@ -23,6 +23,9 @@
   import { normalizeEssenceIcon } from '../util/essenceIcons.js';
   import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
   import PickerRow from './PickerRow.svelte';
+  import Chip from './Chip.svelte';
+  import { ALL_OF_GLYPH, allOfName } from '../../presenters/allOfLabel.js';
+  import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
   import {
     emptyIngredientOption,
@@ -158,6 +161,14 @@
       options: options.map((option, i) => (i === index ? nextOption : option)),
     });
   }
+
+  // Until the editor authors All-of rows, an `allOf` option shows its joined name with a remove
+  // and is never read through `toValue`, which would corrupt it.
+  const partName = (part) => {
+    const value = toValue(part);
+    if (value.kind === 'tags' && value.tags.length > 0) return value.tags.join(', ');
+    return subjectName(value, catalogue, localizeOr);
+  };
 
   // Removing the LAST alternative drops the whole requirement.
   function removeOption(index) {
@@ -333,6 +344,26 @@
   </div>
 {/snippet}
 
+<!-- The interim read-only row of an All-of option, removable and nothing else. -->
+{#snippet allOfRow(option, index)}
+  {@const name = allOfName(option.allOf.map(partName))}
+  <Chip
+    tone="neutral"
+    density="row"
+    icon={ALL_OF_GLYPH}
+    truncate
+    title={name}
+    removable
+    removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
+      name,
+    })}
+    onRemove={() => removeOption(index)}
+    data-recipe-all-of-row
+  >
+    {name}
+  </Chip>
+{/snippet}
+
 {#if side === 'result' && !isChoiceGroup(group)}
   {@render resultRow(group, -1)}
 {:else if side === 'result'}
@@ -378,17 +409,21 @@
       <div class="manager-recipe-ingredient-requirement-options">
         {#each options as option, index (index)}
           {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-          <PickerRow
-            detail={optionDetail ? detailOf : null}
-            value={toValue(option)}
-            {kinds}
-            {catalogue}
-            {readonlyKinds}
-            {onCreate}
-            {createTemplates}
-            onChange={(value) => updateOption(index, fromValue(option, value))}
-            onRemove={() => removeOption(index)}
-          />
+          {#if isAllOfOption(option)}
+            {@render allOfRow(option, index)}
+          {:else}
+            <PickerRow
+              detail={optionDetail ? detailOf : null}
+              value={toValue(option)}
+              {kinds}
+              {catalogue}
+              {readonlyKinds}
+              {onCreate}
+              {createTemplates}
+              onChange={(value) => updateOption(index, fromValue(option, value))}
+              onRemove={() => removeOption(index)}
+            />
+          {/if}
         {/each}
       </div>
       {@render alternativeAdder(kinds, selectKind)}
@@ -397,21 +432,25 @@
       <div class="manager-recipe-ingredient-requirement-options">
         {#each options as option, index (index)}
           {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-          <PickerRow
-            detail={optionDetail ? detailOf : null}
-            value={toValue(option)}
-            {kinds}
-            {catalogue}
-            {readonlyKinds}
-            {onCreate}
-            {createTemplates}
-            allowAny
-            {menuHeading}
-            menuHint={orHint}
-            onSelect={selectKind}
-            onChange={(value) => updateOption(index, fromValue(option, value))}
-            onRemove={() => removeOption(index)}
-          />
+          {#if isAllOfOption(option)}
+            {@render allOfRow(option, index)}
+          {:else}
+            <PickerRow
+              detail={optionDetail ? detailOf : null}
+              value={toValue(option)}
+              {kinds}
+              {catalogue}
+              {readonlyKinds}
+              {onCreate}
+              {createTemplates}
+              allowAny
+              {menuHeading}
+              menuHint={orHint}
+              onSelect={selectKind}
+              onChange={(value) => updateOption(index, fromValue(option, value))}
+              onRemove={() => removeOption(index)}
+            />
+          {/if}
         {/each}
       </div>
     {/if}

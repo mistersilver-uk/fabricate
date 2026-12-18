@@ -3,6 +3,7 @@
  * harvested cache.
  */
 
+import { labAllOfRecipes } from './labAllOfRecipes.js';
 import { seedJournalPrototype } from './labJournalPrototype.js';
 
 /** Foundry serves `public/` at the web root; the lab mounts the harvested cache here. */
@@ -17,10 +18,8 @@ export const LAB_SYSTEM_IDS = Object.freeze({
   ALCHEMY: 'lab-alchemy',
   JEWELRY: 'lab-jewelry',
   RUNEWORK: 'lab-runework',
-  // A SECOND alchemy-mode system, and the only reason it exists is that the player's discipline
-  // chooser cannot render without one: `alchemyStore`'s `needsChooser` is `systems.length > 1 &&
-  // !activeSystemId`, so with a single discipline the chooser is not a state the app can be driven
-  // into — it is a screen that does not exist.
+  // A second alchemy-mode system, which the player's discipline chooser needs: `alchemyStore`'s
+  // `needsChooser` is `systems.length > 1 && !activeSystemId`, so one discipline never draws it.
   TIDEWRACK: 'lab-tidewrack',
   // The world's SECOND `routedByIngredients` system, and the only one whose multi-step feature is
   // on: Jewellery's is deliberately off so its collapsed-editor frame keeps its subject, so the
@@ -37,7 +36,7 @@ export function component(id, name, icon, { categories = [], ...extra } = {}) {
     name,
     originItemUuid: `Item.${id}`,
     img: `${ICON_BASE}/${icon}`,
-    // SINGULAR, and translated from the authored list here rather than at every call site.
+    // Singular, and translated from the authored list here rather than at every call site.
     category: categories[0] ?? '',
     tags: [],
     difficulty: 1,
@@ -828,8 +827,7 @@ export function recipe(id, name, systemId, icon, { categories = [], ...config } 
     ingredientSets: [],
     resultGroups: [],
     toolIds: [],
-    // SINGULAR, translated from the authored list here — exactly as `component()` does, and for
-    // exactly the same reason.
+    // Singular, translated from the authored list here as `component()` does.
     category: categories[0] ?? '',
     ...config,
   };
@@ -3161,6 +3159,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
     systems,
     recipes: [
       ...SMITHING_RECIPES,
+      ...labAllOfRecipes({ recipe, systemId: LAB_SYSTEM_IDS.SMITHING }),
       ...HERBALISM_RECIPES,
       ...ALCHEMY_RECIPES.map((entry) =>
         journalCaseState === 'alchemy' && entry.id === 'al-r-fire'

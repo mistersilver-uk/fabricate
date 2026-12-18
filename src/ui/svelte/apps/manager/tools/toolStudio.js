@@ -290,6 +290,7 @@ const VALIDATION_CHECK_BY_ERROR = {
   ValidationErrorPrerequisites: 'prerequisites',
   ValidationErrorBonus: 'bonus',
   ValidationErrorRepair: 'repair',
+  ValidationErrorRepairAllOf: 'repair',
 };
 
 /**
@@ -319,6 +320,7 @@ const CONTROL_BY_ERROR = {
   ValidationErrorReplacement: 'tool-on-break',
   ValidationErrorReplacementSame: 'tool-on-break',
   ValidationErrorRepair: 'tool-on-break',
+  ValidationErrorRepairAllOf: 'tool-on-break',
   ValidationErrorPrerequisites: 'tool-prerequisites',
   ValidationErrorBonus: 'tool-bonus',
 };
@@ -345,6 +347,13 @@ export function toolValidationPresentation(issue) {
   if (issue?.code === TOOL_VALIDATION_CODES.REPAIR_GROUP_INVALID) {
     return {
       key: 'ValidationErrorRepair',
+      data: { group: Number(issue.params?.index) + 1 },
+    };
+  }
+
+  if (issue?.code === TOOL_VALIDATION_CODES.REPAIR_GROUP_ALL_OF) {
+    return {
+      key: 'ValidationErrorRepairAllOf',
       data: { group: Number(issue.params?.index) + 1 },
     };
   }

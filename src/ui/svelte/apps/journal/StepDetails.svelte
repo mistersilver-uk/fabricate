@@ -10,6 +10,7 @@
   import JournalFactRow from './JournalFactRow.svelte';
   import { arrayOrEmpty } from '../../../../utils/scalars.js';
   import {
+    historicalRequirement,
     presentCurrencySpends,
     presentEssenceSpend,
     presentMaterials,
@@ -99,42 +100,12 @@
   function optionId(groupId, optionIndex, itemId = '') {
     return JSON.stringify([String(groupId), Number(optionIndex), String(itemId)]);
   }
-  function historicalRequirement(group, groupIndex) {
-    const options = Array.isArray(group?.options) ? group.options : [];
-    const selectedOptionIndex = Number(
-      plan?.ingredientOptionOverrides?.[group?.id]?.optionIndex ?? 0
-    );
-    const option = options[selectedOptionIndex] ?? options[0] ?? null;
-    return {
-      groupId: String(group?.id ?? `requirement-${groupIndex}`),
-      name: String(
-        group?.name ?? localize('FABRICATE.App.Journal.Stage.Requirement', { n: groupIndex + 1 })
-      ),
-      selectedOptionIndex,
-      selectedItemId: plan?.ingredientOptionOverrides?.[group?.id]?.heldItemId ?? null,
-      option: option
-        ? {
-            index: selectedOptionIndex,
-            id: option?.id ?? null,
-            kind: option?.match?.type ?? 'component',
-            name: String(
-              option?.name ??
-                option?.match?.value ??
-                option?.componentId ??
-                `#${selectedOptionIndex + 1}`
-            ),
-            img: option?.img ?? null,
-            icon: option?.icon ?? null,
-            colorToken: option?.colorToken ?? null,
-            need: Math.max(1, Number(option?.quantity ?? group?.quantity) || 1),
-            available: true,
-            candidates: [],
-          }
-        : null,
-    };
-  }
   const requirements = $derived(arrayOrEmpty(availability?.requirements));
-  const historicalRequirements = $derived(groups.map(historicalRequirement));
+  const historicalRequirements = $derived(
+    groups.map((group, index) =>
+      historicalRequirement(group, index, { overrides: plan?.ingredientOptionOverrides, localize })
+    )
+  );
 
   function choiceOptions(groupId, fallback) {
     const choice = (availability?.choices ?? []).find((entry) => entry?.groupId === groupId);
@@ -462,9 +433,9 @@
       {#each historicalRequirements as requirement (requirement.groupId)}
         <JournalFactRow
           label={`${requirement.name}: ${requirement.option?.name ?? ''}`}
-          value={localize('FABRICATE.App.Journal.Quantity', {
-            n: requirement.option?.need ?? 1,
-          })}
+          value={requirement.option?.kind === 'allOf'
+            ? ''
+            : localize('FABRICATE.App.Journal.Quantity', { n: requirement.option?.need ?? 1 })}
         />
       {/each}
     </section>

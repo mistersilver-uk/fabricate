@@ -107,15 +107,15 @@ const ISSUE_LABELS = {
   ],
   RECIPE_ALL_OF_MODE: [
     'IssueAllOfMode',
-    'An ingredient group offers an all-of alternative this mode cannot use.',
+    'An “Any one of” group offers an “All of” option, which this mode cannot use.',
   ],
   RECIPE_ALL_OF_ESSENCE_PART: [
     'IssueAllOfEssencePart',
-    'An all-of alternative has an essence part.',
+    'An “All of” option holds an essence part.',
   ],
   RECIPE_ALL_OF_NESTED_PART: [
     'IssueAllOfNestedPart',
-    'An all-of alternative has a part that nests other options.',
+    'An “All of” option holds a part that nests other options.',
   ],
   choiceGroupInProgressive: [
     'IssueChoiceGroupInProgressive',
