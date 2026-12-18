@@ -53,6 +53,10 @@
       "reason": "part-of:src/ui/svelte/components/SearchablePopover.svelte: the query-aware create row SearchablePopover's panel draws, which takes the footer action's contract as a prop."
     },
     {
+      "path": "src/ui/svelte/components/SelectOptionLevel.svelte",
+      "reason": "part-of:src/ui/svelte/components/Select.svelte: the tree level Select draws in each option row, which takes the row's level and parent as a prop."
+    },
+    {
       "path": "src/ui/svelte/components/SearchablePopoverPanel.svelte",
       "reason": "part-of:src/ui/svelte/components/SearchablePopover.svelte: the portaled panel SearchablePopover draws, which takes the popover's state as props."
     },

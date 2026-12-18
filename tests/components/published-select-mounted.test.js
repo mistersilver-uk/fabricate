@@ -643,6 +643,139 @@ describe('the published Select’s fill', () => {
   }
 });
 
+describe('the published Select’s searchable form', () => {
+  const TREE = Object.freeze([
+    { value: 'guild', label: 'Ironwrights’ Guild', icon: 'fas fa-hammer' },
+    { value: 'smiths', label: 'Smiths', level: 1, hint: 'Forge and anvil' },
+    { value: 'court', label: 'Ember Court', icon: 'fas fa-crown', badge: 'New', disabled: true },
+  ]);
+  const SEARCHABLE = Object.freeze({
+    options: TREE,
+    ariaLabel: 'Faction',
+    showSearch: true,
+    searchLabel: 'Search factions',
+    searchPlaceholder: 'Faction name',
+    noMatchesHint: 'No faction matches',
+    filteredCountTemplate: '{matched} of {total}',
+    createTemplate: 'New faction “{name}”',
+  });
+  const queryField = () => document.querySelector('[role="dialog"] input');
+  const createRow = () => document.querySelector('[data-popover-offer="create"]');
+
+  async function typeQuery(text) {
+    queryField().value = text;
+    queryField().dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    flushSync();
+    await settle();
+  }
+
+  it('describes each new key as optional data at version 1, and onCreate as an optional callback', () => {
+    const { version, props } = ui().describe('Select');
+    assert.equal(version, 1);
+    for (const key of [
+      'showSearch',
+      'searchPlaceholder',
+      'filteredCountTemplate',
+      'matchHint',
+      'createTemplate',
+    ]) {
+      assert.deepEqual(props[key], { kind: 'data', required: false }, key);
+    }
+    for (const key of ['searchLabel', 'noMatchesHint']) {
+      assert.deepEqual(props[key], { kind: 'data', required: false, requiredWhen: 'showSearch' });
+    }
+    assert.equal(props.onCreate.kind, 'callback');
+    assert.equal(props.onCreate.required, false);
+  });
+
+  it('refuses showSearch without a searchLabel or a noMatchesHint (M9)', () => {
+    const base = { ...SEARCHABLE, onChange: () => {} };
+    for (const key of ['searchLabel', 'noMatchesHint']) {
+      assert.throws(
+        () =>
+          ui().mount('Select', { target: fabricateTarget(shells), props: { ...base, [key]: '' } }),
+        {
+          name: 'TypeError',
+          message: `${REFUSAL}Select requires a non-empty "${key}" when "showSearch" is truthy`,
+        }
+      );
+    }
+  });
+
+  it('announces a dialog, moves focus into the named query, counts politely and draws only its caller’s copy', async () => {
+    const asked = await i18nKeysAsked(async () => {
+      const { trigger } = mountSelect(SEARCHABLE);
+      assert.equal(trigger().getAttribute('aria-haspopup'), 'dialog');
+      assert.ok(!trigger().hasAttribute('role'), 'the trigger is no combobox');
+      await open(trigger());
+      assert.ok(document.activeElement === queryField(), 'focus is in the query');
+      assert.equal(queryField().getAttribute('aria-label'), SEARCHABLE.searchLabel);
+      const count = document.querySelector('[data-popover-filtered-count]');
+      assert.equal(count.getAttribute('aria-live'), 'polite');
+      assert.equal(count.textContent, `${TREE.length} of ${TREE.length}`);
+      await typeQuery('zzz');
+      assert.ok(
+        document.querySelector('[role="dialog"]').textContent.includes(SEARCHABLE.noMatchesHint)
+      );
+    });
+    assert.deepEqual(asked, []);
+  });
+
+  it('draws each option’s glyph, indents a level-1 option described by its parent, and drops an unpublished member', async () => {
+    const { trigger } = mountSelect(SEARCHABLE);
+    await open(trigger());
+    const [guild, smiths, court] = rows();
+    assert.ok(guild.querySelector('.fabricate-select-icon.fa-hammer'), 'the glyph is drawn');
+    assert.ok(Boolean(smiths.querySelector('.fabricate-select-indent')), 'the child is indented');
+    const describedBy = smiths.getAttribute('aria-describedby');
+    assert.equal(document.querySelector(`[id="${describedBy}"]`)?.textContent, TREE[0].label);
+    assert.ok(!court.querySelector('[data-popover-option-badge]'), 'a badge is not published');
+    assert.ok(!court.hasAttribute('aria-disabled'), 'nor is disabled');
+  });
+
+  it('offers the create row for an unmatched query, named by createTemplate, and calls onCreate once with the trimmed query', async () => {
+    const created = recorder();
+    const { trigger, calls } = mountSelect({ ...SEARCHABLE, onCreate: created.record });
+    await open(trigger());
+    await typeQuery('ember court');
+    assert.ok(!createRow(), 'no row for a query an option names');
+    await typeQuery('  Tidewatch ');
+    assert.equal(
+      createRow().textContent.trim(),
+      SEARCHABLE.createTemplate.replace('{name}', 'Tidewatch')
+    );
+    createRow().click();
+    flushSync();
+    await settle();
+    assert.deepEqual(created.calls, [['Tidewatch']]);
+    assert.deepEqual(calls, [], 'creating chooses nothing');
+    assert.ok(!listbox() && !document.querySelector('[role="dialog"]'), 'the panel closes');
+    assert.ok(document.activeElement === trigger(), 'focus returns to the trigger');
+    assert.deepEqual(reports, []);
+  });
+
+  it('closes on Escape from the query and returns focus to the trigger', async () => {
+    const { trigger, calls } = mountSelect(SEARCHABLE);
+    await open(trigger());
+    press(queryField(), 'Escape');
+    await settle();
+    assert.ok(!document.querySelector('[role="dialog"]'));
+    assert.ok(document.activeElement === trigger());
+    assert.deepEqual(calls, []);
+  });
+
+  it('matches a hint only under matchHint', async () => {
+    const { trigger, update } = mountSelect(SEARCHABLE);
+    await open(trigger());
+    await typeQuery('anvil');
+    assert.equal(rows().length, 0, 'the label alone is matched');
+    assert.equal(update({ matchHint: true }), true);
+    flushSync();
+    await settle();
+    assert.equal(rows().length, 1, 'the hint matches too');
+  });
+});
+
 describe('the published Select in a companion’s own shell', () => {
   it('draws its trigger in one standalone style root and its list on the standalone layer, and destroy leaves the shell empty', async () => {
     const target = companionTarget(shells);
