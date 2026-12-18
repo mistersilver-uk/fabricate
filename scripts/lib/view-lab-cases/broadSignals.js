@@ -603,6 +603,21 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-light',
     'published-standalone-in-window',
   ]),
+  // The duration field: the recipe Overview's Duration card, the step list's triggers and an open
+  // step's columns, each iterative rest state, its specimen mounted through the published seam,
+  // and the three frames that mount it with and without a Fabricate root above its target.
+  'src/ui/svelte/components/DurationField.svelte': Object.freeze([
+    'manager-recipe-edit-overview-routing-default',
+    'manager-recipe-edit-multistep',
+    'manager-recipe-edit-step-open',
+    'manager-recipe-edit-iterative-rest',
+    'manager-recipe-edit-iterative-rest-unnamed',
+    'manager-recipe-edit-iterative-rest-none',
+    'manager-published-duration-field-specimen',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
+  ]),
   // A third entry, and it is a third mode rather than a third instance.
   'src/ui/svelte/components/SearchablePopover.svelte': Object.freeze([
     'manager-world-parties-actor-picker',

@@ -3799,6 +3799,7 @@
             "minutes": "Minutes",
             "hours": "Hours",
             "days": "Days",
+            "weeks": "Weeks",
             "months": "Months",
             "years": "Years"
           },
@@ -3806,6 +3807,7 @@
             "minutes": "min",
             "hours": "hr",
             "days": "day",
+            "weeks": "wk",
             "months": "mo",
             "years": "yr"
           },

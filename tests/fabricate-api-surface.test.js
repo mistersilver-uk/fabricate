@@ -225,6 +225,7 @@ function specifiedComponentGroups() {
     'TintSwatches',
     'PickerRow, KindAdder and RollDataExpressionInput',
     'ChoiceGroup',
+    'DurationField',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -333,6 +334,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'KindAdder',
       'RollDataExpressionInput',
       'ChoiceGroup',
+      'DurationField',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -1040,6 +1042,23 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         },
         rest: false,
         root: 'fabricate',
+        overlays: true,
+      },
+      DurationField: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            ['value', 'units', 'layout', 'showLabel', 'emptyLabel', 'disabled'].map((key) => [
+              key,
+              optional,
+            ])
+          ),
+          ariaLabel: required,
+          unitLabels: optional,
+          onChange: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'any',
         overlays: true,
       },
     });

@@ -19,7 +19,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import { fill } from '../../../../utils/fillPlaceholders.js';
   import RecipeStepAccordion from './recipe/RecipeStepAccordion.svelte';
-  import RecipeDurationSteppers from './recipe/RecipeDurationSteppers.svelte';
+  import DurationField from '../../components/DurationField.svelte';
   import IterativeStepConfig from './recipe/iterative/IterativeStepConfig.svelte';
   import IterativeStepIssueChip from './recipe/iterative/IterativeStepIssueChip.svelte';
   import Button from '../../components/Button.svelte';
@@ -121,9 +121,10 @@
       <div class="manager-recipe-steps-editor">
         {#if timeRequirementsEnabled && !iterative}
           <div class="manager-recipe-step-durations">
-            <RecipeDurationSteppers
-              timeRequirement={step.timeRequirement || null}
+            <DurationField
+              value={step.timeRequirement || null}
               showLabel={false}
+              ariaLabel={text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}
               onChange={(next) => onUpdateStep(step.id, { timeRequirement: next })}
             />
           </div>

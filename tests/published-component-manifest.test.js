@@ -1279,6 +1279,7 @@ describe('each entry matches its component declaration', () => {
         'RollDataExpressionInput.onChange: 1',
         'ChoiceGroup.onChange: 1',
         'ChoiceGroup.onRemove: 0',
+        'DurationField.onChange: 1',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -3114,7 +3115,7 @@ const publishedShapeOf = (name) => [
 ];
 
 describe('the module sheet against the published Chip', () => {
-  it('names the chip root in 15 selectors, none of which a published chip can match', () => {
+  it('names the chip root in 14 selectors, none of which a published chip can match', () => {
     const selectors = stylesheetSources().parts.flatMap(({ file, text }) =>
       chipSelectors(file, text)
     );
@@ -3122,7 +3123,7 @@ describe('the module sheet against the published Chip', () => {
       selectors.filter(({ safe }) => !safe).map(({ selector }) => selector),
       []
     );
-    assert.equal(selectors.length, 15, 'the census the static Chip was published on');
+    assert.equal(selectors.length, 14, 'the census the static Chip was published on');
     assert.deepEqual(
       Object.keys(PUBLISHED_COMPONENT_MANIFEST.find(({ name }) => name === 'Chip').props),
       [
@@ -3215,6 +3216,7 @@ describe('the module sheet and every component style against the published Inspe
         'KindAdder',
         'RollDataExpressionInput',
         'ChoiceGroup',
+        'DurationField',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );

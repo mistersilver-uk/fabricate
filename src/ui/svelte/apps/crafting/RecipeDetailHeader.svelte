@@ -26,7 +26,7 @@
     BROWSE_BLOCKING_REASON_KEYS,
     CRAFTING_BROWSE_STATUS,
   } from '../../../presenters/craftingBrowseStatus.js';
-  import { TIME_UNITS, formatTimeRequirementCompact } from '../../util/recipeDuration.js';
+  import { TIME_UNITS, formatTimeRequirementCompact } from '../../util/localizedRecipeDuration.js';
 
   let {
     recipe = null,

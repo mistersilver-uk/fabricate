@@ -19,7 +19,7 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
+  import { formatTimeRequirementCompact } from '../../../util/localizedRecipeDuration.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import IoTable from './IoTable.svelte';
 

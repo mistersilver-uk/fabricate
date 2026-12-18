@@ -562,6 +562,40 @@ export const NESTED_NAMES = Object.freeze({
       heldBy: 'tests/components/option-cards-multiple-mounted.test.js: a multiple RadioCardGroup',
     },
   },
+  // Each unit's stepper, by the unit's word in `unitLabels` or Fabricate's own, and the panel by
+  // `ariaLabel`; its body holds only the steppers.
+  DurationField: {
+    'src/ui/svelte/components/Stepper.svelte: button[data-stepper-decrement]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: button[data-stepper-increment]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
+    },
+    'src/ui/svelte/components/Popover.svelte: div': {
+      keys: ['ariaLabel'],
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
+    },
+    'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
+    },
+  },
   Pagination: {
     'src/ui/svelte/components/IconButton.svelte: button': {
       keys: ['previousLabel', 'nextLabel'],
@@ -698,6 +732,15 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       by: 'requestClose',
       listeners: ['dismissFromOutside', 'closeOnEscape'],
       heldBy: 'tests/components/published-popover-mounted.test.js: closing the published Popover',
+    },
+  },
+  // A unit's stepper edit, and the trigger's right-click, which `Chip` hands its element.
+  DurationField: {
+    onChange: {
+      by: ['setUnit', 'clear'],
+      as: ['onChange', 'oncontextmenu'],
+      heldBy:
+        'tests/components/published-duration-field-mounted.test.js: the published DurationField value',
     },
   },
   ToggleCard: {

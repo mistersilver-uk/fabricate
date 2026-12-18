@@ -907,6 +907,18 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/DurationField.svelte",
+      "library": "<DurationField>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The duration field: one vertical `Stepper` per calendar unit the caller chooses, inline or in the shared `Popover` its `Chip` trigger opens. It is a member and not a composition, because it owns null versus all-zero, the unit set and the trigger's summary, and it never converts between units.",
+        "Its callers are the recipe editor's Duration card `src/ui/svelte/apps/manager/recipe/RecipeOverviewTab.svelte`, an open step in `src/ui/svelte/apps/manager/RecipeStepsCard.svelte`, each step's trigger in `src/ui/svelte/apps/manager/recipe/RecipeStepAccordion.svelte` and an iterative step's rest in `src/ui/svelte/apps/manager/recipe/iterative/IterativeStepRest.svelte`, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's deadlines and delays, so it is shared.",
+        "Its family is rooted at `fabricate-duration-field` and its panel at `fabricate-duration-field-panel`, so it draws alike under any root, and its broad-signal override names the recipe frames that draw it and its specimen mounted through the seam."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/PickerRowAmount.svelte",
       "library": "<PickerRowAmount>",
       "status": "shipped",

@@ -89,8 +89,7 @@ export const RECIPE_COMPILED = [
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeValidationTab.svelte',
   'src/ui/svelte/components/Stepper.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeDurationEditor.svelte',
-  'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte',
+  'src/ui/svelte/components/DurationField.svelte',
   // The product's one ordered list and the row disclosure it renders: the step
   // accordion, the progressive result stage list and its complication band are all built on it.
   'src/ui/svelte/components/SortableList.svelte',

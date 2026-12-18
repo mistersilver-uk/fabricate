@@ -109,7 +109,7 @@ describe('RecipeEditView identity-only single column', () => {
       spellsNo: ['manager-task-core-card'],
       spells: ['manager-recipe-micro-label'],
       // The recipe art is the shared art picker, its hook handed over as `pickProps`.
-      renders: ['ToggleCard', 'RecipeDurationSteppers', 'Select', 'ArtPicker'],
+      renders: ['ToggleCard', 'DurationField', 'Select', 'ArtPicker'],
       // The category control is a `Select` call site, so its hook is handed to the primitive as
       // trigger data rather than written as an attribute. The hook is what every other suite
       // finds the control by.

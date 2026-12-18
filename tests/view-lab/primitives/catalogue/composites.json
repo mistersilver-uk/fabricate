@@ -23,6 +23,16 @@
     }
   },
   {
+    "spec": "<DurationField>",
+    "cap": "inline · core’s five units, its compact reading above",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DurationField.svelte",
+    "props": {
+      "value": { "days": 2, "hours": 4 },
+      "ariaLabel": "Brewing time"
+    }
+  },
+  {
     "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "empty — where every row starts",
     "draws": ":scope > div",

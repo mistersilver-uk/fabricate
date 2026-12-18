@@ -1,18 +1,18 @@
 /**
  * The standalone specimen's wiring, which `PublishedStandalone.svelte`
  * lays out and mounts, and `tests/components/published-standalone-root-mounted.test.js` runs the
- * View Lab cases against: the twenty-two entries that state `standaloneRoot`, each mounted into a
+ * View Lab cases against: the twenty-three entries that state `standaloneRoot`, each mounted into a
  * target by key (the switch and the card in more than one state), the `Well` in the
  * `InspectorCard`'s slot, the `Field`'s slot holding a caption, input and hint, a closed `Modal`
  * that a published `Button`, the opener, opens through `update`, a closed `Popover` and a
- * `TintSwatches` strip with Rose checked. Every
+ * `TintSwatches` strip with Rose checked and a `DurationField` trigger reading 6 hours. Every
  * word is a companion's final text, so none is localized.
  */
 
 /** The fixture's three columns of target keys, top to bottom, one column to a line. */
 // prettier-ignore
 export const COLUMNS = Object.freeze([
-  Object.freeze(['button', 'icon-button', 'toggle', 'toggle-switch', 'toggle-card', 'card', 'field', 'search']),
+  Object.freeze(['button', 'icon-button', 'toggle', 'toggle-switch', 'toggle-card', 'card', 'field', 'search', 'duration']),
   Object.freeze(['stepper', 'segmented', 'cards', 'tabs', 'pager', 'toggle-card-off', 'checkbox', 'disclosure', 'typeahead']),
   Object.freeze(['select', 'icon-picker', 'menu', 'opener', 'modal', 'toggle-card-bare', 'toggle-card-long', 'popover', 'swatches']),
 ]);
@@ -247,6 +247,10 @@ export function mountStandaloneSpecimen({ mount, targets }) {
     mount('TintSwatches', {
       target: targets.swatches,
       props: { value: 'rose', ariaLabel: 'Activity colour', onChange: noop },
+    }),
+    mount('DurationField', {
+      target: targets.duration,
+      props: { value: { hours: 6 }, layout: 'popover', ariaLabel: 'Steeping time', onChange: noop },
     }),
     mount('Typeahead', {
       target: targets.typeahead,

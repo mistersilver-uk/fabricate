@@ -13,10 +13,14 @@ import { SvelteMap } from 'svelte/reactivity';
 import { stepConfigOf } from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeStepConfig.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 
-import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  managerLocalizer,
+} from './manager-mounted-shared.js';
 
 const STEP_CONFIG = 'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte';
-const STEPPERS = 'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte';
+const STEPPERS = 'src/ui/svelte/components/DurationField.svelte';
 const ZERO = Object.freeze({ years: 0, months: 0, days: 0, hours: 0, minutes: 0 });
 const TEMPERING = Object.freeze({
   time: { ...ZERO, days: 1 },
@@ -55,6 +59,7 @@ async function mountStep(raw, extra = {}) {
   const writes = [];
   mounted = mount(StepConfig, {
     target: host(),
+    context: managerLocalizer(),
     props: {
       get config() {
         return live.get('config');
@@ -239,42 +244,33 @@ describe('a step’s rest after its goal is met', () => {
 describe('the duration steppers’ empty label', () => {
   /** The steppers as a shipped caller draws them, with the pill shown. */
   async function mountSteppers(props) {
-    mounted = mount(Steppers, { target: host(), props });
+    mounted = mount(Steppers, { target: host(), props, context: managerLocalizer() });
     await settle();
     return $('[data-recipe-duration-label]').textContent.trim();
   }
 
   it('reads Instant with no duration for a caller that names no emptyLabel', async () => {
-    assert.equal(
-      await mountSteppers({ timeRequirement: null }),
-      rendered(`${RECIPE}.DurationInstant`)
-    );
+    assert.equal(await mountSteppers({ value: null }), rendered(`${RECIPE}.DurationInstant`));
   });
 
   it('reads Instant for an all-zero duration with no emptyLabel', async () => {
     assert.equal(
-      await mountSteppers({ timeRequirement: { ...ZERO } }),
+      await mountSteppers({ value: { ...ZERO } }),
       rendered(`${RECIPE}.DurationInstant`)
     );
   });
 
   it('reads the caller’s emptyLabel for an all-zero duration object too', async () => {
-    assert.equal(
-      await mountSteppers({ timeRequirement: { ...ZERO }, emptyLabel: EMPTY_LABEL }),
-      EMPTY_LABEL
-    );
+    assert.equal(await mountSteppers({ value: { ...ZERO }, emptyLabel: EMPTY_LABEL }), EMPTY_LABEL);
   });
 
   it('reads the caller’s emptyLabel only while there is no duration', async () => {
-    assert.equal(
-      await mountSteppers({ timeRequirement: null, emptyLabel: EMPTY_LABEL }),
-      EMPTY_LABEL
-    );
+    assert.equal(await mountSteppers({ value: null, emptyLabel: EMPTY_LABEL }), EMPTY_LABEL);
     unmount(mounted);
     target.remove();
     const time = { ...ZERO, days: 1, hours: 2 };
     assert.equal(
-      await mountSteppers({ timeRequirement: time, emptyLabel: EMPTY_LABEL }),
+      await mountSteppers({ value: time, emptyLabel: EMPTY_LABEL }),
       `1 ${abbrev('days')} 2 ${abbrev('hours')}`
     );
   });

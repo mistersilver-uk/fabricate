@@ -578,7 +578,7 @@ That answer is PATH-CONDITIONAL and the condition is stated with it: it holds on
 
 The corollary is that a component OUTSIDE the shared directory may keep an area-scoped family, and doing so is correct rather than debt.
 Its markup cannot appear outside that area, so the ancestor is free, and unscoping it would spend specificity and widen the rule's blast radius for no reachable benefit.
-`RecipeDurationEditor` and `EnvironmentsBrowserView` keep `.fabricate-manager`-rooted overlay rules on exactly that basis.
+`EnvironmentsBrowserView` keeps `.fabricate-manager`-rooted overlay rules on exactly that basis.
 The CONVERSE belongs with it.
 A recorded decision to LOCATE a component outside the shared directory rests on that area-scoping, so when a later change RE-ROOTS the family the component wears, it retires the premise of the location decision in the same commit.
 The component then moves, rather than keeping a location whose stated reason no longer holds, and the docblock that recorded the premise is restated rather than left to contradict the tree.
@@ -2857,6 +2857,40 @@ The rail scope card's clearance is measured by `tests/components/manager-rail-ds
 - **WHEN** a select with `fill` sits in a 240px box and the user chooses a label longer than the box
 - **THEN** the trigger stays 240px wide, the label ends in an ellipsis and the chevron stays at the trailing edge
 - **AND** the same select without `fill` widens to its new label
+
+### Requirement: A duration is edited through DurationField
+
+A span of time stated in calendar units MUST be edited through `src/ui/svelte/components/DurationField.svelte`, a member of the shared primitive set, rather than a surface's own steppers.
+It draws one vertical `Stepper` per unit the caller names, inline or in the shared `Popover` that a `Chip` trigger opens, and it is the field for a recipe's duration, a step's, an iterative step's rest and a companion's deadline.
+It is a MEMBER and not a composition, because it owns three decisions no caller may restate: a value whose every unit counts zero is `null`, a key outside the units drawn passes through unchanged, and no count is ever converted into another unit.
+A bounds input drawn as two steppers stays ruled out; a duration is one field.
+The units are `years`, `months`, `weeks`, `days`, `hours` and `minutes`, drawn in that descending order, and a caller that names none draws core's five, which leave `weeks` out, so a recipe's stored duration never gains a key it did not hold.
+Units a value lacks are appended in ascending order, as the recipe normalizer writes them, so a recipe saved through the field stores the same `timeRequirement` it stored through the editors the field replaced.
+
+Its family is rooted at `.fabricate-duration-field` and its panel at `.fabricate-duration-field-panel`, never under `.fabricate-manager`, so it draws alike under any root and under the standalone style root.
+The trigger draws through `Chip` and takes no `manager-chip` rule of its own: its 34px pill is the field's.
+The panel is the shared `Popover`, so its focus, Escape and outside-press rules are that primitive's, and its unit cards are the inline form's, 56px a unit.
+Its words come from the app localizer, and a caller outside the app reads the same formatters bound to Foundry's own, so no formatter of the unit words imports Foundry.
+
+#### Scenario: A GM zeroes a recipe's duration
+
+- **WHEN** a GM steps the last non-zero unit of a recipe's duration down to zero
+- **THEN** the field reports `null`, and the recipe stores no duration
+
+#### Scenario: A caller draws weeks
+
+- **WHEN** a caller names `months`, `weeks`, `days` and `hours` and the value holds `{ weeks: 1, years: 2 }`
+- **THEN** four columns draw, `weeks` reads 1, and a step of `days` reports a value that still holds `years: 2`
+
+#### Scenario: A recipe saved through the field keeps its stored duration
+
+- **WHEN** a recipe holding `{ minutes: 30, hours: 2, days: 0, months: 0, years: 0 }` is edited through the field and stepped back to the same counts
+- **THEN** the saved `timeRequirement` equals the one it held, key for key and in the same order
+
+#### Scenario: A keyboard user opens the popover form
+
+- **WHEN** a keyboard user presses the trigger, tabs through the panel and presses Escape
+- **THEN** focus enters the panel, Tab and Shift+Tab stay inside it, and Escape closes it with focus back on the trigger
 
 ### Requirement: Art that is an identity is picked as a picture
 

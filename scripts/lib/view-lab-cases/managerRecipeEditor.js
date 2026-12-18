@@ -183,11 +183,8 @@ const STEPS_CARD = '[data-recipe-section="steps"]';
 const STEP_ROW = (id) => `${STEPS_CARD} [data-recipe-step-id="${id}"]`;
 const STEP_END = (end) => `[data-iterative-step-end="${end}"]`;
 const ACTION_BOX = (id) => `${STEP_CARD} label:has([data-iterative-step-action="${id}"])`;
-/** A step's rest editor, under `scope`, and the duration steppers it draws. */
+/** A step's rest editor, under `scope`; its duration field's frames are its broad-signal override's. */
 const REST = (scope) => `${scope} [data-iterative-step-rest]`;
-const REST_SOURCES = Object.freeze([
-  /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeDurationSteppers\.svelte$/,
-]);
 /** A multi-step iterative recipe also claims the Steps card and the step list it draws. */
 const ITERATIVE_STEPS_SOURCES = Object.freeze([
   ...ITERATIVE_RECIPE_SOURCES,
@@ -2917,7 +2914,7 @@ export const CASES = Object.freeze([
       `${REST(STEP_ROW('iw-longsword-rough'))} [data-iterative-rest-description] input`,
       `${REST(STEP_ROW('iw-longsword-rough'))} [data-recipe-duration-unit="days"] [data-stepper-decrement]`,
     ],
-    sourceMatches: [...ITERATIVE_STEPS_SOURCES, ...REST_SOURCES],
+    sourceMatches: ITERATIVE_STEPS_SOURCES,
   }),
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-rest-unnamed',
@@ -2929,7 +2926,7 @@ export const CASES = Object.freeze([
     ],
     expectSelector: `${STEP_CARD} [data-iterative-rest-unnamed] .manager-iterative-fault.is-warning`,
     expectCenterHit: `${REST(STEP_CARD)} [data-iterative-rest-label] input`,
-    sourceMatches: [...ITERATIVE_RECIPE_SOURCES, ...REST_SOURCES],
+    sourceMatches: ITERATIVE_RECIPE_SOURCES,
   }),
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-rest-none',
@@ -2938,7 +2935,7 @@ export const CASES = Object.freeze([
     steps: [SCROLL_TO(REST(STEP_CARD))],
     expectSelector: `${REST(STEP_CARD)}:not([data-has-rest]) [data-iterative-rest-label] input:disabled`,
     expectCenterHit: `${REST(STEP_CARD)} [data-recipe-duration-unit="days"] [data-stepper-increment]`,
-    sourceMatches: [...ITERATIVE_RECIPE_SOURCES, ...REST_SOURCES],
+    sourceMatches: ITERATIVE_RECIPE_SOURCES,
   }),
   // A step's Circumstances in this step.
   iterativeRecipeCase({

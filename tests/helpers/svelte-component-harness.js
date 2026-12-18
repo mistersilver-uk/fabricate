@@ -776,6 +776,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // RecipeDetailHeader surfaces the recipe's authored craft duration pre-craft via this
   // formatter.
   'src/ui/svelte/util/recipeDuration.js',
+  'src/ui/svelte/util/localizedRecipeDuration.js',
   'src/systems/characterLibraries.js',
   'src/ui/presenters/CraftingListingBuilder.js',
   'src/ui/presenters/resultOutputRows.js',

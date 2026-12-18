@@ -76,8 +76,10 @@ const RAW_MODULES = [
   // The Overview tab resolves the recipe image (bag → blueprint) through this
   // standalone (dependency-free) resolver; a missing raw module HANGS the suite.
   'src/ui/svelte/util/craftingImageDefaults.js',
-  // Shared duration formatter consumed by the step accordion + duration editor.
+  // The shared duration formatter, its Foundry binding and DurationField's value rules.
   'src/ui/svelte/util/recipeDuration.js',
+  'src/ui/svelte/util/localizedRecipeDuration.js',
+  'src/ui/svelte/components/durationFieldValue.js',
   // Shared currency label/icon helpers consumed by the ingredient option editor.
   'src/ui/presenters/recipeCurrency.js',
   'src/models/Recipe.js',
@@ -405,8 +407,8 @@ const stepsHarness = createMountedComponentHarness({
     // (# cancelled) rather than failing it, so both lists need it independently.
     'src/ui/svelte/components/IconButton.svelte',
     'src/ui/svelte/components/Stepper.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeDurationEditor.svelte',
-    'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte',
+    'src/ui/svelte/components/Popover.svelte',
+    'src/ui/svelte/components/DurationField.svelte',
     // The product's one ordered list and the row disclosure it renders. Both lists in
     // this file need them independently, for the reason stated above.
     'src/ui/svelte/components/RowDisclosure.svelte',
@@ -9485,7 +9487,7 @@ describe('RecipeStepsCard (mounted)', () => {
     // Scoped to the open popover: a retained collapsed body carries the same inline
     // duration steppers, so an unscoped query resolves the first one rather than this editor.
     const hoursInput = document.querySelector(
-      '.manager-recipe-duration-popover [data-recipe-duration-unit="hours"] [data-stepper-input]'
+      '[data-recipe-duration-panel] [data-recipe-duration-unit="hours"] [data-stepper-input]'
     );
     assert.ok(hoursInput, 'the duration editor exposes a typeable hours input');
     hoursInput.value = '4';
@@ -9514,7 +9516,7 @@ describe('RecipeStepsCard (mounted)', () => {
     target.querySelector('[data-recipe-duration-trigger]').click();
     await flushRender();
     const daysInput = document.querySelector(
-      '.manager-recipe-duration-popover [data-recipe-duration-unit="days"] [data-stepper-input]'
+      '[data-recipe-duration-panel] [data-recipe-duration-unit="days"] [data-stepper-input]'
     );
     daysInput.value = '0';
     daysInput.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));

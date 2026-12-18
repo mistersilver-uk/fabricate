@@ -1625,7 +1625,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>bounds</b> at a limit the button dims; no background change</li>
           <li><b>disabled</b> the group at opacity .45, both adjuncts text-disabled</li>
           <li><b>adjuncts</b> declare <code>data-keyboard-focus="true"</code>, because a button outside a form is otherwise invisible to Foundry's focus test</li>
-          <li><b>composite</b> as the duration editor ships it: one card per unit, years, months, days, hours and minutes, in five equal columns 8px apart; each card a 1px border, radius 9, <code>--fab-surface-soft</code> and 8px padding, its uppercase label at 0.58rem 700 with .08em tracking above a vertical stepper whose adjuncts are 26px and whose input is 30px at 1.05rem; a vertical stepper fills its slot (drawn in a 48px slot), borderless and transparent, its glyph 11px</li>
+          <li><b>composite</b> as <code>&lt;DurationField&gt;</code> draws it: one card per unit, years, months, days, hours and minutes by default, in equal columns 8px apart; each card a 1px border, radius 9, <code>--fab-surface-soft</code> and 8px padding, its uppercase label at 0.58rem 700 with .08em tracking above a vertical stepper whose adjuncts are 26px and whose input is 30px at 1.05rem; a vertical stepper fills its slot (drawn in a 48px slot), borderless and transparent, its glyph 11px</li>
           <li><b>null endpoint</b> its label reads <code>--fab-text-muted</code> at rest; horizontal and unfilled, its input is at least 64px wide and never narrower than the label; its decrement is disabled</li>
           <li class="k-hint">The kit draws every icon as a stroked sprite, so the adjunct glyphs here are lighter and narrower than the shipped Font Awesome solid ones; the glyph&rsquo;s box and its centring are the spec, and the stroke weight is the kit&rsquo;s stand-in, shared by every entry.</li>
           <li class="k-hint">The composite&rsquo;s unit labels are drawn in <code>--fab-text-muted</code>; the shipped <code>--fab-text-subtle</code> measures 3.36&ndash;3.88:1 at 9px, which is recorded debt.</li>
@@ -7736,6 +7736,102 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <div class="sec-head">
     <span class="num">11</span>
     <h2>Composites</h2>
+  </div>
+
+  <div class="spec" data-status="shipped" data-status-DurationField="shipped">
+    <div class="spec-head">
+      <h4>&lt;DurationField&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">A span of time in calendar units: one vertical stepper per unit the caller names, inline or in a popover a chip opens.
+        It never converts between units, and every unit at zero is no duration at all.</p>
+    </div>
+    <div class="stage">
+      <div class="unit">
+        <span class="cap">inline &middot; core&rsquo;s five units, its compact reading above</span>
+        <div style="display:flex;flex-direction:column;gap:8px;width:360px">
+          <span style="font-family:var(--fab-font-mono);font-size:.8rem;color:var(--fab-text-muted)">2 day 4 hr</span>
+          <div class="k-stepset" role="group" aria-label="Brewing time">
+            <div class="cell"><label for="spec-dur-1">Year</label><div class="k-step">
+                <button><svg class="i"><use href="#i-cu"/></svg></button>
+                <input id="spec-dur-1" value="0" readonly>
+                <button class="dis"><svg class="i"><use href="#i-cd"/></svg></button>
+              </div></div>
+            <div class="cell"><label for="spec-dur-2">Month</label><div class="k-step">
+                <button><svg class="i"><use href="#i-cu"/></svg></button>
+                <input id="spec-dur-2" value="0" readonly>
+                <button class="dis"><svg class="i"><use href="#i-cd"/></svg></button>
+              </div></div>
+            <div class="cell"><label for="spec-dur-3">Day</label><div class="k-step">
+                <button><svg class="i"><use href="#i-cu"/></svg></button>
+                <input id="spec-dur-3" value="2" readonly>
+                <button><svg class="i"><use href="#i-cd"/></svg></button>
+              </div></div>
+            <div class="cell"><label for="spec-dur-4">Hour</label><div class="k-step">
+                <button><svg class="i"><use href="#i-cu"/></svg></button>
+                <input id="spec-dur-4" value="4" readonly>
+                <button><svg class="i"><use href="#i-cd"/></svg></button>
+              </div></div>
+            <div class="cell"><label for="spec-dur-5">Minute</label><div class="k-step">
+                <button><svg class="i"><use href="#i-cu"/></svg></button>
+                <input id="spec-dur-5" value="0" readonly>
+                <button class="dis"><svg class="i"><use href="#i-cd"/></svg></button>
+              </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="stage b0">
+      <div class="unit">
+        <span class="cap">popover &middot; the chip trigger and its open panel, three units at 56px each</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
+          <button class="k-chip" style="box-sizing:border-box;height:34px;min-height:34px"><svg class="i"><use href="#i-clock"/></svg>6 hours</button>
+          <div style="box-sizing:border-box;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:12px">
+            <div class="k-stepset" role="group" aria-label="Open for" style="width:168px;grid-template-columns:repeat(3,minmax(0,1fr))">
+              <div class="cell"><label for="spec-dur-6">Day</label><div class="k-step">
+                  <button><svg class="i"><use href="#i-cu"/></svg></button>
+                  <input id="spec-dur-6" value="0" readonly>
+                  <button class="dis"><svg class="i"><use href="#i-cd"/></svg></button>
+                </div></div>
+              <div class="cell"><label for="spec-dur-7">Hour</label><div class="k-step">
+                  <button><svg class="i"><use href="#i-cu"/></svg></button>
+                  <input id="spec-dur-7" value="6" readonly>
+                  <button><svg class="i"><use href="#i-cd"/></svg></button>
+                </div></div>
+              <div class="cell"><label for="spec-dur-8">Minute</label><div class="k-step">
+                  <button><svg class="i"><use href="#i-cu"/></svg></button>
+                  <input id="spec-dur-8" value="0" readonly>
+                  <button class="dis"><svg class="i"><use href="#i-cd"/></svg></button>
+                </div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>columns</b> one card per unit drawn, in descending order, in equal grid columns 8px apart; each card a 1px <code>--fab-border</code> edge, radius 9, <code>--fab-surface-soft</code>, 8px padding and a 4px gap, its uppercase label at 0.58rem 700 with .08em tracking above a vertical <code>&lt;Stepper&gt;</code></li>
+          <li><b>inline</b> a <code>role="group"</code> named by <b>ariaLabel</b>, its compact reading above the columns in the mono face at 0.8rem, <code>--fab-text-muted</code>, 8px clear of them</li>
+          <li><b>popover</b> a <code>&lt;Chip&gt;</code> button with the clock glyph, a 34px pill at radius 999 stating <code>aria-haspopup="dialog"</code> and <code>aria-expanded</code>, its words <code>--fab-text-muted</code> while empty; its panel is <code>&lt;Popover&gt;</code>&rsquo;s, 12px padding, the columns 56px a unit, so six units fit its 360px cap</li>
+          <li><b>keys</b> each stepper&rsquo;s own; in the popover, focus enters the panel on open, Tab and Shift+Tab wrap inside it, and Escape or an outside press closes it with focus back on the trigger</li>
+          <li><b>null</b> every unit at zero reports <code>null</code>; a right-click on the trigger clears a value that is not empty</li>
+          <li class="k-hint">The column labels are drawn here in <code>--fab-text-muted</code>; the shipped <code>--fab-text-subtle</code> is the composite&rsquo;s recorded debt, as <code>&lt;Stepper&gt;</code> states.</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>DurationField.svelte</code>&rsquo;s <code>$props()</code>.</li>
+          <li><b>value</b> <code>{ years, months, weeks, days, hours, minutes }</code> | null &middot; <b>units</b> unit names, default core&rsquo;s five, which leave <code>weeks</code> out &middot; <b>layout</b> inline | popover</li>
+          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit</li>
+          <li><b>Event contract:</b> <b>onChange</b>(value | null) on every step, with the whole next value; a key outside <b>units</b> passes through, and no count moves into another unit</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Replaces the recipe editor&rsquo;s two duration editors, and is published as <code>DurationField</code>.</b>
+      The recipe Overview, an open step, a step&rsquo;s trigger and an iterative step&rsquo;s rest draw it; its family is rooted at <code>.fabricate-duration-field</code> and its panel at <code>.fabricate-duration-field-panel</code>, so a companion mounts it under the standalone style root in a window of its own.
+      The open panel is now the shared popover&rsquo;s surface holding the inline form&rsquo;s cards, where the old editor drew a row of horizontal steppers on <code>--fab-bg-3</code>.<span class="cite"><b>DurationField.svelte</b> &middot; <b>durationFieldValue.js</b> &middot; <b>recipeDuration.js</b></span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-PickerRow="shipped" data-status-ChoiceGroup="shipped">

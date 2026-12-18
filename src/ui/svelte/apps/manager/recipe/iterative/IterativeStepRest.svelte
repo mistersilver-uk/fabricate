@@ -24,7 +24,7 @@
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import Kicker from '../../../../components/Kicker.svelte';
   import FaultLine from '../../iterative/FaultLine.svelte';
-  import RecipeDurationSteppers from '../RecipeDurationSteppers.svelte';
+  import DurationField from '../../../../components/DurationField.svelte';
   import { restOf, withRestText, withRestTime } from './iterativeStepConfig.js';
 
   let {
@@ -88,8 +88,9 @@
   </div>
   <div class="manager-iterative-step-rest-body">
     <div class="manager-iterative-step-rest-time">
-      <RecipeDurationSteppers
-        timeRequirement={rest?.time ?? null}
+      <DurationField
+        value={rest?.time ?? null}
+        ariaLabel={text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}
         emptyLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.RestNone', 'No rest')}
         {disabled}
         onChange={(time) => onChange(withRestTime(config, time))}

@@ -516,26 +516,28 @@
   font-weight: 500;
 }
 
-/* Inline duration steppers: a row of five unit columns (Year…Minute). */
-.fabricate-manager .manager-recipe-duration-steppers {
+/* The duration field's unit columns, inline and in its panel: one card per unit drawn. */
+.fabricate-duration-field.manager-recipe-duration-steppers {
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-2);
 }
 
-.fabricate-manager .manager-recipe-duration-label {
+.fabricate-duration-field .manager-recipe-duration-label {
   font-family: var(--fab-font-mono);
   font-size: 0.8rem;
   color: var(--fab-text-muted);
 }
 
-.fabricate-manager .manager-recipe-duration-columns {
+.fabricate-duration-field .manager-recipe-duration-columns,
+.fabricate-duration-field-panel .manager-recipe-duration-columns {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--fab-duration-field-units, 5), 1fr);
   gap: var(--fab-space-2);
 }
 
-.fabricate-manager .manager-recipe-duration-column {
+.fabricate-duration-field .manager-recipe-duration-column,
+.fabricate-duration-field-panel .manager-recipe-duration-column {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -547,7 +549,8 @@
   text-align: center;
 }
 
-.fabricate-manager .manager-recipe-duration-column-label {
+.fabricate-duration-field .manager-recipe-duration-column-label,
+.fabricate-duration-field-panel .manager-recipe-duration-column-label {
   color: var(--fab-text-subtle);
   font-size: 0.58rem;
   font-weight: 700;

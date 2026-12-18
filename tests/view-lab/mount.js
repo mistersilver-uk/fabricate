@@ -842,13 +842,15 @@ const LAB_SPECIMENS = Object.freeze({
   // Four swatch strips, one a case drives by the keyboard.
   'published-tint-swatches': () => import('./fixtures/PublishedTintSwatches.svelte'),
   'published-picker-rows': () => import('./fixtures/PublishedPickerRows.svelte'),
+  // Two inline duration fields, one of them with weeks, and a popover field a case opens.
+  'published-duration-fields': () => import('./fixtures/PublishedDurationFields.svelte'),
   // Two ingredient-side groups, a box and a bare row, and a rolled result-side box.
   'published-choice-groups': () => import('./fixtures/PublishedChoiceGroups.svelte'),
   // Two open dialogs over busy panes, without a scrim and with the dim one.
   'published-modal-scrim': () => import('./fixtures/PublishedModalScrim.svelte'),
   // Three open dialogs, one per width rung, each with its icon and a subtitle.
   'published-modal-sizes': () => import('./fixtures/PublishedModalSizes.svelte'),
-  // The twenty-two entries that state a standalone style root, in targets with no Fabricate root
+  // The twenty-three entries that state a standalone style root, in targets with no Fabricate root
   // and under one.
   'published-standalone': () => import('./fixtures/PublishedStandalone.svelte'),
 });
