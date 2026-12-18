@@ -3131,7 +3131,6 @@ export function createAdminStore(services) {
       }
       const groups = Array.isArray(holder?.resultGroups) ? holder.resultGroups : [];
       const results = [...groups.map((group) => group?.results), holder?.results].flat();
-      // A choice group produces each row of each of its alternatives.
       for (const result of results.filter(Boolean).flatMap(resultLeaves)) {
         addOption(produced, result);
       }
