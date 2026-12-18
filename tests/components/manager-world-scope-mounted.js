@@ -814,8 +814,7 @@ export function registerWorldScopeCases() {
     const header = (node) => target.querySelector(`.manager-header ${node}`).textContent.trim();
     assert.equal(header('.manager-title'), rendered(`${MANAGER}.World.PartiesTitle`));
     // Closed sets: the retired description and realm sentences reach neither header nor override.
-    const headerKeys =
-      'Breadcrumb PartiesTitle Parties.Subtitle Parties.CreateAction';
+    const headerKeys = 'Breadcrumb PartiesTitle Parties.Subtitle Parties.CreateAction';
     const worldKeys = (keys) => keys.split(' ').map((key) => `${MANAGER}.World.${key}`);
     assert.deepEqual(keysIn(target.querySelector('.manager-header')), worldKeys(headerKeys));
     // The page header carries the computed census.
