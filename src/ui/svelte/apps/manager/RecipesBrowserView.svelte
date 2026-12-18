@@ -413,13 +413,13 @@
       separated by a rule and each titled by a micro-label that never wraps. -->
     <div class="manager-recipe-filter-row is-secondary">
       {#if showRecipeCategories}
-        <!-- Bare: the `aria-label` is the trigger's accessible name. Category names are distinct
-             names rather than cousins, so the list drops the tick. -->
+        <!-- Bare: the `aria-label` names the trigger. Distinct names drop the tick; long paths get 480px. -->
         <Select
           size="toolbar"
           class="manager-recipe-category-filter"
           value={ui.categoryFilter}
           options={categorySelectOptions}
+          maxWidth={480}
           showTick={false}
           ariaLabel={text(
             'FABRICATE.Admin.Manager.Recipe.CategoryFilterLabel',
