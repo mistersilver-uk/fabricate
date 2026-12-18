@@ -7,6 +7,8 @@ export const TOOL_TREE_RAW_MODULES = Object.freeze([
   'src/config/flags.js',
   'src/models/Ingredient.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/componentStartRules.js',
   'src/systems/normalize/iterativeStartRules.js',
   'src/systems/normalize/everySessionEffects.js',

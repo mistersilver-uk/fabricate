@@ -5,6 +5,8 @@
 // Foundry-free: the configured path is pushed into `itemStackQuantity.js` (`data-models`).
 import { readStackQuantity } from '../systems/itemStackQuantity.js';
 
+import { getMatchHandler } from './match/matchTypes.js';
+
 /** Node/subset budget for the item-level backtracking assignment search. */
 export const INGREDIENT_SEARCH_NODE_CAP = 200_000;
 
@@ -139,4 +141,31 @@ function* enumerateUnitPlansFrom(option, matchingItems, index, remainingNeed, en
     );
     if (take > 0) entries.pop();
   }
+}
+
+/** The greedy pick, then every distinct unit-count assignment that also meets `quantity`. */
+export function* componentTagOptionChoices(option, restrictItemId, scan) {
+  const { budget } = scan;
+  const greedy = buildItemPlanForOption(option, restrictItemId, scan);
+  if (!greedy.ok) return;
+
+  yield { option, plan: greedy.plan, currency: null };
+
+  const seen = new Set([planSignature(greedy.plan)]);
+  const matchingItems = candidateStacksWithAvailability(option, restrictItemId, scan);
+  for (const plan of enumerateUnitPlans(option, matchingItems, option.quantity, budget)) {
+    if (budget.capHit) return;
+    const signature = planSignature(plan);
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+    yield { option, plan, currency: null };
+  }
+}
+
+/** Null for a non-currency option or an unaffordable one. */
+export function currencySpendFor(option, affordCurrency) {
+  if (option?.match?.type !== 'currency') return null;
+  const handler = getMatchHandler(option.match);
+  if (!handler.affords(option.match, { affordCurrency })) return null;
+  return handler.getCurrencySpend(option.match);
 }

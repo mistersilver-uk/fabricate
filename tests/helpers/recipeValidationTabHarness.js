@@ -9,6 +9,7 @@ export const RECIPE_VALIDATION_TAB_HARNESS = {
     'src/config/flags.js',
     'src/models/match/matchTypes.js',
     'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
+    'src/utils/ingredientOptionLeaves.js',
     // …which reads `resultGroupRequired` off the step model and its rule helpers.
     'src/models/iterativeStepConfig.js',
     'src/systems/normalize/iterativeCheck.js',

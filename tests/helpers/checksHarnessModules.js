@@ -188,6 +188,8 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   // like every other entry in this block.
   'src/models/reconstructibleDefaults.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/componentStartRules.js',
   'src/systems/normalize/iterativeStartRules.js',
   'src/systems/normalize/everySessionEffects.js',

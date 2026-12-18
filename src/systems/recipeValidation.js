@@ -3,10 +3,12 @@
 
 import { resultGroupRequired } from '../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
+import { isAllOfOption, optionParts } from '../utils/ingredientOptionLeaves.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
 import { iterativeActivationIssues } from './iterative/iterativeCraftGate.js';
+import { RECIPE_MODE_ISSUE_CODES, resolutionModeIssue } from './resolutionModeIssueCodes.js';
 
 /** The mode flags `Recipe.validate` reads for a system resolving under `mode`. */
 export function modeValidationFlags(mode) {
@@ -76,7 +78,7 @@ export function collectEssenceReferences(recipe) {
       references.push({ setLabel, essenceId, quantity });
     }
     for (const group of set.ingredientGroups || []) {
-      for (const option of group?.options || []) {
+      for (const option of (group?.options || []).flatMap(optionParts)) {
         if (option?.match?.type !== 'essence') continue;
         references.push({
           setLabel,
@@ -224,7 +226,7 @@ export function validateTagPlaceholders(recipe, { system }) {
           typeof group?.name === 'string' && group.name.trim()
             ? group.name.trim()
             : String(groupIndex + 1);
-        for (const option of group.options || []) {
+        for (const option of (group.options || []).flatMap(optionParts)) {
           const match = option.match || null;
           if (getMatchHandler(match).type !== 'tags') continue;
           const tagIds = Array.isArray(match.tags) ? match.tags : [];
@@ -245,6 +247,46 @@ export function validateTagPlaceholders(recipe, { system }) {
     }
   }
 
+  return fromIssues(issues);
+}
+
+/** The resolution modes whose recipes may offer an All-of Alternative. */
+const ALL_OF_MODES = new Set(['simple', 'routedByIngredients', 'routedByCheck']);
+
+/** A part that nests other options: an All-of, legacy `alternatives` or its own start rules. */
+const isNestedPart = (part) =>
+  isAllOfOption(part) ||
+  arrayOrEmpty(part?.alternatives).length > 0 ||
+  part?.startingCounterRules != null;
+
+/**
+ * The coded refusals each ingredient group offering an All-of Alternative raises under `mode`, for a
+ * `Recipe` or its JSON: a mode outside `ALL_OF_MODES`, an essence part, and a nested part.
+ */
+export function validateAllOfAlternatives(recipe, mode = 'simple') {
+  const sets = [
+    ...arrayOrEmpty(recipe?.ingredientSets),
+    ...arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
+  ];
+  const codes = RECIPE_MODE_ISSUE_CODES;
+  const issues = [];
+  for (const set of sets) {
+    for (const [groupIndex, group] of arrayOrEmpty(set?.ingredientGroups).entries()) {
+      const parts = arrayOrEmpty(group?.options).filter(isAllOfOption).flatMap(optionParts);
+      if (parts.length === 0) continue;
+      const name = typeof group?.name === 'string' ? group.name.trim() : '';
+      const params = { group: name || String(groupIndex + 1) };
+      if (!ALL_OF_MODES.has(mode)) {
+        issues.push(resolutionModeIssue(codes.ALL_OF_MODE, { ...params, mode }));
+      }
+      if (parts.some((part) => part?.match?.type === 'essence')) {
+        issues.push(resolutionModeIssue(codes.ALL_OF_ESSENCE_PART, params));
+      }
+      if (parts.some(isNestedPart)) {
+        issues.push(resolutionModeIssue(codes.ALL_OF_NESTED_PART, params));
+      }
+    }
+  }
   return fromIssues(issues);
 }
 
@@ -272,6 +314,7 @@ export function validateRecipeForPersistence(recipe, deps, { requireComplete = t
   pushValidation(baseValidation);
   pushValidation(validateEssenceReferences(recipe, deps));
   pushValidation(validateTagPlaceholders(recipe, deps));
+  pushValidation(validateAllOfAlternatives(recipe, system?.resolutionMode));
   pushValidation(deps.resolutionMode(recipe, { requireComplete }));
 
   return fromIssues(issues);

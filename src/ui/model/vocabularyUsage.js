@@ -1,3 +1,5 @@
+import { groupParts } from '../../utils/ingredientOptionLeaves.js';
+
 /**
  * Tag and category counting: the Tags & Categories screen's case-folded reference counts, and the
  * tag adder's exact component count.
@@ -65,8 +67,8 @@ function matchesOf(ingredientSet) {
     : [];
   if (groups.length > 0) {
     for (const group of groups) {
-      for (const option of Array.isArray(group?.options) ? group.options : []) {
-        if (option?.match) matches.push(option.match);
+      for (const part of groupParts(group)) {
+        if (part?.match) matches.push(part.match);
       }
     }
     return matches;

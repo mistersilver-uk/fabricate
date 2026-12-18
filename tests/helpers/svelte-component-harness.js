@@ -367,6 +367,7 @@ export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/draftId.js',
   'src/utils/randomId.js',
   'src/ui/svelte/util/pendingFocus.js',
+  'src/utils/ingredientOptionLeaves.js',
 ]);
 
 export const CHOICE_GROUP_COMPILED_MODULES = Object.freeze([
@@ -605,6 +606,7 @@ export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   'src/ui/presenters/runStageAnchor.js',
   'src/ui/svelte/apps/journal/journalRunStatus.js',
   'src/ui/svelte/apps/journal/historyPresentation.js',
+  'src/utils/ingredientOptionLeaves.js',
   // A reward row's glyph, and the award face's rows.
   'src/ui/presenters/resultKindGlyphs.js',
   'src/ui/svelte/apps/journal/runStateNotice.js',

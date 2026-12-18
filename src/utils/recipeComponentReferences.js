@@ -12,6 +12,7 @@ import { actionsNamingComponents } from '../systems/iterativeMaterialReferences.
 import { isIncompleteByCounts } from '../systems/recipeValidation.js';
 
 import { resultLeaves } from './choiceGroupShape.js';
+import { optionParts } from './ingredientOptionLeaves.js';
 
 /** A result's component-bearing rows: itself, or a choice group's members. */
 const resultRows = (results) => (results || []).flatMap(resultLeaves);
@@ -34,7 +35,7 @@ export function recipeReferencesComponent(recipe, componentId) {
 
   for (const set of sets) {
     for (const group of set?.ingredientGroups || []) {
-      if ((group?.options || []).some(matchesId)) return true;
+      if ((group?.options || []).flatMap(optionParts).some(matchesId)) return true;
     }
     if ((set?.ingredients || []).some(matchesId)) return true;
   }
@@ -80,7 +81,9 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
   const json = { ...source };
   if (ids.size === 0) return { json, changed: false };
 
-  const isDeletedOption = (ref) => ids.has(getIngredientComponentId(ref));
+  // An All-of Alternative losing one part can no longer be met as authored, so it goes whole.
+  const isDeletedOption = (ref) =>
+    optionParts(ref).some((part) => ids.has(getIngredientComponentId(part)));
   // The legacy flat rows carry a bare id pair rather than a match, and the shipped strip read them
   // directly.
   const isDeletedLegacy = (ref) => ids.has(ref?.componentId || ref?.systemItemId);

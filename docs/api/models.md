@@ -125,9 +125,16 @@ new Recipe({
 IngredientGroup.fromJSON({
   id, // string
   name, // string
-  options, // Ingredient[] -- any one satisfies the group (OR)
+  options, // (Ingredient | { allOf: Ingredient[] })[] -- any one satisfies the group (OR)
 });
 ```
+
+An option can be an All-of Alternative, `{ allOf: Ingredient[] }`, which is satisfied only when every part is.
+The parts are spent together from one shared inventory, so two parts cannot claim the same stack.
+An All-of Alternative has no `id` and is addressed by its position in `options`.
+It holds two or more component, tag or currency ingredients, and a part never nests another `allOf`.
+A one-part All-of is stored as that part, so it round-trips as a plain `Ingredient`.
+It is valid only in a recipe ingredient set in `simple`, `routedByIngredients` or `routedByCheck` mode, and repair groups refuse it.
 
 ---
 

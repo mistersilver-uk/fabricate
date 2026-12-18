@@ -26,6 +26,8 @@ export const TOOL_STUDIO_MODULES = Object.freeze({
     // Same rule as every other entry here: omit it and the suite hangs.
     'src/models/reconstructibleDefaults.js',
     'src/models/IngredientGroup.js',
+    'src/models/IngredientAllOf.js',
+    'src/utils/ingredientOptionLeaves.js',
     'src/models/componentStartRules.js',
     'src/systems/normalize/iterativeStartRules.js',
     'src/systems/normalize/everySessionEffects.js',
