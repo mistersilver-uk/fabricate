@@ -135,8 +135,9 @@ const MESSAGES = Object.freeze({
 
 /** One coded issue; an alternative's message leads with its 1-based position, and a row's too. */
 export function resultIssue(code, params = {}) {
-  const row = params.row ? `, row ${params.row}` : '';
-  const lead = params.alternative ? `Alternative ${params.alternative}${row}: ` : '';
+  const at = (alternative) =>
+    `Alternative ${alternative}${params.row ? `, row ${params.row}` : ''}: `;
+  const lead = params.alternative ? at(params.alternative) : '';
   return { code, params, message: lead + MESSAGES[code](params) };
 }
 
