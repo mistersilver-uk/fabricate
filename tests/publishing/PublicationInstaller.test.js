@@ -432,7 +432,7 @@ test('every interpolated string in the prompt is escaped', async () => {
   assert.ok(content.includes('data-fabricate-publication-system="sys-a"'));
 });
 
-test('a hostile system id is escaped in the row label and its data attribute', async () => {
+test('a hostile system id is escaped in its data attribute', async () => {
   const hostile = '"><b onclick=x>sys</b>';
   const harness = createInstallerHarness({ modules: oneModule([shippedSystem(hostile)]) });
   await harness.installer.run();
@@ -440,7 +440,31 @@ test('a hostile system id is escaped in the row label and its data attribute', a
   const escaped = '&quot;&gt;&lt;b onclick=x&gt;sys&lt;/b&gt;';
   assert.ok(!content.includes('<b'), 'the system id never opens an element');
   assert.ok(content.includes(`data-fabricate-publication-system="${escaped}"`), 'the attribute');
-  assert.ok(content.includes(`<code>${escaped}</code>`), 'the row label');
+});
+
+test('a named system row shows its name and status, and its id only in the console', async () => {
+  const logged = [];
+  const harness = createInstallerHarness({
+    modules: oneModule([shippedSystem('sys-hidden-id', '1.0.0', 'Alchemy')]),
+  });
+  harness.seams.log = (message, details) => {
+    logged.push(details);
+  };
+  await harness.installer.run();
+  const [content] = harness.prompts;
+  const row = content.match(/<li [^>]*>(.*?)<\/li>/)[1];
+  assert.ok(row.includes('Alchemy'), 'the row names the system');
+  assert.ok(row.includes(localized('FABRICATE.Publications.Status.Install')), 'the row status');
+  assert.ok(!row.includes('sys-hidden-id'), 'the row label carries no system id');
+  assert.deepEqual(logged, [
+    [
+      {
+        moduleId: 'moda',
+        title: 'Module A',
+        systems: [{ systemId: 'sys-hidden-id', name: 'Alchemy', status: 'install' }],
+      },
+    ],
+  ]);
 });
 
 test('a refused settings write is a reported failure and the run still resolves', async () => {

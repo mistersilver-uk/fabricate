@@ -137,12 +137,19 @@ export function computeIconPickerPopoverLayout(triggerRect, viewport, options = 
   };
 }
 
+/** The widest width each open panel has needed; a panel element lives for one open. */
+const grownPanelWidths = new WeakMap();
+
 /**
  * The width a Select panel needs to draw its widest option label whole.
  *
  * `.fabricate-select-label` clips with an ellipsis, so a label's `scrollWidth` exceeds its
  * `clientWidth` by exactly the pixels it lacks. The panel needs its CURRENT width plus the largest
  * such shortfall, which keeps the row chrome (padding, tick, badge) out of the arithmetic.
+ *
+ * The answer never falls during one open. A panel grown to fit clips nothing, so the shortfall
+ * alone would read `0` on the next pass and shrink it back to the clipping width, and the width
+ * would then hang on how many passes ran.
  *
  * @param {{popover?: Element|null}} [targets] The panel element.
  * @returns {{contentWidth: number}} `0` when nothing is measurable, which leaves the layout alone.
@@ -154,5 +161,8 @@ export function measureWidestOptionLabel({ popover } = {}) {
     shortfall = Math.max(shortfall, label.scrollWidth - label.clientWidth);
   }
   const current = popover.getBoundingClientRect().width;
-  return { contentWidth: shortfall > 0 ? Math.ceil(current + shortfall) : 0 };
+  const measured = shortfall > 0 ? Math.ceil(current + shortfall) : 0;
+  const contentWidth = Math.max(measured, grownPanelWidths.get(popover) ?? 0);
+  if (contentWidth > 0) grownPanelWidths.set(popover, contentWidth);
+  return { contentWidth };
 }

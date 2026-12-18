@@ -142,11 +142,13 @@ You are the GM of a world of the game system the module was published for, and F
 1. Enable the module in **Manage Modules**, and accept any module Foundry says it also needs.
 2. Reload the world.
 3. When the **Install published crafting systems** window opens, read the list.
-   Each system shows its name, its id and a status.
+   Each system shows its name and a status.
+   The browser console lists each system's id, for GMs who script against the Fabricate API.
 4. Choose **Install**.
 
 Fabricate then imports each system marked for it, and a message counts what was installed, what failed and what was blocked.
 The installed systems appear in the **Crafting Systems** window, and their items link to the module's compendiums.
+The module's compendiums sit in the **Fabricate Crafting Components** folder of the **Compendium Packs** sidebar, which holds the compendiums of every published module.
 
 Only the active GM's client installs, so a world with no GM logged in installs nothing until one joins.
 The window opens only when something needs action.

@@ -92,6 +92,7 @@ function composeInstaller(fabricate) {
     prompt: promptInstall,
     reportProgress: quietProgressReporter,
     notify: (level, message) => ui.notifications?.[level]?.(message),
+    log: (message, details) => console.info(message, details),
     localize,
     now: () => Date.now(),
   });

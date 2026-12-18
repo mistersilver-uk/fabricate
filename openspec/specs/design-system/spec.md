@@ -1664,6 +1664,7 @@ It has been paid for three times — a caller asking for a 150px menu that rende
 Restating a band in CSS answers one call site and leaves the next to rediscover it, which is what happened each time.
 A class rule MAY still state the band, but only as the box a panel takes when the layout DECLINES to place it and the action clears the style; where one does, the two copies are pinned equal by a test.
 A `Select` panel MAY be wider than its trigger: it measures its widest option label when it opens and passes that as `contentWidth`, so the width is `clamp(max(trigger, minWidth, contentWidth), minWidth, maxWidth)`; a label still clipped at the ceiling carries its full text as the row's `title`.
+The measured `contentWidth` MUST NOT fall during one open: a panel grown to fit clips no label, so a later layout pass that read only the clipping would shrink it back, and the width would depend on how many passes ran.
 No other caller passes `contentWidth`, so every other panel keeps its previous width.
 Because neither happy-dom nor a source scan can see a used value, the guard for this is a RENDERED measurement: a panel carrying the style the action itself wrote, under the shipped sheet, in a real browser, with the pre-fix box measured beside it as the control.
 
