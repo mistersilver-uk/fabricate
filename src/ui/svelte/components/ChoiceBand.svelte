@@ -150,8 +150,8 @@
 <style>
   .fab-choice-band {
     display: grid;
-    gap: 10px;
-    padding: 10px 12px 12px;
+    gap: var(--fab-space-2);
+    padding: var(--fab-space-2) var(--fab-space-3) var(--fab-space-3);
     border: 1px dashed var(--fab-accent-border);
     border-radius: 11px;
   }
@@ -178,7 +178,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 8px;
+    gap: var(--fab-space-2);
     min-width: 0;
   }
 
@@ -195,12 +195,12 @@
     display: grid;
     box-sizing: border-box;
     grid-template-rows: minmax(84px, auto) 28px;
-    gap: 4px;
+    gap: var(--fab-space-1);
     min-width: 128px;
     max-width: 100%;
     min-height: 136px;
     margin: 0;
-    padding: 12px 10px 6px;
+    padding: var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);
     border: 1px solid var(--fab-border-strong);
     border-radius: 11px;
     background: var(--fab-bg-1);
@@ -219,7 +219,7 @@
 
   .fab-choice-band-frame.is-chosen:not(.is-short) {
     border-color: var(--fab-accent-border);
-    background: var(--fab-accent-soft);
+    background: var(--fab-surface-active);
   }
 
   button.fab-choice-band-frame.is-chosen {
@@ -237,7 +237,7 @@
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: center;
-    gap: 6px;
+    gap: var(--fab-space-chip);
   }
 
   .fab-choice-band-join {
