@@ -3,7 +3,15 @@
  * bounded search over the held stacks, with the author-order greedy pass as its fallback.
  */
 import { greedyAllocate } from '../utils/essenceAllocation.js';
+import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 
+import {
+  allOfChoices,
+  choiceSpends,
+  contentionParts,
+  rankedOptions,
+  resolveAllOfGreedy,
+} from './ingredientAllOfPlan.js';
 import {
   buildEssenceIndex,
   essenceBlockMember,
@@ -17,16 +25,14 @@ import {
 import {
   INGREDIENT_SEARCH_NODE_CAP,
   buildItemPlanForOption,
-  candidateStacksWithAvailability,
   chargeNode,
   commitItemPlan,
-  enumerateUnitPlans,
+  componentTagOptionChoices,
+  currencySpendFor,
   itemKeyOf,
-  planSignature,
   seedRemaining as seedRemainingDefault,
   undoLedger,
 } from './ingredientLedger.js';
-import { getMatchHandler } from './match/matchTypes.js';
 
 /**
  * A solver for one ingredient set's groups. `seedRemaining` and `buildPassIndex` are injectable so
@@ -99,7 +105,7 @@ export function buildPassIndexDefault(
   };
 }
 
-/** Record each option's matching stacks; the returned item keys are what components join on. */
+/** Record each option part's matching stacks; the returned item keys are what components join on. */
 function indexGroupCandidates(group, items, matcher, optionItems, essenceOptions) {
   const keys = new Set();
   for (const option of group.options || []) {
@@ -109,11 +115,11 @@ function indexGroupCandidates(group, items, matcher, optionItems, essenceOptions
       essenceOptions.push(essenceBlockMember(group, option));
       continue;
     }
-    const matched = items.filter((item) =>
-      matcher ? matcher(option, item) : option.matches(item)
-    );
-    optionItems.set(option, matched);
-    for (const item of matched) keys.add(itemKeyOf(item));
+    for (const part of contentionParts(option)) {
+      const matched = items.filter((item) => (matcher ? matcher(part, item) : part.matches(item)));
+      optionItems.set(part, matched);
+      for (const item of matched) keys.add(itemKeyOf(item));
+    }
   }
   return keys;
 }
@@ -249,15 +255,8 @@ function composeSelection(chosenByGroup, block) {
   const currencySpends = [];
   for (const choice of chosenByGroup) {
     selectedIngredients.push(choice.option);
-    if (choice.currency) {
-      currencySpends.push({
-        unit: choice.currency.unit,
-        amount: choice.currency.amount,
-        ingredient: choice.option,
-      });
-    } else if (!choice.member) {
-      plan.push(...choice.plan);
-    }
+    currencySpends.push(...choiceSpends(choice));
+    if (!choice.member) plan.push(...choice.plan);
   }
   if (block) plan.push(...block.plan);
 
@@ -278,9 +277,7 @@ function resolveContentionComponent(component, frame) {
     const group = frame.groups[component.groups[0]];
     const choice = firstGroupChoice(group, frame);
     if (!choice) return null;
-    if (!choice.currency && !choice.member) {
-      commitItemPlan(choice.plan, [], frame.remaining);
-    }
+    if (!choice.member) commitItemPlan(choice.plan, [], frame.remaining);
     return { chosen: [choice], block: null };
   }
 
@@ -293,7 +290,8 @@ function resolveContentionComponent(component, frame) {
   return searchComponentGroup(0, component, state, frame) ? state : null;
 }
 
-/** Null when the group cannot be satisfied at all. */
+/** Null when the group cannot be satisfied at all. A currency choice's plan is empty, and an All-of
+ * choice's plan holds its item parts' entries. */
 function firstGroupChoice(group, frame) {
   const { done, value } = groupChoices(group, frame).next();
   return done ? null : value;
@@ -330,7 +328,7 @@ function searchComponentTerminal(component, state, frame) {
 function applyChoice(choice, state, frame) {
   if (choice.member) {
     state.essenceMembers.push(choice.member);
-  } else if (!choice.currency) {
+  } else {
     commitItemPlan(choice.plan, state.plan, frame.remaining, frame.journal);
   }
 }
@@ -339,7 +337,7 @@ function applyChoice(choice, state, frame) {
 function revertChoice(choice, state, frame, mark) {
   if (choice.member) {
     state.essenceMembers.pop();
-  } else if (!choice.currency) {
+  } else {
     state.plan.length -= choice.plan.length;
   }
   undoLedger(frame.remaining, frame.journal, mark);
@@ -360,28 +358,24 @@ function settleEssenceBlock(state, frame) {
 }
 
 function* groupChoices(group, frame) {
-  const { ctx } = frame;
   const options = group.options || [];
-  const override = resolveGroupOverride(ctx.optionOverrides, group, options);
+  const override = resolveGroupOverride(frame.ctx.optionOverrides, group, options);
   if (override) {
-    const option = options[override.optionIndex];
-    if (option?.match?.type === 'currency') {
-      const spend = currencySpendFor(option, ctx.affordCurrency);
-      if (spend) yield { option, plan: [], currency: spend };
-      return;
-    }
-    yield* optionItemChoices(option, group, override.heldItemId, frame);
+    yield* optionChoices(options[override.optionIndex], group, override.heldItemId, frame);
     return;
   }
+  for (const option of rankedOptions(options)) yield* optionChoices(option, group, null, frame);
+}
 
-  for (const option of options) {
-    if (option?.match?.type === 'currency') continue;
-    yield* optionItemChoices(option, group, null, frame);
-  }
-  for (const option of options) {
-    if (option?.match?.type !== 'currency') continue;
-    const spend = currencySpendFor(option, ctx.affordCurrency);
+/** An All-of ignores `restrictItemId`, since no held-item pick names one of its parts. */
+function* optionChoices(option, group, restrictItemId, scan) {
+  if (isAllOfOption(option)) {
+    yield* allOfChoices(option, scan);
+  } else if (option?.match?.type === 'currency') {
+    const spend = currencySpendFor(option, scan.ctx.affordCurrency);
     if (spend) yield { option, plan: [], currency: spend };
+  } else {
+    yield* optionItemChoices(option, group, restrictItemId, scan);
   }
 }
 
@@ -394,25 +388,6 @@ function* optionItemChoices(option, group, restrictItemId, scan) {
     return;
   }
   yield* componentTagOptionChoices(option, restrictItemId, scan);
-}
-
-/** The greedy pick, then every distinct unit-count assignment that also meets `quantity`. */
-function* componentTagOptionChoices(option, restrictItemId, scan) {
-  const { budget } = scan;
-  const greedy = buildItemPlanForOption(option, restrictItemId, scan);
-  if (!greedy.ok) return;
-
-  yield { option, plan: greedy.plan, currency: null };
-
-  const seen = new Set([planSignature(greedy.plan)]);
-  const matchingItems = candidateStacksWithAvailability(option, restrictItemId, scan);
-  for (const plan of enumerateUnitPlans(option, matchingItems, option.quantity, budget)) {
-    if (budget.capHit) return;
-    const signature = planSignature(plan);
-    if (seen.has(signature)) continue;
-    seen.add(signature);
-    yield { option, plan, currency: null };
-  }
 }
 
 /** The deterministic `missingGroups` source and the bounded search's fallback. */
@@ -449,16 +424,17 @@ function resolveGreedy(availableItems, matcher, ctx, { ingredientGroups, seedRem
 /** Mutates the pass accumulators. */
 function resolveGroupGreedy(group, pass) {
   const options = group.options || [];
-  // A player override replaces the first-satisfiable default.
+  // A player override replaces the first-satisfiable default, and is resolved satisfiable or not.
   const override = resolveGroupOverride(pass.ctx.optionOverrides, group, options);
   if (override) {
-    return resolveOverriddenGroupGreedy(group, options[override.optionIndex], override, pass);
+    return resolveOptionGreedy(group, options[override.optionIndex], override.heldItemId, pass);
   }
   return resolveFirstSatisfiableGroupGreedy(group, options, pass);
 }
 
-/** The override is resolved, satisfiable or not. */
-function resolveOverriddenGroupGreedy(group, option, override, pass) {
+/** `{ option }` committed, `{ member }` for the block to settle, or `{ missing }`. */
+function resolveOptionGreedy(group, option, heldItemId, pass) {
+  if (isAllOfOption(option)) return resolveAllOfGreedy(group, option, pass);
   if (option?.match?.type === 'currency') {
     const spend = currencySpendFor(option, pass.ctx.affordCurrency);
     if (!spend) return { missing: { group, ingredient: option, have: 0, need: option.quantity } };
@@ -468,7 +444,7 @@ function resolveOverriddenGroupGreedy(group, option, override, pass) {
   if (option?.match?.type === 'essence') {
     return { member: essenceBlockMember(group, option) };
   }
-  const candidate = buildItemPlanForOption(option, override.heldItemId, pass);
+  const candidate = buildItemPlanForOption(option, heldItemId, pass);
   if (!candidate.ok) {
     return {
       missing: { group, ingredient: option, have: candidate.have, need: option.quantity },
@@ -478,39 +454,15 @@ function resolveOverriddenGroupGreedy(group, option, override, pass) {
   return { option };
 }
 
-/** Items first, then currency. */
+/** In `rankedOptions` order; the reported shortfall is the one holding the most. */
 function resolveFirstSatisfiableGroupGreedy(group, options, pass) {
   let bestMissing = null;
-
-  for (const option of options) {
-    if (option?.match?.type === 'currency') continue;
-    if (option?.match?.type === 'essence') return { member: essenceBlockMember(group, option) };
-    const candidate = buildItemPlanForOption(option, null, pass);
-    if (candidate.ok) {
-      commitItemPlan(candidate.plan, pass.plan, pass.remaining);
-      return { option };
-    }
-    if (!bestMissing || candidate.have > bestMissing.have) {
-      bestMissing = { ingredient: option, have: candidate.have, need: option.quantity };
-    }
+  for (const option of rankedOptions(options)) {
+    const outcome = resolveOptionGreedy(group, option, null, pass);
+    if (!outcome.missing) return outcome;
+    if (!bestMissing || outcome.missing.have > bestMissing.have) bestMissing = outcome.missing;
   }
-
-  return resolveCurrencyFallbackGreedy(group, options, bestMissing, pass);
-}
-
-/** Only when no item option satisfied: the first affordable currency option. */
-function resolveCurrencyFallbackGreedy(group, options, bestMissing, pass) {
-  let fallback = bestMissing;
-  for (const option of options) {
-    if (option?.match?.type !== 'currency') continue;
-    const spend = currencySpendFor(option, pass.ctx.affordCurrency);
-    if (spend) {
-      pass.currencySpends.push({ unit: spend.unit, amount: spend.amount, ingredient: option });
-      return { option };
-    }
-    fallback ??= { ingredient: option, have: 0, need: option.quantity };
-  }
-  return { missing: { group, ...fallback } };
+  return { missing: bestMissing ?? { group } };
 }
 
 /** In author order; each essence group's verdict comes from the block partition. */
@@ -553,12 +505,4 @@ function resolveGroupOverride(optionOverrides, group, options) {
   const idx = Number(raw.optionIndex);
   if (!Number.isInteger(idx) || idx < 0 || idx >= options.length) return null;
   return { optionIndex: idx, heldItemId: raw.heldItemId ?? null };
-}
-
-/** Null for a non-currency option or an unaffordable one. */
-function currencySpendFor(option, affordCurrency) {
-  if (option?.match?.type !== 'currency') return null;
-  const handler = getMatchHandler(option.match);
-  if (!handler.affords(option.match, { affordCurrency })) return null;
-  return handler.getCurrencySpend(option.match);
 }
