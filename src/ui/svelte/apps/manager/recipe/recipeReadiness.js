@@ -42,6 +42,12 @@ function asArray(value) {
  * or set. `null` for an option with no usable match.
  */
 function optionSignature(option) {
+  if (Array.isArray(option?.allOf)) {
+    // An All-of is as distinct as its sorted parts; one part without a signature leaves it unknown.
+    const parts = option.allOf.map(optionSignature);
+    if (parts.length === 0 || parts.some((part) => !part)) return null;
+    return `allOf(${parts.sort((a, b) => a.localeCompare(b)).join('+')})`;
+  }
   return getMatchHandler(option?.match).signature(option?.match);
 }
 
