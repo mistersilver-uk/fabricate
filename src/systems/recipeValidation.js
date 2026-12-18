@@ -78,7 +78,7 @@ export function collectEssenceReferences(recipe) {
       references.push({ setLabel, essenceId, quantity });
     }
     for (const group of set.ingredientGroups || []) {
-      for (const option of group?.options || []) {
+      for (const option of (group?.options || []).flatMap(optionParts)) {
         if (option?.match?.type !== 'essence') continue;
         references.push({
           setLabel,
@@ -226,7 +226,7 @@ export function validateTagPlaceholders(recipe, { system }) {
           typeof group?.name === 'string' && group.name.trim()
             ? group.name.trim()
             : String(groupIndex + 1);
-        for (const option of group.options || []) {
+        for (const option of (group.options || []).flatMap(optionParts)) {
           const match = option.match || null;
           if (getMatchHandler(match).type !== 'tags') continue;
           const tagIds = Array.isArray(match.tags) ? match.tags : [];
