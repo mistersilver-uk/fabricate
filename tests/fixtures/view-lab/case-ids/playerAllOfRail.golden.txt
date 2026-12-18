@@ -3,3 +3,4 @@ player-crafting-all-of-met-narrow
 player-crafting-all-of-short
 player-crafting-all-of-narrow
 player-crafting-results-choice-group-all-of
+player-crafting-all-of-none

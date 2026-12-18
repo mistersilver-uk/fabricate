@@ -1,7 +1,8 @@
 /**
  * The rail's All-of fixtures: two Smithing recipes whose one group offers an option spending two
  * components together. The held haft and leather meet the first; silver ore is held by nobody, so
- * the second recipe's All-of reads short. `recipe` is the lab's recipe factory, passed in by
+ * the second recipe's All-of reads short, and the third holds no option it can fund at all. `recipe`
+ * is the lab's recipe factory, passed in by
  * `labContent.js`, which spreads these beside its other Smithing recipes.
  */
 export function labAllOfRecipes({ recipe, systemId }) {
@@ -57,6 +58,39 @@ export function labAllOfRecipes({ recipe, systemId }) {
                 name: 'Binding',
                 options: [
                   { componentId: 'sm-coal', quantity: 1 },
+                  {
+                    allOf: [
+                      { componentId: 'sm-oak-haft', quantity: 1 },
+                      { componentId: 'sm-silver-ore', quantity: 1 },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
+        check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
+      }
+    ),
+    recipe(
+      'sm-r-allof-none',
+      'Wrap a Moonsilver Axe',
+      systemId,
+      'weapons/swords/sword-guard-worn.webp',
+      {
+        description: 'Silver ore either way, and nobody holds any.',
+        categories: ['Weaponsmithing'],
+        ingredientSets: [
+          {
+            id: 'sm-set-allof-none',
+            name: 'Moonsilver stock',
+            ingredientGroups: [
+              {
+                id: 'sm-set-allof-none-g1',
+                name: 'Inlay',
+                options: [
+                  { componentId: 'sm-silver-ore', quantity: 2 },
                   {
                     allOf: [
                       { componentId: 'sm-oak-haft', quantity: 1 },
