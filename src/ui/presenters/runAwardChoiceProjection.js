@@ -12,8 +12,10 @@ import {
 } from '../../systems/choiceGroupAward.js';
 import { historyEvidenceFields } from '../../systems/runHistoryEvidence.js';
 import { STAGE_BLOCKERS } from '../../systems/stageReadiness.js';
+import { isAllOfAlternative } from '../../utils/choiceGroupShape.js';
 import { arrayOrEmpty as list } from '../../utils/scalars.js';
 
+import { ALL_OF_GLYPH, allOfName, allOfSpokenName } from './allOfLabel.js';
 import { resultOutputRows } from './resultOutputRows.js';
 
 const IN_FLIGHT = Object.freeze(['planned', 'recoveryRequired']);
@@ -67,12 +69,40 @@ function alternativeName(member, row, { describe, unclaimable }) {
   return describe.localize('FABRICATE.App.Journal.AwardChoice.UnlearnedRecipe');
 }
 
+/**
+ * An All-of Alternative for the award face: its rows each named for this viewer with its own
+ * reason, its name their joined names, and its reason and `blockingName` the first blocked row's.
+ */
+function allOfAlternative(member, row, { describe, unclaimable }) {
+  const rows = member.allOf.map((part, index) => {
+    const reason = unclaimable(part);
+    const name = alternativeName(part, row?.parts?.[index], { describe, unclaimable: reason });
+    return { id: part.id, kind: part.kind ?? 'component', name, unclaimable: reason };
+  });
+  const names = rows.map((entry) => entry.name);
+  const blocking = rows.find((entry) => entry.unclaimable);
+  return {
+    id: member.id,
+    kind: 'allOf',
+    name: allOfName(names),
+    spokenName: allOfSpokenName(names),
+    img: null,
+    glyph: ALL_OF_GLYPH,
+    rows,
+    unclaimable: blocking?.unclaimable ?? null,
+    blockingName: blocking?.name ?? null,
+  };
+}
+
 /** One owed choice for the award face: its alternatives named for this viewer, with the reason
  *  any of them cannot be claimed now. */
 function choiceModel({ stepIndex, choice }, { describe, unclaimable }) {
   const members = list(choice.alternatives);
   const rows = resultOutputRows([{ results: members }], describe);
   const alternatives = members.map((member, index) => {
+    if (isAllOfAlternative(member)) {
+      return allOfAlternative(member, rows[index], { describe, unclaimable });
+    }
     const reason = unclaimable(member);
     return {
       id: member.id,

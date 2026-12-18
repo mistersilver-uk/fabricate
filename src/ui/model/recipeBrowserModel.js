@@ -9,8 +9,10 @@ import {
   findCurrencyUnit,
   formatCurrencyRequirement,
 } from '../../systems/currencyProfile.js';
-import { isChoiceGroup } from '../../utils/choiceGroupShape.js';
+import { isAllOfAlternative, isChoiceGroup } from '../../utils/choiceGroupShape.js';
+import { ALL_OF_GLYPH, allOfName } from '../presenters/allOfLabel.js';
 import { RESULT_KIND_GLYPHS } from '../presenters/resultKindGlyphs.js';
+import { localize } from '../svelte/util/foundryLocalize.js';
 import { iterativeStatusEntry } from '../svelte/apps/manager/iterative/iterativeStatusCopy.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
@@ -547,6 +549,17 @@ function produceFields(result, rosters) {
   };
 }
 
+/** An All-of member's own fields: its named rows joined, the fixed glyph, and its reward count. */
+function allOfProduceFields(member, rosters) {
+  const names = member.allOf.map((row) => produceFields(row, rosters).name);
+  return {
+    kind: 'allOf',
+    name: allOfName(names),
+    icon: ALL_OF_GLYPH,
+    amountLabel: localize('FABRICATE.Labels.AllOfRewards', { count: member.allOf.length }),
+  };
+}
+
 /**
  * A choice group's own fields: `kind: 'group'`, who chooses, how many it awards, and
  * its alternatives as `members`, each a row of its own.
@@ -559,7 +572,9 @@ function choiceProduceFields(result, rowId, rosters) {
     count: result.awardCountFormula || result.awardCount || null,
     members: result.alternatives.map((member, index) => ({
       id: `${rowId}:${member?.id || index}`,
-      ...produceFields(member, rosters),
+      ...(isAllOfAlternative(member)
+        ? allOfProduceFields(member, rosters)
+        : produceFields(member, rosters)),
     })),
   };
 }
