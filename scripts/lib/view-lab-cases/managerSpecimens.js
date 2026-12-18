@@ -971,6 +971,10 @@ const PICKER_ROW_KEYS = Object.freeze([
   'formula',
 ]);
 const PICKER_ROWS_WINDOW = Object.freeze({ width: 640, height: 640 });
+const CHOICE_GROUPS_GROUND = '[data-lab-choice-groups-ground]';
+const CHOICE_GROUP = (key) => `${CHOICE_GROUPS_GROUND} > [data-lab-choice-group="${key}"]`;
+const CHOICE_GROUP_KEYS = Object.freeze(['box', 'bare', 'rolled']);
+const CHOICE_GROUPS_WINDOW = Object.freeze({ width: 680, height: 760 });
 
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
@@ -3657,5 +3661,27 @@ export const CASES = Object.freeze([
     sourceMatches: PUBLISHED_SEAM_SOURCES,
     // foundry-native, the palette whose kind tones read lowest on a plate; hearth-herb, a light one.
     themeVariants: ['foundry-native', 'hearth-herb'],
+  }),
+  managerCase({
+    id: 'manager-published-choice-groups-specimen',
+    label:
+      "Specimen, mounted through the published seam — three choice groups in a 600px column on the window's --fab-bg-1 ground, each in a 580px target, each a published ChoiceGroup whose mapped group the companion holds. Reading top to bottom: the accent-bordered Any one of box on the ingredient side, its pill beside the companion's hint, the smith uses whichever one is to hand, over a component row naming Iron ingot with an amount of two and a tool row, its kind select reading the companion's word Implement, naming Tongs with no amount, then the dashed Another adder; a bare ingredient row naming Coal with an amount of three and its or… trigger at its end; and the result-side box under its award header, Any one of chosen, Rolled chosen and the selection formula 1d6, over an Iron ingot member whose range reads 1 to 3 and a Coal member of two whose range reads 4 to 6, each range after a divider at the row's end, then the dashed Alternative adder. The frame cannot show the accessible names, the open menus and lists, or the focus an appended member takes, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-choice-groups' },
+    steps: [],
+    // Every target the fixture's effect filled: the box, the bare row and the rolled box's ranges.
+    expectSelector: `${CHOICE_GROUPS_GROUND}:has(> [data-lab-choice-group="box"] .fabricate-choice-group.has-alternatives):has(> [data-lab-choice-group="bare"] .fabricate-choice-group .fabricate-picker-row) > [data-lab-choice-group="rolled"] .fabricate-choice-group.is-result-group [data-recipe-range-cell]`,
+    expectContained: [
+      ...CHOICE_GROUP_KEYS.map((key) => ({
+        container: CHOICE_GROUPS_GROUND,
+        target: CHOICE_GROUP(key),
+      })),
+      { container: '.window-content', target: CHOICE_GROUPS_GROUND },
+    ],
+    position: CHOICE_GROUPS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
 ]);

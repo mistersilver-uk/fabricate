@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the published ChoiceGroup is one new PRIMITIVES entry, which this gate must list beside every other published family
 /** A shared picker must paint wherever it is mounted. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -814,6 +815,32 @@ const PRIMITIVES = Object.freeze([
     writtenFloor: 9,
     familyFloor: 48,
     ownedFloor: 22,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The choice group: the any-one-of box, the result side's member list, award header and range
+    // cell, rooted at the group's namespace root rather than at `.fabricate-manager`. Its own
+    // overrides of the row, button, select and field it composes, the counter cell's amount twins,
+    // the tools section's adder line and the tool repair's requirement rules are the rest.
+    name: 'ChoiceGroup',
+    components: Object.freeze([
+      'src/ui/svelte/components/ChoiceGroup.svelte',
+      'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+      'src/ui/svelte/components/PickerRowRangeCell.svelte',
+    ]),
+    roots: Object.freeze(['fabricate-choice-group']),
+    family: String.raw`manager-recipe-(?:ingredient-requirement[\w-]*|any-one-of-[\w-]+|result-group-members|award-[\w-]+|range-[\w-]+|requirement-adds)`,
+    anchors: Object.freeze([
+      'manager-recipe-ingredient-requirement',
+      'manager-recipe-any-one-of-head',
+      'manager-recipe-result-group-members',
+      'manager-recipe-award-line',
+      'manager-recipe-range-cell',
+    ]),
+    // Measured: 20 written, 48 family selectors, 17 owned.
+    writtenFloor: 18,
+    familyFloor: 44,
+    ownedFloor: 15,
     mirrored: Object.freeze([]),
   }),
   Object.freeze({

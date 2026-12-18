@@ -25,6 +25,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/publishedComponentCallbacks.js',
   'src/ui/publishedComponentValues.js',
   'src/ui/publishedComponentManifest.js',
+  'src/ui/publishedRequirementEditorManifest.js',
   'src/ui/publishedComponentOverlays.js',
   'src/ui/publishedComponentStandaloneRoot.js',
   'src/ui/svelte/util/overlayHost.js',
@@ -57,6 +58,12 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/announceAfterFocus.js',
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/utils/scalars.js',
+  'src/utils/choiceGroupShape.js',
+  'src/ui/svelte/util/pendingFocus.js',
+  'src/ui/svelte/components/resultGroupEdits.js',
+  'src/ui/svelte/components/resultRows.js',
+  'src/ui/presenters/recipeCurrency.js',
+  'src/utils/rollFormulaRollability.js',
 ]);
 
 export const PUBLISHED_RUNE_MODULES = Object.freeze([
@@ -114,6 +121,9 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
   'src/ui/svelte/components/PickerRowTagField.svelte',
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
+  'src/ui/svelte/components/PickerRowRangeCell.svelte',
+  'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+  'src/ui/svelte/components/ChoiceGroup.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

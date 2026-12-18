@@ -6,6 +6,8 @@
  * `publishedComponentGate.js` reader, `rows` the design-system manifest's rows, `manifest` the
  * published entries and `exclusions` the exclusion list's rows or `null` when the file is absent.
  */
+import { posix } from 'node:path';
+
 import { byCodePoint } from './codePointOrder.js';
 import { manifestRows } from './designSystemRatchet.js';
 import { readHeadFile } from './mergeBaseRatchet.js';
@@ -84,16 +86,49 @@ function literalValue(node) {
   return Object.fromEntries(fields);
 }
 
-/** The published entries `src/ui/publishedComponentManifest.js` spells, read from text rather than imported. */
-function publishedManifestOf(readFile) {
+/** The literal `name` the module at `path` exports, its parsed body, or `undefined` when absent. */
+function exportedLiteral(readFile, path, name) {
   // ratchet-exempt(source-pin): parsed to an AST at once; the base side cannot import the manifest, so it is read as text
-  const text = readFile(PUBLISHED_MANIFEST_PATH);
-  if (text === undefined) return [];
-  const declaration = parseModule(text).ast.body.find(
-    (statement) =>
-      statement.declaration?.declarations?.[0]?.id?.name === 'PUBLISHED_COMPONENT_MANIFEST'
+  const text = readFile(path);
+  if (text === undefined) return undefined;
+  const { body } = parseModule(text).ast;
+  const declaration = body.find(
+    (statement) => statement.declaration?.declarations?.[0]?.id?.name === name
   );
-  return literalValue(declaration.declaration.declarations[0].init);
+  return { body, init: declaration.declaration.declarations[0].init };
+}
+
+/**
+ * The published entries `src/ui/publishedComponentManifest.js` spells, read from text rather than
+ * imported; a spread of an array a sibling module exports is read from that module, in place.
+ */
+function publishedManifestOf(readFile) {
+  // ratchet-exempt(source-pin): an AST read through `exportedLiteral`, never text handed out
+  const manifest = exportedLiteral(
+    readFile,
+    PUBLISHED_MANIFEST_PATH,
+    'PUBLISHED_COMPONENT_MANIFEST'
+  );
+  if (manifest === undefined) return [];
+  const entries = manifest.init.arguments[0].elements;
+  return entries.flatMap((element) => {
+    if (element.type !== 'SpreadElement') return [literalValue(element)];
+    const { name } = element.argument;
+    const source = manifest.body.find(
+      (statement) =>
+        statement.type === 'ImportDeclaration' &&
+        statement.specifiers.some((specifier) => specifier.local.name === name)
+    )?.source.value;
+    if (!source?.startsWith('./'))
+      throw new Error(`the published manifest spreads ${name}, which no sibling module exports`);
+    // ratchet-exempt(source-pin): the sibling module's AST, read as the manifest is
+    const sibling = exportedLiteral(
+      readFile,
+      posix.join(posix.dirname(PUBLISHED_MANIFEST_PATH), source),
+      name
+    );
+    return literalValue(sibling.init);
+  });
 }
 
 /** The exclusion list's rows, or `null` when the file is absent. */

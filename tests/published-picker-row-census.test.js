@@ -38,9 +38,10 @@ const census = () => shippedCensus(ROW, 'PickerRow');
 const reaching = () => census().filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published PickerRow', () => {
-  it('names its root in 62 selectors, 57 of which a published row can match', () => {
+  it('names its root in 62 selectors, 58 of which a published row can match', () => {
     assert.equal(census().length, 62, 'the census of every selector naming the row root');
-    assert.equal(reaching().length, 57, 'the selectors a published row matches');
+    // The divider rule counts since `ChoiceGroup` publishes the range cell that draws it in a row.
+    assert.equal(reaching().length, 58, 'the selectors a published row matches');
   });
 
   it('draws a published row alike under any ancestor', () => {

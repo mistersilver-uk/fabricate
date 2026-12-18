@@ -30,12 +30,17 @@ export const FOCUSABLE_REACH = Object.freeze({
           'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
       },
       KindAdder: 'heading',
+      ChoiceGroup: {
+        defaults: ['heading', 'open'],
+        heldBy:
+          'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+      },
     },
   },
   // The headed menu's list, under `heading`, which the `ActionMenu` entry does not publish and
   // `KindAdder` passes the menu as its own.
   'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': {
-    byEntry: { ActionMenu: null, PickerRow: null, KindAdder: 'heading' },
+    byEntry: { ActionMenu: null, PickerRow: null, KindAdder: 'heading', ChoiceGroup: null },
   },
   'src/ui/svelte/components/Button.svelte: svelte:element': 'always',
   // The picker's own trigger, its `trigger` snippet, which no guard hides.
@@ -78,6 +83,7 @@ export const FOCUSABLE_REACH = Object.freeze({
       },
       IconPicker: null,
       PickerRow: null,
+      ChoiceGroup: null,
     },
   },
   // The inline query and its close control, under `inlineSearchTrigger`, which `Select` does not pass.
@@ -93,6 +99,7 @@ export const FOCUSABLE_REACH = Object.freeze({
     byEntry: {
       Select: null,
       PickerRow: null,
+      ChoiceGroup: null,
       IconPicker: {
         defaults: ['inlineSearchTrigger', 'showSearch'],
         heldBy:
@@ -138,6 +145,11 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/PickerRowTagField.svelte: button[data-recipe-remove]': null,
   // The field, which no guard hides.
   'src/ui/svelte/components/RollDataExpressionInput.svelte: input': 'always',
+  // The ingredient side's requirement card, a focus target drawn on that side alone.
+  'src/ui/svelte/components/ChoiceGroup.svelte: div[data-recipe-group]': 'side',
+  // A rolled member's two bounds, under a guard on its part's own props, which the gate does not
+  // follow across files.
+  'src/ui/svelte/components/PickerRowRangeCell.svelte: input': null,
   'tests/fixtures/published-components/PublishedProbe.svelte: button[data-probe-press]': 'always',
   'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-count]': 'always',
   'tests/fixtures/published-components/PublishedProbe.svelte: input[data-probe-query]': 'always',
@@ -152,9 +164,19 @@ export const FOCUSABLE_REACH = Object.freeze({
 export const CLOSURE_NAMES = Object.freeze({
   // `PickerRow`'s `or…` trigger, named by `menuHint` or else Fabricate's own words.
   'src/ui/svelte/components/PickerRowKindMenu.svelte: button': {
-    entry: 'PickerRow',
-    vocabulary: true,
-    heldBy: 'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+    byEntry: {
+      PickerRow: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+      },
+      // `orHint` titles it; its name is Fabricate's own heading, as the group's states.
+      ChoiceGroup: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+      },
+    },
   },
   'src/ui/svelte/components/SearchablePopover.svelte: button': {
     entry: 'Select',
@@ -163,6 +185,11 @@ export const CLOSURE_NAMES = Object.freeze({
   },
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: div': {
     byEntry: {
+      ChoiceGroup: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+      },
       PickerRow: {
         vocabulary: true,
         heldBy:
@@ -183,6 +210,11 @@ export const CLOSURE_NAMES = Object.freeze({
   // `IconPicker`'s, each glyph's vocabulary label, which its group states.
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': {
     byEntry: {
+      ChoiceGroup: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+      },
       PickerRow: {
         vocabulary: true,
         heldBy:
@@ -217,6 +249,13 @@ export const OWN_NAMES = Object.freeze({
     entry: 'PickerRow',
     vocabulary: true,
     heldBy: 'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
+  },
+  // The requirement card, a group named by Fabricate's own words, as the group states.
+  'src/ui/svelte/components/ChoiceGroup.svelte: div[data-recipe-group]': {
+    entry: 'ChoiceGroup',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
   },
   // Each tint's `labels` text, or else Fabricate's own name for it.
   'src/ui/svelte/components/TintSwatches.svelte: button': {
@@ -407,6 +446,65 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
     },
   },
+  // Each control its rows, adder and award header draw through another published entry: named by
+  // Fabricate's own words, but the adder, which `addAlternativeLabel` names where it is passed.
+  ChoiceGroup: {
+    'src/ui/svelte/components/PickerRow.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/ActionMenu.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/ActionMenu.svelte: div': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/RollDataExpressionInput.svelte: input': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/SegmentedControl.svelte: input': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: button[data-stepper-decrement]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: button[data-stepper-increment]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="number"]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+    'src/ui/svelte/components/Stepper.svelte: input[data-stepper-input][type="text"]': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+    },
+  },
   // Each token, by its own text in `tokens`.
   RollDataExpressionInput: {
     'src/ui/svelte/components/Button.svelte: svelte:element': {
@@ -509,6 +607,32 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       by: ['add', 'addOnly'],
       as: ['onSelect', 'onclick'],
       heldBy: 'tests/components/published-picker-row-mounted.test.js: the published KindAdder',
+    },
+  },
+  // Each row's edit and remove, the `or…` and the adder's kind, and the award header's settings and
+  // a member's range, every one handed to the row, adder, header or range cell that draws it.
+  ChoiceGroup: {
+    onChange: {
+      by: [
+        'updateOption',
+        'removeOption',
+        'selectKind',
+        'convert',
+        'addAlternative',
+        'changeSettings',
+        'updateMember',
+        'changeResult',
+        'removeMember',
+      ],
+      as: ['onChange', 'onRemove', 'onSelect', 'onAdd'],
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup callbacks',
+    },
+    onRemove: {
+      by: ['removeOption', 'removeMember'],
+      as: 'onRemove',
+      heldBy:
+        'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup callbacks',
     },
   },
   // A radio's own `change`, and a `multiple` box's, which `SelectionCheckbox` hands its input's.

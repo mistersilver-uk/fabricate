@@ -105,6 +105,7 @@ manager-published-typeahead-open-on-empty
 manager-published-popover-specimen
 manager-published-tint-swatches-specimen
 manager-published-picker-rows-specimen
+manager-published-choice-groups-specimen
 manager-published-option-cards-specimen
 manager-published-option-cards-manual
 manager-published-option-cards-multiple
