@@ -4,6 +4,7 @@
  * is display-only and idempotent; the flag, never the name, disqualifies a tool.
  */
 import { getFabricateFlag, setFabricateFlag } from '../config/flags.js';
+import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 import { stringOnlyIdList as normalizeIdList } from '../utils/scalars.js';
 
 import { IngredientGroup } from './IngredientGroup.js';
@@ -127,6 +128,7 @@ export const TOOL_VALIDATION_CODES = Object.freeze({
   PREREQUISITES_REQUIRED: 'PREREQUISITES_REQUIRED',
   BONUS_EXPRESSION_REQUIRED: 'BONUS_EXPRESSION_REQUIRED',
   REPAIR_GROUP_INVALID: 'REPAIR_GROUP_INVALID',
+  REPAIR_GROUP_ALL_OF: 'REPAIR_GROUP_ALL_OF',
 });
 
 function toolIssue(code, message, params = {}) {
@@ -286,6 +288,11 @@ export class Tool {
       add(C.BONUS_EXPRESSION_REQUIRED, 'bonus.expression is required when bonus is enabled');
     }
     for (const [index, group] of this.repairRequirements.entries()) {
+      if (group.options.some(isAllOfOption)) {
+        add(C.REPAIR_GROUP_ALL_OF, `repairRequirements[${index}]: options must be ingredients`, {
+          index,
+        });
+      }
       const result = group.validate({ requireComplete: true });
       if (!result.valid) {
         for (const error of result.errors) {

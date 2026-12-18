@@ -28,6 +28,7 @@ describe('Tool validation codes', () => {
         PREREQUISITES_REQUIRED: 'PREREQUISITES_REQUIRED',
         BONUS_EXPRESSION_REQUIRED: 'BONUS_EXPRESSION_REQUIRED',
         REPAIR_GROUP_INVALID: 'REPAIR_GROUP_INVALID',
+        REPAIR_GROUP_ALL_OF: 'REPAIR_GROUP_ALL_OF',
       }
     );
     assert.ok(Object.isFrozen(CODES));

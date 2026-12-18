@@ -105,6 +105,18 @@ const ISSUE_LABELS = {
     'IssueMissingTaughtRecipe',
     'A result teaches a recipe that is no longer in this system.',
   ],
+  RECIPE_ALL_OF_MODE: [
+    'IssueAllOfMode',
+    'An ingredient group offers an all-of alternative this mode cannot use.',
+  ],
+  RECIPE_ALL_OF_ESSENCE_PART: [
+    'IssueAllOfEssencePart',
+    'An all-of alternative has an essence part.',
+  ],
+  RECIPE_ALL_OF_NESTED_PART: [
+    'IssueAllOfNestedPart',
+    'An all-of alternative has a part that nests other options.',
+  ],
   choiceGroupInProgressive: [
     'IssueChoiceGroupInProgressive',
     'A result set holds a choice of rewards, which a progressive system cannot award.',

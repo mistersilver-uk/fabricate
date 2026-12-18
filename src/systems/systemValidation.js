@@ -30,7 +30,11 @@ import {
 import { trimString as trimmed } from '../utils/scalars.js';
 
 import { evaluateIterativeReadiness } from './iterative/iterativeReadiness.js';
-import { isIncompleteByCounts, modeValidationFlags } from './recipeValidation.js';
+import {
+  isIncompleteByCounts,
+  modeValidationFlags,
+  validateAllOfAlternatives,
+} from './recipeValidation.js';
 import { ResolutionModeService } from './ResolutionModeService.js';
 import { hasActiveCheck } from './salvageCheckUsability.js';
 import { SignatureValidator } from './SignatureValidator.js';
@@ -143,6 +147,9 @@ const READINESS_ISSUE_MESSAGES = {
   noEventsAtDanger: 'Environment carries danger but composes no events.',
   taskNoDescription: 'A gathering task has no description.',
   locallyExcluded: 'Some tasks/events are excluded for this environment.',
+  RECIPE_ALL_OF_MODE: 'An ingredient group offers an all-of alternative this mode cannot use.',
+  RECIPE_ALL_OF_ESSENCE_PART: 'An all-of alternative has an essence part.',
+  RECIPE_ALL_OF_NESTED_PART: 'An all-of alternative has a part that nests other options.',
 };
 
 function readinessMessage(code) {
@@ -222,6 +229,10 @@ function collectRecipeIssues(system, recipes, systemComponents) {
     });
     for (const issue of recipeIssues) {
       issues.push(tagRecipeIssue(issue, projected));
+    }
+    for (const { code } of validateAllOfAlternatives(projected, mode).issues) {
+      const refusal = { id: code, severity: 'critical', blocks: 'enable', target: 'ingredients' };
+      issues.push(tagRecipeIssue(refusal, projected));
     }
   }
   return issues;
