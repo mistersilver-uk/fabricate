@@ -8,11 +8,15 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { emptyIngredientOption } from '../../src/ui/svelte/components/pickerRowKinds.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
+import { CHOICE_GROUP_HARNESS } from '../helpers/choiceGroupHarness.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { selectOptionValues } from '../helpers/select-control.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
-const harness = choiceGroupHarness('fabricate-choice-group-all-of-');
+const harness = createMountedComponentHarness({
+  ...CHOICE_GROUP_HARNESS,
+  tmpPrefix: 'fabricate-choice-group-all-of-',
+});
 const ALL_OF = 'FABRICATE.Admin.Manager.Recipe.AllOf';
 const AND = '.manager-recipe-or-trigger';
 const OPTIONS = ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]';

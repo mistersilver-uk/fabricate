@@ -196,6 +196,19 @@ function collectSetDuplicateIssues(set, step, isMultiStep) {
   return issues;
 }
 
+/** Duplicate matches across a step's ingredient sets, then each All-of Alternative's own parts. */
+function collectMatchReadiness(executionSteps, isMultiStep) {
+  const issues = collectDuplicateMatchIssues(executionSteps, isMultiStep);
+  const allOf = collectAllOfReadiness(executionSteps, (step, group) => ({
+    ...focusTag(ingredientGroupTarget(group)),
+    ...stepTag(step, isMultiStep),
+  }));
+  return {
+    issues: [...issues, ...allOf.issues],
+    checks: [{ id: 'noDuplicateMatches', satisfied: issues.length === 0 }, ...allOf.checks],
+  };
+}
+
 /**
  * The component ids a group's option parts expand to against the system catalogue: a component to
  * its own id, a tag option to every matching component's, and a currency option to nothing.
@@ -619,17 +632,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
 
   issues.push(...collectMissingRequirementIssues(executionSteps, isMultiStep, iterativeMode));
 
-  const duplicateIssues = collectDuplicateMatchIssues(executionSteps, isMultiStep);
-  issues.push(...duplicateIssues);
-  checks.push({ id: 'noDuplicateMatches', satisfied: duplicateIssues.length === 0 });
-
-  appendReadiness(
-    { checks, issues },
-    collectAllOfReadiness(executionSteps, (step, group) => ({
-      ...focusTag(ingredientGroupTarget(group)),
-      ...stepTag(step, isMultiStep),
-    }))
-  );
+  appendReadiness({ checks, issues }, collectMatchReadiness(executionSteps, isMultiStep));
 
   const overlapIssues = collectRequirementOverlapIssues(
     executionSteps,
