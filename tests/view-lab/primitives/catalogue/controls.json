@@ -997,7 +997,7 @@
       "width": 260,
       "height": 90
     },
-    "note": "The part standing alone in the two list rows the select draws around it: its indent spans the parent's glyph column and one step more, so the nested label sits 16px past the parent's. The hidden text its row's description names is the parent's label.",
+    "note": "The part standing alone in the two list rows the select draws around it: its indent spans the parent's glyph column and one step more, so the nested row's leading content sits 16px past the parent's label. The hidden text its row's description names is the parent's label.",
     "undrawn": {
       "Smithing Guild-parent": "the hidden parent label's id, which the row's aria-describedby names, not its words",
       "fas fa-hammer": "the parent's glyph class, not words"
