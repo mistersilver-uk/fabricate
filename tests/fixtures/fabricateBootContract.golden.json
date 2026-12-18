@@ -1586,6 +1586,14 @@
       "length": 0
     },
     {
+      "name": "validateChoiceGroup",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
+    },
+    {
       "name": "whenReady",
       "enumerable": false,
       "writable": true,

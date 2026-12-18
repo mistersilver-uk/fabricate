@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { LEARNED_RECIPES_FLAG_KEY } from '../src/config/flags.js';
+import { CHOICE_GROUP_VALIDATION_MESSAGE_KEYS } from '../src/systems/companionChoiceGroupContract.js';
 import {
   AFFORDABILITY_MESSAGE_KEYS,
   BULK_CHECK_DECISION_MESSAGE_KEYS,
@@ -72,6 +73,7 @@ const EXPECTED_MEMBERS = Object.freeze([
   // Appended again for the same reason.
   ['readPooledHoldings', 'facade', 'stable', 'method'],
   ['consumePooledHoldings', 'facade', 'stable', 'method'],
+  ['validateChoiceGroup', 'facade', 'stable', 'method'],
 ]);
 
 /** Every outcome token declared for this `schemaVersion`, closed by enumeration. */
@@ -140,50 +142,27 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'consumeFailed',
   'insufficient',
   'notAttempted',
+  // validateChoiceGroup.
+  'validated',
+  'invalidGroup',
+  'sideUnsupported',
 ]);
 
 /** Every `stable` member's own key table, with the SHARED gate outcomes that member can answer. */
+const keyTable = (name, keys, shared) =>
+  Object.freeze({ name, keys, shared: Object.freeze(shared) });
+const ALL_GATES = ['gmOnly', 'noActor', 'notReady'];
 const MEMBER_KEY_TABLES = Object.freeze([
-  Object.freeze({
-    name: 'grantRecipeKnowledge',
-    keys: KNOWLEDGE_GRANT_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'checkAffordability',
-    keys: AFFORDABILITY_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'rollActorCheck',
-    keys: CHECK_ROLL_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'resolveBulkCheckDecision',
-    keys: BULK_CHECK_DECISION_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'awardComponents',
-    keys: COMPONENT_AWARD_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'creditCurrency',
-    keys: CURRENCY_CREDIT_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'readPooledHoldings',
-    keys: POOLED_HOLDINGS_READ_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
-  Object.freeze({
-    name: 'consumePooledHoldings',
-    keys: POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS,
-    shared: Object.freeze(['gmOnly', 'noActor', 'notReady']),
-  }),
+  keyTable('grantRecipeKnowledge', KNOWLEDGE_GRANT_MESSAGE_KEYS, ALL_GATES),
+  keyTable('checkAffordability', AFFORDABILITY_MESSAGE_KEYS, ALL_GATES),
+  keyTable('rollActorCheck', CHECK_ROLL_MESSAGE_KEYS, ALL_GATES),
+  keyTable('resolveBulkCheckDecision', BULK_CHECK_DECISION_MESSAGE_KEYS, ['gmOnly', 'notReady']),
+  keyTable('awardComponents', COMPONENT_AWARD_MESSAGE_KEYS, ALL_GATES),
+  keyTable('creditCurrency', CURRENCY_CREDIT_MESSAGE_KEYS, ALL_GATES),
+  keyTable('readPooledHoldings', POOLED_HOLDINGS_READ_MESSAGE_KEYS, ALL_GATES),
+  keyTable('consumePooledHoldings', POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS, ALL_GATES),
+  // Ungated: it answers about the caller's own request and reads no actor.
+  keyTable('validateChoiceGroup', CHOICE_GROUP_VALIDATION_MESSAGE_KEYS, ['notReady']),
 ]);
 
 /** The two grant outcomes that answer `success: true`. */
@@ -329,8 +308,8 @@ test('the member table is exactly the declared set at its declared promise tiers
 test('the member table grew by APPENDING, and the eighth member did not move', () => {
   assert.equal(
     COMPANION_MEMBERS.length,
-    14,
-    'ten members, plus the award and the credit, plus the pooled read and the pooled consume'
+    15,
+    'ten members, the award and the credit, the pooled pair, and the choice group validator'
   );
   assert.deepEqual(
     [COMPANION_MEMBERS[10].name, COMPANION_MEMBERS[11].name],

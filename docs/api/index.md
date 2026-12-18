@@ -705,6 +705,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. |
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool — naming each cost by name and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. GM-gated, addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
 | `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
+| `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -729,7 +730,7 @@ Every `stable` behavioural member **that reads or acts on one specific actor** t
 `resolveBulkCheckDecision` is the one that does not: it reads no actor, rolls nothing and writes nothing, so it takes none — an ownership gate on an argument a member never reads would advertise a check that is not there.
 The two **pooled holdings** members are the other exception, and they take an `actorUuids` **list** instead: they answer about a set rather than one actor, and the one of them that deletes needs an address an unlinked token cannot share with its prototype.
 That reasoning is in *Reading And Taking Pooled Holdings* below, and it is a stated departure rather than an inconsistency.
-Every `stable` behavioural member is **GM-gated**, and every one refuses rather than throws before the module is ready.
+Every `stable` behavioural member is **GM-gated** but `validateChoiceGroup`, which answers about your own request rather than about the world, and every one refuses rather than throws before the module is ready.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
 A member's own request validation — including the `callSite` and election gates the two check-roll members add — runs **after** the readiness refusal.
 Two consequences follow, and they are stated here rather than left to be discovered: a GM holding a **stale `actorId`** answers `noActor` before any call-site check, and a pre-`ready` call answers `notReady` before `invalidCallSite`.
@@ -1129,6 +1130,60 @@ Both resolve an actor's owned stacks through the published `findComponentItems`,
 That is correct here — this pair must match exactly what salvage and bulk destroy match, or a gate would predict a write it does not perform.
 What the **read** avoids is the *other* hop: resolving your cost's `name` to a crafting-system **definition** goes through the definition index's own silent primitive, so a companion polling holdings every stage does not register as reliance on the name fallback.
 The item-side hits are deduped per session on `(systemId, definition, item name)`, so polling cannot inflate them either.
+
+### Validating A Choice Group
+
+`validateChoiceGroup({ group, side })` checks a result-side choice group before you save it, by the rules Fabricate's own save refuses a group on.
+`group` is the [`ChoiceGroup`](#choicegroup) `group` value, and `side` is `'result'`, the default; only a missing `side` counts as absent.
+Any player may call it: it reads no actor, writes nothing and is not GM-gated.
+
+It answers `{ success, problems, outcome, message }`.
+`validated` is `success: true` with every problem found in `problems`, and an empty list means the save finds nothing wrong in the fields this member reads.
+Every code blocks a save.
+Each problem is `{ code, memberIndex }`, where `memberIndex` is the member's 0-based place in `members`, or `null` for a problem with the group as a whole.
+For every field it reads, the member refuses at least what the save refuses, and it reports ladder problems in more detail than the save: beside an unranged member it still names each other member's `fraction`, `inverted` or `overlap`.
+
+| Code | Level | Means |
+|:-----|:------|:------|
+| `tooFew` | group | The group has fewer than two members. |
+| `unknownChooser` | group | `chooser` is neither `'playerChooses'` nor `'rolled'`. |
+| `unknownAwardStrategy` | group | `awardStrategy` is neither `'anyOne'` nor `'upTo'`. |
+| `countMissing` | group | An `'upTo'` group has neither `awardCount` nor `awardCountFormula`. |
+| `countAmbiguous` | group | An `'upTo'` group has both. |
+| `countNotWhole` | group | An `'upTo'` group's `awardCount` is not a positive whole number. |
+| `countFormulaUnrollable` | group | An `'upTo'` group's `awardCountFormula` cannot be rolled. |
+| `countFormulaNeverPositive` | group | An `'upTo'` group's `awardCountFormula` can never total more than 0. |
+| `selectionMissing` | group | A `'rolled'` group has no `selectionFormula`. |
+| `selectionUnrollable` | group | A `'rolled'` group's `selectionFormula` cannot be rolled. |
+| `selectionNeverPositive` | group | A `'rolled'` group's `selectionFormula` can never total more than 0. |
+| `unranged` | group | A `'rolled'` group has a member without both ends of its `selectionRange`. |
+| `fraction` | member | A `'rolled'` group's member has a range end that is not a whole number. |
+| `inverted` | member | A `'rolled'` group's member has `from` above `to`. |
+| `overlap` | member | A `'rolled'` group's member shares a value with another member's range. |
+| `amountUnrollable` | member | The member's `quantityFormula` cannot be rolled. |
+| `amountNeverPositive` | member | The member's `quantityFormula` can never award a positive amount. |
+
+Group codes come first, in the order of the table, and then each member's codes, a range code before an amount code.
+Formulas are trimmed before they are checked, and where Foundry's `Roll` is missing no rollability code is reported (`selectionMissing` still is).
+A new code may appear without a `schemaVersion` bump, while renaming or removing one is a bump, so treat a code you do not know as blocking.
+
+Three groups of the save's checks are left out:
+
+- Duplicate member ids: a member is told apart by its place in `members`, and its `id` names the subject it awards.
+- A member's `kind` and its kind-specific fields (a quantity on a kind that takes none, a component's item, a currency's unit, a knowledge result's recipe): a member may be one of your own kinds, which Fabricate cannot judge.
+- Nested alternatives: a member is a `PickerRow` value, which holds none.
+
+A `side` of `'ingredient'` is refused as `sideUnsupported`, because that side is not checked yet.
+A request that is not a plain object, a `side` other than `'result'` or `'ingredient'`, `null` included, a `group` that is not a plain object, and `members` that is not a list of plain objects without holes are refused as `invalidGroup`.
+Both refusals have `success: false` and no problems.
+Before Fabricate is ready it refuses `notReady`.
+A rolled group's range check grows with the square of the member count, so a group of many thousands of members takes noticeable time on your own client.
+
+```javascript
+const result = await game.fabricate.validateChoiceGroup({ group });
+if (!result.success) return ui.notifications.warn(game.i18n.localize(result.message));
+const clean = result.problems.length === 0;
+```
 
 ### The Outcome Vocabulary
 
@@ -5160,7 +5215,7 @@ Their figures, colours and classes beyond what these sections state, their `data
 ### ChoiceGroup
 
 `ChoiceGroup` draws the design system's choice group (`<ChoiceGroup>` in the design-system library): one requirement or reward satisfied by any one of its members, drawn as [`PickerRow`](#pickerrow)s, with the adder that appends one, over a value you map from your own records.
-`group` is required and is the group's own value, a plain object `{ members, chooser, awardStrategy, awardCount, awardCountFormula, selectionFormula, withReplacement }`: `members` is an array of `PickerRow` values, each as `PickerRow`'s `value` states, and each may carry a `selectionRange` `{ from, to }` of whole numbers; `chooser` is `'playerChooses'` or `'rolled'`, `awardStrategy` is `'anyOne'` or `'upTo'`, `awardCount` is a whole number of at least `2` and `awardCountFormula` a roll expression in its place, `selectionFormula` is the roll expression a `'rolled'` group selects by, and `withReplacement` is `true` where an `'upTo'` group that is `'rolled'` may award one member more than once.
+`group` is required and is the group's own value, a plain object `{ members, chooser, awardStrategy, awardCount, awardCountFormula, selectionFormula, withReplacement }`: `members` is an array of `PickerRow` values, each as `PickerRow`'s `value` states, and each may carry a `selectionRange` `{ from, to }` of whole numbers; `chooser` is `'playerChooses'` or `'rolled'`, `awardStrategy` is `'anyOne'` or `'upTo'`, `awardCount` is a positive whole number, though the editor's stepper does not go below `2`, and `awardCountFormula` a roll expression in its place, `selectionFormula` is the roll expression a `'rolled'` group selects by, and `withReplacement` is `true` where an `'upTo'` group that is `'rolled'` may award one member more than once.
 The rows read and write the members as they are, so a member of any kind, and a member a row does not draw, is handed back unchanged; members are told apart by their place in `members`, not by their `id`, which two members may share.
 `offer` is required and is `{ kinds, catalogue }`: `kinds` is an array of `PickerRow`'s kinds, which every row's kind select and the adder's menu offer, and `catalogue` is `PickerRow`'s `catalogue`, which every row searches.
 A `group` that is not a plain object, or whose `members` is not an array, and an `offer` that is not a plain object or holds any other member, are refused on `mount` and on `update`, as `"group.members" must be an array` and `"offer.readonlyKinds" is not a member of "offer"`.
