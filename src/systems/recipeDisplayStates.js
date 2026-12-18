@@ -4,10 +4,13 @@
 
 import { essenceBlockMember, essenceMemberIsFundable } from '../models/ingredientEssenceBlock.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
+import { allOfName } from '../ui/presenters/allOfLabel.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
+import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { readStackQuantity } from './itemStackQuantity.js';
+import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
 
 // Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
 // so a tile resolving to it draws its glyph instead. It must stay equal to
@@ -59,6 +62,7 @@ function consumedItemForGroup(selection, group, chosenOption) {
     const byGroup = entries.find((entry) => entry?.essenceGroupIds?.includes(groupId));
     if (byGroup) return byGroup.item ?? null;
   }
+  if (isAllOfOption(chosenOption)) return null;
   return entries.find((entry) => entry.ingredient === chosenOption)?.item || null;
 }
 
@@ -100,6 +104,11 @@ export function chosenOptionByGroup(ingredientSet, selection) {
  * instead of generic "component" text. */
 export function resolveIngredientDescription(recipe, deps, ingredient) {
   if (!ingredient) return '';
+  if (isAllOfOption(ingredient)) {
+    return allOfName(
+      ingredient.allOf.map((part) => resolveIngredientDescription(recipe, deps, part))
+    );
+  }
   const match = ingredient.match || null;
   if (match?.type === 'component' && match.componentId) {
     const name = deps.componentName(recipe, match.componentId);
@@ -129,6 +138,10 @@ export function resolveIngredientVisual(
   availableItems = [],
   consumedItem = null
 ) {
+  if (isAllOfOption(ingredient)) {
+    const name = resolveIngredientDescription(recipe, deps, ingredient);
+    return { componentId: null, name, img: null, isAllOf: true };
+  }
   const match = ingredient?.match || null;
   if (match?.type === 'component' && match.componentId) {
     return {
@@ -226,6 +239,16 @@ function buildEssenceIngredientState(recipe, deps, group, option, selection, con
   };
 }
 
+/** The display state for a group whose chosen option is an All-of: its parts' cards, every one met
+ * unless the resolver's missing report says otherwise. */
+function buildAllOfIngredientState(recipe, deps, chosenOption, context, base, missingEntry) {
+  const units = deps.currencyUnits?.(recipe) ?? [];
+  const cardOf = (part, index) =>
+    buildOptionChoice(recipe, deps, part, index, context.availableItems, () => true, units);
+  const parts = chosenAllOfParts(chosenOption, missingEntry, cardOf);
+  return { ...base, ...allOfCard(parts), componentId: null };
+}
+
 /** The display state for one ingredient group, dispatched on the chosen option's kind: an
  * essence share, a short group's missing entry, or a satisfied group's held quantity. */
 function buildIngredientState(recipe, deps, group, context) {
@@ -236,6 +259,10 @@ function buildIngredientState(recipe, deps, group, context) {
     description: resolveGroupDescription(recipe, deps, chosenOption, options),
   };
   const missingEntry = context.missingByGroup.get(group?.id) ?? null;
+
+  if (isAllOfOption(chosenOption)) {
+    return buildAllOfIngredientState(recipe, deps, chosenOption, context, base, missingEntry);
+  }
 
   if (chosenOption?.match?.type === 'essence') {
     return buildEssenceIngredientState(recipe, deps, group, chosenOption, context.selection, {
@@ -382,8 +409,19 @@ function buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, cont
   };
 }
 
+/** An All-of alternative's card: each part's own option card, `satisfied` when every part is. */
+function buildAllOfOptionChoice(recipe, deps, option, optionIndex, context) {
+  const { availableItems, affordCurrency, currencyUnits } = context;
+  const parts = option.allOf.map((part, index) =>
+    buildOptionChoice(recipe, deps, part, index, availableItems, affordCurrency, currencyUnits)
+  );
+  return { ...allOfCard(parts), optionIndex, isCurrency: false, costLabel: '', affordable: true };
+}
+
 /** One alternative's card, dispatched on its kind: an essence alternative is amount-based. */
 function buildGroupOptionChoice(recipe, deps, group, option, optionIndex, context) {
+  if (isAllOfOption(option))
+    return buildAllOfOptionChoice(recipe, deps, option, optionIndex, context);
   if (option?.match?.type === 'essence') {
     return buildEssenceOptionChoice(recipe, deps, group, option, optionIndex, context);
   }
@@ -402,7 +440,7 @@ function buildGroupOptionChoice(recipe, deps, group, option, optionIndex, contex
 /** The distinct held stacks a tag option matches, or `[]` when the option is not a tag option
  * (component/currency/exact-item options resolve to a single item and offer no stack choice). */
 function heldStacksForTagOption(recipe, deps, option, availableItems) {
-  if (option?.match?.type !== 'tags') return [];
+  if (isAllOfOption(option) || option?.match?.type !== 'tags') return [];
   return (availableItems || [])
     .filter((item) => deps.matchesItem(recipe, option, item))
     .map((item) => ({
@@ -461,8 +499,7 @@ export function buildIngredientChoices(
     const selectedOption = options[selectedOptionIndex] ?? null;
     const stacks = heldStacksForTagOption(recipe, deps, selectedOption, availableItems);
     if (stacks.length > 1) {
-      const consumedItem =
-        (selection?.plan || []).find((entry) => entry.ingredient === selectedOption)?.item || null;
+      const consumedItem = consumedItemForGroup(selection, null, selectedOption);
       const overrideHeldId = optionOverrides?.[group?.id]?.heldItemId ?? null;
       const selectedHeldItemId =
         overrideHeldId ?? (consumedItem?.uuid || consumedItem?.id) ?? stacks[0].itemId;

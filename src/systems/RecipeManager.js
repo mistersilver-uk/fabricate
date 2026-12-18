@@ -31,6 +31,7 @@ import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidation
 import { assertGameMaster } from './manager/gmGate.js';
 import { MUTATION_CLEANUP_PASSES, runGatedMutationCleanup } from './mutationCleanupComposition.js';
 import { RecipeActivationError } from './RecipeActivationError.js';
+import { missingIngredientEntry } from './recipeAllOfDisplay.js';
 import {
   buildEssencePool,
   buildEssenceStates,
@@ -988,13 +989,8 @@ export class RecipeManager {
     // Build the missing object (for backward compatibility with canCraft() callers).
     const missingIngredients = [];
     for (const groupMissing of displaySelection?.missingGroups || []) {
-      const ingredient = groupMissing?.ingredient || groupMissing?.group?.options?.[0] || null;
-      if (!ingredient) continue;
-      missingIngredients.push({
-        ingredient,
-        have: Number(groupMissing.have || 0),
-        need: Number(groupMissing.need || ingredient.quantity || 1),
-      });
+      const entry = missingIngredientEntry(groupMissing);
+      if (entry) missingIngredients.push(entry);
     }
     const missingEssences = essenceStates
       .filter((s) => !s.satisfied)
@@ -1293,13 +1289,8 @@ export class RecipeManager {
 
     if (!selection.success) {
       for (const groupMissing of selection.missingGroups || []) {
-        const ingredient = groupMissing?.ingredient || groupMissing?.group?.options?.[0] || null;
-        if (!ingredient) continue;
-        missing.ingredients.push({
-          ingredient,
-          have: Number(groupMissing.have || 0),
-          need: Number(groupMissing.need || ingredient.quantity || 1),
-        });
+        const entry = missingIngredientEntry(groupMissing);
+        if (entry) missing.ingredients.push(entry);
       }
     }
 
