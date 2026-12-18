@@ -10,6 +10,12 @@ import { REGISTER_SCRIPT_PATH } from './registerScript.js';
 import { isValidPackageId } from './stableIds.js';
 
 const FABRICATE_ID = 'fabricate';
+
+/**
+ * The compendium folder every publication's packs are declared in. Foundry merges package pack
+ * folders by name, so the name is fixed and unlocalized: one folder holds every publication's packs.
+ */
+export const PUBLICATION_PACK_FOLDER = 'Fabricate Crafting Components';
 // Package ids Foundry gives a meaning of its own: the world scope and core's own documents.
 const RESERVED_IDS = new Set([FABRICATE_ID, 'world', 'core']);
 
@@ -78,7 +84,8 @@ function requiresOf(externalPackages, moduleId, fabricateVersion) {
 
 /**
  * The `module.json` object. `packs` is `[{ name, label }]`, emitted in name order; each pack is an
- * Item pack of the running game system with no `ownership`. `externalPackages` are the owners of
+ * Item pack of the running game system with no `ownership`, and `packFolders` places every pack in
+ * the {@link PUBLICATION_PACK_FOLDER} folder. `externalPackages` are the owners of
  * external references (`{ id, type }`): only modules are required, the module itself never.
  *
  * @param {object} input
@@ -98,6 +105,7 @@ export function buildModuleManifest({
   externalPackages = [],
 }) {
   const url = String(module.url ?? '').trim();
+  const sortedPacks = packs.toSorted((a, b) => compareCodePoints(a.name, b.name));
   return {
     id: module.id,
     title: String(module.title).trim(),
@@ -107,15 +115,16 @@ export function buildModuleManifest({
     ...(!(url === '') && { url }),
     compatibility: { minimum: String(coreVersion).split('.', 1)[0], verified: String(coreVersion) },
     esmodules: [REGISTER_SCRIPT_PATH],
-    packs: packs
-      .toSorted((a, b) => compareCodePoints(a.name, b.name))
-      .map(({ name, label }) => ({
-        name,
-        label,
-        path: `packs/${name}`,
-        type: 'Item',
-        system: gameSystem.id,
-      })),
+    packs: sortedPacks.map(({ name, label }) => ({
+      name,
+      label,
+      path: `packs/${name}`,
+      type: 'Item',
+      system: gameSystem.id,
+    })),
+    packFolders: [
+      { name: PUBLICATION_PACK_FOLDER, sorting: 'a', packs: sortedPacks.map(({ name }) => name) },
+    ],
     relationships: {
       systems: [{ id: gameSystem.id, type: 'system' }],
       requires: requiresOf(externalPackages, module.id, fabricateVersion),

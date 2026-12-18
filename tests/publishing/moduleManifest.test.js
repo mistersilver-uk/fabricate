@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import {
   buildModuleManifest,
   parseAuthors,
+  PUBLICATION_PACK_FOLDER,
   validateModuleFields,
 } from '../../src/publishing/moduleManifest.js';
 import { buildRegisterScript } from '../../src/publishing/registerScript.js';
@@ -59,6 +60,9 @@ test('the manifest declares its packs, compatibility, script and relationships',
     { name: 'b-items', label: 'B', path: 'packs/b-items', type: 'Item', system: 'dnd5e' },
   ]);
   for (const pack of manifest.packs) assert.equal('ownership' in pack, false);
+  assert.deepEqual(manifest.packFolders, [
+    { name: PUBLICATION_PACK_FOLDER, sorting: 'a', packs: ['a-items', 'b-items'] },
+  ]);
   assert.deepEqual(manifest.relationships.systems, [{ id: 'dnd5e', type: 'system' }]);
   assert.deepEqual(manifest.relationships.requires, [
     { id: 'addon', type: 'module' },
