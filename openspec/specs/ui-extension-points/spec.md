@@ -2703,6 +2703,7 @@ Each group states the accepted values of every key that entry publishes.
     A pressed token replaces a partial selection, and joins the end when the whole expression is selected or the caret stands inside a term, then returns focus to the field with the caret after it.
   - `tokensLabel` is final display text naming the token group, required while `tokens` is truthy.
   - `aria-describedby` is an `aria` key: the ids of the companion's own description of the field, which Fabricate writes on the field.
+  - `aria-invalid` is an `aria` key, `'true'` while the companion holds the expression invalid, which Fabricate writes on the field; it pairs with the hosting `Field`'s `invalid`, which draws the error face only on a control that carries it, so the companion passes `invalid` `true` and `aria-invalid` `'true'` together and removes both together, and names the visible message beneath the field in `aria-describedby`.
   - It reads no roll data and draws no reading of what the expression resolves to, because the resolver is not published.
   - It draws no box of its own, so the companion mounts it in the `children` slot of a `Field` mounted with `as: 'div'`, which draws the box.
   - `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).

@@ -786,6 +786,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       tokens: Object.freeze({ kind: 'data' }),
       tokensLabel: Object.freeze({ kind: 'data', requiredWhen: 'tokens' }),
       'aria-describedby': Object.freeze({ kind: 'aria' }),
+      'aria-invalid': Object.freeze({ kind: 'aria' }),
     }),
     rest: true,
     root: 'fabricate',

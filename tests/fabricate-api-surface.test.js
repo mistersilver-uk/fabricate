@@ -1004,6 +1004,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           tokens: optional,
           tokensLabel: { kind: 'data', required: false, requiredWhen: 'tokens' },
           'aria-describedby': { kind: 'aria', required: false },
+          'aria-invalid': { kind: 'aria', required: false },
         },
         rest: true,
         root: 'fabricate',

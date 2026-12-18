@@ -2,14 +2,16 @@
  * The published `RollDataExpressionInput` on Fabricate's real Svelte runtime, through a fresh seam
  * registered with the adapter's own table, under a Fabricate window root: the expression `value`
  * shows, the text a typed edit and a pressed token hand `onChange`, the names `ariaLabel` and
- * `tokensLabel` give the field and its token group, the companion's `aria-describedby`, and every
- * refusal the entry adds. Asserted by hook and attribute, never by English the field supplies.
+ * `tokensLabel` give the field and its token group, the companion's `aria-describedby` and
+ * `aria-invalid`, the latter met by a published `Field`'s invalid face, and every refusal the entry
+ * adds. Asserted by hook and attribute, never by English the field supplies.
  * Limit: happy-dom lays out nothing, so the field's look is the View Lab's published specimen's.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
   PUBLISHED_ADAPTER,
@@ -158,6 +160,23 @@ describe('the published RollDataExpressionInput describes its field', () => {
       'acme-hint'
     );
     assert.ok(!mountField().input().hasAttribute('aria-describedby'));
+  });
+
+  it('writes aria-invalid on the field in a published Field, whose invalid face it meets, and removes it', () => {
+    const target = fabricateTarget(targets);
+    const field = ui().mount('Field', {
+      target,
+      props: { as: 'div', children: true, invalid: true },
+    });
+    const described = { 'aria-invalid': 'true', 'aria-describedby': 'acme-problem' };
+    const props = { value: '2d', ariaLabel: FIELD, onChange: () => {}, ...described };
+    const handle = ui().mount(NAME, { target: field.slot('children'), props });
+    const input = target.querySelector('input');
+    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    assert.ok(input.matches('.fabricate-field.is-invalid input[aria-invalid="true"]'));
+    handle.update({ ...props, 'aria-invalid': undefined });
+    flushSync();
+    assert.ok(!input.hasAttribute('aria-invalid'));
   });
 });
 
