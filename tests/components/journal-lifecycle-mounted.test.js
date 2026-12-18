@@ -236,7 +236,8 @@ const FIXED_SET = ingredientSet('fixed-set', [
   { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron')] },
 ]);
 const CHOICE_SET = ingredientSet('choice-set', [
-  { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron'), componentOption('copper', 'copper'), FLUX] },
+  { id: 'metal', name: 'Metal',
+    options: [componentOption('iron', 'iron'), componentOption('copper', 'copper'), FLUX] },
 ]);
 const SHORT_SET = ingredientSet('short-set', [
   { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron', 6)] },

@@ -52,9 +52,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-light',
     'published-standalone-in-window',
   ]),
-  // Each run control maps to a state that actually renders it. Then the
-  // Workpiece view's bar, which draws no primary and no pause: its action cards, its step done and
-  // its cancel.
+  // Each run control maps to a state that actually renders it. Then the Workpiece view's bar, which
+  // draws no primary and no pause: its action cards, its step done and its cancel.
   'src/ui/svelte/components/RunActionBar.svelte': Object.freeze([
     'fabricate-journal-lifecycle-ready-single',
     'fabricate-journal-lifecycle-cancel-confirmation',
@@ -85,7 +84,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   ]),
   // The Journal's open slot, and the crafting held-stack picker that adapts it.
   'src/ui/svelte/components/ChoiceOptionList.svelte': Object.freeze([
-    'fabricate-journal-lifecycle-waiting-open-choice',
     'player-crafting-stack-picker',
   ]),
   // The crafting rail's band with a chosen short frame, and the Journal stage's band.
@@ -427,10 +425,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-light',
     'published-standalone-in-window',
   ]),
-  // The card shell, extracted from 80 hand-written inspector-card sections, and the
-  // tool and travel inspectors whose cards are not pane-sized. Then the
-  // specimen of its published tones and head, and the three specimens that mount it
-  // with and without a Fabricate root above its target.
+  // The card shell, extracted from 80 hand-written inspector-card sections, and the tool and travel
+  // inspectors whose cards are not pane-sized. Then the specimen of its published tones and head,
+  // and the three specimens that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/InspectorCard.svelte': Object.freeze([
     'manager-essences-disabled-in-use',
     'coverage-mode-routed-check-checks',
@@ -601,9 +598,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-failure-optin',
     'manager-published-toggle-card-tones-specimen',
   ]),
-  // The disclosure card, which no in-app frame draws: the specimen that mounts it
-  // through the published seam, and the three that mount it with and without a Fabricate root
-  // above its target.
+  // The disclosure card, which no in-app frame draws: the specimen that mounts it through the
+  // published seam, and the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Disclosure.svelte': Object.freeze([
     'manager-published-disclosure-specimen',
     'published-standalone',
@@ -879,10 +875,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-item-overview',
     'manager-published-leaves-specimen',
   ]),
-  // The well below a card: the Formula card's roll-prompt and additional-dice groups,
-  // the roll prompt's additional-dice control, the specimens that mount it through the published
-  // seam, and the three that mount it with and without a Fabricate root
-  // above its target.
+  // The well below a card: the Formula card's roll-prompt and additional-dice groups, the roll
+  // prompt's additional-dice control, the specimens that mount it through the published seam, and
+  // the three that mount it with and without a Fabricate root above its target.
   'src/ui/svelte/components/Well.svelte': Object.freeze([
     'manager-checks-crafting-advantage-keep',
     'manager-checks-v3-count-under',

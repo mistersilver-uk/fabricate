@@ -3583,7 +3583,10 @@ test('current-step availability delegates material choices and shared essence al
             colorToken: null,
             need: 1,
             available: true,
-            candidates: [{ itemId: 'Item.ember', name: 'Ember', img: 'icons/ember.webp', held: 3, available: true }],
+            candidates: [
+              { itemId: 'Item.ember', name: 'Ember', img: 'icons/ember.webp',
+                held: 3, available: true },
+            ],
             held: 3,
           },
           {
