@@ -83,7 +83,28 @@
     return localize(key, { name: slot.name });
   }
 
+  // An All-of reads as one tile: the parts met out of the parts total, never a have/need ratio.
+  const ALL_OF_GLYPH = 'fas fa-layer-group';
+
+  function allOfWords(entry) {
+    return { name: entry.spokenName || entry.name, met: entry.have, total: entry.need };
+  }
+
+  function allOfPip(entry) {
+    return localize('FABRICATE.App.Crafting.Slots.AllOfPartsPip', {
+      met: entry.have,
+      total: entry.need,
+    });
+  }
+
   function tileLabel(slot) {
+    if (slot.isAllOf) {
+      const key =
+        slot.state === SLOT_STATE.MET
+          ? 'FABRICATE.App.Crafting.Slots.AllOfTileMet'
+          : 'FABRICATE.App.Crafting.Slots.AllOfTileShort';
+      return localize(key, allOfWords(slot));
+    }
     if (slot.isCurrency) return currencyTileLabel(slot);
     const key = STATE_LABEL_KEYS[slot.state] ?? STATE_LABEL_KEYS[SLOT_STATE.SHORT];
     return localize(key, { name: slot.name, have: slot.have, need: slot.need });
@@ -125,6 +146,7 @@
 
   // A slot and an option share the art fields.
   function tileArt(entry) {
+    if (entry.isAllOf) return resolveCraftingArt(null, ALL_OF_GLYPH);
     if (entry.isEssence) {
       return { art: '', icon: normalizeEssenceIcon(entry.icon), tint: entry.colorToken || '' };
     }
@@ -141,7 +163,31 @@
 
   // A met alternative names its held-against-needed pair; a short one is named plainly, because
   // its shortfall is the visible sentence that describes it. The `wrapperProps` are the smoke harness's.
+  function allOfAlternativeOf(slot, choice, option) {
+    const short = option.satisfied !== true;
+    const words = allOfWords(option);
+    return {
+      ...tileArt(option),
+      id: String(option.optionIndex),
+      optionIndex: option.optionIndex,
+      name: option.name,
+      label: short
+        ? localize('FABRICATE.App.Crafting.Io.ChooseOption', { name: words.name })
+        : localize('FABRICATE.App.Crafting.Slots.AllOfTileMet', words),
+      reading: short ? localize('FABRICATE.App.Crafting.Slots.AllOfTileShort', words) : '',
+      pip: allOfPip(option),
+      short,
+      selected: option.optionIndex === choice.selectedOptionIndex && !unchosen(slot),
+      wrapperProps: {
+        class: 'crafting-alt-option',
+        'data-option-index': option.optionIndex,
+        title: option.name,
+      },
+    };
+  }
+
   function alternativeOf(slot, choice, option) {
+    if (option.isAllOf) return allOfAlternativeOf(slot, choice, option);
     const short = option.isCurrency ? option.affordable === false : option.satisfied !== true;
     const keys = option.isCurrency ? CURRENCY_LABEL_KEYS : STATE_LABEL_KEYS;
     const words = { name: option.name, have: option.have, need: option.need };
@@ -167,6 +213,11 @@
   }
 
   // A currency slot draws no pip: its `need` is a price and its `have` is always 0.
+  function slotPip(slot) {
+    if (slot.isAllOf) return allOfPip(slot);
+    return slot.isCurrency ? '' : `${slot.have}/${slot.need}`;
+  }
+
   function chooserSlot(slot) {
     return {
       ...tileArt(slot),
@@ -177,7 +228,7 @@
       name: slot.name,
       label: tileLabel(slot),
       description: slot.description,
-      pip: slot.isCurrency ? '' : `${slot.have}/${slot.need}`,
+      pip: slotPip(slot),
       affordance: disclosureText(slot),
       tileId: `fabricate-slot-${slot.key}`,
       alternatives: alternativesOf(slot),

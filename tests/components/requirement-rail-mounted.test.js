@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the All-of tile cases mount this file's rail harness and slot fixtures, so they stay beside its other tile cases; the rest of the rise is prettier formatting
 /** RequirementRail over the shared RequirementChooser. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,7 +88,6 @@ function craftabilityFor(units, gp = 1000) {
 const currencyIssueOf = (units) =>
   buildRequirementSlots(craftabilityFor(units)).find((slot) => slot.issue)?.issue;
 
-
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-requirement-rail-',
@@ -98,8 +98,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/craftingArtResolution.js',
     'src/ui/svelte/util/essenceIcons.js',
     'src/ui/svelte/util/foundryIconVocabulary.js',
-  'src/ui/svelte/util/foundryIconCatalogue.js',
-  'src/ui/svelte/util/foundryIconCatalogue.json',
+    'src/ui/svelte/util/foundryIconCatalogue.js',
+    'src/ui/svelte/util/foundryIconCatalogue.json',
     'src/ui/svelte/util/requirementSlots.js',
     'src/ui/svelte/util/craftingQuantityReading.js',
   ],
@@ -244,12 +244,20 @@ describe('RequirementRail mounted behavior', () => {
     assert.ok(!essence.hasAttribute('aria-controls'), 'a closed slot controls nothing');
 
     const panel = target.querySelector('#panel-1');
-    assert.equal(panel.getAttribute('role'), 'region', 'a roleless labelled element exposes nothing');
+    assert.equal(
+      panel.getAttribute('role'),
+      'region',
+      'a roleless labelled element exposes nothing'
+    );
     assert.equal(panel.getAttribute('aria-labelledby'), choice.id, 'and it is named by its tile');
   });
 
   it('opens no panel, and points at none, when the open slot has nothing to show', async () => {
-    const target = await harness.mount({ slots: slots(), openSlotId: 'g-choice', panelId: 'panel-1' });
+    const target = await harness.mount({
+      slots: slots(),
+      openSlotId: 'g-choice',
+      panelId: 'panel-1',
+    });
     const [, choice] = tilesIn(target);
     assert.equal(choice.getAttribute('aria-expanded'), 'true');
     assert.ok(!choice.hasAttribute('aria-controls'));
@@ -258,7 +266,9 @@ describe('RequirementRail mounted behavior', () => {
 
   it('opens exactly one chooser at a time', async () => {
     const target = await harness.mount({ slots: slots(), openSlotId: 'essence-pool' });
-    const expanded = tilesIn(target).filter((tile) => tile.getAttribute('aria-expanded') === 'true');
+    const expanded = tilesIn(target).filter(
+      (tile) => tile.getAttribute('aria-expanded') === 'true'
+    );
     assert.equal(expanded.length, 1);
     assert.equal(expanded[0].getAttribute('data-slot-kind'), 'essence');
   });
@@ -416,7 +426,10 @@ describe('RequirementRail mounted behavior', () => {
       ['0', '1', '2']
     );
     assert.ok(tiles.every((tile) => tile.classList.contains('crafting-alt-option')));
-    assert.ok(target.querySelector(':scope #panel-1 .fab-requirement-alternatives'), 'inside the panel');
+    assert.ok(
+      target.querySelector(':scope #panel-1 .fab-requirement-alternatives'),
+      'inside the panel'
+    );
     assert.deepEqual(
       tiles.map((tile) => tile.querySelector('.fab-slot-pip').textContent.trim()),
       ['2/1', '0/1', '12 gp'],
@@ -464,7 +477,9 @@ describe('RequirementRail mounted behavior', () => {
   // An unchosen choice is a to-do: a ticked default would contradict its open face.
   it('presses no alternative on a choice the player has not picked from', async () => {
     const target = await openChoice({ slots: slots() });
-    const pressed = target.querySelectorAll(':scope [data-requirement-alternative] [aria-pressed="true"]');
+    const pressed = target.querySelectorAll(
+      ':scope [data-requirement-alternative] [aria-pressed="true"]'
+    );
     assert.equal(pressed.length, 0);
   });
 
@@ -527,7 +542,10 @@ describe('RequirementRail mounted behavior', () => {
       openSlotId: 'g-choice',
       announcement: 'Picked for you.',
     });
-    assert.equal(target.querySelector('[data-requirement-rail-live]').textContent.trim(), 'Picked for you.');
+    assert.equal(
+      target.querySelector('[data-requirement-rail-live]').textContent.trim(),
+      'Picked for you.'
+    );
   });
 
   // Every case below renders a real craftability through the real
@@ -664,7 +682,9 @@ describe('RequirementRail currency copy', () => {
   afterEach(harness.remount);
 
   async function tollLabel(units, gp) {
-    const target = await harness.mount({ slots: buildRequirementSlots(craftabilityFor(units, gp)) });
+    const target = await harness.mount({
+      slots: buildRequirementSlots(craftabilityFor(units, gp)),
+    });
     return nameOf(tilesIn(target)[1]);
   }
 
@@ -731,6 +751,115 @@ describe('RequirementRail currency copy', () => {
     const block = source.match(/\.requirement-rail-issue\s*{([^}]*)}/)?.[1];
     assert.ok(block, 'the reason line must declare its own colour');
     assert.match(block, /color:\s*var\(--fab-warning-text\)/);
-    assert.ok(!block.includes('--fab-danger'), 'the fault is not the player\'s');
+    assert.ok(!block.includes('--fab-danger'), "the fault is not the player's");
+  });
+
+  describe('an All-of option', () => {
+    const PARTS = [
+      { name: 'Oak Haft', satisfied: true },
+      { name: 'Leather Strip', satisfied: false },
+    ];
+    const BUNDLE = {
+      groupId: 'g-bundle',
+      name: 'Oak Haft + Leather Strip',
+      spokenName: 'Oak Haft and Leather Strip',
+      description: '1x Oak Haft + 1x Leather Strip',
+      isAllOf: true,
+      parts: PARTS,
+      have: 1,
+      need: 2,
+      satisfied: false,
+      hasChoice: true,
+      choiceCount: 2,
+    };
+    const optionOf = (extra) => ({
+      optionIndex: 0,
+      isAllOf: true,
+      name: BUNDLE.name,
+      spokenName: BUNDLE.spokenName,
+      parts: PARTS,
+      have: 1,
+      need: 2,
+      satisfied: false,
+      ...extra,
+    });
+    const CHOICE = {
+      kind: 'option',
+      groupId: 'g-bundle',
+      groupName: 'Grip',
+      selectedOptionIndex: 0,
+      options: [
+        optionOf({}),
+        optionOf({
+          optionIndex: 1,
+          name: 'Bone Grip',
+          isAllOf: false,
+          parts: [],
+          have: 1,
+          need: 1,
+          satisfied: true,
+        }),
+      ],
+    };
+
+    function mountBundle(state = BUNDLE, props = {}) {
+      return harness.mount({
+        slots: buildRequirementSlots(
+          { ingredientStates: [state] },
+          { chosenGroupIds: ['g-bundle'] }
+        ),
+        choices: [CHOICE],
+        openSlotId: 'g-bundle',
+        ...props,
+      });
+    }
+
+    it('draws one tile with the joined name, the layer glyph and a parts-met pip', async () => {
+      const target = await mountBundle();
+      const [tile] = tilesIn(target);
+
+      assert.equal(tilesIn(target).length, 1);
+      assert.equal(tile.getAttribute('title'), BUNDLE.description);
+      assert.ok(tile.textContent.includes(BUNDLE.name));
+      assert.ok(tile.querySelector('i.fa-layer-group'), 'the fixed glyph stands for the bundle');
+      assert.equal(
+        tile.querySelector('.fab-slot-pip').textContent.trim(),
+        localized(`${SLOTS}.AllOfPartsPip`, { met: 1, total: 2 })
+      );
+    });
+
+    it('names the tile by its parts spoken with "and", short while any part is', async () => {
+      const target = await mountBundle();
+      assert.equal(
+        nameOf(tilesIn(target)[0]),
+        localized(`${SLOTS}.AllOfTileShort`, { name: BUNDLE.spokenName, met: 1, total: 2 })
+      );
+      const met = await mountBundle({
+        ...BUNDLE,
+        have: 2,
+        satisfied: true,
+        parts: PARTS.map((part) => ({ ...part, satisfied: true })),
+      });
+      assert.equal(
+        nameOf(tilesIn(met)[0]),
+        localized(`${SLOTS}.AllOfTileMet`, { name: BUNDLE.spokenName, met: 2, total: 2 })
+      );
+    });
+
+    it('offers a short All-of alternative that stays pressable and selected', async () => {
+      const target = await mountBundle();
+      const [bundle, bone] = alternativesIn(target);
+      const press = bundle.querySelector('button');
+
+      assert.equal(bundle.getAttribute('data-alternative-state'), 'short');
+      assert.equal(bone.getAttribute('data-alternative-state'), 'met');
+      assert.equal(bundle.getAttribute('title'), BUNDLE.name);
+      assert.equal(press.disabled, false);
+      assert.equal(press.getAttribute('aria-pressed'), 'true');
+      assert.equal(
+        bundle.querySelector('.fab-slot-pip').textContent.trim(),
+        localized(`${SLOTS}.AllOfPartsPip`, { met: 1, total: 2 })
+      );
+    });
   });
 });
