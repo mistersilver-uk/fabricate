@@ -763,6 +763,8 @@ const LAB_SPECIMENS = Object.freeze({
   // A select in a dialog opened with showModal(), whose list opens inside that dialog.
   'published-select-fill': () => import('./fixtures/PublishedSelectFill.svelte'),
   'published-select-modal': () => import('./fixtures/PublishedSelectModal.svelte'),
+  // A searchable faction tree at two rungs, with a count and a create row.
+  'published-select-tree': () => import('./fixtures/PublishedSelectTree.svelte'),
   // Stage groups named by their stages' labels and names, by the same seam.
   'published-stage-bars': () => import('./fixtures/PublishedStageBars.svelte'),
   // A stage's shares and the thin track, beside the default track.

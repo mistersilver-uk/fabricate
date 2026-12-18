@@ -21,7 +21,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
 | A text or number box | `<Field>` | `src/ui/svelte/components/Field.svelte` | `size` rung 26/28/30/34/38, `face` sans/serif/mono, `type`, `align`, `invalid` | Geometry comes from the published ladders |
-| A one-of-N dropdown | `<Select>` | `src/ui/svelte/components/Select.svelte` | `size` form/inline/toolbar, `options`, `placeholder`, `mono`, `invalid` | Every select renders the app’s own option list |
+| A one-of-N dropdown, searchable, a two-level tree or with a create row | `<Select>` | `src/ui/svelte/components/Select.svelte` | `size` form/inline/toolbar, `options` with `icon` and `level` 0/1, `placeholder`, `mono`, `invalid`, `showSearch`, `filteredCountTemplate`, `matchHint`, `createTemplate` with `onCreate` | Every select renders the app’s own option list |
 | A typed query that narrows a list | `<Search>` | `src/ui/svelte/components/SearchField.svelte` | `density` default/compact/toolbar/inline, `countLabel`, `icon` | Near-neighbour primitives are routed by a stated rule |
 | A typed query that picks one record | `<Typeahead>` | `src/ui/svelte/components/Typeahead.svelte` | `source` or `options`, `onChoose`, `allowFree`, `density`, `listMaxHeight` | A picker announces the panel it opens, and a look-alike is adjudicated rather than converted |
 | A bounded number | `<Stepper>` | `src/ui/svelte/components/Stepper.svelte` | `size` 26/34, `density`, `orientation`, `min`/`max`/`step`, `allowUnset`, `format` signed/unlimited, danger edge when invalid | A stepper's rungs keep every pointer target at 24px |

@@ -31,7 +31,7 @@
   | `panelLabel` / `panelLabelledBy` | string / id list | `''` | The panel's name, emitted on both the `role="dialog"` and the `role="listbox"` from one derived value. A labelledby suppresses the label rather than joining it. |
   | `horizontalAlign` / `bounds` / `ignoreScrollWithin` | `'left'` \| `'right'` / selector, element or resolver / boolean | `'left'` / `pickerScrollerBounds` / `false` | Which of the panel's edges meets the trigger's, the clipping boundary it is clamped inside, and whether to drop viewport events that started INSIDE the panel, which is anchored to the trigger and moves with neither. A shared component must not name an area's own scroller, so the `bounds` default comes from `util/overlayBounds.js`. |
   | `emptyHint` / `emptyDetail` / `noMatchesHint` | localized strings | `''` / `''` / `FABRICATE.Common.Picker.NoMatches` | THE TWO EMPTINESSES ARE DIFFERENT FACTS. `emptyHint` is for a list that holds NOTHING and feeds `EmptyState`'s `title` slot, so it stays SHORT; `emptyDetail` feeds the `hint` slot and is suppressed with `emptyHint`. A filtered emptiness gets `noMatchesHint`. This is the OPPOSITE slot mapping from `VocabularyPanel`. |
-  | `filterOptions(options, query)` | function | label-substring | Replaces this component's own filter, called with the raw options and the normalized query. IT IS CALLED ON EVERY PASS, INCLUDING AN EMPTY QUERY, and the DEFAULT short-circuits rather than the seam, so a pinned resolved row is not silently dropped. It is the only place a caller can see the query, and so the only home for alias matching and ranking; it may return NEW row objects, and its result is coerced to an array. |
+  | `filterOptions(options, query)` | function | label-substring | Replaces this component's own filter, called with the raw options and the normalized query. IT IS CALLED ON EVERY PASS, INCLUDING AN EMPTY QUERY, and the DEFAULT short-circuits rather than the seam, so a pinned resolved row is not silently dropped. It is the only place a caller can see the query, and so the only home for alias matching and ranking; it may return NEW row objects, and its result is coerced to an array. A row it marks `filterContext` is listed but left out of the filtered count and skipped by the cursor, while a pointer can still choose it. |
   | `measureContentWidth({ popover })` | function | `undefined` | Opt-in. Returns `{ contentWidth }` on every layout pass; the panel width becomes `clamp(max(trigger, minWidth, contentWidth), minWidth, maxWidth)`. Only `Select` passes it. |
   | `measureListMetrics({ popover, list, search })` / `triggerOnKeydown` | functions | `undefined` | The first returns `{ rowPitch, rowGap, chromeHeight, listExtra, minUsableHeight }` on EVERY layout pass, measured from the rendered box: `listExtra` is height inside the list no pitch can see, subtracted from the budget and added back to the list, and `minUsableHeight` the room below which the panel flips. The second is a caller keydown handler COMPOSED AFTER this component's own — a prop rather than a spread key, because in the search-suppressed shape the trigger holds the key map and an overridden `onkeydown` would delete the focus model. |
   | `open` / `anchor` | bindable boolean / element or resolver | `false` / `undefined` | Bind `open` to open the picker from something other than the trigger, or to force it shut from outside. With an `anchor` the caller owns, for a control whose opening gesture belongs to another, no trigger renders and every trigger prop is a no-op: the caller binds `open` and writes the anchor's own ARIA, the panel positions against the anchor, outside-click dismissal counts it inside, and `close()` returns focus to it while it is connected. Anchor mode is the prop's presence, not its truthiness: an element-form caller initialises its binding to `null`, which renders no trigger before the element mounts. An anchor the resolver can no longer answer closes the panel, and focus then goes to the nearest `[tabindex]` container when one exists; prefer the resolver form where the anchor can unmount. |
@@ -194,6 +194,7 @@
   });
   const {
     rows: filteredOptions,
+    matched: matchedCount,
     total: totalCount,
     status,
   } = $derived(
@@ -219,7 +220,7 @@
   const typeAheadLabels = $derived(renderedOptions.map((option) => String(option.label ?? '')));
 
   function optionIsDisabled(index) {
-    return Boolean(renderedOptions[index]?.disabled);
+    return Boolean(renderedOptions[index]?.disabled || renderedOptions[index]?.filterContext);
   }
 
   const selectedIdSet = $derived(selectedOptionIds(value, multiple));
@@ -231,7 +232,7 @@
   const staysOpenOnChoose = $derived(multiple || stayOpen);
 
   const filteredCount = $derived(
-    filteredCountLabel(filteredCountTemplate, filteredOptions.length, totalCount)
+    filteredCountLabel(filteredCountTemplate, matchedCount, totalCount)
   );
 
   const emptiness = $derived(

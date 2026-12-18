@@ -109,6 +109,8 @@ manager-published-choice-groups-specimen
 manager-published-option-cards-specimen
 manager-published-option-cards-manual
 manager-published-option-cards-multiple
+manager-published-select-tree-search
+manager-published-select-tree-inline
 published-standalone
 published-standalone-light
 published-standalone-select-open

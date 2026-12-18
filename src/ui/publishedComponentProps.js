@@ -170,6 +170,7 @@ export const ALLOWED_ITEM_MEMBERS = Object.freeze({
   // An item's `hook` and `title` are plain attributes, so a spread row cannot name them.
   'ActionMenu.items': Object.freeze(['id', 'label', 'icon', 'disabled', 'danger', 'tone']),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
+  'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level']),
   'StageBars.stages.shares': Object.freeze(['weight', 'tone']),
 });
 

@@ -2764,7 +2764,24 @@ A native `select` popup is drawn by the operating system, so it ignores the them
 Every select in the product MUST therefore render the app’s own option list, using the floating-surface geometry, whether or not the options need any of those affordances.
 Consistency across machines is the reason, so a surface MUST NOT opt back into the native popup merely because a list is short.
 
-THE IMPLEMENTATION IS `src/ui/svelte/components/Select.svelte`, composed over `SearchablePopover` with the query field suppressed, and a surface that needs a one-of-N choice MUST render through it rather than restate its markup.
+THE IMPLEMENTATION IS `src/ui/svelte/components/Select.svelte`, composed over `SearchablePopover` with the query field suppressed unless the caller asks for search, and a surface that needs a one-of-N choice MUST render through it rather than restate its markup.
+
+A select whose list is long enough to search takes `showSearch`, and the searchable form is the picker's own searchable shape rather than a second widget.
+Its trigger announces `aria-haspopup="dialog"` and is no combobox, because the query field is the holder: opening moves focus into the field, which carries `role="combobox"`, `aria-controls` and `aria-activedescendant`, Escape closes the panel and returns focus to the trigger, and Tab moves through the panel's own stops — the field, then the create row while it is drawn — and from the last closes the panel without choosing, as every picker's Tab does.
+Roving focus into the rows stays forbidden, so "into the list" is the cursor the field drives and the create row the list area draws, never a focused option.
+The caller names the field (`searchLabel`) and the filtered emptiness (`noMatchesHint`) in its own words, and a `filteredCountTemplate` adds the matched count in a polite live region that the panel keeps mounted while it is open.
+The form without `showSearch` keeps every word of the contract above it: the trigger is the combobox, announces a `listbox` and holds focus throughout.
+
+An option may carry an `icon`, a glyph drawn before its label and hidden from its name, and a `level` of 0 or 1 that draws the list as a two-level tree.
+A level-1 option is indented under the nearest level-0 option above it, and its accessible description names that parent by its label, so a screen reader hears where a child sits without the indent; a numeric `level` of `1` or more draws at `1`, any other value draws at 0, and a level-1 option with no parent above it draws at 0, so the tree is capped at two levels.
+A query that keeps a level-1 option and drops its parent still lists the parent above it, so a child never draws under another parent, and the polite count counts only the options the query matches.
+Such a context parent is drawn muted and skipped by the cursor, while a pointer can still choose it.
+The level is drawn by `SelectOptionLevel.svelte`, a part beside the panel, so the panel does not grow for a select-only concept.
+
+A searchable select may offer a create row: `createTemplate`, whose `{name}` is the trimmed query, and `onCreate(query)`, over the panel's query-aware footer action.
+The row is a focus stop in the list area, drawn only while the trimmed query names no option's label, ignoring case and runs of white space, and only for a `createTemplate` that is not white space alone, and a press hands the caller the query, closes the panel and returns focus to the trigger, choosing nothing.
+
+The query matches an option's label and nothing else unless the caller opts in with `matchHint`, which also matches its `hint`, so a caller whose hints were written as descriptions never sees a row survive a query its label does not hold.
 The shared CONTROLS that hosted a native select — `Pagination` from the primitive set (on `SegmentedControl`), `BulkEditSelect`, an adjudicated non-member with a single caller, and `EntityListInspectorFrame`, a shared component still on the unregistered-shared ledger — are converted, so no member of the shared primitive set renders an operating-system popup.
 
 A converted control keeps the identity handles its drivers address it by, and there are TWO of them rather than one.
@@ -2823,6 +2840,17 @@ The rail scope card's clearance is measured by `tests/components/manager-rail-ds
 - **WHEN** a select's list is open and the user presses Tab
 - **THEN** the list closes without choosing and the trigger reads `aria-expanded="false"`
 - **AND** focus moves to the next control, and a `keydown` listener above the select hears the Tab
+
+#### Scenario: A searchable select offers to create what the query names
+
+- **WHEN** a GM opens a searchable select of factions with a create row and types a name no faction has
+- **THEN** focus is in the query field, the polite count reads the matched number, and the create row names the typed query
+- **AND** pressing the row hands the caller the trimmed query, closes the list without choosing, and returns focus to the trigger
+
+#### Scenario: A nested option names its parent
+
+- **WHEN** a select draws a level-1 option under a level-0 option
+- **THEN** the nested option is indented and its accessible description is the level-0 option's label
 
 #### Scenario: A filled select keeps its width as its value changes
 

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): a name gate's fault fixtures call the file-private helpers they pin, so they sit beside them
 /**
  * What a published entry that draws a control must hold, over the files each entry's
  * drawn closure reaches (`helpers/publishedClosureDrawn.js`): every `callback` key is called from
@@ -103,7 +104,7 @@ import {
   isHandedInto,
   isTruthinessRead,
 } from './helpers/publishedForwardedCallbacks.js';
-import { forwardedProps } from './helpers/publishedForwardedProps.js';
+import { forwardedProps, isRequiredData, relayedProps } from './helpers/publishedForwardedProps.js';
 import { repoRoot } from './helpers/sourceScan.js';
 import { styleRules } from './helpers/svelteStructureContract.js';
 
@@ -338,18 +339,18 @@ function valueWriteFaults(entry, ast, events = ENTRY_EVENTS, through = WRITTEN_T
 }
 
 /**
- * Every focusable element an entry's closure draws, each with the entry and its parsed file, in
- * the files its drawn closure reaches. An element in the entry's own file also
- * carries the entry's published keys by local name, and one in another file the props the
- * entry's own file passes that file's component straight through (`forwardedProps`).
+ * Every focusable element an entry's closure draws, each with the entry and its parsed file. One in
+ * the entry's own file carries its published keys by local name, one in another file the props the
+ * entry passes it straight through (`forwardedProps`) and the keys a child relays (`relayedProps`).
  */
 function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
   const drawerAst = reader.component(entry.path);
   const own = publishedLocals(entry, drawerAst);
   const { files } = drawnClosure(entry, reader);
+  const relay = { reader, files, owners: ENTRIES.map(({ path }) => path) };
   return [...files].flatMap((file) => {
     const ast = reader.component(file);
-    const published = file === entry.path ? own : new Map();
+    const published = file === entry.path ? own : relayedProps(entry, drawerAst, file, ast, relay);
     const forwarded = file === entry.path ? new Map() : forwardedProps(entry, drawerAst, file, ast);
     return focusableElements(file, ast, dynamic).elements.map((element) => ({
       ...element,
@@ -641,7 +642,7 @@ function nameFaults(
   if (row) return closureNameFaults(control, { ...row, entry: entry.name }, undefined, guard);
   if (isNested(control, entries))
     return [`${id} is drawn by ${entry.name} and has no NESTED_NAMES row`];
-  if (Object.hasOwn(named, id)) return closureNameFaults(control, named[id]);
+  if (Object.hasOwn(named, id)) return closureNameFaults(control, named[id], undefined, guard);
   const parts = nameParts(node);
   if (parts.length === 0) return [`${id} has no name`];
   const strict = isAlwaysDrawn(control, pins) && !optional.includes(id);
@@ -733,9 +734,8 @@ function groupLines(entry, lines) {
 const groupStates = (entry, lines) => groupLines(entry, lines).some((line) => line.trim() !== '');
 
 /**
- * What a closure name pin breaks: another entry, or a key its entry does not publish as required
- * data other than the key whose guard draws the control; a vocabulary pin, an entry whose group
- * states nothing, or no `heldBy`.
+ * What a closure name pin breaks: another entry; a key, bar the drawing guard's, its entry does not
+ * publish as required data (`isRequiredData`); a vocabulary pin, a silent group, or no `heldBy`.
  */
 function closureNameFaults({ id, entry }, pin, lines = specLines(), guard = null) {
   if (pin.entry !== entry.name) return [`${id} is named for ${pin.entry}, not ${entry.name}`];
@@ -767,7 +767,7 @@ function closureNameFaults({ id, entry }, pin, lines = specLines(), guard = null
   // The key whose guard draws the control names it whenever it is drawn, as `namePartFault` reads it.
   return pin.keys
     .filter((key) => !jointly.includes(key) && key !== guard)
-    .filter((key) => entry.props[key]?.kind !== 'data' || entry.props[key].required !== true)
+    .filter((key) => !isRequiredData(entry.props[key], guard))
     .map((key) => `${id} is named by ${key}, which ${entry.name} does not require as data`);
 }
 
@@ -2453,6 +2453,23 @@ describe('a control drawn in a closure child, and a callback handed to one', () 
     ]);
     assert.deepEqual(named(['label'], 'Other'), [`${CHILD_PRESS} is named for Other, not E`]);
     assert.deepEqual(nameFaults(control, pins), [`${CHILD_PRESS} ${UNPUBLISHED_NAME}`]);
+  });
+
+  it('names a guarded child’s control by a key requiredWhen its guard, and by no key requiredWhen another', () => {
+    const [control] = controlsOf(entry, readerOf('<C {label} />'));
+    const pins = { [CHILD_PRESS]: 'shown' };
+    const names = { [CHILD_PRESS]: { entry: 'E', keys: ['note'] } };
+    const underNote = (requiredWhen) => ({
+      ...control,
+      entry: {
+        ...entry,
+        props: { ...entry.props, shown: { kind: 'data' }, note: { kind: 'data', requiredWhen } },
+      },
+    });
+    assert.deepEqual(nameFaults(underNote('shown'), pins, [], names), []);
+    assert.deepEqual(nameFaults(underNote('other'), pins, [], names), [
+      `${CHILD_PRESS} is named by note, which E does not require as data`,
+    ]);
   });
 
   it('exempts a child’s focus rule on an element no published key draws, and not one on a drawn element', () => {

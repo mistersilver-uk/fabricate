@@ -1253,6 +1253,7 @@ describe('each entry matches its component declaration', () => {
         'StatusToggle.onclick: 0',
         'Stepper.onChange: 1',
         'Select.onChange: 1',
+        'Select.onCreate: 1',
         'IconButton.onclick: 0',
         'EditorTabs.onSelect: 1',
         'RadioCardGroup.onChange: 1',

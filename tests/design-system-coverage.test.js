@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the undocumented shipped set lists each row the library does not name in one place, so a row leaving the library adds its path here
 /** The coverage gate over the design system's two halves. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -880,6 +881,7 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/components/PickerRowTagField.svelte',
   // The range bar's single-caller marker; `<RangeBar>` specifies its parent.
   'src/ui/svelte/components/RangeBarMarker.svelte',
+  'src/ui/svelte/components/SelectOptionLevel.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
 ];
 

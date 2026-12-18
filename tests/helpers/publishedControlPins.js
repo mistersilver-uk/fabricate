@@ -97,7 +97,7 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: button': 'always',
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
     byEntry: {
-      Select: null,
+      Select: 'showSearch',
       PickerRow: null,
       ChoiceGroup: null,
       IconPicker: {
@@ -232,10 +232,18 @@ export const CLOSURE_NAMES = Object.freeze({
     },
   },
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
-    entry: 'IconPicker',
-    keys: ['searchLabel'],
-    heldBy:
-      'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+    byEntry: {
+      IconPicker: {
+        keys: ['searchLabel'],
+        heldBy:
+          'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
+      },
+      Select: {
+        keys: ['searchLabel'],
+        heldBy:
+          'tests/components/published-select-mounted.test.js: the published Select’s searchable form',
+      },
+    },
   },
 });
 
@@ -539,6 +547,14 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-toggle-card-mounted.test.js: the published ToggleCard names',
     },
   },
+  // The create row's button, by `createTemplate` filled with the typed query, as its group states.
+  Select: {
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-select-mounted.test.js: the published Select’s searchable form',
+    },
+  },
   // Each `multiple` box, by its option's `label` through `aria-labelledby`.
   RadioCardGroup: {
     'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
@@ -649,6 +665,14 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       by: 'choose',
       as: 'onSelect',
       heldBy: 'tests/components/published-select-mounted.test.js: a choice in the published Select',
+    },
+    // Handed to the create row's footer action, whose press calls it with the typed query.
+    onCreate: {
+      by: 'create',
+      as: 'onPress',
+      into: { name: 'createRowAction', from: '../util/pickerOptionModel.js' },
+      heldBy:
+        'tests/components/published-select-mounted.test.js: the published Select’s searchable form',
     },
   },
   IconPicker: {

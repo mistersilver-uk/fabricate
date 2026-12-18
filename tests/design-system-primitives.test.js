@@ -213,6 +213,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/SegmentedControl.svelte',
   // The app's own select.
   'src/ui/svelte/components/Select.svelte',
+  // The select's tree level, an internal part of the entry above, on the two tree frames.
+  'src/ui/svelte/components/SelectOptionLevel.svelte',
   // The box's `sm` size has one caller — the Tool Studio's prerequisite row
   // — and neither representative frame draws it. Its override names the one frame that does.
   'src/ui/svelte/components/SelectionCheckbox.svelte',
@@ -891,7 +893,7 @@ test('(a) a Stepper change publishes its two frames, then the four specimens tha
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) a Select change publishes its four frames, then the three specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
+test('(a) a Select change publishes its four frames, then the five specimens that mount it through the seam, then the four that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/Select.svelte';
   const frames = [
     'manager-recipes-bulk-edit-check-tier',
@@ -902,6 +904,8 @@ test('(a) a Select change publishes its four frames, then the three specimens th
     'manager-published-select-layer',
     'manager-published-select-fill-specimen',
     'manager-published-select-modal-dialog',
+    'manager-published-select-tree-search',
+    'manager-published-select-tree-inline',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-select-open',

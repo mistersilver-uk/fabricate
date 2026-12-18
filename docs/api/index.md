@@ -2189,7 +2189,7 @@ The published components, in publication order:
 | `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required) | yes |
 | `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
 | `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text) | yes |
-| `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill` | no |
+| `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback) | no |
 | `StageBars` | 1 | `any` | `stages` (required), `currentIndex`, `numbered`, `gap`, `track`, `ariaLabel` (required) | yes |
 | `Field` | 1 | `any` | `as` (required), `children` (slot), `size`, `face`, `type`, `invalid`, `align`, `readOnly` | yes |
 | `Well` | 1 | `any` | `label`, `children` (slot), `tone`, `title` | yes |
@@ -3263,12 +3263,15 @@ const query = search.value('value'); // The query the field holds now.
 
 ### Select
 
-`Select` draws the design system's select: a `<button>` trigger with `role="combobox"` that opens a list of options in an overlay, for one choice from a short, known set that commits as it is made.
+`Select` draws the design system's select: a `<button>` trigger, which carries `role="combobox"` without `showSearch`, that opens a list of options in an overlay, for one choice from a known set that commits as it is made, which may be searched, drawn as a two-level tree and offer to create the entry a query names.
 The trigger is the only focusable element inside `target`, so to return focus to the select, focus `target.querySelector('button')`.
 `options` is required and lists the choices in drawn order, each `{ value, label }`: `value` is a string or a number, unique as a string, and `label` is required final display text, the option's whole accessible name and what the trigger shows while it is chosen.
 Two values that are the same string, such as `1` and `'1'`, are outside the contract, because the list cannot draw two rows that share one.
 Opening the list then ends the mount as a fault, which empties `target` and reports to `onFault`, as [Mounting, updating and destroying](#mounting-updating-and-destroying) states.
-A member other than `value` and `label` is private, and an empty `options`, which `mount` and `update` both accept, opens a list that draws nothing and says nothing, so do not offer an empty select.
+Each option may also carry `hint`, `icon` and `level`: `hint` is final display text drawn as a second line under the label and read as part of the option's name, `icon` is a Font Awesome class drawn as a glyph before the label and hidden from its name, as `fas fa-hammer`, and `level` is `0` or `1`, where `1` indents the option under the nearest option above it at `0` and describes it by that option's `label`, so a screen reader hears the parent after the option's name.
+A numeric `level` of `1` or more draws at `1`, any other value draws at `0`, and a `1` with no option at `0` above it draws at `0`, so the list is at most two levels deep.
+A nested option the query keeps is drawn under its own parent: when the query drops the parent, the parent is still listed above it, drawn muted and skipped by ArrowUp, ArrowDown, Home and End though a press still chooses it, and the count counts only the options the query matches.
+Any other member is dropped from the copy Fabricate draws, and an empty `options`, which `mount` and `update` both accept, opens a list that draws nothing and says nothing, so do not offer an empty select.
 `value` is the chosen option's `value`, matched by `===`, so `25` and `'25'` differ; absent, `null`, or matching no option, the trigger shows `placeholder`.
 A `value` that is neither a string, a number nor `null` is outside the contract, and what is drawn for it is private.
 `onChange` is a required callback, called with one argument, the chosen option's `value` exactly as `options` passed it, so a number stays a number, each time the user chooses an option by pointer or by Enter, the option already chosen included.
@@ -3283,17 +3286,30 @@ Under `fill` a label longer than the trigger ends in an ellipsis and the chevron
 Fabricate coerces nothing to `fill`: only `true` stretches the trigger, and `'true'` or `1` draws it hugging its label.
 `fill` replaces sizing the trigger with a descendant rule of your own wrapper, which names a part of the component and so is outside the contract; no `width` is published, because the column's width is yours, on `target`, and `fill` makes the trigger take it.
 Under `fill` the trigger's edge is `target`'s, so a keyboard focus mark drawn outside the trigger falls outside `target`; leave room for it there, unclipped.
-A Fabricate that predates `fill` refuses it with `"fill" is not a prop of Select`, which `describe('Select').props` shows by leaving it out; adding it is additive, and the entry stays at `version` 1.
+`showSearch` is `true` or `false`, and `false` when absent: a truthy value draws a query field at the top of the list, and the trigger then announces a `dialog` with `aria-haspopup` and drops `role="combobox"`, which the query field takes.
+`searchLabel` is final display text naming the query field, as "Search factions", and is required while `showSearch` is truthy.
+`searchPlaceholder` is optional final display text the empty query field shows, and is not its name.
+`noMatchesHint` is final display text the list shows when the query matches no option, as "No faction matches", and is required while `showSearch` is truthy.
+`filteredCountTemplate` is optional final display text in which `{matched}` and `{total}` are replaced by the number of options the query matches and the number `options` holds, as `{matched} of {total}`: under `showSearch` it is drawn above the list in a polite live region, so a screen reader hears the count change as the query narrows the list, and absent, no count is drawn.
+`matchHint` is `true` or `false`, and `false` when absent: a truthy value lets the query match an option's `hint` as well as its `label`; absent, the query matches the `label` alone, ignoring case, wherever it falls in the label.
+`createTemplate` is optional final display text in which `{name}` is replaced by the trimmed query, as `New faction “{name}”`, and names the create row; a template of white space alone draws no row.
+`onCreate` is an optional callback, called with one argument, the trimmed query as a string, each time the user presses the create row; the row is drawn under `showSearch` beside both `createTemplate` and `onCreate`, below the list, while the trimmed query is not empty and is no option's `label`, ignoring case and runs of white space.
+The row hides on a label anywhere in the tree, so a nested option's label under one parent blocks creating another of that name from the query.
+Creating chooses nothing and calls no `onChange`: the press closes the list and returns focus to the trigger, and to choose what was created, you pass it in `options` and as `value` in your `update`.
+A Fabricate that predates `fill`, or the search, tree and create keys, refuses each with `"<key>" is not a prop of Select`, which `describe('Select').props` shows by leaving it out; adding them is additive, and the entry stays at `version` 1.
 
 - A press on the trigger opens the list and a second press closes it; Enter and Space press the trigger as they press any button, except that Enter while an option is active chooses it and Space inside a run of typed characters is typed.
-- While the list is closed, ArrowDown and Home open it at its first option, ArrowUp and End at its last, Alt with ArrowDown opens it with no option active, and a printable character opens it at the next option whose label starts with what has been typed.
-- While it is open, ArrowUp, ArrowDown, Home, End and a printable character move the active option, which the trigger names with `aria-activedescendant`, and Enter chooses it; focus stays on the trigger throughout, and the chosen option carries a tick and a fill.
+- Without `showSearch`, while the list is closed, ArrowDown and Home open it at its first option, ArrowUp and End at its last, Alt with ArrowDown opens it with no option active, and a printable character opens it at the next option whose label starts with what has been typed.
+- Without `showSearch`, while it is open, ArrowUp, ArrowDown, Home, End and a printable character move the active option, which the trigger names with `aria-activedescendant`, and Enter chooses it; focus stays on the trigger throughout, and the chosen option carries a tick and a fill.
 - Escape and a press outside the list close it without choosing; a choice closes it and returns focus to the trigger.
 - The trigger stops the propagation of every key but Tab, with or without Shift, pressed while it holds focus, so your listener above `target` hears Tab and no other key from it, and while the trigger holds focus Foundry's Escape keybinding closes no window, an open ApplicationV1 `Dialog` included, because that dialog listens for Escape on the document, which the key never reaches.
 - In a DialogV2, Escape on the trigger does not close the dialog; handle Escape in your own listener on the trigger or move focus first.
-- Tab and Shift+Tab close an open list without calling `onChange` and move focus as the browser does, and your listener above `target` hears the Tab.
+- Without `showSearch`, Tab and Shift+Tab close an open list without calling `onChange` and move focus as the browser does, and your listener above `target` hears the Tab.
 - The list also closes without choosing, moving no focus, once focus moves to an element outside the trigger and the list; focus leaving the browser window, or moving between the main window and a detached one, closes nothing.
 - A press on the trigger does not bubble out of it as a `click`, and a press inside the open list does not bubble out of the list, so your `click` listener above `target` or on the `overlayHost` hears neither.
+- Under `showSearch`, Enter and Space on the closed trigger open the list, and ArrowUp, ArrowDown, Home, End, Alt with ArrowDown and a printable character there open nothing.
+- Under `showSearch`, opening the list moves focus into the query field, which names the active option with `aria-activedescendant`; typing filters the options, ArrowUp, ArrowDown, Home, End and Enter act on the active option from the query field as they do from the trigger without `showSearch`, a printable character is typed rather than moving the active option, and Escape closes the list without choosing and returns focus to the trigger.
+- Under `showSearch`, Tab from the query field moves focus to the create row while it is drawn, Tab from the last of the two closes the list without choosing and moves focus on from the trigger as the browser does, and Shift+Tab from the query field closes the list and returns focus to the trigger.
 
 The list is the component's overlay, so `describe('Select').overlays` is `true`, and it is drawn in the host [Overlays](#overlays) picks when it opens.
 Pass an `overlayHost` inside the same Fabricate window, or none, because the list's hidden live region is clipped only under a `.fabricate` ancestor; in your own window or dialog pass none, and the list opens on the standalone layer.
@@ -3306,7 +3322,7 @@ The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--f
 Under forced colours the ring is kept, drawn in a system colour apart from the ground.
 An `update` keeps the trigger, so focus stays on it, and an `update` while the list is open redraws the list in place; `destroy` removes the trigger and closes the list, so where the trigger holds focus, move focus first, as [Ownership and theme](#ownership-and-theme) states.
 Foundry 14 gives you no signal when it moves a Fabricate window to or from a detached window, and a select needs none: each list opened after the move is placed and heard in the window that then holds the trigger, as [Overlays](#overlays) states.
-Its sizes beyond each rung's height and corner, its tick, chevron and colours beyond what this section states, what it draws for a member of `options` other than `value` and `label` or for a `value` outside its contract, and the list's placement and width are private.
+Its sizes beyond each rung's height and corner, its tick, chevron and colours beyond what this section states, what it draws for a `value` outside its contract, the indent's width, the glyph's size, the query field's and the create row's geometry, and the list's placement and width are private.
 `label`, `hint`, `error`, `ariaLabelledBy`, `ariaDescribedBy`, `id`, `name`, `showTick`, `minWidth`, `maxWidth`, `triggerProps`, `triggerTitle`, `readonly`, `disabled`, `invalid`, `mono` and `icon` are not published at version 1, so a `class` or any of those is refused with `"<key>" is not a prop of Select`.
 
 A worked select follows: a page size for your own list of recipes, which you hold as a number.
