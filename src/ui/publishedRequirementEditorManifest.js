@@ -75,8 +75,12 @@ export const REQUIREMENT_EDITOR_ENTRIES = Object.freeze([
     path: 'src/ui/svelte/components/ChoiceGroup.svelte',
     version: 1,
     props: Object.freeze({
-      group: Object.freeze({ kind: 'data', required: true }),
-      offer: Object.freeze({ kind: 'data', required: true }),
+      group: Object.freeze({ kind: 'data', required: true, listMember: 'members' }),
+      offer: Object.freeze({
+        kind: 'data',
+        required: true,
+        onlyMembers: Object.freeze(['kinds', 'catalogue']),
+      }),
       side: Object.freeze({ kind: 'data' }),
       anyOneOfHint: Object.freeze({ kind: 'data' }),
       orHint: Object.freeze({ kind: 'data' }),

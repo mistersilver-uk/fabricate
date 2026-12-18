@@ -64,7 +64,6 @@ const REAGENT_TABS = Object.freeze([
 /** Each leaf's root, props and next, its two readings or a reader of the props, and its shell. */
 const CHOICE_OFFER = Object.freeze({
   kinds: ['component'],
-  readonlyKinds: [],
   catalogue: {
     component: [
       { id: 'c-iron', label: 'Iron ingot', icon: 'fas fa-cube' },
