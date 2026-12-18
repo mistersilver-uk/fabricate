@@ -20,8 +20,15 @@ const entry = (name) =>
   `Object.freeze({ name: '${name}', path: '${path(name)}', version: 1, props: Object.freeze({}), rest: false, root: 'any' })`;
 const SIBLING = 'src/ui/publishedSiblingManifest.js';
 
-/** A tree whose manifest publishes `own` and spreads the sibling's `spread`, beside two candidates. */
-function tree(own, spread) {
+/**
+ * A tree whose manifest publishes `own` and spreads the sibling's `spread`, beside two candidates;
+ * `sibling` replaces the sibling module's text, `null` leaving the file absent.
+ */
+function tree(
+  own,
+  spread,
+  sibling = `export const SIBLING = Object.freeze([${spread.map(entry).join(',')}]);\n`
+) {
   const files = {
     [MANIFEST_PATH]: JSON.stringify({
       designSystemPrimitives: ['Alpha', 'Beta'].map((name) => ({
@@ -32,7 +39,7 @@ function tree(own, spread) {
     }),
     [EXCLUSIONS_PATH]: JSON.stringify({ exclusions: [] }),
     [PUBLISHED_MANIFEST_PATH]: `import { SIBLING } from './publishedSiblingManifest.js';\nexport const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([${own.map(entry).join(',')}, ...SIBLING]);\n`,
-    [SIBLING]: `export const SIBLING = Object.freeze([${spread.map(entry).join(',')}]);\n`,
+    [SIBLING]: sibling ?? undefined,
     [path('Alpha')]: '<script></script>\n<div>a</div>\n',
     [path('Beta')]: '<script></script>\n<div>b</div>\n',
   };
@@ -55,5 +62,14 @@ describe('a manifest spreading a sibling module', () => {
     assert.deepEqual(exclusionOutcome(tree(['Alpha'], [])).identities, [
       [ISSUE.PUBLISHABLE_UNACCOUNTED, path('Beta')],
     ]);
+  });
+
+  it('names its own error when the sibling module is absent or exports no such list', () => {
+    const fault = (why) => ({ name: 'PublishableGateError', message: new RegExp(why) });
+    assert.throws(() => tree(['Alpha'], [], null).manifest, fault(`${SIBLING} is absent`));
+    assert.throws(
+      () => tree(['Alpha'], [], 'export const OTHER = [];\n').manifest,
+      fault(`${SIBLING} does not export it`)
+    );
   });
 });

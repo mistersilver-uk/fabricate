@@ -1,14 +1,16 @@
 <!--
-  A View Lab specimen, not a Fabricate surface. It mounts three `ChoiceGroup`s through the
+  A View Lab specimen, not a Fabricate surface. It mounts four `ChoiceGroup`s through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each holding its own mapped
   `group` and passing the next one back through `update` from `onChange`, so a choice in the lab
   moves the group as a companion's own state would.
   `tests/view-lab/mount.js` mounts it for `?specimen=published-choice-groups` only.
 
-  The ground is a 600px column on `--fab-bg-1`, each target 580px wide: an ingredient-side box of
+  The ground is two 580px columns on `--fab-bg-1`, the ingredient side left and the result side
+  right, each target 580px wide: an ingredient-side box of
   a component and a tool, in the companion's own hint, adder word and kind word; a bare ingredient
-  row of one component, whose `or…` the companion titles; and a result-side box rolled over two
-  members, each with its selection range. A case addresses the ground by
+  row of one component, whose `or…` the companion titles; a result-side box rolled over two
+  members, each with its selection range; and a result-side box awarding up to two by a selection
+  formula that cannot roll, over members whose ranges overlap, so each danger face draws. A case addresses the ground by
   `data-lab-choice-groups-ground` and a target by its `data-lab-choice-group` key.
 -->
 <script>
@@ -63,6 +65,20 @@
       },
       extra: { side: 'result' },
     },
+    {
+      key: 'fault',
+      group: {
+        chooser: 'rolled',
+        awardStrategy: 'upTo',
+        awardCount: 2,
+        selectionFormula: '1d6 +',
+        members: [
+          member('component', 'c-iron', { selectionRange: { from: 1, to: 4 } }),
+          member('component', 'c-coal', { selectionRange: { from: 3, to: 6 } }),
+        ],
+      },
+      extra: { side: 'result' },
+    },
   ]);
   const KEYS = Object.freeze(GROUPS.map(({ key }) => key));
 
@@ -108,10 +124,13 @@
 <style>
   .published-choice-groups-ground {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, 580px);
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+    align-items: start;
     gap: var(--fab-space-3);
-    width: 600px;
+    width: max-content;
     padding: var(--fab-space-2);
     background: var(--fab-bg-1);
   }

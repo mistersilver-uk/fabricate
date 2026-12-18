@@ -95,7 +95,18 @@ function exportedLiteral(readFile, path, name) {
   const declaration = body.find(
     (statement) => statement.declaration?.declarations?.[0]?.id?.name === name
   );
-  return { body, init: declaration.declaration.declarations[0].init };
+  return { body, init: declaration?.declaration.declarations[0].init };
+}
+
+/** The gate's own error for a manifest spread it cannot read, naming the spread and why. */
+class PublishableGateError extends Error {
+  name = 'PublishableGateError';
+}
+
+function spreadFault(name, why) {
+  return new PublishableGateError(
+    `publishable gate: the published manifest spreads ${name}, but ${why}`
+  );
 }
 
 /**
@@ -119,14 +130,12 @@ function publishedManifestOf(readFile) {
         statement.type === 'ImportDeclaration' &&
         statement.specifiers.some((specifier) => specifier.local.name === name)
     )?.source.value;
-    if (!source?.startsWith('./'))
-      throw new Error(`the published manifest spreads ${name}, which no sibling module exports`);
+    if (!source?.startsWith('./')) throw spreadFault(name, 'no sibling module imports it');
+    const siblingPath = posix.join(posix.dirname(PUBLISHED_MANIFEST_PATH), source);
     // ratchet-exempt(source-pin): the sibling module's AST, read as the manifest is
-    const sibling = exportedLiteral(
-      readFile,
-      posix.join(posix.dirname(PUBLISHED_MANIFEST_PATH), source),
-      name
-    );
+    const sibling = exportedLiteral(readFile, siblingPath, name);
+    if (sibling === undefined) throw spreadFault(name, `${siblingPath} is absent`);
+    if (sibling.init === undefined) throw spreadFault(name, `${siblingPath} does not export it`);
     return literalValue(sibling.init);
   });
 }

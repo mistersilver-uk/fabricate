@@ -5101,7 +5101,7 @@ A member the row does not draw, the formula among them, is handed back unchanged
 `levelLabel` is final display text naming a `standing` row's level select, `{name}` being the subject's name; the select is drawn where the named entry holds ordered `levels: [{ id, label }]`, and it writes `value.level`.
 `removeLabel` is final display text naming the remove button, `{name}` being the subject's name.
 `amountLabels` is `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }`, final display text naming the amount and its buttons, `ariaLabel` filling `{name}`.
-`menuHeading` and `menuHint` are final display text, the `or…` menu's eyebrow, which also names its trigger, and the trigger's tooltip.
+`menuHeading` and `menuHint` are final display text, the `or…` menu's eyebrow and the trigger's tooltip; the trigger is named by its visible `or…` followed by the eyebrow, so its name holds the word it shows, as `or… Or accept`.
 `createTemplates` is an object of final display text keyed by kind, `{name}` being the typed name, that offers to create that name as the name list's last option while no entry's `label` matches it, and only beside `onCreate`.
 `labels` is an object of final display text keyed by member, `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }`, each winning over the row's own words where it is not empty; `kind` and `clear` fill `{name}`.
 A published mount has no localizer, so where the companion passes no copy for a control the row draws Fabricate's own English words; in a world whose language is not English the companion passes every member the row draws, in the world's language.
@@ -5163,24 +5163,25 @@ Their figures, colours and classes beyond what these sections state, their `data
 `group` is required and is the group's own value, a plain object `{ members, chooser, awardStrategy, awardCount, awardCountFormula, selectionFormula, withReplacement }`: `members` is an array of `PickerRow` values, each as `PickerRow`'s `value` states, and each may carry a `selectionRange` `{ from, to }` of whole numbers; `chooser` is `'playerChooses'` or `'rolled'`, `awardStrategy` is `'anyOne'` or `'upTo'`, `awardCount` is a whole number of at least `2` and `awardCountFormula` a roll expression in its place, `selectionFormula` is the roll expression a `'rolled'` group selects by, and `withReplacement` is `true` where an `'upTo'` group that is `'rolled'` may award one member more than once.
 The rows read and write the members as they are, so a member of any kind, and a member a row does not draw, is handed back unchanged; members are told apart by their place in `members`, not by their `id`, which two members may share.
 `offer` is required and is `{ kinds, catalogue }`: `kinds` is an array of `PickerRow`'s kinds, which every row's kind select and the adder's menu offer, and `catalogue` is `PickerRow`'s `catalogue`, which every row searches.
+A `group` that is not a plain object, or whose `members` is not an array, and an `offer` that is not a plain object or holds any other member, are refused on `mount` and on `update`, as `"group.members" must be an array` and `"offer.readonlyKinds" is not a member of "offer"`.
 `side` is `'ingredient'`, the default, or `'result'`.
-On the ingredient side one member draws a bare `PickerRow` whose `or…` menu appends another, and two or more draw the `Any one of` box with one adder.
+On the ingredient side one member draws a bare `PickerRow` whose `or…` menu appends another, two or more draw the `Any one of` box with one adder, and none draws the adder alone, which appends the first.
 On the result side the group is always the box, under an award header that writes `chooser`, `awardStrategy`, `awardCount`, `awardCountFormula`, `selectionFormula` and `withReplacement`, and each member of a rolled group draws a range cell that writes its `selectionRange`.
 `anyOneOfHint` is final display text, the note beside the ingredient box's `Any one of` pill.
 `orHint` is final display text, the tooltip of the bare row's `or…` trigger.
 `addAlternativeLabel` is final display text, the box adder's visible word, which also names it.
 `kindLabels` is an object of final display text keyed by kind, as `{ component: 'Part' }`, naming each kind in every row and in the adder's menu.
 A published mount has no localizer, so every other word the group draws, its pill, its award header, its range cells and the copy of the rows it draws, is Fabricate's English, even in a world whose language is not English.
-The ingredient side's card takes focus as a whole, so it is a group named by those words, `Any one of`, whatever it holds.
+The ingredient side's card takes focus as a whole, so it is a group: the box is named by its `Any one of` pill, and one member, or none, by the word `Requirement`.
 `onChange` is a required callback, called with one argument, the whole next `group`, when the user edits a member, appends one, removes one while another is left, or changes a setting the award header draws.
-An appended member is `{ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 }`, and focus moves to its name field once you pass it back.
+An appended member is `{ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 }`, and focus moves to its name field once you pass it back; after a remove, focus moves to the member taking the removed one's place, else the one before.
 The group draws the group last passed until your `update` passes the next one, so if you refuse a change, pass the old group again and say why in text of your own.
 `onRemove` is a callback, called with no argument, when the user removes the last member; the group writes nothing more, so drop it yourself.
 It opens overlays, its rows' and the adder's, and on the result side the award header's select and menus, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
 Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `ChoiceGroup needs a Fabricate window ancestor`.
 `ChoiceGroup` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of ChoiceGroup`.
 A Fabricate that predates it does not list `ChoiceGroup` in `components`, `describe('ChoiceGroup')` answers `null`, and `mount` refuses it with `"ChoiceGroup" is not published`.
-Its figures, colours and classes beyond what this section states, its `data-recipe-*` and `data-validation-target` hooks, its award header and range cell, the members of `offer` beyond `kinds` and `catalogue`, the recipe forms of `group` that hold no `members`, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class` are private, and a mount refuses each.
+Its figures, colours and classes beyond what this section states, its `data-recipe-*` and `data-validation-target` hooks, its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class` are private, and a mount refuses each of those props.
 
 ### The descriptor
 

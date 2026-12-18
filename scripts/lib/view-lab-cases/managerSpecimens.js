@@ -973,8 +973,8 @@ const PICKER_ROW_KEYS = Object.freeze([
 const PICKER_ROWS_WINDOW = Object.freeze({ width: 640, height: 640 });
 const CHOICE_GROUPS_GROUND = '[data-lab-choice-groups-ground]';
 const CHOICE_GROUP = (key) => `${CHOICE_GROUPS_GROUND} > [data-lab-choice-group="${key}"]`;
-const CHOICE_GROUP_KEYS = Object.freeze(['box', 'bare', 'rolled']);
-const CHOICE_GROUPS_WINDOW = Object.freeze({ width: 680, height: 760 });
+const CHOICE_GROUP_KEYS = Object.freeze(['box', 'bare', 'rolled', 'fault']);
+const CHOICE_GROUPS_WINDOW = Object.freeze({ width: 1260, height: 880 });
 
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
@@ -3665,14 +3665,14 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-choice-groups-specimen',
     label:
-      "Specimen, mounted through the published seam — three choice groups in a 600px column on the window's --fab-bg-1 ground, each in a 580px target, each a published ChoiceGroup whose mapped group the companion holds. Reading top to bottom: the accent-bordered Any one of box on the ingredient side, its pill beside the companion's hint, the smith uses whichever one is to hand, over a component row naming Iron ingot with an amount of two and a tool row, its kind select reading the companion's word Implement, naming Tongs with no amount, then the dashed Another adder; a bare ingredient row naming Coal with an amount of three and its or… trigger at its end; and the result-side box under its award header, Any one of chosen, Rolled chosen and the selection formula 1d6, over an Iron ingot member whose range reads 1 to 3 and a Coal member of two whose range reads 4 to 6, each range after a divider at the row's end, then the dashed Alternative adder. The frame cannot show the accessible names, the open menus and lists, or the focus an appended member takes, which the mounted suites read",
+      "Specimen, mounted through the published seam — four choice groups in two columns on the window's --fab-bg-1 ground, the ingredient side left and the result side right, each in a 580px target, each a published ChoiceGroup whose mapped group the companion holds. Reading the left column top to bottom: the accent-bordered Any one of box on the ingredient side, its pill beside the companion's hint, the smith uses whichever one is to hand, over a component row naming Iron ingot with an amount of two and a tool row, its kind select reading the companion's word Implement, naming Tongs with no amount, then the dashed Another adder; a bare ingredient row naming Coal with an amount of three and its or… trigger at its end. Then the right column: the result-side box under its award header, Any one of chosen, Rolled chosen and the selection formula 1d6, over an Iron ingot member whose range reads 1 to 3 and a Coal member of two whose range reads 4 to 6, each range after a divider at the row's end, then the dashed Alternative adder; and below it a second result-side box set to Up to N of with a count of two, Unique and Rolled, its selection formula 1d6 + marked invalid with its problem beneath and the help line saying it awards up to 2 of these, over an Iron ingot member whose range reads 1 to 4 and a Coal member whose range reads 3 to 6, both ranges marked invalid with the overlap stated under each. The frame cannot show the accessible names, the open menus and lists, or the focus an appended member takes, which the mounted suites read",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
     query: { specimen: 'published-choice-groups' },
     steps: [],
-    // Every target the fixture's effect filled: the box, the bare row and the rolled box's ranges.
-    expectSelector: `${CHOICE_GROUPS_GROUND}:has(> [data-lab-choice-group="box"] .fabricate-choice-group.has-alternatives):has(> [data-lab-choice-group="bare"] .fabricate-choice-group .fabricate-picker-row) > [data-lab-choice-group="rolled"] .fabricate-choice-group.is-result-group [data-recipe-range-cell]`,
+    // Every target the fixture's effect filled: the box, the bare row, the rolled box's ranges and the fault box's invalid formula.
+    expectSelector: `${CHOICE_GROUPS_GROUND}:has(> [data-lab-choice-group="box"] .fabricate-choice-group.has-alternatives):has(> [data-lab-choice-group="bare"] .fabricate-choice-group .fabricate-picker-row):has(> [data-lab-choice-group="rolled"] .fabricate-choice-group.is-result-group [data-recipe-range-cell]) > [data-lab-choice-group="fault"] .fabricate-choice-group [data-recipe-group-selection][aria-invalid="true"]`,
     expectContained: [
       ...CHOICE_GROUP_KEYS.map((key) => ({
         container: CHOICE_GROUPS_GROUND,
