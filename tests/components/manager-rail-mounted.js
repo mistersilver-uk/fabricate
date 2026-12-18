@@ -583,10 +583,11 @@ export function registerRailCases() {
       !target.querySelector('.manager-header .manager-heading > .manager-kicker'),
       'the shell eyebrow is the shared Kicker primitive, not the manager class it replaces'
     );
-    // No kicker: the closed key set below would list one.
-    assert.equal(
-      target.querySelector('.manager-header .manager-subtitle').textContent.trim(),
-      manager('SystemLibraryHint')
+    assert.deepEqual(
+      ['.manager-subtitle'].map((node) =>
+        target.querySelector(`.manager-header ${node}`).textContent.trim()
+      ),
+      ['SystemLibraryHint'].map(manager)
     );
     // A closed key set: no `Systems View` kicker, `System library` title or admin launch button.
     assert.deepEqual(
