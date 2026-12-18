@@ -234,6 +234,8 @@ const SITE_MAPPING = [
     deleteSites: 1,
     anchors: ['updateStackQuantity(item, before - quantity, path, { throwOnRefusal: true })'],
   },
+  { site: 'Choose one band part stack held quantity', accessor: 'readStackQuantity', sites: 1,
+    file: 'src/systems/recipeBandDisplay.js' },
   {
     site: 'Run journal option candidate held quantity',
     file: 'src/ui/presenters/runJournalOptionPresentation.js',

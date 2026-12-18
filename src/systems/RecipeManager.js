@@ -26,6 +26,7 @@ import {
   getCurrencyRequirementConfig,
   resolveCurrencyContext,
 } from './currencyAffordance.js';
+import { buildCurrencyBalanceProbe } from './currencyBalanceProbe.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidationDomains.js';
 import { assertGameMaster } from './manager/gmGate.js';
@@ -960,8 +961,7 @@ export class RecipeManager {
       displaySelection,
       availableItems,
       optionOverrides,
-      affordCurrency,
-      currencyUnits
+      { affordCurrency, currencyUnits, craftingActor }
     );
     // Tag each ingredient state with whether its group has a choice + how many
     // alternatives, so the tile can show a discoverability badge next to it.
@@ -1193,24 +1193,18 @@ export class RecipeManager {
     return typeof reason === 'string' ? reason : '';
   }
 
-  _buildIngredientChoices(
-    recipe,
-    ingredientSet,
-    selection,
-    availableItems,
-    optionOverrides,
-    affordCurrency,
-    currencyUnits = []
-  ) {
+  _buildIngredientChoices(recipe, ingredientSet, selection, availableItems, overrides, currency) {
+    const { affordCurrency, currencyUnits = [], craftingActor = null } = currency ?? {};
     return buildIngredientChoices(
       recipe,
       displaySeams(this),
       ingredientSet,
       selection,
       availableItems,
-      optionOverrides,
+      overrides,
       affordCurrency,
-      currencyUnits
+      currencyUnits,
+      buildCurrencyBalanceProbe(craftingActor, recipe, this._currencySeams())
     );
   }
 

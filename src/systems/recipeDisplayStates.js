@@ -11,6 +11,7 @@ import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
+import { bandOptionCard, bandReporterFor } from './recipeBandDisplay.js';
 
 // Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
 // so a tile resolving to it draws its glyph instead. It must stay equal to
@@ -466,7 +467,8 @@ function heldStacksForTagOption(recipe, deps, option, availableItems) {
 }
 
 /** Build the player-facing per-group option/stack choices. An insufficient option
- * is included — selectable but `satisfied: false` — matching the resolver. */
+ * is included — selectable but `satisfied: false` — matching the resolver. A band group's choice
+ * carries `band: true` and its options the band report; `currencyBalance` reads its coin tiles. */
 export function buildIngredientChoices(
   recipe,
   deps,
@@ -475,7 +477,8 @@ export function buildIngredientChoices(
   availableItems,
   optionOverrides,
   affordCurrency,
-  currencyUnits = []
+  currencyUnits = [],
+  currencyBalance = null
 ) {
   const groups = Array.isArray(ingredientSet?.ingredientGroups)
     ? ingredientSet.ingredientGroups
@@ -485,9 +488,12 @@ export function buildIngredientChoices(
   const chosenByGroup = chosenOptionByGroup(ingredientSet, selection);
   const essenceCeiling = new Map(Object.entries(selection?.essenceCeiling ?? {}));
   const optionContext = { availableItems, affordCurrency, currencyUnits, essenceCeiling };
+  const currency = { currencyBalance, affordCurrency };
+  const reporter = bandReporterFor({ recipe, deps, groups, selection, availableItems, currency });
+  const missingByGroup = missingEntriesByGroupId(selection);
   const choices = [];
 
-  for (const group of groups) {
+  for (const [groupIndex, group] of groups.entries()) {
     const options = group.options || [];
     if (options.length === 0) continue;
     const groupName =
@@ -498,14 +504,26 @@ export function buildIngredientChoices(
     if (selectedOptionIndex < 0) selectedOptionIndex = 0;
 
     if (options.length > 1) {
+      const cards = options.map((option, idx) =>
+        buildGroupOptionChoice(recipe, deps, group, option, idx, optionContext)
+      );
+      const band = reporter.bands.has(groupIndex);
+      const reports = band ? reporter.reportBand(groupIndex) : [];
+      const chosenMet = !missingByGroup.has(group?.id);
       choices.push({
         kind: 'option',
         groupId: group?.id ?? null,
         groupName,
         selectedOptionIndex,
-        options: options.map((option, idx) =>
-          buildGroupOptionChoice(recipe, deps, group, option, idx, optionContext)
-        ),
+        band,
+        options: band
+          ? cards.map((card, idx) =>
+              bandOptionCard(card, options[idx], reports[idx], {
+                verdict: idx === selectedOptionIndex ? chosenMet : null,
+                currencyUnits,
+              })
+            )
+          : cards,
       });
     }
 
