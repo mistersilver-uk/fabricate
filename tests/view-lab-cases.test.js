@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the shared-module roster lists the new All-of rail case file beside its siblings
 /** Invariants for the View Lab case registry. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -4676,8 +4677,8 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
   // draft, and passed clean.
   assert.equal(
     examined.length,
-    152,
-    `expected the 152 crafting-path cases to be examined, saw ${examined.length}`
+    155,
+    `expected the 155 crafting-path cases to be examined, saw ${examined.length}`
   );
   assert.ok(
     examined.filter((id) =>
@@ -6104,6 +6105,7 @@ const SHARED_CASE_MODULES = Object.freeze([
   'journalLifecycleCases.js',
   'playerAdditionalDicePromptCases.js',
   'playerAdvantagePromptCases.js',
+  'playerAllOfRailCases.js',
   'playerCountResultCases.js',
 ]);
 

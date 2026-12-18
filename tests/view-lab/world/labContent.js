@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the two All-of recipes sit beside the other Smithing rail recipes the player cases open
 /**
  * The View Lab's fixture content. Imagery uses real Foundry core icon paths, served from the
  * harvested cache.
@@ -1197,6 +1198,74 @@ const SMITHING_RECIPES = [
       resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
       check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
       toolIds: ['sm-tool-hammer'],
+    }
+  ),
+  // The rail's All-of tile: one option that spends two components together. The held haft and
+  // leather meet it; silver ore is held by nobody, so the second recipe's bundle reads short.
+  recipe(
+    'sm-r-allof-met',
+    'Wrap a Hafted Axe',
+    LAB_SYSTEM_IDS.SMITHING,
+    'weapons/swords/sword-guard-worn.webp',
+    {
+      description: 'A haft and a leather strip together, or a deep sapphire instead.',
+      categories: ['Weaponsmithing'],
+      ingredientSets: [
+        {
+          id: 'sm-set-allof-met',
+          name: 'Hafted stock',
+          ingredientGroups: [
+            {
+              id: 'sm-set-allof-met-g1',
+              name: 'Grip',
+              options: [
+                {
+                  allOf: [
+                    { componentId: 'sm-oak-haft', quantity: 1 },
+                    { componentId: 'sm-leather', quantity: 1 },
+                  ],
+                },
+                { componentId: 'sm-sapphire', quantity: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+      resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
+      check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
+    }
+  ),
+  recipe(
+    'sm-r-allof-short',
+    'Wrap a Silvered Axe',
+    LAB_SYSTEM_IDS.SMITHING,
+    'weapons/swords/sword-guard-worn.webp',
+    {
+      description: 'Coal alone will do; a haft with silver ore is the finer way.',
+      categories: ['Weaponsmithing'],
+      ingredientSets: [
+        {
+          id: 'sm-set-allof-short',
+          name: 'Silvered stock',
+          ingredientGroups: [
+            {
+              id: 'sm-set-allof-short-g1',
+              name: 'Binding',
+              options: [
+                { componentId: 'sm-coal', quantity: 1 },
+                {
+                  allOf: [
+                    { componentId: 'sm-oak-haft', quantity: 1 },
+                    { componentId: 'sm-silver-ore', quantity: 1 },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
+      check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
     }
   ),
   recipe(
