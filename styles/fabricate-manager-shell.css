@@ -157,6 +157,7 @@
   padding: var(--fab-space-4);
   border-bottom: 1px solid var(--fab-border);
   background: var(--fab-bg-0);
+  container-type: inline-size;
 }
 
 .fabricate-page-header .manager-heading {
@@ -281,13 +282,15 @@
   overflow-wrap: anywhere;
 }
 
-/* The page header's own subtitle is the specimen's, identity snippets included. */
+/* The page header's own subtitle is the specimen's, identity snippets included, on one line that is never wrapped: the description may take up to half the header and ends in an ellipsis past that (the full text stays in the `title` tooltip). */
 .fabricate-page-header.fabricate-page-header .manager-subtitle {
-  max-width: 74ch;
+  max-width: 50cqw;
   margin-top: var(--fab-space-chip);
+  overflow: hidden;
   font-size: 12px;
   line-height: 1.6;
-  text-wrap: pretty;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The action cluster never gives: the page header gives it an `auto` track beside the heading's `minmax(0, 1fr)`, and `flex: 0 0 auto` holds it in a flex row, because a squeezed cluster wraps `Save` under `Delete` rather than overflowing (`manager-header-geometry.test.js`). */

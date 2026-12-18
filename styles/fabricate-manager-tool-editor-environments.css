@@ -1774,17 +1774,10 @@
   white-space: nowrap;
 }
 
-/* The component editor's subtitle carries document prose and is clamped like the title; the recipe editor's "<category> · <mode>" subline is a short measure and wraps whole, so 880px never cuts it. */
+/* Every identity subline is a single clamped line, like the title. */
 .fabricate-manager .manager-recipe-edit-heading-copy .manager-subtitle {
-  overflow-wrap: normal;
-}
-
-.fabricate-manager .manager-recipe-edit-heading-copy .manager-subtitle[data-recipe-edit-subline] {
-  overflow-wrap: break-word;
-}
-
-.fabricate-manager .manager-recipe-edit-heading-copy .manager-subtitle:not([data-recipe-edit-subline]) {
   overflow: hidden;
+  overflow-wrap: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

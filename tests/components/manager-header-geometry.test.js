@@ -310,15 +310,10 @@ test('a long identity subtitle truncates rather than wrapping the action cluster
   // AND IT IS REALLY BEING CLIPPED.
   assert.equal(measured.sublineOverflows, true, 'the fixture subtitle is not long enough to clip');
 
-  // AND IT IS WIDTH-LIMITED, not merely clipped at whatever the row left over. One line of a
-  // long description would otherwise run the full width of everything the cluster does not
-  // take, and an ellipsis at the far right of a 1200px header is a sentence a GM has to scan
-  // across an empty row to find the end of. Asserted as a reading measure in the subtitle's own
-  // `ch`, so a type-scale change moves the pixels and not the promise.
-  assert.ok(measured.sublineCh > 0, 'the subtitle font could not be measured');
+  // AND IT IS WIDTH-LIMITED to half the header, not merely clipped at whatever the row left over.
   assert.ok(
-    measured.sublineWidth <= measured.sublineCh * 74 + 1,
-    `the subtitle runs ${Math.round(measured.sublineWidth / measured.sublineCh)}ch wide`
+    measured.sublineWidth <= measured.headerWidth / 2 + 1,
+    `the subtitle runs ${measured.sublineWidth}px in a ${measured.headerWidth}px header`
   );
 
   // AND NOTHING WRAPPED. Every action shares a top.
@@ -330,13 +325,13 @@ test('a long identity subtitle truncates rather than wrapping the action cluster
   );
 });
 
-test('the recipe editor’s subline wraps whole, and the action cluster stays on one row', async () => {
+test('the recipe editor’s subline is one clipped line, and the action cluster stays on one row', async () => {
   const measured = await measure(LONG_SUBTITLE, { sublineHook: 'data-recipe-edit-subline' });
   assert.ok(
-    measured.sublineHeight > Math.ceil(measured.sublineLine) + 1,
-    `the subline stayed on one ${measured.sublineHeight}px line`
+    measured.sublineHeight <= Math.ceil(measured.sublineLine) + 1,
+    `the subline wrapped to ${measured.sublineHeight}px`
   );
-  assert.equal(measured.sublineOverflows, false, 'nothing of the subline is cut');
+  assert.equal(measured.sublineOverflows, true, 'the long subline is clipped, not wrapped');
   assert.equal(new Set(measured.actionTops).size, 1, 'the action cluster stays on one row');
 });
 
@@ -626,6 +621,7 @@ async function measureSpecimen(specimenMarkup, { view = '', width = 1040 } = {})
           above: px(style('.manager-subtitle').marginTop),
         },
         subtitleWidth: subtitle.getBoundingClientRect().width,
+        headerWidth: box('header.fabricate-page-header').width,
         ch,
         actions: [...document.querySelectorAll('.manager-header-actions .fabricate-button')].map(
           (button) => Math.round(button.getBoundingClientRect().height)
@@ -673,10 +669,9 @@ for (const caller of SPECIMEN_CALLERS) {
         { size: 12, line: 19.2, above: 6 },
         'the subtitle is 12px/1.6'
       );
-      assert.ok(measured.ch > 0, 'the subtitle font could not be measured');
       assert.ok(
-        measured.subtitleWidth <= 74 * measured.ch + 1,
-        `the subtitle runs ${Math.round(measured.subtitleWidth / measured.ch)}ch wide`
+        measured.subtitleWidth <= measured.headerWidth / 2 + 1,
+        `the subtitle runs ${Math.round(measured.subtitleWidth)}px in a ${measured.headerWidth}px header`
       );
 
       assert.deepEqual(measured.actions, [38, 38], 'every header action stands at 38');
