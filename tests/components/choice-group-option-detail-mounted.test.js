@@ -5,7 +5,9 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { createRawSnippet } from 'svelte';
 
+import { joinAllOfNames } from '../../src/ui/presenters/allOfJoin.js';
 import { ingredientOffer } from '../../src/ui/presenters/ingredientOffer.js';
+import { localizeOrWith } from '../../src/ui/svelte/util/localizeOrWith.js';
 import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
 import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 
@@ -197,5 +199,34 @@ describe('ChoiceGroup over a result All-of member (interim guard)', () => {
     const members = root.querySelectorAll('[data-recipe-result-member]');
     members[1].querySelector('[data-recipe-remove="result-alternative"]').click();
     assert.deepEqual(changes.at(-1), bundle.allOf);
+  });
+
+  it('removes the All-of as a whole from its chip, leaving the sibling without its range', async () => {
+    const changes = [];
+    const root = await mount(changes);
+    root.querySelector(':scope [data-recipe-all-of-row] button').click();
+    const { selectionRange, ...sibling } = group.alternatives[1];
+    assert.ok(selectionRange, 'the sibling carried a range before');
+    assert.deepEqual(changes.at(-1), sibling);
+  });
+
+  it('names the chip by its rows and its range fields by their spoken join', async () => {
+    const root = await mount([]);
+    const names = COMPONENTS.map(({ name }) => name);
+    // A mount with no `APP_LOCALIZER` joins through the localizer-less fallback.
+    const [visible, spokenJoin] = ['visible', 'spoken'].map((form) =>
+      joinAllOfNames(names, localizeOrWith(undefined), form)
+    );
+    const chip = root.querySelector('[data-recipe-all-of-row]');
+    assert.equal(chip.textContent.trim(), visible);
+    const fields = [
+      ...chip.parentElement.querySelectorAll(':scope [data-recipe-range-cell] label'),
+    ];
+    assert.equal(fields.length, 2);
+    for (const field of fields) {
+      const spoken = field.querySelector('.visually-hidden').textContent;
+      assert.ok(spoken.includes(spokenJoin), 'the field speaks the "and" join');
+      assert.ok(!spoken.includes(visible), 'never the visible "+" join');
+    }
   });
 });

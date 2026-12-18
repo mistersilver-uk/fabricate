@@ -14,7 +14,8 @@ Object.assign(globalThis, {
 const { resultOutputRows, resultSignature } =
   await import('../src/ui/presenters/resultOutputRows.js');
 const { awardChoiceFields } = await import('../src/ui/presenters/runAwardChoiceProjection.js');
-const { awardSlot, unclaimableText } = await import('../src/ui/presenters/awardChoiceRows.js');
+const { awardSlot, claimedNames, unclaimableText } =
+  await import('../src/ui/presenters/awardChoiceRows.js');
 const { ALL_OF_GLYPH, allOfName, allOfSpokenName } =
   await import('../src/ui/presenters/allOfLabel.js');
 const { buildRecipeProduceRows } = await import('../src/ui/model/recipeBrowserModel.js');
@@ -34,6 +35,11 @@ const COMPONENTS = [
 const row = (id, componentId, quantity = 1) => ({ id, componentId, quantity });
 const bundle = (rows = [row('b1', 'ingot', 2), row('b2', 'gem')]) => ({ id: 'kit', allOf: rows });
 const group = (alternatives) => ({ id: 'pick', alternatives });
+const bounty = { id: 'b3', kind: 'currency', unit: 'gp', quantity: 12, label: 'Guild bounty' };
+const [INGOT, GEM] = COMPONENTS.map((component) => component.name);
+/** The bundle's rows as each is named with its amount. */
+const BUNDLE_PARTS = [`${INGOT} ×2`, `${GEM} ×1`];
+const BOUNTY_PART = `${bounty.label} ${bounty.quantity} ${bounty.unit}`;
 
 const describeCtx = () => ({
   system: { id: 'sys', components: COMPONENTS },
@@ -51,12 +57,23 @@ describe('resultOutputRows', () => {
     const [all] = groupRow.members;
     assert.equal(all.kind, 'allOf');
     assert.equal(all.glyph, ALL_OF_GLYPH);
-    assert.equal(all.name, allOfName(['Iron Ingot', 'Ruby']));
+    assert.equal(all.name, allOfName(BUNDLE_PARTS));
     assert.equal(all.amountText, localized('FABRICATE.Labels.AllOfRewards', { count: 2 }));
     assert.deepEqual(
-      all.parts.map((part) => part.qty),
-      [2, 1]
+      all.parts.map((part) => [part.name, part.qty]),
+      [
+        [INGOT, 2],
+        [GEM, 1],
+      ]
     );
+  });
+
+  it('names a credit row of an All-of with its amount and unit', () => {
+    const [groupRow] = resultOutputRows(
+      [{ results: [group([bundle([row('b1', 'ingot', 2), bounty]), row('g', 'gem')])] }],
+      describeCtx()
+    );
+    assert.equal(groupRow.members[0].name, allOfName([BUNDLE_PARTS[0], BOUNTY_PART]));
   });
 
   it('signs an All-of by its rows, whatever their order', () => {
@@ -68,6 +85,13 @@ describe('resultOutputRows', () => {
     ]);
     assert.equal(forward, backward);
     assert.notEqual(forward, flat);
+    const other = resultSignature([
+      { results: [group([bundle([row('b1', 'ingot', 3), row('b2', 'gem')]), row('g', 'gem')])] },
+    ]);
+    assert.notEqual(forward, other, 'a different row amount signs differently');
+    const ranged = { ...bundle(), selectionRange: { from: 1, to: 3 } };
+    const rolled = resultSignature([{ results: [group([ranged, row('g', 'gem')])] }]);
+    assert.notEqual(forward, rolled, 'a ranged All-of signs differently from an unranged one');
   });
 });
 
@@ -92,18 +116,43 @@ describe('the award face', () => {
     const choice = projected([bundle(), row('g', 'gem')], { b2: 'componentMissing' });
     const [all] = choice.alternatives;
     assert.equal(all.kind, 'allOf');
-    assert.equal(all.name, allOfName(['Iron Ingot', 'Ruby']));
-    assert.equal(all.spokenName, allOfSpokenName(['Iron Ingot', 'Ruby']));
+    assert.equal(all.name, allOfName(['Iron Ingot', 'Ruby']), 'the caption names rows only');
     assert.deepEqual(
-      all.rows.map(({ id, unclaimable }) => [id, unclaimable]),
+      all.rows.map(({ id, quantity, unclaimable }) => [id, quantity, unclaimable]),
       [
-        ['b1', null],
-        ['b2', 'componentMissing'],
+        ['b1', 2, null],
+        ['b2', 1, 'componentMissing'],
       ]
     );
     assert.equal(all.unclaimable, 'componentMissing');
     assert.equal(all.blockingName, 'Ruby');
     assert.equal(choice.ceiling, 2, 'the All-of counts as one alternative');
+  });
+
+  it('names the first blocked row when every row is blocked', () => {
+    const choice = projected([bundle(), row('g', 'gem')], {
+      b1: 'currencyDisabled',
+      b2: 'componentMissing',
+    });
+    const [all] = choice.alternatives;
+    assert.equal(all.unclaimable, 'currencyDisabled');
+    assert.equal(all.blockingName, INGOT);
+  });
+
+  it("asks the settle about an All-of none of whose rows blocks, so an empty one reads 'other'", () => {
+    const empty = { id: 'empty', allOf: [] };
+    const [all] = projected([empty, row('g', 'gem')], { empty: 'other' }).alternatives;
+    assert.equal(all.unclaimable, 'other');
+  });
+
+  it('lists a claimed All-of as each of its rows with its amount, in pick order', () => {
+    const localize = (key, data) => globalThis.game.i18n.format(key, data);
+    const choice = projected([bundle([row('b1', 'ingot', 2), bounty]), row('g', 'gem')]);
+    assert.deepEqual(claimedNames(choice, ['kit', 'g'], localize), [
+      BUNDLE_PARTS[0],
+      BOUNTY_PART,
+      BUNDLE_PARTS[1],
+    ]);
   });
 
   it('draws an All-of as one tile: the glyph, the reward count and the blocking row named', () => {
@@ -115,10 +164,12 @@ describe('the award face', () => {
     assert.equal(tile.pip, pip);
     assert.equal(tile.disabled, true);
     assert.equal(tile.reading, unclaimableText('componentMissing', 'Ruby', localize));
+    assert.equal(tile.name, allOfName(['Iron Ingot', 'Ruby']), 'the caption names rows only');
+    assert.equal(tile.wrapperProps.title, allOfName(BUNDLE_PARTS));
     assert.equal(
       tile.label,
       localized('FABRICATE.App.Journal.AwardChoice.TileLabel', {
-        name: allOfSpokenName(['Iron Ingot', 'Ruby']),
+        name: allOfSpokenName(BUNDLE_PARTS),
         amount: pip,
       })
     );
@@ -148,7 +199,7 @@ describe('the recipe library', () => {
     const [groupRow] = buildRecipeProduceRows(recipe, { componentOptions: COMPONENTS });
     const [all, gem] = groupRow.members;
     assert.deepEqual([all.kind, all.icon], ['allOf', ALL_OF_GLYPH]);
-    assert.equal(all.name, allOfName(['Iron Ingot', 'Ruby']));
+    assert.equal(all.name, allOfName(BUNDLE_PARTS));
     assert.equal(all.amountLabel, localized('FABRICATE.Labels.AllOfRewards', { count: 2 }));
     assert.equal(gem.name, 'Ruby');
   });

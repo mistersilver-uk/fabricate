@@ -11,17 +11,15 @@ const ALL_OF_JOIN_MODULE = 'src/ui/presenters/allOfJoin.js';
 const ALL_OF_LABEL = ['src/ui/presenters/allOfLabel.js', ALL_OF_JOIN_MODULE];
 const LEAF_MODULE = 'src/utils/ingredientOptionLeaves.js';
 const ALL_OF_LABEL_MODULES = [...ALL_OF_LABEL, LEAF_MODULE];
-// The result readers that name a result All-of Alternative through the shared label.
+// The result readers that name a result All-of Alternative through the shared label; all but
+// `awardChoiceRows` also test for one through the choice-group shape.
+const ALL_OF_NAME_MODULES = [...ALL_OF_LABEL, 'src/ui/svelte/util/foundryLocalize.js'];
 const RESULT_ALL_OF_READERS = [
-  'resultOutputRows',
-  'awardChoiceRows',
-  'runAwardChoiceProjection',
-].map((name) => `src/ui/presenters/${name}.js`);
-const RESULT_ALL_OF_MODULES = [
-  ...ALL_OF_LABEL,
-  'src/ui/svelte/util/foundryLocalize.js',
-  'src/utils/choiceGroupShape.js',
+  'src/ui/presenters/resultOutputRows.js',
+  'src/ui/presenters/runAwardChoiceProjection.js',
+  'src/ui/model/recipeBrowserModel.js',
 ];
+const RESULT_ALL_OF_MODULES = [...ALL_OF_NAME_MODULES, 'src/utils/choiceGroupShape.js'];
 // The Journal readers of `historyPresentation.js`, which names a recorded All-of option; `RunDetail`
 // is one, and its entry below lists the label beside its header meta.
 const HISTORY_PRESENTATION_READERS = [
@@ -75,10 +73,8 @@ export const IMPLIED_MODULES = Object.freeze(
     ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', ALL_OF_LABEL],
     ...HISTORY_PRESENTATION_READERS.map((path) => [path, ALL_OF_LABEL_MODULES]),
     [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
-    ...[...RESULT_ALL_OF_READERS, 'src/ui/model/recipeBrowserModel.js'].map((path) => [
-      path,
-      RESULT_ALL_OF_MODULES,
-    ]),
+    ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
+    ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
     // The choice group names an All-of through the host-free join over the leaf helper.
     [

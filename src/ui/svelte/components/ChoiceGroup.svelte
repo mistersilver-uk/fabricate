@@ -233,6 +233,10 @@
     isAllOfAlternative(entry)
       ? joinAllOfNames(entry.allOf.map(nameOf), localizeOr)
       : subjectName(valueOf(entry), offer.catalogue, localizeOr, kindLabels);
+  const spokenNameOf = (entry) =>
+    isAllOfAlternative(entry)
+      ? joinAllOfNames(entry.allOf.map(nameOf), localizeOr, 'spoken')
+      : nameOf(entry);
 
   const RANGE_PROBLEMS = {
     fraction: [
@@ -319,7 +323,7 @@
 {#snippet rangeCell(entry, index)}
   <PickerRowRangeCell
     range={entry?.selectionRange}
-    name={nameOf(entry)}
+    name={spokenNameOf(entry)}
     problem={problemText(problems[index])}
     onChange={(range) => {
       held ??= problems;
@@ -330,7 +334,8 @@
 {/snippet}
 
 <!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). Until the
-     editor authors All-of rows, an All-of member is its read-only row, keeping its range cell. -->
+     editor authors All-of rows, an All-of member shows read-only rows, removable as a whole, and
+     keeps its range cell. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
   {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
@@ -521,5 +526,9 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  .choice-group-all-of-member > :global([data-recipe-range-cell]) {
+    margin-inline-start: auto;
   }
 </style>
