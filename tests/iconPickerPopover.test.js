@@ -249,6 +249,13 @@ test('a label measured by range grows the panel by its unrounded shortfall', () 
   assert.equal(contentWidth, Math.ceil(200 + 63.2 - 19.56));
 });
 
+test('a half-pixel shortfall, above the clip tolerance, still grows the panel', () => {
+  const { contentWidth } = measureWidestOptionLabel({
+    popover: panelWith(rangedLabel(60.5, 60)),
+  });
+  assert.equal(contentWidth, Math.ceil(200 + 0.5));
+});
+
 test('a range shortfall within the clip tolerance grows nothing', () => {
   const { contentWidth } = measureWidestOptionLabel({
     popover: panelWith(rangedLabel(60.005, 60)),

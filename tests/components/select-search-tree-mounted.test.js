@@ -411,6 +411,10 @@ describe('the Select’s two-level tree', () => {
     await type('herald');
     assert.ok(rowNamed('Ember Court').hasAttribute('data-filter-context'), 'the parent is marked');
     assert.ok(!rowNamed('Heralds').hasAttribute('data-filter-context'), 'the match is not');
+    assert.ok(
+      !rowNamed('Ember Court').hasAttribute('aria-disabled'),
+      'the parent is context, not disabled'
+    );
     const active = () => query().getAttribute('aria-activedescendant');
     for (const key of ['ArrowDown', 'ArrowUp']) {
       press(query(), key);
