@@ -141,7 +141,8 @@ It is valid only in an ingredient set of a recipe whose `resolutionMode` is `sim
 - An override selecting an All-of Alternative spends every part.
 An unsatisfied part blocks the craft and reports that part's have and need.
 `heldItemId` is ignored for it.
-- A component deletion, or a tag strip that would remove one of its parts, removes the whole All-of Alternative.
+- A component deletion removes the whole All-of Alternative.
+- A tag strip that leaves one of its tag parts with no tags also removes the whole All-of Alternative.
 - **Tools** are the reusable, potentially-breakable prerequisite primitive (replacing recipe-side catalysts).
 They are referenced by id at recipe and step level via `toolIds`.
 Named ingredient sets may additionally reference Tools when the Crafting System uses `routedByIngredients`; those same stored ids are inert for unnamed sets and every other resolution mode.
