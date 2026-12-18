@@ -206,7 +206,14 @@ describe('ChoiceGroup over a result All-of member (interim guard)', () => {
     alternatives: [bundle, { ...row('g', 'ore'), selectionRange: { from: 4, to: 6 } }],
   };
   const mount = (changes) =>
-    harness.mount({ side: 'result', group, offer, onChange: (next) => changes.push(next) });
+    harness.mount({
+      side: 'result',
+      group,
+      offer,
+      onChange: (next) => {
+        changes.push(next);
+      },
+    });
 
   it('draws the All-of as one read-only member that keeps its range cell', async () => {
     const root = await mount([]);
