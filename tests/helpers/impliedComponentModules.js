@@ -6,6 +6,16 @@ const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
 const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
+const ALL_OF_LABEL_MODULE = 'src/ui/presenters/allOfLabel.js';
+const ALL_OF_LABEL_MODULES = [ALL_OF_LABEL_MODULE, 'src/utils/ingredientOptionLeaves.js'];
+// The Journal readers of `historyPresentation.js`, which names a recorded All-of option; `RunDetail`
+// is one, and its entry below lists the label beside its header meta.
+const HISTORY_PRESENTATION_READERS = [
+  'StepDetails',
+  'HistoricalRunDetail',
+  'RecoveryEvidence',
+  'iterative/WorkpieceView',
+].map((name) => `src/ui/svelte/apps/journal/${name}.svelte`);
 // The requirement row's closure localizes through the app root's context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
   'PickerRow',
@@ -37,12 +47,11 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
-    // The interim All-of row is named by the shared label over the leaf helper.
-    [
-      `${COMPONENTS}/ChoiceGroup.svelte`,
-      ['src/ui/presenters/allOfLabel.js', 'src/utils/ingredientOptionLeaves.js'],
-    ],
-    [RUN_DETAIL, [HEADER_META_MODULE]],
+    // An All-of option is named by the shared label over the leaf helper wherever it is drawn.
+    [`${COMPONENTS}/ChoiceGroup.svelte`, ALL_OF_LABEL_MODULES],
+    ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', [ALL_OF_LABEL_MODULE]],
+    ...HISTORY_PRESENTATION_READERS.map((path) => [path, ALL_OF_LABEL_MODULES]),
+    [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
     // The row's tag arm and level cell, drawn by every tree that draws the row.
     [
