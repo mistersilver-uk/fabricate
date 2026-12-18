@@ -12,9 +12,9 @@ import {
 import { isAllOfAlternative, isChoiceGroup } from '../../utils/choiceGroupShape.js';
 import { ALL_OF_GLYPH, allOfName } from '../presenters/allOfLabel.js';
 import { RESULT_KIND_GLYPHS } from '../presenters/resultKindGlyphs.js';
-import { localize } from '../svelte/util/foundryLocalize.js';
 import { iterativeStatusEntry } from '../svelte/apps/manager/iterative/iterativeStatusCopy.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
+import { localize } from '../svelte/util/foundryLocalize.js';
 
 import {
   buildEntityBrowserModel,
