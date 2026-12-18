@@ -489,7 +489,16 @@ export function buildIngredientChoices(
   const essenceCeiling = new Map(Object.entries(selection?.essenceCeiling ?? {}));
   const optionContext = { availableItems, affordCurrency, currencyUnits, essenceCeiling };
   const currency = { currencyBalance, affordCurrency };
-  const reporter = bandReporterFor({ recipe, deps, groups, selection, availableItems, currency });
+  const heldOf = (item) => readStackQuantity(item);
+  const reporter = bandReporterFor({
+    recipe,
+    deps,
+    groups,
+    selection,
+    availableItems,
+    currency,
+    heldOf,
+  });
   const missingByGroup = missingEntriesByGroupId(selection);
   const choices = [];
 

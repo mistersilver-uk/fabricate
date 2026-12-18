@@ -7,7 +7,6 @@ import { optionParts } from '../utils/ingredientOptionLeaves.js';
 
 import { createBandReporter } from './choiceBandReport.js';
 import { currencyUnitDisplayName, findCurrencyUnit } from './currencyProfile.js';
-import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard } from './recipeAllOfDisplay.js';
 
 const toCount = (value) => Math.max(0, Number(value) || 0);
@@ -31,7 +30,15 @@ function currencyStock(part, prior, { currencyBalance, affordCurrency }) {
 }
 
 /** The reporter for one selection over the set's `groups`. */
-export function bandReporterFor({ recipe, deps, groups, selection, availableItems, currency }) {
+export function bandReporterFor({
+  recipe,
+  deps,
+  groups,
+  selection,
+  availableItems,
+  currency,
+  heldOf,
+}) {
   return createBandReporter({
     groups,
     plan: selection?.plan ?? [],
@@ -39,7 +46,7 @@ export function bandReporterFor({ recipe, deps, groups, selection, availableItem
     stacksOf: (part) =>
       availableItems
         .filter((item) => deps.matchesItem(recipe, part, item))
-        .map((item) => ({ key: item.uuid || item.id, held: readStackQuantity(item) })),
+        .map((item) => ({ key: item.uuid || item.id, held: heldOf(item) })),
     currencyOf: (part, prior) => currencyStock(part, prior, currency),
   });
 }
