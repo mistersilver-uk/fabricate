@@ -20,6 +20,9 @@ const RESULT_ALL_OF_READERS = [
   'src/ui/model/recipeBrowserModel.js',
 ];
 const RESULT_ALL_OF_MODULES = [...ALL_OF_NAME_MODULES, 'src/utils/choiceGroupShape.js'];
+// A Choose one band's presenter and frame, drawn wherever a requirement rail is.
+const CHOICE_BAND_PRESENTER_MODULES = [...ALL_OF_LABEL, 'src/ui/presenters/choiceBandFrames.js'];
+const CHOICE_BAND_MODULES = [...CHOICE_BAND_PRESENTER_MODULES, `${COMPONENTS}/ChoiceBand.svelte`];
 // The Journal readers of `historyPresentation.js`, which names a recorded All-of option; `RunDetail`
 // is one, and its entry below lists the label beside its header meta.
 const HISTORY_PRESENTATION_READERS = [
@@ -70,7 +73,9 @@ export const IMPLIED_MODULES = Object.freeze(
       `${COMPONENTS}/RadioCardGroup.svelte`,
       [`${COMPONENTS}/SelectionCheckbox.svelte`, 'src/utils/fillPlaceholders.js'],
     ],
-    ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', ALL_OF_LABEL],
+    ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', CHOICE_BAND_MODULES],
+    // The header's Craft reason for a chosen short band frame.
+    ['src/ui/svelte/apps/crafting/RecipeDetail.svelte', CHOICE_BAND_PRESENTER_MODULES],
     ...HISTORY_PRESENTATION_READERS.map((path) => [path, ALL_OF_LABEL_MODULES]),
     [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),

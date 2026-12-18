@@ -1127,6 +1127,26 @@
           "EditPool": "Edit selection",
           "AddItems": "Add items"
         },
+        "Band": {
+          "Title": "Choose one",
+          "Hint": "Everything in the option you pick is used.",
+          "HintLocked": "Locked in when you rolled.",
+          "Fixed": "Every craft uses",
+          "FixedHint": "Always used.",
+          "Or": "or",
+          "Ready": "Ready",
+          "Chosen": "Chosen",
+          "NotUsed": "Not used",
+          "NeedMore": "Need {count} more {name}",
+          "NeedMoreCurrency": "Need {count} {unit} more {name}",
+          "UsedAbove": "{count} used above",
+          "Part": "{need} {name}",
+          "PartCurrency": "{need} {unit} {name}",
+          "Frame": "Option {n}: {parts}. {state}",
+          "Announce": "Chose option {n} for {group}.",
+          "Reason": "The option chosen for {group} needs {need} {name} and you can use {have}.",
+          "ReasonCurrency": "The option chosen for {group} needs {need} {unit} {name} and you can use {have} {unit}."
+        },
         "Pool": {
           "Title": "Essence pool",
           "SharedTitle": "Essence pool shared by {count} requirements",

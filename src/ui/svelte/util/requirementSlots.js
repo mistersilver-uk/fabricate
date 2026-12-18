@@ -69,17 +69,20 @@ function stateOf(kind, state, chosen) {
   return state?.satisfied === true ? SLOT_STATE.MET : SLOT_STATE.SHORT;
 }
 
-function buildSlot(state, index, chosenGroupIds) {
+function buildSlot(state, index, chosenGroupIds, bandGroupIds) {
   const groupId = state?.groupId ?? null;
   const kind = kindOf(state);
+  // A band is always on a pick, the solver's or the player's, and draws no openable slot.
+  const band = bandGroupIds.has(groupId);
   return {
     key: groupId ?? `requirement-${index}`,
     groupId,
     // Fixed slots are not selectable, so they open nothing.
-    slotId: pickSlotId(kind, groupId, state?.hasChoice === true),
+    slotId: band ? null : pickSlotId(kind, groupId, state?.hasChoice === true),
     kind,
-    state: stateOf(kind, state, chosenGroupIds.has(groupId)),
-    interactive: kind !== SLOT_KIND.FIXED,
+    state: stateOf(kind, state, band || chosenGroupIds.has(groupId)),
+    interactive: kind !== SLOT_KIND.FIXED && !band,
+    band,
     name: toText(state?.name) || toText(state?.description),
     description: toText(state?.description),
     img: state?.img ?? null,
@@ -112,10 +115,27 @@ function pickSlotId(kind, groupId, hasChoice) {
   return kind === SLOT_KIND.CHOICE ? groupId : null;
 }
 
+function optionChoicesOf(craftability) {
+  const choices = Array.isArray(craftability?.ingredientChoices)
+    ? craftability.ingredientChoices
+    : [];
+  return choices.filter((choice) => choice?.kind === 'option');
+}
+
+/** The group ids whose choice the engine routes to a Choose one band. */
+export function bandGroupIdsOf(craftability) {
+  return new Set(
+    optionChoicesOf(craftability)
+      .filter((choice) => choice.band === true)
+      .map((choice) => choice.groupId)
+  );
+}
+
 export function buildRequirementSlots(craftability, { chosenGroupIds = [] } = {}) {
   const states = Array.isArray(craftability?.ingredientStates) ? craftability.ingredientStates : [];
   const chosen = new Set(chosenGroupIds);
-  return states.map((state, index) => buildSlot(state, index, chosen));
+  const bands = bandGroupIdsOf(craftability);
+  return states.map((state, index) => buildSlot(state, index, chosen, bands));
 }
 
 // A null scope or slot means "closed".
@@ -289,6 +309,7 @@ function bestStack(stacks) {
 }
 
 function applyOptionChoice(overrides, choice) {
+  if (choice.band === true) return;
   const option = bestOption(Array.isArray(choice.options) ? choice.options : []);
   if (!option) return;
   overrides.set(choice.groupId, { optionIndex: option.optionIndex, heldItemId: null });
@@ -307,6 +328,7 @@ function applyStackChoice(overrides, choice) {
 // The option that satisfies, then the best covered (held over needed), with the authored option
 // order as the final tie-break so the suggestion is stable across renders. Read STRAIGHT off the
 // craftability's `ingredientChoices`: a second implementation would drift from the engine's plan.
+// A band keeps its current pick.
 export function suggestChoiceOverrides(craftability) {
   const choices = Array.isArray(craftability?.ingredientChoices)
     ? craftability.ingredientChoices
