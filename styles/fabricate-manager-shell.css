@@ -324,12 +324,16 @@
   color: var(--fab-text-secondary);
 }
 
+/* `height: auto` and `min-height: 0` release core's fixed `--button-size` box, so a button crumb is as tall as the span crumb beside it and a span-only trail (the World root) stands at the same height. */
+
 /* `display: block`, stated: core's `a.button, button` reset makes every button a centred flex container, and a flex container's text is an anonymous item that cannot shrink, so a squeezed crumb clipped its label at BOTH edges instead of taking the ellipsis the rule below declares. A block container is what `text-overflow` applies to. */
 .fabricate-page-header .manager-breadcrumbs button {
   appearance: none;
   -webkit-appearance: none;
   display: block;
   min-width: 0;
+  height: auto;
+  min-height: 0;
   padding: 0;
   border: 0;
   color: var(--fab-text-muted);

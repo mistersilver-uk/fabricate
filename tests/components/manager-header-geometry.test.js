@@ -684,6 +684,46 @@ for (const caller of SPECIMEN_CALLERS) {
   }
 }
 
+/** Foundry 14.365 `foundry2.css`, @layer elements, "Buttons": the fixed height every button inherits. */
+const CORE_BUTTON = `@layer elements {
+  a.button, button { display: flex; align-items: center; height: 2em; min-height: 2em;
+    padding: 0 0.5rem; border: 1px solid; line-height: normal; }
+}`;
+
+/** The trail row's height for one trail, rendered by `PageHeader` itself. */
+async function trailHeight(breadcrumbs) {
+  try {
+    await pageHeaderHarness.setup();
+    const host = await pageHeaderHarness.mount({
+      class: 'manager-header',
+      breadcrumbs,
+      title: 'T',
+    });
+    const browser = await borrowBrowser();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await page.setContent(pageAround(host.innerHTML, { extraCss: CORE_BUTTON }), {
+        waitUntil: 'load',
+      });
+      return await page.evaluate(
+        () => document.querySelector('.manager-breadcrumbs').getBoundingClientRect().height
+      );
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    pageHeaderHarness.teardown();
+  }
+}
+
+test('the trail is as tall for a lone current-page span as for a button crumb beside it', async () => {
+  // A crumb is a button only where it leaves the screen, so the World root on Parties is a
+  // span while every other tab's root is a button. The row must not depend on which it holds.
+  const lone = await trailHeight([{ label: 'World' }]);
+  const mixed = await trailHeight([{ label: 'World', onSelect: () => {} }, { label: 'Economy' }]);
+  assert.equal(lone, mixed, `a span-only trail is ${lone}px, a button trail ${mixed}px`);
+});
+
 test('at a 680px manager the actions stack under the heading', async () => {
   const [caller] = SPECIMEN_CALLERS;
   const measured = await measureSpecimen(await renderSpecimen(caller, SPECIMEN_HEADINGS[0]), {
