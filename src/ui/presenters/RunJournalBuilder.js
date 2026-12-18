@@ -19,7 +19,6 @@ import {
   enrichHistoricalConsumption,
   historicalItemSources,
 } from '../../systems/historyItemEvidence.js';
-import { readStackQuantity } from '../../systems/itemStackQuantity.js';
 import { buildPassInventorySnapshot } from '../../systems/passInventorySnapshot.js';
 import { historyEvidenceFields, splitHistoryReceipts } from '../../systems/runHistoryEvidence.js';
 import {
@@ -39,7 +38,6 @@ import { resolvedComponentsFor, resolvedEssencesFor } from '../../systems/scoped
 import {
   STAGE_BLOCKERS,
   classifyStageReadiness,
-  ingredientKind,
   isChoiceBlocker,
   resolveStageToolStates,
   scopedEssenceAllocation,
@@ -84,13 +82,9 @@ import {
 } from './runJournalChoiceAvailability.js';
 import { d100PreviewEntries } from './runJournalD100Preview.js';
 import { SAFE_EXECUTION_EFFECT_KINDS, effectReceiptRows } from './runJournalEffectKinds.js';
-import {
-  ingredientNeed,
-  ingredientOptionName,
-  ingredientOverrideIndex,
-  selectedIngredientIndex,
-} from './runJournalIngredientOptions.js';
+import { ingredientOverrideIndex, selectedIngredientIndex } from './runJournalIngredientOptions.js';
 import { nativeRecoveryProjection } from './runJournalNativeRecovery.js';
+import { presentIngredientOption } from './runJournalOptionPresentation.js';
 import { craftingStageModels } from './runJournalRedactedStage.js';
 import { normalizePauseState } from './runRevisionFields.js';
 import { runStageAnchor } from './runStageAnchor.js';
@@ -1671,56 +1665,20 @@ export class RunJournalBuilder {
     };
   }
 
-  _ingredientOptionPresentation({ group, option, index, available, recipe, items, system }) {
-    const match = plainObjectOrNull(option?.match);
-    const kind = ingredientKind(option);
-    const definition =
-      kind === 'essence'
-        ? (resolvedEssencesFor(system).find((entry) => entry?.id === match?.essenceId) ?? null)
-        : null;
-    const componentId = kind === 'component' ? stringOrNull(match?.componentId) : null;
-    const component = componentId
-      ? this._getComponent(stringOrNull(recipe?.craftingSystemId), componentId)
-      : null;
-    const candidates = this._ingredientCandidates({ option, recipe, items });
-    const name = ingredientOptionName({ group, option, kind, match, definition, component });
-    return {
-      index,
-      id: stringOrNull(option?.id) || `${stringOrEmpty(group?.id)}:${index}`,
-      kind,
-      name,
-      img:
-        stringOrNull(component?.img) ||
-        (kind === 'item' ? stringOrNull(candidates[0]?.img) : null) ||
-        (kind === 'tag' ? stringOrNull(candidates[0]?.img) : null),
-      icon: essenceIconOrNull(definition?.icon),
-      colorToken: stringOrNull(definition?.colorToken),
-      need: ingredientNeed(option),
-      available: available === true,
-      candidates,
-    };
-  }
-
-  _ingredientCandidates({ option, recipe, items }) {
-    const kind = ingredientKind(option);
-    if (!['component', 'tag', 'item'].includes(kind)) return [];
-    const matcher = this._recipeManager?.ingredientMatchesItem;
-    if (typeof matcher !== 'function') return [];
-    const need = ingredientNeed(option);
-    return items
-      .filter((item) =>
-        matcher.call(this._recipeManager, recipe, option, item, this._resolveComponentForItem)
-      )
-      .map((item) => {
-        const held = readStackQuantity(item);
-        return {
-          itemId: stringOrNull(item?.uuid) || stringOrNull(idOf(item)),
-          name: stringOrEmpty(item?.name),
-          img: stringOrNull(item?.img),
-          held,
-          available: held >= need,
-        };
-      });
+  _ingredientOptionPresentation(args) {
+    return presentIngredientOption(
+      {
+        getComponent: (systemId, componentId) => this._getComponent(systemId, componentId),
+        matchItem: (recipe, option, item) =>
+          this._recipeManager?.ingredientMatchesItem?.(
+            recipe,
+            option,
+            item,
+            this._resolveComponentForItem
+          ),
+      },
+      args
+    );
   }
 
   _safeEssencePool(pool, system) {
