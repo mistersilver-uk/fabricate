@@ -26,6 +26,7 @@ import { buildSystemExport, readExportSources } from '../../../systems/exportSou
 import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
+import { resultLeaves } from '../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
 import { describeEssenceDeleteImpact } from '../../model/essenceBulkEditModel.js';
@@ -3130,8 +3131,8 @@ export function createAdminStore(services) {
       }
       const groups = Array.isArray(holder?.resultGroups) ? holder.resultGroups : [];
       const results = [...groups.map((group) => group?.results), holder?.results].flat();
-      // A choice group produces each of its alternatives.
-      for (const result of results.filter(Boolean).flatMap((r) => r.alternatives ?? [r])) {
+      // A choice group produces each row of each of its alternatives.
+      for (const result of results.filter(Boolean).flatMap(resultLeaves)) {
         addOption(produced, result);
       }
     }

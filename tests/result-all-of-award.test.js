@@ -109,7 +109,7 @@ test('a pending All-of reads back unchanged, and an older pending record still r
   assert.deepEqual(pendingAwardChoices[0].alternatives, older.alternatives);
 });
 
-const pickBundle = (rows) => ({ id: 'pick', alternatives: [bundle(rows), lore] });
+const pickBundle = (rows = bundle().allOf) => ({ id: 'pick', alternatives: [bundle(rows), lore] });
 
 test('a persisted pending All-of settles with every row awarded once', async () => {
   const { record, gp, settled, owedBefore } = await craftWithGroup(pickBundle(), {
