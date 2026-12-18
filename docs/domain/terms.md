@@ -82,13 +82,13 @@ Spec reference: openspec/specs/design-system/spec.md, openspec/specs/data-models
 
 ## All-of Alternative
 
-It has no id of its own and is addressed by its position among the group's options, and a one-part All-of is stored as that part.
+On the ingredient side it has no id of its own and is addressed by its position among the group's options, and a one-part All-of is stored as that part.
 Its parts are component, tag or currency ingredients that never nest, and it is valid only in a recipe ingredient set under the `simple`, `routedByIngredients` and `routedByCheck` modes.
+On the result side it has an id of its own and is named by that id in a pending choice and in a `groupAwards` selection, while each reward entry it awards names its row, and a one-row All-of is stored as that row, which keeps its own id and takes the range.
+Its rows are plain results that never nest and carry no selecting range, so the range sits on the All-of Alternative, and it counts as one alternative under every **Award Strategy**.
+It is valid only in a result set of a recipe under the same three modes.
 
-On the result side it is `{ id, allOf: Result[], selectionRange? }`, carries an id, awards every row when drawn or picked, and counts as one alternative under every award strategy.
-Its rows never carry a range or nest, and it is valid in a result set only under the same three modes.
-
-Canonical mapping: `IngredientAllOf`, `{ allOf: Ingredient[] }`, `Result.allOf`
+Canonical mapping: `IngredientAllOf`, `{ allOf: Ingredient[] }`, `Result.allOf`, `{ id, allOf: Result[], selectionRange? }`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
 
