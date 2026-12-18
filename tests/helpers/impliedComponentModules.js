@@ -48,6 +48,7 @@ const HISTORY_PRESENTATION_READERS = [
 const CONTEXT_LOCALIZED_NAMES = [
   'ChoiceGroup',
   'ChoiceGroupIngredient',
+  'ChoiceGroupAllOf',
   'EditorValidationSurface',
   'ChoiceGroupAwardHeader',
   'PickerRow',
@@ -72,6 +73,24 @@ const CONTEXT_LOCALIZER_MODULES = [
   'src/ui/svelte/util/localizeOrWith.js',
   'src/utils/fillPlaceholders.js',
   'src/utils/localizeWithFallback.js',
+];
+// The one empty-part reading an All-of's editor edge and its readiness share, over the match model.
+const ALL_OF_PART_MODULES = [
+  'src/utils/allOfParts.js',
+  'src/models/match/matchTypes.js',
+  'src/config/flags.js',
+  'src/utils/scalars.js',
+];
+// The ingredient side's sub-part and its All-of composition, drawn as a `<Well>` headed by a
+// `<Kicker>`, which every tree drawing the group draws; one level only, so each is listed.
+const CHOICE_GROUP_INGREDIENT_MODULES = [
+  `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
+  `${COMPONENTS}/ChoiceGroupAllOf.svelte`,
+  `${COMPONENTS}/allOfEdits.js`,
+  'src/ui/svelte/util/announceAfterFocus.js',
+  ...ALL_OF_PART_MODULES,
+  `${COMPONENTS}/Well.svelte`,
+  `${COMPONENTS}/Kicker.svelte`,
 ];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
@@ -113,7 +132,7 @@ export const IMPLIED_MODULES = Object.freeze(
         ...CONTEXT_LOCALIZER_MODULES,
         ALL_OF_JOIN_MODULE,
         LEAF_MODULE,
-        `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
+        ...CHOICE_GROUP_INGREDIENT_MODULES,
       ],
     ],
     // The row's tag arm and level cell, drawn by every tree that draws the row.
@@ -124,6 +143,20 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
       ['src/ui/svelte/apps/manager/recipe/createEntrySeam.js'],
+    ],
+    // The readiness of an ingredient All-of, which the recipe's readiness reads once.
+    [
+      'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
+      [
+        'src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js',
+        'src/utils/ingredientOptionLeaves.js',
+        ...ALL_OF_PART_MODULES,
+      ],
+    ],
+    // The modes under which the section offers `and`, the set the validator accepts.
+    [
+      'src/ui/svelte/apps/manager/recipe/RecipeIngredientsSection.svelte',
+      ['src/systems/allOfModes.js'],
     ],
     [
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,

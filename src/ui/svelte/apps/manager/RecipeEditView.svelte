@@ -100,8 +100,7 @@
     onOpenComponent = () => {},
     macroOptions = [],
     complicationTriggerOptions = [],
-    // The system's resolution mode. Never per-recipe: the mode callout reports it on the tabs it
-    // shapes and routes to Crafting Settings, which is the only place it can change.
+    // The system's resolution mode, set only in Crafting Settings; the mode callout reports it.
     resolutionMode = 'simple',
     // The craftingEffect matrix row gating the Access and Books & Scrolls tabs; not `effect`.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
@@ -440,6 +439,7 @@
             {onCreate}
             {componentTagOptions}
             {routingProvider}
+            {resolutionMode}
             onUpdateIngredientSets={writes.sets}
             onDeleteStep={deleteStepFrom('ingredients')}
             {soleStepLocked}

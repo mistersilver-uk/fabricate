@@ -1507,6 +1507,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/ChoiceGroupIngredient.svelte"],
+      "why": [
+        "An All-of Alternative inside a choice group: the `All of` pill, its hint, Ungroup, the option's remove and its adder over the caller's rows.",
+        "ONE caller, `src/ui/svelte/components/ChoiceGroupIngredient.svelte`, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/ChoiceGroupIngredient.svelte",
       "library": null,
       "evidence": "broad",

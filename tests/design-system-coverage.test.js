@@ -865,9 +865,10 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
   'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'src/ui/svelte/components/ChanceSlider.svelte',
-  // ChoiceGroupAwardHeader, ChoiceGroupIngredient and the five PickerRow* parts below each have one caller.
+  // The three ChoiceGroup* parts and the five PickerRow* parts below each have one caller.
   // `Chip`'s root frame, one caller; `<Chip>` specifies its parent.
   'src/ui/svelte/components/ChipFrame.svelte',
+  'src/ui/svelte/components/ChoiceGroupAllOf.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
   'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   'src/ui/svelte/components/CollapsibleGroupHeader.svelte',

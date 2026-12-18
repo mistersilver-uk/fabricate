@@ -18,6 +18,7 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { Tool, TOOL_VALIDATION_CODES } = await import('../src/models/Tool.js');
 const { RECIPE_MODE_ISSUE_CODES: CODES } =
   await import('../src/systems/resolutionModeIssueCodes.js');
+const { acceptsAllOf } = await import('../src/systems/allOfModes.js');
 const { validateAllOfAlternatives, validateRecipeForPersistence } =
   await import('../src/systems/recipeValidation.js');
 const { evaluateSystemValidation } = await import('../src/systems/systemValidation.js');
@@ -114,6 +115,21 @@ describe('validateAllOfAlternatives', () => {
         CODES.ALL_OF_MODE,
       ]);
       assert.deepEqual(codesOf(validateAllOfAlternatives(stepped, mode)), [CODES.ALL_OF_MODE]);
+    }
+  });
+
+  it('the editor offers and under exactly the modes it accepts', () => {
+    const modes = [
+      'simple',
+      'routedByIngredients',
+      'routedByCheck',
+      'alchemy',
+      'progressive',
+      'iterative',
+    ];
+    for (const mode of modes) {
+      const accepted = codesOf(validateAllOfAlternatives(recipeWith(bundle()), mode)).length === 0;
+      assert.equal(acceptsAllOf(mode), accepted, mode);
     }
   });
 

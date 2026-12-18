@@ -21,6 +21,7 @@
   import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { newDraftId as newId } from '../../../util/draftId.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
+  import { announceAfterFocusMove } from '../../../util/announceAfterFocus.js';
   import { emptyIngredientOption } from '../../../components/pickerRowKinds.js';
 
   let {
@@ -45,6 +46,9 @@
     // A snippet `(option, onChange)` drawn beneath each ingredient row, `onChange(nextOption)`
     // replacing that option; `null` draws none.
     optionDetail = null,
+    // Forwarded to every choice group: whether a member offers `and`, and the editor's announcer.
+    allowAllOf = false,
+    announce = null,
     onChange = () => {},
     onRemove = () => {},
     onDuplicate = () => {},
@@ -73,11 +77,14 @@
   );
   const kinds = $derived(offer.kinds);
 
-  // The id of the requirement whose name field takes focus once the caller hands it back; the next
-  // set that does not hold it disarms it, so a refused write never moves focus. Rooted at the card
-  // because the groups container does not exist while the set is empty.
+  // The requirement whose control takes focus once the caller hands it back: a new one's name
+  // field, or the first row a split All-of left. The next set that does not hold it disarms it, so
+  // a refused write never moves focus. Rooted at the card because the groups container does not
+  // exist while the set is empty.
   let root = $state(null);
   const pendingFocus = createPendingFocus();
+  const NAME_FIELD = '[data-recipe-option-search], [data-recipe-add-tag]';
+  const FIRST_CONTROL = 'button:not([disabled]), input:not([disabled])';
 
   /**
    * Append a requirement of one kind, holding no value. The requirement carries an eager id
@@ -85,7 +92,7 @@
    */
   function addRequirement(kind) {
     const id = newId();
-    pendingFocus.arm(id);
+    pendingFocus.arm({ id, selector: NAME_FIELD });
     onChange({
       ...set,
       ingredientGroups: [...groups, { id, options: [emptyIngredientOption(kind)] }],
@@ -95,12 +102,18 @@
   $effect(() => {
     const held = groups;
     pendingFocus.settle(
-      (id) => held.some((group) => group?.id === id),
-      (id) =>
-        root
-          ?.querySelector(`[data-recipe-group-id="${id}"]`)
-          ?.querySelector('[data-recipe-option-search], [data-recipe-add-tag]')
-          ?.focus()
+      ({ id }) => held.some((group) => group?.id === id),
+      ({ id, selector, message }) =>
+        announceAfterFocusMove(
+          () => {
+            const control = root
+              ?.querySelector(`[data-recipe-group-id="${id}"]`)
+              ?.querySelector(selector);
+            control?.focus();
+            return control && control.ownerDocument.activeElement === control ? control : null;
+          },
+          (focused) => focused && message && announce?.(message)
+        )
     );
   });
 
@@ -128,10 +141,23 @@
     },
   ]);
 
+  // A list is a split All-of's parts, each spliced in as a requirement with an eager id, and focus
+  // moves to the first of them.
   function updateGroup(index, nextGroup) {
+    const next = Array.isArray(nextGroup)
+      ? nextGroup.map((option) => ({ id: newId(), options: [option] }))
+      : [nextGroup];
+    if (Array.isArray(nextGroup) && next.length > 0) {
+      const message = localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.AllOf.Split',
+        'Its {count} requirements now stand on their own.',
+        { count: next.length }
+      );
+      pendingFocus.arm({ id: next[0].id, selector: FIRST_CONTROL, message });
+    }
     onChange({
       ...set,
-      ingredientGroups: groups.map((group, i) => (i === index ? nextGroup : group)),
+      ingredientGroups: groups.flatMap((group, i) => (i === index ? next : [group])),
     });
   }
 
@@ -186,6 +212,8 @@
           {onCreate}
           {createTemplates}
           {anyOneOfHint}
+          {allowAllOf}
+          {announce}
           optionDetail={optionDetail ? detailOf : null}
           onChange={(nextGroup) => updateGroup(index, nextGroup)}
           onRemove={() => removeGroup(index)}

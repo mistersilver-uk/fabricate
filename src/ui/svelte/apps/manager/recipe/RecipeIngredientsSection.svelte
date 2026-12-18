@@ -18,6 +18,7 @@
   } from './setDrafts.js';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { addIngredientSet } from './recipeRoutingEdits.js';
+  import { acceptsAllOf } from '../../../../../systems/allOfModes.js';
 
   let {
     ingredientSets = [],
@@ -37,6 +38,10 @@
     canAddSet = false,
     // Forwarded to every set card: a snippet `(option, onChange)` beneath each ingredient row.
     optionDetail = null,
+    // The system's resolution mode: only a mode whose recipes may offer an All-of Alternative
+    // lets a member row offer `and`. `announce(message)` is the tab's polite region.
+    resolutionMode = '',
+    announce = null,
     onChange = () => {},
     idPrefix = '',
   } = $props();
@@ -47,6 +52,7 @@
   }
 
   const sets = $derived(Array.isArray(ingredientSets) ? ingredientSets : []);
+  const allowAllOf = $derived(acceptsAllOf(resolutionMode));
   const setKeys = $derived(uniqueRowKeys(sets));
 
   // Rendering complexity is EMERGENT from structure, with no stored Simple/Complex flag: a
@@ -99,6 +105,8 @@
         {currencyUnits}
         {currencyEnabled}
         {optionDetail}
+        {allowAllOf}
+        {announce}
         onChange={(nextSet) => onChange(withSoleEntry(sets, nextSet))}
       />
     </div>
@@ -134,6 +142,8 @@
             {currencyUnits}
             {currencyEnabled}
             {optionDetail}
+            {allowAllOf}
+            {announce}
             defaultName={defaultSetName(index)}
             onChange={(nextSet) => updateSet(index, nextSet)}
             onRemove={() => removeSet(index)}

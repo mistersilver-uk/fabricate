@@ -723,12 +723,12 @@ async function pickKind(root, trigger, itemHook) {
   await flushRender();
 }
 
-// A requirement's alternatives trigger: the bare row's `or…`, else the box's `Alternative` adder.
+// The box's `Alternative` adder (its members draw `and`), else the bare row's `or…`.
 function alternativeTrigger(target, groupId) {
   const group = target.querySelector(`[data-recipe-group-id="${groupId}"]`);
   return (
-    group.querySelector('.manager-recipe-or-trigger') ??
-    group.querySelector('[data-recipe-add="alternative"]')
+    group.querySelector('[data-recipe-add="alternative"]') ??
+    group.querySelector('.manager-recipe-or-trigger')
   );
 }
 
@@ -5452,7 +5452,7 @@ describe('RecipeEditView (mounted)', () => {
         `the "or..." menu's kinds for ${named}`
       );
       assert.equal(fromRow.heading, recipeText('AcceptInstead'));
-      assert.deepEqual(fromBox, { ...fromRow, converting: 0 }, `one menu from both for ${named}`);
+      assert.deepEqual(fromBox, { ...fromRow, converting: 2 }, `one menu from both for ${named}`);
     }
   });
 

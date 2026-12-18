@@ -58,7 +58,15 @@
     soleStepLocked = false,
     // The iterative route model in an iterative system, else `null`: the rows' Starting counters.
     iterative = null,
+    // The system's resolution mode, which decides whether a member row offers `and`.
+    resolutionMode = '',
   } = $props();
+
+  // The polite region an All-of edit speaks into, after focus has moved.
+  let announcement = $state('');
+  const announce = (message) => {
+    announcement = message;
+  };
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -176,6 +184,8 @@
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            {resolutionMode}
+            {announce}
             optionDetail={startRules ? startRulesOf : null}
             onChange={(nextSets) => onUpdateIngredientSets(step.id, nextSets)}
           />
@@ -194,8 +204,13 @@
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}
+      {resolutionMode}
+      {announce}
       optionDetail={startRules ? startRulesOf : null}
       onChange={(nextSets) => onUpdateIngredientSets(null, nextSets)}
     />
   {/if}
+  <p class="visually-hidden" aria-live="polite" data-recipe-ingredients-announcer>
+    {announcement}
+  </p>
 </section>

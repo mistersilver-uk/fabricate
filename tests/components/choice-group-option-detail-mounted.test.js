@@ -1,4 +1,4 @@
-/** `ChoiceGroup`'s `optionDetail`, and its interim guard over an All-of option or result member. */
+/** `ChoiceGroup`'s `optionDetail`, its All-of option, and its interim guard over a result All-of member. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -74,7 +74,7 @@ describe('ChoiceGroup with optionDetail', () => {
   }
 });
 
-describe('ChoiceGroup over an All-of option (interim guard)', () => {
+describe('ChoiceGroup over an All-of option', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());
@@ -83,21 +83,25 @@ describe('ChoiceGroup over an All-of option (interim guard)', () => {
   const group = { id: 'g3', options: [component('ore'), bundle, tags] };
   const offer = FORMS.box.offer;
 
-  it('draws the All-of as one read-only row beside the editable rows', async () => {
+  it('draws the All-of as one group of its parts’ rows beside the other options', async () => {
     const root = await harness.mount({
       group,
       offer,
     });
-    const row = root.querySelector('[data-recipe-all-of-row]');
+    const box = root.querySelector('[data-recipe-all-of]');
 
-    assert.ok(row, 'the All-of has its own row');
-    assert.equal(
-      root.querySelectorAll('[data-recipe-option]').length,
-      2,
-      'only the others are pickers'
+    assert.ok(box, 'the All-of has its own group');
+    assert.equal(box.getAttribute('role'), 'group');
+    const options = root.querySelectorAll(
+      ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]'
     );
-    assert.ok(!row.querySelector('input'), 'and it offers no field to edit');
-    assert.equal(row.querySelectorAll('button').length, 1, 'its one control is the remove');
+    assert.equal(options.length, 3, 'one option each, the All-of among them');
+    assert.ok(options[1] === box, 'in its authored place');
+    const parts = [...box.querySelectorAll('[data-recipe-all-of-part]')];
+    assert.equal(parts.length, bundle.allOf.length);
+    for (const part of parts) {
+      assert.ok(part.querySelector('.fabricate-picker-row'), 'each part is a picker row');
+    }
   });
 
   it('keeps the All-of untouched when a sibling row is edited', async () => {
@@ -131,7 +135,7 @@ describe('ChoiceGroup over an All-of option (interim guard)', () => {
         changes.push(next);
       },
     });
-    root.querySelector(':scope [data-recipe-all-of-row] button').click();
+    root.querySelector('[data-recipe-all-of] [data-recipe-remove="all-of"]').click();
 
     assert.deepEqual(changes.at(-1).options, [group.options[0], group.options[2]]);
   });

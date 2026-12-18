@@ -4465,7 +4465,19 @@
           "AllOf": {
             "Trigger": "and",
             "Heading": "Needed with {name}",
-            "AddNamed": "Add a requirement needed with {name}"
+            "AddNamed": "Add a requirement needed with {name}",
+            "Pill": "All of",
+            "Hint": "needed together",
+            "GroupLabel": "Option {n}: all of {count} requirements",
+            "Ungroup": "Ungroup",
+            "UngroupNamed": "Ungroup option {n}",
+            "RemoveOption": "Remove option {n}",
+            "Adder": "Requirement",
+            "AdderNamed": "Add a requirement to option {n}",
+            "AdderHeading": "Needed together",
+            "Dissolved": "Option {n} is now {name}.",
+            "Ungrouped": "Option {n} is now {count} options.",
+            "Split": "Its {count} requirements now stand on their own."
           },
           "ChoiceGroup": {
             "Requirement": "Requirement",

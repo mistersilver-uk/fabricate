@@ -32,6 +32,7 @@ import { CASES as managerGatheringCases } from './view-lab-cases/managerGatherin
 import { CASES as managerIterativeCases } from './view-lab-cases/managerIterative.js';
 import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
+import { CASES as managerRecipeAllOfCases } from './view-lab-cases/managerRecipeAllOf.js';
 import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
 import { CASES as managerRecipePreviewCases } from './view-lab-cases/managerRecipePreview.js';
 import { CASES as managerRecipeRosterCases } from './view-lab-cases/managerRecipeRoster.js';
@@ -172,6 +173,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerRecipePreview', managerRecipePreviewCases),
   caseFile('managerRecipeRoster', managerRecipeRosterCases),
   caseFile('managerRecipeTools', managerRecipeToolsCases),
+  caseFile('managerRecipeAllOf', managerRecipeAllOfCases),
 ]);
 
 export const VIEW_LAB_CASES = Object.freeze(VIEW_LAB_CASE_FILES.flatMap(({ cases }) => cases));

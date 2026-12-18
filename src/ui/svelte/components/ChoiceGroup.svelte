@@ -87,6 +87,10 @@
     mintId = null,
     // A snippet `(option, index)` drawn beneath each ingredient-side row; absent, nothing is drawn.
     optionDetail = null,
+    // Unpublished, the ingredient side's: whether a member row offers `and`, which makes it an
+    // All-of Alternative, and `announce(message)`, which speaks into the editor's polite region.
+    allowAllOf = false,
+    announce = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -381,6 +385,8 @@
     {addAlternativeLabel}
     {kindLabels}
     {optionDetail}
+    {allowAllOf}
+    {announce}
     onChange={changeIngredient}
     onRemove={removeIngredient}
   />

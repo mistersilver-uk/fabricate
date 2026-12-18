@@ -2,10 +2,13 @@
 <!--
   The ingredient-side form of `ChoiceGroup`: one requirement whose options sit in the `Any one of`
   box, or a single option drawn as a bare `PickerRow allowAny`. `ChoiceGroup` passes its own props
-  through, and its header states the contract the two forms share, the mapped form included.
+  through, and its header states the contract the two forms share, the mapped form included. A
+  recipe-form option may be an All-of Alternative, drawn by `ChoiceGroupAllOf.svelte`; a mapped
+  group holds none.
 
   Callbacks:
-  - `onChange(nextGroup)` — a shallow-updated copy of `group`.
+  - `onChange(nextGroup)` — a shallow-updated copy of `group`, or the parts' list of a group left
+    holding only an All-of, which the set splices in as requirements.
   - `onRemove()` — the last option was removed.
 -->
 <script>
@@ -14,12 +17,21 @@
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import PickerRow from './PickerRow.svelte';
-  import Chip from './Chip.svelte';
   import KindAdder from './KindAdder.svelte';
-  import { ALL_OF_GLYPH, joinAllOfNames } from '../../presenters/allOfJoin.js';
+  import ChoiceGroupAllOf from './ChoiceGroupAllOf.svelte';
+  import { allOfIncomplete } from '../../../utils/allOfParts.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
-  import { emptyIngredientOption, fromValue, subjectName, toValue } from './pickerRowKinds.js';
+  import {
+    allOfPartKinds,
+    emptyIngredientOption,
+    fromValue,
+    rowName,
+    subjectName,
+    toValue,
+  } from './pickerRowKinds.js';
+  import { convertToAllOf, ungrouped, withPart, withPartAt, withoutPart } from './allOfEdits.js';
   import { keepingRange } from './resultGroupEdits.js';
+  import { announceAfterFocusMove } from '../util/announceAfterFocus.js';
   import { createPendingFocus } from '../util/pendingFocus.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
@@ -43,6 +55,11 @@
     kindLabels = {},
     // A snippet `(option, index)` drawn beneath each row; absent, nothing is drawn.
     optionDetail = null,
+    // Whether a member row offers `and`, which makes it an All-of Alternative; an All-of already
+    // held stays removable and ungroupable without it.
+    allowAllOf = false,
+    // `announce(message)` speaks into the editor's polite region; `null` says nothing.
+    announce = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -73,6 +90,9 @@
   const options = $derived(Array.isArray(group?.[listKey]) ? group[listKey] : []);
   const hasAlternatives = $derived(options.length >= 2);
   const { kinds, readonlyKinds, catalogue } = $derived(offer);
+  const partKinds = $derived(allOfPartKinds(kinds));
+  // An All-of is a recipe option's alone; a mapped group draws its members as plain rows.
+  const allOfAt = (option) => !mapped && isAllOfOption(option);
 
   // The kind menu's heading, shared by the bare row's `or…` and the box's adder.
   const menuHeading = $derived(
@@ -83,62 +103,139 @@
     onChange(withEntries(options.map((option, i) => (i === index ? nextOption : option))));
   }
 
-  // Choosing a kind appends an alternative carrying its kind and no value, and focus moves to its
-  // name field once the caller hands that entry back; a removed option's moves to the option
-  // taking its place, else the one before. The next group that does not hold the entry disarms
-  // the focus, so a refused write never moves it.
+  // Focus follows an edit once the caller hands the group back: a new option's or part's name
+  // field, else the survivor's or the first split row's first control. `part` addresses a row
+  // inside the All-of at `at`, by position, and `count` a group of that many options. The next
+  // group that does not hold the request disarms it, so a refused write never moves focus.
   let root = $state(null);
   const pendingFocus = createPendingFocus();
   const NAME_FIELD = '[data-recipe-option-search], [data-recipe-add-tag]';
   const FIRST_CONTROL = 'button:not([disabled]), input:not([disabled])';
-  const focusOn = (at, entry, selector = NAME_FIELD) => pendingFocus.arm({ at, entry, selector });
+  const OPTION_NODES =
+    ':scope > .manager-recipe-ingredient-requirement-options > [data-recipe-option]';
 
-  // Whether `entries[at]` is `entry`: the same unnamed subject, since an option carries no id.
-  function holds(entries, at, entry) {
+  // Whether `entries` holds the request: a group of `count` options, a part of an All-of by
+  // position, else the same unnamed subject, since an option carries no id.
+  function holds(entries, { at, part, entry, count }) {
+    if (count != null) return entries.length === count;
     const arrived = entries[at];
-    if (!arrived) return false;
+    if (part != null) return isAllOfOption(arrived) && arrived.allOf.length > part;
+    if (!arrived || allOfAt(arrived)) return false;
     const [now, then] = [valueOf(arrived), valueOf(entry)];
     return now.kind === then.kind && now.id === then.id && String(now.tags) === String(then.tags);
   }
 
-  // Removing the last alternative drops the whole requirement.
-  function removeOption(index) {
+  function moveFocus({ at, part, selector, message }) {
+    announceAfterFocusMove(
+      () => {
+        const option = root?.querySelectorAll(OPTION_NODES)[at];
+        const row =
+          part == null ? option : option?.querySelectorAll('[data-recipe-all-of-part]')[part];
+        // No selector is the requirement card itself, which declares itself focusable.
+        const control = selector ? row?.querySelector(selector) : root;
+        control?.focus();
+        return control && control.ownerDocument.activeElement === control ? control : null;
+      },
+      (focused) => focused && message && announce?.(message)
+    );
+  }
+
+  function selectKind(type) {
+    const option = blankOf(type);
+    pendingFocus.arm({ at: options.length, entry: option, selector: NAME_FIELD });
+    onChange(withEntries([...options, option]));
+  }
+
+  // Removing the last option drops the whole requirement, and a group left holding only an
+  // All-of hands back its parts' list, which the set splices in as rows and focuses. Otherwise
+  // focus moves to the option taking the removed one's place, else the one before; a box left
+  // with one option is a bare row, so after the All-of header's remove focus rests on the card.
+  function removeOption(index, header = false) {
     if (options.length <= 1) {
       onRemove();
       return;
     }
     const rest = options.filter((_, i) => i !== index);
+    if (rest.length === 1 && allOfAt(rest[0])) {
+      onChange(rest[0].allOf);
+      return;
+    }
     const at = Math.min(index, rest.length - 1);
-    focusOn(at, rest[at], FIRST_CONTROL);
+    if (header && rest.length === 1) {
+      pendingFocus.arm({ at: 0, count: 1, selector: '' });
+    } else if (header || allOfAt(rest[at])) {
+      pendingFocus.arm({ at, count: rest.length, selector: FIRST_CONTROL });
+    } else {
+      pendingFocus.arm({ at, entry: rest[at], selector: FIRST_CONTROL });
+    }
     onChange(withEntries(rest));
   }
 
-  function selectKind(type) {
-    const option = blankOf(type);
-    focusOn(options.length, option);
-    onChange(withEntries([...options, option]));
+  function convert(index, kind) {
+    pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD });
+    onChange(convertToAllOf(group, index, kind));
+  }
+
+  const nameOf = (entry) =>
+    rowName(valueOf(entry), catalogue) ||
+    subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
+
+  // What a dissolved All-of became: an option of the box, else the requirement itself.
+  function dissolvedMessage(index, name) {
+    if (options.length > 1) {
+      return localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.AllOf.Dissolved',
+        'Option {n} is now {name}.',
+        { n: index + 1, name }
+      );
+    }
+    const requirement = String(group?.name ?? '').trim();
+    return requirement
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.DissolvedNamed',
+          '{requirement} is now {name}.',
+          { requirement, name }
+        )
+      : localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.DissolvedLone',
+          'This requirement is now {name}.',
+          { name }
+        );
+  }
+
+  // Removing down to one part leaves it as the option; focus moves to it and its name is said.
+  function removePart(index, partIndex) {
+    const parts = options[index].allOf;
+    const next = withoutPart(group, index, partIndex);
+    if (parts.length > 2) {
+      const part = Math.min(partIndex, parts.length - 2);
+      pendingFocus.arm({ at: index, part, selector: FIRST_CONTROL });
+    } else {
+      const survivor = next.options[index];
+      const message = dissolvedMessage(index, nameOf(survivor));
+      pendingFocus.arm({ at: index, entry: survivor, selector: FIRST_CONTROL, message });
+    }
+    onChange(next);
+  }
+
+  function ungroup(index) {
+    const next = ungrouped(group, index);
+    if (!Array.isArray(next)) {
+      const message = localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.AllOf.Ungrouped',
+        'Option {n} is now {count} options.',
+        { n: index + 1, count: options[index].allOf.length }
+      );
+      pendingFocus.arm({ at: index, entry: next.options[index], selector: FIRST_CONTROL, message });
+    }
+    onChange(next);
   }
 
   // Runs once per group the caller hands back.
   $effect(() => {
     const entries = options;
-    pendingFocus.settle(
-      ({ at, entry }) => holds(entries, at, entry),
-      ({ at, selector }) => {
-        const row = root?.querySelectorAll('[data-recipe-option]')[at];
-        row?.querySelector(selector)?.focus();
-      }
-    );
+    pendingFocus.settle((request) => holds(entries, request), moveFocus);
   });
-
-  // An option is named as its row names itself, and an All-of as its rows' names joined.
-  const nameOf = (entry) =>
-    isAllOfOption(entry)
-      ? joinAllOfNames(
-          entry.allOf.map((row) => valueOf(row).tags?.join(', ') || nameOf(row)),
-          localizeOr
-        )
-      : subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
 </script>
 
 <!-- The box's one adder, over the kind menu the bare row's `or…` opens. -->
@@ -161,24 +258,38 @@
   </div>
 {/snippet}
 
-<!-- The interim read-only row of an All-of option, removable and nothing else. -->
-{#snippet allOfRow(entry, index)}
-  {@const name = nameOf(entry)}
-  <Chip
-    tone="neutral"
-    density="row"
-    icon={ALL_OF_GLYPH}
-    truncate
-    title={name}
-    removable
-    removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
-      name,
-    })}
-    onRemove={() => removeOption(index)}
-    data-recipe-all-of-row
-  >
-    {name}
-  </Chip>
+<!-- An All-of option at `index`, its rows offering the part kinds and neither convert control. -->
+{#snippet allOf(option, index)}
+  {#snippet partRow(part, partIndex)}
+    <PickerRow
+      value={toValue(part)}
+      kinds={partKinds}
+      {catalogue}
+      {readonlyKinds}
+      {kindLabels}
+      {onCreate}
+      {createTemplates}
+      onChange={(value) => onChange(withPartAt(group, index, partIndex, fromValue(part, value)))}
+      onRemove={() => removePart(index, partIndex)}
+    />
+  {/snippet}
+  <ChoiceGroupAllOf
+    parts={option.allOf}
+    position={index + 1}
+    hint={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Hint', 'needed together')}
+    kinds={allowAllOf ? partKinds : []}
+    adderLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Adder', 'Requirement')}
+    adderHeading={localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.AdderHeading',
+      'Needed together'
+    )}
+    invalid={allOfIncomplete(option.allOf)}
+    validationTarget={group?.id ? `ingredient-group-${group.id}-option-${index + 1}` : undefined}
+    row={partRow}
+    onAppend={(kind) => onChange(withPart(group, index, kind))}
+    onUngroup={() => ungroup(index)}
+    onRemove={() => removeOption(index, true)}
+  />
 {/snippet}
 
 <div
@@ -216,8 +327,8 @@
     <div class="manager-recipe-ingredient-requirement-options">
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-        {#if !mapped && isAllOfOption(option)}
-          {@render allOfRow(option, index)}
+        {#if allOfAt(option)}
+          {@render allOf(option, index)}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
@@ -228,6 +339,8 @@
             {kindLabels}
             {onCreate}
             {createTemplates}
+            allowAllOf={allowAllOf && !mapped}
+            onSelect={(kind) => convert(index, kind)}
             onChange={(value) => updateOption(index, written(option, value))}
             onRemove={() => removeOption(index)}
           />
@@ -240,8 +353,8 @@
     <div class="manager-recipe-ingredient-requirement-options">
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
-        {#if !mapped && isAllOfOption(option)}
-          {@render allOfRow(option, index)}
+        {#if allOfAt(option)}
+          {@render allOf(option, index)}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
