@@ -5,6 +5,9 @@
  */
 import { localize } from '../svelte/util/foundryLocalize.js';
 
+/** The fixed glyph that stands for an All-of Alternative wherever it is drawn as one entry. */
+export const ALL_OF_GLYPH = 'fas fa-layer-group';
+
 const JOIN_KEY = 'FABRICATE.Labels.AllOfJoin';
 const SPOKEN_JOIN_KEY = 'FABRICATE.Labels.AllOfJoinSpoken';
 

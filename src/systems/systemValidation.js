@@ -147,9 +147,10 @@ const READINESS_ISSUE_MESSAGES = {
   noEventsAtDanger: 'Environment carries danger but composes no events.',
   taskNoDescription: 'A gathering task has no description.',
   locallyExcluded: 'Some tasks/events are excluded for this environment.',
-  RECIPE_ALL_OF_MODE: 'An ingredient group offers an all-of alternative this mode cannot use.',
-  RECIPE_ALL_OF_ESSENCE_PART: 'An all-of alternative has an essence part.',
-  RECIPE_ALL_OF_NESTED_PART: 'An all-of alternative has a part that nests other options.',
+  RECIPE_ALL_OF_MODE:
+    'An “Any one of” group offers an “All of” option, which this mode cannot use.',
+  RECIPE_ALL_OF_ESSENCE_PART: 'An “All of” option holds an essence part.',
+  RECIPE_ALL_OF_NESTED_PART: 'An “All of” option holds a part that nests other options.',
 };
 
 function readinessMessage(code) {

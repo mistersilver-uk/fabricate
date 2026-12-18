@@ -39,7 +39,7 @@
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import PickerRow from './PickerRow.svelte';
   import Chip from './Chip.svelte';
-  import { allOfName } from '../../presenters/allOfLabel.js';
+  import { ALL_OF_GLYPH, allOfName } from '../../presenters/allOfLabel.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
   import { emptyIngredientOption, fromValue, subjectName, toValue } from './pickerRowKinds.js';
@@ -128,15 +128,11 @@
   );
 
   function updateOption(index, nextOption) {
-    onChange(
-      withEntries(
-        options.map((option, i) => (i === index && !isAllOfOption(option) ? nextOption : option))
-      )
-    );
+    onChange(withEntries(options.map((option, i) => (i === index ? nextOption : option))));
   }
 
-  // INTERIM GUARD (replaced when the editor authors All-of rows): an `allOf` option is shown as
-  // its joined name with a remove, and is never read through `toValue`, which would corrupt it.
+  // Until the editor authors All-of rows, an `allOf` option shows its joined name with a remove
+  // and is never read through `toValue`, which would corrupt it.
   const partName = (part) => {
     const value = toValue(part);
     if (value.kind === 'tags' && value.tags.length > 0) return value.tags.join(', ');
@@ -373,13 +369,13 @@
   </div>
 {/snippet}
 
-<!-- INTERIM GUARD: the read-only row of an All-of option, removable and nothing else. -->
+<!-- The interim read-only row of an All-of option, removable and nothing else. -->
 {#snippet allOfRow(option, index)}
   {@const name = allOfName(option.allOf.map(partName))}
   <Chip
     tone="neutral"
     density="row"
-    icon="fas fa-layer-group"
+    icon={ALL_OF_GLYPH}
     truncate
     title={name}
     removable
