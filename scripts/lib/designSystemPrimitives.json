@@ -1472,7 +1472,7 @@
       "evidence": "broad",
       "callers": ["src/ui/svelte/components/PickerRow.svelte"],
       "why": [
-        "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind.",
+        "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind, and its `and` form, headed \"Needed with\" the row's name, when a choice-group member allows an All-of Alternative.",
         "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
       ]
     },
