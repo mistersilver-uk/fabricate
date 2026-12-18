@@ -3,6 +3,7 @@
  * owed choice blocks the next stage, and the `award-choice`, `settle-choice` and `post-chat`
  * operation the executor's award-choice lane runs on an active or terminal run.
  */
+import { alternativeLeaves, isAllOfAlternative } from '../utils/choiceGroupShape.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 import { arrayOrEmpty as list } from '../utils/scalars.js';
 
@@ -90,9 +91,17 @@ function knowledgeUnclaimableReason(member, { actor, recipe, seams }) {
 /**
  * Why an alternative cannot be claimed now, or `null`, judged against the live world at settle
  * time: its component or Item gone, a credit the world writer would refuse, or a taught recipe
- * gone, unobservable or already known, because picking that would write nothing.
+ * gone, unobservable or already known, because picking that would write nothing. An All-of
+ * Alternative answers its first unclaimable row's reason.
  */
 export function memberUnclaimableReason(member, context) {
+  if (isAllOfAlternative(member)) {
+    for (const row of member.allOf) {
+      const reason = memberUnclaimableReason(row, context);
+      if (reason !== null) return reason;
+    }
+    return null;
+  }
   const kind = member?.kind ?? 'component';
   if (kind === 'knowledge') return knowledgeUnclaimableReason(member, context);
   if (kind === 'currency') return currencyCreditBlocker(member.unit, context);
@@ -294,7 +303,7 @@ export class AwardChoiceSettler {
   _refuseUnpreparedPicks({ actor, recipe, choice, picks, members }) {
     const refused = awardPickRefusalRecord(choice, picks, this._claimable(actor, recipe));
     if (refused) throw refusal(refused.message, refused.code);
-    const groups = [{ results: members }];
+    const groups = [{ results: members.flatMap(alternativeLeaves) }];
     const errors = [
       ...rewardRefusals(this.seams)(groups, { actor, recipe }),
       ...rolledAmountRefusals(groups, diceEngine(), actor?.getRollData?.() ?? {}),
@@ -302,13 +311,13 @@ export class AwardChoiceSettler {
     if (errors.length > 0) throw refusal(errors.join(', '));
   }
 
-  /** Every pick's amount and reward plan, resolved once; a roll that cannot total refuses. */
+  /** Every picked row's amount and reward plan, resolved once; a roll that cannot total refuses. */
   async _resolve({ actor, recipe, choice, members }) {
     const Roll = diceEngine();
     const carrier = { id: choice.choiceId, resultRowId: choice.resultRowId };
     const resolved = { rows: [], plan: [] };
     try {
-      for (const member of members) {
+      for (const member of members.flatMap(alternativeLeaves)) {
         if (isRewardResult(member)) {
           const options = { Roll, seams: this.seams, carrier };
           resolved.plan.push((await planReward(member, actor, recipe, options)).entry);

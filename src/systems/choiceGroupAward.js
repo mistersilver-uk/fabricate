@@ -4,6 +4,7 @@
  * player-chooser group becomes a pending choice. Pure but for the injected `Roll`.
  */
 import { GROUP_AWARD_STRATEGIES, GROUP_CHOOSERS, isChoiceGroup } from '../models/Result.js';
+import { alternativeLeaves, isAllOfAlternative } from '../utils/choiceGroupShape.js';
 import { trimStringOrNull } from '../utils/scalars.js';
 
 import { AWARD_ENTRIES_MAX } from './companionContract.js';
@@ -95,13 +96,19 @@ const MEMBER_FIELDS = Object.freeze([
   'propertyMacroUuid',
 ]);
 
-/** A member as a pending choice snapshots it: what it awards, never its range. */
-export const memberSnapshot = (member) =>
-  Object.fromEntries(
+/** A member as a pending choice snapshots it: what it awards, never its range; an All-of
+ *  Alternative as its id and each row's snapshot. */
+export const memberSnapshot = (member) => {
+  if (isAllOfAlternative(member)) {
+    const allOf = member.allOf.filter((row) => trimStringOrNull(row?.id)).map(memberSnapshot);
+    return { id: member.id, allOf };
+  }
+  return Object.fromEntries(
     MEMBER_FIELDS.filter((key) => member?.[key] !== null && member?.[key] !== undefined).map(
       (key) => [key, member[key]]
     )
   );
+};
 
 /** A drawn member as the result row an Item award records, linked under its carrier's row. */
 export const memberResultRow = (member, carrier) => ({
@@ -135,13 +142,13 @@ async function awardGroup(carrier, group, context) {
   context.groupAwards.push({ choiceId: carrier.id, chooser, ...counted, selections });
   for (const draw of draws) {
     context.rolls.push(draw.roll);
-    await context.awardOne(draw.member, carrier);
+    for (const row of alternativeLeaves(draw.member)) await context.awardOne(row, carrier);
   }
 }
 
 /**
  * Award every routed result in order: a plain result through `awardOne(result, null)`, each draw of
- * a rolled group through `awardOne(member, carrier)`, and a player-chooser group into a pending
+ * a rolled group through `awardOne(row, carrier)` for each row it stands for, and a player-chooser group into a pending
  * choice. Answers the group records and every live count and selection roll, for the card.
  */
 export async function awardRoutedResults(groups, { actor, Roll, awardOne }) {
