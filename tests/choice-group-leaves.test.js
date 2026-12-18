@@ -66,6 +66,16 @@ describe('alternativeLeaves', () => {
     assert.equal(leaves.length, 1);
     assert.ok(leaves[0] === member);
   });
+
+  it("is an All-of Alternative's rows, never the All-of itself", () => {
+    const rows = [
+      { id: 'r1', componentId: 'iron' },
+      { id: 'r2', kind: 'currency', unit: 'gp' },
+    ];
+    const leaves = alternativeLeaves({ id: 'bundle', allOf: rows });
+    assert.equal(leaves.length, 2);
+    assert.ok(leaves[0] === rows[0] && leaves[1] === rows[1]);
+  });
 });
 
 describe('resultLeaves', () => {
@@ -83,6 +93,26 @@ describe('resultLeaves', () => {
     const leaves = resultLeaves(group);
     assert.equal(leaves.length, 2);
     assert.ok(leaves[0] === first && leaves[1] === second);
+  });
+
+  it('descends through an All-of member to its rows, in member order', () => {
+    const group = {
+      id: 'g',
+      alternatives: [
+        { id: 'a', componentId: 'iron' },
+        {
+          id: 'bundle',
+          allOf: [
+            { id: 'r1', componentId: 'tin' },
+            { id: 'r2', componentId: 'oak' },
+          ],
+        },
+      ],
+    };
+    assert.deepEqual(
+      resultLeaves(group).map((leaf) => leaf.id),
+      ['a', 'r1', 'r2']
+    );
   });
 
   it('reads an empty choice group as no leaves', () => {

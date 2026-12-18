@@ -265,6 +265,21 @@ A tool's durable identity is stamped on its source Item as `Item.flags.fabricate
 > The field was previously named `systemItemId`.
 > Use `componentId` for all new data.
 
+{: .note }
+
+> A result can be a choice group, `{ alternatives: Result[], chooser, awardStrategy, ... }`, and an alternative can be an All-of Alternative, `{ id, allOf: Result[], selectionRange? }`, which awards every row together.
+> Unlike an ingredient All-of, a result All-of Alternative has an `id`, and under a rolled chooser its `selectionRange` sits on the alternative rather than on its rows.
+> Its rows are plain results that never carry `selectionRange`, `alternatives` or `allOf`.
+> Row ids are distinct across the whole group, members and All-of rows together, or validation reports `RESULT_GROUP_DUPLICATE_IDS`.
+> A one-row All-of is stored as that row, which keeps its own id and takes the range.
+> An All-of with fewer than two rows is reported as `RESULT_ALL_OF_TOO_FEW`, and one outside a choice group as `RESULT_ALL_OF_AT_ROOT`.
+> An alternative that holds `alternatives` is still refused as `RESULT_ALTERNATIVE_NESTED`.
+> It is valid only in a result set of a recipe in `simple`, `routedByIngredients` or `routedByCheck` mode, and alchemy, iterative, salvage and progressive results refuse it.
+> Every award strategy counts an All-of Alternative as one alternative, and a draw awards every row once.
+> `groupAwards[].selections[].alternativeId` names the All-of Alternative's id, and a pending award choice snapshots its rows.
+> A pending All-of can be claimed only when every row can, and the player's tile names the row that blocks it.
+> An older build that re-persists a pending award snapshot strips an All-of Alternative to its id, so settle waiting rewards before moving a world back.
+
 Result data is validated as part of recipe validation and consumed by the crafting engine when a result group is awarded.
 
 {: .note }

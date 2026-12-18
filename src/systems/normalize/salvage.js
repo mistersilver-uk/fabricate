@@ -143,13 +143,12 @@ export function normalizeToolIds(toolIds) {
   return out;
 }
 
-/** A salvage result is a component: another kind or a choice group is refused here, at the
- *  chokepoint every writer passes, rather than read back as a component. */
+/** A salvage result is a component: another kind, a choice group or an All-of Alternative is
+ *  refused here, at the chokepoint every writer passes, rather than read back as a component. */
 export function normalizeSalvageResult(result) {
   if (!result || typeof result !== 'object') return null;
-  if ((result.kind ?? 'component') !== 'component' || Object.hasOwn(result, 'alternatives')) {
-    return null;
-  }
+  const nests = Object.hasOwn(result, 'alternatives') || Object.hasOwn(result, 'allOf');
+  if ((result.kind ?? 'component') !== 'component' || nests) return null;
   const compId = result.componentId || result.systemItemId;
   const quantityFormula = normalizeQuantityFormula(result.quantityFormula);
   return {

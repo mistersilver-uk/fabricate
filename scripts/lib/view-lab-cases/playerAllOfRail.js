@@ -2,7 +2,8 @@
  * The player's requirement rail over an All-of option: one tile joining its parts, its pip the
  * parts met, short when any part is. `sm-r-allof-met` holds both parts; `sm-r-allof-short` is
  * short its silver ore. Each recipe opens its one choice slot on selection, at the default size and
- * at 1024x640.
+ * at 1024x640. Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend
+ * Horseshoe's smith's kit of two ingots and the guild bounty, as one entry in its group's Well.
  */
 
 import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
@@ -75,5 +76,24 @@ export const CASES = Object.freeze([
     label: 'Player app — Crafting rail with a short All-of option at 1024x640',
     ...NARROW,
     ...SHORT,
+  }),
+  playerCase({
+    id: 'player-crafting-results-choice-group-all-of',
+    label: 'Player app — Crafting outputs with an All-of reward drawn by roll',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'reward-group-all-of' },
+    steps: [{ selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' }],
+    position: { width: 1100, height: 860 },
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-io-group="outputs"] [data-io-output="group"] .fab-well [data-io-output="allOf"]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [
+      CRAFTING_SHARED,
+      CRAFTING_SIMPLE,
+      /^src\/ui\/presenters\/(?:allOfLabel|resultOutputRows)\.js$/,
+      /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
+    ],
   }),
 ]);

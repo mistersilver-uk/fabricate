@@ -150,6 +150,10 @@ player-journal-award-choice-hearth-herb
 player-journal-award-choice-ceiling
 player-journal-award-choice-narrow
 player-journal-award-choice-forfeit
+player-journal-award-choice-all-of
+player-journal-award-choice-all-of-narrow
+player-journal-award-choice-all-of-blocked
+player-journal-award-choice-all-of-ceiling
 player-journal-list-award-pending
 player-journal-list-award-pending-ended-early
 player-journal-award-choice-history

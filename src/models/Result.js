@@ -2,6 +2,8 @@ import {
   GROUP_AWARD_STRATEGIES,
   GROUP_CHOOSERS,
   countProblem,
+  groupClaimedIds,
+  isAllOfAlternative,
   isChoiceGroup,
   knownSetting,
   ladderProblems,
@@ -19,6 +21,7 @@ export const RESULT_KINDS = Object.freeze(['component', 'currency', 'knowledge']
 export {
   GROUP_AWARD_STRATEGIES,
   GROUP_CHOOSERS,
+  isAllOfAlternative,
   isChoiceGroup,
 } from '../utils/choiceGroupShape.js';
 export { quantityFormulaErrors } from '../utils/rollFormulaRollability.js';
@@ -56,7 +59,7 @@ export function normalizePropertyMacroUuid(value) {
 const textOrNull = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
 /** Stable `code`s on the issues `Result.validate` returns; an alternative's issue keeps its own
- *  code and adds its 1-based `params.alternative`. */
+ *  code and adds its 1-based `params.alternative`, and an All-of row's its 1-based `params.row`. */
 export const RESULT_ISSUE_CODES = Object.freeze({
   KIND_UNKNOWN: 'RESULT_KIND_UNKNOWN',
   COMPONENT_MISSING: 'RESULT_COMPONENT_MISSING',
@@ -72,6 +75,8 @@ export const RESULT_ISSUE_CODES = Object.freeze({
   GROUP_TOO_FEW: 'RESULT_GROUP_TOO_FEW',
   GROUP_DUPLICATE_IDS: 'RESULT_GROUP_DUPLICATE_IDS',
   ALTERNATIVE_NESTED: 'RESULT_ALTERNATIVE_NESTED',
+  ALL_OF_AT_ROOT: 'RESULT_ALL_OF_AT_ROOT',
+  ALL_OF_TOO_FEW: 'RESULT_ALL_OF_TOO_FEW',
   CHOOSER_UNKNOWN: 'RESULT_CHOOSER_UNKNOWN',
   AWARD_STRATEGY_UNKNOWN: 'RESULT_AWARD_STRATEGY_UNKNOWN',
   COUNT_NOT_WHOLE: 'RESULT_COUNT_NOT_WHOLE',
@@ -116,6 +121,8 @@ const MESSAGES = Object.freeze({
   [CODES.GROUP_TOO_FEW]: () => 'A choice group needs two or more alternatives',
   [CODES.GROUP_DUPLICATE_IDS]: () => 'Choice group alternatives need distinct ids',
   [CODES.ALTERNATIVE_NESTED]: () => 'cannot be a choice group',
+  [CODES.ALL_OF_AT_ROOT]: () => 'An all-of alternative belongs inside a choice group',
+  [CODES.ALL_OF_TOO_FEW]: () => 'An all-of alternative needs two or more rows',
   [CODES.CHOOSER_UNKNOWN]: (p) => `Chooser "${p.chooser}" is not recognised`,
   [CODES.AWARD_STRATEGY_UNKNOWN]: (p) => `Award strategy "${p.awardStrategy}" is not recognised`,
   [CODES.COUNT_NOT_WHOLE]: () => 'The award count must be a positive whole number',
@@ -128,9 +135,11 @@ const MESSAGES = Object.freeze({
   [CODES.LADDER_OVERLAP]: () => 'Selecting ranges cannot overlap',
 });
 
-/** One coded issue; an alternative's message leads with its 1-based position. */
+/** One coded issue; an alternative's message leads with its 1-based position, and a row's too. */
 export function resultIssue(code, params = {}) {
-  const lead = params.alternative ? `Alternative ${params.alternative}: ` : '';
+  const at = (alternative) =>
+    `Alternative ${alternative}${params.row ? `, row ${params.row}` : ''}: `;
+  const lead = params.alternative ? at(params.alternative) : '';
   return { code, params, message: lead + MESSAGES[code](params) };
 }
 
@@ -171,17 +180,34 @@ function ladderIssues(members) {
   );
 }
 
-/** Two or more distinct, un-nested members, each valid as a result in its own right. */
+const NESTED = Object.freeze({ code: CODES.ALTERNATIVE_NESTED, params: {} });
+
+/** An All-of Alternative's own issues: two or more rows, each a plain result valid in its own right. */
+function allOfIssues(allOf, Roll) {
+  const issues = allOf.length < 2 ? [{ code: CODES.ALL_OF_TOO_FEW, params: {} }] : [];
+  for (const [index, row] of allOf.entries()) {
+    const own = row.alternatives || row.allOf ? [NESTED] : row.validate({ Roll }).issues;
+    issues.push(
+      ...own.map((inner) => ({ code: inner.code, params: { ...inner.params, row: index + 1 } }))
+    );
+  }
+  return issues;
+}
+
+/** A member's own issues: a nested group refused, an All-of's rows, else its own as a result. */
+function memberOwnIssues(member, Roll) {
+  if (member.alternatives) return [NESTED];
+  return member.allOf ? allOfIssues(member.allOf, Roll) : member.validate({ Roll }).issues;
+}
+
+/** Two or more members, distinct with their All-of rows, each valid in its own right. */
 function memberIssues(members, Roll) {
   const issues = members.length < 2 ? [resultIssue(CODES.GROUP_TOO_FEW)] : [];
-  if (new Set(members.map((member) => member.id)).size !== members.length) {
-    issues.push(resultIssue(CODES.GROUP_DUPLICATE_IDS));
-  }
+  const ids = groupClaimedIds(members);
+  if (new Set(ids).size !== ids.length) issues.push(resultIssue(CODES.GROUP_DUPLICATE_IDS));
   for (const [index, member] of members.entries()) {
     const alternative = index + 1;
-    const own = member.alternatives
-      ? [{ code: CODES.ALTERNATIVE_NESTED, params: {} }]
-      : member.validate({ Roll }).issues;
+    const own = memberOwnIssues(member, Roll);
     issues.push(...own.map((inner) => resultIssue(inner.code, { ...inner.params, alternative })));
   }
   return issues;
@@ -227,6 +253,14 @@ function rangeOrNull(range) {
   return range && typeof range === 'object' ? { from: range.from, to: range.to } : null;
 }
 
+/** A choice-group member as stored: a one-row All-of Alternative is its row, which takes the
+ *  All-of's range, and a range is kept only under a roll. */
+function memberData(entry, rolled) {
+  const lone = isAllOfAlternative(entry) && entry.allOf.length === 1;
+  const data = lone ? { ...entry.allOf[0], selectionRange: entry.selectionRange } : entry;
+  return rolled ? data : { ...data, selectionRange: null };
+}
+
 /** One thing a recipe produces: a component, an amount of a currency, or a recipe's knowledge. */
 export class Result {
   constructor(data = {}) {
@@ -263,7 +297,7 @@ export class Result {
     const upTo = this.awardStrategy === 'upTo';
     const rolled = this.chooser === 'rolled';
     // A member's range is read only under a roll, so a draft's hidden ranges are not saved.
-    const member = (entry) => new Result(rolled ? entry : { ...entry, selectionRange: null });
+    const member = (entry) => new Result(memberData(entry, rolled));
     this.alternatives = group ? data.alternatives.map(member) : null;
     this.awardCount = upTo ? (data.awardCount ?? null) : null;
     this.awardCountFormula = upTo ? normalizeQuantityFormula(data.awardCountFormula) : null;
@@ -271,11 +305,18 @@ export class Result {
     this.withReplacement = rolled && upTo && data.withReplacement === true ? true : null;
 
     this.selectionRange = rangeOrNull(data.selectionRange);
+
+    // Present makes this an All-of Alternative, valid only as a group member; its rows are
+    // plain results and never ranged.
+    this.allOf = isAllOfAlternative(data)
+      ? data.allOf.map((row) => new Result({ ...row, selectionRange: null }))
+      : null;
   }
 
   /** `Roll` is INJECTED: with none, nothing is reported about `quantityFormula`, because a missing
    *  dice engine can decide no formula and no actor-free reading can decide a path-bearing one. */
   validate({ Roll } = {}) {
+    if (this.allOf) return fromIssues([resultIssue(CODES.ALL_OF_AT_ROOT)]);
     // A carrier's own kind, subject and amount are not read while it is a group.
     if (this.alternatives) return fromIssues(groupIssues(this, Roll));
     const issues = kindIssues(this);
@@ -299,6 +340,13 @@ export class Result {
   }
 
   toJSON() {
+    if (this.allOf) {
+      const allOf = this.allOf.map((row) => row.toJSON());
+      return omitReconstructibleDefaults(
+        { id: this.id, allOf, selectionRange: this.selectionRange },
+        RESULT_OMITTED_WHEN_DEFAULT
+      );
+    }
     return omitReconstructibleDefaults(
       {
         id: this.id,

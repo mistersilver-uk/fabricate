@@ -6,16 +6,18 @@
  */
 import { currencyUnitDisplayName, findCurrencyUnit } from '../../systems/currencyProfile.js';
 import { resolvedComponentsFor } from '../../systems/scopedEntityReads.js';
-import { isChoiceGroup } from '../../utils/choiceGroupShape.js';
+import { isAllOfAlternative, isChoiceGroup } from '../../utils/choiceGroupShape.js';
 import {
   arrayOrEmpty as list,
   untrimmedStringOrEmpty as stringOrEmpty,
   untrimmedStringOrNull as stringOrNull,
 } from '../../utils/scalars.js';
 
+import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
 import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
+const ALL_OF_REWARDS_KEY = 'FABRICATE.Labels.AllOfRewards';
 
 const kindOf = (result) => result?.kind ?? 'component';
 
@@ -39,10 +41,14 @@ const rangeSuffix = (result) => {
   return range ? `@${range.from}-${range.to}` : '';
 };
 
-/** One result's signature pair; a choice group signs its settings and its alternatives. */
+/** One result's signature pair; a choice group signs its settings and its alternatives, and an
+ *  All-of Alternative its rows and its range. */
 function signaturePair(result) {
   if (isChoiceGroup(result)) {
     return `group:${groupSettings(result)}(${sortedJoin(result.alternatives.map(signaturePair))})`;
+  }
+  if (isAllOfAlternative(result)) {
+    return `allOf(${sortedJoin(result.allOf.map(signaturePair))})${rangeSuffix(result)}`;
   }
   const kind = kindOf(result);
   const quantity = Number(result?.quantity || 1);
@@ -129,6 +135,7 @@ export function resultOutputRows(groups, { system, currencyUnits, taughtName, lo
   return list(groups).flatMap((group) =>
     list(group?.results).map((result) => {
       if (isChoiceGroup(result)) return groupRow(result, context);
+      if (isAllOfAlternative(result)) return allOfRow(result, context);
       if (kindOf(result) !== 'component') {
         return rewardRow(result, { units: currencyUnits?.() ?? [], taughtName, localize });
       }
@@ -140,6 +147,28 @@ export function resultOutputRows(groups, { system, currencyUnits, taughtName, lo
       };
     })
   );
+}
+
+/** One part of an All-of named with its amount: a component its count, a credit its amount, a
+ *  recipe nothing. */
+const partWithAmount = (part) => {
+  if (part.kind === 'knowledge') return part.name;
+  return `${part.name} ${part.kind === 'currency' ? part.amountText : `×${part.qty}`}`.trim();
+};
+
+/** An All-of Alternative's row: its rows' names and amounts joined, the fixed glyph, how many
+ *  rewards it awards as its amount, and its rows as `parts`. */
+function allOfRow(result, context) {
+  const parts = resultOutputRows([{ results: result.allOf }], context);
+  return {
+    kind: 'allOf',
+    name: allOfName(parts.map(partWithAmount)),
+    img: null,
+    glyph: ALL_OF_GLYPH,
+    qty: 1,
+    amountText: context.localize(ALL_OF_REWARDS_KEY, { count: parts.length }),
+    parts,
+  };
 }
 
 /** The caption a choice group's preview reads by its chooser and strategy, as whole literal keys. */

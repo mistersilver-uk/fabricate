@@ -5,6 +5,7 @@
 import { iterativeStepsOf } from '../../../../../../../models/iterativeStepConfig.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import { buildStepTerms, stateFacts } from '../../../../../../../systems/iterative/stepTerms.js';
+import { isAllOfAlternative } from '../../../../../../../utils/choiceGroupShape.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { labelReader } from '../../../../../../presenters/iterative/iterativeLabels.js';
 import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
@@ -39,9 +40,11 @@ export function previewRow(result, row, localize) {
     glyph: row.glyph ?? '',
   };
   if (base.kind === 'group') {
-    const members = arrayOrEmpty(result.alternatives).map((member, index) =>
-      previewRow(member, row.members[index], localize)
-    );
+    // An iterative set refuses an All-of Alternative, so the Preview reads none.
+    const members = arrayOrEmpty(result.alternatives)
+      .map((member, index) => [member, row.members[index]])
+      .filter(([member]) => !isAllOfAlternative(member))
+      .map(([member, memberRow]) => previewRow(member, memberRow, localize));
     const caption = groupCaption(result, row, localize);
     return {
       ...base,

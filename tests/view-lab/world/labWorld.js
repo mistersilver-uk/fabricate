@@ -23,6 +23,8 @@ import {
   stockJournalPrototype,
 } from './labJournalPrototype.js';
 import { LAB_MACRO_UUIDS, registerLabMacros } from './labMacros.js';
+import { recipeAndSystem } from './labRecipeLookup.js';
+import { ALL_OF_RESULT_ROW_STATES } from './labResultAllOf.js';
 import { installUpdateSemantics, makeGetFlag, seedFabricateFlag } from './labFlags.js';
 import {
   buildLabBlindRunSecret,
@@ -36,14 +38,6 @@ const FABRICATE_NAMESPACE = 'fabricate';
 
 // These variants change persisted authoring before the real services initialize. The default
 // world remains unchanged, including every existing d100 editor and gathering screenshot.
-
-/** The lab recipe `id` and its crafting system, or a thrown error naming the `state` needing it. */
-function recipeAndSystem(content, id, state) {
-  const recipe = content.recipes.find((entry) => entry.id === id);
-  const system = content.systems.find((entry) => entry.id === recipe?.craftingSystemId);
-  if (!recipe || !system) throw new Error(`view lab: ${state} requires recipe ${id}`);
-  return { recipe, system };
-}
 
 /** `reward-kinds`: Bend Horseshoe also pays a labelled, rolled bounty and teaches
  *  Forge Longsword, under a Smithing that takes part in currency. */
@@ -473,6 +467,7 @@ const RESULT_ROW_STATES = Object.freeze({
   'reward-duplicate': seedRewardDuplicate,
   'reward-group': seedRewardGroup,
   'reward-group-rolled': seedRewardGroupRolled,
+  ...ALL_OF_RESULT_ROW_STATES,
   'reward-tiers': seedRewardTiers,
   'routed-shared': seedRoutedShared,
   'routed-shared-long': seedRoutedSharedLong,
