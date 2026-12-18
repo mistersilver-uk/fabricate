@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so a new fixture adds its row here
+// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the DurationField fixture adds its row here
 /**
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
  * `data-view-lab-error` on `<body>`; the driver waits on those and never on a timer.

@@ -95,3 +95,17 @@ test('weeks is a unit every formatter knows, and core’s unit set leaves it out
     `1 ${keyed(`${ABBREV}.weeks`)}`
   );
 });
+
+test('with no localizer, every unit reads its English word, weeks included', () => {
+  assert.equal(pure.durationUnitLabelSingular('weeks'), 'week');
+  assert.equal(pure.durationUnitLabel('weeks', 1), 'week');
+  assert.equal(pure.durationUnitLabel('weeks', 2), 'weeks');
+  assert.equal(pure.durationUnitAbbrev('weeks'), 'wk');
+  assert.equal(pure.formatTimeRequirement({ weeks: 1, hours: 2 }), '1 week, 2 hours');
+  assert.equal(pure.formatTimeRequirementCompact({ weeks: 3, hours: 2 }), '3 wk 2 hr');
+});
+
+test('only a count of exactly one takes the singular word', () => {
+  assert.equal(pure.durationUnitLabel('hours', 0), 'hours');
+  assert.equal(pure.durationUnitLabel('hours', 1), 'hour');
+});

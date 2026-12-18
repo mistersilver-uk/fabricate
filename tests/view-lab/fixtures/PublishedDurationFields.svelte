@@ -5,8 +5,9 @@
   for `?specimen=published-duration-fields` only.
 
   The ground is a 420px column on `--fab-bg-1`: an inline field of core's five units reading
-  2 days 4 hours, an inline field of four units with weeks that the companion names itself, at
-  1 week 3 days, and a popover field whose trigger reads its summary. A case addresses the ground by
+  2 days 4 hours, an inline field of four units with weeks that the companion names and reads
+  itself, at 1 tenday 3 days, and a popover field of all six units, weeks named Tendays, whose
+  trigger reads the companion's summary. A case addresses the ground by
   `data-lab-duration-fields-ground` and a field's target by its `data-lab-duration-field` key.
 -->
 <script>
@@ -24,12 +25,20 @@
         units: ['months', 'weeks', 'days', 'hours'],
         unitLabels: { months: 'Moons', weeks: 'Tendays', days: 'Days', hours: 'Bells' },
         emptyLabel: 'No deadline',
+        summary: '1 tenday, 3 days',
         ariaLabel: 'Deadline',
       },
     },
     {
       key: 'popover',
-      props: { value: { hours: 6 }, layout: 'popover', ariaLabel: 'Open for' },
+      props: {
+        value: { weeks: 1, hours: 6 },
+        units: ['years', 'months', 'weeks', 'days', 'hours', 'minutes'],
+        unitLabels: { weeks: 'Tendays' },
+        summary: '1 tenday, 6 hours',
+        layout: 'popover',
+        ariaLabel: 'Open for',
+      },
     },
   ]);
 

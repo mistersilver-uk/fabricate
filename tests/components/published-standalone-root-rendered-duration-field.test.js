@@ -57,7 +57,10 @@ const CORE_MIN_SHEETS = Object.freeze([
 const TARGET_FACE =
   'width: 280px; font-family: Arial, sans-serif; font-size: 14px; line-height: 20px';
 
-/** Each specimen's props, `onChange` aside: the inline form, a weeks set, and the popover form. */
+/**
+ * Each specimen's props, `onChange` aside: the inline form, a weeks set, and the popover form at
+ * core's five units and at all six, a caller's long word among them.
+ */
 const SPECIMENS = Object.freeze([
   ['duration-inline', { value: { days: 2, hours: 4 }, ariaLabel: 'Brewing time' }],
   [
@@ -71,6 +74,17 @@ const SPECIMENS = Object.freeze([
     },
   ],
   ['duration-popover', { value: { hours: 6 }, layout: 'popover', ariaLabel: 'Open for' }],
+  [
+    'duration-popover-six',
+    {
+      value: { weeks: 1, hours: 6 },
+      units: ['years', 'months', 'weeks', 'days', 'hours', 'minutes'],
+      unitLabels: { weeks: 'Tendays' },
+      summary: '1 tenday, 6 bells',
+      layout: 'popover',
+      ariaLabel: 'Steeping time',
+    },
+  ],
 ]);
 const OPENED = SPECIMENS.filter(([, props]) => props.layout === 'popover').map(([id]) => id);
 
@@ -177,7 +191,13 @@ const panelWrapper = (id, host, panel) =>
 /** The page: the core-min sheets, the module sheet and the scoped styles the field draws. */
 function pageFor(markup, palette, sheets = CORE_MIN_SHEETS) {
   const meta = '<meta charset="utf-8">';
-  const head = renderedPageHead(['Popover', 'Stepper', 'Chip', 'ChipFrame']).replace(
+  const head = renderedPageHead([
+    'Popover',
+    'Stepper',
+    'Chip',
+    'ChipFrame',
+    'DurationField',
+  ]).replace(
     meta,
     () =>
       `${meta}${sheets.map((css) => `<style>${css}</style>`).join('')}${PANELS_SHOWN_ONE_AT_A_TIME}`
@@ -271,6 +291,26 @@ async function bothHosts(readOne) {
   return reads;
 }
 
+/** The open specimen `id`'s trigger and panel geometry in the bare host, read in the page. */
+function geometryOf(id) {
+  const trigger = document.querySelector(`[data-host="${id}-bare"] [data-recipe-duration-trigger]`);
+  const popover = document.querySelector(`[data-panel="${id}-bare"] .fabricate-popover`);
+  const body = popover.querySelector(':scope [data-popover-body]');
+  const panel = popover.querySelector(':scope [data-recipe-duration-panel]');
+  const width = (element) => Math.round(element.getBoundingClientRect().width);
+  return {
+    triggerHeight: Math.round(trigger.getBoundingClientRect().height),
+    triggerRadius: getComputedStyle(trigger).borderTopLeftRadius,
+    popoverWidth: width(popover),
+    panelWidth: width(panel),
+    columns: [...panel.querySelectorAll(':scope [data-recipe-duration-unit]')].map(width),
+    labelsClip: [...panel.querySelectorAll(':scope .manager-recipe-duration-column-label')].map(
+      (label) => getComputedStyle(label).textOverflow
+    ),
+    scrolls: body.scrollWidth > body.clientWidth,
+  };
+}
+
 /** Tab from `sentinel`, and whether focus landed on `expected`. */
 async function tabFrom(tab, sentinel, expected) {
   await tab.focus(`[data-sentinel="${sentinel}"]`);
@@ -303,6 +343,11 @@ async function measure(markup, palette, sheets = CORE_MIN_SHEETS) {
     rooted: {},
   };
   for (const [id] of SPECIMENS) reads.rest[id] = await bothHosts((host) => read(tab, id, host));
+  reads.geometry = {};
+  for (const id of OPENED) {
+    await show(tab, id, 'bare');
+    reads.geometry[id] = await tab.evaluate(geometryOf, id);
+  }
   for (const [id] of SPECIMENS) {
     reads.reached[id] = {};
     reads.focus[id] = {};
@@ -408,7 +453,7 @@ describe('the standalone duration field specimens', () => {
     assert.ok(
       SPECIMENS.some(([, props]) => props.value === null && props.units?.includes('weeks'))
     );
-    assert.deepEqual(OPENED, ['duration-popover']);
+    assert.deepEqual(OPENED, ['duration-popover', 'duration-popover-six']);
   });
 });
 
@@ -423,6 +468,36 @@ for (const palette of PALETTES) {
     it('reaches each target’s first control and the open panel’s from the keyboard in both hosts', () => {
       for (const [id, reached] of Object.entries(MEASURED[palette].reached)) {
         assert.deepEqual(reached, { window: true, bare: true }, id);
+      }
+    });
+
+    it('draws the trigger at Chip’s action density, from the production cascade', () => {
+      for (const id of OPENED) {
+        const { triggerHeight, triggerRadius } = MEASURED[palette].geometry[id];
+        assert.deepEqual(
+          { triggerHeight, triggerRadius },
+          { triggerHeight: 34, triggerRadius: '9px' },
+          id
+        );
+      }
+    });
+
+    it('draws equal unit columns, at least 56px a unit, inside the popover’s cap with no sideways scroll', () => {
+      for (const id of OPENED) {
+        const geometry = MEASURED[palette].geometry[id];
+        const units = SPECIMENS.find(([each]) => each === id)[1].units?.length ?? 5;
+        assert.equal(geometry.columns.length, units, id);
+        assert.equal(new Set(geometry.columns).size, 1, `${id} columns ${geometry.columns}`);
+        assert.ok(geometry.popoverWidth <= 360, `${id} is ${geometry.popoverWidth}px wide`);
+        assert.ok(
+          geometry.panelWidth >= Math.min(units * 56, geometry.popoverWidth - 26),
+          `${id} panel ${geometry.panelWidth}px`
+        );
+        assert.equal(geometry.scrolls, false, `${id} scrolls sideways`);
+        assert.ok(
+          geometry.labelsClip.every((clip) => clip === 'ellipsis'),
+          id
+        );
       }
     });
 

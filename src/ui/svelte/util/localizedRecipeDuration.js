@@ -1,20 +1,15 @@
-// The `recipeDuration.js` formatters bound to Foundry's localization, for the callers that are not
+// The `recipeDuration.js` formatters bound to the shared `localizeOr`, for the callers that are not
 // published and so may read the host; a published tree formats through its own `APP_LOCALIZER`.
-import { localize } from './foundryBridge.js';
+import { localizeOr } from './localizeOr.js';
 import * as duration from './recipeDuration.js';
 
 export { TIME_UNITS, DURATION_UNITS } from './recipeDuration.js';
 
-function translate(key, fallback) {
-  const translated = localize(key);
-  return translated && translated !== key ? translated : fallback;
-}
-
 export const durationUnitLabelSingular = (unit) =>
-  duration.durationUnitLabelSingular(unit, translate);
+  duration.durationUnitLabelSingular(unit, localizeOr);
 export const durationUnitLabel = (unit, value) =>
-  duration.durationUnitLabel(unit, value, translate);
-export const durationUnitAbbrev = (unit) => duration.durationUnitAbbrev(unit, translate);
-export const formatTimeRequirement = (time) => duration.formatTimeRequirement(time, translate);
+  duration.durationUnitLabel(unit, value, localizeOr);
+export const durationUnitAbbrev = (unit) => duration.durationUnitAbbrev(unit, localizeOr);
+export const formatTimeRequirement = (time) => duration.formatTimeRequirement(time, localizeOr);
 export const formatTimeRequirementCompact = (time) =>
-  duration.formatTimeRequirementCompact(time, translate);
+  duration.formatTimeRequirementCompact(time, localizeOr);

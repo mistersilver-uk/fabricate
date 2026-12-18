@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published ChoiceGroup adds its callbacks, census row and focusable elements to the lists this file pins by name
+// ratchet-exempt(file-size): the published DurationField adds its callback, standalone row and census count to the lists this file pins by name
 /**
  * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a

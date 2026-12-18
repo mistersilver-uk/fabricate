@@ -6,20 +6,24 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `{ years, months, weeks, days, hours, minutes }` \| `null` | `null` | The breakdown edited; a key outside `units` is handed back unchanged. |
+  | `value` | `{ years, months, weeks, days, hours, minutes }` \| `null` | `null` | The breakdown edited, its counts read as whole numbers of zero or more; a key outside `units` is handed back unchanged. |
   | `units` | unit names | `TIME_UNITS` | The units drawn, in descending order; an unknown name is dropped, and none known draws core's five. |
   | `layout` | `'inline'` \| `'popover'` | `'inline'` | The unit columns in place, or a trigger whose panel holds them; any other value draws `inline`. |
   | `showLabel` / `emptyLabel` | boolean / string | `true` / `''` | The inline form's compact reading above the columns, and the words it, or the trigger, reads while every unit counts zero. |
+  | `summary` | string | `''` | Final display text the trigger and the compact reading show while a unit counts; empty, the field formats the value itself. |
   | `disabled` | boolean | `false` | Disables every stepper, and the trigger. |
   | `ariaLabel` | string | `''` | The field's name: the inline group's, and the panel's and the trigger's lead in the popover form. |
   | `unitLabels` | `{ [unit]: string }` | `{}` | The caller's word per unit, winning over the localized one where non-empty. |
 
   Callbacks:
   - `onChange(value | null)` — every accepted edit, with the whole next value, or `null` once every
-    unit counts zero; the field draws the value last passed.
+    unit counts zero and no key outside the duration units remains; the field draws the value last
+    passed. A right-click on the trigger zeroes the drawn units and keeps every other key, and
+    reports nothing when no drawn unit counts.
 
   Invariants:
-  - The trigger takes no `manager-chip` rule: its 34px pill is `.fabricate-duration-field.is-popover`'s.
+  - The trigger is a `Chip` at its `action` density, truncated, so its height and corner are the
+    chip's; no rule outside it sets either.
   - The panel is the shared `Popover`, so its focus, Escape and outside-press rules are that
     primitive's; `duration-field-mounted.test.js` pins the keyboard paths.
 -->
@@ -34,7 +38,14 @@
     formatTimeRequirementCompact,
   } from '../util/recipeDuration.js';
   import Chip from './Chip.svelte';
-  import { durationUnits, isEmptyDuration, unitCount, withUnit } from './durationFieldValue.js';
+  import {
+    countsDrawn,
+    durationUnits,
+    isEmptyDuration,
+    unitCount,
+    withUnit,
+    withoutUnits,
+  } from './durationFieldValue.js';
   import Popover from './Popover.svelte';
   import Stepper from './Stepper.svelte';
 
@@ -46,6 +57,7 @@
     layout = 'inline',
     showLabel = true,
     emptyLabel = '',
+    summary = '',
     disabled = false,
     ariaLabel = '',
     unitLabels = {},
@@ -63,16 +75,20 @@
 
   const unitLabel = (unit) =>
     named(unitLabels?.[unit]) ? unitLabels[unit] : durationUnitLabelSingular(unit, localizeOr);
-  const compactLabel = $derived(
-    named(emptyLabel) && empty ? emptyLabel : formatTimeRequirementCompact(value, localizeOr)
-  );
-  const summary = $derived(
-    empty
-      ? named(emptyLabel)
-        ? emptyLabel
-        : localizeOr('FABRICATE.Admin.Manager.Recipe.AddDuration', 'Add duration')
-      : formatTimeRequirement(value, localizeOr)
-  );
+  const stated = $derived(!empty && named(summary));
+  const compactLabel = $derived.by(() => {
+    if (stated) return summary;
+    return named(emptyLabel) && empty
+      ? emptyLabel
+      : formatTimeRequirementCompact(value, localizeOr);
+  });
+  const reading = $derived.by(() => {
+    if (stated) return summary;
+    if (!empty) return formatTimeRequirement(value, localizeOr);
+    return named(emptyLabel)
+      ? emptyLabel
+      : localizeOr('FABRICATE.Admin.Manager.Recipe.AddDuration', 'Add duration');
+  });
   const panelLabel = $derived(
     named(ariaLabel)
       ? ariaLabel
@@ -88,13 +104,13 @@
     if (!disabled) open = !open;
   }
 
-  // A right-click on the trigger clears the whole duration, as a recipe item's unlinks it.
+  // A right-click on the trigger clears the drawn units, as a recipe item's unlinks it.
   function clear(event) {
     event.preventDefault();
     event.stopPropagation();
-    if (disabled || empty) return;
+    if (disabled || !countsDrawn(value, drawn)) return;
     open = false;
-    onChange(null);
+    onChange(withoutUnits(value, drawn));
   }
 </script>
 
@@ -124,6 +140,9 @@
     <Chip
       tag="button"
       icon="fa-solid fa-clock"
+      density="action"
+      tone={empty ? 'neutral' : ''}
+      truncate
       class={`fabricate-duration-field-trigger ${empty ? 'is-empty' : ''}`}
       type="button"
       id={triggerId}
@@ -133,13 +152,13 @@
       aria-controls={open ? `${triggerId}-popover` : undefined}
       {disabled}
       title={empty
-        ? summary
-        : `${summary} — ${localizeOr('FABRICATE.Admin.Manager.Recipe.DurationClearHint', 'Right-click to clear')}`}
-      ariaLabel={named(ariaLabel) ? `${ariaLabel}: ${summary}` : summary}
+        ? reading
+        : `${reading} — ${localizeOr('FABRICATE.Admin.Manager.Recipe.DurationClearHint', 'Right-click to clear')}`}
+      ariaLabel={named(ariaLabel) ? `${ariaLabel}: ${reading}` : reading}
       onclick={toggle}
       oncontextmenu={clear}
     >
-      <span>{summary}</span>
+      <span>{reading}</span>
     </Chip>
     <Popover {open} anchorId={triggerId} ariaLabel={panelLabel} onClose={() => (open = false)}>
       {#snippet body()}
@@ -166,3 +185,16 @@
     {@render columns()}
   </div>
 {/if}
+
+<style>
+  .fabricate-duration-field.is-popover {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+  }
+
+  /* At least 56px a unit, growing with its widest label up to the popover's own width cap. */
+  .fabricate-duration-field-panel {
+    min-width: min(calc(var(--fab-duration-field-units, 5) * 56px), 100%);
+  }
+</style>

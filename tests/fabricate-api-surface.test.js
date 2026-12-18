@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so DurationField joins it
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
@@ -1048,10 +1048,9 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         version: 1,
         props: {
           ...Object.fromEntries(
-            ['value', 'units', 'layout', 'showLabel', 'emptyLabel', 'disabled'].map((key) => [
-              key,
-              optional,
-            ])
+            ['value', 'units', 'layout', 'showLabel', 'emptyLabel', 'summary', 'disabled'].map(
+              (key) => [key, optional]
+            )
           ),
           ariaLabel: required,
           unitLabels: optional,

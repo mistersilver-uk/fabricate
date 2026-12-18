@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published ChoiceGroup specimen is one new case, kept beside the published PickerRow specimens it pairs with
+// ratchet-exempt(file-size): the published DurationField specimen is one new case, kept beside the published ChoiceGroup and PickerRow specimens it pairs with
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
  * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
@@ -3652,7 +3652,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-duration-field-specimen',
     label:
-      "Specimen, mounted through the published seam — three duration fields in a 420px column on the window's --fab-bg-1 ground, each a published DurationField whose value the companion holds, after one step: the third field's trigger pressed, which opened its panel. Reading top to bottom: the Brewing time field inline, its five unit cards Year, Month, Day, Hour and Minute in equal columns 8px apart, each a 1px --fab-border card at radius 9 on --fab-surface-soft holding a vertical stepper, under its compact reading 2 day 4 hr; the Deadline field inline with the four units the companion chose and named itself, Moons, Tendays, Days and Bells, reading 1 wk 3 day; and the Open for trigger, a 34px pill reading 6 hours, with the shared popover open beneath it holding the five unit cards, Hour at 6. The frame cannot show the group and dialog names, the focus the open moved into the panel, or the value each edit hands back, which the mounted suites read",
+      "Specimen, mounted through the published seam — three duration fields in a 420px column on the window's --fab-bg-1 ground, each a published DurationField whose value the companion holds, after one step: the third field's trigger pressed, which opened its panel. Reading top to bottom: the Brewing time field inline, its five unit cards Year, Month, Day, Hour and Minute in equal columns 8px apart, each a 1px --fab-border card at radius 9 on --fab-surface-soft holding a vertical stepper, under its compact reading 2 day 4 hr; the Deadline field inline with the four units the companion chose and named itself, Moons, Tendays, Days and Bells, reading its own summary 1 tenday, 3 days; and the Open for trigger, a 34px chip at the action density reading the summary 1 tenday, 6 hours, with the shared popover open beneath it holding all six unit cards, Tendays at 1 and Hour at 6, in equal columns whose labels end in an ellipsis where they do not fit. The frame cannot show the group and dialog names, the focus the open moved into the panel, or the value each edit hands back, which the mounted suites read",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],

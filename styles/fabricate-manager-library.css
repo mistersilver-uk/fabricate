@@ -516,7 +516,7 @@
   font-weight: 500;
 }
 
-/* The duration field's unit columns, inline and in its panel: one card per unit drawn. */
+/* The duration field's unit columns, inline and in its panel: one equal card per unit drawn, its label truncating. */
 .fabricate-duration-field.manager-recipe-duration-steppers {
   display: flex;
   flex-direction: column;
@@ -532,7 +532,7 @@
 .fabricate-duration-field .manager-recipe-duration-columns,
 .fabricate-duration-field-panel .manager-recipe-duration-columns {
   display: grid;
-  grid-template-columns: repeat(var(--fab-duration-field-units, 5), 1fr);
+  grid-template-columns: repeat(var(--fab-duration-field-units, 5), minmax(0, 1fr));
   gap: var(--fab-space-2);
 }
 
@@ -556,6 +556,9 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Per-step inline duration steppers inside the multi-step Step-durations body. */

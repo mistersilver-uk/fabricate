@@ -126,6 +126,13 @@ describe('a step’s rest after its goal is met', () => {
     assert.ok(rest().textContent.includes(rendered(`${REST}.RestNote`)), 'the note is drawn');
   });
 
+  it('names its duration field Rest duration, a group of its own inside the rest', async () => {
+    await mountStep({});
+    const field = rest().querySelector('[data-recipe-duration-steppers]');
+    assert.equal(field.getAttribute('role'), 'group');
+    assert.equal(field.getAttribute('aria-label'), rendered(`${REST}.RestDuration`));
+  });
+
   it('names a multi-step card’s group by its step, and a single step’s by the heading alone', async () => {
     await mountStep({}, { multi: true, stepNumber: 2 });
     assert.equal(rest().getAttribute('aria-label'), rendered(`${REST}.RestHeadingStep`, { n: 2 }));

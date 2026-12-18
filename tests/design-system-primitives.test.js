@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the one frame id the ActionMenu frame list gains, which this test pins by name
+// ratchet-exempt(file-size): the DurationField override key this test pins by name joins the others
 /**
  * Integrity properties over the design-system manifest and the two registries derived from it.
  */

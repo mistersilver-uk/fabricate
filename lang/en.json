@@ -4034,6 +4034,7 @@
             "RestHeadingStep": "Step {n} rest after the goal is met",
             "RestNote": "Once the step succeeds, its result waits this long in game time. Sessions can’t speed it up. Leave at zero for no rest.",
             "RestNone": "No rest",
+            "RestDuration": "Rest duration",
             "RestLabel": "Called",
             "RestLabelPlaceholder": "e.g. Tempering",
             "RestDescription": "What happens",

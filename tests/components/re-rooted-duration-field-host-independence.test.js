@@ -1,10 +1,10 @@
 /*
- * THE DURATION FIELD, RENDERED IN THREE HOSTS.
+ * The duration field, rendered in three hosts.
  * The same measurement as `re-rooted-controls-host-independence.test.js`, in a file of its own
  * so that suite does not grow past its size ratchet, for the duration field's family, which is
  * rooted at `fabricate-duration-field` and its panel at `fabricate-duration-field-panel`: the
- * inline form's column, its compact reading, its unit columns, a unit card and its label, the
- * popover form's root and trigger, and the panel's columns, under a bare host, an application
+ * inline form's column, its compact reading, its unit columns, a unit card and its label, and
+ * the panel's columns, under a bare host, an application
  * host and the manager host. Each part's computed style must agree in all three, so a field a
  * companion mounts outside the manager draws as the recipe editor's. The same page measured
  * against the sheet with those rules rooted at the manager instead must differ, which proves the
@@ -40,13 +40,13 @@ const PROBES = Object.freeze({
     'background-color',
   ]),
   unit: Object.freeze(['font-size', 'font-weight', 'letter-spacing', 'text-transform', 'color']),
-  popover: Object.freeze(['display', 'position']),
-  trigger: Object.freeze(['height', 'border-top-left-radius', 'cursor']),
-  panel: Object.freeze(['width']),
   'panel-columns': Object.freeze(['display', 'grid-template-columns']),
 });
 
-/** Both forms and a panel, as the field draws them, three units wide. */
+/**
+ * The inline form and a panel, as the field draws them, three units wide; the trigger is a Chip
+ * and the popover form's root and panel width are the field's scoped rules, which no host reaches.
+ */
 const field = (host) =>
   `<div class="fabricate-duration-field manager-recipe-duration-steppers" role="group" data-probe="${host}-inline">` +
   `<span class="manager-recipe-duration-label" data-probe="${host}-label">2 day</span>` +
@@ -54,9 +54,7 @@ const field = (host) =>
   `<div class="manager-recipe-duration-column" data-probe="${host}-column"><span class="manager-recipe-duration-column-label" data-probe="${host}-unit">Day</span></div>` +
   '<div class="manager-recipe-duration-column"></div><div class="manager-recipe-duration-column"></div>' +
   '</div></div>' +
-  `<div class="fabricate-duration-field is-popover" data-probe="${host}-popover">` +
-  `<button type="button" class="manager-chip fabricate-duration-field-trigger" data-probe="${host}-trigger">6 hours</button></div>` +
-  `<div class="fabricate-duration-field-panel" style="--fab-duration-field-units: 3" data-probe="${host}-panel">` +
+  `<div class="fabricate-duration-field-panel" style="--fab-duration-field-units: 3">` +
   `<div class="manager-recipe-duration-columns" data-probe="${host}-panel-columns"><div class="manager-recipe-duration-column"></div></div></div>`;
 
 /** One page holding all three hosts, the module sheet loaded unlayered. */
@@ -134,8 +132,12 @@ test('each part of the duration field computes the same style in all three hosts
     );
   }
   assert.equal(measured.columns.bare['display'], 'grid', 'the family really styled the probe');
-  assert.equal(measured.trigger.bare.height, '34px', 'the trigger is the 34px pill');
-  assert.equal(measured.panel.bare.width, '168px', 'the panel is 56px a unit');
+  assert.equal(
+    measured['panel-columns'].bare['grid-template-columns'].split(' ').length,
+    3,
+    'the panel draws one equal column per unit'
+  );
+  assert.equal(measured.unit.bare['text-transform'], 'uppercase', 'the label is the family’s');
 });
 
 test('the probe tells the field rooted at the manager apart, so its equality is not vacuous', async () => {

@@ -2213,7 +2213,7 @@ The published components, in publication order:
 | `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
-| `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
+| `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -5260,28 +5260,31 @@ Its figures, colours and classes beyond what this section states, its `data-reci
 `DurationField` draws the design system's duration field (`<DurationField>` in the design-system library): one vertical stepper per calendar unit, for a span of time you read in your own calendar, as a deadline or a delay.
 It never converts a count into another unit, so what one month or one week means is yours.
 It is drawn in one of two forms, which `layout` picks: the inline form draws the unit columns in `target`, and the popover form draws a trigger in `target` whose panel holds them.
-`value` is a plain object of whole-number counts keyed by `'years'`, `'months'`, `'weeks'`, `'days'`, `'hours'` and `'minutes'`, or `null`; a count that is absent, not a finite number or below zero draws `0`, and `null`, absence and a value whose every unit counts zero draw an empty duration.
+`value` is a plain object of whole-number counts keyed by `'years'`, `'months'`, `'weeks'`, `'days'`, `'hours'` and `'minutes'`, or `null`; a count that is absent, not a finite number or below zero draws `0`, a fractional count draws its whole part, and `null`, absence and a value whose every unit counts zero draw an empty duration.
 `units` is an array of those unit names, the columns drawn, always in that descending order and each once; a name outside them is dropped, and absent, not an array, or naming none of them, it draws `'years'`, `'months'`, `'days'`, `'hours'` and `'minutes'`, so `'weeks'` is drawn only where you name it.
+If your `value` may hold a count of a unit, name that unit, because the inline form has no clear and a unit it does not draw cannot be stepped down.
 `layout` is `'inline'`, the default, or `'popover'`; any other value draws `'inline'`.
 `showLabel` is a boolean, `true` by default, that draws, in the inline form alone, a compact reading of the value above the columns in Fabricate's own abbreviations; the popover form ignores it.
 `emptyLabel` is final display text read while every unit counts zero: the inline form's compact reading, and the trigger's words in the popover form; absent or white space alone, the trigger reads Fabricate's English `Add duration`.
+`summary` is final display text read while a unit counts: the inline form's compact reading, and the trigger's visible words and its name's tail in the popover form, as `1 tenday, 6 bells`; absent or white space alone, Fabricate's English formatting of the value is drawn.
 `disabled` is a boolean that disables every stepper and, in the popover form, the trigger, which then opens nothing.
 `ariaLabel` is required final display text naming the field, as "Deadline"; a `mount` without it, or with `''`, is refused with `DurationField requires a non-empty "ariaLabel"`.
 In the inline form it names the `role="group"` element that holds the columns.
 In the popover form it names the panel, and the trigger is named by it, a colon and the trigger's visible words, as `Deadline: 1 week, 3 days`.
 `unitLabels` is an object of final display text keyed by unit name, as `{ weeks: 'Tendays' }`, drawn as that unit's column heading and as its stepper's name; an entry that is absent, not a string or white space alone draws Fabricate's English word for the unit.
-A published mount has no localizer, so the steppers' `Decrease` and `Increase` words, the trigger's English words and title, and the compact reading's abbreviations are Fabricate's English even in a world whose language is not English; pass `unitLabels` and `emptyLabel` for every unit you draw in the world's language.
-`onChange` is a required callback, called with one argument, the whole next value, or `null` once every unit counts zero, each time a stepper steps or a typed count is committed, and in the popover form when a right-click on the trigger clears a value that is not empty.
-A key of `value` outside `units` is handed back unchanged and keeps its place, a unit the value lacks is added in ascending order, and a count is never moved into another unit.
+A published mount has no localizer, so the steppers' `Decrease` and `Increase` words, the trigger's right-click hint and, where `summary` is absent, the trigger's words and the compact reading are Fabricate's English even in a world whose language is not English; pass `unitLabels`, `emptyLabel` and `summary` in the world's language.
+`onChange` is a required callback, called with one argument, the whole next value, each time a stepper steps or a typed count is committed, and in the popover form when a right-click on the trigger clears the drawn units.
+The value is `null` once every unit counts zero and no key outside the six unit names remains; otherwise every key of `value` the step did not set is handed back unchanged, and a count is never moved into another unit.
+A right-click zeroes the drawn units alone, keeping a unit not drawn and every key outside the six, and calls nothing when no drawn unit counts.
 It is not called by `mount`, `update` or `destroy`.
 The field draws the value you last passed until your `update` passes the next one, so to refuse a change pass the old value again and say why in text of your own.
 
 - In the inline form each column's stepper takes the keys [`Stepper`](#stepper) states, and no element of the field takes focus of its own.
-- In the popover form the trigger is a `<button type="button">` drawn as a chip, stating `aria-haspopup="dialog"` and `aria-expanded`; a press, Enter or Space toggles the panel.
+- In the popover form the trigger is a `<button type="button">` drawn as a chip 34px high, its words on one line ending in an ellipsis where they do not fit, stating `aria-haspopup="dialog"` and `aria-expanded`; a press, Enter or Space toggles the panel.
 - The panel is [`Popover`](#popover)'s, so focus moves into it onto its first control as it opens, Tab and Shift+Tab move among its steppers and wrap inside it, and Escape, from the panel or the trigger, or a press outside it closes it and returns focus to the trigger.
 
 The panel is the component's overlay, so `describe('DurationField').overlays` is `true`, and it is drawn in the host [Overlays](#overlays) picks when it opens.
-It is drawn at the trigger, under it where it fits, each unit 56px wide, and never wider than `Popover`'s 360px.
+It is drawn at the trigger, under it where it fits, at least 56px a unit and growing with its widest heading, and never wider than `Popover`'s 360px, where the columns share the width and their headings end in an ellipsis.
 `DurationField` is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), your own window that holds `target` in no `<form>`, because each stepper's Enter submits a form it is in, as [Stepper](#stepper) states.
 `DurationField` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of DurationField`.
 A Fabricate that predates it does not list `DurationField` in `components`, `describe('DurationField')` answers `null`, and `mount` refuses it with `"DurationField" is not published`, so draw your own steppers there.
@@ -5289,6 +5292,7 @@ Its column, gap and corner figures beyond what this section states, its compact 
 
 ```js
 // After `load(['DurationField'])` has resolved and `fabricate.ready` has fired.
+// `formatDeadline` is your own, reading a value in the world's language.
 const fabUi = game.fabricate?.api?.ui;
 if (fabUi?.describe?.('DurationField')?.overlays !== true) return;
 let deadline = { weeks: 1, days: 3 };
@@ -5298,6 +5302,7 @@ const props = () => ({
   layout: 'popover',
   ariaLabel: game.i18n.localize('MYMODULE.Deadline'),
   emptyLabel: game.i18n.localize('MYMODULE.NoDeadline'),
+  summary: formatDeadline(deadline),
   unitLabels: {
     months: game.i18n.localize('MYMODULE.Months'),
     weeks: game.i18n.localize('MYMODULE.Weeks'),

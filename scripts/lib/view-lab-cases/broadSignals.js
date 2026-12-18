@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the one frame id the ActionMenu signal's list gains, which that list pins by name
+// ratchet-exempt(file-size): the DurationField signal names every frame that draws the field, which this list pins by name
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.

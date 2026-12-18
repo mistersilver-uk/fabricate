@@ -18,30 +18,6 @@
   opacity: 0.75;
 }
 
-.fabricate-duration-field.is-popover {
-  position: relative;
-  display: inline-flex;
-}
-
-/* A control-height pill: 34px so it lines up with the inputs and buttons beside it. */
-.fabricate-duration-field.is-popover .fabricate-duration-field-trigger {
-  border-radius: 999px;
-  box-sizing: border-box;
-  height: 34px;
-  min-height: 34px;
-  cursor: pointer;
-}
-
-.fabricate-duration-field.is-popover .fabricate-duration-field-trigger.is-empty {
-  color: var(--fab-text-muted);
-}
-
-/* The popover form's columns, sized per unit so six fit inside the popover's own width cap. */
-.fabricate-duration-field-panel {
-  width: calc(var(--fab-duration-field-units, 5) * 56px);
-  max-width: 100%;
-}
-
 .fabricate-manager .manager-recipe-steps-editor .fabricate-field textarea {
   min-height: 46px;
 }

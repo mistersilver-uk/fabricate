@@ -129,39 +129,40 @@ const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout
 
 describe('the published DurationField names', () => {
   it('names the inline group by ariaLabel and each stepper by its unit’s word', async () => {
-    const { target } = mountField({ unitLabels: { days: 'Suns' } });
+    const props = base({ unitLabels: { days: 'Suns' } });
+    const word = props.unitLabels.days;
+    const { target } = mountField(props);
     await settle();
     const group = target.querySelector('[role="group"]');
-    assert.equal(group.getAttribute('aria-label'), 'Brewing time');
+    assert.equal(group.getAttribute('aria-label'), props.ariaLabel);
     const input = stepper(target, 'days', 'input');
-    assert.equal(input.getAttribute('aria-label'), 'Suns', 'the caller’s word');
-    assert.ok(
-      stepper(target, 'days', 'increment').getAttribute('aria-label').endsWith(' Suns'),
-      'the step buttons end in the caller’s word'
-    );
+    assert.equal(input.getAttribute('aria-label'), word, 'the caller’s word');
+    for (const edge of ['increment', 'decrement']) {
+      assert.ok(
+        stepper(target, 'days', edge).getAttribute('aria-label').endsWith(` ${word}`),
+        `the ${edge} button ends in the caller’s word`
+      );
+    }
     assert.equal(
       unit(target, 'days').querySelector('.manager-recipe-duration-column-label').textContent,
-      'Suns'
+      word
     );
     assert.ok(stepper(target, 'hours', 'input').getAttribute('aria-label').length > 0);
   });
 
   it('names the trigger by ariaLabel and its summary, and the panel by ariaLabel', async () => {
-    const { target } = mountField({
-      layout: 'popover',
-      value: { hours: 6 },
-      ariaLabel: 'Open for',
-    });
+    const props = { layout: 'popover', value: { hours: 6 }, ariaLabel: 'Open for' };
+    const { target } = mountField(props);
     await settle();
     const trigger = target.querySelector('[data-recipe-duration-trigger]');
-    assert.ok(trigger.getAttribute('aria-label').startsWith('Open for: '));
+    assert.ok(trigger.getAttribute('aria-label').startsWith(`${props.ariaLabel}: `));
     assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog');
     trigger.click();
     flushSync();
     await frame();
     await settle();
     const panel = document.querySelector(PANEL);
-    assert.equal(panel.getAttribute('aria-label'), 'Open for');
+    assert.equal(panel.getAttribute('aria-label'), props.ariaLabel);
     assert.equal(panel.getAttribute('role'), 'dialog');
   });
 });
@@ -196,6 +197,49 @@ describe('the published DurationField value', () => {
     stepper(target, 'weeks', 'increment').click();
     await settle();
     assert.deepEqual(calls.at(-1), [{ years: 3, weeks: 2, days: 0 }]);
+  });
+
+  it('draws summary on the trigger and the compact reading while a unit counts', async () => {
+    const summary = '2 suns, 4 bells';
+    const inline = mountField({ summary });
+    const popover = mountField({ summary, layout: 'popover' });
+    await settle();
+    assert.equal(inline.target.querySelector('[data-recipe-duration-label]').textContent, summary);
+    const trigger = popover.target.querySelector('[data-recipe-duration-trigger]');
+    assert.equal(trigger.textContent.trim(), summary);
+    assert.ok(trigger.getAttribute('aria-label').endsWith(`: ${summary}`));
+    assert.ok(trigger.getAttribute('title').startsWith(summary));
+  });
+
+  it('reads emptyLabel, not summary, while every unit counts zero', async () => {
+    const props = { value: null, summary: '2 suns', emptyLabel: 'No deadline' };
+    const { target } = mountField({ ...props, layout: 'popover' });
+    await settle();
+    const trigger = target.querySelector('[data-recipe-duration-trigger]');
+    assert.equal(trigger.textContent.trim(), props.emptyLabel);
+  });
+
+  it('keeps a key outside the duration units when every unit steps to zero', async () => {
+    const { target, calls } = mountField({ value: { hours: 1, seconds: 30 } });
+    await settle();
+    stepper(target, 'hours', 'decrement').click();
+    await settle();
+    assert.deepEqual(calls.at(-1), [
+      { hours: 0, seconds: 30, minutes: 0, days: 0, months: 0, years: 0 },
+    ]);
+  });
+
+  it('clears the drawn units on a right-click and keeps every other key', async () => {
+    const { target, calls } = mountField({
+      layout: 'popover',
+      value: { hours: 6, weeks: 2, note: 'x' },
+      units: ['days', 'hours'],
+    });
+    await settle();
+    const trigger = target.querySelector('[data-recipe-duration-trigger]');
+    trigger.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await settle();
+    assert.deepEqual(calls.at(-1), [{ hours: 0, weeks: 2, note: 'x', days: 0 }]);
   });
 
   it('calls nothing on mount, update or destroy', async () => {
@@ -259,7 +303,10 @@ describe('the published DurationField in a companion’s own shell', () => {
     const { handle } = mountField({ layout: 'popover', value: { hours: 6 } }, target);
     await settle();
     const trigger = standaloneRootIn(target).querySelector('[data-recipe-duration-trigger]');
-    assert.equal(getComputedStyle(trigger).height, '34px', 'the 34px pill');
+    // happy-dom applies no component's scoped CSS, so the 34px the action density draws is
+    // measured in Chromium by the rendered standalone suite; here the density is the chip's own.
+    assert.ok(trigger.classList.contains('is-action'), 'the chip at its action density');
+    assert.ok(trigger.classList.contains('is-truncated'), 'the chip truncates its words');
     trigger.click();
     flushSync();
     await frame();

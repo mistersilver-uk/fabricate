@@ -750,6 +750,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       layout: Object.freeze({ kind: 'data' }),
       showLabel: Object.freeze({ kind: 'data' }),
       emptyLabel: Object.freeze({ kind: 'data' }),
+      summary: Object.freeze({ kind: 'data' }),
       disabled: Object.freeze({ kind: 'data' }),
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       unitLabels: Object.freeze({ kind: 'data' }),

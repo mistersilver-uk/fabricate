@@ -45,10 +45,10 @@ const reaching = (root) => census(root).filter(({ safe }) => !safe);
 const written = (rows) => rows.map((row) => row.written);
 
 describe('the module sheet and every component style against the published DurationField', () => {
-  it('names its root in 8 selectors and its panel’s in 4, every one of which a published field can match', () => {
+  it('names its root in 5 sheet selectors and its panel’s in 3, every one of which a published field can match', () => {
     assert.deepEqual(
       [census(FIELD).length, census(PANEL).length],
-      [8, 4],
+      [5, 3],
       written([...census(FIELD), ...census(PANEL)]).join('\n')
     );
     assert.equal(reaching(FIELD).length, census(FIELD).length, 'each class it names is drawn');

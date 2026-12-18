@@ -7782,11 +7782,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
     <div class="stage b0">
       <div class="unit">
-        <span class="cap">popover &middot; the chip trigger and its open panel, three units at 56px each</span>
+        <span class="cap">popover &middot; the chip trigger and its open panel, three units</span>
         <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
-          <button class="k-chip" style="box-sizing:border-box;height:34px;min-height:34px"><svg class="i"><use href="#i-clock"/></svg>6 hours</button>
+          <button style="display:inline-flex;align-items:center;gap:var(--fab-space-chip);box-sizing:border-box;min-height:34px;padding:0 12px;border-radius:9px;font-size:11.52px;font-weight:700;white-space:nowrap;border:1px solid var(--fab-border);background:var(--fab-overlay-light-06);color:var(--fab-text);cursor:pointer"><svg class="i" style="width:9px;height:9px"><use href="#i-clock"/></svg>6 hours</button>
           <div style="box-sizing:border-box;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:12px">
-            <div class="k-stepset" role="group" aria-label="Open for" style="width:168px;grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="k-stepset" role="group" aria-label="Open for" style="min-width:168px;grid-template-columns:repeat(3,minmax(0,1fr))">
               <div class="cell"><label for="spec-dur-6">Day</label><div class="k-step">
                   <button><svg class="i"><use href="#i-cu"/></svg></button>
                   <input id="spec-dur-6" value="0" readonly>
@@ -7811,11 +7811,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Canonical spec</h5>
         <ul>
-          <li><b>columns</b> one card per unit drawn, in descending order, in equal grid columns 8px apart; each card a 1px <code>--fab-border</code> edge, radius 9, <code>--fab-surface-soft</code>, 8px padding and a 4px gap, its uppercase label at 0.58rem 700 with .08em tracking above a vertical <code>&lt;Stepper&gt;</code></li>
+          <li><b>columns</b> one card per unit drawn, in descending order, in equal <code>minmax(0, 1fr)</code> grid columns 8px apart; each card a 1px <code>--fab-border</code> edge, radius 9, <code>--fab-surface-soft</code>, 8px padding and a 4px gap, its uppercase label at 0.58rem 700 with .08em tracking, one line ending in an ellipsis, above a vertical <code>&lt;Stepper&gt;</code></li>
           <li><b>inline</b> a <code>role="group"</code> named by <b>ariaLabel</b>, its compact reading above the columns in the mono face at 0.8rem, <code>--fab-text-muted</code>, 8px clear of them</li>
-          <li><b>popover</b> a <code>&lt;Chip&gt;</code> button with the clock glyph, a 34px pill at radius 999 stating <code>aria-haspopup="dialog"</code> and <code>aria-expanded</code>, its words <code>--fab-text-muted</code> while empty; its panel is <code>&lt;Popover&gt;</code>&rsquo;s, 12px padding, the columns 56px a unit, so six units fit its 360px cap</li>
+          <li><b>popover</b> a <code>&lt;Chip&gt;</code> button at its <code>action</code> density, 34px at radius 9, truncated with the full words in its <code>title</code>, the clock glyph leading, stating <code>aria-haspopup="dialog"</code> and <code>aria-expanded</code>, its words <code>--fab-text-muted</code> while empty; no rule outside the chip sets its height or corner; its panel is <code>&lt;Popover&gt;</code>&rsquo;s, 12px padding, at least 56px a unit and growing with its widest label up to the popover&rsquo;s 360px cap, where six units share the width and their labels truncate</li>
           <li><b>keys</b> each stepper&rsquo;s own; in the popover, focus enters the panel on open, Tab and Shift+Tab wrap inside it, and Escape or an outside press closes it with focus back on the trigger</li>
-          <li><b>null</b> every unit at zero reports <code>null</code>; a right-click on the trigger clears a value that is not empty</li>
+          <li><b>null</b> every unit at zero, with no key outside the duration units left, reports <code>null</code>; a right-click on the trigger zeroes the drawn units, keeps every other key, and reports nothing when no drawn unit counts; a caller that names <code>weeks</code> draws it, because the inline form has no clear for a unit it does not draw</li>
           <li class="k-hint">The column labels are drawn here in <code>--fab-text-muted</code>; the shipped <code>--fab-text-subtle</code> is the composite&rsquo;s recorded debt, as <code>&lt;Stepper&gt;</code> states.</li>
         </ul>
       </div>
@@ -7824,8 +7824,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>DurationField.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>value</b> <code>{ years, months, weeks, days, hours, minutes }</code> | null &middot; <b>units</b> unit names, default core&rsquo;s five, which leave <code>weeks</code> out &middot; <b>layout</b> inline | popover</li>
-          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit</li>
-          <li><b>Event contract:</b> <b>onChange</b>(value | null) on every step, with the whole next value; a key outside <b>units</b> passes through, and no count moves into another unit</li>
+          <li><b>showLabel</b> the inline compact reading, default true &middot; <b>emptyLabel</b> the words read while empty &middot; <b>summary</b> final display text the trigger and the compact reading show while a unit counts &middot; <b>disabled</b> &middot; <b>ariaLabel</b> the field&rsquo;s name &middot; <b>unitLabels</b> <code>{ [unit]: text }</code>, the caller&rsquo;s word per unit</li>
+          <li><b>Event contract:</b> <b>onChange</b>(value | null) on every step, with the whole next value, each count a whole number of zero or more; a key outside <b>units</b> passes through, and no count moves into another unit</li>
         </ul>
       </div>
     </div>

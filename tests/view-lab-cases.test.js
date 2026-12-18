@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the one View Lab fixture the published ChoiceGroup specimen adds to the harness source list
+// ratchet-exempt(file-size): the DurationField specimen fixture and its open standalone frame join the lists this file pins by name
 /** Invariants for the View Lab case registry. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

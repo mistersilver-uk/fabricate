@@ -33,6 +33,25 @@
     }
   },
   {
+    "spec": "<DurationField>",
+    "cap": "popover · the chip trigger and its open panel, three units",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DurationField.svelte",
+    "fixture": "DurationFieldOpen",
+    "slot": { "width": 260, "height": 200 },
+    "note": "The act presses the trigger. A boxed slot, because the panel is the shared popover, portalled beneath its trigger.",
+    "undrawn": {
+      "days": "a unit name the row passes; the drawing draws its column headed Day",
+      "minutes": "a unit name the row passes; the drawing draws its column headed Minute"
+    },
+    "props": {
+      "value": { "hours": 6 },
+      "units": ["days", "hours", "minutes"],
+      "layout": "popover",
+      "ariaLabel": "Open for"
+    }
+  },
+  {
     "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "empty — where every row starts",
     "draws": ":scope > div",

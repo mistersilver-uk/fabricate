@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the Tools tab cases moved from the popover onto picker rows, which need the `searchTools`/`pickTool` drivers beside `toolRow`, and the reopened recipe-wide group case mounts this file's editor harness
+// ratchet-exempt(file-size): the step body's duration field and the callers' duration names are recipe-editor cases that mount this file's editor harness
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { describe, it, before, after, beforeEach } from 'node:test';
@@ -3147,6 +3147,89 @@ describe('RecipeEditView (mounted)', () => {
       target.querySelector('[data-recipe-duration-trigger]'),
       'the inline per-step duration editor renders when time requirements are on'
     );
+    editHarness.remount();
+  });
+
+  it('names the Overview duration and the step row triggers by the Duration heading, and locks the Overview one while saving', async () => {
+    const overview = await editHarness.mount(identityProps({ saving: true }));
+    const group = overview.querySelector(':scope [data-recipe-section="duration"] [role="group"]');
+    assert.equal(group.getAttribute('aria-label'), recipeText('Duration'));
+    for (const button of group.querySelectorAll('button')) assert.equal(button.disabled, true);
+    editHarness.remount();
+    const steps = await editHarness.mount(
+      identityProps({
+        recipe: { ...RECIPE, steps: STEPS },
+        multiStepEnabled: true,
+        timeRequirementsEnabled: true,
+      })
+    );
+    const trigger = steps.querySelector(
+      ':scope [data-recipe-step-id="step-1"] [data-recipe-duration-trigger]'
+    );
+    assert.ok(trigger.getAttribute('aria-label').startsWith(`${recipeText('Duration')}: `));
+    editHarness.remount();
+  });
+
+  it('routes a step’s own duration in its open body through onUpdateStep, and null at zero', async () => {
+    const updates = [];
+    const target = await editHarness.mount(
+      identityProps({
+        recipe: {
+          ...RECIPE,
+          steps: [
+            { id: 'sa', name: 'Forge', timeRequirement: { hours: 1 } },
+            { id: 'sb', name: 'Quench', timeRequirement: null },
+          ],
+        },
+        multiStepEnabled: true,
+        timeRequirementsEnabled: true,
+        onUpdateStep: (id, patch) => {
+          updates.push([id, patch]);
+        },
+      })
+    );
+    target.querySelector('[data-sortable-disclosure="sa"]').click();
+    await flushRender();
+    const field = target.querySelector(':scope .manager-recipe-step-durations [role="group"]');
+    assert.ok(field, 'the open step draws its own duration field');
+    assert.equal(field.getAttribute('aria-label'), recipeText('Duration'));
+    assert.ok(field.querySelector('[data-recipe-duration-label]') === null, 'no compact reading');
+    const hours = (edge) =>
+      field.querySelector(`:scope [data-recipe-duration-unit="hours"] [data-stepper-${edge}]`);
+    assert.equal(hours('input').value, '1', 'the step’s own count');
+    hours('increment').click();
+    await flushRender();
+    assert.deepEqual(updates.at(-1), [
+      'sa',
+      { timeRequirement: { hours: 2, minutes: 0, days: 0, months: 0, years: 0 } },
+    ]);
+    updates.length = 0;
+    editHarness.remount();
+    const zeroing = await editHarness.mount(
+      identityProps({
+        recipe: {
+          ...RECIPE,
+          steps: [
+            { id: 'sa', name: 'Forge', timeRequirement: { hours: 1 } },
+            { id: 'sb', name: 'Quench' },
+          ],
+        },
+        multiStepEnabled: true,
+        timeRequirementsEnabled: true,
+        onUpdateStep: (id, patch) => {
+          updates.push([id, patch]);
+        },
+      })
+    );
+    zeroing.querySelector('[data-sortable-disclosure="sa"]').click();
+    await flushRender();
+    zeroing
+      .querySelector(
+        ':scope .manager-recipe-step-durations [data-recipe-duration-unit="hours"] [data-stepper-decrement]'
+      )
+      .click();
+    await flushRender();
+    assert.deepEqual(updates, [['sa', { timeRequirement: null }]]);
     editHarness.remount();
   });
 
