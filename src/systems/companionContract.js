@@ -184,6 +184,7 @@ export const COMPANION_OUTCOMES = Object.freeze({
   // validateChoiceGroup (`companionChoiceGroupContract.js`).
   validated: 'validated',
   invalidGroup: 'invalidGroup',
+  sideUnsupported: 'sideUnsupported',
 });
 
 /**

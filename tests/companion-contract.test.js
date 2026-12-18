@@ -145,6 +145,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   // validateChoiceGroup.
   'validated',
   'invalidGroup',
+  'sideUnsupported',
 ]);
 
 /** Every `stable` member's own key table, with the SHARED gate outcomes that member can answer. */
