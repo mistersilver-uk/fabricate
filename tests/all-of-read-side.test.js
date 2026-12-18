@@ -7,14 +7,19 @@ import { after, before, describe, it } from 'node:test';
 
 import { installKeyedI18n, localized } from './helpers/localizedCopy.js';
 
-Object.assign(globalThis, { foundry: { utils: { randomID: () => crypto.randomUUID() } } });
+Object.assign(globalThis, {
+  foundry: { utils: { randomID: () => crypto.randomUUID(), getProperty: () => undefined } },
+  game: { user: { isGM: true }, fabricate: null },
+});
 
 const { IngredientSet } = await import('../src/models/IngredientSet.js');
-const { buildIngredientChoices, buildIngredientStates } =
+const { Recipe } = await import('../src/models/Recipe.js');
+const { RecipeManager } = await import('../src/systems/RecipeManager.js');
+const { buildIngredientChoices, buildIngredientStates, buildShoppingRequirement } =
   await import('../src/systems/recipeDisplayStates.js');
 const { missingIngredientEntry } = await import('../src/systems/recipeAllOfDisplay.js');
 const { allOfName, allOfSpokenName } = await import('../src/ui/presenters/allOfLabel.js');
-const { buildRequirementSlots, suggestChoiceOverrides } =
+const { buildConsumptionPlan, buildRequirementSlots, suggestChoiceOverrides } =
   await import('../src/ui/svelte/util/requirementSlots.js');
 
 let restoreI18n;
@@ -182,5 +187,83 @@ describe('the requirement slot of an All-of option', () => {
     assert.equal(slot.state, 'short');
     assert.deepEqual([slot.have, slot.need, slot.parts.length], [1, 2, 2]);
     assert.equal(slot.name, joined(NAMES.oak, NAMES.leather));
+  });
+});
+
+describe('the consumption plan of an All-of option', () => {
+  it('states one row per part, each with its own need, holding and verdict', () => {
+    const { craftability } = evaluate([stack('oak')], { g1: { optionIndex: 0 } });
+    const { rows } = buildConsumptionPlan(craftability, { chosenGroupIds: ['g1'] });
+
+    assert.deepEqual(
+      rows.map((row) => [row.name, row.quantity, row.owned, row.sufficient]),
+      [
+        [NAMES.oak, 1, 1, true],
+        [NAMES.leather, 1, 0, false],
+      ]
+    );
+    assert.equal(new Set(rows.map((row) => row.key)).size, rows.length, 'each row keys apart');
+  });
+});
+
+describe('the shopping list of an All-of option', () => {
+  it('buys the chosen All-of as its parts, each keyed by its own component', () => {
+    const shoppingDeps = {
+      ...deps,
+      features: () => ({}),
+      affordCurrency: () => () => true,
+      currencyIssue: () => '',
+      essenceOptionResolver: () => null,
+      toolStates: () => [],
+    };
+    const ingredientSets = [set()];
+    const actor = { items: [stack('oak'), stack('leather')] };
+    const { ingredientStates } = buildShoppingRequirement({ ingredientSets }, shoppingDeps, [
+      actor,
+    ]);
+
+    assert.deepEqual(
+      ingredientStates.map((state) => [state.componentId, state.need, state.satisfied]),
+      [
+        ['oak', 1, true],
+        ['leather', 1, true],
+      ]
+    );
+    assert.ok(
+      ingredientStates.every((state) => !state.isAllOf),
+      'no joined bundle row is bought'
+    );
+  });
+});
+
+describe('the RecipeManager refusal of a short All-of override', () => {
+  it("names the short part, with that part's own have and need", () => {
+    const itemOption = (itemUuid) => ({ itemUuid, quantity: 1 });
+    const recipe = new Recipe({
+      name: 'Wrap a Hafted Axe',
+      ingredientSets: [
+        {
+          ingredientGroups: [
+            {
+              id: 'g1',
+              options: [
+                { allOf: [itemOption('Item.oak'), itemOption('Item.leather')] },
+                itemOption('Item.bone'),
+              ],
+            },
+          ],
+        },
+      ],
+      resultGroups: [{ id: 'rg-1', results: [] }],
+    });
+    const oak = { uuid: 'Item.oak', id: 'Item.oak', system: { quantity: 1 }, getFlag: () => null };
+    const result = new RecipeManager().evaluateCraftability([{ items: [oak] }], recipe, {
+      optionOverrides: { g1: { optionIndex: 0 } },
+    });
+    const [missing] = result.missing.ingredients;
+
+    assert.equal(result.canCraft, false);
+    assert.equal(missing.ingredient.itemUuid, 'Item.leather');
+    assert.deepEqual([missing.have, missing.need], [0, 1]);
   });
 });
