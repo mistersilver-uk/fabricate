@@ -24,7 +24,7 @@
   import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
   import PickerRow from './PickerRow.svelte';
   import Chip from './Chip.svelte';
-  import { ALL_OF_GLYPH, allOfName } from '../../presenters/allOfLabel.js';
+  import { ALL_OF_GLYPH, allOfName, allOfSpokenName } from '../../presenters/allOfLabel.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
   import {
@@ -235,6 +235,8 @@
     isAllOfAlternative(entry)
       ? allOfName(entry.allOf.map(nameOf))
       : subjectName(toValue(entry), offer.catalogue, localizeOr);
+  const spokenNameOf = (entry) =>
+    isAllOfAlternative(entry) ? allOfSpokenName(entry.allOf.map(nameOf)) : nameOf(entry);
 
   const RANGE_PROBLEMS = {
     fraction: [
@@ -292,7 +294,7 @@
 {#snippet rangeCell(entry, index)}
   <PickerRowRangeCell
     range={entry?.selectionRange}
-    name={nameOf(entry)}
+    name={spokenNameOf(entry)}
     problem={problemText(problems[index])}
     onChange={(range) => {
       held ??= problems;
@@ -303,7 +305,8 @@
 {/snippet}
 
 <!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). Until the
-     editor authors All-of rows, an All-of member is its read-only row, keeping its range cell. -->
+     editor authors All-of rows, an All-of member shows read-only rows, removable as a whole, and
+     keeps its range cell. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
   {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
@@ -480,5 +483,9 @@
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  .choice-group-all-of-member > :global([data-recipe-range-cell]) {
+    margin-inline-start: auto;
   }
 </style>

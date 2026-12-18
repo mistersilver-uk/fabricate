@@ -549,9 +549,17 @@ function produceFields(result, rosters) {
   };
 }
 
-/** An All-of member's own fields: its named rows joined, the fixed glyph, and its reward count. */
+/** One row of an All-of named with its amount: a component its count, a credit its amount. */
+function rowWithAmount(fields) {
+  if (fields.kind === 'knowledge') return fields.name;
+  const amount = fields.kind === 'currency' ? fields.amountLabel : `×${fields.amountLabel}`;
+  return `${fields.name} ${amount}`.trim();
+}
+
+/** An All-of member's own fields: its rows' names and amounts joined, the fixed glyph, and its
+ *  reward count. */
 function allOfProduceFields(member, rosters) {
-  const names = member.allOf.map((row) => produceFields(row, rosters).name);
+  const names = member.allOf.map((row) => rowWithAmount(produceFields(row, rosters)));
   return {
     kind: 'allOf',
     name: allOfName(names),

@@ -149,13 +149,20 @@ export function resultOutputRows(groups, { system, currencyUnits, taughtName, lo
   );
 }
 
-/** An All-of Alternative's row: its rows' names joined, the fixed glyph, how many rewards it
- *  awards as its amount, and its rows as `parts`. */
+/** One part of an All-of named with its amount: a component its count, a credit its amount, a
+ *  recipe nothing. */
+const partWithAmount = (part) => {
+  if (part.kind === 'knowledge') return part.name;
+  return `${part.name} ${part.kind === 'currency' ? part.amountText : `×${part.qty}`}`.trim();
+};
+
+/** An All-of Alternative's row: its rows' names and amounts joined, the fixed glyph, how many
+ *  rewards it awards as its amount, and its rows as `parts`. */
 function allOfRow(result, context) {
   const parts = resultOutputRows([{ results: result.allOf }], context);
   return {
     kind: 'allOf',
-    name: allOfName(parts.map((part) => part.name)),
+    name: allOfName(parts.map(partWithAmount)),
     img: null,
     glyph: ALL_OF_GLYPH,
     qty: 1,

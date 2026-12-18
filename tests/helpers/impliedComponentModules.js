@@ -8,19 +8,17 @@ const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
 const ALL_OF_LABEL_MODULE = 'src/ui/presenters/allOfLabel.js';
 const ALL_OF_LABEL_MODULES = [ALL_OF_LABEL_MODULE, 'src/utils/ingredientOptionLeaves.js'];
+// The result readers that name a result All-of Alternative through the shared label; all but
+// `awardChoiceRows` also test for one through the choice-group shape.
+const ALL_OF_NAME_MODULES = [ALL_OF_LABEL_MODULE, 'src/ui/svelte/util/foundryLocalize.js'];
+const RESULT_ALL_OF_READERS = [
+  'src/ui/presenters/resultOutputRows.js',
+  'src/ui/presenters/runAwardChoiceProjection.js',
+  'src/ui/model/recipeBrowserModel.js',
+];
+const RESULT_ALL_OF_MODULES = [...ALL_OF_NAME_MODULES, 'src/utils/choiceGroupShape.js'];
 // The Journal readers of `historyPresentation.js`, which names a recorded All-of option; `RunDetail`
 // is one, and its entry below lists the label beside its header meta.
-// The result readers that name a result All-of Alternative through the shared label.
-const RESULT_ALL_OF_READERS = [
-  'resultOutputRows',
-  'awardChoiceRows',
-  'runAwardChoiceProjection',
-].map((name) => `src/ui/presenters/${name}.js`);
-const RESULT_ALL_OF_MODULES = [
-  ALL_OF_LABEL_MODULE,
-  'src/ui/svelte/util/foundryLocalize.js',
-  'src/utils/choiceGroupShape.js',
-];
 const HISTORY_PRESENTATION_READERS = [
   'StepDetails',
   'HistoricalRunDetail',
@@ -63,10 +61,8 @@ export const IMPLIED_MODULES = Object.freeze(
     ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', [ALL_OF_LABEL_MODULE]],
     ...HISTORY_PRESENTATION_READERS.map((path) => [path, ALL_OF_LABEL_MODULES]),
     [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
-    ...[...RESULT_ALL_OF_READERS, 'src/ui/model/recipeBrowserModel.js'].map((path) => [
-      path,
-      RESULT_ALL_OF_MODULES,
-    ]),
+    ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
+    ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
     // The row's tag arm and level cell, drawn by every tree that draws the row.
     [

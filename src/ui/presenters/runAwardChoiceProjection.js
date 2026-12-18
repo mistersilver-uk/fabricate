@@ -15,7 +15,7 @@ import { STAGE_BLOCKERS } from '../../systems/stageReadiness.js';
 import { isAllOfAlternative } from '../../utils/choiceGroupShape.js';
 import { arrayOrEmpty as list } from '../../utils/scalars.js';
 
-import { ALL_OF_GLYPH, allOfName, allOfSpokenName } from './allOfLabel.js';
+import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
 import { resultOutputRows } from './resultOutputRows.js';
 
 const IN_FLIGHT = Object.freeze(['planned', 'recoveryRequired']);
@@ -69,27 +69,41 @@ function alternativeName(member, row, { describe, unclaimable }) {
   return describe.localize('FABRICATE.App.Journal.AwardChoice.UnlearnedRecipe');
 }
 
+/** One alternative, or one row of an All-of, for the award face: named for this viewer, with its
+ *  own amount and the reason it cannot be claimed now. */
+function alternativeEntry(member, row, { describe, unclaimable }) {
+  const reason = unclaimable(member);
+  return {
+    id: member.id,
+    kind: member.kind ?? 'component',
+    name: alternativeName(member, row, { describe, unclaimable: reason }),
+    img: row?.img ?? null,
+    glyph: row?.glyph ?? null,
+    quantity: Number(member.quantity) || 1,
+    quantityFormula: member.quantityFormula ?? null,
+    amountText: row?.amountText ?? null,
+    unclaimable: reason,
+  };
+}
+
 /**
- * An All-of Alternative for the award face: its rows each named for this viewer with its own
- * reason, its name their joined names, and its reason and `blockingName` the first blocked row's.
+ * An All-of Alternative for the award face: its rows each an entry of their own, its name their
+ * joined names, and its reason and `blockingName` the first blocked row's, else the settle's own
+ * answer for the whole.
  */
-function allOfAlternative(member, row, { describe, unclaimable }) {
-  const rows = member.allOf.map((part, index) => {
-    const reason = unclaimable(part);
-    const name = alternativeName(part, row?.parts?.[index], { describe, unclaimable: reason });
-    return { id: part.id, kind: part.kind ?? 'component', name, unclaimable: reason };
-  });
-  const names = rows.map((entry) => entry.name);
+function allOfAlternative(member, row, context) {
+  const rows = member.allOf.map((part, index) =>
+    alternativeEntry(part, row?.parts?.[index], context)
+  );
   const blocking = rows.find((entry) => entry.unclaimable);
   return {
     id: member.id,
     kind: 'allOf',
-    name: allOfName(names),
-    spokenName: allOfSpokenName(names),
+    name: allOfName(rows.map((entry) => entry.name)),
     img: null,
     glyph: ALL_OF_GLYPH,
     rows,
-    unclaimable: blocking?.unclaimable ?? null,
+    unclaimable: blocking ? blocking.unclaimable : context.unclaimable(member),
     blockingName: blocking?.name ?? null,
   };
 }
@@ -99,23 +113,12 @@ function allOfAlternative(member, row, { describe, unclaimable }) {
 function choiceModel({ stepIndex, choice }, { describe, unclaimable }) {
   const members = list(choice.alternatives);
   const rows = resultOutputRows([{ results: members }], describe);
-  const alternatives = members.map((member, index) => {
-    if (isAllOfAlternative(member)) {
-      return allOfAlternative(member, rows[index], { describe, unclaimable });
-    }
-    const reason = unclaimable(member);
-    return {
-      id: member.id,
-      kind: member.kind ?? 'component',
-      name: alternativeName(member, rows[index], { describe, unclaimable: reason }),
-      img: rows[index]?.img ?? null,
-      glyph: rows[index]?.glyph ?? null,
-      quantity: Number(member.quantity) || 1,
-      quantityFormula: member.quantityFormula ?? null,
-      amountText: rows[index]?.amountText ?? null,
-      unclaimable: reason,
-    };
-  });
+  const alternatives = members.map((member, index) =>
+    (isAllOfAlternative(member) ? allOfAlternative : alternativeEntry)(member, rows[index], {
+      describe,
+      unclaimable,
+    })
+  );
   return {
     choiceId: choice.choiceId,
     stepIndex,
