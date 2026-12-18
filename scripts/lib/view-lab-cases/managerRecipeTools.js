@@ -24,7 +24,6 @@ const KIT_GROUP = '[data-recipe-result-group="sm-r-horseshoe-kit-draw"]';
 const EDITOR_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
   /^src\/ui\/svelte\/apps\/manager\/recipe\//,
-  /^src\/ui\/svelte\/components\/(?:ChoiceGroup\.svelte|resultGroupEdits\.js)$/,
   LABEL_SOURCE,
 ]);
 
