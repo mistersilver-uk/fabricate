@@ -209,6 +209,8 @@ function ingredientSet(id, groups) {
 function componentOption(id, componentId, quantity = 1) {
   return { id, match: { type: 'component', componentId }, quantity };
 }
+// A tag option keeps a choice group on its slot and candidate list instead of a Choose one band.
+const FLUX = { id: 'flux', match: { type: 'tags', tags: ['flux'], tagMatch: 'any' }, quantity: 1 };
 
 function recipe(id, name, sets, stepCount = 1) {
   const steps = Array.from({ length: stepCount }, (_unused, index) => ({
@@ -234,11 +236,7 @@ const FIXED_SET = ingredientSet('fixed-set', [
   { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron')] },
 ]);
 const CHOICE_SET = ingredientSet('choice-set', [
-  {
-    id: 'metal',
-    name: 'Metal',
-    options: [componentOption('iron', 'iron'), componentOption('copper', 'copper')],
-  },
+  { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron'), componentOption('copper', 'copper'), FLUX] },
 ]);
 const SHORT_SET = ingredientSet('short-set', [
   { id: 'metal', name: 'Metal', options: [componentOption('iron', 'iron', 6)] },
@@ -1617,7 +1615,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const set = ingredientSet('mixed', [
       {
         id: 'choice',
-        options: [componentOption('large', 'iron', 3), componentOption('small', 'copper', 1)],
+        options: [componentOption('large', 'iron', 3), componentOption('small', 'copper', 1), FLUX],
       },
       { id: 'fixed', options: [componentOption('reserved', 'iron', 1)] },
     ]);
@@ -1654,7 +1652,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const set = ingredientSet('shared', [
       {
         id: 'choice',
-        options: [componentOption('iron', 'iron', 3), componentOption('copper', 'copper', 1)],
+        options: [componentOption('iron', 'iron', 3), componentOption('copper', 'copper', 1), FLUX],
       },
       { id: 'fire', options: [{ match: { type: 'essence', essenceId: 'fire', amount: 2 } }] },
     ]);
@@ -1714,6 +1712,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
           componentOption('lots', 'iron', 5),
           componentOption('spare', 'copper', 1),
           componentOption('one', 'iron', 1),
+          FLUX,
         ],
       },
       { id: 'fixed', options: [componentOption('reserved', 'copper', 2)] },
@@ -1751,7 +1750,7 @@ describe('Journal versioned lifecycle (mounted)', () => {
     const set = ingredientSet('remainder', [
       {
         id: 'choice',
-        options: [componentOption('iron', 'iron', 1), componentOption('steel', 'steel', 1)],
+        options: [componentOption('iron', 'iron', 1), componentOption('steel', 'steel', 1), FLUX],
       },
       { id: 'fuel', options: [componentOption('coal', 'coal', 2)] },
     ]);

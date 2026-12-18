@@ -260,11 +260,11 @@ export function journalLifecycleCases() {
     ],
     // A paused run holds the choices it made, so its rail is inert and the walk stops at the pause.
     paused: [{ selector: '[data-run-action="pause"]' }],
-    'waiting-open-choice': [{ selector: '[data-slot-row] button.fab-slot-tile' }],
-    // A key on the pressed tile hands it keyboard focus without toggling it.
+    'waiting-open-choice': [{ selector: '[data-journal-stage-band] [data-choice-band-frame="1"]' }],
+    // An arrow on the chosen frame moves keyboard focus to the next frame without choosing it.
     'open-choice-focused': [
-      { selector: '[data-slot-row] button.fab-slot-tile' },
-      { selector: '[data-slot-row] button.fab-slot-tile', press: 'ArrowRight' },
+      { selector: '[data-journal-stage-band] [data-choice-band-frame="1"]' },
+      { selector: '[data-journal-stage-band] [data-choice-band-frame="1"]', press: 'ArrowRight' },
     ],
     // Started and matured, which an enabled roll requires, and therefore locked: no open tile is left to walk.
     'check-route': [],
@@ -409,20 +409,19 @@ export function journalLifecycleCases() {
         `[data-run-id="lab-v1-waiting-auto-completes"] ${bolt} + [data-run-status="waiting"]`,
         `${detail} [data-run-completion-switch] input[value="worldTime"]:checked`
       ),
-    // The pressed tile, once a key has put focus on it: only keyboard focus thickens its outline to 4px.
+    // A key on the chosen frame moves keyboard focus to another frame and chooses nothing.
     'open-choice-focused':
       detail +
       has(
-        '[data-slot-row] button.fab-slot-tile[aria-pressed="true"]:focus',
-        '[data-choice-id]:not(:disabled)'
+        '[data-journal-stage-band] [role="radio"][aria-checked="false"]:focus',
+        '[data-journal-stage-band] [data-choice-band-frame="1"][aria-checked="true"]'
       ),
-    // An open requirement rail belongs to an unbegun stage, which offers the begin decision instead.
+    // An editable band belongs to an unbegun stage, which offers the begin decision instead.
     'waiting-open-choice':
       detail +
       has(
-        '[data-choice-options] [data-choice-id]:not(:disabled)',
-        '[data-slot-row] button[aria-pressed="true"]',
-        '[data-run-action="begin"]:disabled'
+        '[data-journal-stage-band][role="radiogroup"] [data-choice-band-frame="1"][aria-checked="true"]',
+        '[data-run-action="begin"]'
       ) +
       lacks(primary),
     // The stage the player has not begun: its own control, and no roll offered until it starts.

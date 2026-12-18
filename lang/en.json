@@ -1130,7 +1130,6 @@
         "Band": {
           "Title": "Choose one",
           "Hint": "Everything in the option you pick is used.",
-          "HintLocked": "Locked in when you rolled.",
           "Fixed": "Every craft uses",
           "FixedHint": "Always used.",
           "Or": "or",

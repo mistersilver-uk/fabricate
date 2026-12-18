@@ -4,6 +4,7 @@
  * elsewhere never locks a candidate. A candidate's `claimed` is what the rest of the
  * stage takes of that stack: exclusive component and tag claims plus the essence allocation's units.
  */
+import { createBandReporter, routesToBand } from '../../systems/choiceBandReport.js';
 import {
   idOf,
   iterableToArray,
@@ -49,6 +50,35 @@ function unitsOf(plan, itemId) {
       (entry) => (stringOrNull(entry.item?.uuid) || stringOrNull(idOf(entry.item))) === itemId
     )
     .reduce((sum, entry) => sum + Math.max(0, Number(entry.quantity) || 0), 0);
+}
+
+/** Per option, per part, `{ have, need, claimedAbove }` against the stage's selection, read off
+ * the presentations' held candidates. */
+function bandReport(group, ingredientSet, selection, options) {
+  const groups = iterableToArray(ingredientSet.ingredientGroups);
+  const presentationOf = new Map();
+  for (const [index, option] of iterableToArray(group?.options).entries()) {
+    const presentation = options[index];
+    const allOf = presentation.kind === 'allOf';
+    const rows = allOf ? option.allOf : [option];
+    for (const [at, row] of rows.entries()) {
+      presentationOf.set(row, allOf ? presentation.parts[at] : presentation);
+    }
+  }
+  return createBandReporter({
+    groups,
+    plan: iterableToArray(selection?.plan),
+    spends: iterableToArray(selection?.currencySpends),
+    stacksOf: (row) =>
+      iterableToArray(presentationOf.get(row)?.candidates).map((item) => ({
+        key: item.itemId,
+        held: item.held,
+      })),
+    currencyOf: (row) => ({
+      have: presentationOf.get(row)?.available ? Number(row?.match?.amount) || 0 : 0,
+      claimedAbove: 0,
+    }),
+  }).reportBand(groups.indexOf(group));
 }
 
 const UNSTOCKED_KINDS = new Set(['essence', 'currency', 'allOf']);
@@ -103,6 +133,10 @@ export function choiceAvailability({
     groupId,
     selectedOptionIndex: selectedIngredientIndex(group, optionOverrides, selection),
     options,
+    ...(routesToBand(group) && {
+      band: true,
+      report: bandReport(group, ingredientSet, selection, options),
+    }),
   };
 }
 

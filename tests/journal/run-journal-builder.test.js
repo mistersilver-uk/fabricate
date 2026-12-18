@@ -3570,6 +3570,8 @@ test('current-step availability delegates material choices and shared essence al
       {
         groupId: 'choice',
         selectedOptionIndex: 0,
+        band: true,
+        report: [[{ have: 3, need: 1, claimedAbove: 1 }], [{ have: 0, need: 1, claimedAbove: 0 }]],
         options: [
           {
             index: 0,
@@ -3581,15 +3583,7 @@ test('current-step availability delegates material choices and shared essence al
             colorToken: null,
             need: 1,
             available: true,
-            candidates: [
-              {
-                itemId: 'Item.ember',
-                name: 'Ember',
-                img: 'icons/ember.webp',
-                held: 3,
-                available: true,
-              },
-            ],
+            candidates: [{ itemId: 'Item.ember', name: 'Ember', img: 'icons/ember.webp', held: 3, available: true }],
             held: 3,
           },
           {
