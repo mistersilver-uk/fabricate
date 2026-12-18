@@ -40,6 +40,12 @@ test('a component named only by an All-of part reaches requiredBy', async () => 
 
   const entries = get(store.viewState).worldScope.component.entries;
   const requiredBy = (id) => entries.find((entry) => entry.id === id)?.requiredBy ?? [];
-  assert.deepEqual(requiredBy('leather').map((reference) => reference.id), ['r-haft']);
-  assert.deepEqual(requiredBy('ingot').map((reference) => reference.id), ['r-haft']);
+  assert.deepEqual(
+    requiredBy('leather').map((reference) => reference.id),
+    ['r-haft']
+  );
+  assert.deepEqual(
+    requiredBy('ingot').map((reference) => reference.id),
+    ['r-haft']
+  );
 });

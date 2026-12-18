@@ -214,7 +214,10 @@ describe('the greedy short-part report', () => {
 describe('the joint search over a shared ledger', () => {
   it('does not spend the head part twice when a later group needs the same tag', () => {
     const set = setOf([allOf(woodTag(), component('oak'))], [component('pine')]);
-    const selection = solve(set, [stack('oak-1', 'oak', 1, ['wood']), stack('pine-1', 'pine', 2, ['wood'])]);
+    const selection = solve(set, [
+      stack('oak-1', 'oak', 1, ['wood']),
+      stack('pine-1', 'pine', 2, ['wood']),
+    ]);
     assert.equal(selection.success, true);
   });
 

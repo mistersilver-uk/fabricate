@@ -78,7 +78,8 @@ describe('IngredientGroup normalization', () => {
     const options = [component('oak', { alternatives: [component('ash')] }), component('bone')];
     const json = new IngredientGroup({ id: 'g1', name: 'Grip', options }).toJSON();
     // Frozen from the pre-feature serializer, so a changed key order or field fails here.
-    const frozen = '{"id":"g1","name":"Grip","options":[{"match":{"type":"component","componentId":"oak"},"componentId":"oak","quantity":1,"alternatives":[{"match":{"type":"component","componentId":"ash"},"componentId":"ash","quantity":1}]},{"match":{"type":"component","componentId":"bone"},"componentId":"bone","quantity":1}]}';
+    const frozen =
+      '{"id":"g1","name":"Grip","options":[{"match":{"type":"component","componentId":"oak"},"componentId":"oak","quantity":1,"alternatives":[{"match":{"type":"component","componentId":"ash"},"componentId":"ash","quantity":1}]},{"match":{"type":"component","componentId":"bone"},"componentId":"bone","quantity":1}]}';
     assert.equal(JSON.stringify(json), frozen);
   });
 
