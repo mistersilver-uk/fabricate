@@ -535,7 +535,7 @@ They are stated here rather than left to `## Scoped entity editor patterns` beca
     `data-models/spec.md` -> Scoped Entity Definitions requirement 16 makes the basis the UNION of the world roster with the system's surviving in-system array, so an essence that is still a world entity is still in the basis after its in-system row is gone and there is nothing for the prune to act on.
     Re-adding restores the row and the essence resolves again over quantities it never lost, which is what makes the copy's promise true in both directions.
     This is exactly why the verb may only be reached from a world-scope screen: with NO world half the basis is the in-system array alone and the strip is real, and it is also why `Delete this essence` — which removes the world entity — DOES prune, correctly.
-14. **The System Essence Rules subtitle states what the list holds, what disabling stops and where identity comes from**, naming the system: `What each essence does on craft in <system>. Disabling stops the crafting effect — ingredient matching still sees the value. Names, icons and colours come from the Essence Catalogue.`
+14. **The System Essence Rules subtitle is one short line stating what the list holds**, naming the system: `What each essence does on craft in <system>.`
     The world Essence Catalogue's states what that screen owns: `One definition per quality — name, icon, colour. What an essence does on craft is set by rules in each system that uses it.`
     Neither uses the other's vocabulary; "definitions" is world scope's word and a system authors none.
 15. **BOTH essence inspectors render the same `SYSTEM RULES n / m` panel, from one component.**

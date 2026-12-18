@@ -63,7 +63,7 @@
       {@render identity()}
     {:else}
       {#if title}<h1 class="manager-title">{title}</h1>{/if}
-      {#if subtitle}<p class="manager-subtitle">{subtitle}</p>{/if}
+      {#if subtitle}<p class="manager-subtitle" title={subtitle}>{subtitle}</p>{/if}
     {/if}
   </div>
   {@render actions?.()}

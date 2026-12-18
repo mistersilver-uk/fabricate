@@ -5449,7 +5449,7 @@
         },
         "Essence": {
           "Title": "Essences",
-          "Subtitle": "What each essence does on craft in {system}. Disabling stops the crafting effect — ingredient matching still sees the value. Names, icons and colours come from the Essence Catalogue.",
+          "Subtitle": "What each essence does on craft in {system}.",
           "Actions": "Essence actions",
           "CreateTitle": "Create essence",
           "CreateBandTitle": "Add an essence definition",
@@ -7244,9 +7244,9 @@
             "StatusOffStaged": "Off in every crafting system",
             "PerToolNote": "Breakage, on-break, prerequisites and the check bonus each carry a value of their own, so they stay per-Tool — open a Tool to edit them."
           },
-          "Subtitle": "Which Tools this system uses, and where it departs from the world defaults. Identity, art and description stay in the world catalogue.",
+          "Subtitle": "Which Tools this system uses, and where it departs from the world defaults.",
           "LibraryTitle": "Tool Rules",
-          "LibrarySubtitle": "Which Tools this system uses, and where it departs from the world defaults. Identity, art and description stay in the world catalogue.",
+          "LibrarySubtitle": "Which Tools this system uses, and where it departs from the world defaults.",
           "EditTitle": "Edit Tool",
           "EditSubtitle": "Configure Tool identity, breakage, requirements, and validation.",
           "Edit": "Edit Tool",
