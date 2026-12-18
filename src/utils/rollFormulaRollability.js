@@ -60,3 +60,9 @@ export function quantityFormulaErrors(quantityFormula, Roll) {
   const problem = quantityFormulaProblem(quantityFormula, Roll);
   return problem ? [QUANTITY_FORMULA_PROBLEMS[problem]] : [];
 }
+
+/** The persisted form of an amount formula: a trimmed non-empty string, or `null` for absent. */
+export function normalizeQuantityFormula(value) {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  return trimmed.length > 0 ? trimmed : null;
+}

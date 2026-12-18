@@ -343,6 +343,7 @@
           group={item}
           {offer}
           reward={recipeSurface}
+          mintId={newId}
           onChange={(next) => updateItem(index, next)}
           onRemove={() => removeItem(index)}
         />

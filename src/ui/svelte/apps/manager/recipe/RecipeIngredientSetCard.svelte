@@ -11,9 +11,9 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  // No essence offer projection here: the adder creates an unnamed row and the choice group
-  // applies the offer to the row's catalogue. The adder gates on the unfiltered roster, because a
-  // system whose essences are all disabled must keep the match type.
+  // The adder gates on the unfiltered essence roster, because a system whose essences are all
+  // disabled must keep the match type; `ingredientOffer` applies the offer to the rows' catalogue.
+  import { ingredientOffer } from '../../../../presenters/ingredientOffer.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
   import KindAdder from '../../../components/KindAdder.svelte';
   import SetCard from '../../../components/SetCard.svelte';
@@ -21,10 +21,7 @@
   import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { newDraftId as newId } from '../../../util/draftId.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
-  import {
-    emptyIngredientOption,
-    offeredIngredientKinds,
-  } from '../../../components/pickerRowKinds.js';
+  import { emptyIngredientOption } from '../../../components/pickerRowKinds.js';
 
   let {
     set = {},
@@ -64,10 +61,17 @@
   const groups = $derived(Array.isArray(set?.ingredientGroups) ? set.ingredientGroups : []);
   const groupKeys = $derived(uniqueRowKeys(groups));
 
-  // The kind select's own subset, essence gated on the UNFILTERED roster (see the import note).
-  const kinds = $derived(
-    offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled })
+  const offer = $derived(
+    ingredientOffer({
+      componentOptions,
+      itemTags,
+      tagComponentCounts,
+      currencyUnits,
+      currencyEnabled,
+      essenceOptions,
+    })
   );
+  const kinds = $derived(offer.kinds);
 
   // The id of the requirement whose name field takes focus once the caller hands it back; the next
   // set that does not hold it disarms it, so a refused write never moves focus. Rooted at the card
@@ -178,14 +182,9 @@
         {/snippet}
         <ChoiceGroup
           {group}
-          {componentOptions}
-          {itemTags}
+          {offer}
           {onCreate}
           {createTemplates}
-          {tagComponentCounts}
-          {currencyUnits}
-          {currencyEnabled}
-          {essenceOptions}
           {anyOneOfHint}
           optionDetail={optionDetail ? detailOf : null}
           onChange={(nextGroup) => updateGroup(index, nextGroup)}

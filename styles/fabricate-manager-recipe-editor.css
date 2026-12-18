@@ -628,21 +628,21 @@
 }
 
 /* A requirement is a flat container by default (a single alternative reads as a bare row). */
-.fabricate-manager .manager-recipe-ingredient-requirement {
+.fabricate-choice-group.manager-recipe-ingredient-requirement {
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-2);
 }
 
 /* The any-one-of (or) container is an accent box with a header pill, not a plain box with a left bar; its corner is the ladder's well radius. Header, rows and adder stand 8px apart on the requirement's gap. */
-.fabricate-manager .manager-recipe-ingredient-requirement.has-alternatives {
+.fabricate-choice-group.manager-recipe-ingredient-requirement.has-alternatives {
   padding: var(--fab-space-3);
   border: 1px solid var(--fab-accent-border);
   border-radius: 9px;
   background: var(--fab-accent-soft);
 }
 
-.fabricate-manager .manager-recipe-any-one-of-head {
+.fabricate-choice-group .manager-recipe-any-one-of-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -650,7 +650,7 @@
 }
 
 /* The pill names the group's state in the accent family. */
-.fabricate-manager .manager-recipe-any-one-of-pill {
+.fabricate-choice-group .manager-recipe-any-one-of-pill {
   display: inline-flex;
   align-items: center;
   gap: var(--fab-space-chip);
@@ -665,11 +665,12 @@
   text-transform: uppercase;
 }
 
-.fabricate-manager .manager-recipe-any-one-of-hint {
+.fabricate-choice-group .manager-recipe-any-one-of-hint {
+  color: var(--fab-text-muted);
   font-size: 0.74rem;
 }
 
-.fabricate-manager .manager-recipe-ingredient-requirement-options {
+.fabricate-choice-group .manager-recipe-ingredient-requirement-options {
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-2);
@@ -1101,6 +1102,7 @@
 /* The read-only currency face, which is the one place a unit is still static text: a cost authored before the system turned currency off. */
 .fabricate-manager .manager-recipe-currency-unit.is-readonly,
 .fabricate-picker-row .manager-recipe-option-quantity.is-readonly,
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-quantity.is-readonly,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-quantity.is-readonly {
   display: inline-flex;
   align-items: center;
@@ -1108,8 +1110,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The amount's rules are rooted at the row, so a published row draws them under any host; each keeps a twin for the two manager hosts that draw the amount outside a row, a choice group's award line and an iterative counter's Start cell, at the same specificity. */
+/* The amount's rules are rooted at the row, so a published row draws them under any host; each keeps a twin for the two hosts that draw the amount outside a row, a choice group's award line, rooted at the group as well, and an iterative counter's Start cell, at the same specificity. */
 .fabricate-picker-row .manager-recipe-option-controls,
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-controls,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls {
   display: flex;
   flex: 0 0 auto;
@@ -1119,6 +1122,7 @@
 
 /* The amount slot has one size: the horizontal `Stepper`'s own 102 x 28 (two 22px adjuncts, a 48px input, two 2px gaps, 2px padding and a 1px border each side), so a Rolled row is exactly as tall and as wide as a Fixed one, under every host; `formula.fill` alone runs it on to the end of its slot. */
 .fabricate-picker-row input[data-recipe-option-formula],
+.fabricate-choice-group input[data-recipe-option-formula],
 .fabricate-manager input[data-recipe-option-formula] {
   box-sizing: border-box;
   width: 102px;
@@ -1134,6 +1138,7 @@
 
 /* Invalid at rest, not only while focused, as `.fabricate-select-trigger[aria-invalid="true"]` is. */
 .fabricate-picker-row input[data-recipe-option-formula][aria-invalid="true"],
+.fabricate-choice-group input[data-recipe-option-formula][aria-invalid="true"],
 .fabricate-manager input[data-recipe-option-formula][aria-invalid="true"] {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
@@ -1146,6 +1151,7 @@
 
 /* The unit right of the amount, in the body face (library `<PickerRow>`'s `.k-unit`). Capped at the presets' width, so a long abbreviation ellipsizes rather than moving the wrap points. */
 .fabricate-picker-row .manager-recipe-option-unit,
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-unit,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-unit {
   flex: 0 0 auto;
   max-width: 16px;
@@ -1159,6 +1165,7 @@
 
 /* A requirement row's invalid message, in the danger text at the row's small size: the amount slot's, a choice group header's and a range cell's alike. */
 .fabricate-picker-row .manager-recipe-option-invalid,
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-invalid,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-invalid {
   color: var(--fab-danger-text);
   font-size: 0.66rem;
@@ -1166,12 +1173,14 @@
 
 /* The invalid message hangs on a second line under the toggle, after the remove: `order` moves non-focusable text only, so tab order and `aria-describedby` are unchanged. `contain: inline-size` gives it no intrinsic width and the negative end margin cancels the gap it would add, so the controls keep a valid row's width. */
 .fabricate-picker-row .manager-recipe-option-controls:has(> .manager-recipe-option-invalid),
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-controls:has(> .manager-recipe-option-invalid),
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls:has(> .manager-recipe-option-invalid) {
   flex-wrap: wrap;
   row-gap: var(--fab-space-1);
 }
 
 .fabricate-picker-row .manager-recipe-option-controls > .manager-recipe-option-invalid,
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-controls > .manager-recipe-option-invalid,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-controls > .manager-recipe-option-invalid {
   order: 1;
   flex: 0 0 100%;
@@ -1269,82 +1278,82 @@
 }
 
 /* A choice group's members wrap the same way, against their own list, because a rolled member's range cell widens the row: under the width one line needs, the second line holds the toggle, the amount and then the range cell. */
-.fabricate-manager .manager-recipe-result-group-members {
+.fabricate-choice-group .manager-recipe-result-group-members {
   container: fabricate-result-members / inline-size;
 }
 
 /* A member's range problem spans the row rather than the controls' column: the controls step aside so the message is a row item, which `order` puts last on a line of its own, so the first line stays centred. */
-.fabricate-manager .manager-recipe-result-group-members > .is-result:has(> .manager-recipe-option-controls > [data-recipe-range-problem]) {
+.fabricate-choice-group .manager-recipe-result-group-members > .is-result:has(> .manager-recipe-option-controls > [data-recipe-range-problem]) {
   align-items: center;
 }
 
-.fabricate-manager .manager-recipe-result-group-members > .is-result:has(> .manager-recipe-option-controls > [data-recipe-range-problem]) > .manager-recipe-option-controls {
+.fabricate-choice-group .manager-recipe-result-group-members > .is-result:has(> .manager-recipe-option-controls > [data-recipe-range-problem]) > .manager-recipe-option-controls {
   /* stylelint-disable-next-line plugin/no-unsupported-browser-features */
   display: contents;
 }
 
-.fabricate-manager .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > [data-recipe-range-problem] {
+.fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > [data-recipe-range-problem] {
   order: 6;
   margin-inline-end: 0;
 }
 
 @container fabricate-result-members (max-width: 809px) {
-  .fabricate-manager .manager-recipe-result-group-members > .is-result {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result {
     row-gap: var(--fab-space-1);
   }
 
-  .fabricate-manager .manager-recipe-result-group-members > .is-result::after {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result::after {
     content: '';
     flex-basis: 100%;
     order: 2;
   }
 
-  .fabricate-manager .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls {
     /* stylelint-disable-next-line plugin/no-unsupported-browser-features */
     display: contents;
   }
 
-  .fabricate-manager .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > * {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > * {
     order: 4;
   }
 
-  .fabricate-manager .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > .manager-recipe-option-remove {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > .manager-recipe-option-remove {
     order: 1;
   }
 
-  .fabricate-manager .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > :is(.manager-recipe-option-divider, .manager-recipe-range-cell) {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > :is(.manager-recipe-option-divider, .manager-recipe-range-cell) {
     order: 5;
   }
 
-  .fabricate-manager .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > .manager-recipe-option-invalid {
+  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > .manager-recipe-option-invalid {
     order: 6;
     margin-inline-end: 0;
   }
 }
 
 /* A result-side choice group's header: one line of controls read as a sentence, whose chooser wraps whole beneath it on a narrow box, a selection line under a roll, and the help line. */
-.fabricate-manager .manager-recipe-award-header {
+.fabricate-choice-group .manager-recipe-award-header {
   display: grid;
   gap: var(--fab-space-2);
 }
 
-.fabricate-manager .manager-recipe-award-line {
+.fabricate-choice-group .manager-recipe-award-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fab-space-2);
 }
 
-.fabricate-manager .manager-recipe-award-strategy .fabricate-select-trigger {
+.fabricate-choice-group .manager-recipe-award-strategy .fabricate-select-trigger {
   width: 124px;
 }
 
-.fabricate-manager .manager-recipe-award-spacer {
+.fabricate-choice-group .manager-recipe-award-spacer {
   flex: 1 1 8px;
 }
 
 /* Repeats (library `<PickerRow> <ChoiceGroup>` "up to N, by roll"): a quiet 26px status button, a `···` mark then its state word on no edge. (0,5,0) beats the family's 34px rules, and the resting paint is `:not(:disabled)` so the disabled invariant holds. */
-.fabricate-manager .fabricate-button.fabricate-button.fabricate-button.manager-recipe-award-repeats {
+.fabricate-choice-group .fabricate-button.fabricate-button.fabricate-button.manager-recipe-award-repeats {
   height: 26px;
   min-height: 26px;
   padding: 0 var(--fab-space-3);
@@ -1353,31 +1362,31 @@
   font-weight: 500;
 }
 
-.fabricate-manager .fabricate-button.fabricate-button.fabricate-button.manager-recipe-award-repeats:not(:disabled) {
+.fabricate-choice-group .fabricate-button.fabricate-button.fabricate-button.manager-recipe-award-repeats:not(:disabled) {
   border-color: transparent;
   color: var(--fab-text-secondary);
 }
 
-.fabricate-manager .manager-recipe-award-repeats > i {
+.fabricate-choice-group .manager-recipe-award-repeats > i {
   font-size: 11px;
 }
 
-.fabricate-manager .manager-recipe-award-caption,
-.fabricate-manager .manager-recipe-award-help {
+.fabricate-choice-group .manager-recipe-award-caption,
+.fabricate-choice-group .manager-recipe-award-help {
   margin: 0;
   color: var(--fab-text-muted);
   font-size: 0.7rem;
 }
 
 /* A rolled member's range cell: two short mono number fields in the convert control's slot, stated over the field's own control chrome. */
-.fabricate-manager .manager-recipe-range-cell {
+.fabricate-choice-group .manager-recipe-range-cell {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: var(--fab-space-1);
 }
 
-.fabricate-manager .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range] {
+.fabricate-choice-group .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range] {
   box-sizing: border-box;
   width: 52px;
   height: 28px;
@@ -1393,19 +1402,19 @@
   text-align: center;
 }
 
-.fabricate-manager .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range][aria-invalid="true"] {
+.fabricate-choice-group .manager-recipe-range-cell .fabricate-field.fabricate-field input[data-recipe-range][aria-invalid="true"] {
   border-color: var(--fab-danger-border);
   background: var(--fab-danger-soft);
 }
 
-.fabricate-manager .manager-recipe-range-dash,
-.fabricate-manager .manager-recipe-range-glyph {
+.fabricate-choice-group .manager-recipe-range-dash,
+.fabricate-choice-group .manager-recipe-range-glyph {
   color: var(--fab-text-subtle);
 }
 
 /* Vertical divider before a rolled member's range cell. */
 .fabricate-picker-row .manager-recipe-option-divider,
-.fabricate-manager .manager-recipe-option-divider {
+.fabricate-choice-group .manager-recipe-option-divider {
   flex: 0 0 auto;
   width: 1px;
   height: 22px;
@@ -1415,7 +1424,8 @@
 /* The Any/All tag-match toggle's own track and segment rules are gone; it renders the shipped `SegmentedControl`, which carries its own scoped styles. */
 
 /* The requirement's single "or..." control: one popover per requirement offering the ingredient kinds this system can honour, replacing the loose per-row and footer add-buttons. */
-.fabricate-manager .manager-recipe-requirement-adds {
+.fabricate-choice-group .manager-recipe-requirement-adds,
+.fabricate-manager .manager-recipe-tools-section > .manager-recipe-requirement-adds {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1426,6 +1436,7 @@
 /* ── The row's two in-row affordances, and the rules that never paint ── `or…` and `+ Tag` are the two dashed affordances a requirement row carries. */
 
 /* The library `<PickerRow>` specimen's dashed button: 28px, level with the stepper, text alone at 11px/600 muted with 12px padding, going `--fab-accent` on an accent edge on hover. */
+.fabricate-choice-group .manager-recipe-or-trigger,
 .fabricate-manager .manager-recipe-or-trigger {
   appearance: none;
   -webkit-appearance: none;
@@ -1450,6 +1461,7 @@
   cursor: pointer;
 }
 
+.fabricate-choice-group .manager-recipe-or-trigger:hover,
 .fabricate-manager .manager-recipe-or-trigger:hover {
   border-color: var(--fab-accent-border);
   color: var(--fab-accent);
@@ -1479,6 +1491,7 @@
 
 /* The quantity is the shared horizontal Stepper; its input carries this class alongside `.fab-stepper-input`, so only mono alignment is added here — the stepper supplies the borderless chrome. */
 .fabricate-picker-row .manager-recipe-option-quantity,
+.fabricate-choice-group :where(.manager-recipe-award-line) .manager-recipe-option-quantity,
 .fabricate-manager :where(.manager-recipe-award-line, .manager-counter-instances) .manager-recipe-option-quantity {
   font-family: var(--fab-font-mono);
 }

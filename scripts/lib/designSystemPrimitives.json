@@ -898,10 +898,10 @@
       "library": "<ChoiceGroup>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The choice group: a requirement whose alternatives sit in the `Any one of` box, on the ingredient side and the result side.",
-        "`src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` draws its ingredient-side form, `library.html`'s `<ChoiceGroup>` specifies it, and it is manager-only.",
+        "`src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte` draws its ingredient-side form, `library.html`'s `<ChoiceGroup>` specifies it, and the published seam's adapter `publishedComponents.svelte.js` offers its mapped form to a companion's own requirements and rewards, so it is shared.",
         "Its `optionDetail` snippet draws beneath each ingredient-side row, which the set card uses for an iterative recipe's Starting counters, and `library.html`'s \"ingredient with detail\" unit specifies it."
       ]
     },

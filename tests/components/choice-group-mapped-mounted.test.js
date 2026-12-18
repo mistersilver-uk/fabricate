@@ -1,0 +1,106 @@
+/**
+ * `ChoiceGroup`'s mapped form: `group.members` are row values the rows read and write as they are,
+ * so a member of a kind the recipe mapping does not carry, `tool` among them, round-trips whole.
+ */
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
+
+const harness = choiceGroupHarness('fabricate-choice-group-mapped-');
+
+const OFFER = Object.freeze({
+  kinds: ['component', 'tool'],
+  readonlyKinds: [],
+  catalogue: {
+    component: [{ id: 'c-iron', label: 'Iron ingot', icon: 'fas fa-cube' }],
+    tool: [{ id: 't-tongs', label: 'Tongs', icon: 'fas fa-screwdriver-wrench' }],
+  },
+});
+
+const iron = () => ({ kind: 'component', id: 'c-iron', tags: [], tagMatch: 'any', quantity: 2 });
+/** A tool member carrying a member of the companion's own, which no recipe record holds. */
+const tongs = () => ({ kind: 'tool', id: 't-tongs', tags: [], tagMatch: 'any', grip: 'firm' });
+
+async function mountGroup(group, props = {}) {
+  const changes = [];
+  const removes = [];
+  const root = await harness.mount({
+    group,
+    offer: OFFER,
+    onChange: (next) => {
+      changes.push(next);
+    },
+    onRemove: () => {
+      removes.push(true);
+    },
+    ...props,
+  });
+  return { root, changes, removes };
+}
+
+const rows = (root) => [...root.querySelectorAll('[data-recipe-option]')];
+
+describe('ChoiceGroup’s mapped form', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  it('hands a tool member back unchanged when another member is edited', async () => {
+    const group = { members: [iron(), tongs()], chooser: 'playerChooses' };
+    const { root, changes } = await mountGroup(group);
+    rows(root)[0].querySelector('[data-stepper-increment]').click();
+    assert.equal(changes.length, 1);
+    assert.deepEqual(changes[0], { ...group, members: [{ ...iron(), quantity: 3 }, tongs()] });
+    assert.ok(changes[0].members[1] === group.members[1], 'the tool member is the very object');
+  });
+
+  it('keeps a tool member’s own members through its own edit', async () => {
+    const { root, changes } = await mountGroup({ members: [iron(), tongs()] });
+    rows(root)[1].querySelector('[data-recipe-option-clear]').click();
+    assert.deepEqual(changes[0].members[1], { ...tongs(), id: '' });
+  });
+
+  it('draws one ingredient member as the bare row and two as the box', async () => {
+    const bare = await mountGroup({ members: [tongs()] });
+    assert.ok(!bare.root.querySelector('[data-recipe-any-one-of]'), 'no box around one member');
+    harness.remount();
+    const box = await mountGroup({ members: [iron(), tongs()] });
+    assert.ok(box.root.querySelector('[data-recipe-any-one-of]'), 'the box around two');
+  });
+
+  it('draws the result side as the box, which stays a group down to one member', async () => {
+    const group = { members: [iron(), tongs()] };
+    const { root, changes, removes } = await mountGroup(group, { side: 'result' });
+    assert.ok(root.querySelector('[data-recipe-result-group]'), 'the box');
+    root.querySelector('[data-recipe-remove="result-alternative"]').click();
+    assert.deepEqual(changes, [{ members: [tongs()] }]);
+    await harness.setProps({ group: changes[0] });
+    assert.ok(root.querySelector('[data-recipe-result-group]'), 'one member is still the box');
+    root.querySelector('[data-recipe-remove="result-alternative"]').click();
+    assert.deepEqual(removes, [true], 'the last member removes the group');
+  });
+
+  it('appends a blank row value of the chosen kind, keeping every other key', async () => {
+    const group = { members: [iron()], awardStrategy: 'upTo', awardCount: 2 };
+    const { root, changes } = await mountGroup(group, {
+      side: 'result',
+      offer: { ...OFFER, kinds: ['component'] },
+    });
+    root.querySelector('[data-recipe-add="alternative"]').click();
+    assert.deepEqual(changes, [
+      {
+        ...group,
+        members: [iron(), { kind: 'component', id: '', tags: [], tagMatch: 'any', quantity: 1 }],
+      },
+    ]);
+  });
+
+  it('keeps a rolled member’s range through its row’s edit', async () => {
+    const ranged = { ...iron(), selectionRange: { from: 1, to: 10 } };
+    const group = { members: [ranged, tongs()], chooser: 'rolled', selectionFormula: '1d20' };
+    const { root, changes } = await mountGroup(group, { side: 'result' });
+    rows(root)[0].querySelector('[data-stepper-increment]').click();
+    assert.deepEqual(changes[0].members[0], { ...ranged, quantity: 3 });
+  });
+});

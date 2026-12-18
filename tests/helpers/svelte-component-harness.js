@@ -308,6 +308,7 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   // essence offer (read by its ingredient form) it imports.
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/model/essenceValidation.js',
+  'src/ui/presenters/ingredientOffer.js',
   // ... and normalises an essence option's icon through the shared normaliser and its catalogue.
   'src/ui/svelte/util/essenceIcons.js',
   'src/ui/svelte/util/foundryIconVocabulary.js',
@@ -352,7 +353,9 @@ export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/components/resultRows.js',
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/presenters/recipeCurrency.js',
-  // The essence option icon is read through the normaliser and its catalogue.
+  // The offer its callers build, and the essence option icon it reads through the normaliser.
+  'src/ui/presenters/ingredientOffer.js',
+  'src/ui/model/essenceValidation.js',
   'src/ui/svelte/util/essenceIcons.js',
   'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',

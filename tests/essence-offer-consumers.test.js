@@ -21,7 +21,7 @@ const PICKER_ROW_NAME_FIELD = 'src/ui/svelte/components/PickerRowNameField.svelt
 const CONSUMERS = Object.freeze([
   ['src/ui/svelte/apps/manager/component/ComponentEssencesCard.svelte', 'visibleEssenceOptions'],
   ['src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte', 'visibleEssenceOptions'],
-  ['src/ui/svelte/components/ChoiceGroup.svelte', 'visibleEssenceOptions'],
+  ['src/ui/presenters/ingredientOffer.js', 'visibleEssenceOptions'],
   // The world Component entry's `Essence contribution` card: the same quantity grid over the
   // world essence catalogue, whose `enabled` is the world master switch — an offer and the
   // editing surface for the world map at once.
@@ -32,6 +32,8 @@ const CONSUMERS = Object.freeze([
 const ROW_CALLERS_WITHOUT_ESSENCES = Object.freeze({
   'src/ui/svelte/apps/manager/component/ComponentSalvageCard.svelte':
     'A salvage result names a component and nothing else, so its catalogue has no essence kind.',
+  'src/ui/svelte/components/ChoiceGroup.svelte':
+    "The group draws its caller's offer, whose essence catalogue `ingredientOffer.js` projects.",
   'src/ui/svelte/apps/manager/ProgressiveStageList.svelte':
     'A progressive stage names a component and nothing else, so its catalogue has no essence kind.',
   'src/ui/publishedComponents.svelte.js':

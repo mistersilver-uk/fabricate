@@ -6,8 +6,11 @@ const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
 const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
-// The requirement row's closure localizes through the app root's context, not the host bridge.
+// The requirement row's and the choice group's closures localize through the app root's context,
+// not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
+  'ChoiceGroup',
+  'ChoiceGroupAwardHeader',
   'PickerRow',
   'PickerRowAmount',
   'PickerRowKindMenu',

@@ -454,20 +454,18 @@
           }
         ]
       },
-      "componentOptions": [
-        {
-          "id": "oak-haft",
-          "name": "Oak Haft"
+      "offer": {
+        "kinds": ["component", "tags", "currency"],
+        "readonlyKinds": [],
+        "catalogue": {
+          "component": [{ "id": "oak-haft", "label": "Oak Haft", "icon": "fas fa-cube" }],
+          "tags": [
+            { "id": "hardwood", "label": "hardwood", "icon": "fas fa-tag" },
+            { "id": "seasoned", "label": "seasoned", "icon": "fas fa-tag" }
+          ],
+          "currency": [{ "id": "sp", "label": "Silver", "icon": "fa-solid fa-coins", "unit": "sp" }]
         }
-      ],
-      "itemTags": ["hardwood", "seasoned"],
-      "currencyUnits": [
-        {
-          "id": "sp",
-          "label": "Silver",
-          "abbreviation": "sp"
-        }
-      ],
+      },
       "anyOneOfHint": "the crafter picks one of these three"
     }
   },
@@ -492,12 +490,13 @@
           }
         ]
       },
-      "componentOptions": [
-        {
-          "id": "iron-bar",
-          "name": "Iron Bar"
+      "offer": {
+        "kinds": ["component", "tags"],
+        "readonlyKinds": [],
+        "catalogue": {
+          "component": [{ "id": "iron-bar", "label": "Iron Bar", "icon": "fas fa-cube" }]
         }
-      ]
+      }
     }
   },
   {
@@ -850,13 +849,20 @@
           }
         ]
       },
-      "componentOptions": [{ "id": "oak-haft", "name": "Oak Haft" }],
-      "itemTags": ["hardwood"],
-      "essenceOptions": [{ "id": "vitality", "name": "Vitality" }],
-      "currencyUnits": [{ "id": "gp", "label": "Gold", "abbreviation": "gp" }],
-      "currencyEnabled": true
+      "offer": {
+        "kinds": ["component", "tags", "essence", "currency"],
+        "readonlyKinds": [],
+        "catalogue": {
+          "component": [{ "id": "oak-haft", "label": "Oak Haft", "icon": "fas fa-cube" }],
+          "tags": [{ "id": "hardwood", "label": "hardwood", "icon": "fas fa-tag" }],
+          "essence": [
+            { "id": "vitality", "label": "Vitality", "icon": "fas fa-flask-vial", "offered": true }
+          ],
+          "currency": [{ "id": "gp", "label": "Gold", "icon": "fa-solid fa-coins", "unit": "gp" }]
+        }
+      }
     },
-    "note": "The whole choice group stands around its `Alternative` adder, because this unit draws the adder inside its group; `KindAdder` stands alone in its own `<KindAdder>` entry. It renders only once the group holds two alternatives, and the menu offers Essence and Currency only while the system has an essence and an enabled currency, so the row passes both. The act opens the menu. A boxed slot, because the menu is portalled to the window: 661 by 347 holds both alternatives on one line, and the menu opens 4px beneath the adder at its start edge, unclamped and unflipped; below 661 a member row wraps to a second line, and 347 is the least height that holds the menu beneath the adder (at 346 it flips above it)."
+    "note": "The whole choice group stands around its `Alternative` adder, because this unit draws the adder inside its group; `KindAdder` stands alone in its own `<KindAdder>` entry. It renders only once the group holds two alternatives, and the menu offers Essence and Currency only while the system has an essence and an enabled currency, so the row's offer holds both. The act opens the menu. A boxed slot, because the menu is portalled to the window: 661 by 347 holds both alternatives on one line, and the menu opens 4px beneath the adder at its start edge, unclamped and unflipped; below 661 a member row wraps to a second line, and 347 is the least height that holds the menu beneath the adder (at 346 it flips above it)."
   },
   {
     "spec": "<PickerRowAmount>",
