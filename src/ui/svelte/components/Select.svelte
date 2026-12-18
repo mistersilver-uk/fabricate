@@ -11,7 +11,7 @@
   | --- | --- | --- | --- |
   | `value` | string \| number \| null | `null` | The chosen option's `value`; `null` shows `placeholder`. BOTH SIDES OF THE SELECTION TEST MUST BE STRINGIFIED, because the primitive writes a STRICT `option.id === value` and `'25' === 25` leaves no row marked. `valueForId` maps back, so `onChange` hands the caller the value it passed in. |
   | `onChange(value)` | function | no-op | REQUIRED. Called with the option's own `value`, typed as the caller passed it. |
-  | `options` | `[{ value, label, hint?, badge?, disabled?, disabledReason?, group?, icon?, level? }]` | `[]` | `icon` is a Font Awesome glyph before the label; `level` 1 indents a row under the nearest level-0 row above it, which its `aria-describedby` names, any higher level draws at 1 and a nested row with no row above it at 0. `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
+  | `options` | `[{ value, label, hint?, badge?, disabled?, disabledReason?, group?, icon?, level? }]` | `[]` | `icon` is a Font Awesome glyph before the label; `level` 1 indents a row under the nearest level-0 row above it, which its `aria-describedby` names and a query keeps listed above it; any higher number draws at 1, any other value and a nested row with no row above it at 0. `hint` is a second line, `badge` a trailing pill, and `group` is both the bucket id and the heading TEXT — so it is LOCALIZED COPY, and nothing may key off `data-popover-group` for a grouped `<Select>`. `disabled` is a recorded divergence from the specimen, which lists `disabledReason` without it. An empty-string `value` takes `UNCHANGED_OPTION_ID` as its hook, because the primitive omits `data-popover-option` for an empty `dataId`. |
   | `size` | `'form'` \| `'inline'` \| `'toolbar'` | `'form'` | 38px/radius 9/12.5px/`--fab-surface-soft`, 30px/radius 7/11.5px/`--fab-bg-2`, 34px/radius 9/11.5px at 600/`--fab-bg-1`. It names a height, a corner, a type size AND a fill, because the fill is its own axis. The trigger's width is its slot's, not a rung's: see `fill`. |
   | `fill` | boolean | `false` | Only the literal `true` stretches the picker root and its trigger to the width of the slot they sit in, so a choice never changes the trigger's width; the value ellipsises and the chevron keeps the trailing edge. Other per-site skin is still a descendant rule of the caller's own wrapper class. |
   | `showTick` / `placeholder` | boolean / string | `true` / `''` | The selected column, a property of the LIST rather than of an option and with callers on both polarities; and the trigger's text while `value` is null. |
@@ -23,7 +23,7 @@
   | `readonly` | boolean | `false` | Takes focus and REFUSES to open. Mapped to `triggerAriaDisabled`, not to `disabled`: a disabled button does not take focus, so "takes focus and refuses" could not be built on it. |
   | `showSearch` / `searchLabel` / `searchPlaceholder` / `noMatchesHint` | boolean / strings | `false` / `''` | A truthy `showSearch` draws the query field: the trigger then announces a `dialog`, opening moves focus into the query, Escape closes and refocuses the trigger, and Tab moves on through the panel's own stops. The strings are the query's name, its placeholder and the filtered emptiness, passed through. |
   | `filteredCountTemplate` / `matchHint` | `'{matched} of {total}'` / boolean | `''` / `false` | The searchable form's polite count, drawn only when set; and a truthy `matchHint` lets a query match `hint` as well as `label`. |
-  | `createTemplate` / `onCreate(query)` | string with `{name}` / function | `''` / `undefined` | The searchable form's create row, offered while the trimmed query names no option's label; a press hands `onCreate` that query and closes the panel. |
+  | `createTemplate` / `onCreate(query)` | string with `{name}` / function | `''` / `undefined` | The searchable form's create row, offered for a template that is not blank while the trimmed query names no option's label; a press hands `onCreate` that query and closes the panel. |
   | `disabled` / `invalid` / `mono` / `icon` / `class` | booleans / Font Awesome classes / class string | `false` / `false` / `false` / `''` / `''` | The whole control off; `aria-invalid` and the danger border; the value in the mono face with tabular figures; a leading glyph on the trigger; and an extra class on the picker ROOT, so a call site can reach the trigger's own box with a descendant rule. |
 
   Rest spread:
@@ -58,6 +58,7 @@
     labelOrHintSubstringFilter,
     labelSubstringFilter,
     optionTreeLevels,
+    withTreeParents,
   } from '../util/pickerOptionModel.js';
 
   const UNCHANGED_OPTION_ID = '__unchanged__';
@@ -153,13 +154,17 @@
   }
 
   const createAction = $derived(
-    Boolean(onCreate) && showSearch && createTemplate
+    Boolean(onCreate) && showSearch && String(createTemplate ?? '').trim()
       ? createRowAction({
           template: createTemplate,
           labels: options.map((option) => option?.label),
           onPress: create,
         })
       : null
+  );
+
+  const treeFilter = $derived(
+    withTreeParents(matchHint ? labelOrHintSubstringFilter : labelSubstringFilter)
   );
 
   const optionGroups = $derived.by(() => {
@@ -281,7 +286,7 @@
     {noMatchesHint}
     showFilteredCount={Boolean(showSearch && filteredCountTemplate)}
     filteredCountTemplate={filteredCountTemplate || undefined}
-    filterOptions={matchHint ? labelOrHintSubstringFilter : labelSubstringFilter}
+    filterOptions={treeFilter}
     footerAction={createAction}
     {pickerClass}
     {triggerClass}

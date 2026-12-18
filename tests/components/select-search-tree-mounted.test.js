@@ -1,7 +1,8 @@
 /**
  * The Select's searchable form, its two-level option tree and its create row, mounted: focus on
  * open, Escape and Tab, the polite count, the create row as a focus stop, a level-1 row's
- * description naming its parent, option glyphs, and hint matching only on request.
+ * description naming its parent and its parent kept by the query, option glyphs and the indent
+ * past them, and hint matching only on request.
  */
 
 import assert from 'node:assert/strict';
@@ -31,8 +32,17 @@ const SEARCH = Object.freeze({
   searchLabel: 'Search factions',
   searchPlaceholder: 'Search factions',
   noMatchesHint: 'No faction matches',
-  filteredCountTemplate: '{matched} of {total}',
+  filteredCountTemplate: '{matched}/{total}',
 });
+
+/** The View Lab specimen's faction tree, whose query "s" drops a parent and keeps its child. */
+const SPECIMEN_FACTIONS = Object.freeze([
+  { value: 'smithing', label: 'Smithing Guild', icon: 'fas fa-hammer' },
+  { value: 'bladesmiths', label: 'Bladesmiths', level: 1 },
+  { value: 'locksmiths', label: 'Locksmiths', level: 1 },
+  { value: 'court', label: 'Ember Court', icon: 'fas fa-crown' },
+  { value: 'heralds', label: 'Heralds', level: 1, hint: 'Criers and envoys' },
+]);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -69,6 +79,15 @@ const rows = () => [...harness.target.querySelectorAll('[role="option"]')];
 const rowNamed = (label) =>
   rows().find((row) => row.querySelector('.fabricate-select-label')?.textContent === label);
 const createRow = () => panel()?.querySelector('[data-popover-offer="create"]');
+const labels = () => rows().map((row) => row.querySelector('.fabricate-select-label').textContent);
+const countText = () => panel().querySelector('[data-popover-filtered-count]').textContent;
+
+/** A row's text as a screen reader reads it: no `hidden` or `aria-hidden` subtree. */
+function accessibleText(node) {
+  if (node.nodeType === 3) return node.textContent;
+  if (node.hidden || node.getAttribute?.('aria-hidden') === 'true') return '';
+  return [...node.childNodes].map(accessibleText).join('');
+}
 
 async function settle() {
   await tick();
@@ -144,6 +163,7 @@ describe('the searchable Select', () => {
     await open();
     await type('min');
     press(query(), 'ArrowDown');
+    press(query(), 'ArrowDown');
     press(query(), 'Enter');
     await settle();
     assert.deepEqual(chosen, ['miners']);
@@ -155,10 +175,49 @@ describe('the searchable Select', () => {
     const count = panel().querySelector('[data-popover-filtered-count]');
     assert.equal(count.getAttribute('role'), 'status');
     assert.equal(count.getAttribute('aria-live'), 'polite');
-    assert.equal(count.textContent, `${FACTIONS.length} of ${FACTIONS.length}`);
+    assert.equal(count.textContent, `${FACTIONS.length}/${FACTIONS.length}`);
     await type('er');
-    assert.equal(count.textContent, `${rows().length} of ${FACTIONS.length}`);
-    assert.ok(rows().length < FACTIONS.length, 'the query narrowed the list');
+    assert.equal(count.textContent, `3/${FACTIONS.length}`, 'the caller’s own template');
+    assert.deepEqual(
+      labels(),
+      ['Ironwrights’ Guild', 'Miners', 'Ember Court', 'Heralds'],
+      'a kept child’s parent is listed and not counted'
+    );
+  });
+
+  it('opens on Enter from a closed trigger, and not on an arrow or a typed character', async () => {
+    await mountSelect(SEARCH);
+    trigger().focus();
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'm']) {
+      press(trigger(), key);
+      await settle();
+      assert.ok(!panel(), `${key} on the closed trigger opens nothing`);
+    }
+    trigger().click();
+    flushSync();
+    await settle();
+    assert.ok(Boolean(panel()), 'the press Enter makes on a button opens it');
+  });
+
+  it('closes on Shift+Tab from the query and returns focus to the trigger', async () => {
+    await mountSelect(SEARCH);
+    await open();
+    const event = press(query(), 'Tab', { shiftKey: true });
+    await settle();
+    assert.ok(event.defaultPrevented, 'the panel moves focus itself');
+    assert.ok(!panel(), 'the panel closes');
+    assert.ok(document.activeElement === trigger(), 'focus returns to the trigger');
+    assert.deepEqual(chosen, []);
+  });
+
+  it('closes on Tab from the query while no create row is drawn', async () => {
+    await mountSelect(SEARCH);
+    await open();
+    const event = press(query(), 'Tab');
+    await settle();
+    assert.ok(!event.defaultPrevented, 'focus moves on as the browser does');
+    assert.ok(!panel(), 'Tab from the last stop closes the panel');
+    assert.deepEqual(chosen, []);
   });
 
   it('draws no count without a template', async () => {
@@ -219,16 +278,84 @@ describe('the Select’s create row', () => {
     assert.deepEqual(created, []);
   });
 
-  it('is not offered for a query that names an option, in any case', async () => {
+  it('closes on Escape from the create row and returns focus to the trigger', async () => {
     await withCreate();
     await open();
-    await type('ember court');
+    await type('Tidewatch');
+    createRow().focus();
+    press(createRow(), 'Escape');
+    await settle();
+    assert.ok(!panel(), 'Escape closes the panel');
+    assert.ok(document.activeElement === trigger(), 'focus returns to the trigger');
+    assert.deepEqual(created, []);
+  });
+
+  it('keeps the panel open on Shift+Tab from the create row, whose stop before it is the query', async () => {
+    await withCreate();
+    await open();
+    await type('Tidewatch');
+    createRow().focus();
+    const event = press(createRow(), 'Tab', { shiftKey: true });
+    await settle();
+    assert.ok(!event.defaultPrevented, 'focus moves back as the browser does');
+    assert.ok(Boolean(panel()), 'the panel stays open');
+    const stops = [...panel().querySelectorAll('input, button:not([tabindex="-1"])')];
+    assert.ok(stops.at(-2) === query() && stops.at(-1) === createRow(), 'the query is before it');
+  });
+
+  for (const typed of ['ember court', 'EMBER COURT', 'Ember  Court', '  ember   court ']) {
+    it(`is not offered for ${JSON.stringify(typed)}, which names an option`, async () => {
+      await withCreate();
+      await open();
+      await type(typed);
+      assert.ok(!createRow());
+    });
+  }
+
+  it('is not offered for a query naming a label written with outer white space', async () => {
+    await withCreate({ options: [{ value: 'court', label: ' Ember Court ' }] });
+    await open();
+    await type('Ember Court');
     assert.ok(!createRow());
+  });
+
+  it('is not offered for a query naming a nested option under another parent', async () => {
+    await withCreate();
+    await open();
+    await type('Miners');
+    assert.ok(!createRow(), 'a label anywhere in the tree blocks the row');
+  });
+
+  it('leaves the panel open when onCreate throws, and Escape still closes it', async () => {
+    await withCreate({
+      onCreate: () => {
+        throw new Error('the caller failed');
+      },
+    });
+    await open();
+    await type('Tidewatch');
+    const view = document.defaultView;
+    const onError = (event) => event.preventDefault?.();
+    view.addEventListener('error', onError);
+    try {
+      createRow().click();
+      flushSync();
+      await settle();
+    } finally {
+      view.removeEventListener('error', onError);
+    }
+    assert.ok(Boolean(panel()), 'the panel stays open');
+    press(query(), 'Escape');
+    await settle();
+    assert.ok(!panel(), 'Escape recovers');
+    assert.ok(document.activeElement === trigger(), 'and returns focus to the trigger');
+    assert.deepEqual(chosen, []);
   });
 
   for (const [why, props] of [
     ['without onCreate', { onCreate: undefined }],
     ['without a template', { createTemplate: '' }],
+    ['with a template of white space alone', { createTemplate: ' '.repeat(3) }],
     ['without search', { showSearch: false }],
   ]) {
     it(`is not drawn ${why}`, async () => {
@@ -261,12 +388,53 @@ describe('the Select’s two-level tree', () => {
     assert.ok(!rowNamed('Stray').querySelector('.fabricate-select-indent'));
   });
 
-  it('keeps a filtered child’s parent in its description', async () => {
+  it('keeps a filtered child’s parent listed above it and in its description', async () => {
     await mountSelect(SEARCH);
     await open();
     await type('herald');
-    assert.equal(rows().length, 1);
-    assert.equal(description(rows()[0]), FACTIONS[3].label);
+    assert.deepEqual(labels(), ['Ember Court', 'Heralds']);
+    assert.equal(description(rowNamed('Heralds')), FACTIONS[3].label);
+    assert.equal(countText(), `1/${FACTIONS.length}`, 'the parent is not counted');
+  });
+
+  it('keeps Ember Court above Heralds for a query that drops the parent alone', async () => {
+    await mountSelect({ ...SEARCH, options: SPECIMEN_FACTIONS });
+    await open();
+    await type('s');
+    assert.deepEqual(labels(), [
+      'Smithing Guild',
+      'Bladesmiths',
+      'Locksmiths',
+      'Ember Court',
+      'Heralds',
+    ]);
+    assert.ok(Boolean(rowNamed('Heralds').querySelector('.fabricate-select-indent')));
+    assert.equal(countText(), `4/${SPECIMEN_FACTIONS.length}`, 'the count is the matched number');
+  });
+
+  it('spans the parent’s glyph column in the indent only under a parent that draws a glyph', async () => {
+    await mountSelect({
+      options: [
+        { value: 'guild', label: 'Guild', icon: 'fas fa-hammer' },
+        { value: 'smiths', label: 'Smiths', level: 1 },
+        { value: 'court', label: 'Court' },
+        { value: 'heralds', label: 'Heralds', level: 1 },
+      ],
+    });
+    await open();
+    const indent = (label) => rowNamed(label).querySelector('.fabricate-select-indent');
+    assert.ok(indent('Smiths').classList.contains('fabricate-select-indent-past-glyph'));
+    assert.ok(!indent('Heralds').classList.contains('fabricate-select-indent-past-glyph'));
+  });
+
+  it('hides the indent and the parent’s label from the nested row’s own text', async () => {
+    await mountSelect();
+    await open();
+    const row = rowNamed('Miners');
+    assert.equal(row.querySelector('.fabricate-select-indent').getAttribute('aria-hidden'), 'true');
+    const described = document.querySelector(`[id="${row.getAttribute('aria-describedby')}"]`);
+    assert.ok(described.hidden, 'the description is hidden text');
+    assert.equal(accessibleText(row).trim(), 'Miners', 'the row reads its own label alone');
   });
 
   it('draws an option’s glyph before its label, hidden from the name', async () => {
@@ -292,11 +460,9 @@ describe('the Select’s hint matching', () => {
     await mountSelect({ ...SEARCH, matchHint: true });
     await open();
     await type('anvil');
-    assert.deepEqual(
-      rows().map((row) => row.querySelector('.fabricate-select-label').textContent),
-      ['Smiths']
-    );
-    await type('miners');
-    assert.equal(rows().length, 1, 'the label still matches');
+    assert.deepEqual(labels(), ['Ironwrights’ Guild', 'Smiths']);
+    assert.equal(countText(), `1/${FACTIONS.length}`);
+    await type('ember');
+    assert.deepEqual(labels(), ['Ember Court'], 'the label still matches');
   });
 });

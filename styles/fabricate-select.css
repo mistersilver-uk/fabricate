@@ -181,7 +181,7 @@
   width: var(--fab-space-2);
 }
 
-/* Under a parent that draws a glyph, the indent also spans that glyph and its gap, so the nested label still sits 16px past the parent's label. */
+/* Under a parent that draws a glyph, the indent also spans that glyph and its gap, so the nested row's leading content still sits 16px past the parent's label. */
 .fabricate-select-indent-past-glyph {
   width: calc(14px + var(--fab-space-2) + var(--fab-space-2));
 }

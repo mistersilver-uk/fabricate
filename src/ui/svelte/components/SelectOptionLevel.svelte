@@ -2,8 +2,8 @@
   `Select`'s tree level inside one option row, a sibling of `SearchablePopoverPanel` so the level
   is drawn without growing the panel. A level-1 row draws its indent and the hidden text its
   `aria-describedby` points at, the label of the level-0 option above it; a level-0 row draws
-  nothing. The indent also spans the glyph column when the parent draws a glyph, so a nested label
-  always sits one step past its parent's. An internal part with one caller; `Select`'s docblock owns the option shape.
+  nothing. The indent also spans the glyph column when the parent draws a glyph, so the nested
+  row's leading content, its own glyph or else its label, sits one step past its parent's label. An internal part with one caller; `Select`'s docblock owns the option shape.
 
   Props:
   | prop | values | default | contract |

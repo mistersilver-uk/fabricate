@@ -656,7 +656,7 @@ describe('the published Select’s searchable form', () => {
     searchLabel: 'Search factions',
     searchPlaceholder: 'Faction name',
     noMatchesHint: 'No faction matches',
-    filteredCountTemplate: '{matched} of {total}',
+    filteredCountTemplate: '{matched}/{total}',
     createTemplate: 'New faction “{name}”',
   });
   const queryField = () => document.querySelector('[role="dialog"] input');
@@ -712,7 +712,7 @@ describe('the published Select’s searchable form', () => {
       assert.equal(queryField().getAttribute('aria-label'), SEARCHABLE.searchLabel);
       const count = document.querySelector('[data-popover-filtered-count]');
       assert.equal(count.getAttribute('aria-live'), 'polite');
-      assert.equal(count.textContent, `${TREE.length} of ${TREE.length}`);
+      assert.equal(count.textContent, `${TREE.length}/${TREE.length}`);
       await typeQuery('zzz');
       assert.ok(
         document.querySelector('[role="dialog"]').textContent.includes(SEARCHABLE.noMatchesHint)
@@ -772,7 +772,8 @@ describe('the published Select’s searchable form', () => {
     assert.equal(update({ matchHint: true }), true);
     flushSync();
     await settle();
-    assert.equal(rows().length, 1, 'the hint matches too');
+    assert.equal(rows().length, 2, 'the hint matches too, under its parent');
+    assert.equal(document.querySelector('[data-popover-filtered-count]').textContent, '1/3');
   });
 });
 
