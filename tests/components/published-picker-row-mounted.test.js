@@ -311,6 +311,15 @@ describe('the published KindAdder names', () => {
     );
     assert.equal(items[0].textContent.trim(), 'Part');
   });
+
+  it('names the headed menu by the heading the companion passes', async () => {
+    const headed = mountAdder({ heading: 'Add a requirement' });
+    await click(headed.trigger());
+    const list = document.querySelector('[data-action-menu-list]');
+    assert.equal(list.getAttribute('role'), 'menu');
+    const heading = document.querySelector(`[id="${list.getAttribute('aria-labelledby')}"]`);
+    assert.equal(heading.textContent.trim(), 'Add a requirement');
+  });
 });
 
 describe('the published KindAdder', () => {

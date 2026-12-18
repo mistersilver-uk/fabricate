@@ -15,14 +15,28 @@
 export const FOCUSABLE_REACH = Object.freeze({
   // One item for each of `items`.
   'src/ui/svelte/components/ActionMenu.svelte: button': 'items',
-  // The unheaded menu, drawn while the menu is open and `heading` keeps its default.
+  // The unheaded menu, drawn while the menu is open and `heading` keeps its default; `KindAdder`
+  // passes the menu its own `heading`, so under it the menu is drawn or not by that key.
   'src/ui/svelte/components/ActionMenu.svelte: div': {
-    defaults: ['heading', 'open'],
-    heldBy:
-      'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+    byEntry: {
+      ActionMenu: {
+        defaults: ['heading', 'open'],
+        heldBy:
+          'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+      },
+      PickerRow: {
+        defaults: ['heading', 'open'],
+        heldBy:
+          'tests/components/published-action-menu-mounted.test.js: the published ActionMenu opens its menu',
+      },
+      KindAdder: 'heading',
+    },
   },
-  // The headed menu's list, under `heading`, which the entry does not publish.
-  'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': null,
+  // The headed menu's list, under `heading`, which the `ActionMenu` entry does not publish and
+  // `KindAdder` passes the menu as its own.
+  'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': {
+    byEntry: { ActionMenu: null, PickerRow: null, KindAdder: 'heading' },
+  },
   'src/ui/svelte/components/Button.svelte: svelte:element': 'always',
   // The picker's own trigger, its `trigger` snippet, which no guard hides.
   'src/ui/svelte/components/IconPicker.svelte: button': 'always',
@@ -373,6 +387,12 @@ export const NESTED_NAMES = Object.freeze({
     },
     'src/ui/svelte/components/ActionMenu.svelte: div': {
       vocabulary: true,
+      heldBy:
+        'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
+    },
+    // The headed list, named by the adder's own `heading`, which draws it.
+    'src/ui/svelte/components/ActionMenu.svelte: div[data-action-menu-list]': {
+      keys: ['heading'],
       heldBy:
         'tests/components/published-picker-row-mounted.test.js: the published KindAdder names',
     },

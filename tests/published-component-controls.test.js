@@ -38,7 +38,8 @@
  * than the entry's is named by its `CLOSURE_NAMES` pin, and one of the entry's own file named
  * through an item it cannot follow by its `OWN_NAMES` pin, which the mounted suite holds; one in
  * another published entry's own file is judged by its `NESTED_NAMES` row, and its key pin under
- * that entry alone.
+ * that entry alone, unless the drawing entry's own file passes that entry's component a key of its
+ * own the owner does not publish; a pass through a file between them is not read.
  * Limit: a closure control two entries reach may take a `{ byEntry }` row, which `pinsFor` resolves
  * for each, and a `class:` directive or `style` attribute the drawn closure holds falsy draws
  * nothing.
@@ -90,6 +91,12 @@ import {
   NESTED_NAMES,
   OWN_NAMES,
 } from './helpers/publishedControlPins.js';
+import {
+  eventOnlyFunctions,
+  isEventReference,
+  scriptFunctions,
+} from './helpers/publishedEventSites.js';
+import { forwardedProps } from './helpers/publishedForwardedProps.js';
 import { repoRoot } from './helpers/sourceScan.js';
 import { styleRules } from './helpers/svelteStructureContract.js';
 
@@ -135,23 +142,6 @@ const CALLED_OUTSIDE_AN_EVENT = Object.freeze({
   PublishedProbe: [`onPing ${OUTSIDE_AN_EVENT}`, `onPick ${OUTSIDE_AN_EVENT}`],
 });
 
-const isFunction = (node) =>
-  node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
-
-/** The template nodes that draw one DOM element, so an `on…` attribute on one is an event listener. */
-const DOM_ELEMENTS = new Set(['RegularElement', 'SvelteElement']);
-/**
- * The events a published callback is called from, by attribute, beside the one tag each is
- * admitted on or `null` for any: a press acts as a `click`, never on pointer down, and an
- * `<input>` reports an edit, a key and losing focus.
- */
-const CALLBACK_EVENTS = Object.freeze({
-  onclick: null,
-  oninput: 'input',
-  onblur: 'input',
-  onkeydown: 'input',
-});
-
 /**
  * The events an entry's group names beyond `CALLBACK_EVENTS`, by entry: each attribute with the
  * one tag it is admitted on there, and the mounted clause that presses the keys the group names.
@@ -193,99 +183,6 @@ const ENTRY_EVENTS = Object.freeze({
     },
   },
 });
-
-/**
- * Whether a reference is an admitted event attribute's whole value on a DOM element, or inside a
- * function that is; `extra` is the entry's `ENTRY_EVENTS` row.
- */
-function isEventReference(ancestors, extra = {}) {
-  const admitted = (name) => Object.hasOwn(CALLBACK_EVENTS, name) || Object.hasOwn(extra, name);
-  const at = ancestors.findLastIndex(
-    (ancestor) => ancestor.type === 'Attribute' && admitted(ancestor.name)
-  );
-  if (at < 1 || !DOM_ELEMENTS.has(ancestors[at - 1].type)) return false;
-  const { name } = ancestors[at];
-  const element = ancestors[at - 1].name;
-  const only = CALLBACK_EVENTS[name];
-  if (only !== null && only !== element && extra[name]?.tag !== element) return false;
-  const [tag, value] = ancestors.slice(at + 1);
-  return tag?.type === 'ExpressionTag' && (value === undefined || isFunction(value));
-}
-
-/** Each top-level function of the instance script, a declaration or a `const` arrow or function, by name. */
-function scriptFunctions(ast) {
-  const functions = new Map();
-  for (const statement of ast.instance?.content.body ?? []) {
-    if (statement.type === 'FunctionDeclaration') functions.set(statement.id.name, statement);
-    if (statement.type !== 'VariableDeclaration' || statement.kind !== 'const') continue;
-    for (const { id, init } of statement.declarations) {
-      if (id.type === 'Identifier' && isFunction(init)) functions.set(id.name, init);
-    }
-  }
-  return functions;
-}
-
-/**
- * Where one reference to a script function sits: an admitted event attribute's whole value or a
- * call inside one (`'entry'`), a call inside a script function (that function's name), or else
- * `'other'`.
- */
-function functionSite(node, ancestors, bodies, extra) {
-  const parent = ancestors.at(-1);
-  const called = parent?.type === 'CallExpression' && parent.callee === node;
-  if (isEventReference(ancestors, extra)) {
-    return parent?.type === 'ExpressionTag' || called ? 'entry' : 'other';
-  }
-  const body = ancestors.findLast((ancestor) => bodies.has(ancestor));
-  return called && body ? bodies.get(body) : 'other';
-}
-
-/** Every reference's `functionSite`, by the script function it names; a declaring name is none. */
-function functionReferences(ast, functions, extra) {
-  const bodies = new Map([...functions].map(([name, node]) => [node, name]));
-  const found = new Map([...functions.keys()].map((name) => [name, []]));
-  for (const root of [ast.module, ast.instance, ast.fragment]) {
-    walkWithAncestors(root, (node, ancestors) => {
-      if (node.type !== 'Identifier' || !found.has(node.name)) return;
-      const parent = ancestors.at(-1);
-      const declares = parent?.id === node;
-      const member = parent?.type === 'MemberExpression' && parent.property === node;
-      if (declares || (member && !parent.computed)) return;
-      found.get(node.name).push(functionSite(node, ancestors, bodies, extra));
-    });
-  }
-  return found;
-}
-
-/**
- * The script functions only events reach, by node: the greatest set none of whose members is
- * referenced but as an event entry or a call from a member, then those of it an entry reaches.
- */
-function eventOnlyFunctions(ast, extra) {
-  const functions = scriptFunctions(ast);
-  const references = functionReferences(ast, functions, extra);
-  const kept = new Set(references.keys());
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const name of kept) {
-      const sites = references.get(name);
-      if (sites.every((site) => site === 'entry' || kept.has(site))) continue;
-      kept.delete(name);
-      changed = true;
-    }
-  }
-  const live = new Set([...kept].filter((name) => references.get(name).includes('entry')));
-  for (let grown = true; grown; ) {
-    grown = false;
-    for (const name of kept) {
-      if (live.has(name) || references.get(name).every((site) => !live.has(site))) continue;
-      live.add(name);
-      grown = true;
-    }
-  }
-  return new Set([...live].map((name) => functions.get(name)));
-}
 
 const CALLS = new Set(['CallExpression', 'NewExpression', 'TaggedTemplateExpression']);
 
@@ -650,22 +547,40 @@ function valueWriteFaults(entry, ast, events = ENTRY_EVENTS, through = WRITTEN_T
 /**
  * Every focusable element an entry's closure draws, each with the entry and its parsed file, in
  * the files its drawn closure reaches. An element in the entry's own file also
- * carries the entry's published keys by local name.
+ * carries the entry's published keys by local name, and one in another file the props the
+ * entry's own file passes that file's component straight through (`forwardedProps`).
  */
 function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
-  const own = publishedLocals(entry, reader.component(entry.path));
+  const drawerAst = reader.component(entry.path);
+  const own = publishedLocals(entry, drawerAst);
   const { files } = drawnClosure(entry, reader);
   return [...files].flatMap((file) => {
     const ast = reader.component(file);
     const published = file === entry.path ? own : new Map();
+    const forwarded = file === entry.path ? new Map() : forwardedProps(entry, drawerAst, file, ast);
     return focusableElements(file, ast, dynamic).elements.map((element) => ({
       ...element,
       file,
       entry,
       ast,
       published,
+      forwarded,
     }));
   });
+}
+
+/**
+ * The owner of a nested control's file, and the props the drawing entry passes that owner straight
+ * through under a key the owner does not publish: the drawing entry's reach into the owner's file,
+ * which the owner's own pin cannot see.
+ */
+function ownerOf(control, entries = ENTRIES) {
+  const owner = isNested(control, entries) && entries.find(({ path }) => path === control.file);
+  if (!owner) return { owner: null, through: new Map() };
+  const through = new Map(
+    [...(control.forwarded ?? [])].filter(([, key]) => !Object.hasOwn(owner.props, key))
+  );
+  return { owner, through };
 }
 
 /**
@@ -699,21 +614,26 @@ const isNested = ({ file, entry }, entries = ENTRIES) =>
 /**
  * What one control's pin breaks, its guards followed to the props they read. A key pin on a
  * control in another published entry's own file is that entry's to judge, and a defaults pin
- * there is judged against that entry's published keys.
+ * there is judged against that entry's published keys, unless the drawing entry passes the owner
+ * one of its own keys straight through (`ownerOf`): then a pin whose guards follow that key, or a
+ * defaults pin naming it, is judged under the drawing entry, through that key.
  */
 function reachFaults(control, pins, entries = ENTRIES) {
-  const { id, guards, published, entry, ast } = control;
+  const { id, guards, entry, ast } = control;
   if (!Object.hasOwn(pins, id)) return [`${id} has no reach pin`];
   const pin = pins[id];
   if (pin === 'always') return guards.size > 0 ? [`${id} is pinned always under a guard`] : [];
-  const followed = followedProps(ast, guards, published);
+  const { owner, through } = ownerOf(control, entries);
+  const followed = followedProps(ast, guards, through.size > 0 ? through : control.published);
   if (pin?.defaults) {
     // The defaults are the owning entry's props, so a key of the drawing entry's that shares a
-    // name with one of them says nothing about whether they keep their defaults.
-    const owner = isNested(control, entries) && entries.find(({ path }) => path === control.file);
-    return defaultsPinFaults(owner ? { ...control, entry: owner } : control, pin, followed);
+    // name with one of them says nothing about whether they keep their defaults, unless the
+    // drawing entry passes that key on as the default itself.
+    const passed = new Set(through.values());
+    const judged = owner && pin.defaults.every((key) => !passed.has(key)) ? owner : entry;
+    return defaultsPinFaults({ ...control, entry: judged }, pin, followed);
   }
-  if (pin !== null && isNested(control, entries)) return [];
+  if (pin !== null && owner && followed.keys.length === 0) return [];
   if (pin !== null) {
     if (!Object.hasOwn(entry.props, pin)) {
       return [`${id} is pinned to ${pin}, which ${entry.name} does not publish`];
@@ -922,14 +842,14 @@ function nameFaults(
   const { id, node, entry } = control;
   const named = names ?? { ...pinsFor(entry, CLOSURE_NAMES), ...OWN_NAMES };
   const row = nested[entry.name]?.[id];
-  if (row) return closureNameFaults(control, { ...row, entry: entry.name });
+  const guard = typeof pins[id] === 'string' && pins[id] !== 'always' ? pins[id] : null;
+  if (row) return closureNameFaults(control, { ...row, entry: entry.name }, undefined, guard);
   if (isNested(control, entries))
     return [`${id} is drawn by ${entry.name} and has no NESTED_NAMES row`];
   if (Object.hasOwn(named, id)) return closureNameFaults(control, named[id]);
   const parts = nameParts(node);
   if (parts.length === 0) return [`${id} has no name`];
   const strict = isAlwaysDrawn(control, pins) && !optional.includes(id);
-  const guard = typeof pins[id] === 'string' && pins[id] !== 'always' ? pins[id] : null;
   const faults = parts.map((part) => namePartFault(part, control, strict, guard)).filter(Boolean);
   return [...new Set(faults)].map((fault) => `${id} ${fault}`);
 }
@@ -953,7 +873,8 @@ function nestedRowFaults(nested = NESTED_NAMES, pins = FOCUSABLE_REACH, reader =
 
 /**
  * What the `{ byEntry }` rows break: a key that is no published entry, a row on a
- * published entry's own path, which gate (b) judges through that entry, a reach row that does not
+ * published entry's own path, which gate (b) judges through that entry, unless an entry drawing
+ * it passes the owner a key of its own the owner does not publish (`ownerOf`), a reach row that does not
  * name exactly the entries whose drawn closure lists its id, and a name row that does not name
  * exactly those of them whose resolved reach pin reaches it.
  */
@@ -966,6 +887,12 @@ function byEntryRowFaults(
   const drawing = (id) =>
     entries.filter((entry) => controlsOf(entry, reader).some((control) => control.id === id));
   const reaching = (id) => drawing(id).filter((entry) => isReached({ id }, pinsFor(entry, reach)));
+  const passedThrough = (id) =>
+    entries.some((entry) =>
+      controlsOf(entry, reader).some(
+        (control) => control.id === id && ownerOf(control, entries).through.size > 0
+      )
+    );
   const rowFaults = (table, label, expected) =>
     Object.entries(table).flatMap(([id, pin]) => {
       if (!pin?.byEntry) return [];
@@ -977,7 +904,7 @@ function byEntryRowFaults(
         ...keys
           .filter((key) => entries.every(({ name }) => name !== key))
           .map((key) => `${label} ${id} names ${key}, which is no published entry`),
-        ...(entries.some(({ path }) => id.startsWith(`${path}: `))
+        ...(entries.some(({ path }) => id.startsWith(`${path}: `)) && !passedThrough(id)
           ? [`${label} ${id} is a by-entry row on a published entry's own file`]
           : []),
         ...(keys.join(',') === named.join(',')
@@ -1012,9 +939,10 @@ const groupStates = (entry, lines) => groupLines(entry, lines).some((line) => li
 
 /**
  * What a closure name pin breaks: another entry, or a key its entry does not publish as required
- * data; a vocabulary pin, an entry whose group states nothing, or no `heldBy`.
+ * data other than the key whose guard draws the control; a vocabulary pin, an entry whose group
+ * states nothing, or no `heldBy`.
  */
-function closureNameFaults({ id, entry }, pin, lines = specLines()) {
+function closureNameFaults({ id, entry }, pin, lines = specLines(), guard = null) {
   if (pin.entry !== entry.name) return [`${id} is named for ${pin.entry}, not ${entry.name}`];
   if (Object.hasOwn(pin, 'vocabulary')) {
     const heldFile = (pin.heldBy ?? '').split(':', 1)[0];
@@ -1041,8 +969,9 @@ function closureNameFaults({ id, entry }, pin, lines = specLines()) {
     const held = required === true && waivedBy.length > 0 && waivedBy.every(names);
     return held ? [key, ...waivedBy] : [];
   });
+  // The key whose guard draws the control names it whenever it is drawn, as `namePartFault` reads it.
   return pin.keys
-    .filter((key) => !jointly.includes(key))
+    .filter((key) => !jointly.includes(key) && key !== guard)
     .filter((key) => entry.props[key]?.kind !== 'data' || entry.props[key].required !== true)
     .map((key) => `${id} is named by ${key}, which ${entry.name} does not require as data`);
 }
@@ -2923,11 +2852,12 @@ describe('a published child drawn inside another entry', () => {
     root: 'fabricate',
     props: { shown: { kind: 'data' }, name: { kind: 'data', required: true } },
   };
+  const CHILD =
+    "<script>let { shown = false, name = '' } = $props();</script>" +
+    '{#if shown}<button type="button" data-keyboard-focus="true" data-press aria-label={name}>x</button>{/if}';
   const reader = syntheticReader({
     [E]: "<script>import C from './C.svelte'; let { label, note } = $props();</script><C name={label} shown />",
-    [C]:
-      "<script>let { shown = false, name = '' } = $props();</script>" +
-      '{#if shown}<button type="button" data-keyboard-focus="true" data-press aria-label={name}>x</button>{/if}',
+    [C]: CHILD,
   });
   const [control] = controlsOf(drawer, reader);
   const pins = { [CHILD_PRESS]: 'shown' };
@@ -2951,6 +2881,39 @@ describe('a published child drawn inside another entry', () => {
     ];
     assert.deepEqual(tails([sharing]), [byDrawer]);
     assert.deepEqual(tails([sharing, child]), [byOwner]);
+  });
+
+  // The drawing entry passes the child its own `shown`, which the child's entry does not publish.
+  const passing = { ...drawer, props: { ...drawer.props, shown: { kind: 'data' } } };
+  const passingReader = syntheticReader({
+    [E]: "<script>import C from './C.svelte'; let { label, shown } = $props();</script><C name={label} {shown} />",
+    [C]: CHILD,
+  });
+  const [passed] = controlsOf(passing, passingReader);
+  const tailsOf = (pin, entries) =>
+    reachFaults(passed, { [CHILD_PRESS]: pin }, entries).map((fault) =>
+      fault.replace(`${CHILD_PRESS} `, '')
+    );
+
+  it('judges every pin a passed-through key reaches under the drawing entry, so its fault survives', () => {
+    const quiet = { ...child, props: { name: child.props.name } };
+    assert.deepEqual(tailsOf({ defaults: ['shown'], heldBy: 'a clause' }, [passing, quiet]), [
+      'is pinned to the default of shown, which E publishes',
+    ]);
+    assert.deepEqual(tailsOf(null, [passing, quiet]), [
+      'is pinned null under a guard that names shown',
+    ]);
+    assert.deepEqual(tailsOf('shown', [passing, quiet]), []);
+    // A key the child's entry publishes itself stays that entry's to judge.
+    assert.deepEqual(tailsOf(null, [passing, child]), []);
+  });
+
+  it('names a nested control by the key whose guard draws it, and no other unrequired key', () => {
+    const passingNamed = { ...passing, props: { ...passing.props, note: { kind: 'data' } } };
+    const rows = { E: { [CHILD_PRESS]: { keys: ['shown', 'note'] } } };
+    assert.deepEqual(nameFaults(passed, { [CHILD_PRESS]: 'shown' }, [], {}, rows, [passingNamed]), [
+      `${CHILD_PRESS} is named by note, which E does not require as data`,
+    ]);
   });
 
   it('judges the same key pin under the drawing entry where its file is no entry’s own', () => {
@@ -3438,6 +3401,12 @@ describe('a control two published entries reach', () => {
         `reach ${CHILD_PRESS} is a by-entry row on a published entry's own file`
       )
     );
+  });
+
+  it("passes a by-entry row on a published entry's own file a drawer passes a key it does not publish", () => {
+    const owner = { ...drawerOf('C', C), props: { name: { kind: 'data' } } };
+    const reach = { [CHILD_PRESS]: { byEntry: { C: 'always', E: 'always', F: 'always' } } };
+    assert.deepEqual(byEntryRowFaults(reach, {}, [e, f, owner], reader), []);
   });
 
   it('faults a by-entry name row naming an entry under which the control is unreached', () => {
