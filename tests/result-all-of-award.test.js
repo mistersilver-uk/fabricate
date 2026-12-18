@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { memberUnclaimableReason } from '../src/systems/awardChoiceSettle.js';
 import {
   awardRoutedResults,
   choiceCeiling,
@@ -194,4 +195,8 @@ test('a rolled All-of draw records each row under its carrier', async () => {
   assert.deepEqual(step.groupAwards[0].selections, [
     { alternativeId: 'bundle', roll: { formula: '1d10', total: 3 } },
   ]);
+});
+
+test('an All-of with no rows is never claimable, so it cannot settle as an empty pick', () => {
+  assert.equal(memberUnclaimableReason({ id: 'empty', allOf: [] }, {}), 'other');
 });
