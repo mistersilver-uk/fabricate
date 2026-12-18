@@ -35,7 +35,7 @@
     label={localize('FABRICATE.App.Crafting.Band.Title')}
     hint={locked ? '' : localize('FABRICATE.App.Crafting.Band.Hint')}
     orLabel={localize('FABRICATE.App.Crafting.Band.Or')}
-    onChoose={(frameId) => onChoose?.(choice.groupId, Number(frameId))}
+    onChange={(frameId) => onChoose?.(choice.groupId, Number(frameId))}
     data-journal-stage-band={choice.groupId}
   />
 {/each}

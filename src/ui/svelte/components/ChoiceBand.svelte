@@ -11,11 +11,11 @@
   | `label` / `hint` / `orLabel` | localized strings | `''` | The band's kicker, the hint beside it, and the separator drawn between frames. |
 
   Callbacks:
-  - `onChoose(frameId)` — a frame was pressed, Space or Enter included; pressing the chosen one
+  - `onChange(frameId)` — a frame was pressed, Space or Enter included; pressing the chosen one
     fires too, so the caller decides whether it is a no-op.
 
   Rest spread:
-  - `{...rest}` lands on the band's root `section`.
+  - `class` and `{...rest}` land on the band's root `section`.
 
   Invariants:
   - Manual activation: arrows, Home and End move focus among the frames and choose nothing; the
@@ -35,7 +35,8 @@
     label = '',
     hint = '',
     orLabel = '',
-    onChoose = null,
+    onChange = null,
+    class: extraClass = '',
     ...rest
   } = $props();
 
@@ -94,7 +95,7 @@
 {/snippet}
 
 <section
-  class="fab-choice-band"
+  class={['fab-choice-band', extraClass]}
   class:is-locked={locked}
   role={locked ? 'group' : 'radiogroup'}
   aria-label={label || undefined}
@@ -136,7 +137,7 @@
           data-keyboard-focus="true"
           data-choice-band-frame={frame.id}
           data-frame-state={frame.short === true ? 'short' : 'ready'}
-          onclick={() => onChoose?.(frame.id)}
+          onclick={() => onChange?.(frame.id)}
           onkeydown={roam}
         >
           {@render face(frame, index)}

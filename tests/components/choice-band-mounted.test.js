@@ -39,7 +39,7 @@ function mountBand(props = {}) {
     label: 'band',
     hint: 'hint',
     orLabel: 'or',
-    onChoose: (id) => {
+    onChange: (id) => {
       chosen.push(id);
     },
     ...props,

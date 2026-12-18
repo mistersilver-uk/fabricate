@@ -374,7 +374,7 @@
         label={localize('FABRICATE.App.Crafting.Band.Title')}
         hint={readOnly ? '' : localize('FABRICATE.App.Crafting.Band.Hint')}
         orLabel={localize('FABRICATE.App.Crafting.Band.Or')}
-        onChoose={(frameId) => chooseFrame(choice, frameId)}
+        onChange={(frameId) => chooseFrame(choice, frameId)}
         data-requirement-band={choice.groupId}
       />
     {/each}
