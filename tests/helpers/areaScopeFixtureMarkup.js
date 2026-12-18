@@ -8,7 +8,7 @@
 // A literal imperative class write: `.className =` a quoted or `${`-free backtick string, or
 // `classList.add(…)` with literal arguments only. A dynamic write is not read.
 const IMPERATIVE_CLASS_WRITE =
-  /\.className\s*=\s*(?:'([^']*)'|"([^"]*)"|`((?:[^`$]|\$(?!\{))*)`)(?!\s*\+)|classList\.add\(((?:\s*(?:'[^']*'|"[^"]*")\s*,?)+)\)/g;
+  /\.className\s*=\s*(?:'([^']*)'|"([^"]*)"|`((?:[^`$]|\$(?!\{))*)`)(?!\s*\+)|classList\.add\(\s*((?:'[^']*'|"[^"]*")(?:\s*,\s*(?:'[^']*'|"[^"]*"))*)\s*,?\s*\)/g;
 
 /** The class value each literal imperative class write in `text` sets. */
 export function imperativeClassValues(text) {
