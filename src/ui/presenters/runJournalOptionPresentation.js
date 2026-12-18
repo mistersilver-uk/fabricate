@@ -14,10 +14,8 @@ import { ingredientKind } from '../../systems/stageReadiness.js';
 import { isAllOfOption } from '../../utils/ingredientOptionLeaves.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
-import { allOfName } from './allOfLabel.js';
+import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
 import { ingredientNeed, ingredientOptionName } from './runJournalIngredientOptions.js';
-
-export const ALL_OF_ICON = 'fas fa-layer-group';
 
 /** The held stacks matching a component, tag or item option; `matchItem(recipe, option, item)`. */
 function ingredientCandidates({ matchItem, option, recipe, items }) {
@@ -49,7 +47,7 @@ function presentAllOf(seams, args) {
     kind: 'allOf',
     name: allOfName(parts.map((part) => part.name)),
     img: null,
-    icon: ALL_OF_ICON,
+    icon: ALL_OF_GLYPH,
     colorToken: null,
     need: parts.length,
     available: available === true,

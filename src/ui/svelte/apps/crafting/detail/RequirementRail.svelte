@@ -26,7 +26,8 @@
   - The wand lives here, not in the app footer: the rail renders inside step and routed bodies.
   - Auto-advance announces through this component's own live region, never the progressive stage
     list's reorder region, because a progressive recipe renders both at once.
-  - Pinned by `tests/components/requirement-rail-mounted.test.js`.
+  - Pinned by `tests/components/requirement-rail-mounted.test.js` and, for an All-of option,
+    `tests/components/requirement-rail-all-of-mounted.test.js`.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -34,6 +35,7 @@
   import { normalizeEssenceIcon } from '../../../util/essenceIcons.js';
   import { SLOT_KIND, SLOT_STATE } from '../../../util/requirementSlots.js';
   import { haveOfNeedText } from '../../../util/craftingQuantityReading.js';
+  import { ALL_OF_GLYPH } from '../../../../presenters/allOfLabel.js';
   import Button from '../../../components/Button.svelte';
   import RequirementChooser from '../../../components/RequirementChooser.svelte';
   import Kicker from '../../../components/Kicker.svelte';
@@ -84,8 +86,6 @@
   }
 
   // An All-of reads as one tile: the parts met out of the parts total, never a have/need ratio.
-  const ALL_OF_GLYPH = 'fas fa-layer-group';
-
   function allOfWords(entry) {
     return { name: entry.spokenName || entry.name, met: entry.have, total: entry.need };
   }
