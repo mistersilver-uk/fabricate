@@ -235,8 +235,8 @@ const SITE_MAPPING = [
     anchors: ['updateStackQuantity(item, before - quantity, path, { throwOnRefusal: true })'],
   },
   {
-    site: 'RunJournalBuilder candidate held quantity',
-    file: 'src/ui/presenters/RunJournalBuilder.js',
+    site: 'Run journal option candidate held quantity',
+    file: 'src/ui/presenters/runJournalOptionPresentation.js',
     accessor: 'readStackQuantity',
     sites: 1,
     anchors: ['const held = readStackQuantity(item);'],
