@@ -23,8 +23,7 @@
   import { normalizeEssenceIcon } from '../util/essenceIcons.js';
   import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
   import PickerRow from './PickerRow.svelte';
-  import ListRow from './ListRow.svelte';
-  import IconButton from './IconButton.svelte';
+  import Chip from './Chip.svelte';
   import { allOfName } from '../../presenters/allOfLabel.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
@@ -350,18 +349,21 @@
 <!-- INTERIM GUARD: the read-only row of an All-of option, removable and nothing else. -->
 {#snippet allOfRow(option, index)}
   {@const name = allOfName(option.allOf.map(partName))}
-  <ListRow {name} icon="fas fa-layer-group" data-recipe-all-of-row>
-    {#snippet trailing()}
-      <IconButton
-        ariaLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
-          name,
-        })}
-        icon="fas fa-xmark"
-        data-recipe-remove="alternative"
-        onclick={() => removeOption(index)}
-      />
-    {/snippet}
-  </ListRow>
+  <Chip
+    tone="neutral"
+    density="row"
+    icon="fas fa-layer-group"
+    truncate
+    title={name}
+    removable
+    removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
+      name,
+    })}
+    onRemove={() => removeOption(index)}
+    data-recipe-all-of-row
+  >
+    {name}
+  </Chip>
 {/snippet}
 
 {#if side === 'result' && !isChoiceGroup(group)}
