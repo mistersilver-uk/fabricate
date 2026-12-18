@@ -1,7 +1,8 @@
 /**
  * The Journal's award face: a finished craft that owes the player a pick of up to two
  * rewards, one already known and so disabled with its reason, at both widths, at the ceiling, under
- * another palette, with nothing claimable, on the Active list, and once settled.
+ * another palette, with nothing claimable, on the Active list, and once settled; and an All-of kit
+ * offered as one tile, at both widths, blocked by a retired row, and picked to the ceiling.
  */
 
 import { JOURNAL_SOURCES } from './caseConstants.js';
@@ -22,6 +23,17 @@ const AWARD_SOURCES = Object.freeze([
   /^src\/ui\/presenters\/(?:awardChoiceRows|runAwardChoiceProjection)\.js$/,
   /^src\/systems\/(?:awardChoiceSettle|journalRunAwardChoice)\.js$/,
 ]);
+const ALL_OF_SOURCES = Object.freeze([
+  ...AWARD_SOURCES,
+  /^src\/ui\/presenters\/(?:allOfLabel|resultOutputRows)\.js$/,
+  /^src\/utils\/choiceGroupShape\.js$/,
+]);
+const ALL_OF = Object.freeze({ ...OWED, journalCaseState: 'award-choice-all-of' });
+/** The kit as one open tile beside the longsword and a lone ingot, the confirm waiting on a pick. */
+const ALL_OF_FACE =
+  FACE +
+  `:has(${TILE('kit')}:not(:disabled)):has(${TILE('ingot')}:not(:disabled))` +
+  ':has([data-award-confirm]:disabled)';
 
 /** The face as it opens: a disabled known recipe stating why, and a confirm waiting on a pick. */
 const OPEN_STATE =
@@ -83,6 +95,47 @@ export function journalAwardChoiceCases() {
         `:has(${TILE('retired')}:disabled):has(${TILE('marks')}:disabled)` +
         `:has(${TILE('known')}:disabled):has([data-award-confirm]:not(:disabled))`,
       expectCenterHit: '[data-award-confirm]',
+    }),
+    owedCase({
+      id: 'player-journal-award-choice-all-of',
+      label: 'Player Journal — an owed pick offering an All-of kit as one tile',
+      query: ALL_OF,
+      sourceMatches: ALL_OF_SOURCES,
+      expectSelector: ALL_OF_FACE,
+      expectCenterHit: TILE('kit'),
+    }),
+    owedCase({
+      id: 'player-journal-award-choice-all-of-narrow',
+      label: 'Player Journal — the All-of kit tile at the narrow Journal width',
+      query: ALL_OF,
+      sourceMatches: ALL_OF_SOURCES,
+      position: { width: 1024, height: 760 },
+      steps: [{ selector: '[data-award-face]', scroll: true }],
+      expectSelector: ALL_OF_FACE,
+      kinds: ['player', 'journal', 'responsive'],
+    }),
+    owedCase({
+      id: 'player-journal-award-choice-all-of-blocked',
+      label: 'Player Journal — an All-of kit one of whose rows cannot be claimed',
+      query: { ...OWED, journalCaseState: 'award-choice-all-of-blocked' },
+      sourceMatches: ALL_OF_SOURCES,
+      expectSelector:
+        FACE +
+        `:has(${TILE('worn-kit')}:disabled):has([data-requirement-reason="worn-kit"])` +
+        `:has(${TILE('kit')}:not(:disabled))`,
+      expectCenterHit: TILE('worn-kit'),
+    }),
+    owedCase({
+      id: 'player-journal-award-choice-all-of-ceiling',
+      label: 'Player Journal — the All-of kit and the longsword picked, the ceiling stated',
+      query: ALL_OF,
+      sourceMatches: ALL_OF_SOURCES,
+      steps: [PICK('kit'), PICK('lore')],
+      expectSelector:
+        FACE +
+        `:has(${TILE('ingot')}:disabled):has(${TILE('kit')}[aria-pressed="true"])` +
+        ':has([data-award-status]:not(:empty)):has([data-award-confirm]:not(:disabled))',
+      expectCenterHit: TILE('ingot'),
     }),
     owedCase({
       id: 'player-journal-list-award-pending',
