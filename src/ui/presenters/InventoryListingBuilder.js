@@ -81,7 +81,7 @@ import {
 import { computeSystemVisibility } from '../../systems/systemValidation.js';
 import { effectiveToolBreakageAuthority } from '../../systems/toolBreakageAuthority.js';
 import { ingredientSetToolsAreActive } from '../../systems/toolCheckBonus.js';
-import { awardedResults } from '../../utils/choiceGroupShape.js';
+import { resultLeaves } from '../../utils/choiceGroupShape.js';
 import { findMatchingComponent } from '../../utils/essenceResolver.js';
 // The player-visible per-stage complication forecast, attached to the stage rows this
 // builder already publishes. Another deliberately import-free leaf (its one import is the
@@ -2435,6 +2435,6 @@ export class InventoryListingBuilder {
     const groups = arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.resultGroups));
     const lists = [recipe?.results, ...groups.map((group) => group?.results)];
     const results = lists.flatMap(arrayOrEmpty);
-    return new Set(results.flatMap(awardedResults).flatMap((result) => result?.componentId || []));
+    return new Set(results.flatMap(resultLeaves).flatMap((result) => result?.componentId || []));
   }
 }

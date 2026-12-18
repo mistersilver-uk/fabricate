@@ -3,6 +3,7 @@ import {
   normalizeQuantityFormula,
   quantityFormulaErrors,
 } from '../models/Result.js';
+import { resultLeaves } from '../utils/choiceGroupShape.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 import { diceEngine } from '../utils/rollFormulaRollability.js';
 
@@ -70,7 +71,7 @@ function resultFormulas(result) {
   return [
     result.awardCountFormula,
     result.selectionFormula,
-    ...result.alternatives.map((member) => member?.quantityFormula),
+    ...resultLeaves(result).map((member) => member?.quantityFormula),
   ];
 }
 

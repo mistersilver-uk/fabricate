@@ -5,6 +5,8 @@
  * `worldScopeEntityGrouping.js` enforces; KEY-POSITION rewriting is for an essence id alone.
  */
 
+import { alternativeLeaves } from '../utils/choiceGroupShape.js';
+import { optionLeaves } from '../utils/ingredientOptionLeaves.js';
 import { isPlainObject } from '../utils/scalars.js';
 
 import { rewriteIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
@@ -222,23 +224,21 @@ function rewriteToolIds(container, remapTool) {
 }
 
 /**
- * Rewrite one ingredient, catalyst or repair-option reference in place, recursing through
- * `alternatives`. The essence match folds in here so the two legs cannot drift; `amount` is a
+ * Rewrite one ingredient, catalyst or repair-option reference in place, every one of its option
+ * leaves included. The essence match folds in here so the two legs cannot drift; `amount` is a
  * quantity the rewrite must never touch.
  */
 function rewriteIngredientRef(ref, { remapComponent = identity, remapEssence = identity } = {}) {
-  if (!isPlainObject(ref)) return;
-  if (isPlainObject(ref.match)) {
-    if ('componentId' in ref.match) ref.match.componentId = remapComponent(ref.match.componentId);
-    if ('systemItemId' in ref.match) {
-      ref.match.systemItemId = remapComponent(ref.match.systemItemId);
+  for (const leaf of optionLeaves(ref)) {
+    if (!isPlainObject(leaf)) continue;
+    const { match } = leaf;
+    if (isPlainObject(match)) {
+      if ('componentId' in match) match.componentId = remapComponent(match.componentId);
+      if ('systemItemId' in match) match.systemItemId = remapComponent(match.systemItemId);
+      if ('essenceId' in match) match.essenceId = remapEssence(match.essenceId);
     }
-    if ('essenceId' in ref.match) ref.match.essenceId = remapEssence(ref.match.essenceId);
-  }
-  if ('componentId' in ref) ref.componentId = remapComponent(ref.componentId);
-  if ('systemItemId' in ref) ref.systemItemId = remapComponent(ref.systemItemId);
-  for (const alternative of arrayOf(ref.alternatives)) {
-    rewriteIngredientRef(alternative, { remapComponent, remapEssence });
+    if ('componentId' in leaf) leaf.componentId = remapComponent(leaf.componentId);
+    if ('systemItemId' in leaf) leaf.systemItemId = remapComponent(leaf.systemItemId);
   }
 }
 
@@ -277,7 +277,9 @@ function rewriteResultRef(result, remapComponent) {
   if (!isPlainObject(result)) return;
   if ('componentId' in result) result.componentId = remapComponent(result.componentId);
   if ('systemItemId' in result) result.systemItemId = remapComponent(result.systemItemId);
-  for (const member of arrayOf(result.alternatives)) rewriteResultRef(member, remapComponent);
+  for (const member of arrayOf(result.alternatives).flatMap(alternativeLeaves)) {
+    rewriteResultRef(member, remapComponent);
+  }
 }
 
 function rewriteResultGroups(resultGroups, remapComponent) {
