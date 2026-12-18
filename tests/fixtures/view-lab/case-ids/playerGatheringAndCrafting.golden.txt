@@ -111,9 +111,6 @@ player-crafting-roll-result-count-bought-chat
 player-crafting-roll-result-count-secret
 player-crafting-roll-prompt-count-companion
 player-crafting-check-descriptor-count
-player-crafting-all-of-met
-player-crafting-all-of-short
-player-crafting-all-of-narrow
 player-crafting-roll-prompt-keep-multi
 player-crafting-roll-prompt-advantage-under
 player-crafting-roll-prompt-advantage-bonus
