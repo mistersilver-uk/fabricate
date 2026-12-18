@@ -9,9 +9,10 @@
  * alone, as every select of Fabricate's own does.
  * `fill` draws `fabricate-select-fill` on the picker root, which two family rules read, and
  * `showSearch` the query row and, with `createTemplate` and `onCreate`, the create row.
+ * A private option member the seam drops draws nothing, so the badge and the reason are undrawn.
  * Limit: the census takes on trust that no extension target sits under a pinned ancestor, reads a
- * component's selector only where `:global` reaches it, and counts every class a member of a
- * companion's `options` can draw as drawn, the private members' included.
+ * component's selector only where `:global` reaches it, and counts the panel's group rows as
+ * drawn, though the seam drops the `group` member that draws them.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -74,8 +75,6 @@ const SELECT_DRAWN = new Set([
   'fabricate-select-lines',
   'fabricate-select-label',
   'fabricate-select-hint',
-  'fabricate-select-badge',
-  'fabricate-select-reason',
   'fabricate-select-icon',
   'fabricate-select-indent',
   'fabricate-select-indent-past-glyph',
@@ -132,7 +131,7 @@ const SELECT_ANCESTORS = new Set([
 
 /**
  * The classes of the picker and the select that no published key draws: the labelled form, the
- * mono value, the picker's other trigger forms, its key hints, the
+ * mono value, the private option members' badge and reason, the picker's other trigger forms, its key hints, the
  * panel's own row content, which `Select`'s `option` snippet replaces, and other callers' rows.
  */
 const SELECT_UNDRAWN = new Set([
@@ -141,9 +140,11 @@ const SELECT_UNDRAWN = new Set([
   'fabricate-picker-row-panel',
   'fabricate-picker-key-hints',
   'fabricate-picker-key-hints-text',
+  'fabricate-select-badge',
   'fabricate-select-error',
   'fabricate-select-field',
   'fabricate-select-note',
+  'fabricate-select-reason',
   'fabricate-select-value-mono',
   'fabricate-set-picker-option',
   'manager-travel-option-lines',
@@ -199,7 +200,6 @@ const SELECT_FAMILY_RULES = Object.freeze([
   'styles/fabricate-select.css: .fabricate-select .fabricate-select-trigger-toolbar',
   'styles/fabricate-select.css: .fabricate-select .fabricate-select-trigger:focus-visible',
   'styles/fabricate-select.css: .fabricate-picker.fabricate-select-fill',
-  'styles/fabricate-select.css: .fabricate-select-badge',
   'styles/fabricate-select.css: .fabricate-select-hint',
   'styles/fabricate-select.css: .fabricate-select-icon',
   'styles/fabricate-select.css: .fabricate-select-indent',
@@ -215,7 +215,6 @@ const SELECT_FAMILY_RULES = Object.freeze([
   'styles/fabricate-select.css: .fabricate-select-popover [data-popover-group] > p',
   'styles/fabricate-select.css: .fabricate-select-popover-ticked [data-popover-group] > p',
   'styles/fabricate-select.css: .fabricate-select-fill > .fabricate-select-trigger',
-  'styles/fabricate-select.css: .fabricate-select-reason',
   'styles/fabricate-select.css: .fabricate-select-tick',
   'styles/fabricate-select.css: .fabricate-select-trigger',
   'styles/fabricate-select.css: .fabricate-select-trigger > i',

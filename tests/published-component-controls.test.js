@@ -2454,6 +2454,23 @@ describe('a control drawn in a closure child, and a callback handed to one', () 
     assert.deepEqual(nameFaults(control, pins), [`${CHILD_PRESS} ${UNPUBLISHED_NAME}`]);
   });
 
+  it('names a guarded child’s control by a key requiredWhen its guard, and by no key requiredWhen another', () => {
+    const [control] = controlsOf(entry, readerOf('<C {label} />'));
+    const pins = { [CHILD_PRESS]: 'shown' };
+    const names = { [CHILD_PRESS]: { entry: 'E', keys: ['note'] } };
+    const underNote = (requiredWhen) => ({
+      ...control,
+      entry: {
+        ...entry,
+        props: { ...entry.props, shown: { kind: 'data' }, note: { kind: 'data', requiredWhen } },
+      },
+    });
+    assert.deepEqual(nameFaults(underNote('shown'), pins, [], names), []);
+    assert.deepEqual(nameFaults(underNote('other'), pins, [], names), [
+      `${CHILD_PRESS} is named by note, which E does not require as data`,
+    ]);
+  });
+
   it('exempts a child’s focus rule on an element no published key draws, and not one on a drawn element', () => {
     const OWN = `${C} ${OWN_FOCUS_RULE}`;
     const focusFaults = (body, css) =>
