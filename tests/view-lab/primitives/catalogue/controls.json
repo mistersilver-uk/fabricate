@@ -889,6 +889,47 @@
     }
   },
   {
+    "spec": "<OptionCards>",
+    "cap": "row — several, up to a cap",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/RadioCardGroup.svelte",
+    "undrawn": {
+      "Activities": "the group’s legend, which the shipped group requires; the drawing draws none",
+      "forage": "an option’s value, not its words",
+      "hunt": "an option’s value, not its words",
+      "mine": "an option’s value, not its words",
+      "{picked} of {max} chosen.": "the count template, which the drawing draws filled"
+    },
+    "props": {
+      "legend": "Activities",
+      "groupName": "pl-activities",
+      "multiple": true,
+      "max": 2,
+      "value": ["forage", "hunt"],
+      "columns": 3,
+      "layout": "row",
+      "countTemplate": "{picked} of {max} chosen.",
+      "capReason": "Clear one to pick another.",
+      "options": [
+        {
+          "value": "forage",
+          "label": "Forage",
+          "description": "Gather what grows nearby."
+        },
+        {
+          "value": "hunt",
+          "label": "Hunt",
+          "description": "Track game through the wilds."
+        },
+        {
+          "value": "mine",
+          "label": "Mine",
+          "description": "Dig ore from the hills."
+        }
+      ]
+    }
+  },
+  {
     "spec": "<Field> <Select> <Search>",
     "draws": ".k-lbl",
     "path": "src/ui/svelte/components/Field.svelte",

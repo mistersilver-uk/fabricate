@@ -582,6 +582,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-option-cards-specimen',
     // The manual group beneath it, whose arrow key moves focus alone.
     'manager-published-option-cards-manual',
+    // The `multiple` group at its cap, the capped card disabled.
+    'manager-published-option-cards-multiple',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

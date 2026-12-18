@@ -441,6 +441,13 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-toggle-card-mounted.test.js: the published ToggleCard names',
     },
   },
+  // Each `multiple` box, by its option's `label` through `aria-labelledby`.
+  RadioCardGroup: {
+    'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
+      keys: ['options'],
+      heldBy: 'tests/components/option-cards-multiple-mounted.test.js: a multiple RadioCardGroup',
+    },
+  },
   Pagination: {
     'src/ui/svelte/components/IconButton.svelte: button': {
       keys: ['previousLabel', 'nextLabel'],
@@ -502,6 +509,15 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       by: ['add', 'addOnly'],
       as: ['onSelect', 'onclick'],
       heldBy: 'tests/components/published-picker-row-mounted.test.js: the published KindAdder',
+    },
+  },
+  // A radio's own `change`, and a `multiple` box's, which `SelectionCheckbox` hands its input's.
+  RadioCardGroup: {
+    onChange: {
+      by: ['choose', 'toggle'],
+      as: 'onChange',
+      events: ['onchange'],
+      heldBy: 'tests/components/option-cards-multiple-mounted.test.js: a multiple RadioCardGroup',
     },
   },
   Select: {
