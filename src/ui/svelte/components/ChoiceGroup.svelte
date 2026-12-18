@@ -175,9 +175,25 @@
   // The result side's box: a recipe's choice group, or any mapped group.
   const boxed = $derived(side === 'result' && (mapped || isChoiceGroup(group)));
   const members = $derived(boxed ? group[listKey] : []);
-  // Each member keys by its id, a repeat of one taking a suffix, so a removed member's neighbours
-  // keep their rows, and an edit in progress on one stays on it.
-  const memberKeys = $derived(uniqueRowKeys(members));
+  // A recipe's alternatives key by their own minted id, a repeat taking a suffix. A mapped member's
+  // `id` names its SUBJECT, which its own edits set and clear, so mapped rows key by a held list
+  // instead: one key per position, kept in step with the group's own append and remove, so a row
+  // survives its own edit and a sibling's removal. A caller handing back a list of another length
+  // keeps the leading keys and mints for the rest.
+  let heldKeys = [];
+  let nextKey = 0;
+  let pendingKeys = null;
+  const mintKey = () => `member-${nextKey++}`;
+  const memberKeys = $derived.by(() => {
+    if (!mapped) return uniqueRowKeys(members);
+    const count = members.length;
+    if (heldKeys.length !== count) {
+      const arrived = pendingKeys?.length === count ? pendingKeys : heldKeys;
+      heldKeys = Array.from({ length: count }, (_, i) => arrived[i] ?? mintKey());
+    }
+    pendingKeys = null;
+    return heldKeys;
+  });
 
   // Runs once per group the caller hands back.
   $effect(() => {
@@ -234,6 +250,7 @@
     const next = mapped
       ? withEntries([...members, blankOf(kind)])
       : withAlternative(group, kind, mintId());
+    if (mapped) pendingKeys = [...memberKeys, mintKey()];
     focusOn(members.length, next[listKey][members.length]);
     return next;
   }
@@ -267,6 +284,7 @@
       return;
     }
     const rest = members.filter((_, i) => i !== index);
+    if (mapped) pendingKeys = memberKeys.filter((_, i) => i !== index);
     const next = mapped ? rest.length > 0 && withEntries(rest) : withoutAlternative(group, index);
     const kept = next && next[listKey];
     if (Array.isArray(kept)) {

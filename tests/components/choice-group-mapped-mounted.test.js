@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
+import { settle } from '../helpers/listboxKeyboardDriver.js';
+import { KIND_TRIGGER, click, type } from '../helpers/pickerRowFixtures.js';
+import { chooseSelectOption } from '../helpers/select-control.js';
 
 const harness = choiceGroupHarness('fabricate-choice-group-mapped-');
 
@@ -133,5 +136,61 @@ describe('ChoiceGroup’s mapped bare row and shared ids', () => {
     assert.ok(first === typed, 'the coal row keeps its own field');
     assert.equal(first.value, '9', 'and the typed amount on it');
     assert.equal(second.value, '5', 'the iron member that shared the id draws its own amount');
+  });
+});
+
+describe('ChoiceGroup’s mapped rows through their own edits', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  const SECOND_ROW = '.manager-recipe-result-group-members > :nth-child(2)';
+  const blank = (kind = 'component') => ({ kind, id: '', tags: [], tagMatch: 'any', quantity: 1 });
+  /** Hands the group's last write back, as a caller that accepts every edit does. */
+  const handBack = async (changes) => {
+    await harness.setProps({ group: changes.at(-1) });
+    await settle();
+  };
+
+  it('keeps the row, and focus inside it, when a catalogue entry is picked on a new member', async () => {
+    const { root, changes } = await mountGroup(
+      { members: [iron()] },
+      { side: 'result', offer: { ...OFFER, kinds: ['component'] } }
+    );
+    await click(root.querySelector('[data-recipe-add="alternative"]'));
+    await handBack(changes);
+    const added = rows(root)[1];
+    assert.ok(added.contains(document.activeElement), 'focus starts in the new row');
+    await type(added.querySelector('[data-recipe-option-search]'), 'iro');
+    await click(document.querySelector('[data-recipe-option-suggestion="c-iron"]'));
+    await handBack(changes);
+    assert.equal(changes.at(-1).members[1].id, 'c-iron', 'the pick is written');
+    assert.ok(rows(root)[1] === added, 'the row is the same DOM node');
+    assert.ok(added.contains(document.activeElement), 'focus stays inside that row');
+  });
+
+  it('keeps the row when its kind is changed', async () => {
+    const group = { members: [iron(), tongs()] };
+    const { root, changes } = await mountGroup(group, { side: 'result' });
+    const row = rows(root)[1];
+    chooseSelectOption(root, `${SECOND_ROW} ${KIND_TRIGGER}`, 'component');
+    await handBack(changes);
+    assert.equal(changes.at(-1).members[1].kind, 'component', 'the kind is written');
+    assert.equal(changes.at(-1).members[1].id, '', 'and the subject is reset');
+    assert.ok(rows(root)[1] === row, 'the row is the same DOM node');
+  });
+
+  it('keeps an edit in progress on the second of two id-less members when the first is removed', async () => {
+    const { root, changes } = await mountGroup(
+      { members: [blank(), { ...blank(), quantity: 4 }] },
+      { side: 'result' }
+    );
+    const typed = rows(root)[1].querySelector('[data-stepper-input]');
+    typed.value = '7';
+    rows(root)[0].querySelector('[data-recipe-remove="result-alternative"]').click();
+    await handBack(changes);
+    assert.equal(rows(root).length, 1);
+    assert.ok(rows(root)[0].querySelector('[data-stepper-input]') === typed, 'the same field');
+    assert.equal(typed.value, '7', 'holding the typed amount');
   });
 });
