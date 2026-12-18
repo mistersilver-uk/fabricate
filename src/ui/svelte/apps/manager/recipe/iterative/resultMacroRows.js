@@ -4,14 +4,15 @@
  * written. Currency and knowledge results have no row, because `Result.validate` refuses a macro
  * on them.
  */
-import { isChoiceGroup } from '../../../../../../utils/choiceGroupShape.js';
+import { isAllOfAlternative, isChoiceGroup } from '../../../../../../utils/choiceGroupShape.js';
 
-const isComponent = (result) => (result?.kind ?? 'component') === 'component';
+const isComponent = (result) =>
+  !isAllOfAlternative(result) && (result?.kind ?? 'component') === 'component';
 
 /**
  * The results a macro can be linked on: every component result and every component member of a
- * choice group, in authored order. A choice-group wrapper, a currency result and a knowledge
- * result are never returned. `macroRows` and `previewMacroLines` both walk this one set.
+ * choice group, in authored order. A choice-group wrapper, an All-of Alternative, which an
+ * iterative set refuses, a currency result and a knowledge result are never returned. `macroRows` and `previewMacroLines` both walk this one set.
  * @param {object} group The result set as drafted.
  * @returns {Array<[object, number[]]>} `[result, path]` pairs, where `path` is `[index]` for a
  *   plain result and `[index, memberIndex]` for a choice-group member.

@@ -17,6 +17,10 @@ const { REFERENCE_KINDS, rebindCopyRecipeIds, resolveImportReferences } =
 const { recipeReferencesComponent, stripComponentsFromRecipeJson } =
   await import('../src/utils/recipeComponentReferences.js');
 const { buildCopyImportComponentFixture } = await import('./helpers/copyImportComponentFixture.js');
+const { macroSlots } =
+  await import('../src/ui/svelte/apps/manager/recipe/iterative/resultMacroRows.js');
+const { previewRow } =
+  await import('../src/ui/svelte/apps/manager/recipe/iterative/preview/previewReads.js');
 
 const row = (id, componentId) => ({ id, componentId, quantity: 1 });
 const ranged = (entry, from, to) => ({ ...entry, selectionRange: { from, to } });
@@ -147,4 +151,20 @@ test('copy-import rewrites every row component id of a result All-of', () => {
     [newIds.get(first), newIds.get(second)]
   );
   assert.notEqual(newIds.get(first), first);
+});
+
+test('the iterative macro slots and Preview skip an All-of member, which an iterative set refuses', () => {
+  const bundle = { id: 'kit', allOf: [row('k1', 'ore'), row('k2', 'gem')] };
+  const group = rolledGroup([bundle, row('g', 'ore')]);
+  assert.deepEqual(
+    macroSlots({ results: [group] }).map(([result, path]) => [result.id, path]),
+    [['g', [0, 1]]]
+  );
+  const memberRow = { name: 'Ore', img: null, qty: 1 };
+  const groupRow = { kind: 'group', name: 'Loot', members: [{ kind: 'allOf' }, memberRow] };
+  const read = previewRow(group, groupRow, (key) => key);
+  assert.deepEqual(
+    read.members.map((member) => member.name),
+    [memberRow.name]
+  );
 });

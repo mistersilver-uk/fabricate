@@ -92,10 +92,11 @@ function knowledgeUnclaimableReason(member, { actor, recipe, seams }) {
  * Why an alternative cannot be claimed now, or `null`, judged against the live world at settle
  * time: its component or Item gone, a credit the world writer would refuse, or a taught recipe
  * gone, unobservable or already known, because picking that would write nothing. An All-of
- * Alternative answers its first unclaimable row's reason.
+ * Alternative answers its first unclaimable row's reason, and one with no rows `other`.
  */
 export function memberUnclaimableReason(member, context) {
   if (isAllOfAlternative(member)) {
+    if (member.allOf.length === 0) return 'other';
     for (const row of member.allOf) {
       const reason = memberUnclaimableReason(row, context);
       if (reason !== null) return reason;
