@@ -106,6 +106,16 @@ const ROLL_SYSTEM_CHECK_GATE_KEYS = Object.freeze({
 // The two pooled members have no pair: they branch on `gate.outcome` and build their
 // own result, never reading the set-valued preamble's `message`.
 
+/** The one owner test, `OWNER` on the actor for the current user, read `=== true`. */
+const callerOwns = (actor) => actor?.testUserPermission?.(game.user, 'OWNER') === true;
+
+/** The pooled address rule: an Actor outside any compendium, else `null`. */
+function resolvePooledActor(uuid) {
+  const addressed = globalThis.fromUuidSync?.(uuid) ?? null;
+  if (addressed?.documentName !== 'Actor') return null;
+  return addressed.inCompendium === true ? null : addressed;
+}
+
 // Member order is deliberate: adjacent near-identical delegators here, or in the harness mirror,
 // form one duplicated run over the Sonar bar.
 export const companionFacade = {
@@ -132,7 +142,7 @@ export const companionFacade = {
   _requireOwnerActor(actorId, keys) {
     if (game.user?.isGM === true) return this._requireGmActor(actorId, keys);
     const actor = this._resolveCraftingActor(actorId);
-    if (actor?.testUserPermission(game.user, 'OWNER') !== true) {
+    if (!callerOwns(actor)) {
       return { actor: null, outcome: COMPANION_OUTCOMES.gmOnly, message: keys.gmOnlyKey };
     }
     return { actor, outcome: null, message: null };
@@ -143,13 +153,30 @@ export const companionFacade = {
     if (game.user?.isGM !== true) {
       return { actors: null, outcome: COMPANION_OUTCOMES.gmOnly, messageData: null };
     }
-    return gatePooledActorUuids(actorUuids, {
+    return gatePooledActorUuids(actorUuids, { resolveActor: resolvePooledActor });
+  },
+
+  /**
+   * The set-valued owner predicate: a GM takes `_requireGmActors`, and a non-GM must own every
+   * resolved actor. An unresolved or unowned address answers `gmOnly`, as does a set with none,
+   * so no answer probes; a malformed or repeating list of owned actors stays `invalidActorUuids`.
+   */
+  _requireOwnerActors(actorUuids) {
+    if (game.user?.isGM === true) return this._requireGmActors(actorUuids);
+    let unreadable = false;
+    const gate = gatePooledActorUuids(actorUuids, {
       resolveActor: (uuid) => {
-        const addressed = globalThis.fromUuidSync?.(uuid) ?? null;
-        if (addressed?.documentName !== 'Actor') return null;
-        return addressed.inCompendium === true ? null : addressed;
+        const actor = resolvePooledActor(uuid);
+        if (callerOwns(actor)) return actor;
+        unreadable = true;
+        return null;
       },
     });
+    // `noActor` needs every address unresolved, so `unreadable` covers it.
+    if (unreadable) {
+      return { actors: null, outcome: COMPANION_OUTCOMES.gmOnly, messageData: null };
+    }
+    return gate;
   },
 
   /**
@@ -262,12 +289,13 @@ export const companionFacade = {
       craftingSystemManager: this.craftingSystemManager,
       findComponentItems: (actor, component, system) =>
         this.craftingEngine?.findComponentItems?.(actor, component, system) ?? [],
+      isGm: game.user?.isGM === true,
     };
   },
 
-  /** `companion-api/spec.md` § The Read Is Not A Reservation. */
+  /** For a GM or the owner of every actor; § The Read Is Not A Reservation. */
   async readPooledHoldings({ actorUuids = null, costs = null } = {}) {
-    const gate = this._requireGmActors(actorUuids);
+    const gate = this._requireOwnerActors(actorUuids);
     if (gate.outcome || this.ready !== true) {
       return pooledHoldingsReadResult(
         gate.outcome ?? COMPANION_OUTCOMES.notReady,

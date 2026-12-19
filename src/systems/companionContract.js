@@ -162,10 +162,9 @@ export const COMPANION_OUTCOMES = Object.freeze({
   creditUnavailable: 'creditUnavailable',
   creditNotConfigured: 'creditNotConfigured',
 
-  // readPooledHoldings. `read` and `readFailed` answer at both levels; the rest are
-  // reading-level only. Both pooled members fail closed on a set that does not fully resolve:
-  // `noActor` when none resolves, `invalidActorUuids` for a bad or partly resolved list.
-  // `costTypeUnsupported` is a declared axis not served; `invalidCostType` names no axis.
+  // readPooledHoldings. `read` and `readFailed` answer at both levels, the rest per reading. A set
+  // not fully resolving is `noActor` (none) or `invalidActorUuids`; `costTypeUnsupported` is a
+  // declared axis not served, `invalidCostType` names none, `tagNotFound` names no system tag.
   read: 'read',
   readFailed: 'readFailed',
   balanceNotConfigured: 'balanceNotConfigured',
@@ -174,6 +173,7 @@ export const COMPANION_OUTCOMES = Object.freeze({
   costTypeUnsupported: 'costTypeUnsupported',
   invalidCosts: 'invalidCosts',
   invalidActorUuids: 'invalidActorUuids',
+  tagNotFound: 'tagNotFound',
 
   // consumePooledHoldings. `consumed`, `consumeFailed` and `insufficient` answer at
   // both levels; `notAttempted` is row-only. `insufficient` is a refused act, unlike the successful
@@ -365,13 +365,11 @@ export const POOLED_COST_TYPES = Object.freeze({
   component: 'component',
   currency: 'currency',
   tool: 'tool',
+  tag: 'tag',
 });
 
-/**
- * Real axes no pooled member serves (`costTypeUnsupported`, "not yet"), kept apart from a string
- * naming no axis (`invalidCostType`) and out of `POOLED_COST_TYPES`, which a caller may pass.
- */
-export const POOLED_UNSERVED_COST_TYPES = Object.freeze(['essence', 'tag']);
+/** Real axes no pooled member serves (`costTypeUnsupported`), kept out of `POOLED_COST_TYPES`. */
+export const POOLED_UNSERVED_COST_TYPES = Object.freeze(['essence']);
 
 /**
  * The shipped Required Tool Display State vocabulary. It is display-only, so a reading's
@@ -394,6 +392,7 @@ export const POOLED_HOLDINGS_READ_ENTRY_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.componentNotFound,
   COMPANION_OUTCOMES.unitNotFound,
   COMPANION_OUTCOMES.toolNotFound,
+  COMPANION_OUTCOMES.tagNotFound,
   COMPANION_OUTCOMES.balanceNotConfigured,
   COMPANION_OUTCOMES.invalidCostType,
   COMPANION_OUTCOMES.costTypeUnsupported,
@@ -410,6 +409,7 @@ export const POOLED_HOLDINGS_READ_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.componentNotFound]: 'FABRICATE.Holdings.Read.ComponentNotFound',
   [COMPANION_OUTCOMES.unitNotFound]: 'FABRICATE.Holdings.Read.UnitNotFound',
   [COMPANION_OUTCOMES.toolNotFound]: 'FABRICATE.Holdings.Read.ToolNotFound',
+  [COMPANION_OUTCOMES.tagNotFound]: 'FABRICATE.Holdings.Read.TagNotFound',
   [COMPANION_OUTCOMES.balanceNotConfigured]: 'FABRICATE.Holdings.Read.BalanceNotConfigured',
   [COMPANION_OUTCOMES.invalidCostType]: 'FABRICATE.Holdings.Read.InvalidCostType',
   [COMPANION_OUTCOMES.costTypeUnsupported]: 'FABRICATE.Holdings.Read.CostTypeUnsupported',
@@ -430,6 +430,7 @@ export const POOLED_HOLDINGS_CONSUME_ENTRY_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.componentNotFound,
   COMPANION_OUTCOMES.unitNotFound,
   COMPANION_OUTCOMES.systemNotFound,
+  COMPANION_OUTCOMES.tagNotFound,
   COMPANION_OUTCOMES.invalidCostType,
   COMPANION_OUTCOMES.costTypeUnsupported,
   COMPANION_OUTCOMES.invalidQuantity,
@@ -447,6 +448,7 @@ export const POOLED_HOLDINGS_CONSUME_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.componentNotFound]: 'FABRICATE.Holdings.Consume.ComponentNotFound',
   [COMPANION_OUTCOMES.unitNotFound]: 'FABRICATE.Holdings.Consume.UnitNotFound',
   [COMPANION_OUTCOMES.systemNotFound]: 'FABRICATE.Holdings.Consume.SystemNotFound',
+  [COMPANION_OUTCOMES.tagNotFound]: 'FABRICATE.Holdings.Consume.TagNotFound',
   [COMPANION_OUTCOMES.invalidCostType]: 'FABRICATE.Holdings.Consume.InvalidCostType',
   [COMPANION_OUTCOMES.costTypeUnsupported]: 'FABRICATE.Holdings.Consume.CostTypeUnsupported',
   [COMPANION_OUTCOMES.invalidQuantity]: 'FABRICATE.Holdings.Consume.InvalidQuantity',
@@ -480,10 +482,7 @@ export const GRANTED_BY_MAX_LENGTH = 64;
  */
 export const AWARD_ENTRIES_MAX = 64;
 
-/**
- * The longest pooled `actorUuids` list, lower than `AWARD_ENTRIES_MAX` because the
- * work is the product of this and `POOLED_COSTS_MAX`; interpolated as `max`.
- */
+/** The longest pooled `actorUuids` list; the work is its product with `POOLED_COSTS_MAX`. */
 export const POOLED_ACTORS_MAX = 32;
 
 /** The longest pooled `costs` list, the other half of that product; interpolated as `max`. */
@@ -519,10 +518,7 @@ export function knowledgeGrantResult(outcome, messageData = null) {
   );
 }
 
-/**
- * Build `checkAffordability`'s answer. `affordable` is derived: `true`, `false` for
- * `notAffordable`, and `null` for every refusal, so "short" never reads as "unanswerable".
- */
+/** Build `checkAffordability`'s answer; `affordable` is `null` for every refusal, never `false`. */
 export function affordabilityResult(outcome, messageData = null) {
   let affordable = null;
   if (outcome === COMPANION_OUTCOMES.affordable) affordable = true;
@@ -706,6 +702,7 @@ function pooledCostEcho(entry) {
     systemId: entry?.systemId ?? null,
     componentId: entry?.componentId ?? null,
     unitId: entry?.unitId ?? null,
+    tag: entry?.tag ?? null,
     requested: Number.isFinite(entry?.requested) ? entry.requested : null,
   };
 }

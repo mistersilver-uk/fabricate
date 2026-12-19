@@ -8,7 +8,8 @@
  * the matcher and reader the consume drains through; that matcher is case-sensitive and tiered
  * all-or-nothing. Cost names resolve through `definitionIndex`'s silent `findByName`, so they never
  * feed the name-matching deprecation telemetry; `findComponentItems`' item-name fallback still
- * reports, deduped per session.
+ * reports, deduped per session. A tag reading counts the stock the request's component costs
+ * leave, so it predicts the consume; a non-GM runs no `balance` macro (`isGm` is `=== true` only).
  * The facade owns GM, readiness, UUID resolution and the `noActor`/`invalidActorUuids` split;
  * this keeps a fail-closed floor. A Foundry-free leaf: everything arrives as a seam.
  */
@@ -25,6 +26,13 @@ import {
   POOLED_UNSERVED_COST_TYPES,
   pooledHoldingsReadResult,
 } from './companionContract.js';
+import {
+  countTagStock,
+  drainComponentBuckets,
+  joinComponentDemand,
+  stockRemainder,
+  systemTagIds,
+} from './companionPooledTagAllocation.js';
 import { readPooledCurrencyBalance, resolveWorldCurrencyUnitByName } from './currencyAffordance.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { pooledItemOrder } from './pooledAllocation.js';
@@ -32,9 +40,12 @@ import { resolvedComponentsFor, resolvedToolsFor } from './scopedEntityReads.js'
 
 /**
  * The closed key set of one cost; a tool carries a quantity it cannot spend so one list serves
- * every axis. `{ type, name, quantity: undefined }` is well-formed with a refused quantity.
+ * every named axis. `{ type, name, quantity: undefined }` is well-formed with a refused quantity.
  */
 const POOLED_COST_KEYS = Object.freeze(['type', 'name', 'quantity']);
+
+/** A tag cost's closed key set: the tag and its system, each a name or an id. */
+const POOLED_TAG_COST_KEYS = Object.freeze(['type', 'tag', 'systemId', 'quantity']);
 
 /** A whole positive quantity (a numeric string included) or `null`; never rounded. */
 function normalizePooledQuantity(value) {
@@ -48,11 +59,9 @@ function normalizePooledQuantity(value) {
 /** Own keys only: `key in entry` would admit a `quantity` inherited from a prototype. */
 function isPooledCost(entry) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+  const wanted = entry.type === POOLED_COST_TYPES.tag ? POOLED_TAG_COST_KEYS : POOLED_COST_KEYS;
   const keys = Object.keys(entry);
-  return (
-    keys.length === POOLED_COST_KEYS.length &&
-    POOLED_COST_KEYS.every((key) => Object.hasOwn(entry, key))
-  );
+  return keys.length === wanted.length && wanted.every((key) => Object.hasOwn(entry, key));
 }
 
 /** The `costs` list, or `null` to refuse `invalidCosts`: an empty list refuses. */
@@ -136,8 +145,11 @@ function resolveNamedTool(systems, name) {
   );
 }
 
-/** A component cost summed over the pool; `0` is a confident answer, unlike currency's `null`. */
-function readComponentCost({ name }, { systems, actors, findComponentItems }) {
+/**
+ * A component cost summed over the pool; `0` is a confident answer, unlike currency's `null`.
+ * `demand` is internal: the tag readings plan over it, and the published reading drops it.
+ */
+function readComponentCost({ name, requested }, { systems, actors, findComponentItems }) {
   const { match, ambiguous } = resolveNamedComponent(systems, name);
   if (!match) return { outcome: COMPANION_OUTCOMES.componentNotFound, ambiguous };
   const { system, definition } = match;
@@ -152,6 +164,58 @@ function readComponentCost({ name }, { systems, actors, findComponentItems }) {
     componentId: definition?.id ?? null,
     available,
     ambiguous,
+    outcome: COMPANION_OUTCOMES.read,
+    demand: { system, component: definition, quantity: requested },
+  };
+}
+
+/** A trimmed, folded string, or `''` for anything else. */
+const folded = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
+
+/** A tag cost's system, by exact id, else by folded name; two names answering is `ambiguous`. */
+function resolveTagSystem(systems, value) {
+  const wanted = folded(value);
+  if (!wanted) return { match: null, ambiguous: false };
+  return resolveNamedDefinition(
+    systems,
+    value,
+    (system) => (system?.id === value ? system : null),
+    (system) => (folded(system?.name) === wanted ? system : null)
+  );
+}
+
+/** A tag in one system, by exact id, else by folded name; two tags folding alike is `ambiguous`. */
+function resolveSystemTag(system, value) {
+  const tags = systemTagIds(system);
+  if (tags.includes(value)) return { tagId: value, ambiguous: false };
+  const wanted = folded(value);
+  const matches = wanted ? tags.filter((tag) => folded(tag) === wanted) : [];
+  return { tagId: matches[0] ?? null, ambiguous: matches.length > 1 };
+}
+
+/** The stock the request's component costs leave, planned once as the consume plans it. */
+function componentRemainder({ actors, componentReadings, findComponentItems }) {
+  const buckets = new Map();
+  for (const reading of componentReadings) {
+    const demand = reading?.demand;
+    if (demand) joinComponentDemand(buckets, demand.system, demand.component, demand.quantity);
+  }
+  drainComponentBuckets(actors, buckets.values(), findComponentItems);
+  return stockRemainder(buckets.values());
+}
+
+/** A tag cost counted over what the component costs leave; a name or an id on both fields. */
+function readTagCost({ tag, systemId }, context) {
+  const resolved = resolveTagSystem(context.systems, systemId);
+  const system = resolved.match?.system ?? null;
+  const { tagId, ambiguous } = system ? resolveSystemTag(system, tag) : { tagId: null };
+  if (!tagId) return { outcome: COMPANION_OUTCOMES.tagNotFound };
+  context.remainder ??= componentRemainder(context);
+  return {
+    systemId: system.id ?? null,
+    tag: tagId,
+    available: countTagStock(context.actors, system, tagId, context.remainder),
+    ambiguous: resolved.ambiguous || ambiguous,
     outcome: COMPANION_OUTCOMES.read,
   };
 }
@@ -185,6 +249,16 @@ function readToolCost({ name }, { systems, actors, craftingSystemManager, classi
 }
 
 /**
+ * A non-GM's balance, or `null` to read it: the ladder is read over no actor, which runs no macro,
+ * and under `macro` that answer stands, since a non-GM may not run the GM's `balance` macro.
+ */
+async function readBlindBalance(request, { isGm, seams, readCurrencyBalance }) {
+  if (isGm === true) return null;
+  const ladder = await readCurrencyBalance([], request, seams);
+  return ladder?.world?.spendStrategy === 'macro' ? { ...ladder, available: null } : null;
+}
+
+/**
  * A currency cost: the name resolves through `resolveWorldCurrencyUnitByName` (id first, additive,
  * `ambiguous` reads the first coin in ladder order) and the balance through
  * `readPooledCurrencyBalance`. A missing unit is `unitNotFound`; an empty or invalid ladder or an
@@ -192,13 +266,14 @@ function readToolCost({ name }, { systems, actors, craftingSystemManager, classi
  * balance is converted to the caller's unit and floored: copper against a gold `requested` would
  * err permissive.
  */
-async function readCurrencyCost(
-  { name },
-  { actors, seams, readCurrencyBalance, resolveUnitByName }
-) {
+async function readCurrencyCost({ name }, context) {
+  const { actors, seams, readCurrencyBalance, resolveUnitByName } = context;
   const named = resolveUnitByName(name, seams);
   const ambiguous = named.ambiguous;
-  const balance = await readCurrencyBalance(actors, { unitId: named.unit?.id ?? name }, seams);
+  const request = { unitId: named.unit?.id ?? name };
+  const balance =
+    (await readBlindBalance(request, context)) ??
+    (await readCurrencyBalance(actors, request, seams));
   if (balance?.outcome === COMPANION_OUTCOMES.unitNotFound) {
     return { unitId: name || null, ambiguous, outcome: COMPANION_OUTCOMES.unitNotFound };
   }
@@ -220,6 +295,7 @@ const POOLED_COST_READERS = Object.freeze({
   [POOLED_COST_TYPES.component]: readComponentCost,
   [POOLED_COST_TYPES.tool]: readToolCost,
   [POOLED_COST_TYPES.currency]: readCurrencyCost,
+  [POOLED_COST_TYPES.tag]: readTagCost,
 });
 
 /** A declared but unserved axis is `costTypeUnsupported`, anything else `invalidCostType`. */
@@ -242,7 +318,8 @@ async function readPooledCost(entry, context) {
     const reader = Object.hasOwn(POOLED_COST_READERS, type) ? POOLED_COST_READERS[type] : null;
     if (!reader) return { ...record, outcome: refuseCostType(type) };
     if (requested === null) return { ...record, outcome: COMPANION_OUTCOMES.invalidQuantity };
-    return { ...record, ...(await reader({ name, requested }, context)) };
+    const cost = { name, requested, tag: entry.tag, systemId: entry.systemId };
+    return { ...record, ...(await reader(cost, context)) };
   } catch (error) {
     console.error(`Fabricate | Could not read a pooled "${type}" cost`, error);
     return { ...record, outcome: COMPANION_OUTCOMES.readFailed };
@@ -283,14 +360,24 @@ export async function readPooledHoldings(
       systems: Array.isArray(systems) ? systems : [],
       actors: pool,
       seams,
+      isGm: seams.isGm,
       findComponentItems: seams.findComponentItems,
       craftingSystemManager: seams.craftingSystemManager,
       classifyToolStates,
       readCurrencyBalance,
       resolveUnitByName,
+      componentReadings: [],
+      remainder: null,
     };
+    // Tags read last, over the stock every component cost in the request leaves.
+    const isTag = (entry) => entry?.type === POOLED_COST_TYPES.tag;
     const readings = [];
-    for (const entry of entries) readings.push(await readPooledCost(entry, context));
+    for (const entry of entries)
+      readings.push(isTag(entry) ? null : await readPooledCost(entry, context));
+    context.componentReadings = readings;
+    for (const [index, entry] of entries.entries()) {
+      if (isTag(entry)) readings[index] = await readPooledCost(entry, context);
+    }
     return pooledHoldingsReadResult(COMPANION_OUTCOMES.read, null, {
       actorUuids: pool.map((actor) => actor.uuid),
       readings,

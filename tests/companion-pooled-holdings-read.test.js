@@ -100,6 +100,7 @@ function readSeams(systems, { spendStrategy = 'actorProperty', macros = {}, ...r
       CraftingEngine.prototype.findComponentItems.call(null, actor, component, system),
     craftingSystemManager: toolMatcherFor(systems),
     getCurrencyConfig: () => ({ spendStrategy, providerId: '', macros, units: POOLED_LADDER }),
+    isGm: true,
     ...rest,
   };
 }
@@ -374,16 +375,11 @@ describe('readPooledHoldings — the request itself', () => {
     const result = await read(party(), [
       cost('components', 'Iron Ingot', 1),
       cost('essence', 'fire', 1),
-      cost('tag', 'metal', 1),
     ]);
 
     assert.deepEqual(
       result.readings.map((reading) => reading.outcome),
-      [
-        COMPANION_OUTCOMES.invalidCostType,
-        COMPANION_OUTCOMES.costTypeUnsupported,
-        COMPANION_OUTCOMES.costTypeUnsupported,
-      ],
+      [COMPANION_OUTCOMES.invalidCostType, COMPANION_OUTCOMES.costTypeUnsupported],
       '"you mistyped" and "not yet" send an author to two different places'
     );
     assert.equal(result.readings[0].type, 'components', 'the caller’s own spelling is echoed back');
