@@ -2934,6 +2934,8 @@ Each group states the accepted values of every key that entry publishes.
     Any other member, `action` included, is refused (M24).
   - `selectedKey` is the key of the row drawn as selected, compared with `===`.
     `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
+    A press on a row-header button can call it twice, once on focus and once on the press, so treat each call as idempotent.
+    Keep it to a change of state, not navigation or a new window, because focus alone calls it.
     A row is never focusable itself, so while `onSelectRow` is passed, a `'text'` cell of a column with `rowHeader` `true` draws its words as a button, the keyboard path to selection, whose press or focus selects its row and which writes `aria-current="true"` on the selected row.
     A selectable table with no `rowHeader` column draws no such button, so a keyboard user selects a row only through another control in it.
     The table draws the row `selectedKey` names until an `update` passes another.
