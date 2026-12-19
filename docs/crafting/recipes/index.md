@@ -153,7 +153,7 @@ A requirement whose options are items, currency or **All of** options appears in
 Each option is a frame with one tile per part, and the band opens on the option Fabricate would use by default.
 The other requirements sit above the band under **Every craft uses**.
 Each frame's foot says whether it is **Chosen**, **Ready**, **Not used** or short, such as "Need 2 more Oak Wood", and a part another requirement already uses reads "1 used above".
-Choose a frame with a click or the arrow keys, and **Pick for me** leaves the band on your pick.
+Choose a frame with a click, or move between frames with the arrow keys and choose with Space or Enter, and **Pick for me** leaves the band on your pick.
 A short frame stays choosable, and once chosen it blocks the craft and names the first part that is short.
 A craft spends every part, so the consumption plan and the shopping list show the parts as separate rows.
 The run journal shows the same band for a stage that has not begun, and it is locked when you cannot edit the stage.
