@@ -449,6 +449,28 @@ describe('pooled tags — a short plan takes nothing', () => {
     );
   });
 
+  it('leaves a short component cost’s stacks to a later component cost', async () => {
+    const smelter = {
+      ...FORGE,
+      components: [
+        { id: 'forgeIron', name: 'Iron Ingot', tags: [] },
+        { id: 'smelterIron', name: 'Iron Ingot', tags: [] },
+      ],
+    };
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'Iron Ingot', 3);
+    const result = await take(
+      [idrin],
+      [componentTake('forgeIron', 5), componentTake('smelterIron', 2)],
+      consumeSeams({ resolveSystem: (systemId) => (systemId === 'forge' ? smelter : null) })
+    );
+    assert.deepEqual(
+      result.ledger.map((row) => row.outcome),
+      [COMPANION_OUTCOMES.insufficient, COMPANION_OUTCOMES.notAttempted]
+    );
+    assert.deepEqual(idrin.writes, []);
+  });
+
   it('reads a tag over the whole stock when the component cost before it is short', async () => {
     const idrin = party('idrin');
     stack(idrin, 'i1', 'Iron Ingot', 3);
