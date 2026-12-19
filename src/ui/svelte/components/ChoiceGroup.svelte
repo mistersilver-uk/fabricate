@@ -43,11 +43,7 @@
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
   import { emptyIngredientOption, fromValue, subjectName, toValue } from './pickerRowKinds.js';
-  import {
-    isAllOfAlternative,
-    isChoiceGroup,
-    rangeProblems,
-  } from '../../../utils/choiceGroupShape.js';
+  import { isChoiceGroup, rangeProblems } from '../../../utils/choiceGroupShape.js';
   import { createPendingFocus } from '../util/pendingFocus.js';
   import ChoiceGroupAwardHeader from './ChoiceGroupAwardHeader.svelte';
   import PickerRowRangeCell from './PickerRowRangeCell.svelte';
@@ -135,14 +131,6 @@
     onChange(withEntries(options.map((option, i) => (i === index ? nextOption : option))));
   }
 
-  // Until the editor authors All-of rows, an `allOf` option shows its joined name with a remove
-  // and is never read through `toValue`, which would corrupt it.
-  const partName = (part) => {
-    const value = toValue(part);
-    if (value.kind === 'tags' && value.tags.length > 0) return value.tags.join(', ');
-    return subjectName(value, catalogue, localizeOr, kindLabels);
-  };
-
   // Removing the last alternative drops the whole requirement; otherwise focus moves to the option
   // taking the removed one's place, else the one before, as a result member's does.
   function removeOption(index) {
@@ -228,15 +216,12 @@
   let held = $state(null);
   const problems = $derived(held ?? (rolled ? rangeProblems(members) : []));
   // An alternative is named as its row names itself: its subject, else its kind's word, and an
-  // All-of as its rows' names joined.
-  const nameOf = (entry) =>
-    isAllOfAlternative(entry)
-      ? joinAllOfNames(entry.allOf.map(nameOf), localizeOr)
-      : subjectName(valueOf(entry), offer.catalogue, localizeOr, kindLabels);
-  const spokenNameOf = (entry) =>
-    isAllOfAlternative(entry)
-      ? joinAllOfNames(entry.allOf.map(nameOf), localizeOr, 'spoken')
-      : nameOf(entry);
+  // All-of, never read through `toValue`, as its rows' names joined in `form`, a tag row by its tags.
+  const nameOf = (entry, form = 'visible') =>
+    isAllOfOption(entry)
+      ? joinAllOfNames(entry.allOf.map(partName), localizeOr, form)
+      : subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
+  const partName = (row) => valueOf(row).tags?.join(', ') || nameOf(row);
 
   const RANGE_PROBLEMS = {
     fraction: [
@@ -319,30 +304,26 @@
   }
 </script>
 
-<!-- A rolled member's selecting range, its ladder problem stated beside it. -->
-{#snippet rangeCell(entry, index)}
-  <PickerRowRangeCell
-    range={entry?.selectionRange}
-    name={spokenNameOf(entry)}
-    problem={problemText(problems[index])}
-    onChange={(range) => {
-      held ??= problems;
-      updateMember(index, withRange(entry, range));
-    }}
-    onCommit={() => (held = null)}
-  />
-{/snippet}
-
-<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). Until the
-     editor authors All-of rows, an All-of member shows read-only rows, removable as a whole, and
-     keeps its range cell. -->
+<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); an All-of
+     member is the interim read-only row, removable as a whole, keeping its range cell. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
-  {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
-  {#if isAllOfAlternative(entry)}
-    <div class="choice-group-all-of-member" data-recipe-option data-recipe-result-member>
-      {@render allOfRow(nameOf(entry), () => removeMember(index))}
-      {#if rolled}{@render rangeCell(entry, index)}{/if}
+  {#snippet rangeTrailing()}
+    <PickerRowRangeCell
+      range={entry?.selectionRange}
+      name={nameOf(entry, 'spoken')}
+      problem={problemText(problems[index])}
+      onChange={(range) => {
+        held ??= problems;
+        updateMember(index, withRange(entry, range));
+      }}
+      onCommit={() => (held = null)}
+    />
+  {/snippet}
+  {#if isAllOfOption(entry)}
+    <div class="manager-recipe-all-of-member" data-recipe-option data-recipe-result-member>
+      {@render allOfRow(entry, index)}
+      {#if rolled}{@render rangeTrailing()}{/if}
     </div>
   {:else}
     <PickerRow
@@ -394,7 +375,8 @@
 {/snippet}
 
 <!-- The interim read-only row of an All-of option or member, removable and nothing else. -->
-{#snippet allOfRow(name, remove)}
+{#snippet allOfRow(entry, index)}
+  {@const name = nameOf(entry)}
   <Chip
     tone="neutral"
     density="row"
@@ -405,7 +387,7 @@
     removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
       name,
     })}
-    onRemove={remove}
+    onRemove={() => (side === 'result' ? removeMember(index) : removeOption(index))}
     data-recipe-all-of-row
   >
     {name}
@@ -465,9 +447,7 @@
         {#each options as option, index (index)}
           {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           {#if isAllOfOption(option)}
-            {@render allOfRow(joinAllOfNames(option.allOf.map(partName), localizeOr), () =>
-              removeOption(index)
-            )}
+            {@render allOfRow(option, index)}
           {:else}
             <PickerRow
               detail={optionDetail ? detailOf : null}
@@ -491,9 +471,7 @@
         {#each options as option, index (index)}
           {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
           {#if isAllOfOption(option)}
-            {@render allOfRow(joinAllOfNames(option.allOf.map(partName), localizeOr), () =>
-              removeOption(index)
-            )}
+            {@render allOfRow(option, index)}
           {:else}
             <PickerRow
               detail={optionDetail ? detailOf : null}
@@ -520,15 +498,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  .choice-group-all-of-member {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-  }
-
-  .choice-group-all-of-member > :global([data-recipe-range-cell]) {
-    margin-inline-start: auto;
-  }
-</style>

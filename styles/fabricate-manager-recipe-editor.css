@@ -632,6 +632,17 @@
   gap: var(--fab-space-2);
 }
 
+/* A recipe result's All-of member: its read-only row, and a rolled member's range cell at the line's end. */
+.fabricate-manager .manager-recipe-all-of-member {
+  display: flex;
+  align-items: center;
+  gap: var(--fab-space-2);
+}
+
+.fabricate-manager .manager-recipe-all-of-member > [data-recipe-range-cell] {
+  margin-inline-start: auto;
+}
+
 /* One requirement row, on one line, per the prototype. Its 52px floor is the subject cell's 34px line inside the 8px inset and the 1px edge, so a tag row stands level with a named one. */
 .fabricate-picker-row.manager-recipe-ingredient-option-row {
   display: flex;
