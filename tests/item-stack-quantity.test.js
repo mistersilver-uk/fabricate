@@ -196,8 +196,6 @@ const SITE_MAPPING = [
     anchors: ['remaining -= readStackQuantity(item)', 'sum + readStackQuantity(item)'],
   },
   {
-    // `pooledAllocation.planFirstFitDrain` takes `readStackQuantity` as its default capacity, a
-    // reference rather than a call; the tag drain reads what each stack has left through it.
     site: 'companionPooledTagAllocation stack remainder read',
     file: 'src/systems/companionPooledTagAllocation.js',
     accessor: 'readStackQuantity',
