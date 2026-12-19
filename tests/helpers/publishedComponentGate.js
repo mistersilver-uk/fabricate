@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the dynamic-element gate learns a spread whose tag keys a later attribute restores, beside the fault it relaxes
 /**
  * What the published component gates share: the three parses a gate reads of a file,
  * an entry's import closure, a component's declared props, the pinned tags of each
@@ -492,11 +493,12 @@ export function componentTags(file, ast) {
 /**
  * What one file breaks by drawing a child whose pinned tags rest on a prop's default, `defaulted`
  * naming those props and the pinned tags by the child's path: it states one of them on the child's
- * tag, other than as a literal naming a pinned tag, or a spread. An entry's own file (`published`
- * non-empty) may spread its rest local, which holds `data-*` keys alone (M13), and hand on one of
- * its own props the seam does not publish, which a closure can never set, when that prop's default
- * is absent or a literal naming one of the child's pinned tags. A tag `drawn` answers no published
- * closure draws is not judged.
+ * tag, other than as a literal naming a pinned tag or as `undefined`, which restores the default,
+ * or a spread that a later attribute does not restate for each of them. An entry's own file
+ * (`published` non-empty) may spread its rest local, which holds `data-*` keys alone (M13), and
+ * hand on one of its own props the seam does not publish, which a closure can never set, when that
+ * prop's default is absent or a literal naming one of the child's pinned tags. A tag `drawn`
+ * answers no published closure draws is not judged.
  */
 function passedFaults(file, ast, defaulted, published, drawn) {
   const rest = published.size > 0 ? restLocal(ast) : null;
@@ -519,14 +521,29 @@ function passedFaults(file, ast, defaulted, published, drawn) {
     const { keys = [], tags = [] } = defaulted.get(child) ?? {};
     if (keys.length === 0) return [];
     const literalTag = (value) => tags.includes(staticText({ value }));
-    const passes = (attribute) =>
+    const restores = ({ value }) => {
+      const [part, ...more] = [value].flat();
+      return (
+        more.length === 0 &&
+        part?.type === 'ExpressionTag' &&
+        part.expression.type === 'Identifier' &&
+        part.expression.name === 'undefined'
+      );
+    };
+    const settled = (attribute) =>
+      attribute.type === 'Attribute' && (literalTag(attribute.value) || restores(attribute));
+    const restated = (at) =>
+      keys.every((key) =>
+        node.attributes.slice(at + 1).some((later) => later.name === key && settled(later))
+      );
+    const passes = (attribute, at) =>
       attribute.type === 'SpreadAttribute'
-        ? !rest || attribute.expression?.name !== rest
+        ? (!rest || attribute.expression?.name !== rest) && !restated(at)
         : keys.includes(attribute.name) &&
-          !(attribute.type === 'Attribute' && literalTag(attribute.value)) &&
+          !settled(attribute) &&
           !handsOnUnpublished(attribute, tags);
     return node.attributes
-      .filter((attribute) => passes(attribute))
+      .filter((attribute, at) => passes(attribute, at))
       .map(
         ({ name = 'a spread' }) =>
           `${file} passes ${name} to ${child}, whose pinned tags rest on its default`

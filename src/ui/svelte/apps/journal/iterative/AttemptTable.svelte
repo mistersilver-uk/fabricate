@@ -9,6 +9,7 @@
   import { attemptCheckKind } from '../../../../presenters/iterative/attemptCheckKind.js';
   import Chip from '../../../components/Chip.svelte';
   import DataTable from '../../../components/DataTable.svelte';
+  import { withRowData } from '../../../util/dataTableCells.js';
 
   const K = Object.freeze({
     heading: 'FABRICATE.App.Journal.Iterative.Attempts.Heading',
@@ -90,12 +91,11 @@
 
 <DataTable
   {columns}
-  {rows}
-  rowKey={(row) => row.attempt}
-  rowData={(row) => ({
+  rows={withRowData(rows, (row) => ({
     'data-iterative-session-then': row.everySessionChips?.length ? '' : undefined,
     'data-iterative-session-other-window': isOtherWindow(row) ? '' : undefined,
-  })}
+  }))}
+  rowKey={(row) => row.attempt}
   heading={localize(K.heading)}
   count={attempts.length}
   {cell}

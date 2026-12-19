@@ -722,7 +722,7 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
     const world = ironworks();
     const { calls } = await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
     assert.ok(Boolean($(`${STEP_CARD} [data-iterative-step-part="counters"]`)), 'Temper is locked');
-    const lock = $('[data-iterative-step-lock="temper"]');
+    const lock = $('[data-iterative-step-counter="temper"] [data-iterative-step-lock="temper"]');
     lock.focus();
     await press(lock, 'the Temper lock');
     assert.deepEqual(lastStep(calls).lockedCounterIds, []);

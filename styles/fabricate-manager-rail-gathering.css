@@ -851,7 +851,8 @@
 /* The disabled invariant. A switched-off manager button paints from this rule, whatever role it carries, and so does `Button`'s `unavailable` (`is-unavailable`, `aria-disabled` without `disabled`) — so every rule that states a role's resting paint is qualified `:not(:disabled, .is-unavailable)`, here and above, and none of them relies on standing later in the sheet than this one. */
 .fabricate-button.fabricate-button:disabled,
 .fabricate-button.fabricate-button.is-unavailable,
-.fabricate-icon-button.fabricate-icon-button:disabled {
+.fabricate-icon-button.fabricate-icon-button:disabled,
+.fabricate-icon-button.fabricate-icon-button.is-unavailable {
   border-color: var(--fab-overlay-light-12);
   color: var(--fab-text-muted);
   background: var(--fab-overlay-light-04);
@@ -889,13 +890,13 @@
   background: var(--fab-success);
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled) {
+.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable) {
   border-color: var(--fab-success-border);
   color: var(--fab-success-text);
 }
 
 .fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable),
-.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled) {
+.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable) {
   border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);
 }
@@ -921,7 +922,7 @@
 }
 
 .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover,
-.fabricate-icon-button.fabricate-icon-button:not(:disabled):hover {
+.fabricate-icon-button.fabricate-icon-button:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-border-strong);
   background: var(--fab-surface-raised);
 }
@@ -932,14 +933,14 @@
   background: var(--fab-success-strong);
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled):hover {
+.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-success-border);
   color: var(--fab-success-text);
   background: var(--fab-success-soft);
 }
 
 .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover,
-.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled):hover {
+.fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);
   background: var(--fab-danger-soft);
@@ -1084,6 +1085,18 @@
   min-height: 26px;
   padding: 0;
   flex: 0 0 26px;
+  border-radius: 7px;
+}
+
+/* A table row's action, the dense touch-reachable rung beside `Button`'s `'28'`. */
+.fabricate-icon-button.fabricate-icon-button.is-size-28 {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex: 0 0 28px;
   border-radius: 7px;
 }
 

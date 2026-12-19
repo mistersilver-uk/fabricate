@@ -16,6 +16,16 @@ const INGREDIENT_FILTERS = Object.freeze([
   { value: 'all', label: 'All' },
   { value: 'owned', label: 'Owned' },
 ]);
+/** A table's two columns and one row, keyed by `id`, and a set picker's two options. */
+const CLAIM_COLUMNS = Object.freeze([
+  { key: 'name', label: 'Claim', rowHeader: true },
+  { key: 'yield', label: 'Yield', cell: 'figure' },
+]);
+const CLAIM_ROWS = Object.freeze([{ id: 'ashfall', name: 'Ashfall', yield: '86' }]);
+const CLAIM_OPTIONS = Object.freeze([
+  { id: 'ashfall', label: 'Ashfall' },
+  { id: 'brinemoor', label: 'Brinemoor' },
+]);
 /** A pager's seven labels, each its required final text. */
 const REAGENT_PAGER_LABELS = Object.freeze({
   ariaLabel: 'Reagent pages',
@@ -500,5 +510,35 @@ export const LEAVES = Object.freeze([
     next: { title: 'Brew checks', counts: { blocking: 1 } },
     read: (root) => root.querySelector('h2').textContent,
     drawn: (given) => given.title,
+  },
+  {
+    name: 'DataTable',
+    under: 'fabricate',
+    root: '.fabricate-data-table',
+    props: { columns: CLAIM_COLUMNS, rows: CLAIM_ROWS, rowKey: 'id', heading: 'Claims' },
+    next: { columns: CLAIM_COLUMNS, rows: CLAIM_ROWS, rowKey: 'id', heading: 'Open claims' },
+    read: (root) => root.querySelector('.fabricate-data-table-heading').textContent,
+    drawn: (given) => given.heading,
+  },
+  {
+    name: 'SetPicker',
+    under: 'fabricate',
+    root: '.fabricate-set-picker',
+    props: {
+      value: [],
+      options: CLAIM_OPTIONS,
+      label: 'Claims',
+      addLabel: 'Add a claim',
+      onChange() {},
+    },
+    next: {
+      value: [],
+      options: CLAIM_OPTIONS,
+      label: 'Claims',
+      addLabel: 'Add a holding',
+      onChange() {},
+    },
+    read: (root) => root.querySelector(':scope .fabricate-picker > button').textContent.trim(),
+    drawn: (given) => given.addLabel,
   },
 ]);

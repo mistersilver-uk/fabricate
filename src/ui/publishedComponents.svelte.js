@@ -17,6 +17,7 @@ import Button from './svelte/components/Button.svelte';
 import Callout from './svelte/components/Callout.svelte';
 import Chip from './svelte/components/Chip.svelte';
 import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
+import DataTable from './svelte/components/DataTable.svelte';
 import Disclosure from './svelte/components/Disclosure.svelte';
 import DurationField from './svelte/components/DurationField.svelte';
 import EditorTabs from './svelte/components/EditorTabs.svelte';
@@ -44,6 +45,7 @@ import SearchField from './svelte/components/SearchField.svelte';
 import SegmentedControl from './svelte/components/SegmentedControl.svelte';
 import Select from './svelte/components/Select.svelte';
 import SelectionCheckbox from './svelte/components/SelectionCheckbox.svelte';
+import SetPicker from './svelte/components/SetPicker.svelte';
 import StageBars from './svelte/components/StageBars.svelte';
 import StatBox from './svelte/components/StatBox.svelte';
 import StatusToggle from './svelte/components/StatusToggle.svelte';
@@ -102,6 +104,8 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/ChoiceGroup.svelte': ChoiceGroup,
   'src/ui/svelte/components/DurationField.svelte': DurationField,
   'src/ui/svelte/components/EditorValidationSurface.svelte': EditorValidationSurface,
+  'src/ui/svelte/components/DataTable.svelte': DataTable,
+  'src/ui/svelte/components/SetPicker.svelte': SetPicker,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

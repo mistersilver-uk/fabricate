@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published EditorValidationSurface specimen is one new case, kept beside the published ChoiceGroup and DurationField specimens it pairs with
+// ratchet-exempt(file-size): the published EditorValidationSurface specimen and the published DataTable and SetPicker specimen are one new case each, kept beside the published ChoiceGroup and DurationField specimens they pair with
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
  * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
@@ -987,6 +987,11 @@ const CHOICE_GROUPS_WINDOW = Object.freeze({ width: 1260, height: 880 });
 const VALIDATION_GROUND = '[data-lab-validation-ground]';
 const VALIDATION_TARGET = `${VALIDATION_GROUND} > [data-lab-validation-surface]`;
 const VALIDATION_WINDOW = Object.freeze({ width: 640, height: 720 });
+/** The table fixture's ground and a target by its key, the table and the picker. */
+const DATA_TABLES_GROUND = '[data-lab-data-tables-ground]';
+const DATA_TABLE_TARGET = (key) => `${DATA_TABLES_GROUND} > [data-lab-data-table="${key}"]`;
+/** The 640px ground: the three-row table over the picker's token run. */
+const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 520 });
 
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
@@ -3693,6 +3698,28 @@ export const CASES = Object.freeze([
     sourceMatches: PUBLISHED_SEAM_SOURCES,
     // foundry-native, the palette whose kind tones read lowest on a plate; hearth-herb, a light one.
     themeVariants: ['foundry-native', 'hearth-herb'],
+  }),
+  managerCase({
+    id: 'manager-published-data-table-specimen',
+    label:
+      "Specimen, mounted through the published seam — a table and a set picker in a 640px column on the window's --fab-bg-1 ground, each a published component whose state the companion holds. The table is captioned Claims with its count 3 and four columns: Claim, the row header, each name a plain button drawn as its text; Standing, a row-density chip, Held on the positive tone, Open untoned and Lapsed on the neutral tone; Yield, a mono figure at the column's end reading 1,240, 86 and 0; and an unlabelled actions column whose header is named Actions. Each row ends with its three actions 4px apart, a 28px ghost icon button Release claim, a 28px worded button Renew and a 28px ghost icon button Transfer claim drawn unavailable, dimmed with no edge and no ground, as quiet as the live ghost beside it. Brinemoor is the selected row, its accent bar on the first cell, and Cinderreach is toned danger, its soft ground and bar, its neutral Lapsed chip on the chip's own ground. Below it the picker captioned Holdings draws three tokens, Ashfall, Brinemoor and Cinderreach, the count +2 more and the dashed Add a holding button. The frame cannot show the actions' names and tooltips, the unavailable one's reason, the row header each action is described by, the ids each action carries or the press each hands back, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-data-tables' },
+    steps: [],
+    // The unavailable action in the toned row, beside the picker's token run.
+    expectSelector: `body:has(${DATA_TABLE_TARGET('picker')} .fabricate-set-picker) ${DATA_TABLE_TARGET('table')} .fabricate-data-table-row.is-tone-danger .fabricate-data-table-actions > .fabricate-icon-button.is-unavailable`,
+    expectContained: [
+      ...['table', 'picker'].map((key) => ({
+        container: DATA_TABLES_GROUND,
+        target: DATA_TABLE_TARGET(key),
+      })),
+      { container: '.window-content', target: DATA_TABLES_GROUND },
+    ],
+    position: DATA_TABLES_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
     id: 'manager-published-choice-groups-specimen',

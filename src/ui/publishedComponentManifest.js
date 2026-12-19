@@ -5,6 +5,7 @@
  * `publishedComponentSeam.js`.
  */
 import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
+import { TABLE_AND_SET_ENTRIES } from './publishedTableManifest.js';
 
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({
@@ -783,4 +784,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
     rest: false,
     root: 'fabricate',
   }),
+  ...TABLE_AND_SET_ENTRIES,
 ]);

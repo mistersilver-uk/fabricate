@@ -142,6 +142,12 @@ const DANGER_FILLS = Object.freeze({
       textPart(".fab-stepper-input[aria-invalid='true']:not(:focus-visible)::placeholder"),
     ],
   },
+  // A danger-toned row's cells ink in the sheet's secondary, which the secondary test above holds
+  // on this fill; a chip in the row draws its own ground, so the table re-inks nothing on it.
+  [`${COMPONENTS}/DataTable.svelte`]: {
+    ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell )':
+      [],
+  },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     '.manager-segment.is-active.is-danger': [
       textPart('.manager-segment.is-active.is-danger'),
@@ -203,6 +209,13 @@ const offFill = (reason) => ({ offFill: reason });
 /** The components each ledgered file composes by import, whose muted rules it answers for. */
 const COMPOSED = Object.freeze({
   [`${COMPONENTS}/StatBox.svelte`]: [`${COMPONENTS}/Kicker.svelte`],
+  [`${COMPONENTS}/DataTable.svelte`]: [
+    'Button',
+    'Chip',
+    'EmptyState',
+    'IconButton',
+    'Pagination',
+  ].map((name) => `${COMPONENTS}/${name}.svelte`),
 });
 
 /** Every rule inking `--fab-text-muted` in a ledgered file or a component it composes, classified. */
@@ -223,6 +236,26 @@ const MUTED_RULES = Object.freeze({
     ),
   },
   [`${COMPONENTS}/Medallion.svelte`]: {},
+  [`${COMPONENTS}/DataTable.svelte`]: {
+    ':global(.fabricate-data-table .fabricate-data-table-hint)': offFill(
+      'the hint is a caption line above the rows, never in a toned row'
+    ),
+    '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
+    '.manager-chip-remove': offFill('a cell chip draws no remove control'),
+    ...Object.fromEntries(
+      [
+        '.manager-empty p',
+        '.manager-empty.is-filtered',
+        '.manager-empty.is-filtered p',
+        '.manager-empty.is-note > div > i',
+        '.manager-empty.is-note h3',
+        '.manager-empty.is-note p',
+      ].map((selector) => [
+        selector,
+        offFill('the empty state replaces the rows, so no row is toned'),
+      ])
+    ),
+  },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     ...Object.fromEntries(
       ['compact', 'field', 'inline', 'tag', 'accent', 'info', 'accent-soft'].map((form) => [

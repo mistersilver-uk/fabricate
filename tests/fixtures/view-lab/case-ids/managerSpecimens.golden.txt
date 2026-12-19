@@ -93,5 +93,6 @@ manager-published-duration-field-specimen
 manager-published-picker-rows-specimen
 manager-published-picker-rows-specimen-foundry-native
 manager-published-picker-rows-specimen-hearth-herb
+manager-published-data-table-specimen
 manager-published-choice-groups-specimen
 manager-published-validation-surface-specimen

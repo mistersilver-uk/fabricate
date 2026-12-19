@@ -20,6 +20,7 @@
 <script>
   import Chip from '../../components/Chip.svelte';
   import DataTable from '../../components/DataTable.svelte';
+  import { withRowData } from '../../util/dataTableCells.js';
   import IconButton from '../../components/IconButton.svelte';
   import { localize } from '../../util/foundryBridge.js';
 
@@ -92,7 +93,7 @@
 <!-- ratchet-exempt(design-system): the rest spread carries only the caller's root hooks, a data-* marker, role, tabindex and aria-label, onto the DataTable root -->
 <DataTable
   {columns}
-  rows={pageRows}
+  rows={withRowData(pageRows, () => ({ 'data-reference-row': '' }))}
   rowKey={(row) => row.key}
   {heading}
   count={count ?? rows.length}
@@ -100,7 +101,6 @@
   {hint}
   {cell}
   {rowTone}
-  rowData={(row) => ({ 'data-reference-row': '', ...row.data })}
   page={shown}
   {perPage}
   perPageOptions={PAGE_SIZES}
