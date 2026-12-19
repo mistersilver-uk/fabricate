@@ -181,7 +181,7 @@ describe('ChoiceGroup: a dissolved All-of is named by its survivor', () => {
   });
 });
 
-describe('ChoiceGroup: a refused convert moves nothing', () => {
+describe('ChoiceGroup: a refused write moves nothing', () => {
   it('leaves focus on and, and a later unrelated edit does not move it', async () => {
     const { options, active, changes } = await open(
       { id: 'g1', options: [component('oak'), component('bone')] },
@@ -202,6 +202,29 @@ describe('ChoiceGroup: a refused convert moves nothing', () => {
     harness.setProps({ group: { id: 'g1', options: [component('oak'), component('hide')] } });
     await settleFocus();
     assert.equal(active(), before, 'an unrelated edit does not move it');
+  });
+
+  it('a refused header remove does not move focus on a later edit of another count', async () => {
+    const { options, active, changes } = await open(
+      { id: 'g1', options: [component('bone'), kit('oak', 'hide'), component('oak')] },
+      { refuse: true }
+    );
+    await press(options()[1].querySelector('[data-recipe-remove="all-of"]'));
+    await settleFocus();
+    assert.equal(changes.length, 1, 'the remove was asked for');
+    assert.equal(options().length, 3, 'and the caller refused it');
+    const before = options()[0].querySelector(AND);
+    before.focus();
+
+    harness.setProps({
+      group: {
+        id: 'g1',
+        options: [component('bone'), kit('oak', 'hide'), component('oak'), component('hide')],
+      },
+    });
+    await settleFocus();
+    assert.equal(options().length, 4);
+    assert.equal(active() === before, true, 'an edit of another count does not move it');
   });
 });
 
