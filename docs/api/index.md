@@ -2398,7 +2398,7 @@ The published components, in publication order:
 | `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot) | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
-| `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `ariaLabel`, `tooltip`, `pressed`, `description` | yes |
+| `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
 | `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required) | yes |
 | `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
 | `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text) | yes |
@@ -2982,7 +2982,7 @@ A `description` that is not a string, or is blank, writes none, and nothing is c
 Fabricate draws it inside the button as an element hidden from every user, so it is never drawn, never joins the name and moves nothing, and names that element in the button's `aria-describedby`, after any ids you pass in `aria-describedby`.
 `description` is the hint a screen reader is given and `tooltip` the one a sighted user is shown, but while a tooltip is open Foundry describes the button by it too, so give the two different words, because a screen reader may then read both.
 While `description` is drawn and a tooltip Foundry opened on the button is open, whichever way it opened, Fabricate writes the button's `aria-describedby` as `tooltip` followed by your ids and the description's, so a screen reader is given the tooltip and then the description under keyboard focus too, and once the tooltip has closed Fabricate writes back your ids and the description's, so you restore nothing then.
-A `disabled` or `busy` button keeps its description; a keyboard user never reaches a disabled one, so its description never says why it is unavailable.
+A `disabled`, `busy` or `unavailable` button keeps its description; a keyboard user never reaches a disabled one, so its description never says why it is disabled, and does reach an `unavailable` one, whose description says why.
 `pressed` is `true`, `false` or absent, and makes the button a toggle: Fabricate writes `aria-pressed` with that value, so a screen reader announces a toggle button that is pressed or not pressed, and absence writes no attribute, so the button is no toggle.
 `true` draws the pressed face whatever the visual role, at rest and under the pointer: a solid accent tile, its label in the ink drawn on the accent.
 The pressed face differs from the keyboard ring by more than an outline, being a filled tile where the ring is an outline 2px clear of the button; against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette its label clears 4.5:1, its edge 3:1, and its fill 3:1 against the unpressed face of every role but `primary`, whose success fill it matches in lightness, so a pressed `primary` differs by hue alone.
@@ -3033,9 +3033,15 @@ In a block `target` a `dashed` button hugs its label too, as every native button
 `disabled` is `true` or `false`.
 `true` draws the button as unavailable whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
 It is for a verb that cannot apply and whose reason the surrounding text already gives: a keyboard or screen-reader user tabs past a disabled button and is shown no tooltip, so nothing at the button can say why.
-A verb the user is refused for a reason stays enabled, and its press answers with the reason, in a `Notice` or a notification of your own.
+A verb the user is refused for a reason passes `unavailable` instead, or stays enabled and answers its press with the reason, in a `Notice` or a notification of your own.
 The unavailable label is not held to the contrast floor.
 Never pass `true` while the button holds focus, an `update` made inside `onclick` included, so a press that starts work passes `busy`, which leaves the button enabled.
+`unavailable` is `true` or absent, and defaults to `false`: `true` is the readable disabled form, for a verb the user is refused for a reason that must stay readable at the button.
+The button keeps its place in the tab order and its focus, takes `aria-disabled="true"` and never `disabled`, is drawn in the disabled face whatever the visual role, at rest and under the pointer, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
+State why through `description`, which a keyboard or screen-reader user who reaches the button is given; an `update` that passes `true` to a focused button leaves focus on it, where a `disabled` one drops focus to the document body.
+Only `true` draws it: any other value, the string `'true'` among them, leaves the button available.
+The unavailable label is not held to the contrast floor.
+A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('Button').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `busy` is `true` or `false`.
 `true` marks an action in flight: the button keeps its place in the tab order and its focus, takes `aria-busy="true"` and `aria-disabled="true"` and never `disabled`, is drawn dimmed under the progress cursor, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
 `busy` beside `disabled` draws the disabled face.
@@ -3099,7 +3105,7 @@ The button draws no chevron and opens nothing itself.
 It is the id of one element of your own, or several ids separated by spaces, holding a hint that is visible text beside the button and that adds to the label without repeating it.
 Each id must exist in the tree that holds `target` while the button is shown, and the element it names, which may sit beside `target` and need not be inside it, must not be `hidden`, which would still be read to a screen-reader user though a sighted user never sees it; an id that does not exist is skipped and the others are still read.
 The hint is then read to a screen-reader user who tabs to the button, before any `description`, and the button's name is still its label alone.
-The reason a `disabled` button is unavailable does not go in its hint, because a keyboard user never reaches a disabled button: keep the button enabled and answer the press with the reason, or state the reason in the surrounding text.
+The reason a `disabled` button is unavailable does not go in its hint, because a keyboard user never reaches a disabled button: pass `unavailable` with the reason in `description`, keep the button enabled and answer the press with the reason, or state the reason in the surrounding text.
 Rest `data-*` is for your own hooks.
 Name them for your module, as `data-<module-id>-…`; a name Fabricate writes is private.
 They land on the button itself, so `data-keyboard-focus`, `data-action`, `data-cursor`, every `data-tooltip` name, and the two names Fabricate's own stylesheet reads off its own buttons, `data-validation-focused` and `data-essence-sort-direction`, are refused with `"<key>" is reserved on Button`.

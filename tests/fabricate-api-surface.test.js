@@ -564,6 +564,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           tooltip: optional,
           pressed: optional,
           description: optional,
+          unavailable: optional,
         },
         rest: true,
         root: 'any',

@@ -252,6 +252,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       tooltip: Object.freeze({ kind: 'data' }),
       pressed: Object.freeze({ kind: 'data' }),
       description: Object.freeze({ kind: 'data' }),
+      unavailable: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

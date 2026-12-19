@@ -3503,6 +3503,7 @@ describe('the module sheet and every component style against the published Butto
           'tooltip',
           'pressed',
           'description',
+          'unavailable',
         ],
         'fabricate',
       ],
