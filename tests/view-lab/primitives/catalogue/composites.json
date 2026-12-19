@@ -1900,14 +1900,14 @@
     "path": "src/ui/svelte/components/ChoiceBand.svelte",
     "window": "player",
     "props": {
-      "label": "Choose one",
-      "hint": "Tiles count what is left after everything above.",
+      "label": "Choose one: Inlay",
+      "hint": "Everything in the option you pick is used.",
       "orLabel": "or",
       "chosenId": "0",
       "frames": [
         {
           "id": "0",
-          "label": "Option 1: Moonsilver, 4 of 2",
+          "label": "Option 1: 2 Moonsilver. Chosen",
           "foot": "Chosen",
           "short": false,
           "tiles": [
@@ -1923,7 +1923,7 @@
         },
         {
           "id": "1",
-          "label": "Option 2: Oak haft and Moonsilver, ready",
+          "label": "Option 2: 1 Oak haft and 1 Moonsilver. Ready",
           "foot": "Ready",
           "short": false,
           "tiles": [
@@ -1947,7 +1947,7 @@
         },
         {
           "id": "2",
-          "label": "Option 3: Sinew, 1 of 3, need 2 more",
+          "label": "Option 3: 3 Sinew. Need 2 more Sinew",
           "foot": "Need 2 more Sinew",
           "short": true,
           "tiles": [

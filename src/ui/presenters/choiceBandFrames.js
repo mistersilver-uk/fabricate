@@ -7,8 +7,6 @@ import { localize } from '../svelte/util/foundryLocalize.js';
 
 import { allOfSpokenName } from './allOfLabel.js';
 
-const BAND = 'FABRICATE.App.Crafting.Band';
-
 const toCount = (value) => Math.max(0, Number(value) || 0);
 
 /** A part's stock as the band reads it: what is spare after every claim above, over the need. */
@@ -40,18 +38,20 @@ const unitWords = (part) => ({
 const shortCount = (part) => (part ? Math.max(0, partStock(part).need - partStock(part).spare) : 0);
 
 function shortFoot(option) {
-  if (option?.stale === true) return { foot: localize(`${BAND}.Stale`) };
+  if (option?.stale === true) return { foot: localize('FABRICATE.App.Crafting.Band.Stale') };
   const part = firstShortPart(option);
   const count = shortCount(part);
-  if (count === 0) return { foot: localize(`${BAND}.Short`) };
+  if (count === 0) return { foot: localize('FABRICATE.App.Crafting.Band.Short') };
   const { have, need, claimedAbove } = partStock(part);
   const foot = part?.isCurrency
-    ? localize(`${BAND}.NeedMoreCurrency`, { count, ...unitWords(part) })
-    : localize(`${BAND}.NeedMore`, { count, name: String(part?.name ?? '') });
+    ? localize('FABRICATE.App.Crafting.Band.NeedMoreCurrency', { count, ...unitWords(part) })
+    : localize('FABRICATE.App.Crafting.Band.NeedMore', { count, name: String(part?.name ?? '') });
   const causedAbove = claimedAbove > 0 && have >= need;
   return {
     foot,
-    footDetail: causedAbove ? localize(`${BAND}.UsedAbove`, { count: claimedAbove }) : '',
+    footDetail: causedAbove
+      ? localize('FABRICATE.App.Crafting.Band.UsedAbove', { count: claimedAbove })
+      : '',
   };
 }
 
@@ -59,18 +59,24 @@ function shortFoot(option) {
 function footOf(option, { chosen, locked }) {
   const short = option?.satisfied !== true;
   if (locked) {
-    const foot = localize(chosen ? `${BAND}.Chosen` : `${BAND}.NotUsed`);
+    const foot = localize(
+      chosen ? 'FABRICATE.App.Crafting.Band.Chosen' : 'FABRICATE.App.Crafting.Band.NotUsed'
+    );
     return { foot, footDetail: chosen && short ? shortFoot(option).foot : '' };
   }
   if (short) return shortFoot(option);
-  return { foot: localize(chosen ? `${BAND}.Chosen` : `${BAND}.Ready`) };
+  return {
+    foot: localize(
+      chosen ? 'FABRICATE.App.Crafting.Band.Chosen' : 'FABRICATE.App.Crafting.Band.Ready'
+    ),
+  };
 }
 
 function partReading(part) {
   const need = partStock(part).need;
   return part?.isCurrency
-    ? localize(`${BAND}.PartCurrency`, { need, ...unitWords(part) })
-    : localize(`${BAND}.Part`, { need, name: String(part?.name ?? '') });
+    ? localize('FABRICATE.App.Crafting.Band.PartCurrency', { need, ...unitWords(part) })
+    : localize('FABRICATE.App.Crafting.Band.Part', { need, name: String(part?.name ?? '') });
 }
 
 function tileOf(part, index, artOf) {
@@ -102,7 +108,7 @@ export function choiceBandFrames(choice, { artOf = () => ({}), locked = false } 
       short: option?.satisfied !== true,
       foot,
       footDetail,
-      label: localize(`${BAND}.Frame`, {
+      label: localize('FABRICATE.App.Crafting.Band.Frame', {
         n: index + 1,
         parts: allOfSpokenName(parts.map(partReading)),
         state: locked && footDetail ? footDetail : foot,
@@ -115,8 +121,8 @@ export function choiceBandFrames(choice, { artOf = () => ({}), locked = false } 
     groupId: choice?.groupId ?? null,
     groupName,
     title: groupName
-      ? localize(`${BAND}.TitleNamed`, { group: groupName })
-      : localize(`${BAND}.Title`),
+      ? localize('FABRICATE.App.Crafting.Band.TitleNamed', { group: groupName })
+      : localize('FABRICATE.App.Crafting.Band.Title'),
     chosenId,
     frames,
   };
@@ -126,7 +132,7 @@ export function choiceBandFrames(choice, { artOf = () => ({}), locked = false } 
 export function bandChoiceAnnouncement(choice, frameId) {
   const options = Array.isArray(choice?.options) ? choice.options : [];
   const index = options.findIndex((option, at) => String(option?.optionIndex ?? at) === frameId);
-  return localize(`${BAND}.Announce`, {
+  return localize('FABRICATE.App.Crafting.Band.Announce', {
     n: index + 1,
     group: String(choice?.groupName ?? ''),
   });
@@ -150,10 +156,16 @@ export function choiceBandReason(craftability) {
     if (!chosen || chosen.satisfied === true) continue;
     const group = String(choice.groupName ?? '');
     const part = firstShortPart(chosen);
-    if (shortCount(part) === 0) return localize(`${BAND}.ReasonShort`, { group });
+    if (shortCount(part) === 0)
+      return localize('FABRICATE.App.Crafting.Band.ReasonShort', { group });
     const { spare, need } = partStock(part);
     const words = { group, need, have: spare, ...unitWords(part) };
-    return localize(part?.isCurrency ? `${BAND}.ReasonCurrency` : `${BAND}.Reason`, words);
+    return localize(
+      part?.isCurrency
+        ? 'FABRICATE.App.Crafting.Band.ReasonCurrency'
+        : 'FABRICATE.App.Crafting.Band.Reason',
+      words
+    );
   }
   return '';
 }
