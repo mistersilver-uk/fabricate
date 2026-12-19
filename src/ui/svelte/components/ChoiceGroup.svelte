@@ -62,7 +62,7 @@
     withoutAlternative,
   } from './resultGroupEdits.js';
   import { resultAllOfActions } from './resultAllOfActions.js';
-  import { resultAmountInvalid, uniqueRowKeys } from './resultRows.js';
+  import { resultAmountInvalid, resultPartInvalid, uniqueRowKeys } from './resultRows.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
@@ -229,8 +229,7 @@
     );
   }
 
-  // The bare row's `or…` keeps the row's id as the group's, so this instance and its pending
-  // focus survive the conversion.
+  // The bare row's `or…` keeps its id as the group's, so this instance and its focus survive.
   function convert(kind) {
     const next = convertToGroup(group, kind, mintId(), mintId());
     focusOn({ at: 1, entry: next.alternatives[1] });
@@ -377,7 +376,7 @@
 <!-- An All-of member drawn by the caller's box: its rows offer neither convert control, and a
      rolled group's range cell sits in its header. -->
 {#snippet resultAllOf(entry, index, range)}
-  {#snippet row(part, rowIndex)}
+  {#snippet row(part, rowIndex, empty)}
     <PickerRow
       value={valueOf(part)}
       kinds={partKinds}
@@ -388,7 +387,7 @@
       {reward}
       clearable={false}
       removeHook="result-alternative"
-      invalid={resultAmountInvalid(part, localizeOr)}
+      invalid={resultPartInvalid(part, localizeOr, empty)}
       class={reward ? 'is-result is-reward' : 'is-result'}
       onChange={(value) => changeRow(index, rowIndex, part, value)}
       onRemove={() => removeRow(index, rowIndex)}
@@ -399,6 +398,7 @@
   <AllOfBox
     parts={entry.allOf}
     position={n}
+    side="result"
     label={localizeOr(
       'FABRICATE.Admin.Manager.Recipe.AllOf.ResultGroupLabel',
       'Option {n}: all of {count} results',

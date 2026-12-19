@@ -4493,7 +4493,11 @@
             "ResultGroupLabel": "Option {n}: all of {count} results",
             "ResultAdderNamed": "Add a result to option {n}",
             "ResultAdderHeading": "Awarded together",
-            "ResultNow": "Option {n} is now all of {count} results."
+            "ResultNow": "Option {n} is now all of {count} results.",
+            "InvalidFew": "Needs two or more requirements",
+            "InvalidEmpty": "Choose every requirement",
+            "ResultInvalidFew": "Needs two or more results",
+            "ResultInvalidEmpty": "Choose every result"
           },
           "ChoiceGroup": {
             "Requirement": "Requirement",

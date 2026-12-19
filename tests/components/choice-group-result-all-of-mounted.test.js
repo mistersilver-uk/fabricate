@@ -200,6 +200,33 @@ describe('ChoiceGroup result side: the All-of box', () => {
     }
   });
 
+  it('reads a chosen currency or recipe as named, and edges and captions an empty row', async () => {
+    const coin = { id: 'k3', kind: 'currency', unit: 'gp', quantity: 2 };
+    const lesson = { id: 'k4', kind: 'knowledge', recipeId: 'r1', quantity: 1 };
+    const { members } = await open({
+      id: 'loot',
+      alternatives: [row('a', 'coal'), { id: 'kit', allOf: [row('k1', 'ore'), coin, lesson] }],
+    });
+    const whole = members()[1];
+    assert.ok(!whole.classList.contains('is-invalid'), 'every row names its subject');
+    assert.ok(whole.querySelector('[data-recipe-all-of-invalid]') === null, 'no caption');
+    harness.remount();
+    const blank = row('k2', null);
+    const { members: next } = await open({
+      id: 'loot',
+      alternatives: [row('a', 'coal'), { id: 'kit', allOf: [row('k1', 'ore'), blank] }],
+    });
+    const box = next()[1];
+    assert.ok(box.classList.contains('is-invalid'));
+    const caption = box.querySelector('[data-recipe-all-of-invalid]');
+    assert.equal(caption.textContent.trim(), rendered(`${ALL_OF}.ResultInvalidEmpty`));
+    assert.equal(box.getAttribute('aria-describedby'), caption.id);
+    assert.equal(
+      box.querySelectorAll(PARTS)[1].querySelector(SEARCH).getAttribute('aria-invalid'),
+      'true'
+    );
+  });
+
   it('appends a row from its adder, focusing it and saying how many it holds', async () => {
     const { changes, members, active, said } = await open({
       id: 'loot',

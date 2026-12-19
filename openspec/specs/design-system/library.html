@@ -8485,7 +8485,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
               </div>
             <button class="k-btn dashed" style="height:28px;min-height:28px;justify-self:start;border-radius:7px" aria-label="Add a requirement to option 1"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg>Requirement</button>
           </div>
-          <div role="group" aria-label="Option 2: all of 2 requirements" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-danger-border)">
+          <div role="group" aria-label="Option 2: all of 2 requirements" aria-describedby="spec-cga-invalid" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-danger)">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-border);background:var(--fab-overlay-light-06);color:var(--fab-text)"><svg aria-hidden="true" class="i" style="width:10px;height:10px"><use href="#i-list"/></svg>All of</span>
               <span class="k-hint">needed together</span>
@@ -8493,6 +8493,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
               <button class="k-btn bare" style="height:28px;min-height:28px;flex:none;border-radius:7px" aria-label="Ungroup option 2">Ungroup</button>
               <button class="k-btn bare" style="flex:none" aria-label="Remove option 2"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
             </div>
+            <p id="spec-cga-invalid" style="margin:0;font-size:12px;color:var(--fab-danger-text)">Choose every requirement</p>
               <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
                 <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-success);background:var(--fab-success-soft)">
                   <svg aria-hidden="true" class="i" style="width:12px;height:12px"><use href="#i-grid"/></svg>
@@ -8537,7 +8538,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           </div>
           <button class="k-btn dashed" style="height:28px;min-height:28px;justify-self:start;border-radius:7px"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg>Alternative</button>
         </div>
-        <span class="k-hint">An <code>All of</code> group holding a row with nothing chosen takes the danger edge, and the Validation tab blocks enabling until every row names something.
+        <span class="k-hint">An <code>All of</code> group holding a row with nothing chosen, or fewer than two rows, takes a 1px edge in the solid <code>--fab-danger</code> and a one-line caption under its header saying what is wrong (<b>Choose every requirement</b>, or <b>Needs two or more requirements</b>; a result group says <i>result</i>), which describes the group by <code>aria-describedby</code>.
+          The empty row&rsquo;s search field carries <code>aria-invalid="true"</code>, saving stays open, and the Validation tab blocks enabling until every row names something.
           Removing the second-to-last row puts the survivor back as a plain member, and Ungroup makes each row its own alternative.</span>
       </div>
       <div class="unit">

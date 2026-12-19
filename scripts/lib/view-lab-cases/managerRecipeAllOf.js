@@ -89,7 +89,8 @@ export const CASES = Object.freeze([
       { selector: `${INVALID} [data-recipe-all-of-pill]` },
       { selector: INVALID, scroll: true },
     ],
-    expectSelector: `${INVALID} [data-recipe-all-of-part="1"]`,
+    // The caption the box is described by sits above the empty part, whose search is invalid.
+    expectSelector: `${INVALID} [data-recipe-all-of-invalid] ~ [data-recipe-all-of-part="1"] [data-recipe-option-search][aria-invalid="true"]`,
     // The whole danger edge is in the window, not under the tab strip or past its foot.
     expectContained: [{ container: '.fabricate-manager', target: INVALID }],
     expectCenterHit: [

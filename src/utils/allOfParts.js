@@ -15,3 +15,10 @@ export function partSignature(part) {
 /** Whether an All-of holds fewer than two parts, or any part naming nothing. */
 export const allOfIncomplete = (parts) =>
   !Array.isArray(parts) || parts.length < 2 || parts.some((part) => !partSignature(part));
+
+/** Whether a result row names its subject: a taught recipe, a currency unit, else a component. */
+export function resultPartNamed(result) {
+  if (result?.kind === 'knowledge') return Boolean(result.recipeId);
+  if (result?.kind === 'currency') return Boolean(result.unit);
+  return Boolean(result?.componentId);
+}
