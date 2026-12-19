@@ -26,7 +26,8 @@ const STEPS = Object.freeze([
   'Crafting',
   { selector: '[data-recipe-edit="sm-r-allof-met"]' },
   { selector: '#recipe-tab-ingredients' },
-  { selector: ALL_OF, scroll: true },
+  // The whole group, so the sapphire's `and` below the box is in the frame too, not only the box.
+  { selector: GROUP, scroll: true },
 ]);
 
 const allOfCase = ({ steps = [], ...claims }) =>
