@@ -1,6 +1,6 @@
 /**
  * The module sheet and every component style against the published `IconButton`: the
- * 42 selectors that name its root class, which of them a published icon button can match, where
+ * 43 selectors that name its root class, which of them a published icon button can match, where
  * those sit and what they draw, the bare `button` rules it also takes, the `data-*` names they
  * read, and the classes its file spells on the root.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, reads no
@@ -69,11 +69,12 @@ const ICON_BUTTON = Object.freeze({
   disables: true,
 });
 
-/** The twenty-six sheet rules that draw a published icon button, each with nothing above its root's compound. */
+/** The twenty-seven sheet rules that draw a published icon button, each with nothing above its root's compound. */
 const ICON_BUTTON_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:not(:disabled, .is-unavailable):hover',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:focus-visible',
+  'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost:is(:disabled, .is-unavailable)',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable)',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable):hover',
   'styles/fabricate-manager-library.css: .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible',
@@ -118,14 +119,14 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published IconButton', () => {
-  // The 42: the twenty-six family rules; nine on a class a Fabricate caller writes on the button,
+  // The 43: the twenty-seven family rules; nine on a class a Fabricate caller writes on the button,
   // which no published key writes; and seven under a pinned ancestor, one of them in a component.
-  it('reaches a published icon button through its twenty-six family rules, of 42 that name its root', () => {
+  it('reaches a published icon button through its twenty-seven family rules, of 43 that name its root', () => {
     const shipped = census();
     assert.deepEqual(writtenOf(reachingOf(shipped)), [...ICON_BUTTON_FAMILY_RULES].sort(byName));
-    assert.equal(shipped.length, 42, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 43, 'the census of every selector naming the root');
     const inPartials = shipped.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 38, 'the partials were read');
+    assert.equal(inPartials, 39, 'the partials were read');
     assert.deepEqual(
       staleAncestors(ICON_BUTTON, shipped, publishedManagerClasses()),
       [],

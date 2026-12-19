@@ -10,6 +10,7 @@
   | `commit` | `'staged'` \| `'choose'` | `'staged'` | `staged` buffers the panel's choices and writes them on Apply; `choose` is the session form, writing each choice as it is made and drawing no token run, since a session control draws its working set itself. |
   | `maxTokens` | integer | `3` | Tokens drawn before the `+N more` button, which is named "and N more" and opens the panel. |
   | `moreTemplate` | localized template | `Common.SetPicker.More` | The `+N more` button's words over `{count}`; given, they also name it in place of "and N more". |
+  | `removeTemplate` | localized template | `Common.SetPicker.Remove` | Each removable token's remove control's name over `{name}`, the token's label. |
   | `removableTokens` | boolean | `false` | Opt-in: each token is an `info` `tag-run` chip whose cross writes the smaller membership at once, announced by a polite `[data-set-picker-status]` line; off, a token is a read-only `row` chip and the panel is the one way to remove. |
   | `label` / `ariaLabel` | localized strings | `''` | Exactly one names the token group and the panel; `label` also draws as the group's `Kicker`. |
   | `searchLabel` / `emptyLabel` | localized strings | `Common.SetPicker.Search` / `''` | The query field's placeholder and name, and the line a panel with no candidates shows. |
@@ -63,6 +64,7 @@
     emptyLabel = '',
     addLabel = '',
     moreTemplate = '',
+    removeTemplate = '',
     addProps = {},
     ariaDescribedBy = '',
     loading = false,
@@ -91,6 +93,15 @@
   const hiddenCount = $derived(committed.length - tokens.length);
   const name = $derived(label || ariaLabel);
   const ownMore = $derived(typeof moreTemplate === 'string' && moreTemplate.trim() !== '');
+  const ownRemove = $derived(typeof removeTemplate === 'string' && removeTemplate.trim() !== '');
+
+  /** A removable token's remove control's name: the caller's template, else the localized one. */
+  function removeName(id) {
+    const name = tokenLabel(id);
+    return ownRemove
+      ? fill(removeTemplate, { name })
+      : localizeOr('FABRICATE.Common.SetPicker.Remove', 'Remove {name}', { name });
+  }
 
   function tokenLabel(id) {
     return options.find((option) => option.id === id)?.label ?? String(id);
@@ -251,9 +262,7 @@
             truncate
             removable
             title={tokenLabel(id)}
-            removeLabel={localizeOr('FABRICATE.Common.SetPicker.Remove', 'Remove {name}', {
-              name: tokenLabel(id),
-            })}
+            removeLabel={removeName(id)}
             onRemove={() => remove(id)}
             data-set-picker-token={id}>{tokenLabel(id)}</Chip
           >

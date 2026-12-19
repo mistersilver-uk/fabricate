@@ -2216,7 +2216,7 @@ The published components, in publication order:
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
 | `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `count`, `total`, `hint`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `loading`, `error`, `empty`, `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
-| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
+| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -5419,8 +5419,11 @@ An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
 Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
 `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
-`disabledReason` is final display text, an unavailable action's accessible description and its tooltip, so a user who reaches it is told why; an available action draws none.
-Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions share an id and `#<id>` is a CSS selector as written.
+`disabledReason` is final display text, an unavailable action's accessible description, so a user who reaches it is told why; an available action draws none.
+An unavailable icon action's tooltip shows its `label` and then `disabledReason`, and a worded one's tooltip is `disabledReason` alone, its `label` being drawn.
+Where a column has `rowHeader` `true`, each action is also described by its row's header cell, ahead of `disabledReason`, so a user tabbing through the actions hears whose row they act on.
+An action's `id` is a string or a number, unique among its row's actions by its text form, `String(id)`, and a later action whose `id` repeats an earlier one's is dropped.
+Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions in the table share an id and `#<id>` is a CSS selector as written.
 `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen; with none, Fabricate's own instance id is the stem.
 `onCellAction` is a callback, called with two arguments, the row's key and the action's `id`, each as passed, when an available action is pressed.
 A press in an actions cell, and focus entering one, never call `onSelectRow`.
@@ -5428,7 +5431,7 @@ A press in an actions cell, and focus entering one, never call `onSelectRow`.
 `rows` is required and is an array of plain objects, one for each row in order, whose members the columns read by `key`.
 A row's `tone` is `'info'` or `'danger'` and draws the row on that tone's soft ground with a bar on its first cell, and any other value draws none; a selected row's face wins, and the tone never states the row's state alone.
 A row's `data` member is dropped from a copy of every row on `mount` and on `update` and is never drawn.
-`rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows.
+`rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows by its text form, `String(value)`.
 A function is refused with `"rowKey" must not hold a function`.
 `heading` is required final display text, the caption's heading.
 `count` is the figure drawn after the heading, a number or final display text, as "4 of 36 claims", defaulting to the number of rows, and with `heading` it is the table's accessible name.
@@ -5454,8 +5457,9 @@ The table draws the `rows` you pass, so pass one page's rows.
 `empty` is `{ icon, title, hint }`, the empty state's glyph, its final display title and its final display hint.
 Any other member, `action` included, is refused with `"empty.action" is not a member of "empty"`.
 `selectedKey` is the key of the row drawn as selected, compared with `===`.
-`onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell or focus enters a control in a row outside its actions cell.
-A row is never focusable itself, so a keyboard user selects one only through a control in it; where your rows are selectable, offer what selection opens through a row action as well.
+`onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
+A row is never focusable itself, so while `onSelectRow` is passed, a `'text'` cell of a column with `rowHeader` `true` draws its words as a button, the keyboard path to selection, whose press or focus selects its row and which writes `aria-current="true"` on the selected row.
+A selectable table with no `rowHeader` column draws no such button, so a keyboard user selects a row only through another control in it.
 The table draws the row `selectedKey` names until your `update` passes another.
 `actionsLabel` is final display text naming an actions column's header where the column states no `label` and no `ariaLabel`; with none, the header is named by Fabricate's English.
 `search` is a content slot drawn in the caption beside the heading, in a `<span>`, for a query field of your own.
@@ -5488,12 +5492,13 @@ Escape, an outside press, the Add and focus leaving the panel discard the buffer
 `emptyLabel` is final display text, the line a panel with no candidate draws.
 `addLabel` is final display text, the dashed Add's visible word, which names it.
 `moreTemplate` is final display text in which Fabricate replaces `{count}` with the number of members not drawn as tokens, drawn as the count's words and naming it.
+`removeTemplate` is final display text in which Fabricate replaces `{name}` with a token's `label`, naming that token's remove control.
 `loading` `true` feeds the panel's one status line.
 `error` is final display text, which feeds that status line and disables Apply.
 `onChange` is a required callback, called with one argument, the whole next membership as an array of ids: once for each Apply that changes it in `'staged'`, once for each choice in `'choose'`, and once for each token's remove.
 The picker draws the `value` last passed until your `update` passes the next, so a change you decline leaves the membership drawn as it was.
 
-A published mount has no localizer, so the words Fabricate draws itself, the panel's Clear all and Apply, its count and pending lines, the status a remove announces and, where you pass none of its copy, the Add, the query field and the count of the rest, are Fabricate's English, even in a world whose language is not English.
+A published mount has no localizer, so the words Fabricate draws itself, the panel's Clear all and Apply, its count and pending lines, the status a remove announces and, where you pass none of its copy, the Add, the query field, the count of the rest and each token's remove control, are Fabricate's English, even in a world whose language is not English.
 It opens an overlay, its panel, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
 Its tokens and panel are drawn by Fabricate's own styles under a Fabricate root, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `SetPicker needs a Fabricate window ancestor`.
 A `data-*` prop lands on the picker's root.

@@ -143,14 +143,10 @@ const DANGER_FILLS = Object.freeze({
     ],
   },
   // A danger-toned row's cells ink in the sheet's secondary, which the secondary test above holds
-  // on this fill; the table's own block re-inks a neutral chip, which draws no ground of its own.
+  // on this fill; a chip in the row draws its own ground, so the table re-inks nothing on it.
   [`${COMPONENTS}/DataTable.svelte`]: {
     ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell )':
-      [
-        textPart(
-          ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) .fabricate-data-table-cell .manager-chip.is-neutral )'
-        ),
-      ],
+      [],
   },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     '.manager-segment.is-active.is-danger': [
@@ -244,9 +240,7 @@ const MUTED_RULES = Object.freeze({
     ':global(.fabricate-data-table .fabricate-data-table-hint)': offFill(
       'the hint is a caption line above the rows, never in a toned row'
     ),
-    '.manager-chip.is-neutral': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) .fabricate-data-table-cell .manager-chip.is-neutral )'
-    ),
+    '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
     '.manager-chip-remove': offFill('a cell chip draws no remove control'),
     ...Object.fromEntries(
       [

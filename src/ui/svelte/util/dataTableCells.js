@@ -43,12 +43,20 @@ export const figureCell = written;
 
 /**
  * An actions cell's value as the actions it draws, each `{ id, label, icon, role, disabled,
- * disabledReason }`: an item that is not a plain object, or has a blank `id` or `label`, is dropped.
+ * disabledReason }`: an item that is not a plain object, or has a blank `id` or `label`, is dropped,
+ * and so is a later action whose id's text form, `String(id)`, an earlier one already holds.
  */
 export function actionsCell(value) {
   if (!Array.isArray(value)) return [];
+  const seen = new Set();
   return value
     .filter((action) => isPlainObject(action) && filled(action.id) && filled(action.label))
+    .filter((action) => {
+      const key = String(action.id);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .map((action) => ({
       id: action.id,
       label: written(action.label),

@@ -53,6 +53,8 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/Chip.svelte: button[data-chip-remove]': null,
   // A sortable column's head button, drawn only beside `onSort`.
   'src/ui/svelte/components/DataTable.svelte: button': 'onSort',
+  // A selectable table's row-header button, drawn only beside `onSelectRow`.
+  'src/ui/svelte/components/DataTable.svelte: button[data-data-table-select]': 'onSelectRow',
   // The head, which no guard hides.
   'src/ui/svelte/components/Disclosure.svelte: button': 'always',
   // One tab button for each item of `tabs`.
@@ -388,6 +390,14 @@ export const OWN_NAMES = Object.freeze({
     entry: 'DataTable',
     keys: ['columns'],
     heldBy: 'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+  },
+  // A row-header column's member of each row in `rows`, which the entry's group states is
+  // required, as the selectable row header button's text.
+  'src/ui/svelte/components/DataTable.svelte: button[data-data-table-select]': {
+    entry: 'DataTable',
+    keys: ['rows'],
+    heldBy:
+      'tests/components/published-data-table-mounted.test.js: the published DataTable selects a row',
   },
   // Each option's `label`, which the entry's group states is required, through the radio's
   // wrapping `<label>`.

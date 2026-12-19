@@ -150,6 +150,14 @@ const rowsIn = (target) => [...target.querySelectorAll(':scope tbody > tr')];
 const actionsIn = (row) => [
   ...row.querySelectorAll(':scope .fabricate-data-table-actions > button'),
 ];
+/** The texts of the elements `element`'s `aria-describedby` names, in order. */
+const descriptions = (element) =>
+  (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .map((id) => element.ownerDocument.querySelector(`[id="${id}"]`)?.textContent.trim());
+/** Focus moved onto `element`, which fires `focusin` on its row as a browser's does. */
+const focusIn = (element) => element.focus();
 
 describe('the published DataTable names', () => {
   it('names each sort button by its column label and each action by its label', () => {
@@ -206,16 +214,72 @@ describe('the published DataTable names', () => {
     assert.equal(description(other), labels.ascending);
   });
 
-  it('describes an unavailable action by its reason, which stays focusable', () => {
+  it('describes an unavailable action by its row header, then its reason, and keeps it focusable', () => {
     const { target } = mountTable();
     const held = actionsIn(rowsIn(target)[0])[2];
     assert.equal(held.getAttribute('aria-disabled'), 'true');
     assert.equal(held.disabled, false);
-    assert.equal(
-      target.ownerDocument.querySelector(`[id="${held.getAttribute('aria-describedby')}"]`)
-        ?.textContent,
-      HELD.disabledReason
+    assert.deepEqual(descriptions(held), ['Claim r1', HELD.disabledReason]);
+  });
+
+  it('describes each available action by its own row’s header cell alone', () => {
+    const { target } = mountTable();
+    for (const [index, row] of rowsIn(target).entries()) {
+      const [icon, worded] = actionsIn(row);
+      assert.deepEqual(descriptions(icon), [`Claim r${index + 1}`]);
+      assert.deepEqual(descriptions(worded), [`Claim r${index + 1}`]);
+    }
+  });
+
+  it('describes an action by no row header where no column is one', () => {
+    const columns = COLUMNS.map((column) => ({ ...column, rowHeader: false }));
+    const { target } = mountTable({ columns });
+    const [icon, , held] = actionsIn(rowsIn(target)[0]);
+    assert.equal(icon.getAttribute('aria-describedby'), null);
+    assert.deepEqual(descriptions(held), [HELD.disabledReason]);
+  });
+
+  it('shows an icon action’s label as its tooltip, and an unavailable one’s label then its reason', () => {
+    const { target } = mountTable();
+    const [icon, worded, held] = actionsIn(rowsIn(target)[0]);
+    assert.equal(icon.getAttribute('data-tooltip-text'), RELEASE.label);
+    assert.equal(worded.getAttribute('data-tooltip-text'), null, 'a worded action draws its name');
+    const tip = held.getAttribute('data-tooltip-text');
+    assert.ok(tip.startsWith(HELD.label), 'the name leads');
+    assert.ok(tip.endsWith(HELD.disabledReason), 'the reason follows');
+  });
+
+  it('names a labelled actions column’s header by its label, not by actionsLabel', () => {
+    const columns = COLUMNS.map((column) =>
+      column.cell === 'actions' ? { ...column, label: 'Manage' } : column
     );
+    const { target } = mountTable({ columns, actionsLabel: 'Claim actions' });
+    const head = target.querySelectorAll(':scope thead th')[3];
+    assert.equal(head.getAttribute('aria-label'), null);
+    assert.equal(head.textContent.trim(), 'Manage');
+  });
+});
+
+describe('a worded unavailable action in the published DataTable', () => {
+  const LAPSED = Object.freeze({
+    id: 'renew',
+    label: 'Renew',
+    disabled: true,
+    disabledReason: 'A lapsed claim cannot be renewed.',
+  });
+
+  it('writes aria-disabled, stays focusable, is described by its reason and calls nothing', async () => {
+    const { target, calls } = mountTable({ rows: [claim('r1', { actions: [LAPSED] })] });
+    const [renew] = actionsIn(rowsIn(target)[0]);
+    assert.ok(renew.textContent.trim().startsWith(LAPSED.label));
+    assert.equal(renew.getAttribute('aria-disabled'), 'true');
+    assert.equal(renew.disabled, false);
+    assert.notEqual(renew.tabIndex, -1);
+    assert.deepEqual(descriptions(renew), ['Claim r1', LAPSED.disabledReason]);
+    assert.equal(renew.getAttribute('data-tooltip-text'), LAPSED.disabledReason);
+    renew.click();
+    await settle();
+    assert.deepEqual(calls.action, []);
   });
 });
 
@@ -237,6 +301,30 @@ describe('the published DataTable callbacks', () => {
     other.click();
     await settle();
     assert.deepEqual(calls.sort, [[{ key: 'name', dir: 'desc' }], [{ key: 'yield', dir: 'asc' }]]);
+  });
+
+  it('hands a numeric row key and a numeric action id over as passed', async () => {
+    const rows = [{ ...claim('r1'), id: 7, actions: [{ id: 3, label: 'Survey' }] }];
+    const { target, calls } = mountTable({ rows });
+    actionsIn(rowsIn(target)[0])[0].click();
+    await settle();
+    assert.deepEqual(calls.action, [[7, 3]]);
+  });
+
+  it('draws an action once where a later one repeats its id’s text form', () => {
+    const actions = [
+      { id: 7, label: 'Survey' },
+      { id: '7', label: 'Survey again' },
+      { id: 'x', label: 'Stake' },
+      { id: 'x', label: 'Stake again' },
+    ];
+    const { target } = mountTable({ rows: [claim('r1', { actions })] });
+    const buttons = actionsIn(rowsIn(target)[0]);
+    assert.deepEqual(
+      buttons.map((button) => button.textContent.trim()),
+      ['Survey', 'Stake']
+    );
+    assert.equal(new Set(buttons.map((button) => button.id)).size, 2);
   });
 
   it('writes each action id under idStem, encoded and unique', () => {
@@ -266,10 +354,55 @@ describe('the published DataTable selects a row', () => {
     const { target, calls } = mountTable();
     const [icon, , held] = actionsIn(rowsIn(target)[0]);
     icon.click();
-    held.focus();
-    held.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    focusIn(held);
     await settle();
     assert.deepEqual(calls.select, []);
+  });
+
+  it('selects nothing from a press on an actions cell’s own padding', async () => {
+    const { target, calls } = mountTable();
+    rowsIn(target)[0].querySelector(':scope > .is-actions').click();
+    await settle();
+    assert.deepEqual(calls.select, []);
+  });
+
+  it('draws the row header as a button, the keyboard path to selection, carrying aria-current', async () => {
+    const { target, handle, props, calls } = mountTable({ selectedKey: 'r2' });
+    const picks = rowsIn(target).map((row) => row.querySelector(':scope > th > button'));
+    assert.deepEqual(
+      picks.map((button) => [button.type, button.textContent.trim()]),
+      [
+        ['button', 'Claim r1'],
+        ['button', 'Claim r2'],
+      ]
+    );
+    assert.deepEqual(
+      picks.map((button) => button.getAttribute('aria-current')),
+      [null, 'true']
+    );
+    focusIn(picks[0]);
+    picks[0].click();
+    await settle();
+    assert.deepEqual(
+      calls.select.map((args) => [args.length, args[0].id]),
+      [
+        [1, 'r1'],
+        [1, 'r1'],
+      ]
+    );
+    handle.update({ ...props, selectedKey: 'r1' });
+    await settle();
+    assert.deepEqual(
+      picks.map((button) => button.getAttribute('aria-current')),
+      ['true', null]
+    );
+  });
+
+  it('draws the row header as its text where no onSelectRow is passed', () => {
+    const { target } = mountTable({ onSelectRow: undefined });
+    const header = rowsIn(target)[0].querySelector(':scope > th');
+    assert.ok(header.querySelector('button') === null, 'no button');
+    assert.equal(header.textContent.trim(), 'Claim r1');
   });
 
   it('draws the row selectedKey names as selected, keyed by the rowKey field', async () => {

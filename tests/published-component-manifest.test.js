@@ -1158,7 +1158,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-one focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-two focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button and row-header button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1174,6 +1174,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Button.svelte: svelte:element',
       'src/ui/svelte/components/Chip.svelte: button',
       'src/ui/svelte/components/ChoiceGroup.svelte: div',
+      'src/ui/svelte/components/DataTable.svelte: button',
       'src/ui/svelte/components/DataTable.svelte: button',
       'src/ui/svelte/components/Disclosure.svelte: button',
       'src/ui/svelte/components/EditorTabs.svelte: button',
@@ -2407,6 +2408,34 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(passedFaultsOf('<Child tag={undefined} />'), []);
     assert.deepEqual(passedFaultsOf('<Child {...more} tag="span" />'), []);
     assert.deepEqual(passedFaultsOf('<Child {...more} tag={undefined} />'), []);
+  });
+
+  it('holds a spread to restating every key the child’s tag reads, not one of them', () => {
+    const sources = (drawn) => ({
+      [CHILD]:
+        "<script>let { tag = 'span', href = '', ...rest } = $props();</script>" +
+        "<svelte:element this={href ? 'span' : tag}></svelte:element>",
+      'src/Parent.svelte': `<script>import Child from './E.svelte'; let { label } = $props();</script>${drawn}`,
+    });
+    const faultsOf = (drawn) =>
+      dynamicElementFaults(
+        Object.entries(sources(drawn)).map(([file, source]) => ({
+          file,
+          ast: templateOf(file, source).ast,
+          published: new Map(),
+        })),
+        UNKEYED
+      );
+    assert.deepEqual(faultsOf('<Child {...more} tag={undefined} href={undefined} />'), []);
+    assert.deepEqual(faultsOf('<Child {...more} tag={undefined} />'), [PASSED('a spread')]);
+    assert.deepEqual(faultsOf('<Child {...more} href={undefined} />'), [PASSED('a spread')]);
+  });
+
+  it('counts no value of two parts as a restatement, though one part is undefined', () => {
+    assert.deepEqual(passedFaultsOf('<Child {...more} tag="{undefined}span" />'), [
+      PASSED('a spread'),
+      PASSED('tag'),
+    ]);
   });
 
   for (const [claim, drawn, faults] of [

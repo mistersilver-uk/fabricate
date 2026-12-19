@@ -1137,6 +1137,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
               'emptyLabel',
               'addLabel',
               'moreTemplate',
+              'removeTemplate',
               'loading',
               'error',
             ].map((key) => [key, optional])

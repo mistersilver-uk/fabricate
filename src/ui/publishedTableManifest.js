@@ -62,6 +62,7 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       emptyLabel: Object.freeze({ kind: 'data' }),
       addLabel: Object.freeze({ kind: 'data' }),
       moreTemplate: Object.freeze({ kind: 'data' }),
+      removeTemplate: Object.freeze({ kind: 'data' }),
       loading: Object.freeze({ kind: 'data' }),
       error: Object.freeze({ kind: 'data' }),
       onChange: Object.freeze({ kind: 'callback', required: true, args: 1 }),

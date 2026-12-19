@@ -19,7 +19,8 @@
         }
       },
       "DataTable": {
-        "Actions": "Actions"
+        "Actions": "Actions",
+        "ActionTooltip": "{name} — {reason}"
       },
       "SetPicker": {
         "Add": "Add",

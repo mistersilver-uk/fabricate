@@ -2,7 +2,8 @@
   The library's `<DataTable>`: records compared down columns, under a visible `<caption>` stating
   `heading` and `count`, with the shipped pager when `perPage` is set. A row is selected by a pointer
   click on the `<tr>` or by focus entering a control in it (`selectedKey` + `onSelectRow(row)`), and
-  is never focusable itself. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
+  is never focusable itself; with no `cell` snippet, a `rowHeader` text cell draws as a button
+  carrying `aria-current`, the keyboard path to selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
   runs on it. `rowKey` names the field keying each row, or is a function `(row, index)`.
 
   A column's `cell` is `text` (the default), `chip`, `figure` or `actions`, read from
@@ -10,7 +11,9 @@
   companion may pass; a figure is drawn end-aligned in the mono face; actions are
   `[{ id, label, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a 28px
   `IconButton` named by `label` and one without as a 28px `Button` showing it. A disabled action is
-  `unavailable`, so it stays focusable, `disabledReason` its description and tooltip. A press calls
+  `unavailable`, so it stays focusable, `disabledReason` its description, and its tooltip the label
+  then the reason on an icon. Each action is described by its row's header cell too, and a repeat
+  of an earlier action's `String(id)` is dropped. A press calls
   `onCellAction(rowKey, actionId)`, and neither a press nor focus in an actions cell selects the row.
   Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
@@ -164,13 +167,35 @@
       .join(' ');
   }
 
-  // A press or focus inside an actions cell is the action's, never the row's.
+  // A press or focus anywhere in an actions cell, its padding included, is never the row's.
   function pick(event, row) {
-    if (!onSelectRow || event.target?.closest?.('.fabricate-data-table-actions')) return;
+    if (!onSelectRow || event.target?.closest?.('.fabricate-data-table-cell.is-actions')) return;
     onSelectRow(row);
   }
 
   const act = (key, action) => onCellAction?.(key, action.id);
+
+  // The row header's id, written only beside an actions column, describes each action in its row,
+  // so a user tabbing through the actions hears whose they are. It ends `-_`, which no encoded part
+  // spells, so it never meets an action's id or the table's own.
+  const hasRowHeader = $derived(columns.some((column) => column.rowHeader));
+  const hasActions = $derived(columns.some((column) => cellKind(column) === 'actions'));
+  const rowHeaderId = (key) => `${stem}-${encodeIdPart(key)}-_`;
+  const describedByRow = (key) => (hasRowHeader ? rowHeaderId(key) : undefined);
+
+  // An icon action's tooltip is its only visible name, so an unavailable one shows the name and
+  // then the reason; a worded action shows its name, so its tooltip is the reason alone.
+  function iconTooltip(action) {
+    if (!action.disabledReason) return undefined;
+    return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
+      name: action.label,
+      reason: action.disabledReason,
+    });
+  }
+
+  // Without a `cell` snippet, a selectable table's row header is a button carrying `aria-current`,
+  // the keyboard path to selection; its press and focus reach the row's own handlers.
+  const selectsByHeader = (column) => !cell && column.rowHeader && cellKind(column) === 'text';
 
   const turnPage = (next) => onPageChange(next);
   const changePerPage = (size) => onPerPageChange(size);
@@ -186,7 +211,8 @@
       size="28"
       unavailable={action.disabled}
       description={action.disabledReason}
-      tooltip={action.disabledReason || undefined}
+      tooltip={iconTooltip(action)}
+      aria-describedby={describedByRow(key)}
       onclick={() => act(key, action)}
     />
   {:else}
@@ -197,6 +223,7 @@
       unavailable={action.disabled}
       description={action.disabledReason}
       tooltip={action.disabledReason}
+      aria-describedby={describedByRow(key)}
       onclick={() => act(key, action)}>{action.label}</Button
     >
   {/if}
@@ -212,7 +239,10 @@
   {:else if kind === 'actions'}
     {@const key = keyOf(row, index)}
     <span class="fabricate-data-table-actions">
-      {#each actionsCell(value) as action (action.id)}{@render actionButton(key, action)}{/each}
+      {#each actionsCell(value) as action (String(action.id))}{@render actionButton(
+          key,
+          action
+        )}{/each}
     </span>
   {:else if cell}{@render cell(row, column, index)}{:else}{value ?? ''}{/if}
 {/snippet}
@@ -271,7 +301,7 @@
       {/if}
       <tbody>
         {#if phase === 'rows'}
-          {#each rows as row, index (keyOf(row, index))}
+          {#each rows as row, index (String(keyOf(row, index)))}
             {@const selected = selectedKey !== '' && keyOf(row, index) === selectedKey}
             {@const tone = toneOf(row)}
             <!-- Never focusable: a focusable row is invisible to Foundry's
@@ -288,9 +318,20 @@
             >
               {#each columns as column (column.key)}
                 {#if column.rowHeader}
-                  <th scope="row" class={cellClass('fabricate-data-table-cell', column)}
-                    >{@render content(row, column, index)}</th
+                  <th
+                    scope="row"
+                    id={hasActions ? rowHeaderId(keyOf(row, index)) : undefined}
+                    class={cellClass('fabricate-data-table-cell', column)}
                   >
+                    {#if onSelectRow && selectsByHeader(column)}<button
+                        type="button"
+                        class="fabricate-data-table-select"
+                        data-data-table-select=""
+                        data-keyboard-focus="true"
+                        aria-current={selected ? 'true' : undefined}
+                        >{row?.[column.key] ?? ''}</button
+                      >{:else}{@render content(row, column, index)}{/if}
+                  </th>
                 {:else}
                   <td class={cellClass('fabricate-data-table-cell', column)}
                     >{@render content(row, column, index)}</td
@@ -369,16 +410,6 @@
       > .fabricate-data-table-cell
   ) {
     background: var(--fab-danger-soft);
-  }
-
-  /* A neutral chip draws no ground of its own, so on the danger fill it takes the secondary ink. */
-  :global(
-    .fabricate-data-table
-      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
-      .fabricate-data-table-cell
-      .manager-chip.is-neutral
-  ) {
-    color: var(--fab-text-secondary);
   }
 
   :global(

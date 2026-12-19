@@ -152,6 +152,7 @@ a{color:var(--fab-accent)}
 .k-btn.icon.s26{width:26px;height:26px;min-height:26px;border-radius:7px}
 .k-btn.icon.s24{width:24px;height:24px;min-height:24px;border-radius:6px}
 .k-btn.dis{color:var(--fab-text-disabled);cursor:default;background:var(--fab-surface-soft);border-color:var(--fab-overlay-light-12)}
+.k-btn.ghost.dis{color:var(--fab-text-muted);background:transparent;border-color:transparent;opacity:.62}
 .k-btn.full{width:100%}
 .k-btn.bare{background:transparent;border:0;width:24px;height:24px;min-height:24px;padding:0;border-radius:7px;color:var(--fab-text-subtle)}
 .k-btn.bare:hover{color:var(--fab-danger-text);background:transparent}
@@ -339,6 +340,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.7-1.5"/></symbol>
+<symbol id="i-right-left" viewBox="0 0 24 24"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 16.6h.01"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
@@ -7246,15 +7249,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
               <tbody>
                 <tr>
                   <td style="padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Ashfall</td>
-                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span class="k-badge success" style="height:22px">Held</span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid var(--fab-success-border);background:var(--fab-success-soft);color:var(--fab-success-text)">Held</span></td>
                   <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);font-family:var(--fab-font-mono);font-variant-numeric:tabular-nums;text-align:right">1,240</td>
-                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);text-align:right;white-space:nowrap"><span style="display:inline-flex;gap:4px;align-items:center;vertical-align:middle"><button class="k-btn ghost icon s28" style="border-color:transparent" aria-label="Release claim"><svg class="i"><use href="#i-lock"/></svg></button><button class="k-btn r28">Renew</button><button class="k-btn ghost icon s28 dis" aria-label="Transfer claim" aria-disabled="true"><svg class="i"><use href="#i-link"/></svg></button></span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);text-align:right;white-space:nowrap"><span style="display:inline-flex;gap:4px;align-items:center;vertical-align:middle"><button class="k-btn ghost icon s28" style="border-color:transparent" aria-label="Release claim"><svg class="i"><use href="#i-unlock"/></svg></button><button class="k-btn r28">Renew</button><button class="k-btn ghost icon s28 dis" aria-label="Transfer claim" aria-disabled="true"><svg class="i"><use href="#i-right-left"/></svg></button></span></td>
                 </tr>
                 <tr>
                   <td style="padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Brinemoor</td>
-                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span class="k-badge" style="height:22px">Open</span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid var(--fab-border);background:var(--fab-bg-2);color:var(--fab-text-secondary)">Open</span></td>
                   <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);font-family:var(--fab-font-mono);font-variant-numeric:tabular-nums;text-align:right">86</td>
-                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);text-align:right;white-space:nowrap"><span style="display:inline-flex;gap:4px;align-items:center;vertical-align:middle"><button class="k-btn ghost icon s28" style="border-color:transparent" aria-label="Release claim"><svg class="i"><use href="#i-lock"/></svg></button><button class="k-btn r28">Renew</button><button class="k-btn ghost icon s28 dis" aria-label="Transfer claim" aria-disabled="true"><svg class="i"><use href="#i-link"/></svg></button></span></td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);text-align:right;white-space:nowrap"><span style="display:inline-flex;gap:4px;align-items:center;vertical-align:middle"><button class="k-btn ghost icon s28" style="border-color:transparent" aria-label="Release claim"><svg class="i"><use href="#i-unlock"/></svg></button><button class="k-btn r28">Renew</button><button class="k-btn ghost icon s28 dis" aria-label="Transfer claim" aria-disabled="true"><svg class="i"><use href="#i-right-left"/></svg></button></span></td>
                 </tr>
               </tbody>
             </table>
@@ -7262,8 +7265,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         <span class="k-hint">A column&rsquo;s <code>cell</code> draws its value without a snippet: <code>chip</code> is the shared <code>Chip</code> at the <code>row</code> density, 22px, on a tone a companion may pass; <code>figure</code> sits at the column&rsquo;s end in the mono face, formatted by the caller; <code>actions</code> ends the row with its verbs, 4px apart.
           An action with a glyph is a 28px ghost <code>&lt;IconButton&gt;</code> named by its label, one without a 28px <code>&lt;Button&gt;</code> showing it, so a row of actions is 45px: the 28px rung, the cell&rsquo;s 8px above and below and its 1px hairline.
-          The third action is unavailable: it keeps the disabled face and its place in the tab order, and its reason is its description and its tooltip.
-          A press or focus in the actions cell never selects the row.</span>
+          The third action is unavailable: a ghost keeps no edge and no ground, as the live ghost beside it, so only its ink and opacity drop; it keeps its place in the tab order, its reason is its description, and its tooltip shows its name and then the reason.
+          Each action is also described by its row&rsquo;s header cell, so tabbing through a column of repeated verbs says whose row each acts on, and a row&rsquo;s actions are unique by the text of their ids.
+          A press or focus anywhere in the actions cell, its padding included, never selects the row; in a selectable table with no cell snippet, the row header&rsquo;s words are a plain button carrying <code>aria-current</code>, the keyboard path to selection.</span>
       </div>
     </div>
     <div class="notes">
@@ -7296,9 +7300,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>paginationLabels</b> {ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate} &mdash; the pager&rsquo;s copy, its region, nav and page-size group names among it, so two paged tables on one screen publish distinct landmarks; a blank or missing one keeps the pager&rsquo;s default</li>
         <li><b>loading &middot; error</b> &mdash; a store-fed table reaches both in ordinary use</li>
         <li><b>empty</b> {icon, title, hint, action}, <code>action</code> a snippet</li>
-        <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path</li>
+        <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path; with no <code>cell</code> snippet, a row-header text cell draws that button itself</li>
         <li><b>rowTone</b> (row) &rarr; <code>''</code> | <code>info</code> | <code>danger</code> &mdash; writes <code>is-tone-info</code> or <code>is-tone-danger</code> on the row&rsquo;s <code>&lt;tr&gt;</code>, painting the tone&rsquo;s soft ground and a 3px first-cell bar in its border colour; any other answer writes nothing, and a selected row&rsquo;s face wins</li>
-        <li><b>idStem</b> &middot; <b>onCellAction</b> (rowKey, actionId) &mdash; each action&rsquo;s id is the stem, the row key and the action id joined by <code>-</code>, each key writing a byte outside <code>[A-Za-z0-9]</code> as <code>_XX</code>, the underscore included &middot; <b>actionsLabel</b> an unlabelled actions header&rsquo;s name</li>
+        <li><b>idStem</b> &middot; <b>onCellAction</b> (rowKey, actionId) &mdash; each action&rsquo;s id is the stem, the row key and the action id joined by <code>-</code>, each key writing a byte outside <code>[A-Za-z0-9]</code> as <code>_XX</code>, the underscore included; an action id repeating an earlier one&rsquo;s text in its row is dropped &middot; <b>actionsLabel</b> an unlabelled actions header&rsquo;s name</li>
         <li><b>rowAction</b> an action run on each <code>&lt;tr&gt;</code> with its row, the drop table&rsquo;s drag and drop &middot; <b>class</b> and a rest spread on the root</li>
       </ul>
       </div>
@@ -9368,7 +9372,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>commit</b> &lsquo;staged&rsquo; | &lsquo;choose&rsquo; = &lsquo;staged&rsquo;</li>
         <li><b>onChange</b>(next, {added, removed}) <span class="req">required</span></li>
         <li><b>maxTokens</b> number = 3 &mdash; tokens before the overflow count &middot; <b>moreTemplate</b> = &ldquo;+{count} more&rdquo; &mdash; the count&rsquo;s words, which also name it in place of &ldquo;and N more&rdquo;</li>
-        <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once</li>
+        <li><b>removableTokens</b> boolean = false &mdash; opt in to tokens whose cross removes at once &middot; <b>removeTemplate</b> = &ldquo;Remove {name}&rdquo; &mdash; each cross&rsquo;s name over the token&rsquo;s label</li>
         <li><b>label</b> | <b>ariaLabel</b> &mdash; exactly one; names the token group and the panel</li>
         <li><b>searchLabel</b> &middot; <b>emptyLabel</b> &middot; <b>loading</b> &middot; <b>error</b></li>
         <li><b>addLabel</b> = &ldquo;Add&rdquo; &middot; <b>addProps</b> {} &mdash; the dashed Add&rsquo;s name, and hooks stamped on that button</li>

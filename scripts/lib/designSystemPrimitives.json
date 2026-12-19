@@ -1124,7 +1124,7 @@
       "why": [
         "The set-membership picker over `SearchablePopover`'s `multiple` panel: a token run bounded at `maxTokens`, a `+N more` button named \"and N more\", a dashed Add and a panel.",
         "`removableTokens` is an opt-in, off by default: each token becomes an `info` `tag-run` chip whose cross removes that member at once, which the Crafting Action editor's categories and Character Prerequisites and the iterative rule lists' status and circumstance pickers take.",
-        "It localizes through the `APP_LOCALIZER` context, takes `moreTemplate` for the count's words, and is published at version 1 without its `source`.",
+        "It localizes through the `APP_LOCALIZER` context, takes `moreTemplate` for the count's words and `removeTemplate` for each cross's name, and is published at version 1 without its `source`.",
         "`library.html`'s `<SetPicker>` specifies it, and it is shared."
       ]
     },
@@ -1202,7 +1202,7 @@
       "scope": "shared",
       "why": [
         "The table for records compared down columns: a `<table>` whose visible `<caption>` is the `heading` and the `count` and names it, a caller `search` snippet at the caption's end, a `hint` as a second caption line that describes the table outside its name, a `cell` snippet, a per-row `rowTone` of `info` or `danger`, sortable column headers, a pager at the `pagerDensity` it is handed, and a caller `footer` inside the frame after the pager.",
-        "A column's `cell` is declarative, `text`, `chip`, `figure` or `actions`, so a status chip, a mono figure and a row's verbs need no snippet; an action is a 28px `IconButton` or `Button`, unavailable rather than disabled where it carries a reason, and its press calls `onCellAction(rowKey, actionId)` without selecting the row.",
+        "A column's `cell` is declarative, `text`, `chip`, `figure` or `actions`, so a status chip, a mono figure and a row's verbs need no snippet; an action is a 28px `IconButton` or `Button`, unavailable rather than disabled where it carries a reason, and its press calls `onCellAction(rowKey, actionId)` without selecting the row; each action is described by its row's header cell, and with no `cell` snippet a selectable table's row header is a button carrying `aria-current`, the keyboard path to selection.",
         "A row's attributes travel on its `data` member and its tone on its own `tone`, and each action button's id is the `idStem`, the encoded row key and the encoded action id.",
         "It is published at version 1 with its declarative cells, and the seam drops a row's `data`.",
         "`library.html`'s `<DataTable>` specifies it, and it is shared."

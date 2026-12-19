@@ -104,6 +104,12 @@ async function mountTable(rows, extra = {}) {
 }
 
 const rowOf = (target, index) => target.querySelectorAll(':scope tbody > tr')[index];
+/** The texts of the elements `element`'s `aria-describedby` names, in order. */
+const descriptions = (element) =>
+  (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .map((id) => element.ownerDocument.querySelector(`[id="${id}"]`)?.textContent.trim());
 const actionsIn = (row) => [
   ...row.querySelectorAll(':scope .fabricate-data-table-actions > button'),
 ];
@@ -182,6 +188,42 @@ describe('the DataTable cell model', () => {
     assert.deepEqual([action.id, action.icon, action.role], ['b', '', '']);
   });
 
+  it('drops a later action whose id’s text form repeats, so 7 and its string are one', () => {
+    const kept = cells.actionsCell([
+      { id: 7, label: 'A' },
+      { id: '7', label: 'B' },
+      { id: 'x', label: 'C' },
+      { id: 'x', label: 'D' },
+      { id: 'y', label: 'E' },
+    ]);
+    assert.deepEqual(
+      kept.map((action) => [action.id, action.label]),
+      [
+        [7, 'A'],
+        ['x', 'C'],
+        ['y', 'E'],
+      ]
+    );
+  });
+
+  it('drops an action whose id is whitespace alone, or neither a string nor a number', () => {
+    assert.deepEqual(
+      cells
+        .actionsCell([
+          { id: ' ', label: 'A' },
+          { id: true, label: 'B' },
+          { id: 0, label: 'C' },
+        ])
+        .map((action) => action.id),
+      [0]
+    );
+  });
+
+  it('encodes two characters outside the basic plane apart, byte by byte', () => {
+    assert.notEqual(cells.encodeIdPart('😀'), cells.encodeIdPart('😁'));
+    assert.match(cells.encodeIdPart('😀'), /^(_[0-9A-F]{2}){4}$/);
+  });
+
   it('sets each row’s data from the attributes over what the row already holds', () => {
     const rows = [{ id: 'r1', data: { 'data-kept': 'k', 'data-row': 'old' } }];
     const [row] = cells.withRowData(rows, (each, index) => ({ 'data-row': `${each.id}:${index}` }));
@@ -217,22 +259,30 @@ describe('the DataTable action buttons', () => {
     assert.ok(held.classList.contains('is-unavailable'));
     held.focus();
     assert.ok(target.ownerDocument.activeElement === held, 'it takes focus');
-    const description = held.getAttribute('aria-describedby');
-    assert.equal(
-      target.ownerDocument.querySelector(`[id="${description}"]`)?.textContent,
-      HELD.disabledReason
-    );
-    assert.equal(held.getAttribute('data-tooltip-text'), HELD.disabledReason);
+    assert.deepEqual(descriptions(held), ['Claim r1', HELD.disabledReason]);
+    const tip = held.getAttribute('data-tooltip-text');
+    assert.ok(tip.startsWith(HELD.label), 'its name leads its tooltip');
+    assert.ok(tip.endsWith(HELD.disabledReason), 'its reason follows');
     held.click();
     assert.deepEqual(actions, []);
   });
 
-  it('draws an available action with no description and no aria-disabled', async () => {
+  it('draws an available action with no reason and no aria-disabled, described by its row alone', async () => {
     const { target } = await mountTable([claim('r1')]);
     const [icon] = actionsIn(rowOf(target, 0));
     assert.equal(icon.getAttribute('aria-disabled'), null);
-    assert.equal(icon.getAttribute('aria-describedby'), null);
+    assert.deepEqual(descriptions(icon), ['Claim r1']);
+    assert.equal(icon.getAttribute('data-tooltip-text'), RELEASE.label);
     assert.ok(!icon.classList.contains('is-unavailable'));
+  });
+
+  it('hands over a key from the rowKey function and a numeric action id, each as passed', async () => {
+    const rows = [{ ...claim('r1'), n: 7, actions: [{ id: 3, label: 'Survey' }] }];
+    const { target, actions } = await mountTable(rows, { rowKey: (row) => row.n });
+    const [survey] = actionsIn(rowOf(target, 0));
+    assert.equal(survey.id, 'claims-7-3');
+    survey.click();
+    assert.deepEqual(actions, [[7, 3]]);
   });
 
   it('drops an action with no id or no label', async () => {
@@ -309,15 +359,18 @@ describe('the DataTable chip and figure cells', () => {
     assert.equal(figure.textContent.trim(), '1,240');
   });
 
-  it('keeps every chip tone the module offers within Chip’s published tones', () => {
-    assert.deepEqual(cells.CHIP_CELL_TONES, [
-      'positive',
-      'warning',
-      'info',
-      'danger',
-      'neutral',
-      'accent',
-    ]);
+  it('draws every chip tone the module offers as Chip’s own tone, which drops any it lacks', async () => {
+    const rows = cells.CHIP_CELL_TONES.map((tone) =>
+      claim(tone, { standing: { text: tone, tone } })
+    );
+    const { target } = await mountTable(rows);
+    for (const [index, tone] of cells.CHIP_CELL_TONES.entries()) {
+      const chip = rowOf(target, index).querySelector(':scope .manager-chip');
+      assert.ok(chip.classList.contains(`is-${tone}`), tone);
+    }
+  });
+
+  it('reads a chip’s text from a string or a number, and a tone only from its list', () => {
     assert.equal(cells.chipCell({ text: 'x', tone: 'muted' }).tone, '');
     assert.equal(cells.chipCell({ text: ' ' }), null);
     assert.equal(

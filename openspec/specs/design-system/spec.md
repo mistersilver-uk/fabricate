@@ -2936,8 +2936,10 @@ A column's cells are declarative: a column's `cell` is `text`, the default, `chi
 A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.
 A figure cell sits at the column's end in the mono face, and the caller formats it.
 An actions cell holds the row's verbs at the column's end, each `{ id, label, icon, role, disabled, disabledReason }`: one with a glyph is an `IconButton` named by its label, one without a `Button` showing it, both at the 28px rung, so a row of actions keeps a row's height and clears the 24px pointer floor.
-A disabled action is unavailable rather than disabled: it stays in the tab order, writes `aria-disabled`, and its `disabledReason` is its description and its tooltip, so a keyboard user who reaches it is told why.
-A press or focus in an actions cell is the action's and never selects the row, and the press calls `onCellAction(rowKey, actionId)`.
+A disabled action is unavailable rather than disabled: it stays in the tab order, writes `aria-disabled`, and its `disabledReason` is its description, so a keyboard user who reaches it is told why; an icon action's tooltip shows its label and then the reason, and a worded one's the reason alone.
+Each action is also described by its row's header cell, so a user tabbing through a column of repeated verbs hears whose row each acts on.
+An action's id is unique among its row's actions by its text form, and a later repeat is dropped; a row's key is unique among the rows the same way.
+A press or focus anywhere in an actions cell, its padding included, is the action's and never selects the row, and the press calls `onCellAction(rowKey, actionId)`.
 Each action button's id is the table's `idStem`, the row's key and the action's id joined by `-`, each key writing every byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits, the underscore included, so no two actions collide and each id is a CSS selector as written.
 A row's attributes travel on its `data` member, spread on its `<tr>`, and its tone on its own `tone` member unless the caller passes `rowTone`; `rowKey` names the member keying each row, or is a function of the row and its index.
 Sorting is the header's alone: a sortable column's header is the sort control, and its `sortLabels` describe the order its press applies.

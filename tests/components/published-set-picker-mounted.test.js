@@ -158,6 +158,27 @@ describe('the published SetPicker names', () => {
     assert.equal(opened.getAttribute('aria-label'), 'Offered realms');
   });
 
+  it('names each removable token’s remove control by removeTemplate over its label', () => {
+    const { target } = mountPicker({
+      value: ['ashfall', 'duskwold'],
+      removableTokens: true,
+      removeTemplate: 'Drop {name} from the realms',
+    });
+    assert.deepEqual(
+      [...target.querySelectorAll(':scope [data-chip-remove]')].map((cross) =>
+        cross.getAttribute('aria-label')
+      ),
+      ['Drop Ashfall from the realms', 'Drop Duskwold from the realms']
+    );
+  });
+
+  it('names a remove control by Fabricate’s own words, holding the token’s label, without removeTemplate', () => {
+    const { target } = mountPicker({ value: ['ashfall'], removableTokens: true });
+    const name = target.querySelector(':scope [data-chip-remove]').getAttribute('aria-label');
+    assert.ok(name.includes('Ashfall'));
+    assert.notEqual(name.trim(), 'Ashfall', 'more than the label alone');
+  });
+
   it('draws and names the further count by moreTemplate', () => {
     const { target } = mountPicker({ value: REALMS.map(({ id }) => id), maxTokens: 2 });
     const more = target.querySelector('[data-set-picker-more]');
@@ -224,6 +245,20 @@ describe('the published SetPicker copy and members', () => {
     assert.equal(row.getAttribute('data-realm'), null);
     assert.notEqual(row.getAttribute('aria-disabled'), 'true');
     assert.deepEqual(offered[0].data, { 'data-realm': 'x' }, 'the caller’s option is untouched');
+  });
+});
+
+describe('the published SetPicker option images', () => {
+  it('passes an option’s img, drawn as its row’s avatar', async () => {
+    const offered = [{ ...REALMS[0], img: 'icons/svg/mystery-man.svg' }, REALMS[1]];
+    const { target } = mountPicker({ options: offered });
+    await open(target);
+    const [pictured, plain] = options();
+    assert.equal(
+      pictured.querySelector(':scope .fab-avatar-img')?.getAttribute('src'),
+      offered[0].img
+    );
+    assert.ok(plain.querySelector(':scope .fab-avatar') === null, 'no avatar without img');
   });
 });
 
