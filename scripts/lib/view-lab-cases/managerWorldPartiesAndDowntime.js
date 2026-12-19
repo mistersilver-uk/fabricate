@@ -393,7 +393,7 @@ export const CASES = Object.freeze([
         {
           selector: '.downtime-preview:not([hidden]) .downtime-cta',
           name: 'href',
-          value: 'https://www.patreon.com/c/mistersilver',
+          value: 'https://www.patreon.com/checkout/mistersilver?rid=8460018',
         },
         {
           selector: '.downtime-preview:not([hidden]) .downtime-cta',
@@ -464,7 +464,7 @@ export const CASES = Object.freeze([
       {
         selector: '.downtime-preview:not([hidden]) .downtime-cta',
         name: 'href',
-        value: 'https://www.patreon.com/c/mistersilver',
+        value: 'https://www.patreon.com/checkout/mistersilver?rid=8460018',
       },
       {
         selector: '.downtime-preview:not([hidden]) .downtime-cta',
@@ -526,7 +526,7 @@ export const CASES = Object.freeze([
       {
         selector: '.downtime-preview:not([hidden]) .downtime-cta',
         name: 'href',
-        value: 'https://www.patreon.com/c/mistersilver',
+        value: 'https://www.patreon.com/checkout/mistersilver?rid=8460018',
       },
       {
         selector: '.downtime-preview:not([hidden]) .downtime-cta',

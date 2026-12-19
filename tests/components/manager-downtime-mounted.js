@@ -235,7 +235,7 @@ export function registerDowntimeCases() {
     assert.equal(settingsTab.getAttribute('aria-selected'), 'true');
     assert.ok(target.querySelector('[data-downtime-panel="settings"]'));
     const cta = target.querySelector('.downtime-cta');
-    assert.equal(cta.href, 'https://www.patreon.com/c/mistersilver');
+    assert.equal(cta.href, 'https://www.patreon.com/checkout/mistersilver?rid=8460018');
     assert.equal(cta.target, '_blank');
     assert.equal(cta.rel, 'noopener noreferrer');
     assert.deepEqual(
@@ -355,7 +355,7 @@ export function registerDowntimeCases() {
 
     const unlock = target.querySelector('[data-downtime-unlock]');
     assert.equal(unlock.textContent.trim(), rendered(`${DOWNTIME}.Unlock`));
-    assert.equal(unlock.href, 'https://www.patreon.com/c/mistersilver');
+    assert.equal(unlock.href, 'https://www.patreon.com/checkout/mistersilver?rid=8460018');
     assert.equal(unlock.target, '_blank');
     assert.equal(unlock.rel, 'noopener noreferrer');
     assert.equal(
