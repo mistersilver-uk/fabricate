@@ -538,7 +538,7 @@ export const LEAVES = Object.freeze([
       addLabel: 'Add a holding',
       onChange() {},
     },
-    read: (root) => root.querySelector('.fabricate-picker > button').textContent.trim(),
+    read: (root) => root.querySelector(':scope .fabricate-picker > button').textContent.trim(),
     drawn: (given) => given.addLabel,
   },
 ]);
