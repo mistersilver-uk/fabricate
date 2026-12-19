@@ -325,19 +325,19 @@
   font-size: 0.68rem;
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-ghost:not(:disabled):hover,
+.fabricate-icon-button.fabricate-icon-button.is-ghost:not(:disabled, .is-unavailable):hover,
 .fabricate-icon-button.fabricate-icon-button.is-ghost:focus-visible {
   color: var(--fab-text);
   background: var(--fab-surface-raised);
 }
 
 /* The ghost-danger rest face: quiet like a ghost, outranking the role's rest rule by its `is-ghost` class so import order never decides it. The hover and keyboard faces below draw the danger edge themselves; the keyboard face ties this rule and stands after it. */
-.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled) {
+.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable) {
   border-color: transparent;
   color: var(--fab-text-subtle);
 }
 
-.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled):hover,
+.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable):hover,
 .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible {
   border-color: var(--fab-danger-border);
   color: var(--fab-danger-text);

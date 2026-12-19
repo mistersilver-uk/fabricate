@@ -292,7 +292,7 @@ On a `button` or `a` host it MUST be the control's `aria-label`.
 Beside a label on any other host it MUST hide the label from assistive technology and draw the name as visually hidden text, with no role and no change to the chip's layout, so the label MUST hold no control.
 The square takes no focus and offers no target, so the 24px pointer-target floor does not bind it, and its tone MUST NOT be the only carrier of the state it shows, which its glyph and name carry.
 Chip's `emphasis="dashed"` MUST dash the tone's edge, which forced colours keep, for a locked or provisional chip whose text or name also says that state.
-IconButton's opt-in rungs `size="20"`, `size="22"`, `size="24"` and `size="26"` MUST each own a square border-box of that side, both minimum dimensions, zero padding and a fixed flex-basis of that side; other callers retain their existing default or pager geometry.
+IconButton's opt-in rungs `size="20"`, `size="22"`, `size="24"`, `size="26"` and `size="28"` MUST each own a square border-box of that side, both minimum dimensions, zero padding and a fixed flex-basis of that side; other callers retain their existing default or pager geometry.
 The `20` and `22` rungs sit below the 24px pointer target floor (WCAG 2.2 §2.5.8), so each MUST widen its pointer target to 24 by 24 about its centre with an absolutely positioned `::before`, which moves no layout, and the keyboard ring stays on the drawn box.
 The shared `Modal`'s close MUST be the 26px square, unfilled at radius 7 in `--fab-text-muted` ink with an 11px glyph, under a 60px header.
 EmptyState's opt-in `fill` MUST stretch its border-box to the bounded host's full width and height with a zero minimum height while preserving its chosen variant's appearance and content.
@@ -1259,6 +1259,7 @@ A caller MUST NOT restate the panel's edge, tile, title or hint, though it MAY p
 An interactive primitive MUST declare rest, hover, focus-visible and disabled, and MUST declare readonly, invalid, loading and empty wherever they apply.
 `Button`'s `busy` sets `aria-busy` and `aria-disabled` and never `disabled`; the caller changes `children`, because the primitive draws no busy label.
 `Button`'s `unavailable` is the readable disabled form this specification requires of a control that is unavailable but must stay readable: it sets `aria-disabled` and `is-unavailable` and never `disabled`, draws the disabled face and refuses the press as `busy` does, and its caller states the reason through `description`.
+`IconButton`'s `unavailable` is the same form for the icon button, `aria-disabled` and `is-unavailable` beside its role, never `disabled`, the press refused, so a table row's unavailable action stays focusable and its `description` states why.
 `StatusToggle`'s `unavailable` is the same form for the switch's button host: `aria-disabled` and the sheet's `is-disabled` class face, never `disabled`, the press refused; `ToggleCard` passes it to its switch, whose sub-line is the description that states why.
 `Button`'s `pressed` declares the toggle's pressed state: `true` or `false` writes `aria-pressed` and `true` adds `is-pressed`, a solid accent tile in `--fab-on-accent` ink, which outranks every role at rest and under the pointer, and any other value writes neither, so a caller's own `aria-pressed` through rest keeps the face it draws.
 The pressed face MUST differ from the keyboard ring by more than an outline, MUST stay distinct under `forced-colors: active`, and MUST stay visible beside `disabled`; its label clears 4.5:1, its edge 3:1 on the four grounds and its fill 3:1 against every unpressed role but `primary`'s in every palette, and `tests/components/button-pressed-rendered.test.js` measures each in Chromium.
@@ -2931,6 +2932,17 @@ The gathering task editor's drop rules are a table, paged, searchable, selectabl
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls — the drop rules' chance sliders, count fields and rank rockers — keeps a taller row than the specimen's text rows, because its controls set the row's height.
 
+A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
+A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.
+A figure cell sits at the column's end in the mono face, and the caller formats it.
+An actions cell holds the row's verbs at the column's end, each `{ id, label, icon, role, disabled, disabledReason }`: one with a glyph is an `IconButton` named by its label, one without a `Button` showing it, both at the 28px rung, so a row of actions keeps a row's height and clears the 24px pointer floor.
+A disabled action is unavailable rather than disabled: it stays in the tab order, writes `aria-disabled`, and its `disabledReason` is its description and its tooltip, so a keyboard user who reaches it is told why.
+A press or focus in an actions cell is the action's and never selects the row, and the press calls `onCellAction(rowKey, actionId)`.
+Each action button's id is the table's `idStem`, the row's key and the action's id joined by `-`, each key writing every byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits, the underscore included, so no two actions collide and each id is a CSS selector as written.
+A row's attributes travel on its `data` member, spread on its `<tr>`, and its tone on its own `tone` member unless the caller passes `rowTone`; `rowKey` names the member keying each row, or is a function of the row and its index.
+Sorting is the header's alone: a sortable column's header is the sort control, and its `sortLabels` describe the order its press applies.
+`paginationLabels`, `sortLabels` and `actionsLabel` carry the table's copy, and every word the caller does not pass localizes through the app's localizer.
+
 ### Requirement: Validation is one screen everywhere
 
 Every editor’s validation surface MUST use one arrangement: a verdict stating in the product’s own words what the blocking issues prevent, then the pass, warning and blocking counts in that order, then the issues grouped by the part of the record they belong to, in the order the editor’s own tabs run.
@@ -3620,6 +3632,8 @@ A feature card, which is option cards rendered non-interactive.
 A bounds input, which is two steppers.
 An inspector action button, which is the button primitive at full width.
 And a currency input, which is a stepper and a select.
+
+A sort control, `<SortControl>`, is recorded as declined: a table sorts by its column headers alone, so a second control naming the order would be a second way to state one thing, and a list that is not a table sorts by a `Select` of its own.
 
 A premium panel is recorded as out of scope rather than as a composition: its only original content is marketing copy, which is a product decision, and binding copy to a component makes the offer untranslatable against a codebase where every primitive takes pre-localized strings.
 A toast and a bespoke destructive-confirmation panel are recorded as surfaces Foundry already owns.

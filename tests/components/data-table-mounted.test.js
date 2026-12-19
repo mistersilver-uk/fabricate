@@ -68,7 +68,11 @@ const CALLERS = {
     onPageChange: noop,
     onPerPageChange: noop,
   }),
-  selectable: base({ selectedKey: 'r2', onSelectRow: noop, rowData: (row) => ({ id: row.id }) }),
+  selectable: base({
+    selectedKey: 'r2',
+    onSelectRow: noop,
+    rows: rowsOf(3).map((row) => ({ ...row, data: { id: row.id } })),
+  }),
   sorted: base({
     columns: [{ ...COLUMNS[0], sortable: true }, COLUMNS[1]],
     sort: { key: 'name', dir: 'asc' },
@@ -197,7 +201,7 @@ describe('DataTable', () => {
         onSelectRow: (row) => {
           picked.push(row.id);
         },
-        rowData: (row) => ({ 'data-probe-row': row.id }),
+        rows: rowsOf(3).map((row) => ({ ...row, data: { 'data-probe-row': row.id } })),
         rowAction: (node, row) => {
           acted.push([node.tagName, row.id]);
         },
@@ -254,12 +258,12 @@ describe('DataTable', () => {
 
   it('selects nothing in a table that is not selectable, and matches no row to an empty key', async () => {
     const root = await harness.mount(
-      base({ rows: [{ id: '', name: 'Blank', qty: 0 }], selectedKey: '', rowData: () => null })
+      base({ rows: [{ id: '', name: 'Blank', qty: 0, data: null }], selectedKey: '' })
     );
     const [only] = bodyRows(root);
     assert.ok(!only.classList.contains('is-selected'), 'an empty selectedKey selects no row');
     assert.ok(!root.querySelector('.fabricate-data-table').classList.contains('is-selectable'));
-    assert.equal(only.getAttributeNames().join(' '), 'class', 'a null rowData spreads nothing');
+    assert.equal(only.getAttributeNames().join(' '), 'class', 'a null row data spreads nothing');
   });
 
   it('draws a cell from its column key when no cell snippet is given, and names a header by its ariaLabel', async () => {

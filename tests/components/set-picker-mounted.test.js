@@ -7,7 +7,7 @@ import { Window } from 'happy-dom';
 import { flushSync, tick } from 'svelte';
 
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { rendered } from '../helpers/localizedCopy.js';
+import { localized, rendered } from '../helpers/localizedCopy.js';
 import { withKeyedI18n } from '../helpers/recipeEditCopy.js';
 import {
   SEARCHABLE_POPOVER_COMPILED_MODULES,
@@ -513,8 +513,8 @@ describe('SetPicker (mounted)', () => {
       assert.ok(Boolean(loading), 'the first wait shows the loading line');
       assert.equal(
         picker.panel().querySelector('[data-popover-live]').textContent,
-        'Loading…',
-        'and the panel’s standing live region says so'
+        localized('FABRICATE.Common.Picker.Loading'),
+        'and the panel’s standing live region says so, through the app’s localizer'
       );
       assert.equal(
         picker.panel().querySelector('[data-popover-filtered-count]').textContent,

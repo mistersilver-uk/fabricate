@@ -1492,6 +1492,96 @@
     }
   },
   {
+    "spec": "<DataTable>",
+    "cap": "declarative cells — a chip, a figure and a row’s actions",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "Each column's `cell` draws its value: the standing as a row chip, the yield as an end-aligned mono figure, and the actions as two 28px icon buttons around a 28px worded button, the third unavailable with its reason.",
+    "props": {
+      "heading": "Claims",
+      "columns": [
+        {
+          "key": "claim",
+          "label": "Claim"
+        },
+        {
+          "key": "standing",
+          "label": "Standing",
+          "cell": "chip"
+        },
+        {
+          "key": "yield",
+          "label": "Yield",
+          "cell": "figure"
+        },
+        {
+          "key": "actions",
+          "label": "",
+          "cell": "actions"
+        }
+      ],
+      "rows": [
+        {
+          "id": "ashfall",
+          "claim": "Ashfall",
+          "standing": {
+            "text": "Held",
+            "tone": "positive"
+          },
+          "yield": "1,240",
+          "actions": [
+            {
+              "id": "release",
+              "label": "Release claim",
+              "icon": "fas fa-unlock",
+              "role": "ghost"
+            },
+            {
+              "id": "renew",
+              "label": "Renew"
+            },
+            {
+              "id": "transfer",
+              "label": "Transfer claim",
+              "icon": "fas fa-right-left",
+              "role": "ghost",
+              "disabled": true,
+              "disabledReason": "Only the holder can transfer a claim."
+            }
+          ]
+        },
+        {
+          "id": "brinemoor",
+          "claim": "Brinemoor",
+          "standing": "Open",
+          "yield": "86",
+          "actions": [
+            {
+              "id": "release",
+              "label": "Release claim",
+              "icon": "fas fa-unlock",
+              "role": "ghost"
+            },
+            {
+              "id": "renew",
+              "label": "Renew"
+            },
+            {
+              "id": "transfer",
+              "label": "Transfer claim",
+              "icon": "fas fa-right-left",
+              "role": "ghost",
+              "disabled": true,
+              "disabledReason": "Only the holder can transfer a claim."
+            }
+          ]
+        }
+      ],
+      "rowKey": "id",
+      "idStem": "claims"
+    }
+  },
+  {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "inspector rail section",
     "draws": ":scope > div > section:nth-child(1)",

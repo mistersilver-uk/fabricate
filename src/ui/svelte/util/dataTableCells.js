@@ -1,0 +1,96 @@
+/**
+ * `DataTable`'s declarative cells: the cell kinds a column names, the chip and action shapes it
+ * reads from a row, and the ids it writes on a row's action buttons. Plain data in, plain data out.
+ */
+
+export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions']);
+
+/** Chip's tones a companion may pass, which a chip cell draws; any other draws the untoned chip. */
+export const CHIP_CELL_TONES = Object.freeze([
+  'positive',
+  'warning',
+  'info',
+  'danger',
+  'neutral',
+  'accent',
+]);
+
+const isPlainObject = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const text = (value) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+const filled = (value) => text(value).trim() !== '';
+
+/** The kind a column draws: one of `CELL_KINDS`, `text` for anything else. */
+export function cellKind(column) {
+  return CELL_KINDS.includes(column?.cell) ? column.cell : 'text';
+}
+
+/**
+ * A chip cell's value as `{ text, tone, icon }`, a bare string or number as its text; `null` when
+ * its text is blank, so it draws nothing, a glyph alone included, which would name nothing.
+ */
+export function chipCell(value) {
+  const chip = isPlainObject(value) ? value : { text: value };
+  const label = filled(chip.text) ? text(chip.text) : '';
+  const icon = typeof chip.icon === 'string' ? chip.icon.trim() : '';
+  if (!label) return null;
+  return { text: label, tone: CHIP_CELL_TONES.includes(chip.tone) ? chip.tone : '', icon };
+}
+
+/** A figure cell's text: a string or a number as written, anything else blank. */
+export const figureCell = text;
+
+/**
+ * An actions cell's value as the actions it draws, each `{ id, label, icon, role, disabled,
+ * disabledReason }`: an item that is not a plain object, or has a blank `id` or `label`, is dropped.
+ */
+export function actionsCell(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((action) => isPlainObject(action) && filled(action.id) && filled(action.label))
+    .map((action) => ({
+      id: action.id,
+      label: text(action.label),
+      icon: typeof action.icon === 'string' ? action.icon : '',
+      role: typeof action.role === 'string' ? action.role : '',
+      disabled: action.disabled === true,
+      disabledReason: action.disabled === true ? text(action.disabledReason) : '',
+    }));
+}
+
+const SAFE = /[A-Za-z0-9]/;
+const encoder = new TextEncoder();
+
+/**
+ * One id part, each UTF-8 byte of a character outside `[A-Za-z0-9]` written `_XX` in upper hex, the
+ * underscore included, so two distinct parts never encode alike and the result needs no escaping
+ * in a CSS selector.
+ */
+export function encodeIdPart(value) {
+  let encoded = '';
+  for (const character of String(value)) {
+    if (SAFE.test(character)) {
+      encoded += character;
+      continue;
+    }
+    for (const byte of encoder.encode(character)) {
+      encoded += `_${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+    }
+  }
+  return encoded;
+}
+
+/** The id of one row's action button: `<stem>-<row key>-<action id>`, both parts encoded. */
+export function actionElementId(stem, rowKey, actionId) {
+  return `${stem}-${encodeIdPart(rowKey)}-${encodeIdPart(actionId)}`;
+}
+
+/**
+ * `rows` with each row's `data`, the attributes `DataTable` spreads on its `<tr>`, set from
+ * `attributes(row, index)` over any the row already holds; each row is a shallow copy.
+ */
+export function withRowData(rows, attributes) {
+  return rows.map((row, index) => ({ ...row, data: { ...row?.data, ...attributes(row, index) } }));
+}

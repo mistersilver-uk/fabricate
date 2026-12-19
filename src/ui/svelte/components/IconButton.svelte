@@ -8,10 +8,11 @@
   | `ariaLabel` | pre-localized string | `''` | REQUIRED; see the invariants. Dropped when empty rather than emitted blank. |
   | `icon` | Font Awesome class string | `''` | The glyph, drawn as a hidden `<i>`; empty draws none. |
   | `role` | `'neutral'` \| `'primary'` \| `'ghost'` \| `'danger'` \| `'ghost-danger'` | `'neutral'` | A closed subset of `Button`'s verb roles plus the ghost-danger compound; an unrecognised value renders neutral. Never an ARIA role. |
-  | `size` | `''` \| `'20'` \| `'22'` \| `'24'` \| `'26'` | `''` | The rung, named as a string as `Button`'s is: `''` is 34, `'26'` the banded Modal's close; `'20'` and `'22'` widen their pointer target to 24px; an unrecognised value draws 34. |
+  | `size` | `''` \| `'20'` \| `'22'` \| `'24'` \| `'26'` \| `'28'` | `''` | The rung, named as a string as `Button`'s is: `''` is 34, `'26'` the banded Modal's close, `'28'` a table row's action; `'20'` and `'22'` widen their pointer target to 24px; an unrecognised value draws 34. |
   | `tooltip` | pre-localized string | `ariaLabel` | The plain-text name shown on hover and keyboard focus; `''` shows none. |
   | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is. |
   | `disabled` | boolean | `false` | Forwarded to the `<button>`. |
+  | `unavailable` | boolean | `false` | `Button`'s readable disabled form: `aria-disabled` and `is-unavailable`, never `disabled`, so the button keeps its tab stop and tooltip, draws the disabled face and swallows the press; the caller states why through `description`. |
   | `onclick` | function | no-op | Forwarded, so a call site keeps its `event.stopPropagation()`. |
   | `children` | snippet | `undefined` | Content after the glyph, for a caller whose label is not an icon. |
   | `class` | class string | `''` | An extra class — a state such as `is-locked`, never a role — appended to the primitive's own. |
@@ -34,8 +35,9 @@
     that changes the text or disables the button, and unmounting it, close its own tooltip.
   - A caller's `title`, `data-tooltip`, `data-tooltip-html` or raw `data-tooltip-text` wins: the
     primitive writes no tooltip beside it and opens none on focus, so a hint belongs in `tooltip`.
-  - Class order is the root, the rung, the role, then the caller's extra; the root is the array's
-    only literal, which `re-rooted-controls-host-independence.test.js` reads. No scoped `<style>`.
+  - Class order is the root, the rung, the role, `is-unavailable`, then the caller's extra; the root
+    is the array's only literal, which `re-rooted-controls-host-independence.test.js` reads. No
+    scoped `<style>`.
 -->
 <script>
   import { getContext } from 'svelte';
@@ -51,6 +53,7 @@
     tooltip = undefined,
     description = '',
     disabled = false,
+    unavailable = false,
     onclick = () => {},
     children = undefined,
     class: extraClass = '',
@@ -78,6 +81,7 @@
     22: 'is-size-22',
     24: 'is-size-24',
     26: 'is-size-26',
+    28: 'is-size-28',
   };
 
   const tooltips = getContext(APP_TOOLTIPS);
@@ -89,7 +93,15 @@
   );
 
   const classes = $derived(
-    ['fabricate-icon-button', sizeClass, roleClass, extraClass].filter(Boolean).join(' ')
+    [
+      'fabricate-icon-button',
+      sizeClass,
+      roleClass,
+      unavailable === true ? 'is-unavailable' : '',
+      extraClass,
+    ]
+      .filter(Boolean)
+      .join(' ')
   );
 
   const accessibleName = $derived(ariaLabel || undefined);
@@ -136,7 +148,8 @@
 
   function press(event) {
     tip.close();
-    onclick(event);
+    if (unavailable === true) event.preventDefault();
+    else onclick(event);
   }
 </script>
 
@@ -147,6 +160,7 @@
   data-keyboard-focus="true"
   aria-label={accessibleName}
   aria-describedby={describedBy}
+  aria-disabled={unavailable === true ? 'true' : undefined}
   data-tooltip-text={dataTooltipText ?? (tooltipText || undefined)}
   {disabled}
   {title}

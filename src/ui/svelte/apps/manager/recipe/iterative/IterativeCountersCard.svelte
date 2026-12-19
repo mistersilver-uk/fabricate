@@ -23,6 +23,7 @@
 
   import Button from '../../../../components/Button.svelte';
   import DataTable from '../../../../components/DataTable.svelte';
+  import { withRowData } from '../../../../util/dataTableCells.js';
   import Select from '../../../../components/Select.svelte';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
@@ -246,12 +247,11 @@
           'Start values, bounds and targets.'
         )}
     {columns}
-    {rows}
+    rows={withRowData(rows, (row) => ({ 'data-iterative-counter-row': row.key }))}
     rowKey={(row) => row.key}
     {cell}
     {empty}
     footer={rows.length ? footer : undefined}
-    rowData={(row) => ({ 'data-iterative-counter-row': row.key })}
   />
 </div>
 

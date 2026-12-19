@@ -2215,6 +2215,8 @@ The published components, in publication order:
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
+| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `count`, `total`, `hint`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `loading`, `error`, `empty`, `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
+| `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -5394,6 +5396,111 @@ const surface = fabUi.mount('EditorValidationSurface', {
 // `surface.destroy()` when the sheet goes away.
 ```
 
+### DataTable
+
+`DataTable` draws the design system's table (`<DataTable>` in the design-system library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
+A list whose rows are not compared column by column is a list of [`ListRow`](#listrow)s, not a table.
+`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width }`, one for each column in order.
+`key` is the row member the column reads, unique among the columns.
+`label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
+`align` is `'center'` or `'end'`, and any other value aligns the column to its start.
+`mono` `true` draws its values in the mono face, and `width` is a CSS length the column takes.
+`rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
+`sortable` `true` draws the header as a sort button while you pass `onSort`.
+
+`cell` is `'text'`, the default, `'chip'`, `'figure'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
+A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
+A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
+Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
+Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
+A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
+An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
+
+An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
+Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
+`disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, stays in the tab order and focusable, draws the disabled face and calls nothing when pressed.
+`disabledReason` is final display text, an unavailable action's accessible description and its tooltip, so a user who reaches it is told why; an available action draws none.
+Each action's `id` is `<idStem>-<row key>-<action id>`, where each of the two keys is encoded by writing every UTF-8 byte of a character outside `[A-Za-z0-9]` as `_` and two upper-case hex digits, the underscore included, so no two actions share an id and `#<id>` is a CSS selector as written.
+`idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen; with none, Fabricate's own instance id is the stem.
+`onCellAction` is a callback, called with two arguments, the row's key and the action's `id`, each as passed, when an available action is pressed.
+A press in an actions cell, and focus entering one, never call `onSelectRow`.
+
+`rows` is required and is an array of plain objects, one for each row in order, whose members the columns read by `key`.
+A row's `tone` is `'info'` or `'danger'` and draws the row on that tone's soft ground with a bar on its first cell, and any other value draws none; a selected row's face wins, and the tone never states the row's state alone.
+A row's `data` member is dropped from a copy of every row on `mount` and on `update` and is never drawn.
+`rowKey` is required and is the name of the row member whose value, a string or a number, keys each row, unique among the rows.
+A function is refused with `"rowKey" must not hold a function`.
+`heading` is required final display text, the caption's heading.
+`count` is the figure drawn after the heading, a number or final display text, as "4 of 36 claims", defaulting to the number of rows, and with `heading` it is the table's accessible name.
+`hint` is final display text drawn as a second caption line, which describes the table and is not part of its name.
+
+`sort` is `{ key, dir }`, the column the rows are sorted by and `'asc'` or `'desc'`; Fabricate sorts nothing, so pass `rows` in that order.
+`onSort` is a callback, called with one argument, `{ key, dir }`, the column a sort button's press chooses and the order it applies, `'desc'` on the sorted column while it is `'asc'` and `'asc'` otherwise.
+A sortable header writes `aria-sort` while you pass `onSort`, `'ascending'` or `'descending'` on the sorted column and `'none'` on every other.
+`sortLabels` is `{ ascending, descending }`, final display text describing the order a sort button's press applies, as "Sorts A to Z", written as the button's accessible description; a member that is blank draws none.
+
+`perPage` is a whole number, the rows on a page, and the pager is drawn while it is 1 or more.
+`page` is the zero-based index of the page shown and defaults to `0`.
+`perPageOptions` is an array of whole numbers, the sizes offered.
+The table draws the `rows` you pass, so pass one page's rows.
+`total` is a number, the pager's count of every record, defaulting to `count` while that is a number and otherwise to the number of rows.
+`onPageChange` is a callback, called with one argument, the zero-based index of the page an arrow's press reaches, as [`Pagination`](#pagination) states for its own.
+`onPerPageChange` is a callback, called with one argument, the size a page-size radio chooses, as [`Pagination`](#pagination) states for its own.
+`paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate }`, the pager's copy, each member as `Pagination` states for its prop of that name; a blank or missing member draws Fabricate's English.
+`pagerDensity` is `'default'` or `'compact'`, the pager's `density`, and any other value draws `'default'`; a compact pager closes the table's frame.
+
+`loading` `true` draws a status line in place of the rows.
+`error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
+`empty` is `{ icon, title, hint }`, the empty state's glyph, its final display title and its final display hint.
+Any other member, `action` included, is refused with `"empty.action" is not a member of "empty"`.
+`selectedKey` is the key of the row drawn as selected, compared with `===`.
+`onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell or focus enters a control in a row outside its actions cell.
+A row is never focusable itself, so a keyboard user selects one only through a control in it; where your rows are selectable, offer what selection opens through a row action as well.
+The table draws the row `selectedKey` names until your `update` passes another.
+`actionsLabel` is final display text naming an actions column's header where the column states no `label` and no `ariaLabel`; with none, the header is named by Fabricate's English.
+`search` is a content slot drawn in the caption beside the heading, in a `<span>`, for a query field of your own.
+`footer` is a content slot drawn inside the table's frame after the rows and the pager.
+
+A published mount has no localizer, so the words Fabricate draws itself, the loading line, an actions header's name and the pager's copy a `paginationLabels` member does not pass, are Fabricate's English, even in a world whose language is not English.
+Its frame, rows and cells come from Fabricate's module sheet, rooted at `.fabricate-data-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `DataTable needs a Fabricate window ancestor`.
+A `data-*` prop lands on the table's root.
+A Fabricate that predates it does not list `DataTable` in `components`, `describe('DataTable')` answers `null`, and `mount` refuses it with `"DataTable" is not published`.
+
+### SetPicker
+
+`SetPicker` draws the design system's set picker (`<SetPicker>` in the design-system library): the members of a set too large to draw inline, as a bounded run of tokens, a count of the rest and a dashed Add that opens a searchable panel choosing several, which counts the options matched of the total.
+`options` is required and is an array of plain objects `{ id, label, meta, img }`, the candidates in order.
+`id` is a string or a number, unique among them, and `label` is final display text naming the option's row and its token.
+`meta` is final display text drawn as the row's second line, and `img` is an image path drawn as the row's square avatar, its initials where `img` is empty.
+Only those four members of each option are passed on, so any other it carries, `data` included, is dropped and never drawn.
+`value` is an array of option ids, the committed members, defaulting to `[]`, and any other value draws none; a member no option holds is drawn as its id.
+
+`commit` is `'staged'`, the default, or `'choose'`, and any other value draws `'staged'`.
+`'staged'` buffers the panel's choices and writes them on its Apply, which writes only a change, and the panel's Clear all buffers the empty membership.
+Escape, an outside press, the Add and focus leaving the panel discard the buffer, and Escape and Shift+Tab return focus to the button that opened the panel.
+`'choose'` writes each choice as it is made and draws no token run, for a session whose working set you draw yourself.
+`maxTokens` is a whole number of 0 or more, the tokens drawn before the count of the rest, defaulting to `3`, and any other value draws `3`; the count is a button that opens the panel.
+`removableTokens` is `true` or `false` and defaults to `false`; `true` draws each token with a remove control that writes the smaller membership at once, in `'staged'` too, announced by a polite status line.
+
+`label` is required, waived by `ariaLabel`, and is final display text drawn as the token run's caption, which names the token group and the panel.
+`ariaLabel` is final display text that names both where `label` is empty.
+`searchLabel` is final display text, the query field's placeholder and name.
+`emptyLabel` is final display text, the line a panel with no candidate draws.
+`addLabel` is final display text, the dashed Add's visible word, which names it.
+`moreTemplate` is final display text in which Fabricate replaces `{count}` with the number of members not drawn as tokens, drawn as the count's words and naming it.
+`loading` `true` feeds the panel's one status line.
+`error` is final display text, which feeds that status line and disables Apply.
+`onChange` is a required callback, called with one argument, the whole next membership as an array of ids: once for each Apply that changes it in `'staged'`, once for each choice in `'choose'`, and once for each token's remove.
+The picker draws the `value` last passed until your `update` passes the next, so a change you decline leaves the membership drawn as it was.
+
+A published mount has no localizer, so the words Fabricate draws itself, the panel's Clear all and Apply, its count and pending lines, the status a remove announces and, where you pass none of its copy, the Add, the query field and the count of the rest, are Fabricate's English, even in a world whose language is not English.
+It opens an overlay, its panel, so pass `overlayHost` where you draw it in a dialog, as [Overlays](#overlays) states.
+Its tokens and panel are drawn by Fabricate's own styles under a Fabricate root, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `SetPicker needs a Fabricate window ancestor`.
+A `data-*` prop lands on the picker's root.
+A Fabricate that predates it does not list `SetPicker` in `components`, `describe('SetPicker')` answers `null`, and `mount` refuses it with `"SetPicker" is not published`.
+
+Their figures, colours and classes beyond what these sections state, their `data-set-picker-*` hooks, the table's `cell`, `rowTone`, `rowAction` and `class`, and the picker's `source`, `trigger`, `addProps`, `ariaDescribedBy` and `class` are private, and a mount refuses each of those props.
+
 ### The descriptor
 
 `api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.
@@ -5580,7 +5687,7 @@ It never throws synchronously, and is callable as soon as `api.ui` is readable, 
 It resolves `undefined` once every named component's code is loaded: at once, on the next microtask, for a component Fabricate loads with its own entry script, and once its code is fetched for a lazy one.
 It rejects with a `TypeError` ending `"<name>" is not published` for a name that is not published, before it fetches anything, and with the browser's own error when a lazy component's code cannot be fetched.
 It does not wait for `fabricate.ready`, so `mount` still throws `mount before ready` until that hook has fired.
-`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField` and `EditorValidationSurface` were published with `load`, so call it for each before mounting.
+`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable` and `SetPicker` were published with `load`, so call it for each before mounting.
 `Rail` is lazy: Fabricate's entry script does not carry its code, `load` fetches it, and until `load(['Rail'])` has resolved, `mount('Rail', …)` throws `"Rail" is not loaded` and draws nothing.
 A `load` you do not await still starts the fetch, but `mount` refuses the component until it has resolved, and a rejection nothing handles is an unhandled rejection.
 A lazy component's code is fetched once per page session: calls made together share the one fetch, and a fetch that failed is not retried, so every later `load` naming it rejects with the same error and `mount` keeps refusing it until the user reloads.
@@ -5732,7 +5839,7 @@ A published component inherits from `target` every inherited text property its o
 Never write `fabricate`, `fabricate-app` or `fabricate-manager` on an element you own.
 A `data-*` name Fabricate writes is private as its classes are: pass only rest names that carry your own module id, because Fabricate styles some of its own elements by a `data-*` hook.
 Pass final display text: a string you supply is rendered verbatim and never treated as a localization key.
-Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy and the English words a `ChoiceGroup`, a `DurationField`, an `EditorTabs` `validation` tab's name and an `EditorValidationSurface` draw, as each section states.
+Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy, the English words a `ChoiceGroup`, a `DurationField`, an `EditorTabs` `validation` tab's name and an `EditorValidationSurface` draw, and the English words a `DataTable` and a `SetPicker` draw where you pass none of their copy, as each section states.
 A published component is not a live region unless its section says it is.
 Every component states a root, the Fabricate ancestor its `target` needs.
 A component whose root is `any` resolves its tokens from `:root[data-fabricate-theme]` and its own stylesheet, so it needs no Fabricate ancestor.
@@ -5768,7 +5875,7 @@ A published component draws a control only where its section says so, and each c
 - A control draws its own mark for keyboard focus where the component's `root` is `any` and Fabricate does not draw it under the standalone style root; otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the component's section states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each section states.
   A text-like input or textarea you draw in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that section states.
   Where a component's rest lands on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused: they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each section states.
+- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, a `DataTable` actions header, which is named by Fabricate's English word where neither the column nor `actionsLabel` names it, a `DataTable` pager control, which is named by Fabricate's English words where `paginationLabels` names it not, and a `SetPicker` control, which is named by Fabricate's English words where you pass none of its copy, as each section states.
   Where a prop carries the name, `aria-label` is refused, and so is `aria-labelledby` unless the component's section names it as an `aria` prop.
   A section names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` prop holding the same text, so the control is never without a name: an id list that names no element leaves the name from that prop.
 - Fabricate moves no focus, except that focus moves among the tabs of one `EditorTabs` strip on a press and on the keys its section names, and the platform moves it among the radios of one `RadioCardGroup` or one `SegmentedControl` on the arrow keys, Fabricate moves it among the radios of one manual `RadioCardGroup` on the arrow keys, Home and End, and among the swatches of one `TintSwatches` on the keys its section names, and when an `update` disables or removes the `Pagination` arrow that holds focus, Fabricate moves it to that pager's other arrow or its checked page-size radio, as its section states, each never out of `target`.

@@ -36,6 +36,7 @@
 
   import Button from '../../components/Button.svelte';
   import DataTable from '../../components/DataTable.svelte';
+  import { withRowData } from '../../util/dataTableCells.js';
   import InfoStrip from '../../components/InfoStrip.svelte';
   import Modal from '../../components/Modal.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -392,7 +393,7 @@
       <div>
         <DataTable
           {columns}
-          rows={pageRows}
+          rows={withRowData(pageRows, (row) => ({ 'data-publish-system': row.id }))}
           rowKey={(row) => row.id}
           heading={t('Systems.Heading')}
           count={t('Systems.SelectedCount', { selected: selected.length, total: rows.length })}
@@ -413,7 +414,6 @@
           }}
           cell={systemCell}
           rowTone={(row) => (row.problemCount > 0 ? 'danger' : '')}
-          rowData={(row) => ({ 'data-publish-system': row.id })}
           data-publish-systems
           empty={{
             icon: 'fas fa-box-archive',

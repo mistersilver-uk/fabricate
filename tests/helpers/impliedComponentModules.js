@@ -6,8 +6,8 @@ const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
 const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
-// The requirement row's, the choice group's and the validation surface's closures localize
-// through the app root's context, not the host bridge.
+// The requirement row's, the choice group's, the validation surface's, the table's and the set
+// picker's closures localize through the app root's context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
   'ChoiceGroup',
   'EditorValidationSurface',
@@ -20,6 +20,8 @@ const CONTEXT_LOCALIZED_NAMES = [
   'PickerRowRewardBody',
   'PickerRowTagField',
   'KindAdder',
+  'DataTable',
+  'SetPicker',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
@@ -60,6 +62,17 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
+    ],
+    // The table's declarative cells: their model, the chip and both action buttons.
+    [
+      `${COMPONENTS}/DataTable.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        'src/ui/svelte/util/dataTableCells.js',
+        `${COMPONENTS}/Button.svelte`,
+        `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/IconButton.svelte`,
+      ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.
     [`${COMPONENTS}/Select.svelte`, [`${COMPONENTS}/SelectOptionLevel.svelte`]],

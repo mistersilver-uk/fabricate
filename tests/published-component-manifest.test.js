@@ -909,7 +909,7 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props, PickerRow amount inputProps and the validation surface dataAttrs, each a published data key member', () => {
+  it('are InfoStrip facts props, PickerRow amount inputProps, the validation surface dataAttrs and DataTable rows data, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
       [...STRIPPED_ITEM_MEMBERS],
@@ -918,6 +918,7 @@ describe('the per-item members the seam strips', () => {
         'PickerRow.amount.inputProps',
         'EditorValidationSurface.groups.dataAttrs',
         'EditorValidationSurface.groups.rows.dataAttrs',
+        'DataTable.rows.data',
       ]
     );
     for (const spec of STRIPPED_ITEM_MEMBERS) {
@@ -1157,7 +1158,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-one focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1173,6 +1174,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Button.svelte: svelte:element',
       'src/ui/svelte/components/Chip.svelte: button',
       'src/ui/svelte/components/ChoiceGroup.svelte: div',
+      'src/ui/svelte/components/DataTable.svelte: button',
       'src/ui/svelte/components/Disclosure.svelte: button',
       'src/ui/svelte/components/EditorTabs.svelte: button',
       'src/ui/svelte/components/IconButton.svelte: button',
@@ -1286,6 +1288,12 @@ describe('each entry matches its component declaration', () => {
         'ChoiceGroup.onRemove: 0',
         'DurationField.onChange: 1',
         'EditorValidationSurface.onSelectIssue: 2',
+        'DataTable.onSort: 1',
+        'DataTable.onPageChange: 1',
+        'DataTable.onPerPageChange: 1',
+        'DataTable.onSelectRow: 1',
+        'DataTable.onCellAction: 2',
+        'SetPicker.onChange: 1',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -2395,7 +2403,20 @@ describe('each entry matches its component declaration', () => {
     assert.deepEqual(faultsOf(withTag, entry, 'tag = label'), [PASSED('tag')]);
   });
 
+  it('passes a parent that restores the default with undefined, and a spread every tag key restates after it', () => {
+    assert.deepEqual(passedFaultsOf('<Child tag={undefined} />'), []);
+    assert.deepEqual(passedFaultsOf('<Child {...more} tag="span" />'), []);
+    assert.deepEqual(passedFaultsOf('<Child {...more} tag={undefined} />'), []);
+  });
+
   for (const [claim, drawn, faults] of [
+    ['a spread restated before it', '<Child tag="span" {...more} />', [PASSED('a spread')]],
+    [
+      'a spread restated by an expression',
+      '<Child {...more} tag={kind} />',
+      [PASSED('a spread'), PASSED('tag')],
+    ],
+    ['the prop from an undefined-looking call', '<Child tag={undefined()} />', [PASSED('tag')]],
     ['the prop by name', '<Child tag="button" />', [PASSED('tag')]],
     ['its rest, from a file that is no entry', '<Child {...rest} />', [PASSED('a spread')]],
     ['the prop from an expression', '<Child tag={kind} />', [PASSED('tag')]],
@@ -3224,6 +3245,8 @@ describe('the module sheet and every component style against the published Inspe
         'ChoiceGroup',
         'DurationField',
         'EditorValidationSurface',
+        'DataTable',
+        'SetPicker',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );

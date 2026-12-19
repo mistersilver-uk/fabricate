@@ -36,6 +36,7 @@
   import Callout from '../../../../../components/Callout.svelte';
   import Chip from '../../../../../components/Chip.svelte';
   import DataTable from '../../../../../components/DataTable.svelte';
+  import { withRowData } from '../../../../../util/dataTableCells.js';
   import InspectorCard from '../../../../../components/InspectorCard.svelte';
   import Kicker from '../../../../../components/Kicker.svelte';
   import ListRow from '../../../../../components/ListRow.svelte';
@@ -226,10 +227,11 @@
     {/if}
     <DataTable
       {columns}
-      rows={model.counters.rows}
+      rows={withRowData(model.counters.rows, (row) => ({
+        'data-iterative-preview-counter': row.counterId,
+      }))}
       rowKey={(row) => row.counterId}
       heading={text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Counters', 'Counters')}
-      rowData={(row) => ({ 'data-iterative-preview-counter': row.counterId })}
       empty={{ title: model.counters.empty }}
     />
     {#if model.statuses}<WorkpieceStatusRow statuses={model.statuses} />{/if}

@@ -155,6 +155,14 @@ const CALLED_OUTSIDE_AN_EVENT = Object.freeze({
  * one tag it is admitted on there, and the mounted clause that presses the keys the group names.
  */
 const ENTRY_EVENTS = Object.freeze({
+  // Focus entering a row's control selects the row.
+  DataTable: {
+    onfocusin: {
+      tag: 'tr',
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable selects a row',
+    },
+  },
   EditorTabs: {
     onkeydown: {
       tag: 'button',

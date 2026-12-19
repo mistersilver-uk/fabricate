@@ -31,6 +31,7 @@
   import ConsumptionPlanPanel from './ConsumptionPlanPanel.svelte';
   import { essenceOvershoots } from './essenceOvershoot.js';
   import DataTable from '../../../components/DataTable.svelte';
+  import { withRowData } from '../../../util/dataTableCells.js';
   import Well from '../../../components/Well.svelte';
   import AwardPill from './AwardPill.svelte';
 
@@ -253,9 +254,10 @@
       data-io-group="essences"
       heading={localize('FABRICATE.App.Crafting.Io.Essences')}
       columns={essenceColumns}
-      rows={essences}
+      rows={withRowData(essences, (state) => ({
+        'data-io-satisfied': state.satisfied ? 'true' : 'false',
+      }))}
       rowKey={(state, index) => state.type ?? state.essenceType ?? index}
-      rowData={(state) => ({ 'data-io-satisfied': state.satisfied ? 'true' : 'false' })}
       cell={essenceCell}
     />
   {/if}
@@ -266,9 +268,10 @@
       data-io-group="tools"
       heading={localize('FABRICATE.App.Crafting.Io.Tools')}
       columns={toolColumns}
-      rows={tools}
+      rows={withRowData(tools, (tool) => ({
+        'data-io-satisfied': tool.available ? 'true' : 'false',
+      }))}
       rowKey={(tool, index) => tool.componentId ?? `${tool.name}-${index}`}
-      rowData={(tool) => ({ 'data-io-satisfied': tool.available ? 'true' : 'false' })}
       cell={toolCell}
     />
   {/if}
@@ -279,9 +282,8 @@
       data-io-group="outputs"
       heading={localize('FABRICATE.App.Crafting.Io.Output')}
       columns={outputColumns}
-      rows={outputs}
+      rows={withRowData(outputs, (item) => ({ 'data-io-output': item.kind ?? 'component' }))}
       rowKey={(item, index) => `${item.name}-${index}`}
-      rowData={(item) => ({ 'data-io-output': item.kind ?? 'component' })}
       cell={outputCell}
     />
   {/if}

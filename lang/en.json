@@ -18,6 +18,9 @@
           "Grid": "←↑↓→ move · ↵ pick · esc close"
         }
       },
+      "DataTable": {
+        "Actions": "Actions"
+      },
       "SetPicker": {
         "Add": "Add",
         "Search": "Search…",

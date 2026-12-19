@@ -7,6 +7,7 @@
 <script>
   import Button from '../../../components/Button.svelte';
   import DataTable from '../../../components/DataTable.svelte';
+  import { withRowData } from '../../../util/dataTableCells.js';
   import SearchField from '../../../components/SearchField.svelte';
   import { dragDrop } from '../../../actions/dragDrop.js';
   import GatheringTaskDropCell from './GatheringTaskDropCell.svelte';
@@ -178,17 +179,16 @@
   heading={text('FABRICATE.Admin.Manager.Environment.Tasks.DropRules', 'Drop Rules')}
   count={filteredRows.length}
   {columns}
-  rows={paginatedRows}
+  rows={withRowData(paginatedRows, (row) => ({
+    'data-gathering-task-drop-id': row.id,
+    'data-gathering-task-drop-zone': row.id,
+  }))}
   rowKey={(row) => row.id}
   {search}
   {cell}
   {empty}
   selectedKey={selectedRowId}
   onSelectRow={(row) => onSelectDrop(row.id)}
-  rowData={(row) => ({
-    'data-gathering-task-drop-id': row.id,
-    'data-gathering-task-drop-zone': row.id,
-  })}
   rowAction={dropZone}
   page={pageIndex}
   perPage={pageSize}
