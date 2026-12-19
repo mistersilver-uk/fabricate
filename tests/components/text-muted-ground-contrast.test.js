@@ -20,6 +20,8 @@ import { collectStyleCorpus, rulesIn, splitSelectorList } from '../helpers/style
 import {
   contrast,
   declaredToken,
+  flatten,
+  mix,
   propertiesOf,
   shortfalls,
   stackGround,
@@ -148,6 +150,16 @@ const DANGER_FILLS = Object.freeze({
     ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) > .fabricate-data-table-cell )':
       [],
   },
+  [`${COMPONENTS}/LogList.svelte`]: {
+    '.fab-log-list-entry.is-danger': [
+      textPart('.fab-log-list-entry'),
+      textPart('.fab-log-list-entry.is-danger .fab-log-list-when'),
+    ],
+    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):hover': [
+      textPart('.fab-log-list-entry'),
+      textPart('.fab-log-list-entry.is-open:not(.is-selected):hover .fab-log-list-when'),
+    ],
+  },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {
     '.manager-segment.is-active.is-danger': [
       textPart('.manager-segment.is-active.is-danger'),
@@ -185,14 +197,44 @@ test('the ledger names every danger fill a published component paints in its own
   assert.deepEqual(sorted(dangerFillsInPublishedBlocks()), sorted(ledger));
 });
 
+/** A fill deepened from the danger tint toward an opaque token, as `color-mix()` writes it. */
+const DEEPENED = /^color-mix\(in srgb, var\((--fab-[\w-]+)\) (\d+)%, var\((--fab-[\w-]+)\)\)$/u;
+
+/**
+ * Each palette where `ink` reads under `floor` on `fill` over `ground`: the danger tint stacked on
+ * it, or the tint deepened by the fill's `color-mix()` toward its opaque token.
+ */
+function fillShortfalls({ rules, fill, file }, ink, ground, floor) {
+  const values = rules
+    .filter((rule) => splitSelectorList(rule.selector).includes(fill))
+    .map((rule) => propertiesOf(rule).get('background'))
+    .filter(Boolean);
+  assert.equal(values.length, 1, `${file}: ${fill} paints its background once`);
+  const deepened = DEEPENED.exec(values[0]);
+  if (!deepened) {
+    assert.equal(declaredToken(rules, fill, 'background', file), DANGER);
+    return shortfalls(themes, ink, [DANGER, ground], floor);
+  }
+  const [, tint, share, solid] = deepened;
+  assert.equal(tint, DANGER, `${fill} deepens the danger tint`);
+  return [...themes].flatMap(([theme, tokens]) => {
+    const layer = mix(tokens.get(tint), tokens.get(solid), Number(share) / 100);
+    const ratio = contrast(tokens.get(ink), flatten(layer, tokens.get(ground)));
+    return ratio < floor
+      ? [`${theme}: ${ink} on ${fill} over ${ground} ${ratio.toFixed(2)}:1`]
+      : [];
+  });
+}
+
 for (const [file, fills] of Object.entries(DANGER_FILLS)) {
   const rules = rulesIn(styleTextOf(corpus, file));
   for (const [fill, parts] of Object.entries(fills)) {
     test(`on ${fill}, every part clears its floor over the four grounds and none inks muted`, () => {
-      assert.equal(declaredToken(rules, fill, 'background', file), DANGER);
       for (const { selector, floor } of parts) {
         const ink = declaredToken(rules, selector, 'color', file);
-        const short = FOUR.flatMap((ground) => shortfalls(themes, ink, [DANGER, ground], floor));
+        const short = FOUR.flatMap((ground) =>
+          fillShortfalls({ rules, fill, file }, ink, ground, floor)
+        );
         assert.notEqual(ink, '--fab-text-muted', `${selector} inks muted on the danger fill`);
         assert.deepEqual(short, [], selector);
       }
@@ -216,6 +258,9 @@ const COMPOSED = Object.freeze({
     'IconButton',
     'Pagination',
   ].map((name) => `${COMPONENTS}/${name}.svelte`),
+  [`${COMPONENTS}/LogList.svelte`]: ['Chip', 'Medallion'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
 });
 
 /** Every rule inking `--fab-text-muted` in a ledgered file or a component it composes, classified. */
@@ -236,6 +281,11 @@ const MUTED_RULES = Object.freeze({
     ),
   },
   [`${COMPONENTS}/Medallion.svelte`]: {},
+  [`${COMPONENTS}/LogList.svelte`]: {
+    '.fab-log-list-when': overriddenBy('.fab-log-list-entry.is-danger .fab-log-list-when'),
+    '.manager-chip.is-neutral': offFill('the outcome chip paints its own ground over the fill'),
+    '.manager-chip-remove': offFill('the outcome chip draws no remove control'),
+  },
   [`${COMPONENTS}/DataTable.svelte`]: {
     ':global(.fabricate-data-table .fabricate-data-table-hint)': offFill(
       'the hint is a caption line above the rows, never in a toned row'
