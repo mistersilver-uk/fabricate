@@ -2344,7 +2344,8 @@ Against a single tag both settings select the same items, but the setting is the
 Every STANDALONE row CARRIES the control that converts it into a choice group, because any requirement can acquire an alternative.
 It sits immediately before the remove action, which is always last.
 It is a 28px dashed control, level with the quantity stepper, and no divider stands before it.
-In the recipe Ingredients tab, under a resolution mode whose recipes may hold an All-of Alternative, a member row of a choice group MUST render the control that converts it into an All-of Alternative, except an essence row; every other ingredient surface (Tool repair, action materials, iterative recipes) renders none, and a row inside an All-of Alternative MUST render no convert control.
+In the recipe Ingredients and Results tabs, under a resolution mode whose recipes may hold an All-of Alternative, a member row of a choice group MUST render the control that converts it into an All-of Alternative, except an essence row and a member of a rolled result group; every other surface (Tool repair, action materials, iterative recipes, gathering tasks) renders none, and a row inside an All-of Alternative MUST render no convert control.
+On the result side that control's menu is headed "Awarded with" the row's name and offers the set's result kinds.
 
 The purple treatment of `tag` is the whole row and not just its chip: the lead chip's glyph once the row holds a tag, the value chip and the any-of / all-of control all take the purple family, inside a choice group exactly as outside it, because the tint names the KIND and a group does not change what kind a row is.
 The group’s own accent border and header pill name the STATE — that this value is one of several the crafter may choose — so the two tints stay readable as two different facts.
@@ -2502,6 +2503,8 @@ It ships as `ChoiceGroup` in both forms, the result-side form adding the award h
 On the ingredient side it is exactly that OR: the crafter spends one alternative and the rest are untouched.
 On the ingredient side, an All-of Alternative MUST be valid only as a choice-group member, hold two or more requirement rows and rows only, and be drawn as one All of group whose header carries the pill, Ungroup and remove.
 The All of group is the shared `<Well>` at its own geometry, 12px in on `--fab-bg-1`, and not a hand-drawn box at the brief's 9px on `--fab-bg-2`.
+On the result side, an All-of Alternative MUST be valid only as a choice-group member and hold two or more result rows; it is drawn as the ingredient side draws it, except that under a rolled chooser its header carries the range cell, the one documented divergence.
+Its hint reads "awarded together", its adder is the set's `Result` adder over the set's result kinds, and each row keeps its Fixed | Rolled amount and a currency row its naming body.
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `offer`, `{ kinds, readonlyKinds, catalogue }`, which its caller builds through `src/ui/presenters/ingredientOffer.js` from a system's records, whose `kindsAllowed` is an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only; and it takes `orHint`, the bare row's `or…` tooltip, absent saying what it always has.
@@ -2618,6 +2621,9 @@ The range cell stands at the row's end, in the convert control's slot after the 
 Under player-chooses both are hidden, because a range with no roll behind it is authoring that can never fire.
 The rows are otherwise the same row in both states: only the range cell appears and disappears.
 
+On a rolled result-side choice group each alternative MUST carry one range cell, an All-of Alternative in its header and a plain row in its row.
+A member of a rolled group MUST NOT carry the All of convert control, because the range cell holds that slot; a GM bundles one by switching to player-chooses, converting it and switching back, and switching the chooser keeps every All-of Alternative and its range.
+
 A range cell and an amount are different facts and MUST stay separately controlled.
 The range says WHICH alternative the roll selects; the amount says HOW MANY of it are awarded, and keeps the fixed-or-rolled control every result amount carries.
 
@@ -2639,6 +2645,8 @@ Two ways to author one behaviour is the drift the closed set exists to prevent.
 
 N takes the SAME fixed-or-rolled control a result amount takes — a stepper, or the shared expression control — switched in place in one slot.
 A rolled N states its expression and NO resolved value, for the reason a rolled amount does: the header has no actor in scope.
+
+Every Award Strategy (`anyOne`, `upTo`, with or without replacement) MUST count an All-of Alternative as one alternative and award all of its rows.
 
 REPEATS are a setting of ONE CELL of the matrix: `up to N` under a roll, and nowhere else.
 Under `any one of` there is nothing to repeat, and under player-chooses a person picking twice from a list of things they can see is not a repeat but a mistake the surface should not offer.
@@ -2707,6 +2715,12 @@ The persisted shape of the chooser, the award strategy, N and replacement is out
 - **WHEN** a GM sets a result-side group to up to N and hands the choice to the roll
 - **THEN** the group offers the repeats setting, defaulting to unique
 - **AND** allowing repeats makes N exact rather than a ceiling
+
+#### Scenario: A rolled result group holds an All-of Alternative
+
+- **WHEN** a result-side choice group's chooser is rolled and one alternative is an All-of Alternative
+- **THEN** that All-of carries one range cell in its header and its rows carry none
+- **AND** no member of the group renders the All of convert control
 
 #### Scenario: A GM authors an ingredient-side choice group
 

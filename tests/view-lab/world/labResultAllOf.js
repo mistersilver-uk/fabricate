@@ -1,7 +1,7 @@
 /**
  * `reward-group-all-of`: Bend Horseshoe's outputs also draw one reward by a d6 roll, a smith's kit
  * of two iron ingots and the guild bounty on 1-3, else one ingot, under a Smithing that takes part
- * in currency. The player's outputs, the editor's interim All-of member and the recipe library's
+ * in currency. The player's outputs, the editor's All-of member and the recipe library's
  * Produces row each draw the kit as one entry.
  */
 import { recipeAndSystem } from './labRecipeLookup.js';

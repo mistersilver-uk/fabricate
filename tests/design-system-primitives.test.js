@@ -261,6 +261,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/XrefList.svelte',
   'src/ui/svelte/components/YieldScale.svelte',
   'src/ui/svelte/components/pickerRowKinds.js',
+  // The result All-of's edits, on the two result All-of cases.
+  'src/ui/svelte/components/resultAllOfActions.js',
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/svelte/components/resultRows.js',
   // The sheet, the one key here that is not a component path.

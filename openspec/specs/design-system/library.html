@@ -8540,6 +8540,100 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">An <code>All of</code> group holding a row with nothing chosen takes the danger edge, and the Validation tab blocks enabling until every row names something.
           Removing the second-to-last row puts the survivor back as a plain member, and Ungroup makes each row its own alternative.</span>
       </div>
+      <div class="unit">
+        <span class="cap">all of, rolled &mdash; one range for the whole option</span>
+        <div style="border-radius:9px;padding:12px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:8px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="k-badge accent" style="letter-spacing:.1em;font-size:8.5px;font-weight:700;text-transform:uppercase">Any one of</span>
+            <span class="k-hint">rolled on 1d6</span>
+          </div>
+          <div role="group" aria-label="Option 1: all of 2 results" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-border);background:var(--fab-overlay-light-06);color:var(--fab-text)"><svg aria-hidden="true" class="i" style="width:10px;height:10px"><use href="#i-list"/></svg>All of</span>
+              <span class="k-hint">awarded together</span>
+              <span style="flex:1"></span>
+              <span style="display:inline-flex;align-items:center;gap:4px;flex:none">
+                <svg aria-hidden="true" class="i" style="width:14px;height:14px;color:var(--fab-text-subtle)"><use href="#i-dice"/></svg>
+                <input id="spec-cgr-1" aria-label="Lowest roll selecting Iron ingot and Guild bounty" value="1" readonly style="box-sizing:border-box;width:52px;height:28px;padding:0 4px;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-surface-soft);color:var(--fab-text);font-family:var(--fab-font-mono);font-size:11.84px;text-align:center">
+                <span style="color:var(--fab-text-subtle)">&ndash;</span>
+                <input id="spec-cgr-2" aria-label="Highest roll selecting Iron ingot and Guild bounty" value="3" readonly style="box-sizing:border-box;width:52px;height:28px;padding:0 4px;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-surface-soft);color:var(--fab-text);font-family:var(--fab-font-mono);font-size:11.84px;text-align:center">
+              </span>
+              <button class="k-btn bare" style="height:28px;min-height:28px;flex:none;border-radius:7px" aria-label="Ungroup option 1">Ungroup</button>
+              <button class="k-btn bare" style="flex:none" aria-label="Remove option 1"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
+              <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-success);background:var(--fab-success-soft)">
+                <svg aria-hidden="true" class="i" style="width:12px;height:12px"><use href="#i-grid"/></svg>
+              </span>
+              <span style="font-size:11.5px;font-weight:600;white-space:nowrap">Iron ingot</span>
+              <span style="flex:1;min-width:8px"></span>
+              <div class="k-seg inline" style="flex:none">
+                <button class="sel">Fixed</button>
+                <button class="">Rolled</button>
+              </div>
+              <div class="k-pair" style="flex:none">
+                <div class="k-step">
+                  <button aria-label="One less"><svg aria-hidden="true" class="i"><use href="#i-minus"/></svg></button>
+                  <input id="spec-cgr-q1" aria-label="Iron ingot quantity" value="2" readonly>
+                  <button aria-label="One more"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+              <button class="k-btn bare" style="flex:none" aria-label="Remove Iron ingot"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
+              <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-accent);background:var(--fab-accent-soft)">
+                <svg aria-hidden="true" class="i" style="width:12px;height:12px"><use href="#i-star"/></svg>
+              </span>
+              <span style="font-size:11.5px;font-weight:600;white-space:nowrap">Guild bounty</span>
+              <span style="flex:1;min-width:8px"></span>
+              <div class="k-seg inline" style="flex:none">
+                <button class="sel">Fixed</button>
+                <button class="">Rolled</button>
+              </div>
+              <div class="k-pair" style="flex:none">
+                <div class="k-step">
+                  <button aria-label="One less"><svg aria-hidden="true" class="i"><use href="#i-minus"/></svg></button>
+                  <input id="spec-cgr-q2" aria-label="Guild bounty quantity" value="12" readonly>
+                  <button aria-label="One more"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+              <button class="k-btn bare" style="flex:none" aria-label="Remove Guild bounty"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
+            </div>
+            <button class="k-btn dashed" style="height:28px;min-height:28px;justify-self:start;border-radius:7px" aria-label="Add a result to option 1"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg>Result</button>
+          </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
+              <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-success);background:var(--fab-success-soft)">
+                <svg aria-hidden="true" class="i" style="width:12px;height:12px"><use href="#i-grid"/></svg>
+              </span>
+              <span style="font-size:11.5px;font-weight:600;white-space:nowrap">Iron ingot</span>
+              <span style="flex:1;min-width:8px"></span>
+              <div class="k-seg inline" style="flex:none">
+                <button class="sel">Fixed</button>
+                <button class="">Rolled</button>
+              </div>
+              <div class="k-pair" style="flex:none">
+                <div class="k-step">
+                  <button aria-label="One less"><svg aria-hidden="true" class="i"><use href="#i-minus"/></svg></button>
+                  <input id="spec-cgr-q3" aria-label="Iron ingot quantity" value="1" readonly>
+                  <button aria-label="One more"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+              <span style="width:1px;height:22px;background:var(--fab-border);flex:none"></span>
+              <span style="display:inline-flex;align-items:center;gap:4px;flex:none">
+                <svg aria-hidden="true" class="i" style="width:14px;height:14px;color:var(--fab-text-subtle)"><use href="#i-dice"/></svg>
+                <input id="spec-cgr-3" aria-label="Lowest roll selecting Iron ingot" value="4" readonly style="box-sizing:border-box;width:52px;height:28px;padding:0 4px;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-surface-soft);color:var(--fab-text);font-family:var(--fab-font-mono);font-size:11.84px;text-align:center">
+                <span style="color:var(--fab-text-subtle)">&ndash;</span>
+                <input id="spec-cgr-4" aria-label="Highest roll selecting Iron ingot" value="6" readonly style="box-sizing:border-box;width:52px;height:28px;padding:0 4px;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-surface-soft);color:var(--fab-text);font-family:var(--fab-font-mono);font-size:11.84px;text-align:center">
+              </span>
+              <button class="k-btn bare" style="flex:none" aria-label="Remove Iron ingot"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
+            </div>
+          <button class="k-btn dashed" style="height:28px;min-height:28px;justify-self:start;border-radius:7px"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg>Alternative</button>
+        </div>
+        <span class="k-hint">On the result side the same group reads <b>awarded together</b> and grows from the set&rsquo;s <b>Result</b> adder, and each row keeps its Fixed | Rolled amount.
+          Under a rolled chooser the range belongs to the alternative, so the <code>All of</code> group carries its one range cell in its header and its rows carry none; a plain member keeps its range in its row.
+          A member of a rolled group offers no <b>and</b>, because the range cell holds that slot: the GM switches to Player chooses, presses <b>and</b>, and switches back, and the switch keeps every <code>All of</code> group and its range.
+          A player-chooses member&rsquo;s <b>and</b> is headed &ldquo;Awarded with&rdquo; the row&rsquo;s name.</span>
+      </div>
       <div class="unit" style="min-width:0;flex:1 1 100%">
         <span class="cap">who chooses a result-side alternative</span>
         <span class="k-hint" style="max-width:var(--measure)">The same bundle means two different things by container.
@@ -9262,7 +9356,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>reward</b> — a result row&rsquo;s naming body or help line; <b>readonlyKinds</b></li>
           <li>A <b>value.id</b> no <b>catalogue</b> entry holds draws the missing face, never the search: a disabled <code>Missing component</code>, <code>Unknown currency</code> or <code>Missing recipe</code> tag, a component or currency row&rsquo;s id read-only beside it; a component or currency row over an empty catalogue keeps the empty-catalogue field</li>
           <li><b>allowAny</b> — shows &ldquo;or&hellip;&rdquo; and opens the Menu, headed <b>menuHeading</b></li>
-          <li><b>allowAllOf</b> — unpublished, the recipe editor&rsquo;s alone: shows <b>and</b> on a choice-group member and opens the Menu headed &ldquo;Needed with&rdquo; the row&rsquo;s name, over the offered kinds less essence and tool; <b>allowAny</b> wins when both are set</li>
+          <li><b>allowAllOf</b> — unpublished, the recipe editor&rsquo;s alone: shows <b>and</b> on a choice-group member and opens the Menu headed &ldquo;Needed with&rdquo;, or on a <b>reward</b> row &ldquo;Awarded with&rdquo;, the row&rsquo;s name, over the offered kinds less essence and tool; <b>allowAny</b> wins when both are set</li>
           <li><b>removable</b> = true; <b>trailing</b> snippet, where a rolled member&rsquo;s range cell sits</li>
           <li><b>onCreate</b>(kind, name) &middot; <b>createTemplates</b> <code>{ [kind]: template }</code> &mdash; the tag catalogue&rsquo;s new-tag footer, <code>{name}</code> the typed name; an absent <b>onCreate</b> draws none</li>
         </ul>
@@ -9276,8 +9370,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>offer</b> {kinds, readonlyKinds, catalogue} &mdash; on both sides; a recipe caller builds it with <code>ingredientOffer</code>, whose <b>kindsAllowed</b> null | kinds[] is intersected with the offered kinds; <b>orHint</b> &mdash; the bare row&rsquo;s &ldquo;or&hellip;&rdquo; tooltip. Absent, every shipped caller offers and says what it always has.</li>
           <li><b>The mapped form</b> &mdash; a <b>group</b> holding <b>members</b>, each a <code>PickerRow</code> value handed back as it is, beside the award settings; a removed member leaves a group, the last one calls <b>onRemove</b>, and on the result side it is always the box. Published through <code>api.ui</code> with <b>anyOneOfHint</b>, <b>orHint</b>, <b>addAlternativeLabel</b> and <b>kindLabels</b>.</li>
           <li>Rooted at <code>.fabricate-choice-group</code>, which both forms write; the ingredient form&rsquo;s card is a group, because a validation row focuses it: the box named by its &ldquo;Any one of&rdquo; pill, one member or none by &ldquo;Requirement&rdquo;. With no member it draws the adder alone.</li>
-          <li><b>allowAllOf</b> = false (unpublished) &mdash; the ingredient form&rsquo;s member rows offer <b>and</b>; only the recipe Ingredients tab sets it, under a mode the validator accepts.</li>
-          <li><b>allOfBox</b> (unpublished) &mdash; the component that draws an All-of Alternative as one <code>All of</code> group; the recipe editor hands in <code>ChoiceGroupAllOf</code>, without it, or in a mapped group, an All-of option draws as a read-only chip, removable as a whole, and only a recipe-form row offers <code>and</code>.</li>
+          <li><b>allowAllOf</b> = false (unpublished) &mdash; a member row offers <b>and</b>, on the result side only under a player-chooses group; only the recipe Ingredients tab and a recipe&rsquo;s result sets set it, under a mode the validator accepts.</li>
+          <li><b>allOfBox</b> (unpublished) &mdash; the component that draws an All-of Alternative as one <code>All of</code> group; each of the recipe editor&rsquo;s set cards hands in <code>ChoiceGroupAllOf</code>, a rolled result group drawing its range cell in its header; without it, or in a mapped group, an All-of option draws as a read-only chip, removable as a whole, and only a recipe-form row offers <code>and</code>.</li>
         </ul>
       </div>
     </div>
