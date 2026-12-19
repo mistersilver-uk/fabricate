@@ -1,7 +1,8 @@
 /**
  * The recipe Validation tab's All-of rows, mounted: an empty part's issue is worded with its
  * option and its requirement filled in, by name or by place, under its check row, which blocks
- * enabling.
+ * enabling; and a rolled result group's All-of, which takes its own range and counts as one
+ * alternative.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -96,6 +97,49 @@ describe('RecipeValidationTab: an All-of’s rows (mounted)', () => {
     assert.equal(row.dataset.satisfied, 'true');
     assert.ok(!row.classList.contains('is-block'));
     assert.equal(titleOf(row), recipeText('Validation.CheckAllOfOptionsValid'));
+    harness.remount();
+  });
+});
+
+describe('RecipeValidationTab: a rolled result group holding an All-of (mounted)', () => {
+  before(async () => {
+    await harness.setup();
+  });
+  after(() => {
+    harness.teardown();
+  });
+
+  const result = (id) => ({ id, componentId: 'axe', quantity: 1 });
+  const kit = (extra = {}) => ({ id: 'kit', allOf: [result('k1'), result('k2')], ...extra });
+  /** A recipe whose one result set holds a rolled group of `alternatives`. */
+  const rolledOf = (alternatives) => ({
+    ...recipeOf([{ id: 'g0', options: [component('bone')] }]),
+    resultGroups: [
+      {
+        id: 'r1',
+        results: [{ id: 'loot', chooser: 'rolled', selectionFormula: '1d6', alternatives }],
+      },
+    ],
+  });
+  const issue = (target, code) => target.querySelector(`[data-issue="${code}"]`);
+
+  it('raises the ranges issue for an All-of without a range, and none once it has one', async () => {
+    const sibling = { ...result('a'), selectionRange: { from: 4, to: 6 } };
+    const target = await harness.mount({ recipe: rolledOf([kit(), sibling]) });
+    assert.ok(issue(target, 'choiceGroupRanges'), 'the unranged All-of is reported');
+    harness.remount();
+    const ranged = await harness.mount({
+      recipe: rolledOf([kit({ selectionRange: { from: 1, to: 3 } }), sibling]),
+    });
+    assert.ok(!issue(ranged, 'choiceGroupRanges'), 'its own range satisfies the ladder');
+    harness.remount();
+  });
+
+  it('counts a lone All-of as one alternative, too few for a group', async () => {
+    const target = await harness.mount({
+      recipe: rolledOf([kit({ selectionRange: { from: 1, to: 6 } })]),
+    });
+    assert.ok(issue(target, 'choiceGroupTooFew'), 'one All-of is one alternative');
     harness.remount();
   });
 });
