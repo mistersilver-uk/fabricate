@@ -208,6 +208,14 @@
       "length": null
     },
     {
+      "name": "craftingHookPublisher",
+      "enumerable": true,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": null
+    },
+    {
       "name": "craftingRunManager",
       "enumerable": true,
       "writable": true,
@@ -1737,6 +1745,7 @@
     "craftingEngineTookRunManager": true,
     "craftingEngineTookSalvageRunManager": true,
     "craftingEngineTookResolutionModeService": true,
+    "craftingEngineTookHookPublisher": true,
     "craftingEngineTookComplicationWriter": true,
     "componentScopeStoreIsShared": true,
     "essenceScopeStoreIsShared": true,
@@ -1795,6 +1804,7 @@
     "assign:actorInventoryCoinSpender",
     "assign:actorPropertyCoinSpender",
     "assign:compendiumImporter",
+    "assign:craftingHookPublisher",
     "assign:craftingEngine",
     "assign:journalRunCommands",
     "assign:companionOperations",
@@ -1988,6 +1998,7 @@
     }
   ],
   "publicHookNames": [
+    "fabricate.crafting.runCompleted",
     "fabricate.gathering.attemptCompleted",
     "fabricate.gathering.eventTriggered",
     "fabricate.manager.navProviderRegistered",

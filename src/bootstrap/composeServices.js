@@ -25,6 +25,7 @@ import { ActorInventoryCoinSpender, ActorPropertyCoinSpender } from '../systems/
 import { CompendiumImporter, scopeStoreDelegate } from '../systems/CompendiumImporter.js';
 import { createComplicationDeliveryWriter } from '../systems/complicationSocket.js';
 import { CraftingEngine } from '../systems/CraftingEngine.js';
+import { CraftingHookPublisher } from '../systems/CraftingHookPublisher.js';
 import { CraftingRunManager } from '../systems/CraftingRunManager.js';
 import { CraftingSystemManager } from '../systems/CraftingSystemManager.js';
 import { CurrencyConfigStore } from '../systems/CurrencyConfigStore.js';
@@ -165,6 +166,20 @@ function buildWorldStores(fabricate) {
   }
 }
 
+/** The publisher of the crafting run hook, reading the facade's services when it publishes. */
+export function composeCraftingHookPublisher(fabricate) {
+  return new CraftingHookPublisher({
+    hooks: Hooks,
+    nowWorldTime: () => Number(game.time?.worldTime || 0),
+    currentUser: () => game.user ?? null,
+    getUser: (userId) => game.users?.get?.(userId) ?? null,
+    getSystem: (systemId) => fabricate.craftingSystemManager?.getSystem?.(systemId) ?? null,
+    getRecipe: (recipeId) => fabricate.recipeManager?.getRecipe?.(recipeId) ?? null,
+    getActor: (uuid) => globalThis.fromUuidSync?.(uuid) ?? null,
+    recipeAccess: (args) => fabricate.recipeVisibilityService?.evaluateRecipeAccess?.(args),
+  });
+}
+
 /** The crafting managers, services and engine, in dependency order. */
 function buildCoreManagers(fabricate) {
   fabricate.recipeManager = new RecipeManager({
@@ -228,6 +243,7 @@ function buildCoreManagers(fabricate) {
       toolScopeStore: scopeStoreDelegate(() => fabricate.toolScopeStore),
     }
   );
+  fabricate.craftingHookPublisher = composeCraftingHookPublisher(fabricate);
   fabricate.craftingEngine = new CraftingEngine(
     fabricate.recipeManager,
     fabricate.craftingRunManager,
@@ -241,6 +257,7 @@ function buildCoreManagers(fabricate) {
       resolveItemUuid: (uuid) => fromUuid(uuid),
       currencyConfigStore: fabricate.currencyConfigStore,
       rollDie: createFoundryRollDie(),
+      hookPublisher: fabricate.craftingHookPublisher,
     }
   );
   const journalAuthority = createJournalAuthorityForFabricate(fabricate);

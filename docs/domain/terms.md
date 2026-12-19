@@ -56,6 +56,19 @@ Canonical mapping: `Fabricate#destroyComponents`; `src/systems/BulkDestroyServic
 
 Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/data-models/spec.md
 
+## Run Completion Hook
+
+The public `fabricate.crafting.runCompleted` Foundry hook, which announces at most once each crafting or salvage run that ends succeeded or failed.
+It fires after the run's side effects commit, and a run that owes a **Pending Award Choice** fires when its last choice settles.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+Delivery is at most once: a client that stops between a run's commit and its announcement leaves that run unannounced, so a subscriber reconciles from run history on ready.
+A versioned run publishes on the active GM's client, so the requesting player's client never publishes it.
+The payload names the run, actor, crafting system, recipe or salvaged source, outcome and created items, and never carries check formulas or modifiers.
+
+Canonical mapping: `CRAFTING_HOOKS.RUN_COMPLETED`, `CraftingHookPublisher`
+
+Spec reference: openspec/specs/recipes-and-steps/spec.md
+
 ## Ingredient Set
 
 Its `toolIds` are active only when the set has a non-blank authored name and its Crafting System uses `routedByIngredients`; elsewhere those ids round-trip but remain runtime-inert.

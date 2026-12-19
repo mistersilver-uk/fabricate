@@ -7,6 +7,7 @@ import { getSetting, setSetting, SETTING_KEYS } from '../config/settings.js';
 import { publicAdditionalDiceOffer } from '../systems/additionalDiceReach.js';
 import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
+import { withCraftingRunPublication } from '../systems/CraftingHookPublisher.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
 import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
@@ -606,15 +607,18 @@ export function createJournalCommandsForFabricate(
   service = createJournalRunCommandService({
     authority,
     operations: {
-      crafting: withUnrollableCheckRefusal(
-        withIterativeOperations(
-          createCraftingJournalOperations(fabricate, () => service),
-          {
-            fabricate,
-            resolveSourceActors: resolveJournalSourceActors,
-            enginePort,
-          }
-        )
+      crafting: withCraftingRunPublication(
+        withUnrollableCheckRefusal(
+          withIterativeOperations(
+            createCraftingJournalOperations(fabricate, () => service),
+            {
+              fabricate,
+              resolveSourceActors: resolveJournalSourceActors,
+              enginePort,
+            }
+          )
+        ),
+        () => fabricate.craftingHookPublisher
       ),
       gathering: withPromptActivity(
         withUnrollableCheckRefusal(

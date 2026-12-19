@@ -2,7 +2,8 @@
  * A GM realm and a player realm, each composed through `createJournalCommandsForFabricate` and the
  * default `createJournalAuthorityForFabricate`, joined by a socket relay. Each realm reads its own
  * `game` from an AsyncLocalStorage, so the GM's command runs as the GM while the player waits.
- * `startVersionedRun` stands in for the crafting engine the GM's `start` operation calls.
+ * `startVersionedRun` stands in for the crafting engine the GM's `start` operation calls, and
+ * `gm` and `player` add fields to each realm's crafting facade.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 
@@ -54,11 +55,16 @@ function installGlobals(values) {
 }
 
 /**
- * @returns {{traffic: Array, notices: Array, start: Function, handled: Function, restore: Function}}
- *   `traffic` lists each GM message as `[kind, acceptedByPlayer]`; `start()` sends the player's
- *   `start` command; `handled()` resolves once the GM has answered it.
+ * @returns {{traffic: Array, notices: Array, start: Function, send: Function, handled: Function,
+ *   restore: Function, actor: object}} `traffic` lists each GM message as `[kind, acceptedByPlayer]`;
+ *   `start()` sends the player's `start` command and `send(command)` any other; `handled()`
+ *   resolves once the GM has answered the last one.
  */
-export function bootstrapJournalRealms({ startVersionedRun }) {
+export function bootstrapJournalRealms({
+  startVersionedRun,
+  gm: gmExtras = {},
+  player: playerExtras = {},
+}) {
   const store = new AsyncLocalStorage();
   const player = { id: 'player', isGM: false };
   const gm = { id: 'gm', isGM: true };
@@ -102,13 +108,19 @@ export function bootstrapJournalRealms({ startVersionedRun }) {
     ui: { value: { notifications: { info: notify('info'), warn: notify('warn') } } },
   });
   services.player = createJournalCommandsForFabricate({
+    ...playerExtras,
     craftingEngine: { installVersionedRunAuthority: () => {} },
   });
   // Composed last, so the run-write progress sink is the GM's, as on the GM's own client.
   const nothingToReconstruct = { reconstructVersionedExecutions: async () => ({ success: true }) };
   const gmFabricate = {
-    craftingEngine: { installVersionedRunAuthority: () => {}, startVersionedRun },
-    craftingRunManager: nothingToReconstruct,
+    ...gmExtras,
+    craftingEngine: {
+      installVersionedRunAuthority: () => {},
+      startVersionedRun,
+      ...gmExtras.craftingEngine,
+    },
+    craftingRunManager: { ...nothingToReconstruct, ...gmExtras.craftingRunManager },
     gatheringRunManager: nothingToReconstruct,
   };
   services.gm = store.run(realms.gm, () => createJournalCommandsForFabricate(gmFabricate));
@@ -125,5 +137,10 @@ export function bootstrapJournalRealms({ startVersionedRun }) {
       },
       { interactive: false }
     );
-  return { traffic, notices, start, handled: () => handled, restore };
+  const send = (command) =>
+    services.player.executeJournalRunCommand(
+      { actorUuid: actor.uuid, runType: 'crafting', ...command },
+      { interactive: false }
+    );
+  return { traffic, notices, start, send, handled: () => handled, restore, actor };
 }

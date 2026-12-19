@@ -1038,6 +1038,70 @@ Affected components have `salvage.enabled` set to false.
 Salvage definitions on components are preserved but inert.
 - **Component deletion**: Cleans up any active salvage runs referencing the deleted component.
 
+## Public Crafting Hook Publication
+
+### Purpose
+
+Fabricate publishes a documented, stable Foundry hook when a crafting or salvage run ends, so other modules can react to crafting outcomes without depending on Fabricate internals.
+It complements `Public Gathering Hook Publication` in the gathering spec, which governs the gathering hooks.
+
+### Properties
+
+- `fabricate.crafting.runCompleted` fires at most once for each crafting or salvage run that ends succeeded or failed, on the one client that resolved it.
+- No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+- The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` once Fabricate is ready, so a listener registered earlier names the hook by its string.
+
+### Requirements
+
+1. The hook fires at most once per run, when the run reaches its terminal `succeeded` or `failed` state.
+A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress fire nothing.
+A run that still owes an award choice fires when its last choice settles.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+An iterative run fires at its run terminal, not per attempt or rest.
+An alchemy attempt that matches no recipe is a failed craft.
+A bulk salvage fires for each item it salvages, as a salvage of its own.
+A client that stops between a run's commit and its announcement, and a command that throws after its run reached its terminal, leave that run unannounced.
+A subscriber that must count every run reconciles from the actors' run history when Fabricate is ready.
+2. The hook fires after the run's side effects are committed, so subscribers observe the final state.
+Runs that the startup world-time catch-up resolves fire before `fabricate.ready`, so a subscriber registers in its own module's `init` or `setup` hook.
+3. The payload is a frozen, cloned object with these fields.
+   - `schemaVersion`, currently `1`.
+   - `kind`, which is `craft` or `salvage`.
+   - `resolutionMode`, the crafting system's resolution mode for a craft and the salvage check mode for a salvage.
+   - `status`, which is `succeeded` or `failed`.
+   - `initiatedBy`, which is `timed` when world time ended the run and `immediate` otherwise.
+   - `userId`, the user who started the run, and `viewerId`, the user whose client published the hook.
+   - `actorId` and `actorUuid`, the crafting actor.
+   - `craftingSystemId`.
+   - `recipeId` and `recipeName`, which are `null` for a salvage and when redacted.
+   - `sourceComponentId` and `sourceItemUuid`, the salvaged component and item, present on a salvage only.
+   - `outcomeId`, the outcome tier of the check that ended the run, or `null`.
+   - `secretCheck`, which is `true` when, as the hook publishes, the run's initiator is not a GM and cannot see the run's recipe, and always `false` for a salvage.
+   - `createdItems`, a list of `{ itemUuid, componentId, quantity }` for every item the run created.
+   - `runId` and `worldTime`.
+`initiatedBy` is read from the trigger the request carried, so it is informational and not an authority.
+4. The payload carries no check formulas, modifiers, dice or other check detail.
+5. A run's checks are secret when its initiator is not a GM and cannot see its recipe, the visibility rule the check evaluator rolls by, applied to the run's initiator as the hook publishes.
+That is read after the run commits, so a brew that its own craft discovers reads `false`, and the field can differ from how the check was rolled.
+Recipe visibility is judged for the initiator, with the crafting actor and the run's component source actors, when the hook publishes.
+A failed alchemy attempt and an alchemy attempt whose recipe its initiator has not discovered are redacted on every client.
+A run whose `secretCheck` is `true` is redacted on a client that is not a GM's.
+A redacted payload has `null` for `recipeId`, `recipeName` and `outcomeId`, and an empty `createdItems`.
+A GM client's payload keeps a secret check's recipe, outcome and created items, so a module that relays payloads to players must not forward them when `secretCheck` is `true`, and a `false` does not prove the check was public.
+6. Each path publishes on one client.
+   - A craft that runs without a lifecycle version publishes on the client that called it.
+   - A versioned craft publishes on the active GM's client, inside the GM's execution of the command that ended the run, and the requesting client never publishes.
+   - A versioned run that world time matures publishes on the active GM's client.
+   - An immediate salvage publishes on the client that started it, and a timed salvage on the primary GM's client when world time resumes it.
+No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+Two tabs of one GM user share that identity, and only the tab that executes the command publishes.
+7. The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
+The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.
+8. Publication never throws into the crafting or salvage flow.
+Payload construction and emission are guarded beyond Foundry's own listener guard, so a synchronous subscriber error is logged and does not change the run or the result returned to the caller.
+A rejection from an `async` listener is caught by neither guard, so an async subscriber handles its own errors.
+9. The hook name and payload shape are a public, backwards-compatible contract within a major version, and `schemaVersion` signals future change.
+
 ## UI Rendering for Multi-Step Recipes
 
 When recipe-level `ingredientSets` or `resultGroups` are empty:

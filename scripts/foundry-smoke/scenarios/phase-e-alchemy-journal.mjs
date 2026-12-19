@@ -15,6 +15,7 @@ import { runAwardChoice } from './phase-e-award-choice.mjs';
 import { runCountChatCards } from './phase-e-count-chat-cards.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
 import { runRolledAmountCards } from './phase-e-rolled-amount-cards.mjs';
+import { runRunCompletedHook } from './phase-e-run-completed-hook.mjs';
 import { runSystemCheckOwner } from './phase-e-system-check.mjs';
 import { runUnderChatCards } from './phase-e-under-chat-cards.mjs';
 
@@ -313,6 +314,8 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runAwardChoice(ctx);
   // A crafting system's check rolled by reference from the owning player's client.
   await runSystemCheckOwner(ctx);
+  // The run completion hook, recorded on the GM and on a client joined as the player.
+  await runRunCompletedHook(ctx);
   // The advantage rule's keep, bonus-die, counting and off cases, likewise.
   await runAdvantageChatCards(ctx);
 

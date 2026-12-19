@@ -54,6 +54,7 @@ const COMPOSED_FIELDS = Object.freeze([
   'actorInventoryCoinSpender',
   'actorPropertyCoinSpender',
   'compendiumImporter',
+  'craftingHookPublisher',
   'craftingEngine',
   'journalRunCommands',
   'companionOperations',
@@ -511,6 +512,9 @@ async function measureBootContract({ init, ready, loadModule }) {
         facade.craftingEngine.salvageRunManager === facade.salvageRunManager,
       craftingEngineTookResolutionModeService:
         facade.craftingEngine.resolutionModeService === facade.resolutionModeService,
+      craftingEngineTookHookPublisher:
+        facade.craftingHookPublisher != null &&
+        facade.craftingEngine.hookPublisher === facade.craftingHookPublisher,
       craftingEngineTookComplicationWriter:
         facade.craftingEngine.complicationDeliveryWriter === facade.complicationDeliveryWriter,
       componentScopeStoreIsShared:
@@ -640,14 +644,14 @@ test('the boot contract golden is not vacuous', () => {
   assert.equal(golden.hookEventsAtYield.length, 12);
   assert.equal(golden.hookEventsAfterReady.length, 29);
   assert.equal(golden.socketListenerCount, 1);
-  assert.equal(golden.instanceProperties.length, 48);
+  assert.equal(golden.instanceProperties.length, 49);
   assert.equal(golden.prototypeProperties.length, 148);
   assert.equal(golden.gatheringKeys.length, 18);
   assert.equal(golden.deprecationWarnings.length, 10);
   assert.equal(new Set(golden.deprecationWarnings.map(String)).size, 10);
   assert.equal(
     golden.instanceProperties.filter((row) => row.enumerable).length,
-    48,
+    49,
     'every own property is a plain assignment'
   );
   assert.equal(
@@ -671,7 +675,7 @@ test('the boot contract golden is not vacuous', () => {
     [],
     'every reference-identity claim is positive; a regeneration must not bank a false one'
   );
-  assert.equal(golden.publicHookNames.length, 13);
+  assert.equal(golden.publicHookNames.length, 14);
   assert.equal(golden.startupMarks.length, 8, 'four phases, each opened and closed');
   assert.equal(golden.readySequence.at(-1), 'callAll:fabricate.ready');
   assert.deepEqual(

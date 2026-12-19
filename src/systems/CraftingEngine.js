@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the run's terminal paths live in this file; the payload and emission are in CraftingHookPublisher
 import { getFabricateFlag, setFabricateFlag, stampItemDataRoleIdentity } from '../config/flags.js';
 import {
   isToolBroken,
@@ -370,6 +371,8 @@ export class CraftingEngine {
       // The world currency configuration; when absent the affordance resolver
       // falls back to the `game.fabricate` global.
       currencyConfigStore = null,
+      // Publishes `fabricate.crafting.runCompleted`; without it no run is announced.
+      hookPublisher = null,
       // `rollDie(faces)`, the edge die an Iterative Attempt's effect dice and start formulas draw.
       rollDie = null,
     } = {}
@@ -386,6 +389,7 @@ export class CraftingEngine {
     this.getCraftingSystem = getCraftingSystem;
     this.resolveItemUuid = resolveItemUuid;
     this.rollDie = rollDie;
+    this.hookPublisher = hookPublisher;
     // Declared here, installed post-construction. See `installComplicationDelivery`
     // for why, and `_complicationWriter` for the ambient fallback.
     this.complicationDeliveryWriter = null;
@@ -2937,6 +2941,20 @@ export class CraftingEngine {
       options
     );
     if (ctx.refusal) return ctx.refusal;
+    const result = await this._craftInContext(ctx);
+    this._publishLegacyCraftCompletion(ctx, result);
+    return result;
+  }
+
+  /** A legacy craft announces its run's terminal on the calling client, after every write it
+   * makes; a refusal and a misconfiguration announce nothing, though either can end the run. */
+  _publishLegacyCraftCompletion({ craftingActor, run }, result) {
+    if (result?.code || this._isMisconfigurationDisposition(result?.disposition)) return;
+    this.hookPublisher?.publishCraftRun({ actor: craftingActor, run });
+  }
+
+  async _craftInContext(ctx) {
+    const { craftingActor, componentSourceActors, recipe } = ctx;
     const settle = (outcome) => {
       ctx.resolved = outcome.resolved;
       return outcome.result;
@@ -3947,6 +3965,7 @@ export class CraftingEngine {
         if (fizzle) await runManager.settleHistory(craftingActor, fizzle.id, settlement);
         throw error;
       }
+      this.hookPublisher?.publishCraftRun({ actor: craftingActor, run: fizzle });
       return {
         success: false,
         results: null,

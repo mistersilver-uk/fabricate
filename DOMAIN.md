@@ -482,6 +482,12 @@ Permanently deleting the selected components' **whole stacks** on the target act
 
 [Notes](docs/domain/terms.md#bulk-destroy)
 
+#### Run Completion Hook
+
+The public `fabricate.crafting.runCompleted` Foundry hook, which announces at most once each crafting or salvage run that ends succeeded or failed.
+
+[Notes](docs/domain/terms.md#run-completion-hook)
+
 #### Ingredient Set
 
 An OR-alternative bundle of ingredient groups and essence requirements.
@@ -2059,6 +2065,16 @@ stateDiagram-v2
     Rejected --> [*]
     MisconfigError --> [*]
 ```
+
+### Run Completion Publication
+
+A crafting or salvage run that reaches a terminal `succeeded` or `failed` state is announced at most once, through the **Run Completion Hook**, after its side effects commit.
+A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress announce nothing.
+A run that still owes a **Pending Award Choice** is announced when its last choice settles, and an iterative run at its run terminal.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+A versioned run is announced on the active GM's client inside its execution of the command, a legacy craft on the calling client, and an immediate salvage on the client that started it.
+No single client sees every completion, so a subscriber that must count every run reconciles from the actors' run history when Fabricate is ready.
+The announcement is local to that client, redacts failed or undiscovered alchemy and, on a player's client, secret checks, and never throws into the run.
 
 ### Gathering Lifecycle
 
