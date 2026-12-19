@@ -1,0 +1,76 @@
+/**
+ * The rail's All-of fixtures: two Smithing recipes whose one group offers an option spending two
+ * components together. The held haft and leather meet the first; silver ore is held by nobody, so
+ * the second recipe's All-of reads short. `recipe` is the lab's recipe factory, passed in by
+ * `labContent.js`, which spreads these beside its other Smithing recipes.
+ */
+export function labAllOfRecipes({ recipe, systemId }) {
+  return [
+    recipe(
+      'sm-r-allof-met',
+      'Wrap a Hafted Axe',
+      systemId,
+      'weapons/swords/sword-guard-worn.webp',
+      {
+        description: 'A haft and a leather strip together, or a deep sapphire instead.',
+        categories: ['Weaponsmithing'],
+        ingredientSets: [
+          {
+            id: 'sm-set-allof-met',
+            name: 'Hafted stock',
+            ingredientGroups: [
+              {
+                id: 'sm-set-allof-met-g1',
+                name: 'Grip',
+                options: [
+                  {
+                    allOf: [
+                      { componentId: 'sm-oak-haft', quantity: 1 },
+                      { componentId: 'sm-leather', quantity: 1 },
+                    ],
+                  },
+                  { componentId: 'sm-sapphire', quantity: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+        resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
+        check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
+      }
+    ),
+    recipe(
+      'sm-r-allof-short',
+      'Wrap a Silvered Axe',
+      systemId,
+      'weapons/swords/sword-guard-worn.webp',
+      {
+        description: 'Coal alone will do; a haft with silver ore is the finer way.',
+        categories: ['Weaponsmithing'],
+        ingredientSets: [
+          {
+            id: 'sm-set-allof-short',
+            name: 'Silvered stock',
+            ingredientGroups: [
+              {
+                id: 'sm-set-allof-short-g1',
+                name: 'Binding',
+                options: [
+                  { componentId: 'sm-coal', quantity: 1 },
+                  {
+                    allOf: [
+                      { componentId: 'sm-oak-haft', quantity: 1 },
+                      { componentId: 'sm-silver-ore', quantity: 1 },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        resultGroups: [{ id: 'rg', results: [{ componentId: 'sm-dagger', quantity: 1 }] }],
+        check: { enabled: true, rollFormula: '1d20 + @prof', thresholds: { success: 15 } },
+      }
+    ),
+  ];
+}

@@ -6,6 +6,19 @@ const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
 const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
 const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
+// The host-localized All-of label and the host-free join it binds, which a published closure reads.
+const ALL_OF_JOIN_MODULE = 'src/ui/presenters/allOfJoin.js';
+const ALL_OF_LABEL = ['src/ui/presenters/allOfLabel.js', ALL_OF_JOIN_MODULE];
+const LEAF_MODULE = 'src/utils/ingredientOptionLeaves.js';
+const ALL_OF_LABEL_MODULES = [...ALL_OF_LABEL, LEAF_MODULE];
+// The Journal readers of `historyPresentation.js`, which names a recorded All-of option; `RunDetail`
+// is one, and its entry below lists the label beside its header meta.
+const HISTORY_PRESENTATION_READERS = [
+  'StepDetails',
+  'HistoricalRunDetail',
+  'RecoveryEvidence',
+  'iterative/WorkpieceView',
+].map((name) => `src/ui/svelte/apps/journal/${name}.svelte`);
 // The requirement row's, the choice group's, the validation surface's, the table's and the set
 // picker's closures localize through the app root's context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
@@ -48,8 +61,15 @@ export const IMPLIED_MODULES = Object.freeze(
       `${COMPONENTS}/RadioCardGroup.svelte`,
       [`${COMPONENTS}/SelectionCheckbox.svelte`, 'src/utils/fillPlaceholders.js'],
     ],
-    [RUN_DETAIL, [HEADER_META_MODULE]],
+    ['src/ui/svelte/apps/crafting/detail/RequirementRail.svelte', ALL_OF_LABEL],
+    ...HISTORY_PRESENTATION_READERS.map((path) => [path, ALL_OF_LABEL_MODULES]),
+    [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
+    // The choice group names an All-of through the host-free join over the leaf helper.
+    [
+      `${COMPONENTS}/ChoiceGroup.svelte`,
+      [...CONTEXT_LOCALIZER_MODULES, ALL_OF_JOIN_MODULE, LEAF_MODULE],
+    ],
     // The row's tag arm and level cell, drawn by every tree that draws the row.
     [
       `${COMPONENTS}/PickerRow.svelte`,

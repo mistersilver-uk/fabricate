@@ -94,6 +94,10 @@ function buildSlot(state, index, chosenGroupIds) {
     // A currency slot reports neither `have` nor `need`: its `need` is a price and its
     // `have` is always 0, so a "0/100" pip would state a shortfall the player may not have.
     isCurrency: state?.isCurrency === true,
+    // An All-of reports its parts met as `have` and its parts total as `need`.
+    isAllOf: state?.isAllOf === true,
+    parts: Array.isArray(state?.parts) ? state.parts : [],
+    spokenName: toText(state?.spokenName),
     // Carried per slot because that is the projection's shape, but rendered ONCE per rail: the
     // reason belongs to the world's configuration, not to any one requirement.
     issue: toText(state?.issue),
@@ -109,9 +113,7 @@ function pickSlotId(kind, groupId, hasChoice) {
 }
 
 export function buildRequirementSlots(craftability, { chosenGroupIds = [] } = {}) {
-  const states = Array.isArray(craftability?.ingredientStates)
-    ? craftability.ingredientStates
-    : [];
+  const states = Array.isArray(craftability?.ingredientStates) ? craftability.ingredientStates : [];
   const chosen = new Set(chosenGroupIds);
   return states.map((state, index) => buildSlot(state, index, chosen));
 }
@@ -160,6 +162,21 @@ export function resolveOpenSlotId({ slots = [], scopeKey = null, rememberedKey =
 // that says so: its `owned` is the evaluation's placeholder `0` rather than a coin balance, and its
 // `quantity` is the price the name already spells out — the shared markup rendered a 100 gp cost as
 // "100 gp … You own 0 … x100", restating the price beside a balance nobody measured.
+// An All-of spends each of its parts, so the plan states one row per part.
+function allOfPlanRows(slot) {
+  return slot.parts.map((part, index) => ({
+    key: `${slot.key}:${index}`,
+    name: toText(part?.name),
+    img: part?.img ?? null,
+    isEssence: false,
+    isCurrency: part?.isCurrency === true,
+    quantity: toCount(part?.need),
+    owned: toCount(part?.have),
+    sufficient: part?.satisfied === true,
+    contributions: [],
+  }));
+}
+
 function planRowFor(slot) {
   return {
     key: slot.key,
@@ -235,9 +252,10 @@ function pendingEntries(slots) {
 // UNDECIDED choice is withheld, because it moves to `pending`.
 export function buildConsumptionPlan(craftability, { chosenGroupIds = [] } = {}) {
   const slots = buildRequirementSlots(craftability, { chosenGroupIds });
-  const rows = slots
-    .filter((slot) => slot.kind !== SLOT_KIND.ESSENCE && slot.state !== SLOT_STATE.PARTIAL)
-    .map(planRowFor);
+  const rows = slots.flatMap((slot) => {
+    if (slot.kind === SLOT_KIND.ESSENCE || slot.state === SLOT_STATE.PARTIAL) return [];
+    return slot.isAllOf ? allOfPlanRows(slot) : [planRowFor(slot)];
+  });
   return {
     rows: [...rows, ...carrierPlanRows(craftability?.essencePool ?? null)],
     pending: pendingEntries(slots),

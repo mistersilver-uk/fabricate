@@ -15,11 +15,16 @@ import {
   makeCurrencyRecipeManager,
   currencyOption,
 } from '../helpers/currencyRequirementFixtures.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { installKeyedI18n, localized, localizedIn, mentions } from '../helpers/localizedCopy.js';
+import {
+  RAIL_PATH,
+  alternativesIn,
+  REQUIREMENT_RAIL_HARNESS,
+  nameOf,
+  tilesIn,
+} from '../helpers/requirementRailHarness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const RAIL_PATH = 'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte';
 const SLOTS = 'FABRICATE.App.Crafting.Slots';
 
 // The currency fixture is evaluated end to end, not hand-written.
@@ -91,29 +96,7 @@ const currencyIssueOf = (units) =>
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-requirement-rail-',
-  rawModules: [
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/util/craftingImageDefaults.js',
-    'src/ui/svelte/util/craftingArtResolution.js',
-    'src/ui/svelte/util/essenceIcons.js',
-    'src/ui/svelte/util/foundryIconVocabulary.js',
-  'src/ui/svelte/util/foundryIconCatalogue.js',
-  'src/ui/svelte/util/foundryIconCatalogue.json',
-    'src/ui/svelte/util/requirementSlots.js',
-    'src/ui/svelte/util/craftingQuantityReading.js',
-  ],
-  compiledModules: [
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/Button.svelte',
-    'src/ui/svelte/components/SlotTile.svelte',
-    'src/ui/svelte/components/RequirementChooser.svelte',
-    'src/ui/svelte/components/Well.svelte',
-    // The shared eyebrow. The rail's header title is a `<Kicker>`.
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/apps/crafting/detail/RequirementRail.svelte',
-  ],
-  componentPath: RAIL_PATH,
+  ...REQUIREMENT_RAIL_HARNESS,
 });
 
 const STATES = [
@@ -174,21 +157,6 @@ function openChoice(props = {}) {
     panelId: 'panel-1',
     ...props,
   });
-}
-
-function alternativesIn(target) {
-  return [...target.querySelectorAll('[data-requirement-alternative]')];
-}
-
-function tilesIn(target) {
-  return [...target.querySelectorAll('[data-requirement-slot]')];
-}
-
-/** A slot's accessible name: the button's own, or the labelled image inside a fixed slot. */
-function nameOf(tile) {
-  return (
-    tile.getAttribute('aria-label') ?? tile.querySelector('[role="img"]').getAttribute('aria-label')
-  );
 }
 
 /** A stand-in for the panel content the composition root supplies. */

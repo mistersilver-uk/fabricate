@@ -148,6 +148,14 @@ An essence can be one of the alternatives, such as 2 Iron Ingots or 3 units of F
 
 {% include screenshot.html case="player-crafting-chooser-open" caption="The player's side of a requirement with alternatives." %}
 
+An alternative can also be an **All of** option, which needs several parts together, such as 1 Iron Ingot and 1 Oak Wood.
+The crafting window shows it as one tile named by its parts, such as "Iron Ingot + Oak Wood", with a count of the parts ready.
+The option is short while any part is short, and you can still choose it.
+Once chosen, it blocks the craft and names the first part that is short.
+A craft spends every part, so the consumption plan and the shopping list show the parts as separate rows.
+The run journal and its history show the option as one requirement with no quantity of its own.
+The recipe editor lists an **All of** option read-only with a remove button, and does not yet create or edit one.
+
 ## Results
 
 On the **Results** tab, each result set lists what a craft awards.

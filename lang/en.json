@@ -1120,6 +1120,9 @@
           "OptionsOne": "{count} alternative",
           "OptionsMany": "{count} alternatives",
           "ChooseOne": "Choose 1 of {count}",
+          "AllOfPartsPip": "{met}/{total}",
+          "AllOfTileMet": "{name}. All {total} parts are ready.",
+          "AllOfTileShort": "{name}. {met} of {total} parts ready.",
           "Change": "Change",
           "EditPool": "Edit selection",
           "AddItems": "Add items"
@@ -3334,6 +3337,9 @@
           "IssueUnproducedOutcomeTier": "A check outcome produces no result set.",
           "IssueUnreachableResultGroup": "A result set is not reached by any ingredient set.",
           "IssueMissingTaughtRecipe": "A result teaches a recipe that is no longer in this system.",
+          "IssueAllOfMode": "An “Any one of” group offers an “All of” option, which this mode cannot use.",
+          "IssueAllOfEssencePart": "An “All of” option holds an essence part.",
+          "IssueAllOfNestedPart": "An “All of” option holds a part that nests other options.",
           "IssueChoiceGroupInProgressive": "A result set holds a choice of rewards, which a progressive system cannot award.",
           "IssueChoiceGroupTooFew": "A choice of rewards holds fewer than two alternatives.",
           "IssueChoiceGroupSettings": "A choice of rewards names a chooser or an award rule Fabricate does not recognise.",
@@ -7663,6 +7669,7 @@
             "ValidationErrorPrerequisites": "Choose at least one prerequisite or turn prerequisites off.",
             "ValidationErrorBonus": "Enter a bonus expression or turn the bonus off.",
             "ValidationErrorRepair": "Repair group {group} is incomplete.",
+            "ValidationErrorRepairAllOf": "Repair group {group} cannot offer an “All of” option.",
             "ValidationErrorGeneric": "Some Tool settings are incomplete."
           },
           "Actions": "Tools actions",
@@ -10993,7 +11000,9 @@
     "Labels": {
       "UnknownComponent": "Unknown Component",
       "UnknownTool": "Unknown Tool",
-      "UnknownItem": "Unknown Item"
+      "UnknownItem": "Unknown Item",
+      "AllOfJoin": "{left} + {right}",
+      "AllOfJoinSpoken": "{left} and {right}"
     },
     "Tool": {
       "BrokenNameSuffix": " (broken)"

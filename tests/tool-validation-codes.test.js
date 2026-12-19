@@ -91,6 +91,20 @@ describe('Tool studio validation projection', () => {
     );
   });
 
+  it('projects a repair group offering an All-of option to its own notice, on the repair row', () => {
+    const issue = { code: CODES.REPAIR_GROUP_ALL_OF, params: { index: 1 }, message: 'reworded' };
+    assert.deepEqual(toolValidationPresentation(issue), {
+      key: 'ValidationErrorRepairAllOf',
+      data: { group: 2 },
+    });
+
+    const { checks, unknownErrors } = toolEditorValidation({}, 'toolSpecific', [issue]);
+    const repair = checks.find((entry) => entry.id === 'repair');
+    assert.equal(unknownErrors.length, 0);
+    assert.equal(repair.valid, false);
+    assert.equal(toolIssueAddress(repair).focusTarget, 'tool-on-break');
+  });
+
   it('collapses a codeless or unknown failure to the generic key', () => {
     for (const entry of [
       'breakage.formula is required',

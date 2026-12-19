@@ -51,9 +51,12 @@ function unitsOf(plan, itemId) {
     .reduce((sum, entry) => sum + Math.max(0, Number(entry.quantity) || 0), 0);
 }
 
-/** An essence or currency option holds no stack: it reads as its need while it can be funded. */
+const UNSTOCKED_KINDS = new Set(['essence', 'currency', 'allOf']);
+
+/** An essence, currency or All-of option holds no stack: it reads as its need while it can be
+ * funded. */
 function heldOf(presentation) {
-  if (presentation.kind !== 'essence' && presentation.kind !== 'currency') {
+  if (!UNSTOCKED_KINDS.has(presentation.kind)) {
     return presentation.candidates.reduce((sum, item) => sum + item.held, 0);
   }
   return presentation.available ? presentation.need : 0;
