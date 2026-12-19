@@ -242,6 +242,27 @@ describe('the inline duration field', () => {
     assert.deepEqual(reported.at(-1), { weeks: 2, days: 4, hours: 0, months: 0 });
   });
 
+  it('reports null once a drawn weeks steps to zero with every other unit', async () => {
+    const { reported } = await mountField({
+      value: { weeks: 1 },
+      units: ['weeks', 'days'],
+      ariaLabel: 'Deadline',
+    });
+    await press(stepper('weeks', 'decrement'), 'the weeks decrement');
+    assert.deepEqual(reported, [null]);
+  });
+
+  it('draws the formatted reading for a summary of white space alone', async () => {
+    await mountField({ value: { hours: 6 }, summary: '   ', ariaLabel: 'Open for' });
+    const reading = `6 ${rendered(`${RECIPE}.DurationUnitAbbrev.hours`)}`;
+    assert.equal($('[data-recipe-duration-label]').textContent.trim(), reading);
+  });
+
+  it('draws the empty trigger in the neutral tone', async () => {
+    await mountField({ value: null, layout: 'popover', ariaLabel: 'Open for' });
+    assert.ok($('[data-recipe-duration-trigger]').classList.contains('is-neutral'));
+  });
+
   it('draws the compact reading only beside showLabel, and the caller’s emptyLabel while empty', async () => {
     const props = { value: null, emptyLabel: 'No deadline', ariaLabel: 'Deadline' };
     await mountField(props);
@@ -294,6 +315,7 @@ describe('the popover duration field', () => {
       'the title tells how to clear'
     );
     assert.ok(chip.classList.contains('is-action'), 'the chip at its action density');
+    assert.equal(chip.classList.contains('is-neutral'), false, 'no tone while a unit counts');
     assert.ok(chip.classList.contains('is-truncated'), 'the chip truncates its words');
     assert.ok(chip.closest('.fabricate-duration-field.is-popover'));
     assert.equal(panel(), null, 'closed until pressed');
