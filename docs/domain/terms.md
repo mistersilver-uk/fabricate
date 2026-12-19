@@ -2628,7 +2628,9 @@ Spec reference: openspec/specs/companion-api/spec.md
 A simple slot answers a pass or a fail and a **Check Margin**, and a routed slot answers the matched tier's `outcomeId` and the margin against that tier, leaving the caller to grade the tier.
 An override of the slot's difficulty applies only under its own target source, and one supplied under another source is a **Dormant Override**, ignored as an Action Difficulty's is.
 The roll runs through the shared formula runners, so it inherits their prompt, roll mode and chat path, and it posts to chat only when it is interactive.
-On an owner's client the owner evaluates the roll, unlike a versioned player check, which the GM evaluates, so a caller grading on its margin treats it as a total the player reported.
+On an owner's client the owner evaluates the roll, unlike a versioned player check, which the GM evaluates.
+That client also chooses the overrides, modifiers and roll decision, so the grade, the tier, the margin and the evaluation snapshot are all player-reported.
+An explicit modifier list is only a source set, from which the system's combination rule still selects.
 
 Canonical mapping: `rollSystemCheck` in `src/systems/companionSystemCheck.js`; the owner predicate `_requireOwnerActor` and `rollSystemCheck` in `src/bootstrap/companionFacade.js`; `COMPANION_CALL_SITES.ownerAction` in `src/systems/companionContract.js`
 
@@ -2638,6 +2640,7 @@ Spec reference: openspec/specs/companion-api/spec.md
 
 The margin is the one **Executed Check Evidence** records: [Executed Check Evidence](#executed-check-evidence) states when it is `null` and that it ignores any forced disposition.
 Under a meet or an exceed comparison the sign is the same, so a result exactly at its target has a margin of `0` whether or not it passed.
+Under a count the margin is the net successes less the required count, while the snapshot's target is the per-die threshold.
 
 Canonical mapping: `effectiveMargin` in `src/systems/checkEvaluation.js`; `executedSumEvidence` in `src/systems/checkRoll.js`
 

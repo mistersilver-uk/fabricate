@@ -20,7 +20,7 @@ import {
   resolveModifierPolicy,
   resolveSelectedCheckModifiers,
 } from './checkModifierResolver.js';
-import { activeCheckEvaluation, actorRollData, isValidTargetAdjustment } from './checkTarget.js';
+import { activeCheckEvaluation, actorRollData } from './checkTarget.js';
 import {
   CHECK_ROLL_DEFAULT_LABEL,
   COMPANION_CALL_SITES,
@@ -52,13 +52,17 @@ const ROLLABLE_SLOTS = Object.freeze(['simple', 'routed']);
 /** The comparisons a `compare` override may name: `meet` is inclusive, `exceed` strict. */
 const COMPARISONS = Object.freeze(['meet', 'exceed']);
 
-/** Whether an active override value holds, per the field its target source reads. */
+/**
+ * Whether an active override value holds, for the fields the target resolver would read without
+ * refusing; it refuses an invalid `adjustment` itself, as `adjustment-invalid`.
+ */
 const OVERRIDE_HOLDS = Object.freeze({
   dc: (value) => Number.isSafeInteger(value),
-  adjustment: (value, evaluation) =>
-    isValidTargetAdjustment(evaluation.target.adjustmentKind, value),
   successes: (value) => normalizeNullableSuccesses(value) === value,
 });
+
+/** The roll modes a forwarded `rollDecision` may name, as the roll prompt offers them. */
+const ROLL_MODES = Object.freeze(['publicroll', 'gmroll', 'blindroll', 'selfroll']);
 
 /**
  * The referenced slot, or a refusal: an unknown `checkKind` before an unknown system. `enabled`
@@ -81,11 +85,14 @@ function resolveReference(request, seams) {
   };
 }
 
-/** The ids a context applies for `actor`, ranked against its roll data as the roll ranks them. */
+/**
+ * The ids a context applies for `actor`, ranked against its roll data as the roll ranks them. A
+ * blocked entry adds nothing, so it is not counted as applied.
+ */
 function selectedModifierIds(context, actor) {
-  return resolveSelectedCheckModifiers(context, makeRollDataExpressionResolver(actor)).map(
-    (modifier) => modifier.id
-  );
+  return resolveSelectedCheckModifiers(context, makeRollDataExpressionResolver(actor))
+    .filter((modifier) => modifier.blocked !== true)
+    .map((modifier) => modifier.id);
 }
 
 /** One offered modifier; `expression` rides in a GM's answer alone. */
@@ -129,17 +136,20 @@ export function describeSystemCheck(request, seams) {
 /**
  * The overrides active under the slot's target source, or `null` for a malformed one. `dc`
  * applies under a fixed target, `adjustment` under a character value, `successes` under a
- * count, and `compare` under a sum; any other is a Dormant Override, ignored unvalidated.
+ * count, and `compare` under a sum; any other is a Dormant Override, ignored unvalidated. A
+ * fixed routed slot grades by its value ranges alone, so it reads neither `dc` nor `compare`.
  */
-function activeOverrides(config, overrides) {
+function activeOverrides(slot, overrides) {
   if (overrides === undefined || overrides === null) return {};
   if (!isPlainObject(overrides)) return null;
+  const { config } = slot;
+  if (slot.slot === 'routed' && config.type === 'fixed') return {};
   const evaluation = activeCheckEvaluation(config);
   const field = difficultyField(config);
   const active = {};
   const value = overrides[field];
   if (value !== undefined && value !== null) {
-    if (!OVERRIDE_HOLDS[field](value, evaluation)) return null;
+    if (OVERRIDE_HOLDS[field] && !OVERRIDE_HOLDS[field](value)) return null;
     active[field] = value;
   }
   const { compare } = overrides;
@@ -150,18 +160,24 @@ function activeOverrides(config, overrides) {
   return active;
 }
 
-/** The modifier context the roll applies: the policy's own, or the explicit ids it may apply. */
+/**
+ * The modifier context the roll applies: the policy's own, or the explicit ids it may apply as
+ * the source set, from which the system's combination rule still selects.
+ */
 function appliedModifierContext(context, modifierIds) {
   if (modifierIds === undefined || modifierIds === null) return context;
   if (!Array.isArray(modifierIds)) return null;
   const wanted = new Set(modifierIds);
   const applied = resolveEligibleModifierIds(context).filter((id) => wanted.has(id));
-  return {
-    ...context,
-    systemPolicy: 'addAll',
-    defaultModifierIds: applied,
-    subjectModifierIds: null,
-  };
+  return { ...context, defaultModifierIds: applied, subjectModifierIds: null };
+}
+
+/** Whether a forwarded decision is malformed: one on a non-interactive roll, or an unknown mode. */
+function rollDecisionInvalid(rollDecision, interactive) {
+  if (!rollDecision) return false;
+  if (!interactive) return true;
+  const { rollMode } = rollDecision;
+  return rollMode !== undefined && rollMode !== null && !ROLL_MODES.includes(rollMode);
 }
 
 /** A target refusal's outcome, as the Standalone Check Roll names a count or target refusal. */
@@ -215,7 +231,6 @@ function systemCheckRollOptions({ request, config, evaluation, label, dc, intera
       seams.prompt
     ),
     ...authoredOfferOptions(config),
-    evaluation,
     ...(rollDecision && {
       rollDecision: {
         bonus: rollDecision.bonus,
@@ -259,7 +274,7 @@ function runSystemCheck({ slot, config, evaluation, target, craftingModifier, re
 
 async function settleSystemCheck(request, seams) {
   const interactive = request?.interactive === true;
-  if (request?.rollDecision && !interactive) {
+  if (rollDecisionInvalid(request?.rollDecision, interactive)) {
     return systemCheckRollResult(COMPANION_OUTCOMES.invalidRollDecision);
   }
   if (request?.rollDecision?.confirmed === false) {
@@ -268,7 +283,7 @@ async function settleSystemCheck(request, seams) {
   const reference = resolveReference(request, seams);
   if (reference.refusal) return systemCheckRollResult(reference.refusal);
   if (!reference.enabled) return systemCheckRollResult(COMPANION_OUTCOMES.checkModeUnsupported);
-  const active = activeOverrides(reference.slot.config, request?.overrides);
+  const active = activeOverrides(reference.slot, request?.overrides);
   const modifierContext = appliedModifierContext(reference.context, request?.modifierIds);
   if (!active || !modifierContext) {
     return systemCheckRollResult(COMPANION_OUTCOMES.evaluationInvalid);
@@ -321,8 +336,8 @@ async function settleSystemCheck(request, seams) {
 
 /**
  * Roll the referenced slot for `request.actor`, already resolved by the facade's owner gate.
- * `modifierIds` null applies the policy's default set, and an explicit list only the ids it shares
- * with the eligible set. Never throws: a thrown roll answers `rollFailed` with its `detail`.
+ * `modifierIds` null applies the policy's default set, and an explicit list the policy's pick from
+ * the ids it shares with the eligible set. Never throws: a thrown roll answers `rollFailed`.
  */
 export async function rollSystemCheck(request, seams) {
   try {

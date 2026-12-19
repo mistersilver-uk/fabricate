@@ -752,10 +752,11 @@ It answers `{ success, enabled, name, product, resolutionMode, formula, modifier
 `resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
 `name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
 `modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
-A non-GM answer omits `expression`.
+A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
 `defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
 An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
 An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field `null` and both lists empty.
+A description that throws answers `systemNotFound` too.
 
 `rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
 Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
@@ -764,21 +765,25 @@ A slot's dynamic DC macro is not run, because that macro takes a recipe and an i
 It answers `{ success, passed, total, outcomeId, margin, evaluation, outcome, message }`.
 
 `modifierIds` that is `null` or omitted applies the policy's default set.
-An explicit array is intersected with the ids `resolveEligibleModifierIds` answers for the slot, in the eligible order, and the result is `appliedModifierIds`.
+An explicit array is intersected with the ids `resolveEligibleModifierIds` answers for the slot, in the eligible order, and the system's combination rule then selects from that list, so `appliedModifierIds` is what it selects.
+A blocked library entry adds nothing, so neither `appliedModifierIds` nor `defaultModifierIds` lists it.
 A `modifierIds` that is neither refuses `evaluationInvalid`.
 
 `overrides` is `{ dc, adjustment, successes, compare }`, and each key is optional.
 Each override applies only under its own target source: `dc` under a fixed target, `adjustment` under a character value, `successes` under a count, and `compare` under a sum.
 An override supplied under another source is a **Dormant Override**, and it is ignored without being validated.
+A fixed routed slot grades by its value ranges alone, so its `dc` and `compare` overrides are dormant.
 An active `dc` is a safe integer, an active `adjustment` is a value its adjustment kind accepts, an active `successes` is an integer from 0 through 20, and an active `compare` is `'meet'` or `'exceed'`.
 A malformed active override, or an `overrides` that is not a plain object, refuses `evaluationInvalid`.
 
 A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
 A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
+A total below every tier answers the lowest tier, with a negative `margin`.
 A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
 The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
 `margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
-Under `gte` and `gt` it is the total less the target, and under `lte` and `lt` it is the target less the total.
+Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.
+Under a count, `margin` is the net successes less the required count, and `target` is the per-die threshold.
 `evaluation` is `{ formula, target, appliedModifierIds, outcomeId, margin }` for the caller to persist, where `formula` is the executed resolved formula.
 Every refusal answers `passed`, `total`, `outcomeId`, `margin` and `evaluation` as `null`.
 
@@ -794,11 +799,12 @@ A GM whose actor does not resolve answers `noActor`.
 
 On `ownerAction` the owner's client evaluates the roll, unlike Fabricate's versioned player checks, which the GM evaluates.
 Fabricate provides no GM-side verification of it.
-A caller that grades on `margin` treats it as a total the player reported.
+On `ownerAction` the owner's client chooses the overrides, modifiers and roll decision as well as evaluating the roll, so `passed`, `outcomeId`, `margin` and `evaluation` are all player-reported.
 
 The roll posts to chat only when `interactive` is `true`, and with no forwarded roll mode the client's own mode applies.
+A blind or self roll hides the chat card, but the answer still returns the outcome to the caller.
 An interactive roll opens Fabricate's roll prompt, and a dismissed prompt answers `cancelled`, as does a forwarded `rollDecision` with `confirmed: false`.
-A `rollDecision` on a non-interactive request refuses `invalidRollDecision`.
+A `rollDecision` on a non-interactive request refuses `invalidRollDecision`, as does one whose `rollMode` is not `'publicroll'`, `'gmroll'`, `'blindroll'` or `'selfroll'`.
 A client with no dice engine refuses `engineUnavailable`, a target or a dice pool the actor cannot answer refuses `targetUnresolved` or `poolUnresolved`, and a roll that throws answers `rollFailed` with `messageData.detail`.
 
 Their key tables and answers live in `src/systems/companionSystemCheckContract.js`, beside `companionContract.js`, which declares only their rows, their tokens and the `ownerAction` call site.

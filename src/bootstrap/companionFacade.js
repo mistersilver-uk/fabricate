@@ -430,7 +430,7 @@ export const companionFacade = {
       isGm: game.user?.isGM === true,
       resolveSystem: (systemId) => this.craftingSystemManager?.getSystem?.(systemId) ?? null,
       readGatheringMode: (system) =>
-        this.gatheringRichStateService?._systemEconomy?.(system?.id)?.resolutionMode ?? 'd100',
+        this.gatheringRichStateService?.systemEconomy?.(system?.id)?.resolutionMode ?? 'd100',
       librariesStore: this.characterLibrariesStore ?? null,
       runRouted: runFormulaRouted,
     };

@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { resolveEligibleModifierIds } from '../src/systems/checkModifierResolver.js';
-import { runFormulaPassFail, runFormulaRouted } from '../src/systems/checkRoll.js';
 import { resolveBulkCheckDecision, rollActorCheck } from '../src/systems/companionCheckRoll.js';
 import {
   CHECK_ROLL_MESSAGE_KEYS,
@@ -12,13 +11,12 @@ import {
   COMPANION_OUTCOMES,
   gateCompanionCallSite,
 } from '../src/systems/companionContract.js';
-import { describeSystemCheck, rollSystemCheck } from '../src/systems/companionSystemCheck.js';
+import { describeSystemCheck } from '../src/systems/companionSystemCheck.js';
 import {
   SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS,
   SYSTEM_CHECK_ROLL_MESSAGE_KEYS,
   systemCheckRollResult,
 } from '../src/systems/companionSystemCheckContract.js';
-import { buildInteractiveRollOptions } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 
 import {
   assertLocalizationKey,
@@ -31,127 +29,20 @@ import {
   installFacadeGame,
   makeFacadeActor,
 } from './helpers/fabricateFacadeHarness.js';
+import {
+  ACTOR,
+  installClient,
+  installRoll,
+  makeSeams,
+  makeSystem,
+  MODIFIERS,
+  posts,
+  roll,
+  STUB_RUNNER,
+} from './helpers/systemCheckFixtures.js';
 
 const { gmAction, broadcast, ownerAction } = COMPANION_CALL_SITES;
 const O = COMPANION_OUTCOMES;
-const ACTOR = { id: 'actor-1', name: 'Idrin', getRollData: () => ({ skill: 14 }) };
-
-let posts = [];
-
-/** A `globalThis.Roll` whose every roll totals `total`, recording what it built and posted. */
-function installRoll(total = 12) {
-  const built = [];
-  class FakeRoll {
-    constructor(formula) {
-      built.push(String(formula));
-      this.formula = formula;
-      this.total = total;
-      this.dice = [{ number: 1, faces: 20, total, results: [{ result: total, active: true }] }];
-    }
-    async evaluate() {
-      return this;
-    }
-    async toMessage(messageData, options) {
-      posts.push(options);
-      return { id: 'msg' };
-    }
-    static validate() {
-      return true;
-    }
-  }
-  FakeRoll.replaceFormulaData = (formula, data) =>
-    String(formula).replaceAll(/@([\w.]+)/g, (_match, key) => String(data?.[key] ?? 0));
-  Object.assign(globalThis, { Roll: FakeRoll });
-  return built;
-}
-
-/** Chat and the client's own roll mode; `v14` installs the V14 `applyMode` applier. */
-function installClient({ rollMode = 'blindroll', v14 = false } = {}) {
-  posts = [];
-  Object.assign(globalThis, {
-    ChatMessage: {
-      create: async () => ({ id: 'msg' }),
-      getSpeaker: ({ actor } = {}) => ({ alias: actor?.name ?? '' }),
-      ...(v14 && { applyMode: () => {} }),
-    },
-    game: { settings: { get: () => rollMode }, i18n: { localize: (key) => key } },
-  });
-}
-
-const MODIFIERS = Object.freeze([
-  { id: 'm-keen', label: 'Keen', expression: '2' },
-  { id: 'm-steady', label: 'Steady', expression: '1', min: 0, max: 3 },
-  { id: 'm-unmarked', label: 'Unmarked', expression: '5' },
-]);
-
-const TIERS = Object.freeze([
-  { id: 't-pass', name: 'Pass', success: true, dc: 0 },
-  { id: 't-great', name: 'Great', success: true, dc: 5 },
-]);
-
-/** A crafting system whose `slot` (simple or routed) carries `check`. */
-function makeSystem({ mode = 'simple', check = {}, policy = 'addAll', marked } = {}) {
-  return {
-    id: 'sys-1',
-    resolutionMode: mode,
-    modifiers: MODIFIERS,
-    craftingCheck: {
-      defaultModifierPolicy: policy,
-      defaultModifierIds: marked ?? ['m-keen', 'm-steady'],
-      simple: { rollFormula: '1d20', dc: 10, ...check },
-      routed: {
-        rollFormula: '1d20',
-        dc: 10,
-        type: 'relative',
-        relativeOutcomes: TIERS,
-        ...check,
-      },
-      progressive: { rollFormula: '1d20' },
-    },
-    salvageResolutionMode: 'progressive',
-    salvageCraftingCheck: { progressive: { rollFormula: '1d20' } },
-    gatheringCraftingCheck: { routed: { rollFormula: '1d20', dc: 10, relativeOutcomes: TIERS } },
-  };
-}
-
-/** The leaf's seam bag over `system`; `runner` replaces both runners with a recording stub. */
-function makeSeams({ system = makeSystem(), isGm = true, elected = true, prompt, runner } = {}) {
-  const calls = { prompt: 0, inputs: [] };
-  const record = (run) => (input) => {
-    calls.inputs.push(input);
-    return (runner ?? run)(input);
-  };
-  return {
-    calls,
-    seams: {
-      isGm,
-      isElectedExecutor: () => elected,
-      hasDiceEngine: () => typeof globalThis.Roll === 'function',
-      localize: (_key, fallback) => fallback,
-      prompt:
-        prompt ??
-        (async () => {
-          calls.prompt += 1;
-          return { confirmed: true };
-        }),
-      buildRollOptions: buildInteractiveRollOptions,
-      runPassFail: record(runFormulaPassFail),
-      runRouted: record(runFormulaRouted),
-      resolveSystem: (id) => (id === system.id ? system : null),
-      readGatheringMode: () => 'routed',
-      librariesStore: null,
-    },
-  };
-}
-
-const roll = (request, { seams }) =>
-  rollSystemCheck(
-    { actor: ACTOR, callSite: gmAction, systemId: 'sys-1', checkKind: 'crafting', ...request },
-    seams
-  );
-
-/** A recording runner answering a pass, for the tests that read only what reached it. */
-const STUB_RUNNER = () => ({ success: true, outcome: 'pass', value: 1, data: { total: 1 } });
 
 describe('rollSystemCheck answers by resolution mode', () => {
   it('grades a simple slot: passed and margin, no outcomeId, and the evaluation snapshot', async () => {
@@ -290,6 +181,51 @@ describe('an override applies only under its own target source', () => {
     });
   }
 
+  it('reads neither dc nor compare under a fixed routed slot', async () => {
+    installClient();
+    installRoll();
+    const fixed = [{ id: 't-low', start: 1, end: 20, success: true }];
+    const check = { type: 'fixed', fixedOutcomes: fixed, relativeOutcomes: [] };
+    const system = makeSystem({ mode: 'routedByCheck', check, marked: [] });
+    const bag = makeSeams({ system, runner: STUB_RUNNER });
+    for (const overrides of [{ dc: 17 }, { dc: 'x' }, { compare: 'gte' }, { compare: 'exceed' }]) {
+      assert.equal((await roll({ overrides }, bag)).outcome, O.rolled, JSON.stringify(overrides));
+    }
+    assert.ok(
+      bag.calls.inputs.every((input) => input.dc === 10 && input.thresholdMode !== 'exceed')
+    );
+    assert.deepEqual(
+      bag.calls.inputs.map((input) => [input.type, input.fixedOutcomes, input.minOutcomeId]),
+      Array.from({ length: 4 }, () => ['fixed', fixed, null])
+    );
+  });
+
+  it('treats a null dc or compare as absent, and refuses an unsafe dc', async () => {
+    installClient();
+    installRoll();
+    const bag = makeSeams({ runner: STUB_RUNNER });
+    assert.equal(
+      (await roll({ overrides: { dc: null, compare: null } }, bag)).outcome,
+      O.checkPassed
+    );
+    assert.equal(bag.calls.inputs[0].dc, 10);
+    assert.equal(bag.calls.inputs[0].thresholdMode, undefined);
+    const unsafe = await roll({ overrides: { dc: 2 ** 53 } }, bag);
+    assert.equal(unsafe.outcome, O.evaluationInvalid);
+  });
+
+  it('refuses a successes override outside the count range', async () => {
+    installClient();
+    installRoll();
+    const system = makeSystem({ check: { evaluation: countEvaluation() } });
+    const bag = makeSeams({ system, runner: STUB_RUNNER });
+    for (const successes of [-1, 1.5, '3', 21]) {
+      const answer = await roll({ overrides: { successes } }, bag);
+      assert.equal(answer.outcome, O.evaluationInvalid, String(successes));
+    }
+    assert.equal(bag.calls.inputs.length, 0);
+  });
+
   it('refuses a malformed active override, and ignores a malformed dormant one', async () => {
     installClient();
     installRoll();
@@ -337,12 +273,49 @@ describe('modifierIds picks from the eligible set', () => {
     assert.equal((await roll({ modifierIds: 'm-keen' }, makeSeams())).outcome, O.evaluationInvalid);
   });
 
-  it('applies every id of an explicit list, whatever the policy would select', async () => {
+  it('lets the combination rule select from an explicit list', async () => {
     installClient();
     installRoll();
-    const system = makeSystem({ policy: 'highest' });
-    const answer = await roll({ modifierIds: ['m-keen', 'm-steady'] }, makeSeams({ system }));
-    assert.deepEqual(answer.evaluation.appliedModifierIds, ['m-keen', 'm-steady']);
+    const all = ['m-keen', 'm-steady', 'm-unmarked'];
+    const marked = all;
+    const applied = async (policy, extra = {}) => {
+      const system = makeSystem({ policy, marked });
+      Object.assign(system.craftingCheck, extra);
+      const bag = makeSeams({ system });
+      const answer = await roll({ modifierIds: all }, bag);
+      return answer.evaluation.appliedModifierIds;
+    };
+    assert.deepEqual(await applied('highest'), ['m-unmarked'], 'the best one alone');
+    assert.deepEqual(await applied('playerPicks', { maxModifierPicks: 1 }), ['m-unmarked']);
+    assert.deepEqual(await applied('playerPicks', { maxModifierPicks: 2 }), [
+      'm-keen',
+      'm-unmarked',
+    ]);
+    assert.deepEqual(await applied('addAll'), all);
+    assert.deepEqual(await applied('bySubject'), all);
+  });
+
+  it('counts no blocked modifier as applied', async () => {
+    installClient();
+    const built = installRoll();
+    const system = makeSystem({ marked: ['m-bad', 'm-keen'] });
+    system.modifiers = [
+      ...MODIFIERS,
+      { id: 'm-bad', label: 'Bad', expression: '4', min: 5, max: 1 },
+    ];
+    const answer = await roll({}, makeSeams({ system }));
+    assert.deepEqual(answer.evaluation.appliedModifierIds, ['m-keen']);
+    assert.ok(built.some((formula) => formula.includes('2')));
+    const described = describeSystemCheck(
+      { systemId: 'sys-1', checkKind: 'crafting' },
+      makeSeams({ system }).seams
+    );
+    assert.deepEqual(described.defaultModifierIds, ['m-keen']);
+    assert.deepEqual(
+      described.modifiers.map((row) => row.id),
+      ['m-bad', 'm-keen'],
+      'a blocked entry is still offered'
+    );
   });
 });
 
@@ -421,6 +394,9 @@ describe('the roll prompt, chat and refusals', () => {
     const bag = makeSeams();
     const cases = [
       [{ rollDecision: { bonus: '1' } }, O.invalidRollDecision],
+      [{ interactive: true, rollDecision: { rollMode: 'roll' } }, O.invalidRollDecision],
+      [{ interactive: true, rollDecision: { rollMode: 'public' } }, O.invalidRollDecision],
+      [{ interactive: 'true', rollDecision: { rollMode: 'gmroll' } }, O.invalidRollDecision],
       [{ systemId: 'ghost' }, O.systemNotFound],
       [{ checkKind: 'alchemy' }, O.invalidCheckKind],
       [{ checkKind: 'constructor', systemId: 'ghost' }, O.invalidCheckKind],
@@ -562,6 +538,25 @@ describe('describeSystemCheck', () => {
       assert.equal(refused.success, false);
       assert.equal(refused.enabled, null);
       assert.deepEqual([refused.modifiers, refused.defaultModifierIds], [[], []]);
+    }
+  });
+
+  it('answers systemNotFound for a description that throws', () => {
+    const { seams } = makeSeams();
+    const failing = {
+      ...seams,
+      resolveSystem: () => {
+        throw new Error('broken');
+      },
+    };
+    const original = console.error;
+    console.error = () => {};
+    try {
+      const described = describeSystemCheck({ systemId: 'sys-1', checkKind: 'crafting' }, failing);
+      assert.equal(described.outcome, O.systemNotFound);
+      assert.equal(described.message, SYSTEM_CHECK_DESCRIBE_MESSAGE_KEYS[O.systemNotFound]);
+    } finally {
+      console.error = original;
     }
   });
 
