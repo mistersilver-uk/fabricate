@@ -545,7 +545,7 @@ A shortfall anywhere refuses everywhere.
 One cost the pool cannot cover refuses the WHOLE call as `insufficient` before anything is written, with every ledger row reporting `attempted: false`, because a partly-paid downtime cost is worse than an unpaid one.
 
 The consume's zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts` and `creditNotConfigured`.
-`insufficient` is EXCLUDED too: the pre-check's shortfall writes nothing, but a pool that moves between the pre-check and the currency settle answers `insufficient` after the earlier costs were written and given back, and its ledger rows read `attempted: true`.
+`insufficient` is excluded too: the pre-check's shortfall writes nothing, but a pool that moves between the pre-check and the currency settle answers `insufficient` after the earlier costs were written, with those earlier rows reading `attempted: true` and the shortfall row `attempted: false`.
 **`consumeFailed` is deliberately EXCLUDED**, and a give-back that itself failed is the reason.
 Some `consumeFailed` answers wrote nothing — a cost naming a system or component that does not resolve is refused in the pre-check — and some wrote and could not fully un-write, and the outcome token alone cannot carry that distinction.
 
@@ -553,7 +553,7 @@ The **ledger** carries it, and the discrimination is four-way rather than two-wa
 `consumed === null` with an empty `ledger` means the request was refused before any cost was priced;
 `consumed === 0` with every row `attempted: false` means the pool was priced and the call refused, and nothing was written;
 `consumed === 0` with some row `attempted: true` means writes were issued and every one was given back;
-and `consumed > 0` beside `consumeFailed` means the give-back did NOT fully complete, that much is still gone, and each row's `takes` name from whom.
+and `consumed > 0` beside `consumeFailed` or `insufficient` means the give-back did NOT fully complete, that much is still gone, and each row's `takes` name from whom.
 `attempted` is DERIVED from the row's own outcome and `consumed` is SUMMED from the rows, which are themselves summed from their takes, so no two published figures can disagree.
 A row whose whole component bucket failed before the give-back reports its FULL planned allocation rather than the part that was written, which over-states on the safe side: a caller deciding whether to make a player whole again is better served by a number that cannot be too small.
 
