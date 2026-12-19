@@ -1,15 +1,14 @@
-import { Ingredient } from './Ingredient.js';
+import { ingredientOptionFrom } from './IngredientAllOf.js';
 
 /**
- * Represents one ingredient group where any one option can satisfy the group.
+ * Represents one ingredient group where any one option can satisfy the group: an `Ingredient`,
+ * or an All-of Alternative (`IngredientAllOf`) whose parts are all spent.
  */
 export class IngredientGroup {
   constructor(data = {}) {
     this.id = data.id || foundry.utils.randomID();
     this.name = data.name || '';
-    this.options = (data.options || []).map((option) =>
-      option instanceof Ingredient ? option : Ingredient.fromJSON(option)
-    );
+    this.options = (data.options || []).map(ingredientOptionFrom);
   }
 
   /** Validate this ingredient group. */

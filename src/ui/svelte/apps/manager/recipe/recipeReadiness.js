@@ -25,6 +25,7 @@
 import { resultGroupRequired } from '../../../../../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../../../../../models/match/matchTypes.js';
 import { isChoiceGroup, resultLeaves } from '../../../../../utils/choiceGroupShape.js';
+import { groupParts } from '../../../../../utils/ingredientOptionLeaves.js';
 import { buildRecipeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { groupProblems } from '../../../components/resultGroupEdits.js';
@@ -41,6 +42,12 @@ function asArray(value) {
  * or set. `null` for an option with no usable match.
  */
 function optionSignature(option) {
+  if (Array.isArray(option?.allOf)) {
+    // An All-of is as distinct as its sorted parts; one part without a signature leaves it unknown.
+    const parts = option.allOf.map(optionSignature);
+    if (parts.length === 0 || parts.some((part) => !part)) return null;
+    return `allOf(${parts.sort((a, b) => a.localeCompare(b)).join('+')})`;
+  }
   return getMatchHandler(option?.match).signature(option?.match);
 }
 
@@ -189,12 +196,12 @@ function collectSetDuplicateIssues(set, step, isMultiStep) {
 }
 
 /**
- * The component ids a group's options expand to against the system catalogue: a component option to
+ * The component ids a group's option parts expand to against the system catalogue: a component to
  * its own id, a tag option to every matching component's, and a currency option to nothing.
  */
 function requirementComponentIds(group, systemComponents) {
   const ids = new Set();
-  for (const option of asArray(group?.options)) {
+  for (const option of groupParts(group)) {
     const expanded = getMatchHandler(option?.match).expandToComponentIds(
       option?.match,
       systemComponents

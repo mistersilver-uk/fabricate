@@ -96,6 +96,7 @@ const RAW_MODULES = [
   'src/models/toolAlternatives.js',
   'src/ui/svelte/apps/manager/recipe/toolRequirementRows.js',
   'src/models/ingredientAssignment.js',
+  'src/models/ingredientAllOfPlan.js',
   'src/models/ingredientEssenceBlock.js',
   'src/models/ingredientLedger.js',
   // The essence block imports the shared essence allocator.
@@ -106,6 +107,8 @@ const RAW_MODULES = [
   'src/config/stackQuantityPathPresets.js',
   'src/utils/objectPath.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/Result.js',
   'src/utils/choiceGroupShape.js',
   'src/utils/rollFormulaRollability.js', // `Result.validate` proves a rolled amount through it.

@@ -21,6 +21,8 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/config/stackQuantityPathPresets.js',
   'src/models/Ingredient.js',
   'src/models/IngredientGroup.js',
+  'src/models/IngredientAllOf.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/models/Tool.js',
   'src/models/componentStartRules.js',
   'src/models/iterativeStepConfig.js',

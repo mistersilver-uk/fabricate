@@ -26,6 +26,7 @@ import { buildSystemExport, readExportSources } from '../../../systems/exportSou
 import { GATHERING_PARTY_ISSUE_CODES as PARTY_ISSUE } from '../../../systems/GatheringPartyStore.js';
 import { isGatheringRealmsEnabled } from '../../../systems/gatheringRealms.js';
 import { readLearnedRecipeEntries } from '../../../systems/recipeKeyedFlagEntries.js';
+import { groupParts } from '../../../utils/ingredientOptionLeaves.js';
 import { recipeReferencesEssence } from '../../../utils/recipeEssenceReferences.js';
 import { describeEssenceDeleteImpact } from '../../model/essenceBulkEditModel.js';
 import { describeComponentDeleteImpact } from '../../../utils/recipeComponentReferences.js';
@@ -3121,9 +3122,7 @@ export function createAdminStore(services) {
     for (const holder of [recipe, ...steps]) {
       for (const set of Array.isArray(holder?.ingredientSets) ? holder.ingredientSets : []) {
         for (const group of Array.isArray(set?.ingredientGroups) ? set.ingredientGroups : []) {
-          for (const option of Array.isArray(group?.options) ? group.options : []) {
-            addOption(required, option);
-          }
+          for (const option of groupParts(group)) addOption(required, option);
         }
         for (const option of Array.isArray(set?.ingredients) ? set.ingredients : []) {
           addOption(required, option);

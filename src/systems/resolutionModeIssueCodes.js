@@ -22,6 +22,9 @@ export const RECIPE_MODE_ISSUE_CODES = Object.freeze({
   ALCHEMY_EXPLICIT_STEPS: 'RECIPE_ALCHEMY_EXPLICIT_STEPS',
   ALCHEMY_GROUP_COUNT_MIN: 'RECIPE_ALCHEMY_GROUP_COUNT_MIN',
   ALCHEMY_GROUP_COUNT_EXACT: 'RECIPE_ALCHEMY_GROUP_COUNT_EXACT',
+  ALL_OF_MODE: 'RECIPE_ALL_OF_MODE',
+  ALL_OF_ESSENCE_PART: 'RECIPE_ALL_OF_ESSENCE_PART',
+  ALL_OF_NESTED_PART: 'RECIPE_ALL_OF_NESTED_PART',
 });
 
 const SALVAGE = SALVAGE_MODE_ISSUE_CODES;
@@ -58,6 +61,12 @@ const MESSAGES = Object.freeze({
   [RECIPE.ALCHEMY_EXPLICIT_STEPS]: () => 'Alchemy recipe must not have explicit steps',
   [RECIPE.ALCHEMY_GROUP_COUNT_MIN]: () => 'Alchemy recipe must have at least 1 result group',
   [RECIPE.ALCHEMY_GROUP_COUNT_EXACT]: () => 'Alchemy recipe must have exactly 1 result group',
+  [RECIPE.ALL_OF_MODE]: (p) =>
+    `Ingredient group "${p.group}" offers an all-of alternative, which ${p.mode} mode cannot use`,
+  [RECIPE.ALL_OF_ESSENCE_PART]: (p) =>
+    `Ingredient group "${p.group}" has an all-of alternative with an essence part`,
+  [RECIPE.ALL_OF_NESTED_PART]: (p) =>
+    `Ingredient group "${p.group}" has an all-of alternative with a part that nests other options`,
 });
 
 /** One coded issue `{ code, params, message }` for a code in either table above. */

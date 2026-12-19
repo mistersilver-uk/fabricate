@@ -103,6 +103,8 @@ The resolver finds such an assignment whenever one exists — including reassign
 This guarantee is **preserved** under essence-block resolution and is restated here because block resolution puts it squarely in play: moving every essence option out of its group's in-place branches into a single last-placed node moves it after the other item branches, never after currency.
 A group authored `[essence, currency]` therefore still tries the block branch before any currency option, and a block that cannot fund must backtrack into that group's currency option rather than stranding the group.
 - **Deterministic pick:** the greedy author-order assignment whenever one satisfies, otherwise the first satisfying assignment found by an item-level search under a fixed traversal: the set's non-essence groups in author order, followed by the set's essence options as a single last-placed backtrackable **essence block** (per non-essence group, non-currency options in author order then currency; per option, the greedy item subset first then alternatives).
+An All-of Alternative with no currency part is ordered as a non-currency option in its author position.
+One with a currency part is ordered with the currency options, in author order among them.
 The search is bounded by a generous node/subset safeguard; on the rare bound-hit it degrades to the greedy author-order pass (never worse than the greedy pass, never a double-count) — an implementation safeguard, not user-facing behaviour.
 The byte-for-byte equivalence with the greedy pass (zero churn) claims only sets with **no** essence group; a set carrying one resolves its essence options last by design, which is a strict relaxation and can never make a previously satisfiable set unsatisfiable.
 Resolution order is not emission order: `selectedIngredients` is still emitted one entry per non-missing group in **author-group order**, so a caller reading it back by running index (`RecipeManager._chosenOptionByGroup`) stays aligned with the authored groups even when an essence group is authored ahead of a component/tag group.
@@ -133,6 +135,14 @@ An essence option is resolved inside the ingredient set's single essence block r
 A multi-option group stays in place on its component/tag branches and enters the block only on the branch where its essence option is taken.
 The player steers the block through `essenceAllocation`, which selects **items** rather than options: `optionOverrides` answers "which option does this group use", while `essenceAllocation` answers "which held items fund the block, and how many units of each".
 The legacy per-set `IngredientSet.essences` map is a back-compat read for one release (the 1.17.0 migration folds each positive entry into a single-option essence group); it is threshold-only and never consumed, so it never enters an allocation.
+- An `IngredientGroup` option MAY be an **All-of Alternative** (`{ allOf: Ingredient[] }`, see `data-models` §IngredientGroup), whose parts are all spent when it is used.
+It is valid only in an ingredient set of a recipe whose `resolutionMode` is `simple`, `routedByIngredients` or `routedByCheck`.
+`alchemy`, `progressive` and `iterative` recipes refuse it.
+- An override selecting an All-of Alternative spends every part.
+An unsatisfied part blocks the craft and reports that part's have and need.
+`heldItemId` is ignored for it.
+- A component deletion removes the whole All-of Alternative.
+- A tag strip that leaves one of its tag parts with no tags also removes the whole All-of Alternative.
 - **Tools** are the reusable, potentially-breakable prerequisite primitive (replacing recipe-side catalysts).
 They are referenced by id at recipe and step level via `toolIds`.
 Named ingredient sets may additionally reference Tools when the Crafting System uses `routedByIngredients`; those same stored ids are inert for unnamed sets and every other resolution mode.
