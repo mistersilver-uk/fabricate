@@ -114,8 +114,13 @@ async function provePlayer(ctx, seeded) {
   });
   if (!player) return;
   try {
-    const [crafterUuid, otherUuid] = await uuidsOn(player.clientPage, seeded.actorIds);
-    const proof = { ...seeded, crafterUuid, otherUuid };
+    let proof = null;
+    await runStep(ctx, 'pooled-holdings-player-uuids', async () => {
+      const [crafterUuid, otherUuid] = await uuidsOn(player.clientPage, seeded.actorIds);
+      proof = { ...seeded, crafterUuid, otherUuid };
+      return {};
+    });
+    if (!proof) return;
     await runStep(ctx, 'pooled-holdings-own-read', () => proveOwnRead(player, proof));
     await runStep(ctx, 'pooled-holdings-refusals', () => proveRefusals(player, proof));
     await runStep(ctx, 'pooled-holdings-player-console', async () => {

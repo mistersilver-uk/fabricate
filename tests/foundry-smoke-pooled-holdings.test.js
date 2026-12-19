@@ -67,3 +67,56 @@ test('a seed that lands tags the system and gives two tagged copies', async () =
   assert.equal(ctx.results.steps[0].passed, false);
   assert.deepEqual([...world.crafter.items.keys()], [], 'the held copies were deleted after');
 });
+
+/** A stub page whose player join lands on a client whose every evaluate throws. */
+function joiningPage(world) {
+  const page = createStubPage(world);
+  const evaluate = page.evaluate;
+  const closed = [];
+  const clientPage = {
+    on: () => {},
+    goto: async () => {},
+    waitForFunction: async () => {},
+    evaluate: async () => {
+      throw new Error('the player client lost its game');
+    },
+  };
+  const context = {
+    request: {
+      get: async () => ({}),
+      post: async () => ({ ok: () => true, json: async () => ({ redirect: '/game' }) }),
+    },
+    addInitScript: async () => {},
+    newPage: async () => clientPage,
+    close: async () => {
+      closed.push('player');
+    },
+  };
+  page.evaluate = async (fn, arg) => {
+    if (String(fn).includes('game.users.find')) return 'user-player';
+    if (String(fn).includes('socket?.connected')) return { ready: true, connected: true };
+    return evaluate(fn, arg);
+  };
+  page.bringToFront = async () => {};
+  page.url = () => 'http://localhost:30000/game';
+  page.context = () => ({ browser: () => ({ newContext: async () => context }) });
+  return { page, closed };
+}
+
+test('a player client that cannot name the actors fails its own step and proves nothing more', async () => {
+  const world = createSmokeWorld();
+  const { page, closed } = joiningPage(world);
+  const cleanup = { crafterId: 'crafter', travelMemberId: 'traveller' };
+  const ctx = { page, shared: { cleanup }, results: { steps: [] } };
+  await runPooledHoldingsOwner(ctx);
+  assert.deepEqual(ctx.results.steps, [
+    { step: 'pooled-holdings-player-join', passed: true },
+    {
+      step: 'pooled-holdings-player-uuids',
+      passed: false,
+      error: 'the player client lost its game',
+    },
+  ]);
+  assert.deepEqual(closed, ['player'], 'the player context was closed');
+  assert.deepEqual([...world.crafter.items.keys()], [], 'the held copies were deleted after');
+});
