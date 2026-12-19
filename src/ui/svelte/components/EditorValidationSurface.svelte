@@ -158,7 +158,10 @@
 
   // Each group with its rows in drawn order, spreading the group so its items stay the caller's.
   const rankedGroups = $derived(
-    groups.map((group) => ({ ...group, rows: orderedRows(group.rows) }))
+    (Array.isArray(groups) ? groups : []).map((group) => ({
+      ...group,
+      rows: orderedRows(group.rows),
+    }))
   );
 
   const subjectOf = (row) => row?.subject ?? row?.title;
