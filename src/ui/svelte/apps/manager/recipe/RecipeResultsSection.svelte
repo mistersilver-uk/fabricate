@@ -53,6 +53,9 @@
     // Forwarded to each group card's third empty hint. A tab prop not ALSO forwarded here
     // silently defaults, which is why the whole chain is spelled out.
     failureResultsAllowed = false,
+    // The system's resolution mode and the results tab's polite region, forwarded to each card.
+    resolutionMode = '',
+    announce = null,
     // Progressive systems award this group's results in order; forwarded to the group card.
     progressive = false,
     // Whether this scope is the recipe, or the TERMINAL step of a multi-step recipe. Only a
@@ -217,6 +220,8 @@
         {componentOptions}
         {surface}
         {resultKinds}
+        {resolutionMode}
+        {announce}
         {onOpenComponent}
         reservedRole="success"
         staticLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AlchemyOnSuccess', 'On success')}
@@ -228,6 +233,8 @@
           {componentOptions}
           {surface}
           {resultKinds}
+          {resolutionMode}
+          {announce}
           {onOpenComponent}
           {failureResultsAllowed}
           reservedRole="failure"
@@ -297,6 +304,8 @@
         {componentOptions}
         {surface}
         {resultKinds}
+        {resolutionMode}
+        {announce}
         {progressive}
         {isTerminalStep}
         {onOpenComponent}
@@ -339,6 +348,8 @@
             {componentOptions}
             {surface}
             {resultKinds}
+            {resolutionMode}
+            {announce}
             {routingProvider}
             {progressive}
             {isTerminalStep}

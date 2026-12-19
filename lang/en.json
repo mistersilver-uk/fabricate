@@ -4484,7 +4484,16 @@
             "DissolvedNamed": "{requirement} is now {name}.",
             "DissolvedLone": "This requirement is now {name}.",
             "Ungrouped": "Option {n} is now {count} options.",
-            "Split": "The {count} requirements now stand on their own."
+            "Split": "The {count} requirements now stand on their own.",
+            "ResultHeading": "Awarded with {name}",
+            "ResultHeadingThis": "Awarded with this {kind}",
+            "ResultAddNamed": "Add a result awarded with {name}",
+            "ResultAddThis": "Add a result awarded with this {kind}",
+            "ResultHint": "awarded together",
+            "ResultGroupLabel": "Option {n}: all of {count} results",
+            "ResultAdderNamed": "Add a result to option {n}",
+            "ResultAdderHeading": "Awarded together",
+            "ResultNow": "Option {n} is now all of {count} results."
           },
           "ChoiceGroup": {
             "Requirement": "Requirement",

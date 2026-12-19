@@ -1,4 +1,4 @@
-/** `ChoiceGroup`'s `optionDetail`, its All-of option, and its interim guard over a result All-of member. */
+/** `ChoiceGroup`'s `optionDetail`, its All-of option, and a result All-of member drawn without the box. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -234,7 +234,7 @@ describe('ChoiceGroup over an All-of option', () => {
   });
 });
 
-describe('ChoiceGroup over a result All-of member (interim guard)', () => {
+describe('ChoiceGroup over a result All-of member without the box', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());

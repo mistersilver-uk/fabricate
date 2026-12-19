@@ -143,8 +143,7 @@
   const enabled = $derived(recipe?.enabled !== false);
   const locked = $derived(recipe?.locked === true);
 
-  // A recipe is multi-step when it carries an explicit steps array; per-step groupings replace the
-  // recipe-level sections in that mode.
+  // Multi-step: the recipe carries a steps array, whose per-step sections replace its own.
   const isMultiStep = $derived(steps.length >= 1);
 
   // Collapsed chain: a recipe still carrying authored steps while multi-step is off.
@@ -459,6 +458,7 @@
             {recipeOptions}
             {knowledgeObservable}
             {routingProvider}
+            {resolutionMode}
             {progressive}
             {onOpenComponent}
             {onOpenChecks}

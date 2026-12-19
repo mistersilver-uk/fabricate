@@ -81,13 +81,14 @@ const ALL_OF_PART_MODULES = [
   'src/config/flags.js',
   'src/utils/scalars.js',
 ];
-// The ingredient side's sub-part and its All-of edits, and the recipe editor's All-of box the
+// The ingredient side's sub-part, each side's All-of edits, and the recipe editor's All-of box the
 // side is handed, a `<Well>` headed by a `<Kicker>` over the match model, which every suite
 // mounting the group may hand it; one level only, so each is listed.
 const CHOICE_GROUP_INGREDIENT_MODULES = [
   `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
   `${COMPONENTS}/ChoiceGroupAllOf.svelte`,
   `${COMPONENTS}/allOfEdits.js`,
+  `${COMPONENTS}/resultAllOfActions.js`,
   'src/ui/svelte/util/announceAfterFocus.js',
   ...ALL_OF_PART_MODULES,
   `${COMPONENTS}/Well.svelte`,
@@ -154,11 +155,12 @@ export const IMPLIED_MODULES = Object.freeze(
         ...ALL_OF_PART_MODULES,
       ],
     ],
-    // The modes under which the section offers `and`, the set the validator accepts.
-    [
-      'src/ui/svelte/apps/manager/recipe/RecipeIngredientsSection.svelte',
+    // The modes under which the section and the result card offer `and`, the set the validator
+    // accepts.
+    ...['RecipeIngredientsSection', 'RecipeResultGroupCard'].map((name) => [
+      `src/ui/svelte/apps/manager/recipe/${name}.svelte`,
       ['src/systems/allOfModes.js'],
-    ],
+    ]),
     [
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],

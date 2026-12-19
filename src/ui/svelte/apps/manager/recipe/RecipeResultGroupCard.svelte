@@ -21,6 +21,9 @@
   import { localizeOr } from '../../../util/localizeOr.js';
   import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
+  // Drawn by the group's result side, handed in so it stays outside the published closure.
+  import ChoiceGroupAllOf from '../../../components/ChoiceGroupAllOf.svelte';
+  import { acceptsAllOf } from '../../../../../systems/allOfModes.js';
   import { emptyResult, fromValue } from '../../../components/pickerRowKinds.js';
   import { newDraftId as newId } from '../../../util/draftId.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
@@ -71,6 +74,10 @@
     // `reservedRole` its role, `'success'` or `'failure'`, which states how the slot is produced.
     staticLabel = '',
     reservedRole = '',
+    // The system's resolution mode: a recipe under one that accepts an All-of Alternative offers
+    // `and` on a player-chooses member. `announce(message)` is the results tab's polite region.
+    resolutionMode = '',
+    announce = null,
     // Progressive systems award the group's results in ORDER — the award loop spends the check
     // budget down the list — so each row grows a reorder affordance. Other modes render as-is.
     progressive = false,
@@ -155,6 +162,7 @@
       : { kinds: ['component'], readonlyKinds: [], catalogue: componentCatalogue(componentOptions) }
   );
   const kinds = $derived(progressive ? ['component'] : offer.kinds);
+  const allowAllOf = $derived(recipeSurface && acceptsAllOf(resolutionMode));
   const componentPickerOptions = $derived(
     (componentOptions || []).map(({ id, name, img }) => ({ id, label: name, img }))
   );
@@ -346,6 +354,9 @@
           {offer}
           reward={recipeSurface}
           mintId={newId}
+          {allowAllOf}
+          allOfBox={ChoiceGroupAllOf}
+          {announce}
           onChange={(next) => updateItem(index, next)}
           onRemove={() => removeItem(index)}
         />

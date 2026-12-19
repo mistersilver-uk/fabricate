@@ -10,6 +10,7 @@
   | `parts` | entries | `[]` | The option's two or more rows, in order. |
   | `position` | number | `1` | The option's place in its group, from 1, which names the box and its controls. |
   | `hint` / `adderLabel` / `adderHeading` | localized strings | `''` | The note beside the pill, and the adder's word and menu heading. |
+  | `label` / `adderName` | localized strings | `''` | The box's and the adder's accessible names; empty reads the ingredient side's. |
   | `kinds` | kinds | `[]` | What the adder offers; empty draws no adder. |
   | `validationTarget` | string | `undefined` | The address the Validation tab focuses. |
 
@@ -42,6 +43,8 @@
     kinds = [],
     adderLabel = '',
     adderHeading = '',
+    label = '',
+    adderName = '',
     validationTarget = undefined,
     row,
     headerTrailing = null,
@@ -80,14 +83,12 @@
 <Well
   class={invalid ? 'choice-group-all-of is-invalid' : 'choice-group-all-of'}
   role="group"
-  aria-label={localizeOr(
-    'FABRICATE.Admin.Manager.Recipe.AllOf.GroupLabel',
-    'Option {n}: all of {count} requirements',
-    {
-      n,
-      count: parts.length,
-    }
-  )}
+  aria-label={label ||
+    localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.GroupLabel',
+      'Option {n}: all of {count} requirements',
+      { n, count: parts.length }
+    )}
   data-recipe-option=""
   data-recipe-all-of=""
   data-validation-target={validationTarget}
@@ -138,11 +139,12 @@
         <KindAdder
           {kinds}
           label={adderLabel}
-          ariaLabel={localizeOr(
-            'FABRICATE.Admin.Manager.Recipe.AllOf.AdderNamed',
-            'Add a requirement to option {n}',
-            { n }
-          )}
+          ariaLabel={adderName ||
+            localizeOr(
+              'FABRICATE.Admin.Manager.Recipe.AllOf.AdderNamed',
+              'Add a requirement to option {n}',
+              { n }
+            )}
           heading={adderHeading}
           hook="all-of"
           triggerHook="all-of-part"

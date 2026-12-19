@@ -19,7 +19,7 @@
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
-  | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject. |
+  | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
   | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
@@ -166,7 +166,7 @@
   const partKinds = $derived(allowAllOf && !allowAny ? allOfPartKinds(kinds) : []);
   const andMenu = $derived(
     partKinds.includes(matchType)
-      ? allOfMenuCopy(rowName(value, catalogue), kindWord(matchType), localizeOr)
+      ? allOfMenuCopy(rowName(value, catalogue), kindWord(matchType), localizeOr, reward)
       : null
   );
   // The caller's kinds in table order, plus this row's own kind always.

@@ -350,6 +350,7 @@ export const RESULT_ROW_COMPILED_MODULES = Object.freeze([
 export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/announceAfterFocus.js',
   'src/ui/svelte/components/resultGroupEdits.js',
+  'src/ui/svelte/components/resultAllOfActions.js',
   'src/ui/svelte/components/resultRows.js',
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/presenters/recipeCurrency.js',
