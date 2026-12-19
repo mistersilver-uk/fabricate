@@ -164,9 +164,9 @@
     // An All-of issue names its requirement by name, else by position: the second key.
     allOfPartEmpty: [
       'IssueAllOfPartEmpty',
-      '{name}, option {option}, needs something chosen for every requirement.',
+      '{name}, option {option}, needs something chosen for every row.',
       'IssueAllOfPartEmptyAt',
-      'Requirement {requirement}, option {option}, needs something chosen for every requirement.',
+      'Requirement {requirement}, option {option}, needs something chosen for every row.',
     ],
     allOfPartRepeated: [
       'IssueAllOfPartRepeated',
