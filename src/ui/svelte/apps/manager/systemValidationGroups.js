@@ -117,6 +117,12 @@ const ISSUE_LABELS = {
     'IssueAllOfNestedPart',
     'An “All of” option holds a part that nests other options.',
   ],
+  allOfPartEmpty: [
+    'IssueAllOfPartEmpty',
+    'An “All of” option has a requirement with nothing chosen.',
+  ],
+  allOfPartRepeated: ['IssueAllOfPartRepeated', 'An “All of” option lists one requirement twice.'],
+  allOfTooLong: ['IssueAllOfTooLong', 'An “All of” option holds more than four requirements.'],
   RECIPE_RESULT_ALL_OF_MODE: [
     'IssueResultAllOfMode',
     'A choice of rewards offers an “All of” option, which this mode cannot use.',

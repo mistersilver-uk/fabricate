@@ -159,7 +159,33 @@ A craft spends every part, so the consumption plan and the shopping list show th
 The run journal shows the same band for a stage that has not begun, and it is locked when you cannot edit the stage.
 A stage that has begun, and the run history, still show the option as one requirement with no quantity of its own.
 A requirement that offers a tag or an essence option, or only one option, keeps its single slot and chooser.
-The recipe editor lists an **All of** option read-only with a remove button, and does not yet create or edit one.
+
+### Build an All of option
+
+You build an **All of** option on the **Ingredients** tab, under the resolution modes that accept one.
+Those are simple, routed by ingredients and routed by check.
+Other modes do not offer it, and **Validation** reports an **All of** option that a mode cannot use.
+Result-side **All of** options are not authored in the editor yet.
+
+1. On a requirement row, open the **and** menu, which is headed **Needed with** and the row's name.
+2. Pick the kind of the second part, and the row and a new empty part become one box with the **All of** label and the hint "needed together".
+3. Choose what the new part is, then use the dashed **Requirement** button to add more parts.
+   A part can be a component, a tag or currency, as for any requirement, but not an essence or a tool.
+   An essence row shows no **and** menu.
+4. Choose **Ungroup** to turn the box back into separate options, one per part.
+5. Remove a part with its own remove button.
+   Removing parts until one is left turns the box into a plain requirement.
+6. Choose **Remove option** to delete the whole **All of** option from its requirement.
+
+The editor announces the result of each change, such as "Option 2 is now 3 options."
+
+The **Validation** tab checks every **All of** option under **Every “All of” option is complete and clear**.
+
+- A part with nothing chosen blocks enabling, and so does an option with fewer than two parts.
+- A part listed twice is a warning, so combine the two rows into one with the total amount.
+- An option of more than four parts is a warning, because players see one tile per requirement.
+
+Warnings do not block enabling.
 
 ## Results
 

@@ -1472,7 +1472,7 @@
       "evidence": "broad",
       "callers": ["src/ui/svelte/components/PickerRow.svelte"],
       "why": [
-        "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind.",
+        "The requirement row's `or…` kind menu, drawn through `ActionMenu` when the row allows any kind, and its `and` form, headed \"Needed with\" the row's name, when a choice-group member allows an All-of Alternative.",
         "ONE caller, `src/ui/svelte/components/PickerRow.svelte`, and it names no library entry, since `<PickerRow>` specifies its parent."
       ]
     },
@@ -1503,6 +1503,26 @@
       "callers": ["src/ui/svelte/components/ChoiceGroup.svelte"],
       "why": [
         "The range cell each rolled member of a choice group carries.",
+        "ONE caller, `src/ui/svelte/components/ChoiceGroup.svelte`, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte"],
+      "why": [
+        "An All-of Alternative inside a choice group: the `All of` pill, its hint, Ungroup, the option's remove and its adder over the caller's rows.",
+        "ONE caller, `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`, which hands it to the group's ingredient side as `allOfBox` so it stays outside the published closure, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/ChoiceGroupIngredient.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/ChoiceGroup.svelte"],
+      "why": [
+        "The ingredient side of a choice group: the bare row or the `Any one of` box over the requirement's options.",
         "ONE caller, `src/ui/svelte/components/ChoiceGroup.svelte`, and it names no library entry, since `<ChoiceGroup>` specifies its parent."
       ]
     },

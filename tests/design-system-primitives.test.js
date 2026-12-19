@@ -115,7 +115,9 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The requirement row family, each part on the states that draw it.
   'src/ui/svelte/components/ChoiceBand.svelte',
   'src/ui/svelte/components/ChoiceGroup.svelte',
+  'src/ui/svelte/components/ChoiceGroupAllOf.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   // One open slot's candidates, as a single-select radiogroup.
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The data table, on the drop rules card and the crafting IO table.

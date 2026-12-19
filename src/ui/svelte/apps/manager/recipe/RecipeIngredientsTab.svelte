@@ -14,6 +14,7 @@
   the single-step (recipe) scope.
 -->
 <script>
+  import { tick } from 'svelte';
   import { localize, notifyError } from '../../../util/foundryBridge.js';
   import { withRefusalNotice } from './createEntrySeam.js';
   import Kicker from '../../../components/Kicker.svelte';
@@ -58,7 +59,18 @@
     soleStepLocked = false,
     // The iterative route model in an iterative system, else `null`: the rows' Starting counters.
     iterative = null,
+    // The system's resolution mode, which decides whether a member row offers `and`.
+    resolutionMode = '',
   } = $props();
+
+  // The polite region an All-of edit speaks into, after focus has moved. It is cleared first, so
+  // the same sentence twice is two changes the region announces, not one silent reassignment.
+  let announcement = $state('');
+  const announce = async (message) => {
+    announcement = '';
+    await tick();
+    announcement = message;
+  };
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -176,6 +188,8 @@
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            {resolutionMode}
+            {announce}
             optionDetail={startRules ? startRulesOf : null}
             onChange={(nextSets) => onUpdateIngredientSets(step.id, nextSets)}
           />
@@ -194,8 +208,13 @@
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}
+      {resolutionMode}
+      {announce}
       optionDetail={startRules ? startRulesOf : null}
       onChange={(nextSets) => onUpdateIngredientSets(null, nextSets)}
     />
   {/if}
+  <p class="visually-hidden" aria-live="polite" data-recipe-ingredients-announcer>
+    {announcement}
+  </p>
 </section>

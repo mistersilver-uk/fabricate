@@ -47,6 +47,8 @@ const HISTORY_PRESENTATION_READERS = [
 // picker's closures localize through the app root's context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
   'ChoiceGroup',
+  'ChoiceGroupIngredient',
+  'ChoiceGroupAllOf',
   'EditorValidationSurface',
   'ChoiceGroupAwardHeader',
   'PickerRow',
@@ -71,6 +73,25 @@ const CONTEXT_LOCALIZER_MODULES = [
   'src/ui/svelte/util/localizeOrWith.js',
   'src/utils/fillPlaceholders.js',
   'src/utils/localizeWithFallback.js',
+];
+// The one empty-part reading an All-of's editor edge and its readiness share, over the match model.
+const ALL_OF_PART_MODULES = [
+  'src/utils/allOfParts.js',
+  'src/models/match/matchTypes.js',
+  'src/config/flags.js',
+  'src/utils/scalars.js',
+];
+// The ingredient side's sub-part and its All-of edits, and the recipe editor's All-of box the
+// side is handed, a `<Well>` headed by a `<Kicker>` over the match model, which every suite
+// mounting the group may hand it; one level only, so each is listed.
+const CHOICE_GROUP_INGREDIENT_MODULES = [
+  `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
+  `${COMPONENTS}/ChoiceGroupAllOf.svelte`,
+  `${COMPONENTS}/allOfEdits.js`,
+  'src/ui/svelte/util/announceAfterFocus.js',
+  ...ALL_OF_PART_MODULES,
+  `${COMPONENTS}/Well.svelte`,
+  `${COMPONENTS}/Kicker.svelte`,
 ];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
@@ -104,10 +125,16 @@ export const IMPLIED_MODULES = Object.freeze(
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
     ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
-    // The choice group names an All-of through the host-free join over the leaf helper.
+    // The choice group names an All-of through the host-free join over the leaf helper, and draws
+    // its ingredient side through its own sub-part.
     [
       `${COMPONENTS}/ChoiceGroup.svelte`,
-      [...CONTEXT_LOCALIZER_MODULES, ALL_OF_JOIN_MODULE, LEAF_MODULE],
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        ALL_OF_JOIN_MODULE,
+        LEAF_MODULE,
+        ...CHOICE_GROUP_INGREDIENT_MODULES,
+      ],
     ],
     // The row's tag arm and level cell, drawn by every tree that draws the row.
     [
@@ -117,6 +144,20 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
       ['src/ui/svelte/apps/manager/recipe/createEntrySeam.js'],
+    ],
+    // The readiness of an ingredient All-of, which the recipe's readiness reads once.
+    [
+      'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
+      [
+        'src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js',
+        'src/utils/ingredientOptionLeaves.js',
+        ...ALL_OF_PART_MODULES,
+      ],
+    ],
+    // The modes under which the section offers `and`, the set the validator accepts.
+    [
+      'src/ui/svelte/apps/manager/recipe/RecipeIngredientsSection.svelte',
+      ['src/systems/allOfModes.js'],
     ],
     [
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,

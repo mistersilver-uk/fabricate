@@ -8,6 +8,7 @@ import { isAllOfOption, optionParts } from '../utils/ingredientOptionLeaves.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
 import { arrayOrEmpty } from '../utils/scalars.js';
 
+import { acceptsAllOf } from './allOfModes.js';
 import { iterativeActivationIssues } from './iterative/iterativeCraftGate.js';
 import { RECIPE_MODE_ISSUE_CODES, resolutionModeIssue } from './resolutionModeIssueCodes.js';
 
@@ -251,9 +252,6 @@ export function validateTagPlaceholders(recipe, { system }) {
   return fromIssues(issues);
 }
 
-/** The resolution modes whose recipes may offer an All-of Alternative. */
-const ALL_OF_MODES = new Set(['simple', 'routedByIngredients', 'routedByCheck']);
-
 /** A part that nests other options: an All-of, legacy `alternatives` or its own start rules. */
 const isNestedPart = (part) =>
   isAllOfOption(part) ||
@@ -267,9 +265,9 @@ const recipeAndSteps = (recipe, key) => [
 ];
 
 /** One refusal per result set holding a choice group that offers an All-of Alternative, under a mode
- *  outside `ALL_OF_MODES`; progressive refuses every choice group already. */
+ *  outside those `acceptsAllOf` names; progressive refuses every choice group already. */
 function resultAllOfIssues(recipe, mode) {
-  if (ALL_OF_MODES.has(mode) || mode === 'progressive') return [];
+  if (acceptsAllOf(mode) || mode === 'progressive') return [];
   const offers = (result) => isChoiceGroup(result) && result.alternatives.some(isAllOfAlternative);
   return recipeAndSteps(recipe, 'resultGroups').flatMap((group, groupIndex) => {
     if (!arrayOrEmpty(group?.results).some(offers)) return [];
@@ -281,7 +279,7 @@ function resultAllOfIssues(recipe, mode) {
 
 /**
  * The coded refusals each ingredient group offering an All-of Alternative raises under `mode`, for a
- * `Recipe` or its JSON: a mode outside `ALL_OF_MODES`, an essence part, and a nested part; then each
+ * `Recipe` or its JSON: a mode outside those `acceptsAllOf` names, an essence part, and a nested part; then each
  * result set's refusal of its mode.
  */
 export function validateAllOfAlternatives(recipe, mode = 'simple') {
@@ -294,7 +292,7 @@ export function validateAllOfAlternatives(recipe, mode = 'simple') {
       if (parts.length === 0) continue;
       const name = typeof group?.name === 'string' ? group.name.trim() : '';
       const params = { group: name || String(groupIndex + 1) };
-      if (!ALL_OF_MODES.has(mode)) {
+      if (!acceptsAllOf(mode)) {
         issues.push(resolutionModeIssue(codes.ALL_OF_MODE, { ...params, mode }));
       }
       if (parts.some((part) => part?.match?.type === 'essence')) {

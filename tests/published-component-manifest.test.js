@@ -1173,7 +1173,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/ActionMenu.svelte: div',
       'src/ui/svelte/components/Button.svelte: svelte:element',
       'src/ui/svelte/components/Chip.svelte: button',
-      'src/ui/svelte/components/ChoiceGroup.svelte: div',
+      'src/ui/svelte/components/ChoiceGroupIngredient.svelte: div',
       'src/ui/svelte/components/DataTable.svelte: button',
       'src/ui/svelte/components/DataTable.svelte: button',
       'src/ui/svelte/components/Disclosure.svelte: button',

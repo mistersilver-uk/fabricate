@@ -128,6 +128,7 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/RollDataExpressionInput.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/DurationField.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',

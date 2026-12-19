@@ -859,16 +859,16 @@ const UNDOCUMENTED_ROWS = [
   // The gathering modifier panel: no specimen names a condition-and-character editor.
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',
   'src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte',
-  // These domain authoring compositions are reused across crafting and gathering.
-  // The manifest records their shared membership and why no generic library entry applies.
+  // Authoring compositions crafting and gathering share; the manifest says why no entry applies.
   'src/ui/svelte/apps/manager/recipe/RecipeResultGroupCard.svelte',
   'src/ui/svelte/apps/manager/recipe/RecipeResultsSection.svelte',
   'src/ui/svelte/apps/manager/scoped/ScopedEntrySystemsCard.svelte',
   'src/ui/svelte/components/ChanceSlider.svelte',
-  // ChoiceGroupAwardHeader and the five PickerRow* parts below each have one caller.
-  // `Chip`'s root frame, one caller; `<Chip>` specifies its parent.
+  // `Chip`'s root frame and the three ChoiceGroup* and five PickerRow* parts each have one caller.
   'src/ui/svelte/components/ChipFrame.svelte',
+  'src/ui/svelte/components/ChoiceGroupAllOf.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
   'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
   'src/ui/svelte/components/EssenceSourceSelector.svelte',
   'src/ui/svelte/components/FillBar.svelte',

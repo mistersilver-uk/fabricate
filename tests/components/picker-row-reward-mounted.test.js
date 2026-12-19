@@ -30,7 +30,12 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-picker-row-reward-',
   rawModules: [...SEARCHABLE_POPOVER_RAW_MODULES, ...RESULT_ROW_RAW_MODULES],
   runeModules: TYPEAHEAD_RUNE_MODULES,
-  compiledModules: [...SELECT_COMPILED_MODULES, ...RESULT_ROW_COMPILED_MODULES],
+  compiledModules: [
+    ...SELECT_COMPILED_MODULES,
+    ...RESULT_ROW_COMPILED_MODULES,
+    // The choice group's ingredient side draws an All-of Alternative as a `<Well>`.
+    'src/ui/svelte/components/Well.svelte',
+  ],
   componentPath: ROW_PATH,
 });
 

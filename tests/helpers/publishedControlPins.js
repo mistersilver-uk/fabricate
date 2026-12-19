@@ -157,8 +157,9 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/PickerRowTagField.svelte: button[data-recipe-remove]': null,
   // The field, which no guard hides.
   'src/ui/svelte/components/RollDataExpressionInput.svelte: input': 'always',
-  // The ingredient side's requirement card, a focus target drawn on that side alone.
-  'src/ui/svelte/components/ChoiceGroup.svelte: div[data-recipe-group]': 'side',
+  // The ingredient side's requirement card, a focus target its sub-part draws unguarded, the
+  // group's `side` choosing the sub-part across a file the gate does not follow.
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte: div[data-recipe-group]': 'always',
   // A rolled member's two bounds, under a guard on its part's own props, which the gate does not
   // follow across files.
   'src/ui/svelte/components/PickerRowRangeCell.svelte: input': null,
@@ -174,6 +175,14 @@ export const FOCUSABLE_REACH = Object.freeze({
  * entries reach takes a `{ byEntry }` row.
  */
 export const CLOSURE_NAMES = Object.freeze({
+  // The requirement card, a group named by Fabricate's own words, as the group states; its
+  // ingredient-side sub-part draws it.
+  'src/ui/svelte/components/ChoiceGroupIngredient.svelte: div[data-recipe-group]': {
+    entry: 'ChoiceGroup',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
+  },
   // `PickerRow`'s `or…` trigger, named by `menuHint` or else Fabricate's own words.
   'src/ui/svelte/components/PickerRowKindMenu.svelte: button': {
     byEntry: {
@@ -287,13 +296,6 @@ export const OWN_NAMES = Object.freeze({
     entry: 'PickerRow',
     vocabulary: true,
     heldBy: 'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
-  },
-  // The requirement card, a group named by Fabricate's own words, as the group states.
-  'src/ui/svelte/components/ChoiceGroup.svelte: div[data-recipe-group]': {
-    entry: 'ChoiceGroup',
-    vocabulary: true,
-    heldBy:
-      'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup names',
   },
   // Each tint's `labels` text, or else Fabricate's own name for it.
   'src/ui/svelte/components/TintSwatches.svelte: button': {
@@ -744,9 +746,7 @@ export const FORWARDED_CALLBACKS = Object.freeze({
   ChoiceGroup: {
     onChange: {
       by: [
-        'updateOption',
-        'removeOption',
-        'selectKind',
+        'changeIngredient',
         'convert',
         'addAlternative',
         'changeSettings',
@@ -759,7 +759,7 @@ export const FORWARDED_CALLBACKS = Object.freeze({
         'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup callbacks',
     },
     onRemove: {
-      by: ['removeOption', 'removeMember'],
+      by: ['removeIngredient', 'removeMember'],
       as: 'onRemove',
       heldBy:
         'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup callbacks',

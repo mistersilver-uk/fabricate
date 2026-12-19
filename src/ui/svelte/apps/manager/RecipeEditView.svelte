@@ -100,8 +100,7 @@
     onOpenComponent = () => {},
     macroOptions = [],
     complicationTriggerOptions = [],
-    // The system's resolution mode. Never per-recipe: the mode callout reports it on the tabs it
-    // shapes and routes to Crafting Settings, which is the only place it can change.
+    // The system's resolution mode, set only in Crafting Settings; the mode callout reports it.
     resolutionMode = 'simple',
     // The craftingEffect matrix row gating the Access and Books & Scrolls tabs; not `effect`.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
@@ -289,8 +288,7 @@
   // inside THIS editor rather than anywhere in the manager window.
   let editorRoot = $state(null);
 
-  // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action does
-  // not move.
+  // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action keeps.
   let issueAnnouncement = $state('');
 
   // The destination tab panel and the focus fallback for a route-only row, outside
@@ -440,6 +438,7 @@
             {onCreate}
             {componentTagOptions}
             {routingProvider}
+            {resolutionMode}
             onUpdateIngredientSets={writes.sets}
             onDeleteStep={deleteStepFrom('ingredients')}
             {soleStepLocked}
@@ -519,6 +518,7 @@
           <RecipeValidationTab
             {recipe}
             {componentTagOptions}
+            {componentOptions}
             {routingProvider}
             {routedOutcomeTierOptions}
             {alchemy}
