@@ -282,7 +282,10 @@ describe('RecipeItemEditor (mounted)', () => {
     );
     assert.equal(
       root.querySelector('[data-recipe-item-tab-button="contents"]').getAttribute('aria-label'),
-      `${managerText('RecipeItem.Tabs.Contents')}, ${managerText('TabCounts.LinkedRecipesOther', { count: LINKED_RECIPES.length })}`
+      managerText('TabCounts.TabNameWithCounts', {
+        label: managerText('RecipeItem.Tabs.Contents'),
+        counts: managerText('TabCounts.LinkedRecipesOther', { count: LINKED_RECIPES.length }),
+      })
     );
     const validation = root.querySelector('[data-recipe-item-tab-badge="validation"]');
     assert.equal(validation.textContent.trim(), '✓');

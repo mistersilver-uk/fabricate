@@ -1087,7 +1087,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
             status: 'warn',
             title: 'Named',
             target: 'tasks',
-            viewLabel: 'FABRICATE.Admin.Manager.EnvironmentEditor.Validation.ViewTask'
+            viewLabel: 'Ver tarea'
           }
         ])
       ]
@@ -1103,7 +1103,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
     assert.equal(
       nameOf('named'),
       'Ver tarea',
-      'and a row that carries its own key wins, which is what keeps two different verbs ' +
+      'and a row that carries its own final text wins, which is what keeps two different verbs ' +
         'distinguishable down one list'
     );
     surfaceHarness.remount();
@@ -1127,7 +1127,7 @@ describe('EditorValidationSurface row action (mounted)', () => {
             status: 'warn',
             title: 'Gather herbs',
             target: 'tasks',
-            viewLabel: 'FABRICATE.Admin.Manager.EnvironmentEditor.Validation.ViewTask'
+            viewLabel: 'Ver tarea'
           }
         ])
       ]

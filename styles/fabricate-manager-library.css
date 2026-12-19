@@ -379,7 +379,9 @@
 
 /* Recipe-studio help / hint / intro copy (the section intros, "crafter picks…", the validation-row and result-set summaries) sits at 0.64rem to match the prototype's 10px body scale; the global `.manager-muted` 0.78rem is ~2.5px over it. */
 .fabricate-manager[data-manager-view="recipe-edit"] .manager-muted,
-.fabricate-manager[data-manager-view="recipes"] .manager-muted {
+.fabricate-manager[data-manager-view="recipes"] .manager-muted,
+.fabricate-manager[data-manager-view="recipe-edit"] .fabricate-validation-muted,
+.fabricate-manager[data-manager-view="recipes"] .fabricate-validation-muted {
   font-size: 0.64rem;
 }
 

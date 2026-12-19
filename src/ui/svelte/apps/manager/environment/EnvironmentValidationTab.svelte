@@ -30,8 +30,8 @@
 
   (b) TWO VERBS DOWN ONE LIST. The deep link says "View task" beside "View event", and the
   surface's `viewLabel` is a single scalar — so a naive conversion would replace two distinct
-  accessible names with one "View". Each row carries its own `viewLabel` KEY instead, which the
-  surface prefers over its default. Both `lang/en.json` keys keep their consumer and both names
+  accessible names with one "View". Each row carries its own `viewLabel`, the resolved text of
+  its key, which the surface prefers over its default. Both `lang/en.json` keys keep their consumer and both names
   survive.
 
   (c) `onSelectRecord(kind, id)` TAKES TWO ARGUMENTS, and the second one is a RECORD ID rather
@@ -109,9 +109,9 @@
   };
 
   /** The two verbs the deep link renders, as keys the surface resolves per row. */
-  const VIEW_LABEL_KEYS = {
-    task: 'FABRICATE.Admin.Manager.EnvironmentEditor.Validation.ViewTask',
-    event: 'FABRICATE.Admin.Manager.EnvironmentEditor.Validation.ViewEvent',
+  const VIEW_LABELS = {
+    task: ['FABRICATE.Admin.Manager.EnvironmentEditor.Validation.ViewTask', 'View task'],
+    event: ['FABRICATE.Admin.Manager.EnvironmentEditor.Validation.ViewEvent', 'View event'],
   };
 
   function recordKind(issue) {
@@ -201,7 +201,7 @@
         status: issueStatus(issue),
         dataAttrs: { 'data-issue': issue.id, 'data-issue-severity': issue.severity },
         ...(issue.recordId
-          ? { target: kind, recordId: issue.recordId, viewLabel: VIEW_LABEL_KEYS[kind] }
+          ? { target: kind, recordId: issue.recordId, viewLabel: text(...VIEW_LABELS[kind]) }
           : {}),
       };
     });

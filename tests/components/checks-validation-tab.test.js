@@ -780,6 +780,13 @@ describe('the free-text counting formula row', () => {
   });
   const row = (root) => root.querySelector('[data-issue="freeTextCountingFormula"]');
   const button = (root) => row(root).querySelector('.manager-recipe-val-view');
+  // The button's visible words, less the hidden description `Button` draws inside it.
+  const shown = (element) =>
+    [...element.childNodes]
+      .filter((node) => !node.hidden)
+      .map((node) => node.textContent)
+      .join('')
+      .trim();
 
   it('carries Convert in place of View, named and described, and stages nothing itself', async () => {
     const converts = [];
@@ -793,7 +800,7 @@ describe('the free-text counting formula row', () => {
     assert.equal(row(target).querySelectorAll('.manager-recipe-val-view').length, 1, 'one verb');
     const action = button(target);
     assert.ok(action.hasAttribute('data-validation-row-action'), 'the row action, not View');
-    assert.equal(action.textContent.trim(), rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.Action'));
+    assert.equal(shown(action), rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.Action'));
     assert.equal(action.dataset.keyboardFocus, 'true');
     const description = target.querySelector(`#${action.getAttribute('aria-describedby')}`);
     assert.equal(
