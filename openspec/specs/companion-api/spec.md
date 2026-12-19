@@ -544,7 +544,8 @@ The uuid, `_id`, effect ids, flags and system data are all identical, so nothing
 A shortfall anywhere refuses everywhere.
 One cost the pool cannot cover refuses the WHOLE call as `insufficient` before anything is written, with every ledger row reporting `attempted: false`, because a partly-paid downtime cost is worse than an unpaid one.
 
-The consume's zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts`, `insufficient` and `creditNotConfigured`.
+The consume's zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts` and `creditNotConfigured`.
+`insufficient` is EXCLUDED too: the pre-check's shortfall writes nothing, but a pool that moves between the pre-check and the currency settle answers `insufficient` after the earlier costs were written and given back, and its ledger rows read `attempted: true`.
 **`consumeFailed` is deliberately EXCLUDED**, and a give-back that itself failed is the reason.
 Some `consumeFailed` answers wrote nothing — a cost naming a system or component that does not resolve is refused in the pre-check — and some wrote and could not fully un-write, and the outcome token alone cannot carry that distinction.
 

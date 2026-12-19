@@ -1121,8 +1121,11 @@ A row whose whole component bucket failed before the give-back reports its **ful
 
 **Retry only when the answer says nothing was written.**
 That is the first two rows of the table above, and `success` is not the axis.
-By outcome, the zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts`, `insufficient` and `creditNotConfigured`.
+By outcome, the zero-mutation set is `gmOnly`, `noActor`, `notReady`, `invalidCallSite`, `notElected`, `invalidActorUuids`, `invalidCosts` and `creditNotConfigured`.
 `consumeFailed` is **not** in it — some `consumeFailed` answers wrote nothing and some did not, and only the ledger says which.
+`insufficient` is not in it either.
+The pre-check's shortfall writes nothing, with every row `attempted: false`, but a pool that moves between the pre-check and the currency settle answers `insufficient` after the earlier costs were written and given back, and a give-back that fails leaves `consumed > 0`.
+Read the ledger, not the token.
 
 **The consume is not idempotent, and you own not double-consuming.**
 Taking three hides twice is legitimately six hides gone, and nothing readable distinguishes a duplicated call from a second, intended one — exactly `awardComponents`' position, for exactly its reason.
