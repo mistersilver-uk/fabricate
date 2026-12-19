@@ -417,3 +417,138 @@ describe('consumePooledHoldings — the tag axis', () => {
     );
   });
 });
+
+describe('pooled tags — a short plan takes nothing', () => {
+  it('reports only the short tag row insufficient, whichever order the rows come in', async () => {
+    for (const order of [
+      [tagTake('metal', 5), tagTake('Fuel', 1)],
+      [tagTake('Fuel', 1), tagTake('metal', 5)],
+    ]) {
+      const idrin = party('idrin');
+      stack(idrin, 'i1', 'Bronze Scrap', 3, ['metal', 'Fuel']);
+      const result = await take([idrin], order);
+      assert.equal(result.outcome, COMPANION_OUTCOMES.insufficient);
+      assert.deepEqual(
+        result.ledger.map((row) => [row.tag, row.outcome]),
+        order.map((cost) => [
+          cost.tag,
+          cost.tag === 'metal' ? COMPANION_OUTCOMES.insufficient : COMPANION_OUTCOMES.notAttempted,
+        ])
+      );
+      assert.deepEqual(idrin.writes, []);
+    }
+  });
+
+  it('withdraws nothing a short component cost planned from a later tag row', async () => {
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'Iron Ingot', 3);
+    const result = await take([idrin], [componentTake('iron', 5), tagTake('metal', 1)]);
+    assert.deepEqual(
+      result.ledger.map((row) => row.outcome),
+      [COMPANION_OUTCOMES.insufficient, COMPANION_OUTCOMES.notAttempted]
+    );
+  });
+
+  it('reads a tag over the whole stock when the component cost before it is short', async () => {
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'Iron Ingot', 3);
+    const result = await read([idrin], [componentRead('Iron Ingot', 5), tagRead('metal', 1)]);
+    assert.deepEqual(
+      result.readings.map((reading) => [reading.available, reading.sufficient]),
+      [
+        [3, false],
+        [3, true],
+      ]
+    );
+  });
+
+  it('judges overlapping tag costs by the consume alone: each reading sees the whole stack', async () => {
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'Bronze Scrap', 3, ['metal', 'Fuel']);
+    const costs = [tagRead('metal', 2), tagRead('Fuel', 2)];
+    const result = await read([idrin], costs);
+    assert.deepEqual(
+      result.readings.map((reading) => [reading.available, reading.sufficient]),
+      [
+        [3, true],
+        [3, true],
+      ]
+    );
+    const refused = await take([idrin], [tagTake('metal', 2), tagTake('Fuel', 2)]);
+    assert.equal(refused.outcome, COMPANION_OUTCOMES.insufficient);
+  });
+});
+
+describe('pooled tags — membership and the system’s tag list', () => {
+  const SMELTER = {
+    id: 'smelter',
+    name: 'The Smelter',
+    tags: ['metal'],
+    components: [{ id: 'iron', name: 'Iron Ingot', tags: [] }],
+    tools: [],
+  };
+  const onlySystem = (system) => ({
+    read: readSeams({ systems: [system] }),
+    take: consumeSeams({ resolveSystem: (id) => (id === system.id ? system : null) }),
+  });
+
+  it('matches a component through the published matcher, never a looser name tier', async () => {
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'iron ingot', 4);
+    stack(idrin, 'i2', 'Iron Ingot', 1);
+    const result = await read([idrin], [tagRead('metal', 1)]);
+    assert.equal(result.readings[0].available, 1, 'the lower-cased stack carries no tag');
+    const paid = await take([idrin], [tagTake('metal', 1)]);
+    assert.equal(paid.outcome, COMPANION_OUTCOMES.consumed);
+    assert.deepEqual(
+      idrin.items.map((item) => [item.id, item.system.quantity]),
+      [['i1', 4]]
+    );
+  });
+
+  it('asks the matcher only of the named system’s tagged components', async () => {
+    const asked = [];
+    const seams = readSeams({ systems: [SMELTER, FORGE] });
+    const matcher = seams.findComponentItems;
+    seams.findComponentItems = (actor, component, system) => {
+      asked.push([system.id, component.id]);
+      return matcher(actor, component, system);
+    };
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'Iron Ingot', 2);
+    stack(idrin, 'i2', 'Bronze Scrap', 1, ['metal']);
+    const result = await read([idrin], [tagRead('metal', 1, 'smelter')], seams);
+    assert.deepEqual(asked, [], 'the smelter has no component tagged metal');
+    assert.equal(result.readings[0].available, 1, 'only the flagged stack carries it there');
+    const forged = await read([idrin], [tagRead('metal', 1, 'forge')], seams);
+    assert.deepEqual(asked, [['forge', 'iron']]);
+    assert.equal(forged.readings[0].available, 3);
+  });
+
+  it('takes the legacy `tags` alias when a system has no `itemTags`', async () => {
+    const idrin = party('idrin');
+    stack(idrin, 'i1', 'Bronze Scrap', 2, ['metal']);
+    const seams = onlySystem(SMELTER);
+    const result = await read([idrin], [tagRead('metal', 2, 'smelter')], seams.read);
+    assert.deepEqual(tagged(result), [[COMPANION_OUTCOMES.read, 'metal', 2, true, false]]);
+    const paid = await take([idrin], [tagTake('metal', 2, 'smelter')], seams.take);
+    assert.equal(paid.outcome, COMPANION_OUTCOMES.consumed);
+    assert.deepEqual(idrin.items, []);
+  });
+
+  for (const [label, off] of [
+    ['enableTags', { enableTags: false }],
+    ['features.enableTags', { features: { enableTags: false } }],
+  ]) {
+    it(`answers tagNotFound on both members when ${label} is false`, async () => {
+      const idrin = party('idrin');
+      stack(idrin, 'i1', 'Iron Ingot', 2, ['metal']);
+      const seams = onlySystem({ ...FORGE, ...off });
+      const result = await read([idrin], [tagRead('metal', 1)], seams.read);
+      assert.equal(result.readings[0].outcome, COMPANION_OUTCOMES.tagNotFound);
+      const refused = await take([idrin], [tagTake('metal', 1)], seams.take);
+      assert.equal(refused.ledger[0].outcome, COMPANION_OUTCOMES.tagNotFound);
+      assert.deepEqual(idrin.writes, []);
+    });
+  }
+});

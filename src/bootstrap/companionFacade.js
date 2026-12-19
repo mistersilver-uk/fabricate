@@ -109,9 +109,12 @@ const ROLL_SYSTEM_CHECK_GATE_KEYS = Object.freeze({
 /** The one owner test, `OWNER` on the actor for the current user, read `=== true`. */
 const callerOwns = (actor) => actor?.testUserPermission?.(game.user, 'OWNER') === true;
 
-/** The pooled address rule: an Actor outside any compendium, else `null`. */
+/**
+ * The pooled address rule: an Actor outside any compendium, else `null`. `strict: false` answers a
+ * pack-embedded address `null` rather than throwing.
+ */
 function resolvePooledActor(uuid) {
-  const addressed = globalThis.fromUuidSync?.(uuid) ?? null;
+  const addressed = globalThis.fromUuidSync?.(uuid, { strict: false }) ?? null;
   if (addressed?.documentName !== 'Actor') return null;
   return addressed.inCompendium === true ? null : addressed;
 }
@@ -165,14 +168,19 @@ export const companionFacade = {
     if (game.user?.isGM === true) return this._requireGmActors(actorUuids);
     let unreadable = false;
     const gate = gatePooledActorUuids(actorUuids, {
+      // A throw still marks the address unreadable, and goes on to the gate, which logs it.
       resolveActor: (uuid) => {
-        const actor = resolvePooledActor(uuid);
-        if (callerOwns(actor)) return actor;
-        unreadable = true;
-        return null;
+        let owned = null;
+        try {
+          const actor = resolvePooledActor(uuid);
+          if (callerOwns(actor)) owned = actor;
+        } finally {
+          unreadable ||= owned === null;
+        }
+        return owned;
       },
     });
-    // `noActor` needs every address unresolved, so `unreadable` covers it.
+    // Any unresolved, throwing or unowned address set `unreadable`, so no `noActor` reaches here.
     if (unreadable) {
       return { actors: null, outcome: COMPANION_OUTCOMES.gmOnly, messageData: null };
     }

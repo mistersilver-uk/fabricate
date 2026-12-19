@@ -736,8 +736,9 @@ Every `stable` behavioural member is **GM-gated** but four, and every one refuse
 `validateChoiceGroup` answers about your own request, and `describeSystemCheck` about a crafting system's own check, so neither is gated.
 `rollSystemCheck` also admits the owner of the actor it rolls for, and answers a player who does not own that actor `gmOnly`, whether or not the actor exists.
 `readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
-A non-GM whose set resolves no actor, holds an address that does not resolve, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
-A list that is malformed, over the bound or repeats an actor still answers `invalidActorUuids`.
+A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
+An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
+A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
 The gate is policy, not secrecy: every client already holds every actor.
 `consumePooledHoldings` stays GM-only.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
@@ -986,7 +987,7 @@ So the pair takes `actorUuids`, and `fromUuid("Scene.<id>.Token.<id>.Actor.<base
 **Names or ids go in on the read; only ids go in on the consume.**
 The read takes human-written names on the component, currency and tool axes — `"Iron Ingot"`, `"gp"`, `"Smith's Tools"` — and answers the canonical `systemId`, `componentId` and `unitId` those names resolved to.
 A tag cost names its tag and its system in `tag` and `systemId`, and the read accepts a name or an id in each, answering the canonical `tag` and `systemId`.
-It takes those ids too, in the same `name` field: an exact id wins outright and anything else falls through to the folded name tier, on every axis.
+It takes those ids too, in the same `name` field: an exact id wins outright and anything else falls through to the folded name tier, on every named axis.
 So a companion that reads once, caches what came back and later refreshes it can hand the ids straight back rather than returning to the authored name it already replaced — and a rename between the two calls cannot redirect it.
 The consume takes those resolved ids and refuses to guess from a name, because Fabricate's owned-item name matcher is case-sensitive and deprecated and no `stable` promise that authorises a **delete** is going to be built on top of it.
 So a consume naming a system by its name answers `systemNotFound` and a tag by its name answers `tagNotFound`.
@@ -1032,15 +1033,17 @@ if (take.outcome !== outcomes.consumed) return reportRefusal(take);
 ```
 
 **The read's cost key set is closed to exactly `{ type, name, quantity }`, or `{ type, tag, systemId, quantity }` for a tag.**
-An entry carrying a fourth key — a `systemId` you already know, say — refuses the **whole call** as `invalidCosts` rather than that one cost.
+An entry carrying any other key refuses the **whole call** as `invalidCosts` rather than that one cost.
 A tool cost carries a `quantity` it cannot spend, because one uniform entry shape is what lets you build a stage's cost list without branching on the axis.
 The declared cost axes are `component`, `currency`, `tool` and `tag`.
 The read serves all four; the consume serves `component`, `tag` and `currency`, and a `tool` cost on the consume answers `costTypeUnsupported` because tool WEAR is out of scope rather than because `tool` is not an axis.
 `essence` is an axis this domain names that NO pooled member serves, and it answers `costTypeUnsupported` on both.
 A tag cost is `{ type: 'tag', tag, systemId, quantity }`, and the read's tag key set is closed to exactly those four keys.
 Every reading and every ledger row echoes a `tag`, which is `null` on every other axis.
-A stack carries a tag when its own `flags.fabricate.tags` or its resolved component's `tags` hold that `itemTags` id, the rule recipes and steps match by tag.
-A tag that names no `itemTags` entry of the system, or a system that does not resolve on the read, answers `tagNotFound`.
+A system's tag ids are its `itemTags`, or its legacy `tags` alias where it has no `itemTags`.
+A stack carries a tag when its own `flags.fabricate.tags` holds that id, or when the stack is one of that system's components whose `tags` hold it.
+A stack is one of a component's when `findComponentItems` answers it: by identity, else by an exact, case-sensitive name, and never by a case-insensitive name, because a tag cost deletes.
+A tag that names no tag id of the system, a system whose tags are switched off (`enableTags` or `features.enableTags` is `false`), or a system that does not resolve on the read, answers `tagNotFound`.
 `tagNotFound` is **reading-level only** on the read and **row-level only** on the consume.
 
 **The consume names its number `quantity` on a component cost and `amount` on a currency cost.**
@@ -1070,6 +1073,8 @@ Currency is the leg whose inverse may be absent or lossy: under `macro` the `inc
 Component costs are planned first, tag costs draw only from the stock the component costs leave, and coin is taken last.
 The read computes each tag reading over the stock the request's component costs leave, so the read predicts the consume.
 A later tag cost in one consume draws only from what the earlier ones left, so no stack pays twice.
+A short plan takes nothing: a component or tag cost the pool cannot meet leaves its stock to the costs after it, so only that cost's own row answers `insufficient`.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
 The tag draw order is actor order, then item order: arbitrary but deterministic.
 
 So the recoverable leg goes first, and **a currency cost is refused up front** — `creditNotConfigured`, having written nothing — in a world that has published no way to give coin back at all.

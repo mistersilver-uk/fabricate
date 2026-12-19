@@ -214,7 +214,15 @@ function readTagCost({ tag, systemId }, context) {
   return {
     systemId: system.id ?? null,
     tag: tagId,
-    available: countTagStock(context.actors, system, tagId, context.remainder),
+    available: countTagStock(
+      {
+        actors: context.actors,
+        findComponentItems: context.findComponentItems,
+        remainder: context.remainder,
+      },
+      system,
+      tagId
+    ),
     ambiguous: resolved.ambiguous || ambiguous,
     outcome: COMPANION_OUTCOMES.read,
   };

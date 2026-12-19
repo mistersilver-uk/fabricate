@@ -1192,6 +1192,7 @@ The GM-only, NON-idempotent credit of one denomination of the WORLD coin ladder 
 
 ONE answer over the COMBINED supply of a SET of characters — what a party holds between them on a given axis — as opposed to **Bulk**, which is many subjects settled SERIALLY and reports one result each (**Bulk Salvage** salvages N components one after another; a pooled read produces a single number about a party).
 A GM or the owner of every character in the set may read it, and only a GM may take from it; a **Component Tag** cost draws only from what the component costs leave.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
 
 [Notes](docs/domain/terms.md#pooled-holdings)
 

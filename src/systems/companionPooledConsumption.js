@@ -4,19 +4,19 @@
  * Costs arrive as ids (`{type: 'component', systemId, componentId, quantity}`,
  * `{type: 'tag', systemId, tag, quantity}` or `{type: 'currency', unitId, amount}`), never names:
  * core's name matcher is case-sensitive and deprecated.
- * Components first, then tags from the stock they left, then currency: a deleted item is restored exactly from its pre-delete
- * `toObject()` with `keepId` (only `_stats` is refreshed), while a currency give-back may not
- * exist (`macro` with no `increment`), creates treasure (`pf2e`) or lands in another
- * denomination (`actorProperty`). A world with no give-back is refused up front as
- * `creditNotConfigured`, having written nothing. Foundry's `keepId` restore and batched-write
- * facts are in `.agents/docs/foundry-and-architecture.md`.
- * Three phases: a whole-call pre-check that writes nothing (one shortfall refuses the whole call
- * as `insufficient`, every row `attempted: false`); the component then tag arms, one batched update
- * and one batched delete per actor and bucket, reductions first; then one `consumePooledCurrency` per currency
- * cost. Any failure gives back everything this call took, newest first.
- * Not idempotent, as `awardComponents`: the caller owns not double-consuming, and the `callSite`
- * election is not a lease. A restore fires `createItem` hooks and leaves held `Item` references
- * stale. A Foundry-free leaf: the facade gates and resolves, everything else is a seam.
+ * Components first, then tags from the stock they left, then currency: a deleted item is restored
+ * exactly from its pre-delete `toObject()` with `keepId` (only `_stats` is refreshed), while a
+ * currency give-back may not exist (`macro` with no `increment`), creates treasure (`pf2e`) or
+ * lands in another denomination (`actorProperty`). A world with no give-back is refused up front as
+ * `creditNotConfigured`, having written nothing. Foundry's `keepId` restore and batched-write facts
+ * are in `.agents/docs/foundry-and-architecture.md`. Three phases: a whole-call pre-check that
+ * writes nothing (one shortfall refuses the whole call as `insufficient`, every row `attempted:
+ * false`); the component then tag arms, one batched update and one batched delete per actor and
+ * bucket, reductions first; then one `consumePooledCurrency` per currency cost. Any failure gives
+ * back everything this call took, newest first. Not idempotent, as `awardComponents`: the caller
+ * owns not double-consuming, and the `callSite` election is not a lease. A restore fires
+ * `createItem` hooks and leaves held `Item` references stale. A Foundry-free leaf: the facade gates
+ * and resolves, everything else is a seam.
  */
 
 import {
@@ -179,13 +179,13 @@ function planComponentCosts(actors, rows, seams) {
   return buckets;
 }
 
-/** Plan one tag row over `remainder`, or refuse it; the system and tag resolve by id alone. */
-function planTagRow(actors, row, remainder, seams) {
+/** Plan one tag row over `pool.remainder`, or refuse it; the system and tag resolve by id alone. */
+function planTagRow(pool, row, seams) {
   if (row.requested === null) return { outcome: COMPANION_OUTCOMES.invalidQuantity };
   const system = seams.resolveSystem?.(row.systemId) || null;
   if (!system) return { outcome: COMPANION_OUTCOMES.systemNotFound };
   if (!systemTagIds(system).includes(row.tag)) return { outcome: COMPANION_OUTCOMES.tagNotFound };
-  const plan = planTagDrain(actors, system, row.tag, row.requested, remainder);
+  const plan = planTagDrain(pool, system, row.tag, row.requested);
   if (!plan.satisfied) return { outcome: COMPANION_OUTCOMES.insufficient };
   allocateRowTakes(plan.takes, [row]);
   return { outcome: null, bucket: { plan, rows: [row] } };
@@ -193,11 +193,15 @@ function planTagRow(actors, row, remainder, seams) {
 
 /** Plan every tag cost, in request order, over the stock the component plans left. */
 function planTagCosts(actors, rows, componentBuckets, seams) {
-  const remainder = stockRemainder(componentBuckets.values());
+  const pool = {
+    actors,
+    findComponentItems: seams.findComponentItems,
+    remainder: stockRemainder(componentBuckets.values()),
+  };
   const buckets = [];
   for (const row of rows) {
     if (row.type !== TAG || row.outcome) continue;
-    const planned = planTagRow(actors, row, remainder, seams);
+    const planned = planTagRow(pool, row, seams);
     row.outcome = planned.outcome;
     if (planned.bucket) buckets.push(planned.bucket);
   }
@@ -560,10 +564,10 @@ function publish(outcome, actors, rows) {
 }
 
 /**
- * `game.fabricate.consumePooledHoldings`. The facade owns the GM gate, UUID resolution,
- * readiness and actor-set refusals; `actors` arrive in payment order, which is the allocation
- * policy. Settled components, tags, then coin, but reported in the caller's order; a shortfall anywhere
- * refuses everywhere before any write. `seams.findComponentItems` is the published resolver.
+ * `game.fabricate.consumePooledHoldings`. The facade owns the GM gate, UUID resolution, readiness
+ * and actor-set refusals; `actors` arrive in payment order, which is the allocation policy. Settled
+ * components, tags, then coin, but reported in the caller's order; a shortfall anywhere refuses
+ * everywhere before any write. `seams.findComponentItems` is the published resolver.
  */
 export async function consumePooledHoldings(
   actors,

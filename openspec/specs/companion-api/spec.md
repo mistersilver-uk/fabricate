@@ -110,8 +110,9 @@ The ungated exceptions answer a question that discloses no actor's data and chan
 `rollSystemCheck` is an owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
 
 `readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
-A non-GM whose set resolves no actor, holds an address that does not resolve, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
-A list that is malformed, over the bound or repeats an actor still answers `invalidActorUuids`.
+A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
+An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
+A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
 The gate is policy, not secrecy: every client already holds every actor.
 `consumePooledHoldings` stays GM-only.
 
@@ -495,7 +496,7 @@ Under the `macro` strategy a non-GM's currency reading is `available: null` with
 
 The read accepts a human-written `name` on the component, currency and tool axes and answers the canonical `systemId`, `componentId` and `unitId` that name resolved to.
 A tag cost names its tag and its system in `tag` and `systemId`, and the read accepts a name or an id in each, answering the canonical `tag` and `systemId`.
-**It MUST also accept, in that same `name` field, the ids it hands back**, on every axis and in one tier order: an exact id wins outright, and only a value matching no id falls through to the folded name tier.
+**It MUST also accept, in that same `name` field, the ids it hands back**, on every named axis and in one tier order: an exact id wins outright, and only a value matching no id falls through to the folded name tier.
 The read publishes ids, so a read that refused to accept one would be answering a different question on the way back in — a companion that caches a reading and later refreshes it would have to return to the authored name it had already replaced.
 The consume accepts those resolved ids and MUST NOT resolve a name at all, so a consume naming a system by its name answers `systemNotFound` and a tag by its name answers `tagNotFound`.
 The reason is the promise tier: Fabricate's owned-item name matcher is case-SENSITIVE and deprecated, and no `stable` promise authorising a **delete** may be built on top of a tier that is scheduled for removal.
@@ -524,6 +525,8 @@ Currency is the leg whose inverse may be ABSENT or LOSSY: under `macro` the `inc
 Component costs are planned first, tag costs draw only from the stock the component costs leave, and coin is taken last.
 The read computes each tag reading over the stock the request's component costs leave, so the read predicts the consume.
 A later tag cost in one consume draws only from what the earlier ones left, so no stack pays twice.
+A short plan takes nothing: a component or tag cost the pool cannot meet leaves its stock to the costs after it, so only that cost's own row answers `insufficient`.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
 The tag draw order is actor order, then item order: arbitrary but deterministic.
 
 So the recoverable leg is taken first, the unrecoverable leg last, and **a currency cost is REFUSED UP FRONT** — `creditNotConfigured`, before the pool is read and before any component is written — in a world that has published no way to give coin back at all.
@@ -597,8 +600,10 @@ The read serves all four; the consume serves `component`, `tag` and `currency`, 
 `essence` is an axis this domain names that NO pooled member serves, and it answers `costTypeUnsupported` on both.
 A tag cost is `{ type: 'tag', tag, systemId, quantity }`, and the read's tag key set is closed to exactly those four keys.
 Every reading and every ledger row echoes a `tag`, which is `null` on every other axis.
-A stack carries a tag when its own `flags.fabricate.tags` or its resolved component's `tags` hold that `itemTags` id, the rule recipes and steps match by tag.
-A tag that names no `itemTags` entry of the system, or a system that does not resolve on the read, answers `tagNotFound`.
+A system's tag ids are its `itemTags`, or its legacy `tags` alias where it has no `itemTags`.
+A stack carries a tag when its own `flags.fabricate.tags` holds that id, or when the stack is one of that system's components whose `tags` hold it.
+A stack is one of a component's when `findComponentItems` answers it: by identity, else by an exact, case-sensitive name, and never by a case-insensitive name, because a tag cost deletes.
+A tag that names no tag id of the system, a system whose tags are switched off (`enableTags` or `features.enableTags` is `false`), or a system that does not resolve on the read, answers `tagNotFound`.
 A string naming no axis at all answers `invalidCostType`, and the two refusals MUST stay distinct: the difference is *not yet* against *you mistyped*, and collapsing them sends an author hunting for a spelling mistake that is not there.
 
 ## The Outcome Vocabulary Added By The Pooled Members

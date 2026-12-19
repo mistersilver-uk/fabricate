@@ -5,8 +5,9 @@
  * `planFirstFitDrain`: takes `min(available, remaining)` per item until met, planning only; the
  * caller writes. Takes are also grouped by parent (first-encounter order) so a consumer batches
  * one delete and one update per actor. Foundry-free: plain objects in, nothing awaited.
- * Capacity is always `readStackQuantity` (a present item holds at least `1`), the reader
- * `CraftingEngine._consumeComponentItems` uses, so a read never disagrees with a consume.
+ * The default capacity is `readStackQuantity` (a present item holds at least `1`), the reader
+ * `CraftingEngine._consumeComponentItems` uses, so a read never disagrees with a consume; a tag
+ * drain passes what each stack has left after the component costs instead.
  */
 
 import { readStackQuantity } from './itemStackQuantity.js';

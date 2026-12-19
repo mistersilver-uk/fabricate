@@ -82,6 +82,11 @@ afterEach(() => restoreMacroRun());
 /** The real facade, its production seam bags over these collaborators; `user` is the caller. */
 function standUp({ user, actors, documents = [], currency = { units: POOLED_LADDER } }) {
   installFacadeGame({ user, actors, documents });
+  return standUpOver(currency);
+}
+
+/** The real facade over whatever world `installFacadeGame` last installed. */
+function standUpOver(currency = { units: POOLED_LADDER }) {
   Reflect.set(globalThis, 'fromUuid', async () => ({ type: 'script', command: 'return 900;' }));
   const facade = new FabricateFacadeUnderTest({
     ready: true,
@@ -215,6 +220,97 @@ describe('readPooledHoldings as an owner, through the real facade', () => {
     });
     assert.equal(result.outcome, COMPANION_OUTCOMES.read);
     assert.equal(result.readings[0].available, 11);
+  });
+});
+
+describe('tag membership through the shipped matcher', () => {
+  it('counts a component’s tag only on a stack the case-sensitive matcher answers', async () => {
+    const own = makeHolder(
+      'own',
+      [OWNER.id],
+      [
+        ['i1', 'iron ore', 4],
+        ['i2', 'Iron Ore', 1],
+      ]
+    );
+    const facade = standUp({ user: OWNER, actors: [own] });
+    const result = await facade.readPooledHoldings({
+      actorUuids: [own.uuid],
+      costs: [{ type: 'tag', tag: 'metal', systemId: 'forge', quantity: 1 }],
+    });
+    assert.equal(result.readings[0].available, 1);
+  });
+});
+
+describe('the owner gate’s edges, through the real facade', () => {
+  it('answers gmOnly for an address that throws, alone or beside an owned one', async () => {
+    const own = makeHolder('own', [OWNER.id], [['i1', 'Iron Ore', 2]]);
+    for (const actorUuids of [['Actor.boom'], [own.uuid, 'Actor.boom']]) {
+      matcherCalls = [];
+      installFacadeGame({ user: OWNER, actors: [own], throwingUuids: ['Actor.boom'] });
+      const facade = standUpOver();
+      const result = await facade.readPooledHoldings({ actorUuids, costs: COSTS });
+      assert.deepEqual(plain(result), readRefusal(COMPANION_OUTCOMES.gmOnly), String(actorUuids));
+      assert.deepEqual(matcherCalls, [], 'no leaf ran');
+    }
+  });
+
+  it('resolves each address with `strict: false`, so a pack address answers null quietly', async () => {
+    const own = makeHolder('own', [OWNER.id]);
+    const facade = standUp({ user: OWNER, actors: [own] });
+    const seen = [];
+    const resolve = globalThis.fromUuidSync;
+    Reflect.set(globalThis, 'fromUuidSync', (uuid, options) => {
+      seen.push([uuid, options]);
+      return resolve(uuid, options);
+    });
+    await facade.readPooledHoldings({ actorUuids: [own.uuid], costs: COSTS });
+    assert.deepEqual(seen, [[own.uuid, { strict: false }]]);
+  });
+
+  it('reads a truthy non-boolean isGM as a player who owns the actor, answering read', async () => {
+    const own = makeHolder('own', [OWNER.id], [['i1', 'Iron Ore', 2]]);
+    const facade = standUp({ user: { id: OWNER.id, isGM: 'true' }, actors: [own] });
+    const result = await facade.readPooledHoldings({ actorUuids: [own.uuid], costs: COSTS });
+    assert.equal(result.outcome, COMPANION_OUTCOMES.read);
+    assert.deepEqual(macroRuns, []);
+  });
+
+  it('reads exactly POOLED_ACTORS_MAX owned actors and refuses one more as invalidActorUuids', async () => {
+    const many = Array.from({ length: POOLED_ACTORS_MAX + 1 }, (_, index) =>
+      makeHolder(`m${index}`, [OWNER.id], [[`i${index}`, 'Iron Ore', 1]])
+    );
+    const uuids = many.map((actor) => actor.uuid);
+    const facade = standUp({ user: OWNER, actors: many });
+    const atMax = await facade.readPooledHoldings({
+      actorUuids: uuids.slice(0, POOLED_ACTORS_MAX),
+      costs: COSTS,
+    });
+    assert.equal(atMax.outcome, COMPANION_OUTCOMES.read);
+    assert.equal(atMax.actorUuids.length, POOLED_ACTORS_MAX);
+    assert.equal(atMax.readings[0].available, POOLED_ACTORS_MAX);
+    const over = await facade.readPooledHoldings({ actorUuids: uuids, costs: COSTS });
+    assert.deepEqual(
+      plain(over),
+      readRefusal(COMPANION_OUTCOMES.invalidActorUuids, { max: POOLED_ACTORS_MAX })
+    );
+  });
+
+  it('answers gmOnly for an owned compendium actor and for repeats of an unowned one', async () => {
+    const own = makeHolder('own', [OWNER.id], [['i1', 'Iron Ore', 2]]);
+    const other = makeHolder('other', ['user-someone-else'], [['o1', 'Iron Ore', 9]]);
+    const packed = {
+      ...makeHolder('packed', [OWNER.id]),
+      inCompendium: true,
+      uuid: 'Compendium.world.party.Actor.packed',
+    };
+    for (const actorUuids of [[own.uuid, packed.uuid], [packed.uuid], [other.uuid, other.uuid]]) {
+      matcherCalls = [];
+      const facade = standUp({ user: OWNER, actors: [own, other], documents: [packed] });
+      const result = await facade.readPooledHoldings({ actorUuids, costs: COSTS });
+      assert.deepEqual(plain(result), readRefusal(COMPANION_OUTCOMES.gmOnly), String(actorUuids));
+      assert.deepEqual(matcherCalls, [], 'no leaf ran');
+    }
   });
 });
 
