@@ -1488,6 +1488,27 @@ An optional **Check Evaluation** is validated at this boundary; only advertised 
 
 [Notes](docs/domain/terms.md#standalone-check-roll)
 
+#### System Check Reference
+
+A crafting system's own check slot for one activity, named `{ systemId, checkKind }` with `checkKind` `'crafting'`, `'salvage'` or `'gathering'`, so a companion carries no formula of its own.
+It names the slot the system's mode rolls, with no recipe, component or task override.
+
+[Notes](docs/domain/terms.md#system-check-reference)
+
+#### System Check Roll
+
+A roll of a **System Check Reference** for one actor, published to a companion as `rollSystemCheck`, which applies the system's **Check Modifier** library, advantage rule and triggers where a **Standalone Check Roll** applies none.
+A GM may make it, and so may the actor's owner from their own client, where that client evaluates the roll and Fabricate verifies nothing.
+
+[Notes](docs/domain/terms.md#system-check-roll)
+
+#### Check Margin
+
+The benefit-positive distance between an executed check's raw total and its target: the total less the target over, and the target less the total under.
+It is `null` wherever **Executed Check Evidence** records no single target.
+
+[Notes](docs/domain/terms.md#check-margin)
+
 #### Outcome Tier
 
 A band that maps a routed check's roll total to a named result (in `runFormulaRouted`/`matchRoutedOutcome`, authored by `_normalizeRoutedCraftingCheck`).

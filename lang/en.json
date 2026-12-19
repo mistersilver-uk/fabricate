@@ -2611,6 +2611,34 @@
         "NotReady": "Fabricate is still starting up, so no bulk check decision can be settled yet.",
         "Failed": "The bulk check decision could not be settled."
       },
+      "System": {
+        "Describe": {
+          "Read": "The crafting system's check was described.",
+          "SystemNotFound": "No crafting system with that id exists.",
+          "InvalidCheckKind": "A system check must name its kind as crafting, salvage or gathering.",
+          "NotReady": "Fabricate is still starting up, so no system check can be described yet."
+        },
+        "Roll": {
+          "Passed": "The system check passed.",
+          "Failed": "The system check failed.",
+          "Rolled": "The system check was rolled and matched an outcome tier.",
+          "RollFailed": "The system check could not be rolled: {detail}",
+          "Cancelled": "The system check prompt was dismissed, so nothing was rolled.",
+          "CheckModeUnsupported": "This crafting system's check cannot be rolled by reference: it is progressive, has no check, or is switched off.",
+          "SystemNotFound": "No crafting system with that id exists to roll a check for.",
+          "InvalidCheckKind": "A system check roll must name its kind as crafting, salvage or gathering.",
+          "EngineUnavailable": "This client has no dice engine, so the system check could not be rolled.",
+          "InvalidRollDecision": "A roll decision was supplied for a system check that is not interactive, where it would have been silently discarded.",
+          "EvaluationInvalid": "The system check request carries an invalid override or modifier list.",
+          "TargetUnresolved": "The system check could not read a number for its target from this character.",
+          "PoolUnresolved": "The system check could not read a number for its dice pool from this character.",
+          "InvalidCallSite": "A system check roll must declare where it is called from, as a GM action, a broadcast handler or an owner action.",
+          "NotElected": "Another connected GM is the elected executor for this broadcast, so this client did not roll.",
+          "GMOnly": "Only a GM or the character's owner can roll this system check.",
+          "NoActor": "No such actor to roll a system check for.",
+          "NotReady": "Fabricate is still starting up, so no system check can be rolled yet."
+        }
+      },
       "TargetRefusal": {
         "ExpressionMissing": "{label} check cannot roll: no target formula is set.",
         "UnresolvedPath": "{label} check cannot roll: the character value its target reads was not found.",
