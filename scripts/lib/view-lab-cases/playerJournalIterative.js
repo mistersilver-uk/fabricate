@@ -263,7 +263,7 @@ export const CASES = Object.freeze([
     label: 'Player Journal — workpiece step waiting to start, choosing its stock',
     query: workpiece('start-inputs', { iterative: 'startChoice' }),
     steps: [],
-    expectSelector: `${START_INPUTS}:not(:has([data-stage-io="tools"])):has(${START_CHOICE}) ${OTHER_STOCK}`,
+    expectSelector: `${START_INPUTS}:not(:has([data-stage-io="tools"])):has(${CHOICE_FRAME}[aria-checked="true"]) ${CHOICE_FRAME}[aria-checked="false"]`,
     expectCenterHit: [OTHER_STOCK, '[data-run-action="begin"]'],
   }),
   workpieceCase({
