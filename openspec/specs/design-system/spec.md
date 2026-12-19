@@ -3480,6 +3480,7 @@ Widening the composition with a background prop for one such caller is not the a
 A browse list whose rows load separately from the view around it MUST render its loading and error states through `ListState` (`src/ui/svelte/components/ListState.svelte`), which replaces the list's body and leaves its header in place.
 While `loading` is true, `ListState` MUST set `aria-busy` on the region it renders, MUST state what is loading in a visible line carrying `role="status"`, and MUST draw static skeleton rows at the ListRow geometry of the list's `density`, hidden from the accessibility tree; nothing in it MUST animate or take focus.
 When `error` is set, `ListState` MUST render a danger-toned, non-blocking notice in the body.
+A caller that can retry the load MAY pass `retryLabel` with `onRetry`, and the notice then draws one action carrying that label, which calls `onRetry` with no argument on each press; with either missing the notice draws no action.
 Loading masks error, and when neither holds the list's own body renders with no element of `ListState`'s around it.
 A list that declares `loading` MUST NOT draw its empty or no-match panel while it is true, and a list that declares `error` MUST NOT draw them for a failed load (for example a refused world-setting read).
 A list declares only the states it can reach: one with no reachable failure, or whose failure a sibling pane reports, passes no `error`, and then draws no body in that state rather than an empty or no-match claim.
@@ -3497,6 +3498,11 @@ The gathering environment browser reads a synchronous setting, so it declares on
 
 - **WHEN** the list's load fails
 - **THEN** its body is a danger-toned notice with a live-region role, and its header stays
+
+#### Scenario: A failed browse list offers a retry
+
+- **WHEN** the list's load fails and its caller passes `retryLabel` with `onRetry`
+- **THEN** the danger notice draws one action named by `retryLabel`, and each press calls `onRetry` with no argument
 
 #### Scenario: A list loads together with its view
 

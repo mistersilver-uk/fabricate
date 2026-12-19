@@ -10783,7 +10783,7 @@ test('the standalone specimen cases draw the entries that state a standalone roo
       (node) => node.type === 'VariableDeclarator' && node.id.name === 'COLUMNS'
     ).init
   ).elements.map((column) => frozen(column).elements.map((key) => key.value));
-  assert.equal(columns.flat().length, 27, 'the fixture lays twenty-seven targets in its columns');
+  assert.equal(columns.flat().length, 31, 'the fixture lays thirty-one targets in its columns');
   for (const id of [
     'published-standalone',
     'published-standalone-light',

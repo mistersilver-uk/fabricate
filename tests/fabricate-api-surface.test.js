@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so EditorValidationSurface, DataTable and SetPicker join it and EditorTabs' three added keys widen its row
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
@@ -229,6 +229,7 @@ function specifiedComponentGroups() {
     'DurationField',
     'EditorValidationSurface',
     'DataTable and SetPicker',
+    'ArmedDangerButton, LogList, WorldClockChip, FilterBar and ListState',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -341,6 +342,11 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'EditorValidationSurface',
       'DataTable',
       'SetPicker',
+      'ArmedDangerButton',
+      'LogList',
+      'WorldClockChip',
+      'FilterBar',
+      'ListState',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -733,6 +739,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           value: optional,
           onChange: { kind: 'callback', required: true },
           legend: required,
+          legendVisible: optional,
+          hint: optional,
           layout: optional,
           columns: optional,
           disabled: optional,
@@ -1148,6 +1156,73 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         rest: true,
         root: 'fabricate',
         overlays: true,
+      },
+      ArmedDangerButton: {
+        version: 1,
+        props: {
+          armed: optional,
+          idleLabel: required,
+          armedLabel: required,
+          ...Object.fromEntries(
+            ['idleIcon', 'armedIcon', 'idleAriaLabel', 'armedAriaLabel', 'ariaDescribedBy'].map(
+              (key) => [key, optional]
+            )
+          ),
+          disabled: optional,
+          busy: optional,
+          busyLabel: { kind: 'data', required: false, requiredWhen: 'busy' },
+          size: optional,
+          onArm: { kind: 'callback', required: true },
+          onDisarm: { kind: 'callback', required: true },
+          onConfirm: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      LogList: {
+        version: 1,
+        props: {
+          ariaLabel: required,
+          entries: required,
+          selectedKey: optional,
+          onOpen: { kind: 'callback', required: false },
+        },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      WorldClockChip: {
+        version: 1,
+        props: { label: required, value: optional, icon: optional, tone: optional },
+        rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      FilterBar: {
+        version: 1,
+        props: { ariaLabel: required, children: slot },
+        rest: true,
+        root: 'any',
+        overlays: false,
+      },
+      ListState: {
+        version: 1,
+        props: {
+          loading: optional,
+          loadingLabel: { kind: 'data', required: false, requiredWhen: 'loading' },
+          ...Object.fromEntries(
+            ['skeletonRows', 'density', 'error', 'errorDetail', 'retryLabel'].map((key) => [
+              key,
+              optional,
+            ])
+          ),
+          onRetry: { kind: 'callback', required: false, requiredWhen: 'retryLabel' },
+          children: slot,
+        },
+        rest: false,
+        root: 'any',
+        overlays: false,
       },
     });
     assert.deepEqual(

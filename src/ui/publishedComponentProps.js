@@ -135,6 +135,8 @@ export const STRIPPED_ITEM_MEMBERS = Object.freeze([
   'EditorValidationSurface.groups.dataAttrs',
   'EditorValidationSurface.groups.rows.dataAttrs',
   'DataTable.rows.data',
+  'LogList.entries.props',
+  'LogList.entries.outcome.props',
 ]);
 
 const STRIPPED_PATHS = Map.groupBy(

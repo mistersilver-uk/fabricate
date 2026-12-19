@@ -1,20 +1,23 @@
 /**
  * The standalone specimen's wiring, which `PublishedStandalone.svelte`
  * lays out and mounts, and `tests/components/published-standalone-root-mounted.test.js` runs the
- * View Lab cases against: the twenty-three entries that state `standaloneRoot`, each mounted into a
+ * View Lab cases against: the twenty-seven entries that state `standaloneRoot`, each mounted into a
  * target by key (the switch and the card in more than one state), the `Well` in the
  * `InspectorCard`'s slot, the `Field`'s slot holding a caption, input and hint, a closed `Modal`
  * that a published `Button`, the opener, opens through `update`, a closed `Popover` and a
- * `TintSwatches` strip with Rose checked and a `DurationField` trigger reading 6 hours. Every
- * word is a companion's final text, so none is localized.
+ * `TintSwatches` strip with Rose checked, a `DurationField` trigger reading 6 hours, and a column
+ * of an idle `ArmedDangerButton`, a `LogList` with its first entry selected, a `WorldClockChip` and
+ * a `FilterBar` holding a companion's search box. Every word is a companion's final text, so none
+ * is localized.
  */
 
-/** The fixture's three columns of target keys, top to bottom, one column to a line. */
+/** The fixture's four columns of target keys, top to bottom, one column to a line. */
 // prettier-ignore
 export const COLUMNS = Object.freeze([
   Object.freeze(['button', 'icon-button', 'toggle', 'toggle-switch', 'toggle-card', 'card', 'field', 'search', 'duration']),
   Object.freeze(['stepper', 'segmented', 'cards', 'tabs', 'pager', 'toggle-card-off', 'checkbox', 'disclosure', 'typeahead']),
   Object.freeze(['select', 'icon-picker', 'menu', 'opener', 'modal', 'toggle-card-bare', 'toggle-card-long', 'popover', 'swatches']),
+  Object.freeze(['danger', 'log', 'clock', 'filter']),
 ]);
 
 const DIALOG = Object.freeze({
@@ -92,7 +95,50 @@ export function mountStandaloneSpecimen({ mount, targets }) {
   dialog
     .slot('body')
     .append(drawn(dialog.slot('body'), 'p', 'Choose the name the whole table will read.'));
+  const filter = mount('FilterBar', {
+    target: targets.filter,
+    props: { ariaLabel: 'Filter the log', children: true },
+  });
+  filter.slot('children').append(
+    drawn(filter.slot('children'), 'input', '', {
+      type: 'search',
+      placeholder: 'Find an entry',
+      'aria-label': 'Find an entry',
+    })
+  );
   const handles = [
+    filter,
+    mount('ArmedDangerButton', {
+      target: targets.danger,
+      props: {
+        idleLabel: 'Clear the log',
+        armedLabel: 'Confirm clearing',
+        onArm: noop,
+        onDisarm: noop,
+        onConfirm: noop,
+      },
+    }),
+    mount('LogList', {
+      target: targets.log,
+      props: {
+        ariaLabel: 'Downtime log',
+        selectedKey: 'brew',
+        onOpen: noop,
+        entries: [
+          {
+            key: 'brew',
+            text: 'Brewed a moonpetal tonic',
+            when: 'Day 3',
+            outcome: { label: 'Success', tone: 'success' },
+          },
+          { key: 'rest', text: 'Rested at the east quay', when: 'Day 4' },
+        ],
+      },
+    }),
+    mount('WorldClockChip', {
+      target: targets.clock,
+      props: { label: 'Day 4', value: 'Dusk' },
+    }),
     disclosure,
     dialog,
     mount('Popover', {

@@ -198,6 +198,17 @@ const ENTRY_EVENTS = Object.freeze({
         'tests/components/published-selection-checkbox-mounted.test.js: a press on the published SelectionCheckbox',
     },
   },
+  // Each entry's open control is a `role="button"` element its group names.
+  LogList: {
+    onclick: {
+      tag: 'div',
+      heldBy: 'tests/components/published-list-leaves-mounted.test.js: the published LogList',
+    },
+    onkeydown: {
+      tag: 'div',
+      heldBy: 'tests/components/published-list-leaves-mounted.test.js: the published LogList',
+    },
+  },
 });
 
 /**
@@ -678,7 +689,8 @@ function nestedRowFaults(nested = NESTED_NAMES, pins = FOCUSABLE_REACH, reader =
 /**
  * What the `{ byEntry }` rows break: a key that is no published entry, a row on a
  * published entry's own path, which gate (b) judges through that entry, unless an entry drawing
- * it passes the owner a key of its own the owner does not publish (`ownerOf`), a reach row that does not
+ * it passes the owner a key of its own the owner does not publish (`ownerOf`), or every drawing
+ * entry but the owner pins it to `null` or a `data` key of its own (`gatedByDrawer`), a reach row that does not
  * name exactly the entries whose drawn closure lists its id, and a name row that does not name
  * exactly those of them whose resolved reach pin reaches it.
  */
@@ -697,6 +709,15 @@ function byEntryRowFaults(
         (control) => control.id === id && ownerOf(control, entries).through.size > 0
       )
     );
+  const gatedByDrawer = (id, byEntry) => {
+    const owner = entries.find(({ path }) => id.startsWith(`${path}: `));
+    return Object.entries(byEntry).every(
+      ([name, own]) =>
+        name === owner?.name ||
+        own === null ||
+        entries.find((entry) => entry.name === name)?.props[own]?.kind === 'data'
+    );
+  };
   const rowFaults = (table, label, expected) =>
     Object.entries(table).flatMap(([id, pin]) => {
       if (!pin?.byEntry) return [];
@@ -708,7 +729,9 @@ function byEntryRowFaults(
         ...keys
           .filter((key) => entries.every(({ name }) => name !== key))
           .map((key) => `${label} ${id} names ${key}, which is no published entry`),
-        ...(entries.some(({ path }) => id.startsWith(`${path}: `)) && !passedThrough(id)
+        ...(entries.some(({ path }) => id.startsWith(`${path}: `)) &&
+        !passedThrough(id) &&
+        !gatedByDrawer(id, pin.byEntry)
           ? [`${label} ${id} is a by-entry row on a published entry's own file`]
           : []),
         ...(keys.join(',') === named.join(',')
@@ -3265,6 +3288,19 @@ describe('a control two published entries reach', () => {
     const owner = { ...drawerOf('C', C), props: { name: { kind: 'data' } } };
     const reach = { [CHILD_PRESS]: { byEntry: { C: 'always', E: 'always', F: 'always' } } };
     assert.deepEqual(byEntryRowFaults(reach, {}, [e, f, owner], reader), []);
+  });
+
+  it("passes a by-entry row on a published entry's own file each other drawer gates by a data key of its own or leaves unreached", () => {
+    const owner = { ...drawerOf('C', C), props: { label: { kind: 'data', required: true } } };
+    const gated = { ...e, props: { ...e.props, shown: { kind: 'data' } } };
+    const reach = { [CHILD_PRESS]: { byEntry: { C: 'always', E: 'shown', F: null } } };
+    assert.deepEqual(byEntryRowFaults(reach, {}, [gated, f, owner], reader), []);
+    const pressed = { ...e, props: { ...e.props, shown: { kind: 'callback' } } };
+    assert.ok(
+      byEntryRowFaults(reach, {}, [pressed, f, owner], reader).includes(
+        `reach ${CHILD_PRESS} is a by-entry row on a published entry's own file`
+      )
+    );
   });
 
   it('faults a by-entry name row naming an entry under which the control is unreached', () => {

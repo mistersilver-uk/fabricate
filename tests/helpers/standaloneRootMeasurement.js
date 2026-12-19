@@ -85,6 +85,8 @@ export const MOVERS = Object.freeze([
   'IconPicker',
   'ActionMenu',
   'ToggleCard',
+  'ArmedDangerButton',
+  'FilterBar',
 ]);
 /**
  * What the harness writes on both targets; ink is left to each host. The width is the companion's
@@ -529,7 +531,15 @@ async function settled(tab, scopes = null) {
       .filter((animation) =>
         within.some((node) => node.contains(animation.effect?.target ?? null))
       );
-    await Promise.all(running.map((animation) => animation.finished.catch(() => {})));
+    // An endless animation, as Font Awesome's spinning busy glyph under the harvested sheet, never
+    // finishes and turns between the two hosts' reads, so it is held at its first frame.
+    const endless = (animation) => animation.effect?.getComputedTiming().iterations === Infinity;
+    for (const animation of running.filter(endless)) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    const finite = running.filter((animation) => !endless(animation));
+    await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
     await frame();
   }, scopes);
 }

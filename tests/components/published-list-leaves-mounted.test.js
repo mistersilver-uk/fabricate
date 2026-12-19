@@ -1,0 +1,411 @@
+/**
+ * The published list and toolbar leaves on Fabricate's real Svelte runtime, through a fresh seam
+ * registered with the adapter's own table: `ArmedDangerButton`'s arm, confirm and disarm paths and
+ * their callbacks, `LogList`'s open control with its stripped members, `WorldClockChip`'s tone,
+ * `FilterBar`'s named landmark and slot, `ListState`'s three forms and its Try again action, and
+ * `RadioCardGroup`'s visible legend and hint, each under a companion's shell too.
+ * Limit: happy-dom lays out nothing, so geometry is the rendered suites'.
+ */
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+
+import { recorder } from '../helpers/publishedComponentFakes.js';
+import {
+  PUBLISHED_ADAPTER,
+  PUBLISHED_COMPILED_MODULES,
+  PUBLISHED_RAW_MODULES,
+  PUBLISHED_RUNE_MODULES,
+  PUBLISHED_SEAM,
+  companionTarget,
+  fabricateTarget,
+  recordEscapes,
+  settle,
+  shippedSeam,
+  standaloneRootIn,
+} from '../helpers/publishedComponentModules.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+const REFUSAL = 'Fabricate | published components: ';
+
+const harness = createMountedComponentHarness({
+  repoRoot: resolve(import.meta.dirname, '../..'),
+  tmpPrefix: 'fabricate-published-list-leaves-',
+  rawModules: PUBLISHED_RAW_MODULES,
+  runeModules: PUBLISHED_RUNE_MODULES,
+  compiledModules: PUBLISHED_COMPILED_MODULES,
+  componentPath: 'src/ui/svelte/published/PublishedComponentHost.svelte',
+});
+
+let seamParts;
+let reports;
+let escaped;
+let targets;
+let stopRecording;
+
+const ui = () =>
+  shippedSeam({
+    ...seamParts,
+    report: (...args) => {
+      reports.push(args);
+    },
+  });
+
+before(async () => {
+  await harness.setup();
+  const { publishedComponentRuntime: runtime, COMPONENTS: components } =
+    await harness.loadRuneModule(PUBLISHED_ADAPTER);
+  const { createPublishedComponents } = await harness.loadRawModule(PUBLISHED_SEAM);
+  seamParts = { createPublishedComponents, runtime, components };
+  stopRecording = recordEscapes((error) => {
+    escaped.push(error);
+  });
+});
+
+after(() => {
+  stopRecording();
+  return harness.teardown();
+});
+
+beforeEach(() => {
+  reports = [];
+  escaped = [];
+  targets = [];
+});
+
+afterEach(() => {
+  for (const shell of targets) shell.remove();
+  assert.deepEqual(escaped, [], 'nothing was thrown past the seam');
+  assert.deepEqual(reports, [], 'no callback or render fault was reported');
+});
+
+/** A keydown of `key` on `element`, bubbling and cancelable as the browser dispatches it. */
+function press(element, key) {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  element.dispatchEvent(event);
+  return event;
+}
+
+function refused(name, props, tail) {
+  const target = fabricateTarget(targets);
+  assert.throws(() => ui().mount(name, { target, props }), {
+    name: 'TypeError',
+    message: REFUSAL + tail,
+  });
+  assert.equal(target.childNodes.length, 0, 'nothing is rendered');
+}
+
+const DELETE = Object.freeze({
+  idleLabel: 'Delete',
+  armedLabel: 'Confirm delete',
+  idleAriaLabel: 'Delete the Iron ingot',
+  armedAriaLabel: 'Confirm delete of the Iron ingot',
+});
+
+function mountDelete(props = {}) {
+  const calls = { arm: recorder(), disarm: recorder(), confirm: recorder() };
+  const target = fabricateTarget(targets);
+  const given = {
+    ...DELETE,
+    onArm: calls.arm.record,
+    onDisarm: calls.disarm.record,
+    onConfirm: calls.confirm.record,
+    ...props,
+  };
+  const handle = ui().mount('ArmedDangerButton', { target, props: given });
+  return { target, handle, given, calls, button: () => target.querySelector('button') };
+}
+
+describe('the published ArmedDangerButton', () => {
+  it('arms on the first press and confirms on the second, each callback with no argument', async () => {
+    const { handle, given, calls, button } = mountDelete();
+    assert.equal(button().getAttribute('aria-label'), DELETE.idleAriaLabel);
+    assert.equal(button().textContent.trim(), DELETE.idleLabel);
+    button().click();
+    assert.deepEqual(calls.arm.calls, [[]]);
+    assert.deepEqual(calls.confirm.calls, []);
+    handle.update({ ...given, armed: true });
+    await settle();
+    assert.equal(button().getAttribute('aria-label'), DELETE.armedAriaLabel);
+    assert.equal(button().dataset.armed, 'true');
+    button().click();
+    assert.deepEqual(calls.confirm.calls, [[]]);
+    assert.deepEqual(calls.arm.calls, [[]], 'an armed press confirms and never re-arms');
+  });
+
+  it('disarms on Escape and on blur while armed, and on neither while idle or busy', async () => {
+    const { handle, given, calls, button } = mountDelete();
+    assert.equal(press(button(), 'Escape').defaultPrevented, false, 'an idle Escape is left alone');
+    button().dispatchEvent(new FocusEvent('blur'));
+    assert.deepEqual(calls.disarm.calls, []);
+    handle.update({ ...given, armed: true });
+    await settle();
+    assert.equal(press(button(), 'Escape').defaultPrevented, true);
+    assert.deepEqual(calls.disarm.calls, [[]]);
+    button().dispatchEvent(new FocusEvent('blur'));
+    assert.deepEqual(calls.disarm.calls, [[], []]);
+    handle.update({ ...given, armed: true, busy: true, busyLabel: 'Deleting' });
+    await settle();
+    press(button(), 'Escape');
+    button().dispatchEvent(new FocusEvent('blur'));
+    assert.deepEqual(calls.disarm.calls, [[], []], 'a busy control keeps its token');
+    assert.equal(button().getAttribute('aria-disabled'), 'true');
+    assert.equal(button().getAttribute('aria-label'), 'Deleting');
+  });
+
+  it('refuses a press while disabled, and keeps the armed glyph when armedIcon is empty', async () => {
+    const { handle, given, calls, button } = mountDelete({ disabled: true });
+    button().click();
+    assert.deepEqual(calls.arm.calls, []);
+    handle.update({ ...given, armed: true, armedIcon: '' });
+    await settle();
+    assert.ok(
+      button().querySelector('i.fa-triangle-exclamation'),
+      'the armed face keeps its glyph'
+    );
+  });
+
+  it('refuses a missing label or callback, a busy face with no busyLabel and the withheld token', () => {
+    const callbacks = { onArm() {}, onDisarm() {}, onConfirm() {} };
+    for (const key of ['idleLabel', 'armedLabel']) {
+      refused(
+        'ArmedDangerButton',
+        { ...DELETE, ...callbacks, [key]: '' },
+        `ArmedDangerButton requires a non-empty "${key}"`
+      );
+    }
+    for (const key of Object.keys(callbacks)) {
+      refused(
+        'ArmedDangerButton',
+        { ...DELETE, ...callbacks, [key]: undefined },
+        `ArmedDangerButton requires a non-empty "${key}"`
+      );
+    }
+    refused(
+      'ArmedDangerButton',
+      { ...DELETE, ...callbacks, busy: true },
+      'ArmedDangerButton requires a non-empty "busyLabel" when "busy" is truthy'
+    );
+    refused(
+      'ArmedDangerButton',
+      { ...DELETE, ...callbacks, token: 'delete:a1' },
+      '"token" is not a prop of ArmedDangerButton'
+    );
+    refused(
+      'ArmedDangerButton',
+      { ...DELETE, ...callbacks, idleAriaLabel: 'Remove it' },
+      `"idleAriaLabel" must contain the text of "idleLabel" (${JSON.stringify(DELETE.idleLabel)} is not in "Remove it")`
+    );
+    refused(
+      'ArmedDangerButton',
+      { ...DELETE, ...callbacks, armedAriaLabel: 'Sure?' },
+      `"armedAriaLabel" must contain the text of "armedLabel" (${JSON.stringify(DELETE.armedLabel)} is not in "Sure?")`
+    );
+  });
+});
+
+const ENTRIES = Object.freeze([
+  {
+    key: 'r1',
+    text: 'Forged an iron ingot',
+    when: 'Day 3',
+    props: { 'data-run': 'r1', onclick: 'alert(1)' },
+    outcome: { icon: 'fa-check', label: 'Success', tone: 'success', props: { 'data-x': '1' } },
+  },
+  { key: 'r2', text: 'Brewed a tonic', when: 'Day 4', tone: 'danger' },
+]);
+
+describe('the published LogList', () => {
+  function mountLog(props = {}) {
+    const open = recorder();
+    const target = fabricateTarget(targets);
+    const given = { ariaLabel: 'Finished runs', entries: ENTRIES, onOpen: open.record, ...props };
+    const handle = ui().mount('LogList', { target, props: given });
+    return {
+      target,
+      handle,
+      given,
+      open,
+      controls: () => [...target.querySelectorAll('[role="button"]')],
+    };
+  }
+
+  it('names the list, draws each entry, and writes no member it strips', () => {
+    const { target, controls } = mountLog();
+    const list = target.querySelector('[role="list"]');
+    assert.equal(list.getAttribute('aria-label'), 'Finished runs');
+    assert.equal(target.querySelectorAll('[role="listitem"]').length, ENTRIES.length);
+    assert.ok(
+      !target.querySelector('[data-run], [onclick], [data-x]'),
+      'no stripped member is written'
+    );
+    assert.equal(controls().length, ENTRIES.length);
+  });
+
+  it('calls onOpen with the entry on a press, Enter and Space, and marks the selected entry pressed', async () => {
+    const { handle, given, open, controls } = mountLog();
+    controls()[0].click();
+    assert.equal(press(controls()[1], 'Enter').defaultPrevented, true);
+    press(controls()[1], ' ');
+    press(controls()[1], 'Tab');
+    assert.deepEqual(
+      open.calls.map((args) => [args.length, args[0].key]),
+      [
+        [1, 'r1'],
+        [1, 'r2'],
+        [1, 'r2'],
+      ]
+    );
+    assert.ok(!Object.hasOwn(open.calls[0][0], 'props'), 'the entry arrives without its props');
+    assert.ok(!Object.hasOwn(open.calls[0][0].outcome, 'props'));
+    handle.update({ ...given, selectedKey: 'r2' });
+    await settle();
+    assert.deepEqual(
+      controls().map((control) => control.getAttribute('aria-pressed')),
+      ['false', 'true']
+    );
+  });
+
+  it('draws inert entries with no onOpen, and refuses an empty ariaLabel or no entries', () => {
+    const { controls } = mountLog({ onOpen: undefined });
+    assert.equal(controls().length, 0);
+    refused(
+      'LogList',
+      { entries: ENTRIES, ariaLabel: '' },
+      'LogList requires a non-empty "ariaLabel"'
+    );
+    refused('LogList', { ariaLabel: 'Runs' }, 'LogList requires a non-empty "entries"');
+  });
+});
+
+describe('the published WorldClockChip and FilterBar', () => {
+  it('draws the clock label and value, and its warning tone only for warning', async () => {
+    const target = fabricateTarget(targets);
+    const given = { label: 'World time', value: 'Day 3, 14:00' };
+    const handle = ui().mount('WorldClockChip', { target, props: given });
+    const line = () => target.querySelector('.fab-world-clock-line');
+    assert.equal(target.querySelector('.fab-world-clock-value').textContent, given.value);
+    assert.ok(!line().classList.contains('is-warning'));
+    handle.update({ ...given, tone: 'warning' });
+    await settle();
+    assert.ok(line().classList.contains('is-warning'));
+    handle.update({ ...given, tone: 'danger' });
+    await settle();
+    assert.ok(!line().classList.contains('is-warning'), 'any other tone reads as info');
+    refused('WorldClockChip', { label: '' }, 'WorldClockChip requires a non-empty "label"');
+  });
+
+  it('draws a named region holding the companion slot, and refuses no name', () => {
+    const target = fabricateTarget(targets);
+    const handle = ui().mount('FilterBar', {
+      target,
+      props: { ariaLabel: 'Filter runs', children: true, 'data-bar': 'runs' },
+    });
+    const bar = target.querySelector('section.fabricate-filter-bar');
+    assert.equal(bar.getAttribute('aria-label'), 'Filter runs');
+    assert.equal(bar.dataset.bar, 'runs');
+    const slot = handle.slot('children');
+    slot.append(document.createElement('input'));
+    assert.ok(bar.contains(slot.querySelector('input')));
+    refused('FilterBar', { ariaLabel: '' }, 'FilterBar requires a non-empty "ariaLabel"');
+  });
+});
+
+describe('the published ListState', () => {
+  function mountState(props) {
+    const retry = recorder();
+    const target = fabricateTarget(targets);
+    const given = { children: true, onRetry: retry.record, ...props };
+    const handle = ui().mount('ListState', { target, props: given });
+    return { target, handle, given, retry };
+  }
+
+  it('draws loading over error and the body, with its status line and the skeleton rows', () => {
+    const { target } = mountState({ loading: true, loadingLabel: 'Loading runs', error: 'Failed' });
+    const region = target.querySelector('[aria-busy="true"]');
+    assert.equal(region.querySelector('[role="status"]').textContent, 'Loading runs');
+    assert.equal(region.querySelectorAll('.fabricate-list-state-row').length, 3);
+    assert.ok(!target.querySelector('.fab-notice'), 'loading masks the error');
+  });
+
+  it('calls onRetry with no argument from the error notice’s Try again action', () => {
+    const { target, retry } = mountState({ error: 'Runs failed to load', retryLabel: 'Try again' });
+    const action = target.querySelector(':scope .fab-notice button');
+    assert.equal(action.textContent.trim(), 'Try again');
+    action.click();
+    action.click();
+    assert.deepEqual(retry.calls, [[], []]);
+  });
+
+  it('draws no action without retryLabel, and renders the slot once neither form holds', async () => {
+    const { target, handle, given } = mountState({ error: 'Runs failed to load' });
+    assert.ok(target.querySelector('.fab-notice'));
+    assert.ok(!target.querySelector(':scope .fab-notice button'));
+    handle.update({ ...given, error: '' });
+    await settle();
+    handle.slot('children').append(document.createElement('ul'));
+    assert.ok(target.querySelector('ul'), 'the ready body is the companion’s slot');
+  });
+
+  it('refuses loading with no loadingLabel and a retryLabel with no onRetry', () => {
+    refused(
+      'ListState',
+      { loading: true },
+      'ListState requires a non-empty "loadingLabel" when "loading" is truthy'
+    );
+    refused(
+      'ListState',
+      { error: 'Failed', retryLabel: 'Try again' },
+      'ListState requires a non-empty "onRetry" when "retryLabel" is truthy'
+    );
+  });
+});
+
+describe('the published RadioCardGroup legend and hint', () => {
+  it('marks the legend visible only under legendVisible, and draws the hint as a note under it', async () => {
+    const target = fabricateTarget(targets);
+    const given = { options: [{ value: 'a', label: 'Arcana' }], legend: 'Skill', onChange() {} };
+    const handle = ui().mount('RadioCardGroup', { target, props: given });
+    const group = () => target.querySelector('fieldset');
+    assert.ok(!group().classList.contains('is-legend-visible'));
+    assert.ok(!group().querySelector('[role="note"]'), 'no hint draws no note');
+    const next = { ...given, legendVisible: true, hint: 'Pick one the player has' };
+    handle.update(next);
+    await settle();
+    assert.ok(group().classList.contains('is-legend-visible'));
+    assert.equal(group().querySelector('legend').textContent, next.legend);
+    assert.equal(
+      group().querySelector(':scope > legend + [role="note"]').textContent.trim(),
+      next.hint
+    );
+  });
+});
+
+describe('the list leaves in a companion’s own shell', () => {
+  for (const [name, props] of [
+    ['ArmedDangerButton', { ...DELETE, onArm() {}, onDisarm() {}, onConfirm() {} }],
+    ['LogList', { ariaLabel: 'Finished runs', entries: ENTRIES }],
+    ['WorldClockChip', { label: 'World time' }],
+    ['FilterBar', { ariaLabel: 'Filter runs' }],
+  ]) {
+    it(`draws ${name} under the standalone style root`, () => {
+      const target = companionTarget(targets);
+      const handle = ui().mount(name, { target, props });
+      assert.ok(standaloneRootIn(target).firstElementChild, `${name} draws in the root`);
+      handle.destroy();
+      assert.equal(target.childNodes.length, 0);
+    });
+  }
+
+  it('draws ListState directly in the target, writing no standalone style root, as Notice does', () => {
+    const target = companionTarget(targets);
+    const handle = ui().mount('ListState', {
+      target,
+      props: { loading: true, loadingLabel: 'Loading runs' },
+    });
+    assert.ok(target.firstElementChild.classList.contains('fabricate-list-state'));
+    assert.ok(!target.querySelector('.fabricate-standalone-root'), 'no style root');
+    handle.destroy();
+    assert.equal(target.childNodes.length, 0);
+  });
+});

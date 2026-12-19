@@ -11,10 +11,14 @@
   | `density` | `'default'` \| `'dense'` | `'default'` | The selectable ListRow density the rows preview; any other value reads `'default'`. |
   | `error` | string | `''` | The already-localized notice title; `''` is no error. |
   | `errorDetail` | string | `''` | Plain text beneath the title, rendered escaped. |
+  | `retryLabel` | string | `''` | Already localized: the error notice's Try again action, drawn only beside `onRetry`. |
   | `loadingProps` / `errorProps` | `{ 'data-*': value }` | `{}` | Hooks on the loading region and the notice; a key not starting `data-`, or an error key starting `data-notice-`, is dropped, and `true` writes `""`. |
 
   Snippets:
   - `children` — the ready body, rendered with no element around it.
+
+  Callbacks:
+  - `onRetry()` — called with no argument on each press of the error notice's action.
 
   Invariants:
   - No `class` and no rest spread, because the component has no single root.
@@ -36,6 +40,8 @@
     errorDetail = '',
     loadingProps = {},
     errorProps = {},
+    retryLabel = '',
+    onRetry = undefined,
     children = null,
   } = $props();
 
@@ -55,6 +61,11 @@
   const dense = $derived(density === 'dense');
   const loadingHooks = $derived(hooksOf(loadingProps));
   const errorHooks = $derived(hooksOf(errorProps, 'data-notice-'));
+  const retryAction = $derived(onRetry && retryLabel ? { label: retryLabel } : null);
+
+  function retry() {
+    onRetry?.();
+  }
 </script>
 
 {#if loading}
@@ -74,7 +85,14 @@
   </div>
 {:else if error}
   <!-- ratchet-exempt(design-system): errorProps is hook-only data-* attributes forwarded to the notice -->
-  <Notice tone="danger" title={error} detail={errorDetail} {...errorHooks} />
+  <Notice
+    tone="danger"
+    title={error}
+    detail={errorDetail}
+    action={retryAction}
+    onAction={retry}
+    {...errorHooks}
+  />
 {:else}
   {@render children?.()}
 {/if}

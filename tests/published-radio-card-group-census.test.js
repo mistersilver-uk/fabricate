@@ -42,8 +42,7 @@ const SHEET = 'styles/fabricate-manager-library.css';
 /**
  * The published group's root: the classes its default and `layout` write beside it, `Field`'s own
  * among them, no ancestor a Fabricate rule redraws it under, `disabled` drawn by the fieldset, and
- * the classes its file spells that no published key draws: the visible legend, the note `hint`
- * draws and the body `optionBody` draws.
+ * the classes its file spells that no published key draws: the body `optionBody` draws.
  */
 const GROUP = Object.freeze({
   root: 'fabricate-option-cards',
@@ -52,23 +51,17 @@ const GROUP = Object.freeze({
     'manager-resolution-mode-card',
     'manager-radio-card-group',
     'is-stacked',
+    'is-legend-visible',
     'fabricate-field',
   ]),
   ancestors: new Set(),
   drawsChildren: true,
   disables: true,
-  undrawn: new Set([
-    'is-legend-visible',
-    'manager-resolution-mode-note',
-    'manager-resolution-option-body',
-  ]),
+  undrawn: new Set(['manager-resolution-option-body']),
 });
 
-/** The five selectors no published group matches: the visible legend, the note and the body. */
+/** The two selectors no published group matches: the body's. */
 const UNREACHED = Object.freeze([
-  `${SHEET}: .fabricate-option-cards.manager-resolution-mode-card.is-legend-visible .manager-resolution-mode-legend`,
-  `${SHEET}: .fabricate-option-cards .manager-resolution-mode-note`,
-  `${SHEET}: .fabricate-option-cards .manager-resolution-mode-note i`,
   `${SHEET}: .fabricate-option-cards .manager-resolution-option-body`,
   `${SHEET}: .fabricate-option-cards:not(.is-stacked) .manager-resolution-option:has(.manager-resolution-option-icon) > .manager-resolution-option-body`,
 ]);
@@ -95,11 +88,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(GROUP, 'RadioCardGroup');
 
 describe('the module sheet and every component style against the published RadioCardGroup', () => {
-  it('reaches a published group through 41 of the 46 selectors that name its root', () => {
+  it('reaches a published group through 44 of the 46 selectors that name its root', () => {
     const shipped = census();
     assert.equal(shipped.length, 46, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [...UNREACHED].sort(byName));
-    assert.equal(reachingOf(shipped).length, 41);
+    assert.equal(reachingOf(shipped).length, 44);
     assert.deepEqual(
       staleAncestors(GROUP, shipped, publishedManagerClasses()),
       [],
@@ -114,6 +107,8 @@ describe('the module sheet and every component style against the published Radio
           'value',
           'onChange',
           'legend',
+          'legendVisible',
+          'hint',
           'layout',
           'columns',
           'disabled',
@@ -126,7 +121,7 @@ describe('the module sheet and every component style against the published Radio
         ],
         'fabricate',
       ],
-      'a published hint, body, visible legend, class or wider root reopens the census'
+      'a published body, class or wider root reopens the census'
     );
   });
 
@@ -228,8 +223,6 @@ describe('the option cards census, synthetic', () => {
   const reachingIn = (css) => writtenOf(reachingOf(syntheticCensus(GROUP, css)));
 
   for (const [claim, selector] of [
-    ['the visible legend', '.fabricate-option-cards.is-legend-visible legend'],
-    ['the note', '.fabricate-option-cards .manager-resolution-mode-note'],
     ['an option body', '.fabricate-option-cards .manager-resolution-option-body'],
     ['a classed child no closure spells', '.fabricate-option-cards .manager-unspelled'],
   ]) {
@@ -242,6 +235,7 @@ describe('the option cards census, synthetic', () => {
   for (const selector of [
     '.fabricate-option-cards',
     '.fabricate-option-cards.is-stacked',
+    '.fabricate-option-cards.is-legend-visible legend',
     '.fabricate-option-cards.fabricate-field',
     '.fabricate .fabricate-option-cards',
     '.fabricate-option-cards:disabled',

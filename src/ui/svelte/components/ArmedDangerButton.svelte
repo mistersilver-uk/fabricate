@@ -34,13 +34,15 @@
 <script>
   import Button from './Button.svelte';
 
+  const ARMED_ICON = 'fas fa-triangle-exclamation';
+
   let {
     token = '',
     armed = false,
     idleLabel = '',
     armedLabel = '',
     idleIcon = 'fas fa-trash',
-    armedIcon = 'fas fa-triangle-exclamation',
+    armedIcon = ARMED_ICON,
     idleAriaLabel = '',
     armedAriaLabel = '',
     ariaDescribedBy = '',
@@ -66,7 +68,7 @@
   }
 
   const label = $derived(faceOf(busyLabel, armedLabel, idleLabel));
-  const icon = $derived(faceOf(busyIcon, armedIcon, idleIcon));
+  const icon = $derived(faceOf(busyIcon, armedIcon || ARMED_ICON, idleIcon));
   const consequence = $derived(faceOf(busyLabel, armedAriaLabel, idleAriaLabel));
   const isInert = $derived(disabled === true || inFlight);
   const atRung38 = $derived(String(size ?? '') === '38');

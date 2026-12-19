@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place, so EditorValidationSurface's View name and its onSelectIssue, and the published DataTable and SetPicker rows, join it
+// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place
 /**
  * The published controls gate's pin tables, which `tests/published-component-controls.test.js`
  * judges: where each focusable control the shipped closures draw is reached, what names it, and
@@ -66,8 +66,15 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/Popover.svelte: div': 'open',
   // Its body, focus's fallback and a Tab stop only while it overflows with no control in it.
   'src/ui/svelte/components/Popover.svelte: div[data-popover-body]': 'body',
-  'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': 'action',
-  'src/ui/svelte/components/Notice.svelte: button[data-notice-dismiss]': 'dismissable',
+  // `ListState` draws the action under `retryLabel`, and passes no `dismissable`.
+  'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': {
+    byEntry: { Notice: 'action', ListState: 'retryLabel' },
+  },
+  'src/ui/svelte/components/Notice.svelte: button[data-notice-dismiss]': {
+    byEntry: { Notice: 'dismissable', ListState: null },
+  },
+  // Each entry's open control, drawn only while `onOpen` holds a function.
+  'src/ui/svelte/components/LogList.svelte: div': 'onOpen',
   // One radio for each item of `options`.
   'src/ui/svelte/components/RadioCardGroup.svelte: input': 'options',
   // The picker's own trigger, past every trigger form `Select` does not pass; `IconPicker` passes
@@ -297,6 +304,12 @@ export const OWN_NAMES = Object.freeze({
     vocabulary: true,
     heldBy: 'tests/components/published-picker-row-mounted.test.js: the published PickerRow names',
   },
+  // Each entry's open control, named by the entry's own `text` and `when`.
+  'src/ui/svelte/components/LogList.svelte: div': {
+    entry: 'LogList',
+    keys: ['entries'],
+    heldBy: 'tests/components/published-list-leaves-mounted.test.js: the published LogList',
+  },
   // Each tint's `labels` text, or else Fabricate's own name for it.
   'src/ui/svelte/components/TintSwatches.svelte: button': {
     entry: 'TintSwatches',
@@ -424,6 +437,21 @@ export const NESTED_NAMES = Object.freeze({
       vocabulary: true,
       heldBy:
         'tests/components/published-editor-validation-surface-mounted.test.js: the published EditorValidationSurface names',
+    },
+  },
+  // Each face's visible words, which the face's consequence name must contain.
+  ArmedDangerButton: {
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      keys: ['idleLabel', 'armedLabel'],
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
+    },
+  },
+  // The error notice's Try again action, named by the key that draws it.
+  ListState: {
+    'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': {
+      keys: ['retryLabel'],
+      heldBy: 'tests/components/published-list-leaves-mounted.test.js: the published ListState',
     },
   },
   // Each control a part of the row draws through another published entry: named by the row's
@@ -704,6 +732,34 @@ export const NESTED_NAMES = Object.freeze({
  * its function to no child, and its listeners alone call it.
  */
 export const FORWARDED_CALLBACKS = Object.freeze({
+  // The press arms or confirms, and Escape or a blur disarms, each handed to the danger `Button`.
+  ArmedDangerButton: {
+    onArm: {
+      by: 'handleClick',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
+    },
+    onConfirm: {
+      by: 'handleClick',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
+    },
+    onDisarm: {
+      by: ['handleKeydown', 'handleBlur'],
+      as: ['onkeydown', 'onblur'],
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
+    },
+  },
+  ListState: {
+    onRetry: {
+      by: 'retry',
+      as: 'onAction',
+      heldBy: 'tests/components/published-list-leaves-mounted.test.js: the published ListState',
+    },
+  },
   PickerRow: {
     onChange: {
       by: ['emit', 'setKind', 'choose', 'setLevel'],

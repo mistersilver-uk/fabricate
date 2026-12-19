@@ -1200,12 +1200,13 @@ test('(a) a ListRow change publishes a frame for every converted selectable site
   }
 });
 
-test('(a) a ListState change publishes the three list-state frames', () => {
+test('(a) a ListState change publishes the three list-state frames and the seam-mounted specimen', () => {
   const file = 'src/ui/svelte/components/ListState.svelte';
   const frames = [
     'manager-systems-loading',
     'manager-environments-load-error',
     'manager-knowledge-loading',
+    'manager-published-leaves-specimen',
   ];
   assertBroadSignalFrames(file, frames);
 });

@@ -4,6 +4,80 @@
  * key or an attribute a published component drives, beside what keeps it off a published control.
  */
 
+/** The manager layout classes a sheet rule reaches a chip under; no extension target sits in one. */
+export const CHIP_LAYOUT_ANCESTORS = new Set([
+  'manager-tools-authority-heading',
+  'manager-recipe-steps-requirements',
+  'manager-recipe-name-row',
+  'manager-vocabulary-row',
+  'manager-component-tag-run',
+]);
+
+/**
+ * The published `Button`: the classes `role`, `fullWidth`, `size` and `pressed` write beside its
+ * root, which `Button.svelte` is held to, and the classes under which a sheet rule redraws a button,
+ * no extension target sitting in one. `disables` says a published key writes `disabled`, so
+ * `:disabled` keeps no selector off the button.
+ */
+export const BUTTON = Object.freeze({
+  root: 'fabricate-button',
+  writable: new Set([
+    'is-primary',
+    'is-ghost',
+    'is-danger',
+    'is-dashed',
+    'is-warning-action',
+    'is-info-action',
+    'is-accent-action',
+    'is-urgent-action',
+    'is-confirm-action',
+    'is-pressed',
+    'is-unavailable',
+    'is-full-width',
+    'is-size-24',
+    'is-size-26',
+    'is-size-28',
+    'is-size-30',
+    'is-size-38',
+  ]),
+  ancestors: new Set([
+    'manager-tool-inspector-foot',
+    'manager-knowledge-reset-actions',
+    'manager-knowledge-row-actions',
+    'manager-component-entry-row-actions',
+    'manager-component-entry-danger-body',
+    'manager-drop-inspector-stack',
+    'fab-bulk-edit-dock',
+    'manager-tool-edit-actions',
+    'manager-environment-drop-adjustment-row',
+    'manager-checks-tier-add',
+    'manager-salvage-stage-add',
+    'fabricate-filter-bar',
+    'manager-vocabulary-confirm',
+    'manager-vocabulary-form-fields',
+    'manager-checks-trigger-presets',
+    'manager-task-drop-controls',
+    'manager-drop-editor-actions',
+    'manager-setup-links',
+    'fab-ic-actions',
+    'fab-ic-identity-head',
+    'fab-bulk-delete-card',
+    'fab-im-toolbar',
+    'fab-im-promote-actions',
+    'manager-import-mapping-row',
+    'manager-scoped-copy-head',
+    'manager-scoped-shared-head',
+    'manager-scoped-roster-system',
+  ]),
+  drawsChildren: 'caller',
+  disables: true,
+  // The pressed face opts out of forced colours, so its ring names CanvasText there.
+  forcedRings: Object.freeze([
+    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
+    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
+  ]),
+});
+
 /** The 47 sheet rules that draw a published button, none with a compound above its root. */
 export const BUTTON_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button',
