@@ -4,11 +4,12 @@
   box, or a single option drawn as a bare `PickerRow allowAny`. `ChoiceGroup` passes its own props
   through, and its header states the contract the two forms share, the mapped form included. A
   recipe-form option may be an All-of Alternative, drawn by the caller's `allOfBox` component; a
-  mapped group holds none.
+  mapped group's All-of member, or any All-of without that component, is a read-only chip,
+  removable as a whole.
 
   Callbacks:
-  - `onChange(nextGroup)` — a shallow-updated copy of `group`, or the parts' list of a group left
-    holding only an All-of, which the set splices in as requirements.
+  - `onChange(nextGroup)` — a shallow-updated copy of `group`, or, where `allOfBox` draws the
+    All-of, the parts' list of a group left holding only one, which the set splices in as rows.
   - `onRemove()` — the last option was removed.
 -->
 <script>
@@ -17,8 +18,10 @@
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import PickerRow from './PickerRow.svelte';
+  import Chip from './Chip.svelte';
   import KindAdder from './KindAdder.svelte';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
+  import { ALL_OF_GLYPH, joinAllOfNames } from '../../presenters/allOfJoin.js';
   import {
     allOfPartKinds,
     emptyIngredientOption,
@@ -60,7 +63,7 @@
     announce = null,
     // The component that draws an All-of option, the recipe editor's `ChoiceGroupAllOf.svelte`,
     // handed in so its match model and its `<Well>` stay outside the published closure; absent,
-    // an All-of option draws nothing.
+    // an All-of option is a read-only chip, removable as a whole.
     allOfBox = null,
     onChange = () => {},
     onRemove = () => {},
@@ -93,8 +96,10 @@
   const hasAlternatives = $derived(options.length >= 2);
   const { kinds, readonlyKinds, catalogue } = $derived(offer);
   const partKinds = $derived(allOfPartKinds(kinds));
-  // An All-of is a recipe option's alone; a mapped group draws its members as plain rows.
-  const allOfAt = (option) => !mapped && isAllOfOption(option);
+  // Only a recipe-form group's All-of is drawn by the caller's box and offers `and`; any other is
+  // the read-only chip, and a group left holding it keeps its form rather than splicing.
+  const allOfAt = isAllOfOption;
+  const boxed = $derived(Boolean(allOfBox) && !mapped);
 
   // The kind menu's heading, shared by the bare row's `or…` and the box's adder.
   const menuHeading = $derived(
@@ -158,7 +163,7 @@
       return;
     }
     const rest = options.filter((_, i) => i !== index);
-    if (rest.length === 1 && allOfAt(rest[0])) {
+    if (boxed && rest.length === 1 && allOfAt(rest[0])) {
       onChange(rest[0].allOf);
       return;
     }
@@ -181,6 +186,12 @@
   const nameOf = (entry) =>
     rowName(valueOf(entry), catalogue) ||
     subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
+  // The chip's name: its rows' names joined, a tag row by its tags, never read through `toValue`.
+  const allOfName = (entry) =>
+    joinAllOfNames(
+      entry.allOf.map((row) => valueOf(row).tags?.join(', ') || nameOf(row)),
+      localizeOr
+    );
 
   // What a dissolved All-of became: an option of the box, else the requirement itself.
   function dissolvedMessage(index, name) {
@@ -260,8 +271,35 @@
   </div>
 {/snippet}
 
-<!-- An All-of option at `index`, its rows offering the part kinds and neither convert control. -->
+<!-- An All-of option at `index`: the caller's box over a recipe-form group, else the chip. -->
 {#snippet allOf(option, index)}
+  {#if boxed}{@render allOfBoxed(option, index)}{:else}{@render allOfChip(option, index)}{/if}
+{/snippet}
+
+<!-- The interim read-only All-of, an option node so focus can address it, removable and no more. -->
+{#snippet allOfChip(option, index)}
+  {@const name = allOfName(option)}
+  <div class="manager-recipe-all-of-member" data-recipe-option>
+    <Chip
+      tone="neutral"
+      density="row"
+      icon={ALL_OF_GLYPH}
+      truncate
+      title={name}
+      removable
+      removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
+        name,
+      })}
+      onRemove={() => removeOption(index)}
+      data-recipe-all-of-row
+    >
+      {name}
+    </Chip>
+  </div>
+{/snippet}
+
+<!-- The caller's box, its rows offering the part kinds and neither convert control. -->
+{#snippet allOfBoxed(option, index)}
   {#snippet partRow(part, partIndex)}
     <PickerRow
       value={toValue(part)}
@@ -330,7 +368,7 @@
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
         {#if allOfAt(option)}
-          {#if allOfBox}{@render allOf(option, index)}{/if}
+          {@render allOf(option, index)}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
@@ -356,7 +394,7 @@
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
         {#if allOfAt(option)}
-          {#if allOfBox}{@render allOf(option, index)}{/if}
+          {@render allOf(option, index)}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}

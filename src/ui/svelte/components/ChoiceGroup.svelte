@@ -4,8 +4,9 @@
   ANY one of its alternatives. Two or more render 8px apart, with no separator, inside the
   `Any one of` box, whose member rows draw no `or…` (an ingredient member may offer `and`, which
   makes it an All-of Alternative); a single alternative renders as a bare `PickerRow allowAny`. It
-  emits a shallow-updated copy via `onChange(nextGroup)` and is dropped entirely via `onRemove()`. The ingredient side is `ChoiceGroupIngredient.svelte`, handed
-  every prop the result side does not read.
+  emits a shallow-updated copy via `onChange(nextGroup)` and is dropped entirely via `onRemove()`.
+  The ingredient side is `ChoiceGroupIngredient.svelte`, handed every prop the result side does not
+  read.
 
   The bare row's `or…` and the box's one `Alternative` adder open the same kind menu, one heading
   per side over one subset in one order, and both append an OR alternative for the row's own field
@@ -270,9 +271,9 @@
   }
 </script>
 
-<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); a recipe's
-     All-of member is the interim read-only row, removable as a whole, keeping its range cell, and a
-     mapped group, which holds none, draws every member as a row. -->
+<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); an All-of
+     member, of either form, is the interim read-only row, removable as a whole, keeping its range
+     cell. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
   {#snippet rangeTrailing()}
@@ -287,7 +288,7 @@
       onCommit={() => (held = null)}
     />
   {/snippet}
-  {#if !mapped && isAllOfOption(entry)}
+  {#if isAllOfOption(entry)}
     <div class="manager-recipe-all-of-member" data-recipe-option data-recipe-result-member>
       {@render allOfRow(entry, index)}
       {#if rolled}{@render rangeTrailing()}{/if}

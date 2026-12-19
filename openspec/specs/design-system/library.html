@@ -9277,7 +9277,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>The mapped form</b> &mdash; a <b>group</b> holding <b>members</b>, each a <code>PickerRow</code> value handed back as it is, beside the award settings; a removed member leaves a group, the last one calls <b>onRemove</b>, and on the result side it is always the box. Published through <code>api.ui</code> with <b>anyOneOfHint</b>, <b>orHint</b>, <b>addAlternativeLabel</b> and <b>kindLabels</b>.</li>
           <li>Rooted at <code>.fabricate-choice-group</code>, which both forms write; the ingredient form&rsquo;s card is a group, because a validation row focuses it: the box named by its &ldquo;Any one of&rdquo; pill, one member or none by &ldquo;Requirement&rdquo;. With no member it draws the adder alone.</li>
           <li><b>allowAllOf</b> = false (unpublished) &mdash; the ingredient form&rsquo;s member rows offer <b>and</b>; only the recipe Ingredients tab sets it, under a mode the validator accepts.</li>
-          <li><b>allOfBox</b> (unpublished) &mdash; the component that draws an All-of Alternative as one <code>All of</code> group; the recipe editor hands in <code>ChoiceGroupAllOf</code>, an All-of option draws nothing without it, and a mapped group never draws one.</li>
+          <li><b>allOfBox</b> (unpublished) &mdash; the component that draws an All-of Alternative as one <code>All of</code> group; the recipe editor hands in <code>ChoiceGroupAllOf</code>, without it, or in a mapped group, an All-of option draws as a read-only chip, removable as a whole, and only a recipe-form row offers <code>and</code>.</li>
         </ul>
       </div>
     </div>

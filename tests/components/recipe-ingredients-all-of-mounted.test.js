@@ -54,9 +54,14 @@ async function render(path, props) {
 }
 
 /** The tab over one set holding `groups`, each change handed back as the recipe. */
-async function openTab(groups, resolutionMode = 'simple') {
+function openTab(groups, resolutionMode = 'simple') {
+  return openSets([{ id: 's1', ingredientGroups: groups }], resolutionMode);
+}
+
+/** The tab over `ingredientSets`, each change handed back as the recipe. */
+async function openSets(ingredientSets, resolutionMode = 'simple') {
   const changes = [];
-  let recipe = { ingredientSets: [{ id: 's1', ingredientGroups: groups }] };
+  let recipe = { ingredientSets };
   await render(TAB, {
     recipe,
     componentOptions: COMPONENTS,
@@ -135,6 +140,25 @@ describe('the Ingredients tab’s mode gate on and', () => {
       target.querySelector('[data-recipe-remove="all-of"]').click();
       await settle();
       assert.deepEqual(changes.at(-1)[0].ingredientGroups[0].options, [component('bone')]);
+    });
+  }
+
+  // Two sets draw the list of set cards rather than the one chromeless card.
+  for (const [mode, count] of [
+    ['simple', 4],
+    ['progressive', 0],
+  ]) {
+    it(`a ${mode} system’s list of two sets offers and on ${count} members`, async () => {
+      const second = { id: 'g2', options: [component('hide'), component('bone')] };
+      await openSets(
+        [
+          { id: 's1', ingredientGroups: [member] },
+          { id: 's2', ingredientGroups: [second] },
+        ],
+        mode
+      );
+      assert.equal(target.querySelectorAll('.manager-recipe-ingredient-set-item').length, 2);
+      assert.equal(target.querySelectorAll(AND).length, count);
     });
   }
 
