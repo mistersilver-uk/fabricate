@@ -269,6 +269,7 @@ describe('the item members the host receives for the validation surface and the 
   const carrying = () => ({
     ...GROUP,
     dataAttrs: { 'data-acme': 'group' },
+    note: 'x',
     rows: [
       {
         ...ROW,

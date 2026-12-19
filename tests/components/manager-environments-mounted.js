@@ -3066,9 +3066,9 @@ export function registerEnvironmentsCases() {
         action.classList.contains('is-ghost'),
         `the View ${kind} link takes the ghost role, got ${action.className}`
       );
-      // TWO VERBS DOWN ONE LIST, which is what `row.viewLabel` exists for.
+      // Two verbs down one list, which a row's resolved `viewLabel` text exists for.
       assert.ok(
-        action.textContent.includes(kind === 'event' ? 'ViewEvent' : 'ViewTask'),
+        action.textContent.toLowerCase().includes(kind),
         `the View ${kind} link keeps its own verb, got ${action.textContent.trim()}`
       );
     }

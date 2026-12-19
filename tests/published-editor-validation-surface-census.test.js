@@ -39,9 +39,9 @@ const census = () => shippedCensus(SURFACE, 'EditorValidationSurface');
 const reaching = () => census().filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published EditorValidationSurface', () => {
-  it('names its root in 36 selectors, every one of which a published surface can match', () => {
-    assert.equal(census().length, 36);
-    assert.equal(reaching().length, 36, 'each class after the root is one the surface draws');
+  it('names its root in 38 selectors, every one of which a published surface can match', () => {
+    assert.equal(census().length, 38);
+    assert.equal(reaching().length, 38, 'each class after the root is one the surface draws');
   });
 
   it('draws a published surface alike under any ancestor, and reads no data hook', () => {
@@ -55,14 +55,25 @@ describe('the module sheet and every component style against the published Edito
     assert.equal(gatedRoot(entry), 'fabricate');
   });
 
-  it('spells its root, the classes it writes beside it and its own muted class', () => {
+  it('spells its root, the classes it writes beside it and its own head, heading and muted classes', () => {
     const tokens = new Set(
       spelledStrings(COMPONENT, SHIPPED).flatMap((spelled) => spelled.split(/\s+/))
     );
-    for (const name of [SURFACE.root, ...SURFACE.writable, 'fabricate-validation-muted']) {
+    for (const name of [
+      SURFACE.root,
+      ...SURFACE.writable,
+      'fabricate-validation-head',
+      'fabricate-validation-title',
+      'fabricate-validation-muted',
+    ]) {
       assert.ok(tokens.has(name), `${COMPONENT} spells ${name}`);
     }
-    for (const name of ['visually-hidden', 'manager-muted']) {
+    for (const name of [
+      'visually-hidden',
+      'manager-muted',
+      'manager-recipe-tab-intro',
+      'manager-recipe-tab-title',
+    ]) {
       assert.ok(!tokens.has(name), `${COMPONENT} spells no global ${name}`);
     }
   });

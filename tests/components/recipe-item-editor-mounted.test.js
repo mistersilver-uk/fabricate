@@ -288,9 +288,9 @@ describe('RecipeItemEditor (mounted)', () => {
       })
     );
     const validation = root.querySelector('[data-recipe-item-tab-badge="validation"]');
-    assert.equal(validation.textContent.trim(), '✓');
+    assert.equal(validation.querySelector('.manager-chip-spoken').textContent.trim(), '✓');
     assert.ok(validation.classList.contains('is-neutral'), 'a pass asks for no attention');
-    assert.equal(validation.getAttribute('aria-label'), managerText('Validation.SummaryAllClear'));
+    assert.equal(validation.querySelector('.manager-chip-name').textContent, managerText('Validation.SummaryAllClear'));
   });
 
   it('turns the validation badge danger when the linked item is missing', async () => {

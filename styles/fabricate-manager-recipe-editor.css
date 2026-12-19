@@ -209,6 +209,20 @@
   font-weight: 600;
 }
 
+/* The surface's own head block and heading, drawn as the Manager's tab heading under any Fabricate root. */
+.fabricate-validation .fabricate-validation-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fab-space-1);
+}
+
+.fabricate-validation .fabricate-validation-title {
+  margin: 0;
+  font-family: var(--fab-font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
 /* The surface's own muted copy, its intro, its verdict's line and a row's detail, drawn as the Manager's muted copy under any Fabricate root. */
 .fabricate-validation .fabricate-validation-muted {
   margin: var(--fab-space-2xs) 0 0;

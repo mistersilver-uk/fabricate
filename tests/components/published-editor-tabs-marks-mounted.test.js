@@ -6,11 +6,10 @@
  * otherwise is `published-editor-tabs-mounted.test.js`'s.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
-import { fill } from '../../src/utils/fillPlaceholders.js';
+import { englishOf } from '../helpers/manager/managerLocalization.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
   PUBLISHED_ADAPTER,
@@ -117,14 +116,6 @@ const press = (node, key, held = {}) => {
   return event;
 };
 
-const ENGLISH = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-/** Fabricate's English for `key`, filled from `data`: what a mount with no localizer draws. */
-const english = (key, data) =>
-  fill(
-    key.split('.').reduce((node, part) => node?.[part], ENGLISH),
-    data
-  );
-
 describe('the marks on the published EditorTabs', () => {
   const MARKED = Object.freeze([
     { id: 'contents', label: 'Contents' },
@@ -178,18 +169,18 @@ describe('the marks on the published EditorTabs', () => {
     await settle();
     assert.equal(
       tab('contents').getAttribute('aria-label'),
-      english('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+      englishOf('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
         label: 'Contents',
         counts: '3 linked recipes',
       })
     );
     const issues = [
-      english('FABRICATE.Admin.Manager.Validation.TabBlockingOther', { count: 2 }),
-      english('FABRICATE.Admin.Manager.Validation.TabWarningOne', { count: 1 }),
+      englishOf('FABRICATE.Admin.Manager.Validation.TabBlockingOther', { count: 2 }),
+      englishOf('FABRICATE.Admin.Manager.Validation.TabWarningOne', { count: 1 }),
     ].join(', ');
     assert.equal(
       tab('validation').getAttribute('aria-label'),
-      english('FABRICATE.Admin.Manager.Validation.TabNameWithIssues', {
+      englishOf('FABRICATE.Admin.Manager.Validation.TabNameWithIssues', {
         label: 'Validation',
         issues,
       })
@@ -198,12 +189,85 @@ describe('the marks on the published EditorTabs', () => {
     handle.destroy();
   });
 
-  it('leaves the severity words to a mark the companion names', async () => {
+  it('leaves the severity words to a mark the companion names, which its chip speaks', async () => {
     const badges = { validation: { label: 2, name: '2 bloquants' } };
     const { handle, tab } = marked({ badges });
     await settle();
     assert.equal(tab('validation').getAttribute('aria-label'), null);
-    assert.equal(chips(tab('validation'))[0].getAttribute('aria-label'), '2 bloquants');
+    const [chip] = chips(tab('validation'));
+    assert.equal(chip.getAttribute('aria-label'), null, 'no aria-label on a generic span');
+    assert.equal(chip.querySelector('.manager-chip-name')?.textContent, '2 bloquants');
+    const hidden = [...chip.querySelectorAll('[aria-hidden="true"]')];
+    assert.ok(
+      hidden.some((node) => node.textContent.trim() === '2'),
+      'the visible label is hidden behind the spoken name'
+    );
+    handle.destroy();
+  });
+
+  it('names a validation tab mark by mark when only some marks are named', async () => {
+    const badges = { validation: [{ label: 2 }, { label: 1, tone: 'warning', name: '1 avis' }] };
+    const { handle, tab } = marked({ badges });
+    await settle();
+    const issues = [
+      englishOf('FABRICATE.Admin.Manager.Validation.TabBlockingOther', { count: 2 }),
+      '1 avis',
+    ].join(', ');
+    assert.equal(
+      tab('validation').getAttribute('aria-label'),
+      englishOf('FABRICATE.Admin.Manager.Validation.TabNameWithIssues', {
+        label: 'Validation',
+        issues,
+      })
+    );
+    handle.destroy();
+  });
+
+  it('leaves a validation tab to its content when an unnamed mark has no severity words', async () => {
+    const badges = { validation: [{ label: 2 }, { label: 'new', tone: 'neutral' }] };
+    const { handle, tab } = marked({ badges });
+    await settle();
+    assert.equal(tab('validation').getAttribute('aria-label'), null);
+    handle.destroy();
+  });
+
+  it('names a tab with its own count by every mark: a name, severity words or a label', async () => {
+    const tabs = [{ id: 'contents', label: 'Contents', count: 2 }];
+    const badges = {
+      contents: [{ label: 1, tone: 'danger' }, { label: 'new' }, { label: 4, name: '4 drafts' }],
+    };
+    const { handle, tab } = mountStrip({ tabs, activeTab: 'contents', badges });
+    await settle();
+    const counts = [
+      englishOf('FABRICATE.Admin.Manager.Validation.TabBlockingOne', { count: 1 }),
+      'new',
+      '4 drafts',
+    ].join(', ');
+    assert.equal(
+      tab('contents').getAttribute('aria-label'),
+      englishOf('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+        label: 'Contents, 2',
+        counts,
+      })
+    );
+    handle.destroy();
+  });
+
+  it('names a tab with its own count and one danger mark by both', async () => {
+    const tabs = [{ id: 'contents', label: 'Contents', count: 2 }];
+    const { handle, tab } = mountStrip({
+      tabs,
+      activeTab: 'contents',
+      badges: { contents: { label: 1, tone: 'danger' } },
+    });
+    await settle();
+    assert.equal(
+      tab('contents').getAttribute('aria-label'),
+      englishOf('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+        label: 'Contents, 2',
+        counts: englishOf('FABRICATE.Admin.Manager.Validation.TabBlockingOne', { count: 1 }),
+      })
+    );
     handle.destroy();
   });
 
@@ -213,9 +277,14 @@ describe('the marks on the published EditorTabs', () => {
     await settle();
     assert.deepEqual(plain.tabs().map(danger), [false, false, false]);
     plain.handle.destroy();
-    const tinted = marked({ danger: true });
+    const warned = { ...BADGES, notes: { label: 1, tone: 'warning' } };
+    const tinted = marked({ danger: true, badges: warned });
     await settle();
-    assert.deepEqual(tinted.tabs().map(danger), [false, true, false]);
+    assert.deepEqual(
+      tinted.tabs().map(danger),
+      [false, true, false],
+      'a warning mark is not danger'
+    );
     tinted.handle.destroy();
   });
 
@@ -270,7 +339,11 @@ describe('the annotated published EditorTabs', () => {
     await settle();
     assert.ok(tooltip().classList.contains('is-described'), 'shown on hover');
     tab('outputs').dispatchEvent(new Event('mouseleave'));
-    await new Promise((done) => setTimeout(done, 200));
+    await new Promise((done) => setTimeout(done, 50));
+    await settle();
+    assert.ok(tooltip().classList.contains('is-described'), 'still shown inside the grace');
+    await new Promise((done) => setTimeout(done, 150));
+    await settle();
     assert.ok(!tooltip().classList.contains('is-described'), 'hidden past the grace');
     tab('outputs').focus();
     await settle();

@@ -9,14 +9,13 @@
  * read at rest; no real screen reader or live Foundry reads it.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import { chromium } from 'playwright';
 
-import { fill } from '../../src/utils/fillPlaceholders.js';
 import { APP_LOCALIZER_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { englishOf } from '../helpers/manager/managerLocalization.js';
 import { renderedPageHead } from '../helpers/renderedPageHead.js';
 import { collectStyleCorpus, rulesIn } from '../helpers/styleBlockScan.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -55,13 +54,6 @@ const MARKED = Object.freeze({
   annotated: true,
   danger: true,
 });
-const ENGLISH = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
-/** Fabricate's English for `key`, filled from `data`: what a strip with no localizer draws. */
-const english = (key, data) =>
-  fill(
-    key.split('.').reduce((node, part) => node?.[part], ENGLISH),
-    data
-  );
 
 let browser;
 let page;
@@ -266,20 +258,20 @@ describe('a published strip’s marks, description and danger tint in Chromium',
   it('names each tab by its marks, Fabricate’s English severity words on the validation tab', async () => {
     await marked();
     const issues = [
-      english('FABRICATE.Admin.Manager.Validation.TabBlockingOther', { count: 2 }),
-      english('FABRICATE.Admin.Manager.Validation.TabWarningOne', { count: 1 }),
+      englishOf('FABRICATE.Admin.Manager.Validation.TabBlockingOther', { count: 2 }),
+      englishOf('FABRICATE.Admin.Manager.Validation.TabWarningOne', { count: 1 }),
     ].join(', ');
     for (const [id, name] of [
       [
         'contents',
-        english('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+        englishOf('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
           label: 'Contents',
           counts: '3 linked recipes',
         }),
       ],
       [
         'validation',
-        english('FABRICATE.Admin.Manager.Validation.TabNameWithIssues', {
+        englishOf('FABRICATE.Admin.Manager.Validation.TabNameWithIssues', {
           label: 'Validation',
           issues,
         }),

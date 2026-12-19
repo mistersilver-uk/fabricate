@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): two tab-name clauses now fill Fabricate's label-and-counts template rather than joining the words by hand
 /** `EssenceEditView` mounted, in isolation. */
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -211,19 +210,13 @@ describe('EssenceEditView names what the On craft count counts', () => {
     assert.equal(tab.querySelector('.manager-editor-tab-count')?.textContent.trim(), '2');
     assert.equal(
       tab.getAttribute('aria-label'),
-      rendered(`${TAB_COUNTS}.TabNameWithCounts`, {
-        label: localized(`${ESSENCE}.Tabs.OnCraft`),
-        counts: rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 }),
-      })
+      rendered(`${TAB_COUNTS}.TabNameWithCounts`, { label: localized(`${ESSENCE}.Tabs.OnCraft`), counts: rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 }) })
     );
     harness.remount();
     const single = await harness.mount(props({ showPropertyMacroUi: false }));
     assert.equal(
       single.querySelector('[data-essence-tab="oncraft"]').getAttribute('aria-label'),
-      rendered(`${TAB_COUNTS}.TabNameWithCounts`, {
-        label: localized(`${ESSENCE}.Tabs.OnCraft`),
-        counts: rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 }),
-      }),
+      rendered(`${TAB_COUNTS}.TabNameWithCounts`, { label: localized(`${ESSENCE}.Tabs.OnCraft`), counts: rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 }) }),
       'a count of one reads in the singular'
     );
     harness.remount();

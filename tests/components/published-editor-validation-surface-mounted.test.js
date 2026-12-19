@@ -9,11 +9,10 @@
  * is a `click`; the surface's look is the View Lab's.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
-import { fill } from '../../src/utils/fillPlaceholders.js';
+import { englishOf } from '../helpers/manager/managerLocalization.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
   PUBLISHED_ADAPTER,
@@ -28,17 +27,13 @@ import {
   shippedSeam,
 } from '../helpers/publishedComponentModules.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import { shownText } from '../helpers/validationSurfaceReadings.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const REFUSAL = 'Fabricate | published components: ';
-const ENGLISH = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const VALIDATION = 'FABRICATE.Admin.Manager.Validation.';
-/** Fabricate's English for a validation key, filled from `data`: what a mount with no localizer draws. */
-const english = (name, data = {}) =>
-  fill(
-    `${VALIDATION}${name}`.split('.').reduce((node, part) => node?.[part], ENGLISH),
-    data
-  );
+/** Fabricate's English for a validation key, filled from `data`. */
+const english = (name, data = {}) => englishOf(`${VALIDATION}${name}`, data);
+const REFUSAL = 'Fabricate | published components: ';
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -127,13 +122,6 @@ const rowsOf = (target) => [...target.querySelectorAll('.manager-recipe-val-row'
 const subjectsOf = (target) =>
   rowsOf(target).map((row) => row.querySelector('.manager-recipe-val-title').textContent);
 const viewsOf = (target) => [...target.querySelectorAll('.manager-recipe-val-view')];
-/** A button's visible text: its child nodes but the hidden description. */
-const shown = (node) =>
-  [...node.childNodes]
-    .filter((child) => !(child.nodeType === 1 && child.hidden))
-    .map((child) => child.textContent)
-    .join('')
-    .trim();
 
 describe('the published EditorValidationSurface', () => {
   it('describes the ten keys its manifest entry publishes, at the fabricate root', () => {
@@ -305,12 +293,12 @@ describe('the published EditorValidationSurface names', () => {
     await settle();
     const [view] = viewsOf(target);
     const verb = english('View');
-    assert.equal(shown(view), verb);
+    assert.equal(shownText(view), verb);
     assert.equal(
       view.getAttribute('aria-label'),
       english('ViewNamed', { action: verb, subject: BLOCK.subject })
     );
-    assert.ok(view.getAttribute('aria-label').includes(shown(view)), 'the name holds the verb');
+    assert.ok(view.getAttribute('aria-label').includes(shownText(view)), 'the name holds the verb');
     handle.destroy();
   });
 
@@ -320,10 +308,37 @@ describe('the published EditorValidationSurface names', () => {
     const { target, handle } = mountSurface({ verbLabels, groups: [group([BLOCK, own])] });
     await settle();
     const [block, warn] = viewsOf(target);
-    assert.equal(shown(block), 'Voir');
+    assert.equal(shownText(block), 'Voir');
     assert.equal(block.getAttribute('aria-label'), `Voir — ${BLOCK.subject}`);
-    assert.equal(shown(warn), 'Corriger');
+    assert.equal(shownText(warn), 'Corriger');
     assert.equal(warn.getAttribute('aria-label'), `Corriger — ${WARN.subject}`);
+    handle.destroy();
+  });
+
+  it('reads a row status that is not one of the three as a pass, writing no class of its own', async () => {
+    const odd = { ...WARN, status: 'warn is-invalid acme-x' };
+    const proto = { ...BLOCK, status: 'constructor' };
+    const { target, handle } = mountSurface({ groups: [group([odd, proto])] });
+    await settle();
+    for (const row of rowsOf(target)) {
+      assert.ok(row.classList.contains('is-pass'), row.className);
+      assert.ok(!row.classList.contains('acme-x') && !row.classList.contains('is-invalid'));
+      const pill = row.querySelector('.manager-recipe-val-pill');
+      assert.ok(pill.classList.contains('is-pass') && !pill.classList.contains('acme-x'));
+      assert.equal(pill.textContent.trim(), english('StatusPass'));
+    }
+    handle.destroy();
+  });
+
+  it('draws the verb for a row whose own viewLabel is empty', async () => {
+    const empty = { ...WARN, viewLabel: '' };
+    const { target, handle } = mountSurface({
+      verbLabels: { view: 'Voir' },
+      groups: [group([empty])],
+    });
+    await settle();
+    const [view] = viewsOf(target);
+    assert.equal(shownText(view), 'Voir');
     handle.destroy();
   });
 
@@ -335,7 +350,7 @@ describe('the published EditorValidationSurface names', () => {
     });
     await settle();
     const [view] = viewsOf(target);
-    assert.equal(shown(view), english('View'));
+    assert.equal(shownText(view), english('View'));
     const captions = [...target.querySelectorAll('.manager-recipe-rail-count-label')];
     assert.deepEqual(
       captions.map((caption) => caption.textContent),
@@ -379,7 +394,7 @@ describe('the published EditorValidationSurface names', () => {
     handle.destroy();
     const bare = mountSurface({ title: '', intro: '' });
     await settle();
-    assert.ok(bare.target.querySelector('.manager-recipe-tab-intro') === null, 'none drawn');
+    assert.ok(bare.target.querySelector('.fabricate-validation-head') === null, 'none drawn');
     bare.handle.destroy();
   });
 

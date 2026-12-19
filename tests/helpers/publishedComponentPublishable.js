@@ -709,7 +709,9 @@ function spreadTracer(entry, reader) {
   function originsOf(expression, file, ancestors) {
     const node = unchained(expression);
     if (node.type === 'Identifier') return nameOrigins(node.name, file, ancestors);
-    if (node.type === 'Literal') return [];
+    if (node.type === 'Literal' || node.elements?.length === 0) return [];
+    const guard = node.type === 'ConditionalExpression' ? [node.consequent, node.alternate] : [];
+    if (guard.length > 0) return guard.flatMap((branch) => originsOf(branch, file, ancestors));
     if (node.type === 'ObjectExpression') {
       return node.properties.flatMap((property) => {
         if (property.type === 'SpreadElement') return originsOf(property.argument, file, ancestors);

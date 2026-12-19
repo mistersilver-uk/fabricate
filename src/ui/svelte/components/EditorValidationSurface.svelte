@@ -31,12 +31,12 @@
   - THE ROW ACTION'S ACCESSIBLE NAME COMPOSES THE RESOLVED VERB, NOT THE WORD "View", which is a
     WCAG 2.5.3 obligation. The `viewNamed` template is filled with `{action}` from the SAME
     expression the visible child renders, so containment is true by construction.
-  - THE SURFACE IS ROOTED AT `fabricate-validation`, written ahead of its own three classes, per
-    `openspec/specs/design-system/spec.md`, and its muted copy is its own `fabricate-validation-muted`.
-    THREE CLASSES ARE DELIBERATELY LEFT BEHIND — `manager-recipe-tab` on this root,
-    `manager-recipe-tab-intro` and `manager-recipe-tab-title` on the head block — because six other
-    recipe tabs write the first; outside the Manager this surface paints its body and leaves its
-    heading and the outer tab box unstyled.
+  - The surface is rooted at `fabricate-validation`, written ahead of its own three classes, per
+    `openspec/specs/design-system/spec.md`. Its head block, heading and muted copy are its own
+    `fabricate-validation-head`, `fabricate-validation-title` and `fabricate-validation-muted`, so
+    they draw alike under any Fabricate root. One class is deliberately left behind,
+    `manager-recipe-tab` on this root, because six other recipe tabs write it; outside the Manager
+    the outer tab box is unstyled.
 -->
 <script>
   import { getContext } from 'svelte';
@@ -89,6 +89,8 @@
   };
 
   const STATUS_TONES = Object.freeze({ pass: 'positive', warn: 'warning', block: 'danger' });
+  // A row's status read once, as one of the three, so no other word reaches a class or a lookup.
+  const statusOf = (row) => (Object.hasOwn(STATUS_TONES, row?.status) ? row.status : 'pass');
 
   const SUMMARY_STATUSES = ['pass', 'warn', 'block'];
   const SUMMARY_STATUS_ALIASES = { clear: 'pass', warning: 'warn', blocked: 'block' };
@@ -144,8 +146,9 @@
       : '';
 
   function rowRank(row) {
-    if (row?.status === 'block') return 0;
-    return issuesFirst && row?.status !== 'pass' ? 1 : 2;
+    const status = statusOf(row);
+    if (status === 'block') return 0;
+    return issuesFirst && status === 'warn' ? 1 : 2;
   }
 
   const orderedRows = (rows) =>
@@ -192,8 +195,8 @@
 
 <section class={classes} data-editor-validation-surface="" {...rootHooks}>
   {#if title || intro}
-    <div class="manager-recipe-tab-intro">
-      {#if title}<h2 class="manager-recipe-tab-title">{title}</h2>{/if}
+    <div class="fabricate-validation-head">
+      {#if title}<h2 class="fabricate-validation-title">{title}</h2>{/if}
       {#if intro}<p class="fabricate-validation-muted">{intro}</p>{/if}
     </div>
   {/if}
@@ -241,16 +244,14 @@
       <ul class="manager-recipe-val-rows">
         {#each group.rows as row, index (`${group.id}-${row.id || index}`)}
           <li
-            class={`manager-recipe-val-row is-${row.status}`}
-            class:is-invalid={row.status === 'block'}
+            class={`manager-recipe-val-row is-${statusOf(row)}`}
+            class:is-invalid={statusOf(row) === 'block'}
             {...{ [rowHook]: row.id }}
             data-check={row.id || undefined}
             {...row.dataAttrs}
             {@attach routeHook(row)}
           >
-            <i
-              class={`manager-recipe-val-status ${statusIcons[row.status] || statusIcons.pass}`}
-              aria-hidden="true"
+            <i class={`manager-recipe-val-status ${statusIcons[statusOf(row)]}`} aria-hidden="true"
             ></i>
             <div class="manager-recipe-val-copy">
               <span class="manager-recipe-val-title">{subjectOf(row)}</span>
@@ -268,8 +269,10 @@
                 onclick={() => activateRow(row)}>{rowVerb(row)}</Button
               >
             {/if}
-            <Chip tone={STATUS_TONES[row.status]} class={`manager-recipe-val-pill is-${row.status}`}
-              >{statusLabel(row.status)}</Chip
+            <Chip
+              tone={STATUS_TONES[statusOf(row)]}
+              class={`manager-recipe-val-pill is-${statusOf(row)}`}
+              >{statusLabel(statusOf(row))}</Chip
             >
           </li>
         {/each}

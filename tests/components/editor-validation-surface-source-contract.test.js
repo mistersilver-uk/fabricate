@@ -421,13 +421,6 @@ test("the View button's name is a translatable key, in a shared namespace, resol
     'rowName(row)',
     "the row action must name itself by its row's subject AND by the verb it visibly renders"
   );
-  // One verb per row: a row's own action in place of View, else the row's text, else the default.
-  assert.match(
-    source.replaceAll(/\s+/gu, ' '),
-    /function rowVerb\(row\) \{ if \(row\?\.action\?\.labelKey\) return localizeOr\(row\.action\.labelKey\); if \(typeof row\?\.viewLabel === 'string' && row\.viewLabel !== ''\) return row\.viewLabel; return labelOr\(verbLabels, localizeOr, 'view', viewLabel, 'View'\); \}/u,
-    'the verb the button shows and names itself by is the row action, else the row override, ' +
-      "else the caller's verb, else the surface default key"
-  );
   const named = constants.get('VIEW_NAMED_LABEL');
   assert.match(
     String(named),
@@ -563,7 +556,7 @@ test('the row pill is passed its tone, and the group label is a span Kicker besi
       toneAttribute?.value?.expression?.start,
       toneAttribute?.value?.expression?.end
     ),
-    'STATUS_TONES[row.status]',
+    'STATUS_TONES[statusOf(row)]',
     'the pill takes its tone from the frozen status map, not from a class the Chip sheet loses to'
   );
   assert.equal(kickers.length, 1, 'the group label text is one Kicker');

@@ -894,8 +894,8 @@ describe('the world Tool entry', () => {
       const badge = target.querySelector('[data-world-tool-entry-tab-badge="validation"]');
       assert.ok(Boolean(badge), 'the Validation tab keeps its own count badge');
       assert.deepEqual(
-        [badge.textContent.trim(), badge.dataset.badgeTone, badge.getAttribute('aria-label')],
-        ['✓', 'neutral', copy('Tools.Editor.AllValid')],
+        [badge.dataset.badgeTone, ...[...badge.children].map((part) => part.textContent.trim())],
+        ['neutral', '✓', copy('Tools.Editor.AllValid')],
         'a passing tick is neutral and named'
       );
     });

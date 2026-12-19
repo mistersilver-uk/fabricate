@@ -155,7 +155,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelectorAll('[role="tab"]').length, 3);
     assert.deepEqual(
-      [...root.querySelectorAll('[role="tab"] span:first-of-type')].map((node) => node.textContent),
+      [...root.querySelectorAll('[role="tab"] > span:first-of-type')].map((node) => node.textContent),
       ['TabBreakage', 'TabRequirements', 'TabValidation'].map((name) =>
         localized(`${EDITOR}.${name}`)
       )
@@ -712,7 +712,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelector('#tool-panel-breakage')?.getAttribute('role'), 'tabpanel');
     assert.equal(
-      buttons[2].querySelector('.manager-editor-tab-badge').getAttribute('aria-label'),
+      buttons[2].querySelector(':scope .manager-editor-tab-badge .manager-chip-name')?.textContent,
       localized(`${TOOLS}.ValidationIssue`)
     );
 
@@ -1939,8 +1939,8 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(
       root
-        .querySelector(':scope #tool-tab-validation .manager-editor-tab-badge')
-        .getAttribute('aria-label'),
+        .querySelector(':scope #tool-tab-validation .manager-editor-tab-badge .manager-chip-name')
+        ?.textContent,
       rendered(`${TOOLS}.ValidationIssues`, { count: 2 })
     );
     assert.doesNotMatch(root.textContent, /breakage\.breakageChance|breakageChance/);
@@ -2005,13 +2005,13 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelector('[data-editor-validation-count="blocking"]').textContent, '1');
     assert.equal(
-      root.querySelector('#tool-tab-validation .manager-editor-tab-badge').textContent,
+      root.querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-spoken').textContent,
       '1'
     );
     assert.equal(
       root
-        .querySelector('#tool-tab-validation .manager-editor-tab-badge')
-        .getAttribute('aria-label'),
+        .querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-name')
+        ?.textContent,
       localized(`${TOOLS}.ValidationIssue`)
     );
     assert.deepEqual(keysIn(root, '[data-tool-validation-check="bonus"]'), [
@@ -2028,13 +2028,13 @@ describe('Tool Studio editor (mounted)', () => {
       `${EDITOR}.ValidationAllClearSub`,
     ]);
     assert.equal(
-      validRoot.querySelector('#tool-tab-validation .manager-editor-tab-badge').textContent,
+      validRoot.querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-spoken').textContent,
       '✓'
     );
     assert.equal(
       validRoot
-        .querySelector('#tool-tab-validation .manager-editor-tab-badge')
-        .getAttribute('aria-label'),
+        .querySelector('#tool-tab-validation .manager-editor-tab-badge .manager-chip-name')
+        ?.textContent,
       localized(`${EDITOR}.AllValid`)
     );
     harness.remount();
