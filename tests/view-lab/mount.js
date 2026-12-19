@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the DurationField fixture adds its row here
+// ratchet-exempt(file-size): the specimen registry maps each lab fixture in one place, so the DataTable and SetPicker fixture adds its row here
 /**
  * View Lab mount entry. The page signals completion with `data-view-lab-ready` /
  * `data-view-lab-error` on `<body>`; the driver waits on those and never on a timer.
@@ -844,6 +844,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-picker-rows': () => import('./fixtures/PublishedPickerRows.svelte'),
   // Two inline duration fields, one of them with weeks, and a popover field a case opens.
   'published-duration-fields': () => import('./fixtures/PublishedDurationFields.svelte'),
+  // A table of claims with every declarative cell, and a picker's token run.
+  'published-data-tables': () => import('./fixtures/PublishedDataTables.svelte'),
   // Two ingredient-side groups, a box and a bare row, and a rolled result-side box.
   'published-choice-groups': () => import('./fixtures/PublishedChoiceGroups.svelte'),
   // One validation summary, a blocking row ranked above a passing one, and a row's own verb.

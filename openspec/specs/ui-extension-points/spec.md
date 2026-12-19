@@ -1743,7 +1743,7 @@ Each group states the accepted values of every key that entry publishes.
     And `ghost-danger` the destructive verb repeated on every row, as a row's delete.
     A visual role is drawn and never announced, so a destructive role needs the verb in `ariaLabel`: "Delete Iron ingot", never "Iron ingot".
     The companion confirms a destructive press in a dialog of Foundry's before anything is written.
-  - `size` is `''`, `'20'`, `'22'`, `'24'` or `'26'`, a string, and defaults to `''`: `''` draws the default rung, and `'20'`, `'22'`, `'24'` and `'26'` a square of that many pixels at every role; what it draws for any other value is private.
+  - `size` is `''`, `'20'`, `'22'`, `'24'`, `'26'` or `'28'`, a string, and defaults to `''`: `''` draws the default rung, and `'20'`, `'22'`, `'24'`, `'26'` and `'28'` a square of that many pixels at every role; what it draws for any other value is private.
     `'20'` and `'22'` draw the button below the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8), so Fabricate widens its pointer target to 24 by 24 CSS pixels about its centre, 2px past each edge at `'20'` and 1px at `'22'`, without moving the button or anything beside it; the keyboard ring is drawn from the button's own edge, as at every rung.
     The widened target takes the pointer from whatever it overlaps, so the companion stands two such buttons at least 4px apart at either rung, which also keeps their keyboard rings from crowding, puts nothing of its own into that margin, and leaves the margin inside any edge of its own that clips, which the ring's 4px already asks.
   - `disabled` is `true` or `false`.

@@ -633,7 +633,7 @@
       "scope": "shared",
       "why": [
         "The icon-only push-button, named by a required accessible name, in a closed set of roles.",
-        "Its `'28'` rung is a table row's action, and its `unavailable` form keeps a disabled verb focusable and describes why; neither is published.",
+        "Its `'28'` rung is a table row's action, published as `size` is, and its `unavailable` form, which is not published, keeps a disabled verb focusable and describes why.",
         "`library.html` heads one specimen `<Button> <IconButton>`, it is published, and both applications render it, so it is shared."
       ]
     },

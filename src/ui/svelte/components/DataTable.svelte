@@ -371,6 +371,16 @@
     background: var(--fab-danger-soft);
   }
 
+  /* A neutral chip draws no ground of its own, so on the danger fill it takes the secondary ink. */
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
+      .fabricate-data-table-cell
+      .manager-chip.is-neutral
+  ) {
+    color: var(--fab-text-secondary);
+  }
+
   :global(
     .fabricate-data-table
       .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected)

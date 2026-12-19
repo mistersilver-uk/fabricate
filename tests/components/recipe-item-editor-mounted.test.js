@@ -14,7 +14,10 @@ import {
 } from '../helpers/svelte-component-harness.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { assertWell } from '../helpers/containerLevels.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { mentions } from '../helpers/localizedCopy.js';
 import { managerText, withKeyedI18n } from '../helpers/recipeEditCopy.js';
 
@@ -203,8 +206,9 @@ describe('RecipeItemEditor (mounted)', () => {
     const rail = root.querySelector('[data-recipe-item-rail]');
     const sections = [...rail.querySelectorAll(':scope > .fab-rail')];
     assert.deepEqual(
-      sections.map((section) =>
-        document.querySelector(`[id="${section.getAttribute('aria-labelledby')}"]`)?.textContent
+      sections.map(
+        (section) =>
+          document.querySelector(`[id="${section.getAttribute('aria-labelledby')}"]`)?.textContent
       ),
       [managerText('RecipeItem.Rail.HowPlayersSee'), managerText('RecipeItem.Rail.EffectiveRules')]
     );
@@ -285,7 +289,8 @@ describe('RecipeItemEditor (mounted)', () => {
       managerText('TabCounts.TabNameWithCounts', {
         label: managerText('RecipeItem.Tabs.Contents'),
         counts: managerText('TabCounts.LinkedRecipesOther', { count: LINKED_RECIPES.length }),
-      })
+      }),
+      'the tab names its count through the app’s localizer, which the picker’s context brings'
     );
     const validation = root.querySelector('[data-recipe-item-tab-badge="validation"]');
     assert.equal(validation.querySelector('.manager-chip-spoken').textContent.trim(), '✓');
@@ -660,13 +665,20 @@ describe('RecipeItemEditor — the validation row action reaches the control', (
 
     await activateIssueView(root, 'itemLinked');
 
-    assert.ok(Boolean(root.querySelector('[data-recipe-item-tab="overview"]')), 'the route changed');
+    assert.ok(
+      Boolean(root.querySelector('[data-recipe-item-tab="overview"]')),
+      'the route changed'
+    );
     const zone = root.querySelector('[data-validation-target="recipe-item-source"]');
     assert.ok(Boolean(zone), 'the Overview tab carries the addressed zone');
     assertIs(document.activeElement, zone, 'and it holds focus');
     // THE TWO ATTRIBUTES, READ OFF THE RENDERED ELEMENT. happy-dom focuses anything.
     assert.equal(zone.tagName, 'DIV', 'a zone root is not natively focusable');
-    assert.equal(zone.getAttribute('tabindex'), '-1', 'so it declares the tabindex that makes the focus real');
+    assert.equal(
+      zone.getAttribute('tabindex'),
+      '-1',
+      'so it declares the tabindex that makes the focus real'
+    );
     assert.equal(
       zone.getAttribute('data-keyboard-focus'),
       'true',
@@ -705,7 +717,10 @@ describe('RecipeItemEditor — the validation row action reaches the control', (
 
     await activateIssueView(root, 'recipeLinked');
 
-    assert.ok(Boolean(root.querySelector('[data-recipe-item-tab="contents"]')), 'the route changed');
+    assert.ok(
+      Boolean(root.querySelector('[data-recipe-item-tab="contents"]')),
+      'the route changed'
+    );
     const trigger = root.querySelector('[data-validation-target="recipe-item-link-recipe"]');
     assert.ok(Boolean(trigger), 'the Contents tab carries the addressed trigger');
     assertIs(document.activeElement, trigger, 'and it holds focus, not `<body>`');
