@@ -2344,7 +2344,7 @@ Against a single tag both settings select the same items, but the setting is the
 Every STANDALONE row CARRIES the control that converts it into a choice group, because any requirement can acquire an alternative.
 It sits immediately before the remove action, which is always last.
 It is a 28px dashed control, level with the quantity stepper, and no divider stands before it.
-On the ingredient side, a member row of a choice group MUST render the control that converts it into an All-of Alternative, except an essence row; a row inside an All-of Alternative MUST render no convert control.
+In the recipe Ingredients tab, under a resolution mode whose recipes may hold an All-of Alternative, a member row of a choice group MUST render the control that converts it into an All-of Alternative, except an essence row; every other ingredient surface (Tool repair, action materials, iterative recipes) renders none, and a row inside an All-of Alternative MUST render no convert control.
 
 The purple treatment of `tag` is the whole row and not just its chip: the lead chip's glyph once the row holds a tag, the value chip and the any-of / all-of control all take the purple family, inside a choice group exactly as outside it, because the tint names the KIND and a group does not change what kind a row is.
 The group’s own accent border and header pill name the STATE — that this value is one of several the crafter may choose — so the two tints stay readable as two different facts.
@@ -2501,6 +2501,7 @@ A CHOICE GROUP is this document's name for the OR-alternative bundle `DOMAIN.md`
 It ships as `ChoiceGroup` in both forms, the result-side form adding the award header, and its one `Alternative` adder opens the kind menu a standalone row's convert control opens.
 On the ingredient side it is exactly that OR: the crafter spends one alternative and the rest are untouched.
 On the ingredient side, an All-of Alternative MUST be valid only as a choice-group member, hold two or more requirement rows and rows only, and be drawn as one All of group whose header carries the pill, Ungroup and remove.
+The All of group is the shared `<Well>` at its own geometry, 12px in on `--fab-bg-1`, and not a hand-drawn box at the brief's 9px on `--fab-bg-2`.
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `offer`, `{ kinds, readonlyKinds, catalogue }`, which its caller builds through `src/ui/presenters/ingredientOffer.js` from a system's records, whose `kindsAllowed` is an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only; and it takes `orHint`, the bare row's `or…` tooltip, absent saying what it always has.
