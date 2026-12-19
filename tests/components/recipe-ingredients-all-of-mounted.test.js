@@ -211,7 +211,9 @@ describe('a split All-of becomes requirements of the set', () => {
 
     const heard = [];
     const region = target.querySelector(ANNOUNCER);
-    const observer = new MutationObserver(() => heard.push(region.textContent.trim()));
+    const observer = new MutationObserver(() => {
+      heard.push(region.textContent.trim());
+    });
     observer.observe(region, { childList: true, characterData: true, subtree: true });
     await splitGroup('g2');
     await settle();
@@ -291,7 +293,9 @@ describe('the Validation tab’s Go to on an All-of issue', () => {
     });
     target.querySelector('[data-recipe-tab-button="validation"]').click();
     await settle();
-    const view = target.querySelector('[data-issue="allOfPartEmpty"] [data-recipe-issue-view]');
+    const view = target.querySelector(
+      ':scope [data-issue="allOfPartEmpty"] [data-recipe-issue-view]'
+    );
     assert.ok(view, 'the issue row offers Go to');
     view.click();
     await settle();

@@ -183,14 +183,14 @@ describe('ChoiceGroup: a dissolved All-of is named by its survivor', () => {
 
 describe('ChoiceGroup: a refused convert moves nothing', () => {
   it('leaves focus on and, and a later unrelated edit does not move it', async () => {
-    const { target, options, active, changes } = await open(
+    const { options, active, changes } = await open(
       { id: 'g1', options: [component('oak'), component('bone')] },
       { refuse: true }
     );
     const trigger = options()[0].querySelector(AND);
     await press(trigger);
     const items = [
-      ...target.ownerDocument.querySelectorAll('.manager-recipe-or-menu [role="menuitem"]'),
+      ...globalThis.document.querySelectorAll('.manager-recipe-or-menu [role="menuitem"]'),
     ];
     await press(items.find((item) => item.dataset.menuItem === 'alternative-component'));
     await settleFocus();
