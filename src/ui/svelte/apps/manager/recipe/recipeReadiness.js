@@ -24,6 +24,7 @@
 
 import { resultGroupRequired } from '../../../../../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../../../../../models/match/matchTypes.js';
+import { partSignature } from '../../../../../utils/allOfParts.js';
 import { isChoiceGroup, resultLeaves } from '../../../../../utils/choiceGroupShape.js';
 import { groupParts } from '../../../../../utils/ingredientOptionLeaves.js';
 import { buildRecipeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
@@ -49,7 +50,7 @@ function optionSignature(option) {
     if (parts.length === 0 || parts.some((part) => !part)) return null;
     return `allOf(${parts.sort((a, b) => a.localeCompare(b)).join('+')})`;
   }
-  return getMatchHandler(option?.match).signature(option?.match);
+  return partSignature(option);
 }
 
 /**
@@ -98,6 +99,12 @@ function focusTag(address) {
 function ingredientGroupTarget(group) {
   const id = trimmed(group?.id);
   return id ? `ingredient-group-${id}` : '';
+}
+
+/** One option's own box inside a requirement, numbered from 1, or '' for an id-less group. */
+function optionTarget(group, index) {
+  const card = ingredientGroupTarget(group);
+  return card ? `${card}-option-${index + 1}` : '';
 }
 
 /** One result-set card's address, or '' when the group carries no id. */
@@ -196,13 +203,20 @@ function collectSetDuplicateIssues(set, step, isMultiStep) {
   return issues;
 }
 
-/** Duplicate matches across a step's ingredient sets, then each All-of Alternative's own parts. */
-function collectMatchReadiness(executionSteps, isMultiStep) {
+/**
+ * Duplicate matches across a step's ingredient sets, then each All-of Alternative's own parts,
+ * named from the readiness options' `componentOptions`.
+ */
+function collectMatchReadiness(executionSteps, isMultiStep, { componentOptions } = {}) {
   const issues = collectDuplicateMatchIssues(executionSteps, isMultiStep);
-  const allOf = collectAllOfReadiness(executionSteps, (step, group) => ({
-    ...focusTag(ingredientGroupTarget(group)),
-    ...stepTag(step, isMultiStep),
-  }));
+  const allOf = collectAllOfReadiness(
+    executionSteps,
+    (step, group, index) => ({
+      ...focusTag(optionTarget(group, index)),
+      ...stepTag(step, isMultiStep),
+    }),
+    componentOptions
+  );
   return {
     issues: [...issues, ...allOf.issues],
     checks: [{ id: 'noDuplicateMatches', satisfied: issues.length === 0 }, ...allOf.checks],
@@ -585,6 +599,7 @@ function collectAlchemyReadiness(recipe, alchemy, signatureConflicts) {
  * `signatureConflicts`, which drive the two enable blockers above and are ignored without it;
  * and `iterative`, the iterative route model's `recipeReadinessInput`, whose absence adds nothing.
  * `iterativeMode`, or a present `iterative`, waives the result group of a step before the last.
+ * `componentOptions`, the system's `{ id, name }` components, names an All-of's repeated part.
  */
 export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   const systemComponents = Array.isArray(options.systemComponents) ? options.systemComponents : [];
@@ -632,7 +647,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
 
   issues.push(...collectMissingRequirementIssues(executionSteps, isMultiStep, iterativeMode));
 
-  appendReadiness({ checks, issues }, collectMatchReadiness(executionSteps, isMultiStep));
+  appendReadiness({ checks, issues }, collectMatchReadiness(executionSteps, isMultiStep, options));
 
   const overlapIssues = collectRequirementOverlapIssues(
     executionSteps,

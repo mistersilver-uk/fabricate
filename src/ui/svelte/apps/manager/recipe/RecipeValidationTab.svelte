@@ -31,6 +31,8 @@
   let {
     recipe = null,
     componentTagOptions = [],
+    // The system's components ({ id, name }), which name a repeated All-of part.
+    componentOptions = [],
     routingProvider = null,
     routedOutcomeTierOptions = [],
     alchemy = null,
@@ -52,6 +54,7 @@
   const readiness = $derived(
     evaluateRecipeReadiness(recipe || {}, {
       systemComponents: componentTagOptions,
+      componentOptions,
       systemRecipes,
       routingProvider,
       routedOutcomeTierOptions,
@@ -68,7 +71,7 @@
     hasResultGroup: ['CheckResultGroup', 'Every step has at least one result set'],
     stepsNamed: ['CheckStepsNamed', 'Every step is named'],
     noDuplicateMatches: ['CheckNoDuplicateMatches', 'No duplicate component or tag matches'],
-    allOfOptionsValid: ['CheckAllOfOptionsValid', 'Every all-of option is complete'],
+    allOfOptionsValid: ['CheckAllOfOptionsValid', 'Every “All of” option is complete and clear'],
     noRequirementOverlap: ['CheckNoRequirementOverlap', 'No overlapping ingredient requirements'],
     routedResultGroupsRouted: [
       'CheckRoutedResultGroupsRouted',
@@ -158,17 +161,24 @@
       'IssueAlchemyResultSelection',
       'An alchemy recipe must resolve to exactly one result set before it can be enabled.',
     ],
+    // An All-of issue names its requirement by name, else by position: the second key.
     allOfPartEmpty: [
       'IssueAllOfPartEmpty',
-      'Option {option} of {name} needs something chosen for every requirement.',
+      '{name}, option {option}, needs something chosen for every requirement.',
+      'IssueAllOfPartEmptyAt',
+      'Requirement {requirement}, option {option}, needs something chosen for every requirement.',
     ],
     allOfPartRepeated: [
       'IssueAllOfPartRepeated',
-      'Option {option} of {name} lists one requirement twice, so combine them into one row with the total amount.',
+      '{name}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
+      'IssueAllOfPartRepeatedAt',
+      'Requirement {requirement}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
     ],
     allOfTooLong: [
       'IssueAllOfTooLong',
-      'Option {option} of {name} is long for players, who see one tile per requirement, so consider splitting it.',
+      '{name}, option {option}, is long for players, who see one tile per requirement, so consider splitting it.',
+      'IssueAllOfTooLongAt',
+      'Requirement {requirement}, option {option}, is long for players, who see one tile per requirement, so consider splitting it.',
     ],
   };
 
@@ -271,7 +281,8 @@
         localize
       );
     }
-    const meta = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
+    const labels = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
+    const meta = issue.params?.requirement != null && labels[2] ? labels.slice(2) : labels;
     const worded = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
     // An issue naming its place, as an All-of option does, fills its slots from `params`.
     const base = issue.params ? fill(worded, issue.params) : worded;

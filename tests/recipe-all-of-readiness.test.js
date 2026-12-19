@@ -20,14 +20,17 @@ const currency = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'g
 const EMPTY = { quantity: 1, match: { type: 'component', componentId: null } };
 const allOf = (...parts) => ({ allOf: parts });
 
-/** The readiness of one set holding `groups`. */
-const readinessOf = (groups, extra = {}) =>
-  evaluateRecipeReadiness({
-    name: 'Wrap',
-    ingredientSets: [{ id: 's1', ingredientGroups: groups }],
-    resultGroups: [{ id: 'r1', results: [component('axe')] }],
-    ...extra,
-  });
+/** The readiness of one set holding `groups`, naming parts from `componentOptions`. */
+const readinessOf = (groups, extra = {}, componentOptions = []) =>
+  evaluateRecipeReadiness(
+    {
+      name: 'Wrap',
+      ingredientSets: [{ id: 's1', ingredientGroups: groups }],
+      resultGroups: [{ id: 'r1', results: [component('axe')] }],
+      ...extra,
+    },
+    { componentOptions }
+  );
 const allOfIssues = (readiness) =>
   readiness.issues.filter((issue) => ALL_OF_ISSUES.includes(issue.id));
 const checkOf = (readiness) => readiness.checks.find((check) => check.id === 'allOfOptionsValid');
@@ -44,20 +47,32 @@ describe('an All-of Alternative’s readiness issues', () => {
         blocks: 'enable',
         target: 'ingredients',
         params: { option: 2, name: 'Grip' },
-        focusTarget: 'ingredient-group-g1',
+        focusTarget: 'ingredient-group-g1-option-2',
       },
     ]);
     assert.equal(checkOf(readiness).satisfied, false);
   });
 
-  it('a repeated part is advice, with no block', () => {
+  it('a repeated part is advice, with no block, naming the part', () => {
     const [issue] = allOfIssues(
-      readinessOf([{ id: 'g1', options: [allOf(component('oak'), component('oak'))] }])
+      readinessOf([{ id: 'g1', options: [allOf(component('oak'), component('oak'))] }], {}, [
+        { id: 'oak', name: 'Oak Haft' },
+      ])
     );
     assert.equal(issue.id, 'allOfPartRepeated');
     assert.equal(issue.severity, 'warning');
     assert.ok(!('blocks' in issue), 'no blocks key');
-    assert.deepEqual(issue.params, { option: 1, name: '1' });
+    assert.deepEqual(issue.params, { option: 1, requirement: 1, part: 'Oak Haft' });
+  });
+
+  it('names a repeated tag part by its tags, and a component without a name by its id', () => {
+    const tags = { quantity: 1, match: { type: 'tags', tags: ['hide', 'raw'], tagMatch: 'any' } };
+    const [byTags] = allOfIssues(readinessOf([{ id: 'g1', options: [allOf(tags, tags)] }]));
+    assert.equal(byTags.params.part, 'hide, raw');
+    const [byId] = allOfIssues(
+      readinessOf([{ id: 'g1', options: [allOf(component('oak'), component('oak'))] }])
+    );
+    assert.equal(byId.params.part, 'oak');
   });
 
   it('one currency unit at two amounts is one subject listed twice', () => {
@@ -92,8 +107,28 @@ describe('an All-of Alternative’s readiness issues', () => {
         },
       ])
     );
-    assert.deepEqual(issues[0].params, { option: 3, name: '2' });
-    assert.equal(issues[0].focusTarget, 'ingredient-group-g2');
+    assert.deepEqual(issues[0].params, { option: 3, requirement: 2 });
+    assert.equal(issues[0].focusTarget, 'ingredient-group-g2-option-3');
+  });
+
+  it('an All-of of fewer than two parts blocks enabling as an empty part', () => {
+    for (const parts of [[], [component('oak')]]) {
+      const readiness = readinessOf([{ id: 'g1', options: [allOf(...parts), component('bone')] }]);
+      const [issue] = allOfIssues(readiness);
+      assert.equal(issue?.id, 'allOfPartEmpty', `${parts.length} part(s)`);
+      assert.equal(issue.blocks, 'enable');
+      assert.equal(checkOf(readiness).satisfied, false);
+    }
+  });
+
+  it('a currency part of no amount is an empty part, as the editor edges it', () => {
+    const readiness = readinessOf([
+      { id: 'g1', options: [allOf(component('oak'), currency(0)), component('bone')] },
+    ]);
+    assert.deepEqual(
+      allOfIssues(readiness).map((issue) => issue.id),
+      ['allOfPartEmpty']
+    );
   });
 
   it('carries the step of a multi-step recipe', () => {
@@ -147,6 +182,15 @@ describe('an All-of’s parts in either order', () => {
     assert.equal(duplicates.length, 1);
     assert.deepEqual(allOfIssues(readiness), []);
   });
+
+  it('reads bare componentId parts as the match they save as, in either order', () => {
+    const bare = (componentId) => ({ componentId, quantity: 1 });
+    const readiness = readinessOf([
+      { id: 'g1', options: [allOf(bare('oak'), bare('hide')), allOf(bare('hide'), bare('oak'))] },
+    ]);
+    const duplicates = readiness.issues.filter((issue) => issue.id === 'duplicateAlternative');
+    assert.equal(duplicates.length, 1);
+  });
 });
 
 describe('the All-of readiness copy', () => {
@@ -154,12 +198,22 @@ describe('the All-of readiness copy', () => {
   const validation = lang.FABRICATE.Admin.Manager.Recipe.Validation;
   const pascal = (id) => id[0].toUpperCase() + id.slice(1);
 
-  it('words every issue the module raises, with both of its slots', () => {
+  it('words every issue the module raises, named and by position, with its slots', () => {
     for (const id of ALL_OF_ISSUES) {
-      const sentence = validation[`Issue${pascal(id)}`];
-      assert.equal(typeof sentence, 'string', `${id} has a lang key`);
-      assert.match(sentence, /\{option\}/, `${id} names the option`);
-      assert.match(sentence, /\{name\}/, `${id} names the requirement`);
+      const named = validation[`Issue${pascal(id)}`];
+      const placed = validation[`Issue${pascal(id)}At`];
+      assert.equal(typeof named, 'string', `${id} has a lang key`);
+      assert.equal(typeof placed, 'string', `${id} has a positional lang key`);
+      for (const sentence of [named, placed])
+        assert.match(sentence, /\{option\}/, `${id} names the option`);
+      assert.match(named, /\{name\}/, `${id} names the requirement`);
+      assert.match(placed, /\{requirement\}/, `${id} places the requirement`);
+    }
+    for (const sentence of [
+      validation.IssueAllOfPartRepeated,
+      validation.IssueAllOfPartRepeatedAt,
+    ]) {
+      assert.match(sentence, /\{part\}/, 'the repeated part is named');
     }
     assert.equal(typeof validation.CheckAllOfOptionsValid, 'string', 'the check has a lang key');
   });

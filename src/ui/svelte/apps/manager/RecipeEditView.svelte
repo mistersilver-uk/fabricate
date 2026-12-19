@@ -288,8 +288,7 @@
   // inside THIS editor rather than anywhere in the manager window.
   let editorRoot = $state(null);
 
-  // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action does
-  // not move.
+  // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action keeps.
   let issueAnnouncement = $state('');
 
   // The destination tab panel and the focus fallback for a route-only row, outside
@@ -519,6 +518,7 @@
           <RecipeValidationTab
             {recipe}
             {componentTagOptions}
+            {componentOptions}
             {routingProvider}
             {routedOutcomeTierOptions}
             {alchemy}
