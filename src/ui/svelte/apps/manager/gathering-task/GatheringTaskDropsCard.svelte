@@ -159,7 +159,7 @@
     {text}
     {row}
     column={column.key}
-    rankIndex={dropRows.indexOf(row)}
+    rankIndex={dropRows.findIndex((drop) => drop.id === row.id)}
     rowCount={dropRows.length}
     selected={selectedRowId === row.id}
     {managedItemOptions}
