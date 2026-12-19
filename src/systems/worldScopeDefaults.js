@@ -4,6 +4,7 @@
  * SIMPLY GETS NO WORLD DEFAULT, so refusing is always the safe answer.
  */
 
+import { groupLeaves } from '../utils/ingredientOptionLeaves.js';
 import { cloneJson, isPlainObject } from '../utils/scalars.js';
 
 import { normalizeComponentEssenceMap } from './componentScope.js';
@@ -64,25 +65,20 @@ export function isWorldAddressable(reference, worldComponentIds) {
  * decides constraint 4 with the same enumeration the election used.
  */
 export function referencedComponentIds(groups, collected = new Set()) {
-  for (const group of arrayOf(groups)) {
-    for (const option of arrayOf(group?.options)) collectOptionComponentIds(option, collected);
-  }
+  for (const leaf of arrayOf(groups).flatMap(groupLeaves)) collectLeafComponentIds(leaf, collected);
   return collected;
 }
 
-function collectOptionComponentIds(option, collected) {
-  if (!isPlainObject(option)) return;
+function collectLeafComponentIds(leaf, collected) {
+  if (!isPlainObject(leaf)) return;
   for (const value of [
-    option.componentId,
-    option.systemItemId,
-    option.match?.componentId,
-    option.match?.systemItemId,
+    leaf.componentId,
+    leaf.systemItemId,
+    leaf.match?.componentId,
+    leaf.match?.systemItemId,
   ]) {
     const id = trimmedString(value);
     if (id) collected.add(id);
-  }
-  for (const alternative of arrayOf(option.alternatives)) {
-    collectOptionComponentIds(alternative, collected);
   }
 }
 

@@ -6,6 +6,7 @@
  * component's salvage results by the component.
  */
 
+import { alternativeLeaves } from '../utils/choiceGroupShape.js';
 import { trimString } from '../utils/scalars.js';
 
 // Equals `REFERENCE_KINDS.MACRO`, which the resolver (importing this module) owns; the test pins it.
@@ -19,7 +20,7 @@ function resultsOf(groups) {
 
 function collectResults(results, owner, ownerType, descriptors) {
   for (const result of results) {
-    for (const entry of [result, ...arrayOf(result?.alternatives)]) {
+    for (const entry of [result, ...arrayOf(result?.alternatives).flatMap(alternativeLeaves)]) {
       // Trimmed as `Result` stores it, so a padded export resolves.
       const referenceValue = trimString(entry?.propertyMacroUuid);
       if (!referenceValue) continue;
