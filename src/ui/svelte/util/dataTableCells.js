@@ -3,6 +3,8 @@
  * reads from a row, and the ids it writes on a row's action buttons. Plain data in, plain data out.
  */
 
+import { isPlainObject } from '../../../utils/scalars.js';
+
 export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions']);
 
 /** Chip's tones a companion may pass, which a chip cell draws; any other draws the untoned chip. */
@@ -15,12 +17,9 @@ export const CHIP_CELL_TONES = Object.freeze([
   'accent',
 ]);
 
-const isPlainObject = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
-const text = (value) =>
+const written = (value) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-const filled = (value) => text(value).trim() !== '';
+const filled = (value) => written(value).trim() !== '';
 
 /** The kind a column draws: one of `CELL_KINDS`, `text` for anything else. */
 export function cellKind(column) {
@@ -33,14 +32,14 @@ export function cellKind(column) {
  */
 export function chipCell(value) {
   const chip = isPlainObject(value) ? value : { text: value };
-  const label = filled(chip.text) ? text(chip.text) : '';
+  const label = filled(chip.text) ? written(chip.text) : '';
   const icon = typeof chip.icon === 'string' ? chip.icon.trim() : '';
   if (!label) return null;
   return { text: label, tone: CHIP_CELL_TONES.includes(chip.tone) ? chip.tone : '', icon };
 }
 
 /** A figure cell's text: a string or a number as written, anything else blank. */
-export const figureCell = text;
+export const figureCell = written;
 
 /**
  * An actions cell's value as the actions it draws, each `{ id, label, icon, role, disabled,
@@ -52,11 +51,11 @@ export function actionsCell(value) {
     .filter((action) => isPlainObject(action) && filled(action.id) && filled(action.label))
     .map((action) => ({
       id: action.id,
-      label: text(action.label),
+      label: written(action.label),
       icon: typeof action.icon === 'string' ? action.icon : '',
       role: typeof action.role === 'string' ? action.role : '',
       disabled: action.disabled === true,
-      disabledReason: action.disabled === true ? text(action.disabledReason) : '',
+      disabledReason: action.disabled === true ? written(action.disabledReason) : '',
     }));
 }
 

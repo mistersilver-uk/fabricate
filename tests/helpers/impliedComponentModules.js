@@ -69,6 +69,7 @@ export const IMPLIED_MODULES = Object.freeze(
       [
         ...CONTEXT_LOCALIZER_MODULES,
         'src/ui/svelte/util/dataTableCells.js',
+        'src/utils/scalars.js',
         `${COMPONENTS}/Button.svelte`,
         `${COMPONENTS}/Chip.svelte`,
         `${COMPONENTS}/IconButton.svelte`,

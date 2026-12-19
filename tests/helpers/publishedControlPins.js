@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place, so EditorValidationSurface's View name and its onSelectIssue join it
+// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place, so EditorValidationSurface's View name and its onSelectIssue, and the published DataTable and SetPicker rows, join it
 /**
  * The published controls gate's pin tables, which `tests/published-component-controls.test.js`
  * judges: where each focusable control the shipped closures draw is reached, what names it, and

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the dynamic-element gate learns a spread whose tag keys a later attribute restores, beside the fault it relaxes
 /**
  * What the published component gates share: the three parses a gate reads of a file,
  * an entry's import closure, a component's declared props, the pinned tags of each

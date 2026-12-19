@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so EditorValidationSurface joins it and EditorTabs' three added keys widen its row
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so EditorValidationSurface, DataTable and SetPicker join it and EditorTabs' three added keys widen its row
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real

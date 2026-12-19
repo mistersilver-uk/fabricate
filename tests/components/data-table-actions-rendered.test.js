@@ -78,6 +78,7 @@ let tab;
 /** The table's own style block, every rule of it `:global`, so it carries no scoping hash. */
 function tableCss() {
   const path = resolve(repoRoot, 'src/ui/svelte/components/DataTable.svelte');
+  // ratchet-exempt(source-pin): the table's compiled style block is this page's stylesheet, read as Svelte would inject it
   const { css } = compile(readFileSync(path, 'utf8'), { filename: path, css: 'external' });
   assert.ok(css?.code.includes('.fabricate-data-table-actions'), 'the table’s own rules were read');
   return css.code;

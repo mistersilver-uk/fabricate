@@ -1496,6 +1496,10 @@
     "cap": "declarative cells — a chip, a figure and a row’s actions",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/DataTable.svelte",
+    "undrawn": {
+      "Only the holder can transfer a claim.": "the unavailable action’s reason, its description and tooltip; the drawing draws the action in its disabled face",
+      "claims": "the stem of each action’s id, which the drawing does not show"
+    },
     "note": "Each column's `cell` draws its value: the standing as a row chip, the yield as an end-aligned mono figure, and the actions as two 28px icon buttons around a 28px worded button, the third unavailable with its reason.",
     "props": {
       "heading": "Claims",

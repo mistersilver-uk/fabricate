@@ -25,7 +25,12 @@ const CELLS = 'src/ui/svelte/util/dataTableCells.js';
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-data-table-cells-',
-  rawModules: [...SEARCHABLE_POPOVER_RAW_MODULES, ...LOCALIZE_OR_RAW_MODULES, CELLS],
+  rawModules: [
+    ...SEARCHABLE_POPOVER_RAW_MODULES,
+    ...LOCALIZE_OR_RAW_MODULES,
+    'src/utils/scalars.js',
+    CELLS,
+  ],
   compiledModules: [
     'src/ui/svelte/components/IconButton.svelte',
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
