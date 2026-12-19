@@ -14,6 +14,7 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { flushSync } from 'svelte';
 
+import { englishOf } from '../helpers/manager/managerLocalization.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
   PUBLISHED_ADAPTER,
@@ -174,9 +175,10 @@ describe('the published SetPicker names', () => {
 
   it('names a remove control by Fabricate’s own words, holding the token’s label, without removeTemplate', () => {
     const { target } = mountPicker({ value: ['ashfall'], removableTokens: true });
-    const name = target.querySelector(':scope [data-chip-remove]').getAttribute('aria-label');
-    assert.ok(name.includes('Ashfall'));
-    assert.notEqual(name.trim(), 'Ashfall', 'more than the label alone');
+    assert.equal(
+      target.querySelector(':scope [data-chip-remove]').getAttribute('aria-label'),
+      englishOf('FABRICATE.Common.SetPicker.Remove', { name: 'Ashfall' })
+    );
   });
 
   it('draws and names the further count by moreTemplate', () => {

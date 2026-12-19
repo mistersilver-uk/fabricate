@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import { englishOf } from '../helpers/manager/managerLocalization.js';
 import { recorder } from '../helpers/publishedComponentFakes.js';
 import {
   PUBLISHED_ADAPTER,
@@ -178,7 +179,10 @@ describe('the published DataTable names', () => {
     const head = (target) => target.querySelectorAll(':scope thead th')[3];
     assert.equal(head(named.target).getAttribute('aria-label'), 'Claim actions');
     const bare = mountTable();
-    assert.ok(head(bare.target).getAttribute('aria-label')?.trim(), 'the header is named');
+    assert.equal(
+      head(bare.target).getAttribute('aria-label'),
+      englishOf('FABRICATE.Common.DataTable.Actions')
+    );
   });
 
   it('names the pager’s arrows by paginationLabels, and each page size by its numeral', () => {
@@ -244,9 +248,13 @@ describe('the published DataTable names', () => {
     const [icon, worded, held] = actionsIn(rowsIn(target)[0]);
     assert.equal(icon.getAttribute('data-tooltip-text'), RELEASE.label);
     assert.equal(worded.getAttribute('data-tooltip-text'), null, 'a worded action draws its name');
-    const tip = held.getAttribute('data-tooltip-text');
-    assert.ok(tip.startsWith(HELD.label), 'the name leads');
-    assert.ok(tip.endsWith(HELD.disabledReason), 'the reason follows');
+    assert.equal(
+      held.getAttribute('data-tooltip-text'),
+      englishOf('FABRICATE.Common.DataTable.ActionTooltip', {
+        name: HELD.label,
+        reason: HELD.disabledReason,
+      })
+    );
   });
 
   it('names a labelled actions column’s header by its label, not by actionsLabel', () => {
