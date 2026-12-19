@@ -253,7 +253,7 @@ describe('the inline duration field', () => {
   });
 
   it('draws the formatted reading for a summary of white space alone', async () => {
-    await mountField({ value: { hours: 6 }, summary: '   ', ariaLabel: 'Open for' });
+    await mountField({ value: { hours: 6 }, summary: ' '.repeat(3), ariaLabel: 'Open for' });
     const reading = `6 ${rendered(`${RECIPE}.DurationUnitAbbrev.hours`)}`;
     assert.equal($('[data-recipe-duration-label]').textContent.trim(), reading);
   });
