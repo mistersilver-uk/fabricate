@@ -15,8 +15,8 @@ import { runAwardChoice } from './phase-e-award-choice.mjs';
 import { runCountChatCards } from './phase-e-count-chat-cards.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
 import { runRolledAmountCards } from './phase-e-rolled-amount-cards.mjs';
-import { runSystemCheckOwner } from './phase-e-system-check.mjs';
 import { runRunCompletedHook } from './phase-e-run-completed-hook.mjs';
+import { runSystemCheckOwner } from './phase-e-system-check.mjs';
 import { runUnderChatCards } from './phase-e-under-chat-cards.mjs';
 
 export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
