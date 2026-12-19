@@ -66,6 +66,8 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/BandedBar.svelte',
   'src/ui/svelte/components/SetPicker.svelte',
   'src/ui/svelte/components/RequirementChooser.svelte',
+  // No stylesheet rule paints `fab-choice-band`; its styles are component-scoped.
+  'src/ui/svelte/components/ChoiceBand.svelte',
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/ArtPicker.svelte',
   'src/ui/svelte/components/Rail.svelte',

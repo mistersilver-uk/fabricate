@@ -251,12 +251,12 @@ const SITE_MAPPING = [
     anchors: ['setStackQuantity(itemData, qty);', 'setStackQuantity(itemData, amount);'],
   },
   {
-    // The three re-derived held totals the display states report: a group's own `have`, one
-    // option choice's isolated `have`, and one held stack row's.
+    // The four re-derived held totals the display states report: a group's own `have`, one
+    // option choice's isolated `have`, one held stack row's, and a band part stack's.
     site: 'recipeDisplayStates have counts',
     file: 'src/systems/recipeDisplayStates.js',
     accessor: 'readStackQuantity',
-    sites: 3,
+    sites: 4,
     // One probe for all three: the third sits in an object key, which no probe can parse alone.
     anchors: ['readStackQuantity(item)'],
   },

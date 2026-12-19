@@ -26,6 +26,7 @@ import {
   getCurrencyRequirementConfig,
   resolveCurrencyContext,
 } from './currencyAffordance.js';
+import { buildCurrencyBalanceProbe } from './currencyBalanceProbe.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { ALL_INVALIDATION_DOMAINS, domainsForRecipeFields } from './invalidationDomains.js';
 import { assertGameMaster } from './manager/gmGate.js';
@@ -840,10 +841,6 @@ export class RecipeManager {
     // configuration reason can say so rather than reading as a shortfall.
     const currencyIssue = this._resolveCurrencyIssue(recipe);
 
-    // Bind the component-aware essence resolver so an essence GROUP option can draw down items
-    // carrying that essence.
-    const resolveItemEssencesForSet = this._buildEssenceOptionResolver(recipe, resolveComponent);
-
     // Attempt to find a satisfiable ingredient set, capturing both it and the first-set result
     // for the fallback display path.
     let satisfiableSet = null;
@@ -857,27 +854,18 @@ export class RecipeManager {
     let firstSetSelection = null;
     const firstSet = recipe.ingredientSets[0];
 
+    const matchesItem = (_recipe, ingredient, item) =>
+      this.ingredientMatchesItem(recipe, ingredient, item, resolveComponent);
+    // The component-aware essence resolver lets an essence GROUP option draw down carriers.
+    const resolveSet = this._setResolver(recipe, availableItems, {
+      matchesItem,
+      affordCurrency,
+      essenceAllocation,
+      resolveItemEssences: this._buildEssenceOptionResolver(recipe, resolveComponent),
+    });
+
     for (const ingredientSet of recipe.ingredientSets) {
-      const selection =
-        typeof ingredientSet.resolveIngredientSelection === 'function'
-          ? ingredientSet.resolveIngredientSelection(
-              availableItems,
-              (ingredient, item) =>
-                this.ingredientMatchesItem(recipe, ingredient, item, resolveComponent),
-              {
-                affordCurrency,
-                optionOverrides,
-                essenceAllocation,
-                resolveItemEssences: resolveItemEssencesForSet,
-              }
-            )
-          : {
-              success: true,
-              missingGroups: [],
-              selectedIngredients: [],
-              plan: [],
-              currencySpends: [],
-            };
+      const selection = resolveSet(ingredientSet, optionOverrides);
 
       // Track the first set's selection for the unsatisfied fallback display.
       if (firstSetSelection === null) {
@@ -960,8 +948,7 @@ export class RecipeManager {
       displaySelection,
       availableItems,
       optionOverrides,
-      affordCurrency,
-      currencyUnits
+      { affordCurrency, currencyUnits, craftingActor, matchesItem, resolveSet }
     );
     // Tag each ingredient state with whether its group has a choice + how many
     // alternatives, so the tile can show a discoverability badge next to it.
@@ -1193,25 +1180,32 @@ export class RecipeManager {
     return typeof reason === 'string' ? reason : '';
   }
 
-  _buildIngredientChoices(
-    recipe,
-    ingredientSet,
-    selection,
-    availableItems,
-    optionOverrides,
-    affordCurrency,
-    currencyUnits = []
-  ) {
-    return buildIngredientChoices(
-      recipe,
-      displaySeams(this),
-      ingredientSet,
-      selection,
-      availableItems,
-      optionOverrides,
-      affordCurrency,
-      currencyUnits
-    );
+  /** The display choices; `context.resolveSet` probes the set under other band overrides. */
+  _buildIngredientChoices(recipe, set, selection, items, overrides, context) {
+    const { craftingActor = null, resolveSet, ...rest } = context;
+    return buildIngredientChoices(recipe, displaySeams(this), set, selection, items, overrides, {
+      ...rest,
+      currencyBalance: buildCurrencyBalanceProbe(craftingActor, recipe, this._currencySeams()),
+      probe: (groupId, override) => resolveSet(set, { ...overrides, [groupId]: override }),
+    });
+  }
+
+  /** `(ingredientSet, overrides) => selection` over `availableItems`; a set with no resolver is met. */
+  _setResolver(recipe, availableItems, { matchesItem, ...options }) {
+    const matcher = (ingredient, item) => matchesItem(recipe, ingredient, item);
+    return (ingredientSet, optionOverrides) =>
+      typeof ingredientSet.resolveIngredientSelection === 'function'
+        ? ingredientSet.resolveIngredientSelection(availableItems, matcher, {
+            ...options,
+            optionOverrides,
+          })
+        : {
+            success: true,
+            missingGroups: [],
+            selectedIngredients: [],
+            plan: [],
+            currencySpends: [],
+          };
   }
 
   _resolveIngredientVisual(recipe, ingredient, availableItems = [], consumedItem = null) {

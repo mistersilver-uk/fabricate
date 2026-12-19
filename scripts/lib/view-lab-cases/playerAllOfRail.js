@@ -1,9 +1,12 @@
 /**
- * The player's requirement rail over an All-of option: one tile joining its parts, its pip the
- * parts met, short when any part is. `sm-r-allof-met` holds both parts; `sm-r-allof-short` is
- * short its silver ore. Each recipe opens its one choice slot on selection, at the default size and
- * at 1024x640. Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend
- * Horseshoe's smith's kit of two ingots and the guild bounty, as one entry in its group's Well.
+ * The player's requirement rail over a band group: a Choose one band whose All-of option is one
+ * frame of a tile per part. `sm-r-allof-met` opens on its held All-of; `sm-r-allof-short` opens on
+ * its coal, and pressing the short All-of frame chooses it and refuses the craft with its reason;
+ * `sm-r-allof-none` funds neither option, so its default frame opens short; `sm-r-allof-claimed`
+ * draws its fixed row above two bands, the first's All-of short through the steel ingot claimed above.
+ * Each runs at the default size and at 1024x640, where every frame stays inside its band.
+ * Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend Horseshoe's smith's
+ * kit of two ingots and the guild bounty, as one entry in its group's Well.
  */
 
 import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
@@ -13,8 +16,8 @@ const SOURCES = Object.freeze([
   CRAFTING_SHARED,
   CRAFTING_SIMPLE,
   /^src\/ui\/svelte\/stores\/craftingStore/,
-  /^src\/ui\/presenters\/allOfLabel\.js$/,
-  /^src\/systems\/(?:recipeDisplayStates|recipeAllOfDisplay)\.js$/,
+  /^src\/ui\/presenters\/(?:allOfLabel|choiceBandFrames)\.js$/,
+  /^src\/systems\/(?:recipeDisplayStates|recipeAllOfDisplay|recipeBandDisplay|choiceBandReport)\.js$/,
   /^src\/ui\/svelte\/util\/requirementSlots\.js$/,
 ]);
 
@@ -23,19 +26,29 @@ const openRecipe = (id, name) => [
   { selector: `.crafting-recipe-row[data-recipe-id="${id}"]` },
 ];
 
-/** The open choice slot's alternative at `index`, with the All-of's tile marks. */
-const ALL_OF_ALTERNATIVE = (index, state) =>
-  `.crafting-alt-option[data-option-index="${index}"][title][data-alternative-state="${state}"]`;
+const BAND = '[data-recipe-section="requirement-rail"] [data-requirement-band]';
+const frame = (index, state, checked) =>
+  `${BAND} [data-choice-band-frame="${index}"][data-frame-state="${state}"][aria-checked="${checked}"]`;
 
-function allOfCase({ id, label, recipeId, recipeName, expectSelector, kinds = [], ...rest }) {
+function allOfCase({
+  id,
+  label,
+  recipeId,
+  recipeName,
+  expectHas,
+  steps = [],
+  kinds = [],
+  ...rest
+}) {
   return playerCase({
     id,
     label,
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting' },
-    steps: openRecipe(recipeId, recipeName),
-    expectSelector: `[data-recipe-section="requirement-rail"]${expectSelector}`,
+    steps: [...openRecipe(recipeId, recipeName), ...steps],
+    expectSelector: `.fabricate-app${expectHas.map((selector) => `:has(${selector})`).join('')}`,
+    expectContained: [{ container: BAND, target: `${BAND} [data-choice-band-frame]` }],
     kinds: ['player', 'crafting', ...kinds],
     sourceMatches: SOURCES,
     ...rest,
@@ -45,35 +58,52 @@ function allOfCase({ id, label, recipeId, recipeName, expectSelector, kinds = []
 const MET = {
   recipeId: 'sm-r-allof-met',
   recipeName: 'Wrap a Hafted Axe',
-  expectSelector: `:has(${ALL_OF_ALTERNATIVE(0, 'met')})`,
+  expectHas: [frame(0, 'ready', 'true')],
 };
 const SHORT = {
   recipeId: 'sm-r-allof-short',
   recipeName: 'Wrap a Silvered Axe',
-  expectSelector: `:has(${ALL_OF_ALTERNATIVE(1, 'short')})`,
+  steps: [{ selector: `${BAND} [data-choice-band-frame="1"]` }],
+  expectHas: [frame(1, 'short', 'true'), '[data-recipe-blocking]'],
+  expectCenterHit: `${BAND} [data-choice-band-frame="1"]`,
+};
+const NONE = {
+  recipeId: 'sm-r-allof-none',
+  recipeName: 'Wrap a Moonsilver Axe',
+  expectHas: [frame(0, 'short', 'true')],
+};
+const claimedBand = (group) => `[data-requirement-band="sm-set-allof-claimed-${group}"]`;
+const CLAIMED = {
+  recipeId: 'sm-r-allof-claimed',
+  recipeName: 'Wrap a Bound Axe',
+  expectHas: [
+    '[data-recipe-section="requirement-rail"] .requirement-rail-region',
+    `${claimedBand('g2')} [data-choice-band-frame="0"][data-frame-state="short"]`,
+    `${claimedBand('g3')} [data-choice-band-frame="0"][aria-checked="true"]`,
+  ],
 };
 const NARROW = { position: { width: 1024, height: 640 }, kinds: ['responsive'] };
 
 export const CASES = Object.freeze([
   allOfCase({
     id: 'player-crafting-all-of-met',
-    label: 'Player app — Crafting rail with a met All-of option',
+    label: 'Player app — Crafting band opened on a held All-of option',
     ...MET,
   }),
   allOfCase({
     id: 'player-crafting-all-of-met-narrow',
-    label: 'Player app — Crafting rail with a met All-of option at 1024x640',
+    label: 'Player app — Crafting band opened on a held All-of option at 1024x640',
     ...NARROW,
     ...MET,
   }),
   allOfCase({
     id: 'player-crafting-all-of-short',
-    label: 'Player app — Crafting rail with a short All-of option',
+    label: 'Player app — Crafting band with a short All-of option chosen',
     ...SHORT,
   }),
   allOfCase({
     id: 'player-crafting-all-of-narrow',
-    label: 'Player app — Crafting rail with a short All-of option at 1024x640',
+    label: 'Player app — Crafting band with a short All-of option chosen at 1024x640',
     ...NARROW,
     ...SHORT,
   }),
@@ -95,5 +125,15 @@ export const CASES = Object.freeze([
       /^src\/ui\/presenters\/(?:allOfLabel|resultOutputRows)\.js$/,
       /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
     ],
+  }),
+  allOfCase({
+    id: 'player-crafting-all-of-claimed',
+    label: 'Player app — Crafting bands below a fixed row that claims the All-of part',
+    ...CLAIMED,
+  }),
+  allOfCase({
+    id: 'player-crafting-all-of-none',
+    label: 'Player app — Crafting band with no option it can fund',
+    ...NONE,
   }),
 ]);

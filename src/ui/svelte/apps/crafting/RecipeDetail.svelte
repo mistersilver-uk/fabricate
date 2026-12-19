@@ -15,6 +15,7 @@
   import ProgressiveBody from './detail/ProgressiveBody.svelte';
   import IterativeRecipeBody from './detail/IterativeRecipeBody.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import { choiceBandReason } from '../../../presenters/choiceBandFrames.js';
 
   let {
     recipe = null,
@@ -146,6 +147,7 @@
       onCraft={primary.act}
       primaryIcon={primary.icon}
       primaryHook={primary.hook}
+      choiceReason={redacted ? '' : choiceBandReason(craftability)}
     />
     {#if !redacted}
       <div class="crafting-detail-body" data-crafting-detail-scroll>

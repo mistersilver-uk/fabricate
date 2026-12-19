@@ -11,6 +11,7 @@ import { isAllOfOption } from '../utils/ingredientOptionLeaves.js';
 import { formatCurrencyRequirement } from './currencyProfile.js';
 import { readStackQuantity } from './itemStackQuantity.js';
 import { allOfCard, chosenAllOfParts } from './recipeAllOfDisplay.js';
+import { bandOptionCards, bandReporterFor } from './recipeBandDisplay.js';
 
 // Foundry's generic default Item image. On a material tile it is a sentinel meaning "no image",
 // so a tile resolving to it draws its glyph instead. It must stay equal to
@@ -41,6 +42,11 @@ function missingEntriesByGroupId(selection) {
     if (groupId && !byGroupId.has(groupId)) byGroupId.set(groupId, entry);
   }
   return byGroupId;
+}
+
+/** The missing entry for `group` once the set resolves with `optionIndex` as its override. */
+function probedMissing(probe, group, optionIndex) {
+  return missingEntriesByGroupId(probe(group.id, { optionIndex })).get(group.id) ?? null;
 }
 
 /** Essence-block requirement states keyed by group id. */
@@ -465,8 +471,13 @@ function heldStacksForTagOption(recipe, deps, option, availableItems) {
     }));
 }
 
-/** Build the player-facing per-group option/stack choices. An insufficient option
- * is included — selectable but `satisfied: false` — matching the resolver. */
+/**
+ * Build the player-facing per-group option/stack choices. An insufficient option is included —
+ * selectable but `satisfied: false` — matching the resolver. A band group's choice carries
+ * `band: true` and its options the band report. `context` holds `affordCurrency`, `currencyUnits`,
+ * `currencyBalance` (its coin tiles), `matchesItem` (the resolver's own matcher) and
+ * `probe(groupId, override)`, the set resolved with that override, judging unchosen band options.
+ */
 export function buildIngredientChoices(
   recipe,
   deps,
@@ -474,9 +485,14 @@ export function buildIngredientChoices(
   selection,
   availableItems,
   optionOverrides,
-  affordCurrency,
-  currencyUnits = []
+  context = {}
 ) {
+  const {
+    affordCurrency,
+    currencyUnits = [],
+    currencyBalance = null,
+    probe = null,
+  } = context ?? {};
   const groups = Array.isArray(ingredientSet?.ingredientGroups)
     ? ingredientSet.ingredientGroups
     : [];
@@ -485,9 +501,19 @@ export function buildIngredientChoices(
   const chosenByGroup = chosenOptionByGroup(ingredientSet, selection);
   const essenceCeiling = new Map(Object.entries(selection?.essenceCeiling ?? {}));
   const optionContext = { availableItems, affordCurrency, currencyUnits, essenceCeiling };
+  const reporter = bandReporterFor({
+    recipe,
+    matchesItem: context?.matchesItem ?? deps.matchesItem,
+    groups,
+    selection,
+    availableItems,
+    currency: { currencyBalance, affordCurrency },
+    heldOf: (item) => readStackQuantity(item),
+  });
+  const missingByGroup = missingEntriesByGroupId(selection);
   const choices = [];
 
-  for (const group of groups) {
+  for (const [groupIndex, group] of groups.entries()) {
     const options = group.options || [];
     if (options.length === 0) continue;
     const groupName =
@@ -498,14 +524,24 @@ export function buildIngredientChoices(
     if (selectedOptionIndex < 0) selectedOptionIndex = 0;
 
     if (options.length > 1) {
+      const cards = options.map((option, idx) =>
+        buildGroupOptionChoice(recipe, deps, group, option, idx, optionContext)
+      );
+      const band = reporter.bands.has(groupIndex);
       choices.push({
         kind: 'option',
         groupId: group?.id ?? null,
         groupName,
         selectedOptionIndex,
-        options: options.map((option, idx) =>
-          buildGroupOptionChoice(recipe, deps, group, option, idx, optionContext)
-        ),
+        band,
+        options: band
+          ? bandOptionCards(group, cards, reporter.reportBand(groupIndex), {
+              selectedOptionIndex,
+              chosenMissing: missingByGroup.get(group?.id) ?? null,
+              missingWith: probe && ((optionIndex) => probedMissing(probe, group, optionIndex)),
+              currencyUnits,
+            })
+          : cards,
       });
     }
 

@@ -105,8 +105,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/BandedBar.svelte',
   // The button, on the two journal frames whose run action bar draws its roles.
   'src/ui/svelte/components/Button.svelte',
-  // The widened standing statement, whose primitive earned its frames by re-authoring rather than
-  // by a new state.
+  // The widened standing statement, which earned its frames by re-authoring, not by a new state.
   'src/ui/svelte/components/Callout.svelte',
   // The percentage slider.
   'src/ui/svelte/components/ChanceSlider.svelte',
@@ -114,6 +113,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/Chip.svelte',
   'src/ui/svelte/components/ChipFrame.svelte',
   // The requirement row family, each part on the states that draw it.
+  'src/ui/svelte/components/ChoiceBand.svelte',
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
   // One open slot's candidates, as a single-select radiogroup.

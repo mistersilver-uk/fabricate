@@ -41,10 +41,10 @@ const toSecondRow = { selector: NORMALISE, scroll: true };
 // The inputs a step waiting to start takes, drawn in a stage card above the progress.
 const START_INPUTS = '[data-iterative-start-inputs]';
 const START_TOOLS = `${START_INPUTS} [data-stage-io="tools"]`;
-// The requirement whose stock the player picks, and the stock its list offers beside the one taken.
-const CHOICE_TILE = '[data-slot-row] button.fab-slot-tile';
-const START_CHOICE = `${START_INPUTS} ${CHOICE_TILE}`;
-const OTHER_STOCK = `${START_INPUTS} [data-choice-options] [data-choice-id][aria-checked="false"]`;
+// The Choose one band whose stock the player picks: the frame taken, and the stock beside it.
+const CHOICE_FRAME = '[data-journal-stage-band] [data-choice-band-frame]';
+const START_CHOICE = `${START_INPUTS} ${CHOICE_FRAME}[aria-checked="true"]`;
+const OTHER_STOCK = `${START_INPUTS} ${CHOICE_FRAME}[aria-checked="false"]`;
 /**
  * The posted craft card's sections, as the crafting chat cases name them. The card draws Created,
  * then Consumed, then Tools used, so two sections each listing two entries, one after the other
@@ -262,8 +262,8 @@ export const CASES = Object.freeze([
     id: 'player-journal-iterative-step-start-inputs',
     label: 'Player Journal — workpiece step waiting to start, choosing its stock',
     query: workpiece('start-inputs', { iterative: 'startChoice' }),
-    steps: [{ selector: START_CHOICE }],
-    expectSelector: `${START_INPUTS}:not(:has([data-stage-io="tools"])) [data-choice-options] [data-choice-id] + [data-choice-id]`,
+    steps: [],
+    expectSelector: `${START_INPUTS}:not(:has([data-stage-io="tools"])):has(${CHOICE_FRAME}[aria-checked="true"]) ${CHOICE_FRAME}[aria-checked="false"]`,
     expectCenterHit: [OTHER_STOCK, '[data-run-action="begin"]'],
   }),
   workpieceCase({
@@ -271,7 +271,7 @@ export const CASES = Object.freeze([
     label: 'Player Journal — workpiece step waiting to start, with the Tool it needs',
     query: workpiece('start-inputs', { iterative: 'startChoiceTools' }),
     steps: [],
-    expectSelector: `${START_INPUTS}:has(${CHOICE_TILE}) [data-stage-io="tools"] [data-list-row]`,
+    expectSelector: `${START_INPUTS}:has(${CHOICE_FRAME}) [data-stage-io="tools"] [data-list-row]`,
     expectCenterHit: [START_CHOICE, '[data-run-action="begin"]'],
     sourceMatches: [JOURNAL_SOURCES, ...WORKPIECE_SOURCES, ...STAGE_TOOL_SOURCES],
   }),

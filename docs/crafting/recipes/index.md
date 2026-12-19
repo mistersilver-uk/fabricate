@@ -149,11 +149,16 @@ An essence can be one of the alternatives, such as 2 Iron Ingots or 3 units of F
 {% include screenshot.html case="player-crafting-chooser-open" caption="The player's side of a requirement with alternatives." %}
 
 An alternative can also be an **All of** option, which needs several parts together, such as 1 Iron Ingot and 1 Oak Wood.
-The crafting window shows it as one tile named by its parts, such as "Iron Ingot + Oak Wood", with a count of the parts ready.
-The option is short while any part is short, and you can still choose it.
-Once chosen, it blocks the craft and names the first part that is short.
+A requirement whose options are items, currency or **All of** options appears in the crafting window as a **Choose one** band, not as a single slot.
+Each option is a frame with one tile per part, and the band opens on the option Fabricate would use by default.
+The other requirements sit above the band under **Every craft uses**.
+Each frame's foot says whether it is **Chosen**, **Ready**, **Not used** or short, such as "Need 2 more Oak Wood", and a part another requirement already uses reads "1 used above".
+Choose a frame with a click, or move between frames with the arrow keys and choose with Space or Enter, and **Pick for me** leaves the band on your pick.
+A short frame stays choosable, and once chosen it blocks the craft and names the first part that is short.
 A craft spends every part, so the consumption plan and the shopping list show the parts as separate rows.
-The run journal and its history show the option as one requirement with no quantity of its own.
+The run journal shows the same band for a stage that has not begun, and it is locked when you cannot edit the stage.
+A stage that has begun, and the run history, still show the option as one requirement with no quantity of its own.
+A requirement that offers a tag or an essence option, or only one option, keeps its single slot and chooser.
 The recipe editor lists an **All of** option read-only with a remove button, and does not yet create or edit one.
 
 ## Results

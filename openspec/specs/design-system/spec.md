@@ -3043,6 +3043,8 @@ An `award` slot is a reward pick bounded by a ceiling; it has no met, partial or
 Where a requirement names a CLASS rather than a record — a tag requirement — the player still chooses which held item satisfies it, so every held item carrying the tag renders as a candidate.
 A candidate whose count falls short renders dimmed rather than hidden, because knowing what almost works is what tells a player what to go and find.
 A short alternative is dimmed, still offered, and stated in words as well as in danger ink.
+Inside a Choose one band the player chooses the option and the solver picks each part's held stack.
+A tag requirement outside a band keeps every held candidate.
 
 An essence requirement has no single source: several components each contribute, so the surface states the TOTAL against the requirement and shows which items make it up and by how much.
 An overshoot is stated rather than hidden, because spending more of an essence than the requirement asks is a real cost the player is choosing.
@@ -3069,6 +3071,34 @@ The shared chip states that ground as its `solid` emphasis, which a held-versus-
 - **WHEN** a player has picked N of an up-to-N award
 - **THEN** the unpicked tiles are disabled
 - **AND** a visible sentence states why
+
+### Requirement: A choice group of component, currency or All-of options renders as a Choose one band
+
+A choice group of two or more component, currency or All-of options MUST render as a Choose one band of fixed-height option frames.
+A frame is the UI word for an alternative.
+An All-of Alternative MUST be one frame with one tile per part.
+Each tile MUST show the stock spare after every claim above the band over the stock needed.
+A claim above the band is one made by a group outside every band, by a band authored earlier, or by an earlier part of the same frame.
+Every frame's state, and each part's, MUST agree with the solver: the chosen frame's from the selection, and every other frame's from the selection resolved with that option chosen.
+A frame the solver refuses without a part short by count MUST say so in general words, never as a need of zero.
+The band is one single-select `radiogroup` of `radio` frames, named by its group, with one tab stop on the chosen frame, whose arrow, Home and End keys move focus only and whose Enter or Space chooses the focused frame.
+Every chosen frame MUST carry the `--fab-surface-active` fill, so focus on an unchosen frame never reads as chosen, and focus on the chosen frame thickens its outline to a 4px `--fab-accent` band at offset 0.
+A short frame stays pressable, and its foot states in words what it needs.
+While a command is pending the band stays a `radiogroup`, marked `aria-busy`, and ignores presses.
+A locked band is a named group of inert frames, the chosen one drawn and the others dimmed to 'Not used'; a locked chosen short frame states its shortage in words beneath 'Chosen'.
+`ChoiceBand` is the shared primitive that draws it, so the crafting rail and the journal stage use one band.
+
+#### Scenario: The band opens on the solver's default frame
+
+- **WHEN** a player opens a recipe whose choice group renders as a band
+- **THEN** the frame the solver picked by default is the chosen frame
+- **AND** choosing between frames moves nothing in the band or the rail
+
+#### Scenario: A short frame is chosen
+
+- **WHEN** a player presses a frame one of whose parts is short
+- **THEN** that frame becomes the chosen frame
+- **AND** the craft refuses with a reason naming its first short part with that part's have and need
 
 ### Requirement: A multi-step flow inside the manager uses the shared modal
 
@@ -3683,7 +3713,7 @@ Finished MUST remain the Journal's sole history browser, and the browse/detail c
 
 `RunProgress` and `StageNav` MUST keep the executable stage distinct from the stage being viewed.
 Past and future `StageCard` presentations MUST be inert; browsing them MUST NOT change persisted selections or the executable stage.
-`SlotRow`, `SlotTile` and `ChoiceOptionList` MUST expose the selected materials and held-versus-needed amounts without hiding unavailable choices.
+`SlotRow`, `SlotTile` and `ChoiceOptionList` MUST expose the selected materials and held-versus-needed amounts without hiding unavailable choices; a Choose one band MUST do the same for every frame, and a locked band draws the chosen frame and dims the others to 'Not used'.
 `EssencePool` MUST derive every threshold from one shared physical carrier allocation and place overshoot evidence below its source list.
 Crafting's essence pool MUST compose `EssencePool` through its adapter; its opt-in `capAtHeld` caps each carrier at its held count instead of freezing increments once every threshold is met, and per-item `props` and `inputProps` carry a caller's hooks onto the threshold, the carrier row and its input.
 Repeated thresholds for the same essence MUST sum their required amounts before comparing the shared contribution and render one keyed pool, so Fire 2 plus Fire 2 requires four Fire rather than counting the same two Fire twice.
@@ -3697,6 +3727,7 @@ Its pip MUST be 16.4px tall, inked `--fab-bg-0` on the partial face and the cand
 A pressed tile MUST keep its tick.
 A pressed tile that holds keyboard focus MUST show it by thickening its pressed outline to a 4px `--fab-accent` band at offset 0, because the module focus ring repeats that outline's width and offset; the band stays inside the 4px gap above the caption, and the accent clears 3:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in all seven themes.
 `SlotRow` and `RequirementChooser` MUST paint a partly delivered essence with that face, never the `short` one, even while its group is still reported missing; an unchosen choice slot keeps the `open` face.
+A choice group drawn as a Choose one band has no `open` face, because a band always has a chosen frame.
 `SlotTile`'s open face, when its caller supplies no glyph and no art, MUST draw the empty ring `fa-regular fa-circle` at 15px (the face of an unchosen choice slot), never a solid disc, inked `--fab-accent-text` at no less than 3:1 on the tile's ground in every theme.
 Stale selections MUST remain visibly repairable, including a single surviving option; a route change MUST replace route-scoped choices and allocation rather than silently carrying them into another set.
 `StageCard` MUST derive its completion marker from an explicit stage status when supplied; past browse position alone cannot mark an unexecuted or failed stage successful.

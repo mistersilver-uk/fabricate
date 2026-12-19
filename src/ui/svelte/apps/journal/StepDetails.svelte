@@ -8,7 +8,16 @@
   import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import JournalFactRow from './JournalFactRow.svelte';
+  import StageChoiceBands from './StageChoiceBands.svelte';
   import { arrayOrEmpty } from '../../../../utils/scalars.js';
+  import {
+    candidateOverride,
+    claimedIn,
+    heldIn,
+    stageBands,
+    stageSlots,
+    tintOf,
+  } from './stageRequirements.js';
   import {
     historicalRequirement,
     presentCurrencySpends,
@@ -87,163 +96,32 @@
     if (busy) return localize('FABRICATE.App.Journal.Actions.Working');
     if (started) return localize('FABRICATE.App.Journal.Stage.SpentAtStart');
     if (!editable) return localize('FABRICATE.App.Journal.Stage.Locked');
-    if (slots.some((slot) => slot.stale))
+    if ([...slots, ...bands].some((slot) => slot.stale))
       return localize('FABRICATE.App.Journal.Stage.StaleSelection');
-    return slots.some((slot) => slot.kind === 'choice')
+    return bands.length > 0 || slots.some((slot) => slot.kind === 'choice')
       ? localize('FABRICATE.App.Journal.Stage.RequirementsHint')
       : '';
   });
 
-  function tintOf(value) {
-    return String(value ?? '').replace(/^--fab-tag-/u, '');
-  }
-  function optionId(groupId, optionIndex, itemId = '') {
-    return JSON.stringify([String(groupId), Number(optionIndex), String(itemId)]);
-  }
-  const requirements = $derived(arrayOrEmpty(availability?.requirements));
   const historicalRequirements = $derived(
     groups.map((group, index) =>
       historicalRequirement(group, index, { overrides: plan?.ingredientOptionOverrides, localize })
     )
   );
 
-  function choiceOptions(groupId, fallback) {
-    const choice = (availability?.choices ?? []).find((entry) => entry?.groupId === groupId);
-    return Array.isArray(choice?.options) && choice.options.length > 0
-      ? choice.options
-      : fallback
-        ? [fallback]
-        : [];
-  }
-  function candidateRows(groupId, options) {
-    return options.flatMap((option) => {
-      const heldItems = Array.isArray(option?.candidates) ? option.candidates : [];
-      if (heldItems.length === 0) {
-        return [
-          {
-            id: optionId(groupId, option?.index),
-            label: option?.name ?? '',
-            art: option?.img ?? '',
-            icon: option?.icon ?? 'fas fa-circle',
-            tint: tintOf(option?.colorToken),
-            unavailable: option?.available !== true,
-            needed: Number(option?.need) || 1,
-            claimed: 0,
-            held: Math.max(0, Number(option?.held) || 0),
-            optionIndex: Number(option?.index) || 0,
-            heldItemId: null,
-          },
-        ];
-      }
-      return heldItems.map((item) => ({
-        id: optionId(groupId, option?.index, item?.itemId),
-        label: item?.name ?? option?.name ?? '',
-        art: item?.img ?? option?.img ?? '',
-        icon: option?.icon ?? 'fas fa-circle',
-        tint: tintOf(option?.colorToken),
-        unavailable: option?.available !== true || item?.available !== true,
-        needed: Number(option?.need) || 1,
-        claimed: Math.max(0, Number(item?.claimed) || 0),
-        held: Math.max(0, Number(item?.held) || 0),
-        optionIndex: Number(option?.index) || 0,
-        heldItemId: item?.itemId ?? null,
-      }));
-    });
-  }
+  const slots = $derived(stageSlots({ availability, editable, busy, localize }));
+  const bands = $derived(stageBands(availability));
 
-  function selectedCandidate(requirement, candidates) {
-    const picked = Number(requirement?.selectedOptionIndex ?? -1);
-    const selectedItemId = requirement?.selectedItemId ?? null;
-    return (
-      candidates.find(
-        (candidate) =>
-          candidate.optionIndex === picked &&
-          (selectedItemId == null || candidate.heldItemId === selectedItemId)
-      ) ?? null
-    );
-  }
-
-  function slotKind(requirement, options, candidates, selected) {
-    if (requirement?.option?.kind === 'essence') return 'essence';
-    if (
-      options.length > 1 ||
-      candidates.length > 1 ||
-      (!selected && (requirement?.selectedItemId != null || !requirement?.option))
-    )
-      return 'choice';
-    return 'fixed';
-  }
-
-  const slots = $derived(
-    requirements.map((requirement, requirementIndex) => {
-      const groupId = String(requirement?.groupId ?? `requirement-${requirementIndex}`);
-      const options = choiceOptions(groupId, requirement?.option);
-      // ChoiceOptionList locks stock held in full yet claimed elsewhere; a pending command, all.
-      const candidates = candidateRows(groupId, options).map((candidate) => ({
-        ...candidate,
-        reason: candidate.unavailable
-          ? localize('FABRICATE.App.Journal.Stage.CandidateUnavailable')
-          : '',
-        disabled: busy,
-      }));
-      const selected = selectedCandidate(requirement, candidates);
-      const needed = Math.max(1, Number(requirement?.option?.need) || 1);
-      const essenceRequirements = (availability?.essencePool?.requirements ?? []).filter(
-        (entry) => entry?.groupId === groupId
-      );
-      return {
-        id: groupId,
-        label: String(requirement?.name ?? ''),
-        kind: slotKind(requirement, options, candidates, selected),
-        needed,
-        available: requirement?.option?.available === true,
-        componentId: selected?.id ?? '',
-        selected,
-        candidates,
-        disabled: !editable || busy,
-        // Only an unstarted stage reaches this rail, and only it has a selection left to repair.
-        stale: !selected && (requirement?.selectedItemId != null || !requirement?.option),
-        poolsRequired: essenceRequirements.length,
-        poolsMet: essenceRequirements.filter((entry) => entry?.satisfied === true).length,
-        poolsStarted: essenceRequirements.filter((entry) => Number(entry?.delivered) > 0).length,
-      };
-    })
-  );
-
-  function held(componentId) {
-    const slot = slots.find(
-      (entry) =>
-        entry.componentId === componentId ||
-        entry.candidates.some((candidate) => candidate.id === componentId)
-    );
-    if (!slot) return 0;
-    const candidate = slot.candidates.find((entry) => entry.id === componentId);
-    return candidate?.held ?? 0;
-  }
-  function claimed(componentId) {
-    return (
-      slots.flatMap((slot) => slot.candidates).find((candidate) => candidate.id === componentId)
-        ?.claimed ?? 0
-    );
-  }
-  function choose(groupId, candidateId) {
-    if (!editable || busy) return;
-    const candidate = slots
-      .find((slot) => slot.id === groupId)
-      ?.candidates.find((entry) => entry.id === candidateId);
-    if (!candidate || candidate.disabled) return;
-    const next = {
+  function writeOverride(groupId, override) {
+    if (!editable || busy || !override) return;
+    journal?.setSelection?.(run, {
       ...plan,
       selectedIngredientSetId: routeId,
       ingredientOptionOverrides: {
         ...(plan?.ingredientOptionOverrides ?? {}),
-        [groupId]: {
-          optionIndex: candidate.optionIndex,
-          ...(candidate.heldItemId ? { heldItemId: candidate.heldItemId } : {}),
-        },
+        [groupId]: override,
       },
-    };
-    journal?.setSelection?.(run, next);
+    });
   }
 
   const pool = $derived(availability?.essencePool ?? null);
@@ -403,13 +281,13 @@
             .join(' · ')}
       />
     {/if}
-  {:else if slots.length > 0}
+  {:else if slots.length > 0 || bands.length > 0}
     <SlotRow
       requirements={slots}
-      {held}
-      {claimed}
+      held={(id) => heldIn(slots, id)}
+      claimed={(id) => claimedIn(slots, id)}
       bind:openSlot
-      onChoose={choose}
+      onChoose={(groupId, id) => writeOverride(groupId, candidateOverride(slots, groupId, id))}
       locked={!editable}
       label={localize('FABRICATE.App.Journal.Stage.Requirements')}
       hint={requirementsHint}
@@ -424,6 +302,12 @@
           .filter(Boolean)
           .join(' · ')}
       emptyChoiceText={localize('FABRICATE.App.Journal.Stage.NoChoices')}
+    />
+    <StageChoiceBands
+      {bands}
+      locked={!editable}
+      {busy}
+      onChoose={(groupId, optionIndex) => writeOverride(groupId, { optionIndex })}
     />
   {:else if historicalRequirements.length > 0}
     <section class="journal-stage-legacy" data-journal-stage-requirements>

@@ -486,7 +486,8 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
                 ],
               },
               {
-                // Two alternatives the crafter holds neither of.
+                // Three alternatives the crafter holds none of; the tag one keeps the group a choice
+                // slot, where two component alternatives alone would draw a Choose one band.
                 id: 'smoke-rail-binding',
                 name: 'Binding',
                 options: [
@@ -497,6 +498,10 @@ export async function seedSmokeCraftExecutionFixtures(page, craftingSetup, craft
                   {
                     quantity: 1,
                     match: { type: 'component', componentId: simpleMap['Smoke Bracket'] },
+                  },
+                  {
+                    quantity: 1,
+                    match: { type: 'tags', tags: ['smoke-voidbound'], tagMatch: 'any' },
                   },
                 ],
               },
