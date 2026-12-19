@@ -3,7 +3,7 @@
  * frame of a tile per part. `sm-r-allof-met` opens on its held All-of; `sm-r-allof-short` opens on
  * its coal, and pressing the short All-of frame chooses it and refuses the craft with its reason;
  * `sm-r-allof-none` funds neither option, so its default frame opens short; `sm-r-allof-claimed`
- * draws its fixed row above two bands, the first's All-of short through the haft claimed above.
+ * draws its fixed row above two bands, the first's All-of short through the steel ingot claimed above.
  * Each runs at the default size and at 1024x640, where every frame stays inside its band.
  * Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend Horseshoe's smith's
  * kit of two ingots and the guild bounty, as one entry in its group's Well.

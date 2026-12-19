@@ -343,6 +343,7 @@ export function journalLifecycleCases() {
     'history-just-resolved': [{ selector: '[data-run-action="primary"]' }],
   };
   const detail = '[data-journal-detail]';
+  const chosenFrame = '[data-journal-stage-band] [role="radio"][aria-checked="true"]';
   const primary = '[data-run-action="primary"]';
   const bolt = '[data-run-completes-as-time-passes][role="img"]';
   const enabledPrimary = `${primary}:not(:disabled):not([aria-busy="true"])`;
@@ -686,10 +687,10 @@ export function journalLifecycleCases() {
       lacks('[data-journal-recovery]', '[data-journal-paused]:not([data-journal-action-blocker])'),
     wide: roomy,
     narrow: roomy,
-    // A choice slot exists only before the stage starts now, so this state's stage is unbegun.
+    // An unbegun stage's choice, a Choose one band, on its default pick with no chooser to open.
     'current-choice-closed':
       detail +
-      has('[data-stage-state="current"] [data-slot-row] button.fab-slot-tile') +
+      has(`[data-stage-state="current"] ${chosenFrame}`) +
       lacks('[data-choice-options]', '[data-journal-stage-consumed]'),
     'essence-overshoot':
       detail + has('[data-essence-overshoot]', '[data-essence-source$=".Item.jp-duskglass"]'),
@@ -853,9 +854,7 @@ export function journalLifecycleCases() {
       ...(state === 'filter-paused' && { expectCenterHit: steps[state].at(-1).selector }),
       ...(state === 'kind-toggles' && { expectCenterHit: kindTrigger.selector }),
       ...(state === 'kind-filter-open' && { expectCenterHit: kindOption('salvage') }),
-      ...(state === 'current-choice-closed' && {
-        expectCenterHit: '[data-slot-row] button.fab-slot-tile',
-      }),
+      ...(state === 'current-choice-closed' && { expectCenterHit: chosenFrame }),
       ...(RUN_KICKER_CLAIMS[state] && { expectLayout: { controls: RUN_KICKER_CLAIMS[state] } }),
       ...(['narrow', 'wide'].includes(state) && {
         expectLayout: {

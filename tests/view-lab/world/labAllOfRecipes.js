@@ -2,7 +2,8 @@
  * The rail's All-of fixtures: Smithing recipes whose band offers an option spending two components
  * together. The held haft and leather meet the first; silver ore is held by nobody, so the second
  * recipe's All-of reads short, and the third holds no option it can fund at all. The fourth spends
- * every held haft on a fixed requirement above two bands, so its All-of reads short through claims.
+ * every steel ingot on a fixed requirement above two bands, so its All-of reads short through
+ * claims; only Brenna holds steel ingots, so pooling every character's stock changes nothing.
  * `recipe` is the lab's recipe factory, passed in by `labContent.js`, which spreads these beside its
  * other Smithing recipes.
  */
@@ -114,7 +115,7 @@ export function labAllOfRecipes({ recipe, systemId }) {
       'weapons/swords/sword-guard-worn.webp',
       {
         description:
-          'Every haft goes into the head, so the grip takes coal; then a whetstone or a ruby.',
+          'Every steel ingot goes into the head, so the grip takes coal; then a whetstone or a ruby.',
         categories: ['Weaponsmithing'],
         ingredientSets: [
           {
@@ -124,7 +125,7 @@ export function labAllOfRecipes({ recipe, systemId }) {
               {
                 id: 'sm-set-allof-claimed-g1',
                 name: 'Head',
-                options: [{ componentId: 'sm-oak-haft', quantity: 4 }],
+                options: [{ componentId: 'sm-steel-ingot', quantity: 4 }],
               },
               {
                 id: 'sm-set-allof-claimed-g2',
@@ -132,7 +133,7 @@ export function labAllOfRecipes({ recipe, systemId }) {
                 options: [
                   {
                     allOf: [
-                      { componentId: 'sm-oak-haft', quantity: 1 },
+                      { componentId: 'sm-steel-ingot', quantity: 1 },
                       { componentId: 'sm-leather', quantity: 1 },
                     ],
                   },

@@ -1166,9 +1166,9 @@ const SMITHING_RECIPES = [
     {
       description: 'Sea-quenched work: the stock is easy, the choice is yours, the water is not.',
       categories: ['Weaponsmithing'],
-      // The requirement rail's THREE states in one set, which is the whole reason this recipe
-      // exists — the counterpart frame asserts exactly `['choice:partial', 'essence:short',
-      // 'fixed:met']` with exactly one chooser open.
+      // The requirement rail's THREE states in one set, the whole reason this recipe exists: the
+      // counterpart asserts exactly `['choice:partial', 'essence:short', 'fixed:met']` with one
+      // chooser open; g2's tag alternative, which no stack carries, keeps it a slot, not a band.
       complex: true,
       ingredientSets: [
         {
@@ -1182,6 +1182,7 @@ const SMITHING_RECIPES = [
               options: [
                 { componentId: 'sm-silver-ore', quantity: 2 },
                 { componentId: 'sm-sapphire', quantity: 1 },
+                { match: { type: 'tags', tags: ['sea-glass'], tagMatch: 'any' }, quantity: 1 },
               ],
             },
             {
@@ -2680,8 +2681,7 @@ const HERBALISM_CHECK_MODIFIERS = Object.freeze([
     label: 'Medicine',
     icon: 'fa-solid fa-kit-medical',
     expression: '@skills.med.mod',
-    // The only bounded flat entry in the world (`hb-mod-luck` below is the bounded
-    // rolling one).
+    // The only bounded flat entry in the world (`hb-mod-luck` below is the bounded rolling one).
     min: -1,
     max: 6,
   },
