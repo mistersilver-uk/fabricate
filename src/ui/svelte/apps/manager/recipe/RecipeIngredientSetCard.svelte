@@ -15,6 +15,8 @@
   // disabled must keep the match type; `ingredientOffer` applies the offer to the rows' catalogue.
   import { ingredientOffer } from '../../../../presenters/ingredientOffer.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
+  // Drawn by the group's ingredient side, handed in so it stays outside the published closure.
+  import ChoiceGroupAllOf from '../../../components/ChoiceGroupAllOf.svelte';
   import KindAdder from '../../../components/KindAdder.svelte';
   import SetCard from '../../../components/SetCard.svelte';
   import { localizeOr } from '../../../util/localizeOr.js';
@@ -218,6 +220,7 @@
           {createTemplates}
           {anyOneOfHint}
           {allowAllOf}
+          allOfBox={ChoiceGroupAllOf}
           {announce}
           optionDetail={optionDetail ? detailOf : null}
           onChange={(nextGroup) => updateGroup(index, nextGroup)}

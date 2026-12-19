@@ -91,6 +91,8 @@
     // All-of Alternative, and `announce(message)`, which speaks into the editor's polite region.
     allowAllOf = false,
     announce = null,
+    // Unpublished, the ingredient side's: the component that draws an All-of option.
+    allOfBox = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -268,8 +270,9 @@
   }
 </script>
 
-<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); an All-of
-     member is the interim read-only row, removable as a whole, keeping its range cell. -->
+<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); a recipe's
+     All-of member is the interim read-only row, removable as a whole, keeping its range cell, and a
+     mapped group, which holds none, draws every member as a row. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
   {#snippet rangeTrailing()}
@@ -284,7 +287,7 @@
       onCommit={() => (held = null)}
     />
   {/snippet}
-  {#if isAllOfOption(entry)}
+  {#if !mapped && isAllOfOption(entry)}
     <div class="manager-recipe-all-of-member" data-recipe-option data-recipe-result-member>
       {@render allOfRow(entry, index)}
       {#if rolled}{@render rangeTrailing()}{/if}
@@ -387,6 +390,7 @@
     {optionDetail}
     {allowAllOf}
     {announce}
+    {allOfBox}
     onChange={changeIngredient}
     onRemove={removeIngredient}
   />

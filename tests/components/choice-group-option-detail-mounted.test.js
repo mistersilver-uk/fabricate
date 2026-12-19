@@ -75,7 +75,14 @@ describe('ChoiceGroup with optionDetail', () => {
 });
 
 describe('ChoiceGroup over an All-of option', () => {
-  before(() => harness.setup());
+  // The recipe editor's All-of box, which the group's ingredient side is handed rather than imports.
+  let allOfBox;
+  before(async () => {
+    await harness.setup();
+    ({ default: allOfBox } = await harness.loadRuneModule(
+      'src/ui/svelte/components/ChoiceGroupAllOf.svelte'
+    ));
+  });
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
@@ -83,10 +90,22 @@ describe('ChoiceGroup over an All-of option', () => {
   const group = { id: 'g3', options: [component('ore'), bundle, tags] };
   const offer = FORMS.box.offer;
 
+  it('draws no All-of without the box it is handed, and keeps the other options', async () => {
+    const root = await harness.mount({ group, offer });
+    assert.equal(root.querySelectorAll('[data-recipe-all-of]').length, 0);
+    assert.equal(
+      root.querySelectorAll(
+        ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]'
+      ).length,
+      2
+    );
+  });
+
   it('draws the All-of as one group of its parts’ rows beside the other options', async () => {
     const root = await harness.mount({
       group,
       offer,
+      allOfBox,
     });
     const box = root.querySelector('[data-recipe-all-of]');
 
@@ -104,11 +123,28 @@ describe('ChoiceGroup over an All-of option', () => {
     }
   });
 
+  it('draws a mapped group’s members as rows, never as an All-of', async () => {
+    const iron = { kind: 'component', id: 'ore', tags: [], tagMatch: 'any', quantity: 1 };
+    const root = await harness.mount({
+      group: { members: [{ allOf: [iron, iron] }, iron] },
+      offer,
+      allOfBox,
+    });
+    assert.equal(root.querySelectorAll('[data-recipe-all-of]').length, 0);
+    assert.equal(
+      root.querySelectorAll(
+        ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]'
+      ).length,
+      2
+    );
+  });
+
   it('keeps the All-of untouched when a sibling row is edited', async () => {
     const changes = [];
     const root = await harness.mount({
       group,
       offer,
+      allOfBox,
       onChange: (next) => {
         changes.push(next);
       },
@@ -131,6 +167,7 @@ describe('ChoiceGroup over an All-of option', () => {
     const root = await harness.mount({
       group,
       offer,
+      allOfBox,
       onChange: (next) => {
         changes.push(next);
       },
@@ -212,6 +249,29 @@ describe('ChoiceGroup over a result All-of member (interim guard)', () => {
     const { selectionRange, ...sibling } = group.alternatives[1];
     assert.ok(selectionRange, 'the sibling carried a range before');
     assert.deepEqual(changes.at(-1), sibling);
+  });
+
+  it('draws a mapped group’s members as rows, never as an All-of', async () => {
+    const iron = { kind: 'component', id: 'ore', tags: [], tagMatch: 'any', quantity: 1 };
+    const root = await harness.mount({
+      side: 'result',
+      group: { members: [{ allOf: [iron, iron] }, iron] },
+      offer,
+      onChange() {},
+    });
+    assert.equal(root.querySelectorAll('[data-recipe-all-of-row]').length, 0);
+    assert.equal(root.querySelectorAll('[data-recipe-result-member]').length, 2);
+  });
+
+  it('joins the chip’s name through the root’s localizer', async () => {
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const localize = (key) => (key === 'FABRICATE.Labels.AllOfJoin' ? '{left} & {right}' : key);
+    const root = await harness.mount(
+      { side: 'result', group, offer, onChange() {} },
+      { context: new Map([[APP_LOCALIZER, localize]]) }
+    );
+    const chip = root.querySelector('[data-recipe-all-of-row]');
+    assert.equal(chip.textContent.trim(), COMPONENTS.map(({ name }) => name).join(' & '));
   });
 
   it('names the chip by its rows and its range fields by their spoken join', async () => {

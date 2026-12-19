@@ -11,7 +11,6 @@
   | `position` | number | `1` | The option's place in its group, from 1, which names the box and its controls. |
   | `hint` / `adderLabel` / `adderHeading` | localized strings | `''` | The note beside the pill, and the adder's word and menu heading. |
   | `kinds` | kinds | `[]` | What the adder offers; empty draws no adder. |
-  | `invalid` | boolean | `false` | Edges the box in the danger tint. |
   | `validationTarget` | string | `undefined` | The address the Validation tab focuses. |
 
   Snippets:
@@ -26,6 +25,7 @@
   import { getContext } from 'svelte';
 
   import { ALL_OF_GLYPH } from '../../presenters/allOfJoin.js';
+  import { allOfIncomplete } from '../../../utils/allOfParts.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import { createPendingFocus } from '../util/pendingFocus.js';
@@ -42,7 +42,6 @@
     kinds = [],
     adderLabel = '',
     adderHeading = '',
-    invalid = false,
     validationTarget = undefined,
     row,
     headerTrailing = null,
@@ -52,6 +51,9 @@
   } = $props();
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  // A part with nothing chosen, or fewer than two parts, edges the box in the danger tint, by the
+  // one empty-part rule readiness reads.
+  const invalid = $derived(allOfIncomplete(parts));
 
   const NAME_FIELD = '[data-recipe-option-search], [data-recipe-add-tag]';
   const n = $derived(position);

@@ -81,8 +81,9 @@ const ALL_OF_PART_MODULES = [
   'src/config/flags.js',
   'src/utils/scalars.js',
 ];
-// The ingredient side's sub-part and its All-of composition, drawn as a `<Well>` headed by a
-// `<Kicker>`, which every tree drawing the group draws; one level only, so each is listed.
+// The ingredient side's sub-part and its All-of edits, and the recipe editor's All-of box the
+// side is handed, a `<Well>` headed by a `<Kicker>` over the match model, which every suite
+// mounting the group may hand it; one level only, so each is listed.
 const CHOICE_GROUP_INGREDIENT_MODULES = [
   `${COMPONENTS}/ChoiceGroupIngredient.svelte`,
   `${COMPONENTS}/ChoiceGroupAllOf.svelte`,

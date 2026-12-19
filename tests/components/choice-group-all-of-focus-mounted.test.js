@@ -7,15 +7,12 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { ingredientOffer } from '../../src/ui/presenters/ingredientOffer.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import { CHOICE_GROUP_HARNESS } from '../helpers/choiceGroupHarness.js';
+import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
 import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
-const harness = createMountedComponentHarness({
-  ...CHOICE_GROUP_HARNESS,
-  tmpPrefix: 'fabricate-choice-group-all-of-focus-',
-});
+const harness = choiceGroupHarness('fabricate-choice-group-all-of-focus-');
 const ALL_OF = 'FABRICATE.Admin.Manager.Recipe.AllOf';
 const AND = '.manager-recipe-or-trigger';
 const OPTIONS = ':scope .manager-recipe-ingredient-requirement-options > [data-recipe-option]';
@@ -37,8 +34,13 @@ const CATALOGUES = {
 };
 
 let restoreI18n;
+// The recipe editor's All-of box, which the group's ingredient side is handed rather than imports.
+let allOfBox;
 before(async () => {
   await harness.setup();
+  ({ default: allOfBox } = await harness.loadRuneModule(
+    'src/ui/svelte/components/ChoiceGroupAllOf.svelte'
+  ));
   restoreI18n = installKeyedI18n({ fillSlots: true });
 });
 after(() => {
@@ -56,8 +58,9 @@ async function open(group, { refuse = false } = {}) {
   const said = [];
   const target = await harness.mount({
     group,
-    ...CATALOGUES,
+    offer: ingredientOffer(CATALOGUES),
     allowAllOf: true,
+    allOfBox,
     announce: (message) => {
       said.push(message);
     },

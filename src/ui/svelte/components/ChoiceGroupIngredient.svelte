@@ -3,8 +3,8 @@
   The ingredient-side form of `ChoiceGroup`: one requirement whose options sit in the `Any one of`
   box, or a single option drawn as a bare `PickerRow allowAny`. `ChoiceGroup` passes its own props
   through, and its header states the contract the two forms share, the mapped form included. A
-  recipe-form option may be an All-of Alternative, drawn by `ChoiceGroupAllOf.svelte`; a mapped
-  group holds none.
+  recipe-form option may be an All-of Alternative, drawn by the caller's `allOfBox` component; a
+  mapped group holds none.
 
   Callbacks:
   - `onChange(nextGroup)` — a shallow-updated copy of `group`, or the parts' list of a group left
@@ -18,8 +18,6 @@
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import PickerRow from './PickerRow.svelte';
   import KindAdder from './KindAdder.svelte';
-  import ChoiceGroupAllOf from './ChoiceGroupAllOf.svelte';
-  import { allOfIncomplete } from '../../../utils/allOfParts.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import {
     allOfPartKinds,
@@ -60,6 +58,10 @@
     allowAllOf = false,
     // `announce(message)` speaks into the editor's polite region; `null` says nothing.
     announce = null,
+    // The component that draws an All-of option, the recipe editor's `ChoiceGroupAllOf.svelte`,
+    // handed in so its match model and its `<Well>` stay outside the published closure; absent,
+    // an All-of option draws nothing.
+    allOfBox = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -273,7 +275,8 @@
       onRemove={() => removePart(index, partIndex)}
     />
   {/snippet}
-  <ChoiceGroupAllOf
+  {@const AllOfBox = allOfBox}
+  <AllOfBox
     parts={option.allOf}
     position={index + 1}
     hint={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Hint', 'needed together')}
@@ -283,7 +286,6 @@
       'FABRICATE.Admin.Manager.Recipe.AllOf.AdderHeading',
       'Needed together'
     )}
-    invalid={allOfIncomplete(option.allOf)}
     validationTarget={group?.id ? `ingredient-group-${group.id}-option-${index + 1}` : undefined}
     row={partRow}
     onAppend={(kind) => onChange(withPart(group, index, kind))}
@@ -328,7 +330,7 @@
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
         {#if allOfAt(option)}
-          {@render allOf(option, index)}
+          {#if allOfBox}{@render allOf(option, index)}{/if}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
@@ -354,7 +356,7 @@
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
         {#if allOfAt(option)}
-          {@render allOf(option, index)}
+          {#if allOfBox}{@render allOf(option, index)}{/if}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
