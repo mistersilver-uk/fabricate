@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so DurationField joins it
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so EditorValidationSurface joins it and EditorTabs' three added keys widen its row
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
@@ -226,6 +226,7 @@ function specifiedComponentGroups() {
     'PickerRow, KindAdder and RollDataExpressionInput',
     'ChoiceGroup',
     'DurationField',
+    'EditorValidationSurface',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -335,6 +336,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'RollDataExpressionInput',
       'ChoiceGroup',
       'DurationField',
+      'EditorValidationSurface',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -712,6 +714,9 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ariaLabel: required,
           idStem: required,
           activePanelOnly: optional,
+          badges: optional,
+          annotated: optional,
+          danger: optional,
         },
         rest: true,
         root: 'any',
@@ -1059,6 +1064,28 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         rest: false,
         root: 'any',
         overlays: true,
+      },
+      EditorValidationSurface: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            [
+              'title',
+              'intro',
+              'summary',
+              'counts',
+              'countLabels',
+              'groups',
+              'statusLabels',
+              'verbLabels',
+              'issuesFirst',
+            ].map((key) => [key, optional])
+          ),
+          onSelectIssue: { kind: 'callback', required: false },
+        },
+        rest: false,
+        root: 'fabricate',
+        overlays: false,
       },
     });
     assert.deepEqual(

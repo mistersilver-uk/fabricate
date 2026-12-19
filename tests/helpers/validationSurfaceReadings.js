@@ -1,4 +1,7 @@
-/** The two readings of a rendered `EditorValidationSurface` that have to agree. */
+/**
+ * The two readings of a rendered `EditorValidationSurface` that have to agree, and a View button's
+ * visible words.
+ */
 
 /**
  * The rail's tiles, as numbers, keyed by the count each one reports.
@@ -38,3 +41,11 @@ export function tallyMatchingRail(root) {
   const tally = rowStatusTally(root);
   return Object.fromEntries(Object.keys(railCounts(root)).map((count) => [count, tally[count]]));
 }
+
+/** A View button's visible words: its child nodes' text, less the hidden description it holds. */
+export const shownText = (element) =>
+  [...element.childNodes]
+    .filter((child) => !(child.nodeType === 1 && child.hidden))
+    .map((child) => child.textContent)
+    .join('')
+    .trim();

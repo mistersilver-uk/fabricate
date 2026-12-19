@@ -209,7 +209,31 @@
   font-weight: 600;
 }
 
-/* Nested under the summary deliberately: this element also carries `.manager-muted`, which `[data-manager-view="recipe-edit"] .manager-muted` scopes to 0.64rem at (0,3,0). */
+/* The surface's own head block and heading, drawn as the Manager's tab heading under any Fabricate root. */
+.fabricate-validation .fabricate-validation-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fab-space-1);
+}
+
+.fabricate-validation .fabricate-validation-title {
+  margin: 0;
+  font-family: var(--fab-font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* The surface's own muted copy, its intro, its verdict's line and a row's detail, drawn as the Manager's muted copy under any Fabricate root. */
+.fabricate-validation .fabricate-validation-muted {
+  margin: var(--fab-space-2xs) 0 0;
+  color: var(--fab-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Nested under the summary deliberately: this element is also `.fabricate-validation-muted`, which `[data-manager-view="recipe-edit"] .fabricate-validation-muted` scopes to 0.64rem at (0,3,0). */
 .fabricate-validation .manager-recipe-rail-summary .manager-recipe-rail-summary-sub {
   font-size: 0.72rem;
 }
@@ -336,7 +360,7 @@
   line-height: 1.35;
 }
 
-/* Nested to (0,3,0), the summary-sub precedent above: the detail also carries `.manager-muted`, which `[data-manager-view="recipe-edit"] .manager-muted` scopes at (0,3,0). */
+/* Nested to (0,3,0), the summary-sub precedent above: the detail is also `.fabricate-validation-muted`, which `[data-manager-view="recipe-edit"] .fabricate-validation-muted` scopes at (0,3,0). */
 .fabricate-validation .manager-recipe-val-row .manager-recipe-val-detail {
   font-size: 0.656rem;
 }

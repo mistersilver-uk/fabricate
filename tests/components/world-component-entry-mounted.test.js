@@ -2106,7 +2106,7 @@ describe('world Component entry editor', () => {
       );
       const badge = target.querySelector('[data-scoped-entry-tab-badge="validation"]');
       assert.deepEqual(
-        [badge.textContent.trim(), badge.getAttribute('data-badge-tone')],
+        [badge.querySelector('.manager-chip-spoken').textContent.trim(), badge.getAttribute('data-badge-tone')],
         ['✓', 'neutral'],
         'a passing tick asks for no attention'
       );
@@ -2116,7 +2116,7 @@ describe('world Component entry editor', () => {
       const { target } = await open('orphan');
       const badge = target.querySelector('[data-scoped-entry-tab-badge="validation"]');
       assert.equal(badge.getAttribute('data-badge-tone'), 'danger');
-      assert.equal(badge.textContent.trim(), '2');
+      assert.equal(badge.querySelector('.manager-chip-spoken').textContent.trim(), '2');
     });
   });
 

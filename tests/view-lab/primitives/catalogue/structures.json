@@ -1235,7 +1235,7 @@
     "spec": "<ValidationSummary>",
     "draws": ".k-card",
     "path": "src/ui/svelte/components/EditorValidationSurface.svelte",
-    "note": "No title and no intro, so no head block, as drawn. The count tiles and the status pills keep the surface's own words, which no caller passes. Each row’s `viewLabel` is the plain word “Fix” where the API takes a lang key: it renders through `localize`’s fallback, which returns an unknown key as written.",
+    "note": "No title and no intro, so no head block, as drawn. The count tiles and the status pills keep the surface's own words, which no caller passes. Each row’s `viewLabel` is the final word “Fix”, and the rows take the published `subject` and `text`.",
     "props": {
       "title": "",
       "summary": {
@@ -1258,24 +1258,24 @@
             {
               "id": "step-ingredients",
               "status": "block",
-              "title": "Step 2 has no ingredients",
-              "detail": "A step must consume at least one component, tag or essence.",
+              "subject": "Step 2 has no ingredients",
+              "text": "A step must consume at least one component, tag or essence.",
               "target": "steps",
               "viewLabel": "Fix"
             },
             {
               "id": "critical-tier",
               "status": "warn",
-              "title": "Critical routes to a missing tier",
-              "detail": "The result set will never be produced.",
+              "subject": "Critical routes to a missing tier",
+              "text": "The result set will never be produced.",
               "target": "results",
               "viewLabel": "Fix"
             },
             {
               "id": "counting-formula",
               "status": "warn",
-              "title": "This formula counts successes, but the check adds the dice",
-              "detail": "The total of 2d20cs<=@skills.survival.value is a count, so every bonus and DC here is measured against the wrong number.",
+              "subject": "This formula counts successes, but the check adds the dice",
+              "text": "The total of 2d20cs<=@skills.survival.value is a count, so every bonus and DC here is measured against the wrong number.",
               "action": {
                 "labelKey": "FABRICATE.Admin.Manager.Checks.Count.Convert.Action"
               }
@@ -1283,7 +1283,7 @@
             {
               "id": "ingredients-resolve",
               "status": "pass",
-              "title": "Every ingredient resolves"
+              "subject": "Every ingredient resolves"
             }
           ]
         }

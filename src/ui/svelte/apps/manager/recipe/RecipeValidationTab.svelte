@@ -315,7 +315,10 @@
       // knows WHICH requirement or result set a failing check is about.
       focusTarget: issue ? issue.focusTarget || '' : '',
       ...(issue?.target === 'requirements' && {
-        viewLabel: 'FABRICATE.Admin.Manager.Recipe.Validation.GoToRequirements',
+        viewLabel: text(
+          'FABRICATE.Admin.Manager.Recipe.Validation.GoToRequirements',
+          'Go to requirements'
+        ),
       }),
     }))
   );

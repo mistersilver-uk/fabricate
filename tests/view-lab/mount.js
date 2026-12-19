@@ -846,6 +846,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-duration-fields': () => import('./fixtures/PublishedDurationFields.svelte'),
   // Two ingredient-side groups, a box and a bare row, and a rolled result-side box.
   'published-choice-groups': () => import('./fixtures/PublishedChoiceGroups.svelte'),
+  // One validation summary, a blocking row ranked above a passing one, and a row's own verb.
+  'published-validation-surface': () => import('./fixtures/PublishedValidationSurface.svelte'),
   // Two open dialogs over busy panes, without a scrim and with the dim one.
   'published-modal-scrim': () => import('./fixtures/PublishedModalScrim.svelte'),
   // Three open dialogs, one per width rung, each with its icon and a subtitle.

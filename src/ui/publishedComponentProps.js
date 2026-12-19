@@ -132,6 +132,8 @@ function copyValue(value, key) {
 export const STRIPPED_ITEM_MEMBERS = Object.freeze([
   'InfoStrip.facts.props',
   'PickerRow.amount.inputProps',
+  'EditorValidationSurface.groups.dataAttrs',
+  'EditorValidationSurface.groups.rows.dataAttrs',
 ]);
 
 const STRIPPED_PATHS = Map.groupBy(
@@ -169,6 +171,18 @@ export function withoutMember(value, path) {
 export const ALLOWED_ITEM_MEMBERS = Object.freeze({
   // An item's `hook` and `title` are plain attributes, so a spread row cannot name them.
   'ActionMenu.items': Object.freeze(['id', 'label', 'icon', 'disabled', 'danger', 'tone']),
+  // A tab's `tierGated` padlock is a premium signal, which a published component never draws.
+  'EditorTabs.tabs': Object.freeze(['id', 'icon', 'label', 'count', 'ariaLabel', 'tooltip']),
+  // A row's `action` and the names Fabricate's own callers write stay Fabricate's.
+  'EditorValidationSurface.groups': Object.freeze(['id', 'icon', 'label', 'rows']),
+  'EditorValidationSurface.groups.rows': Object.freeze([
+    'target',
+    'address',
+    'status',
+    'subject',
+    'text',
+    'viewLabel',
+  ]),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
   'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level']),
   'StageBars.stages.shares': Object.freeze(['weight', 'tone']),

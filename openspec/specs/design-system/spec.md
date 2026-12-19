@@ -2956,6 +2956,7 @@ The arrangement is fixed because validation is where a GM goes when something is
 Its one implementation is `src/ui/svelte/components/EditorValidationSurface.svelte`, the library's `<ValidationSummary>`: the verdict and the grouped rows are one entry, not two.
 Each row's status pill MUST be the shared `Chip` in its severity's tone: `positive` for pass, `warning` for warn, `danger` for block, and its status icon and the summary's medallion ink in that severity's `-text` token.
 A row title MUST draw at 12px and weight 600 in the default ink, its detail at 10.5px, the verdict's serif line at 15px, and each group's label as a `Kicker` beside its icon.
+`EditorValidationSurface` is published through `game.fabricate.api.ui` under a Fabricate root with only the keys the ui-extension-points capability states: a published row is `{ target, address, status, subject, text, viewLabel }`, its `viewLabel` final text, and carries no action, because `onAction` is a function; its muted copy is the surface's own `fabricate-validation-muted`, and a published mount, which has no localizer, draws Fabricate's English wherever the companion passes none of its words.
 
 A row MAY carry one action of its own, `{ labelKey, descriptionKey?, onAction }`, for an issue whose fix is a single staged edit.
 It is drawn by the same button IN PLACE OF View, so each row still offers one verb; its accessible name composes as View's does, from the verb and the row's title, `descriptionKey` becomes its accessible description, and activating it runs the action instead of the focus move.

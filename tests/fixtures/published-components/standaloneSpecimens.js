@@ -521,6 +521,16 @@ export const STANDALONE_SPECIMENS = Object.freeze({
     'tabs-count': tabs({
       tabs: TABS.map((tab, index) => ({ ...tab, count: [2, 0, 1250][index] })),
     }),
+    // Every mark vehicle and the danger tint on the selected tab. A description is drawn against
+    // the target's positioned ancestor, which each host places differently, so none is drawn here.
+    'tabs-marked': tabs({
+      badges: {
+        overview: { vehicle: 'count', label: 3, name: '3 linked recipes' },
+        steps: { label: 2, tone: 'danger' },
+        results: { vehicle: 'dot', name: 'Unsaved changes' },
+      },
+      danger: true,
+    }),
   }),
   RadioCardGroup: Object.freeze({
     'cards-row': chosenCard({}),

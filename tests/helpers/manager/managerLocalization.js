@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { fill } from '../../../src/utils/fillPlaceholders.js';
 import { createKeyedI18n, rendered } from '../localizedCopy.js';
 import { repoRoot } from '../sourceScan.js';
 
@@ -22,6 +23,9 @@ function shippedString(key) {
   }
   return typeof node === 'string' ? node : key;
 }
+
+/** Fabricate's English for `key`, filled from `data`: what a tree mounted with no localizer draws. */
+const englishOf = (key, data = {}) => fill(shippedString(key), data);
 
 const MEMBERS = ['localize', 'format', 'has'];
 
@@ -62,6 +66,7 @@ const pagerRange = (first, last, total) =>
   rendered(`${PAGER}.Range`, slots({ first, last, total }));
 
 export {
+  englishOf,
   pagerPage,
   pagerRange,
   SHIPPED_LANG,

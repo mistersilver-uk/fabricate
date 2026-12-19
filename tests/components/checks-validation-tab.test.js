@@ -8,7 +8,7 @@ import {
 } from '../helpers/checksHarnessModules.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { railCounts, tallyMatchingRail } from '../helpers/validationSurfaceReadings.js';
+import { railCounts, shownText, tallyMatchingRail } from '../helpers/validationSurfaceReadings.js';
 import {
   describeValidationAddressPairing,
   describeValidationHostContract,
@@ -793,7 +793,7 @@ describe('the free-text counting formula row', () => {
     assert.equal(row(target).querySelectorAll('.manager-recipe-val-view').length, 1, 'one verb');
     const action = button(target);
     assert.ok(action.hasAttribute('data-validation-row-action'), 'the row action, not View');
-    assert.equal(action.textContent.trim(), rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.Action'));
+    assert.equal(shownText(action), rendered('FABRICATE.Admin.Manager.Checks.Count.Convert.Action'));
     assert.equal(action.dataset.keyboardFocus, 'true');
     const description = target.querySelector(`#${action.getAttribute('aria-describedby')}`);
     assert.equal(

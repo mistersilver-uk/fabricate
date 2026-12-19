@@ -70,7 +70,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | A no-state message | `<Empty>` | `src/ui/svelte/components/EmptyState.svelte` | `compact`, `inline`, `field`, `filtered`, `icon`, border-strong edge | The no-state panel draws its library specimen |
 | A dialog or multi-step flow | `<Modal>` | `src/ui/svelte/components/Modal.svelte` | `size` sm/md/lg, `footerLayout` end/equal, `scrim` none/dim, `trapFocus`, bg-1 ground, shadow-lg | A multi-step flow inside the manager uses the shared modal |
 | A panel anchored to a control | `<Popover>` | `src/ui/svelte/components/Popover.svelte` | `anchorId`, `placement` top/bottom start/end, `title`, bg-0 ground, shadow-lg | The Foundry contract binds every primitive |
-| Validation issues | `<ValidationSummary>` | `src/ui/svelte/components/EditorValidationSurface.svelte` | `counts`, `groups`, `issuesFirst`, `statusLabels`, `onSelectIssue` | Validation is one screen everywhere |
+| Validation issues | `<ValidationSummary>` | `src/ui/svelte/components/EditorValidationSurface.svelte` | `counts`, `groups` of rows `{ target, address, status, subject, text, viewLabel }`, `issuesFirst`, `countLabels`, `statusLabels`, `verbLabels`, `onSelectIssue(target, address)`; published through `api.ui` | Validation is one screen everywhere |
 
 ## Shell and navigation
 
@@ -79,7 +79,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | The application title band | `<AppTitleBar>` | `src/ui/svelte/components/AppTitleBar.svelte` | `premiumInstalled`, `statusLabel` | The application shell renders through the shell primitives |
 | The application's navigation | `<NavSidebar>` | `src/ui/svelte/components/NavSidebar.svelte` | `variant` icon/labelled, `items`, active item on surface-active with an accent-soft well | The application shell renders through the shell primitives |
 | A page's breadcrumb, title and actions | `<PageHeader>` | `src/ui/svelte/components/PageHeader.svelte` | `breadcrumbs`, `kicker`, `title`, `subtitle`, `identity`, `actions` at the 38px rung | The application shell renders through the shell primitives |
-| An editor's tab strip | `<TabBar>` | `src/ui/svelte/components/EditorTabs.svelte` | `tabs`, `activeTab`, `badges`, `annotated`, `danger`, id stems | A tab strip always keeps a tab stop, and names and describes a tab from its own entry |
+| An editor's tab strip | `<TabBar>` | `src/ui/svelte/components/EditorTabs.svelte` | `tabs`, `activeTab`, `badges` (a mark with no readable text needs `name`), `annotated`, `danger`, id stems; published through `api.ui` with its marks, descriptions and danger tone | A tab strip always keeps a tab stop, and names and describes a tab from its own entry |
 | A labelled side-panel section | `<Rail>` | `src/ui/svelte/components/Rail.svelte` | `label` in muted ink, `children` | Near-neighbour primitives are routed by a stated rule |
 | An inspector's frame and foot | `<InspectorPanel>` | `src/ui/svelte/apps/manager/InspectorPanel.svelte` | `children`, `foot` snippet, `footClass`, border edge | Screens are composed from published recipes |
 | A browse screen's filter row | `<FilterBar>` | `src/ui/svelte/components/FilterBar.svelte` | `children`, `ariaLabel`, one bordered box the host insets | The filter bar is a bordered box that every host insets |

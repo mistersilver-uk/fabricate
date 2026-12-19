@@ -210,13 +210,13 @@ describe('EssenceEditView names what the On craft count counts', () => {
     assert.equal(tab.querySelector('.manager-editor-tab-count')?.textContent.trim(), '2');
     assert.equal(
       tab.getAttribute('aria-label'),
-      `${localized(`${ESSENCE}.Tabs.OnCraft`)}, ${rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 })}`
+      rendered(`${TAB_COUNTS}.TabNameWithCounts`, { label: localized(`${ESSENCE}.Tabs.OnCraft`), counts: rendered(`${TAB_COUNTS}.BehavioursOther`, { count: 2 }) })
     );
     harness.remount();
     const single = await harness.mount(props({ showPropertyMacroUi: false }));
     assert.equal(
       single.querySelector('[data-essence-tab="oncraft"]').getAttribute('aria-label'),
-      `${localized(`${ESSENCE}.Tabs.OnCraft`)}, ${rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 })}`,
+      rendered(`${TAB_COUNTS}.TabNameWithCounts`, { label: localized(`${ESSENCE}.Tabs.OnCraft`), counts: rendered(`${TAB_COUNTS}.BehavioursOne`, { count: 1 }) }),
       'a count of one reads in the singular'
     );
     harness.remount();
