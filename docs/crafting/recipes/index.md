@@ -157,6 +157,7 @@ Choose a frame with a click, or move between frames with the arrow keys and choo
 A short frame stays choosable, and once chosen it blocks the craft and names the first part that is short.
 A craft spends every part, so the consumption plan and the shopping list show the parts as separate rows.
 The run journal shows the same band for a stage that has not begun, and it is locked when you cannot edit the stage.
+A stage that has begun, and the run history, still show the option as one requirement with no quantity of its own.
 A requirement that offers a tag or an essence option, or only one option, keeps its single slot and chooser.
 The recipe editor lists an **All of** option read-only with a remove button, and does not yet create or edit one.
 
