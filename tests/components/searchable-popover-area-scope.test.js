@@ -825,6 +825,8 @@ const PRIMITIVES = Object.freeze([
     name: 'ChoiceGroup',
     components: Object.freeze([
       'src/ui/svelte/components/ChoiceGroup.svelte',
+      // The ingredient side's sub-part, which draws the any-one-of box.
+      'src/ui/svelte/components/ChoiceGroupIngredient.svelte',
       'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
       'src/ui/svelte/components/PickerRowRangeCell.svelte',
     ]),
