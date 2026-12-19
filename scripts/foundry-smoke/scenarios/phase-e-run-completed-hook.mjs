@@ -12,12 +12,12 @@ import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mj
 import {
   cleanupRegister,
   createRecipe,
-  deleteHeldCopies,
   giveHeld,
   grantKnowledge,
   heldCopy,
   recipeData,
   restoreLearnedRecipes,
+  seedWithRollback,
 } from '../pageOps/iterativeForge.mjs';
 import { awaitPageResponsive } from '../pageOps/joinedClient.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
@@ -48,7 +48,7 @@ async function installRecorder(page) {
     ({ hook, log }) => {
       if (globalThis[log]) return;
       globalThis[log] = [];
-      Hooks.on(hook, (payload) => {
+      globalThis[`${log}Id`] = Hooks.on(hook, (payload) => {
         globalThis[log].push({
           runId: payload.runId,
           kind: payload.kind,
@@ -64,6 +64,18 @@ async function installRecorder(page) {
           createdCount: payload.createdItems.length,
         });
       });
+    },
+    { hook: HOOK, log: LOG }
+  );
+}
+
+/** Removes `page`'s recorder and its log, so a later scenario on the page records nothing here. */
+async function removeRecorder(page) {
+  await page.evaluate(
+    ({ hook, log }) => {
+      if (globalThis[`${log}Id`] !== undefined) Hooks.off(hook, globalThis[`${log}Id`]);
+      delete globalThis[`${log}Id`];
+      delete globalThis[log];
     },
     { hook: HOOK, log: LOG }
   );
@@ -102,7 +114,10 @@ function announcementFault(label, entries, expected, fields = {}) {
   for (const entry of entries) {
     if (!entry.frozen) return `${label} recorded a payload that is not frozen`;
     if (!entry.itemsResolve) return `${label} recorded created items that do not resolve`;
-    const wrong = Object.entries(fields).find(([key, value]) => entry[key] !== value);
+    if (fields.created && entry.createdCount === 0) return `${label} recorded no created items`;
+    const wrong = Object.entries(fields).find(
+      ([key, value]) => key !== 'created' && entry[key] !== value
+    );
     if (wrong) return `${label} recorded ${wrong[0]} ${entry[wrong[0]]}, not ${wrong[1]}`;
   }
   return null;
@@ -174,7 +189,12 @@ async function provePlayerCraft(ctx, forge, player) {
   const seen = await settledCounts(page, player.clientPage, match, 1);
   const gmId = await page.evaluate(() => game.user.id);
   assertAnnouncements([
-    ['the GM', seen.gm, 1, { status: 'succeeded', initiatedBy: 'immediate', viewerId: gmId }],
+    [
+      'the GM',
+      seen.gm,
+      1,
+      { status: 'succeeded', initiatedBy: 'immediate', viewerId: gmId, created: true },
+    ],
     ['the player', seen.player, 0],
   ]);
   return { runId: seen.gm[0].runId };
@@ -202,7 +222,7 @@ async function proveAwardAfterSettle(ctx, forge, player) {
   if (settled?.success !== true) throw new Error(`the settle was refused: ${settled?.reason}`);
   const seen = await settledCounts(page, player.clientPage, match, 1);
   assertAnnouncements([
-    ['the GM after the pick', seen.gm, 1, { runId: run.id, status: 'succeeded' }],
+    ['the GM after the pick', seen.gm, 1, { runId: run.id, status: 'succeeded', created: true }],
     ['the player after the pick', seen.player, 0],
   ]);
   return { runId: run.id };
@@ -226,11 +246,16 @@ async function proveTimedStage(ctx, forge, player) {
   if (mode?.success !== true) throw new Error(`the completion mode was refused: ${mode?.reason}`);
   run = await latestRun(page, forge.crafterId, forge.timedId);
   if (run.status === 'inProgress') {
-    await commandFrom(player.clientPage, forge.crafterId, {
+    const begin = await commandFrom(player.clientPage, forge.crafterId, {
       runId: run.id,
       expectedRevision: run.runRevision,
       action: 'beginStep',
     });
+    if (begin?.success !== true) throw new Error(`the stage did not begin: ${begin?.reason}`);
+    run = await latestRun(page, forge.crafterId, forge.timedId);
+  }
+  if (run.status !== 'waitingTime') {
+    throw new Error(`the timed run is ${run.status}, not waitingTime`);
   }
   const match = { recipeId: forge.timedId };
   const early = await settledCounts(page, player.clientPage, match, 0);
@@ -274,43 +299,30 @@ async function provePlayerSalvage(ctx, forge, player) {
 
 /**
  * On top of the award forge: a timed recipe, knowledge of every recipe, three more held tokens,
- * and the token salvaging into one charm with no check. Answers the ids the cases read.
+ * and the token salvaging into one charm with no check. Answers the ids the cases read. The award
+ * seed rolls itself back; a throw after it deletes what both made and restores the world.
  */
-async function seedHookForge(page, cleanup) {
-  const register = cleanupRegister(cleanup);
-  const held = [];
-  const track = (kind, ids) => {
-    if (kind === 'held') held.push(...ids);
-    else register(kind, ids);
-  };
-  const forge = {
-    ...HOOK_FORGE,
-    crafterId: cleanup.crafterId,
-    held,
-    ...(await seedAwardForge(page, cleanup.crafterId, HOOK_FORGE, register)),
-  };
-  const ids = await page.evaluate(
-    ({ systemId, tokenItemId, tokenName, charmName }) => {
-      const items = game.fabricate.getCraftingSystemManager().getItems(systemId);
-      const idOf = (name) => items.find((item) => item?.name === name)?.id ?? null;
-      const token = game.items.get(tokenItemId);
-      return {
-        tokenComponentId: idOf(tokenName),
-        charmComponentId: idOf(charmName),
-        token: { name: token.name, type: token.type, img: token.img, uuid: token.uuid },
-      };
-    },
-    {
-      systemId: forge.systemId,
-      tokenItemId: forge.itemIds[0],
-      tokenName: HOOK_FORGE.tokenName,
-      charmName: HOOK_FORGE.charmName,
-    }
-  );
-  if (!ids.tokenComponentId || !ids.charmComponentId) {
-    throw new Error('the forge has no token or charm component');
-  }
-  Object.assign(forge, ids);
+async function seedHookForge(ctx) {
+  const { page } = ctx;
+  const { cleanup } = ctx.shared;
+  return await seedWithRollback(page, cleanupRegister(cleanup), async (track, onRollback) => {
+    const forge = {
+      ...HOOK_FORGE,
+      crafterId: cleanup.crafterId,
+      ...(await seedAwardForge(page, cleanup.crafterId, HOOK_FORGE, track)),
+    };
+    onRollback(() => restoreWorld(ctx, forge));
+    await extendForge(page, forge, track);
+    return forge;
+  });
+}
+
+/** The timed recipe, the knowledge, the extra tokens and the salvage the cases need. */
+async function extendForge(page, forge, track) {
+  const token = await page.evaluate((id) => {
+    const { name, type, img, uuid } = game.items.get(id);
+    return { name, type, img, uuid };
+  }, forge.itemIds[0]);
   forge.timedId = await createRecipe(
     page,
     {
@@ -318,10 +330,10 @@ async function seedHookForge(page, cleanup) {
         name: 'Smoke run hook timed',
         description: 'One token, a minute at the bench, one charm.',
         systemId: forge.systemId,
-        img: ids.token.img,
+        img: token.img,
         ingredientName: 'Token',
-        ingredientComponentId: ids.tokenComponentId,
-        result: { name: 'Charm', componentId: ids.charmComponentId },
+        ingredientComponentId: forge.tokenComponentId,
+        result: { name: 'Charm', componentId: forge.charmComponentId },
       }),
       timeRequirement: { minutes: TIMED_SECONDS / 60, hours: 0, days: 0, months: 0, years: 0 },
     },
@@ -333,11 +345,10 @@ async function seedHookForge(page, cleanup) {
   await giveHeld(
     page,
     forge.crafterId,
-    Array.from({ length: EXTRA_TOKENS }, () => heldCopy(ids.token)),
+    Array.from({ length: EXTRA_TOKENS }, () => heldCopy(token)),
     track
   );
   await armTokenSalvage(page, forge);
-  return forge;
 }
 
 /** Salvage on for the forge, with no check, and its token salvaging into one charm. */
@@ -373,24 +384,23 @@ async function armTokenSalvage(page, forge) {
 /** The currency ladder, the crafter's gp and learned recipes, its charms and left tokens, restored. */
 async function restoreWorld(ctx, forge) {
   try {
-    const { snapshot, crafterId, charmName } = forge;
-    await deleteHeldCopies(ctx.page, crafterId, forge.held);
+    const { snapshot, crafterId } = forge;
     await restoreLearnedRecipes(ctx.page, crafterId, snapshot.learned);
     await ctx.page.evaluate(
-      async ({ crafterId, snapshot, charmName }) => {
+      async ({ crafterId, snapshot, names }) => {
         await game.settings.set('fabricate', 'currencyConfig', snapshot.currency);
         await game.fabricate.getCurrencyConfigStore?.()?.load?.();
         const crafter = game.actors.get(crafterId);
         if (snapshot.gp !== null) await crafter.update({ 'system.currency.gp': snapshot.gp });
-        const charms = crafter.items.contents.filter((item) => item.name === charmName);
-        if (charms.length > 0) {
+        const left = crafter.items.contents.filter((item) => names.includes(item.name));
+        if (left.length > 0) {
           await crafter.deleteEmbeddedDocuments(
             'Item',
-            charms.map((item) => item.id)
+            left.map((item) => item.id)
           );
         }
       },
-      { crafterId, snapshot, charmName }
+      { crafterId, snapshot, names: [forge.charmName, forge.tokenName] }
     );
   } catch (error) {
     ctx.results.steps.push({ step: 'run-hook-restore', passed: false, error: error.message });
@@ -403,7 +413,7 @@ export async function runRunCompletedHook(ctx) {
   await dismissStandingPrompts(page);
   let forge;
   try {
-    forge = await seedHookForge(page, ctx.shared.cleanup);
+    forge = await seedHookForge(ctx);
   } catch (error) {
     ctx.results.steps.push({ step: 'run-hook-seed', passed: false, error: error.message });
     return;
@@ -426,6 +436,7 @@ export async function runRunCompletedHook(ctx) {
     });
   } finally {
     await player?.context.close().catch(() => {});
+    await removeRecorder(page).catch(() => {});
     await restoreWorld(ctx, forge);
     await closeOpenApplications(page).catch(() => {});
     await awaitPageResponsive(page).catch((error) => {

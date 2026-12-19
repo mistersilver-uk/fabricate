@@ -140,9 +140,7 @@ function describe(target, name) {
 }
 
 const describeAll = (target) =>
-  Object.getOwnPropertyNames(target)
-    .sort(byCodePoint)
-    .map((name) => describe(target, name));
+  Object.getOwnPropertyNames(target).sort(byCodePoint).map((name) => describe(target, name));
 
 /** Record the composition's phase order without changing what it composes. */
 function installCompositionRecorder(instance) {
@@ -277,13 +275,8 @@ function installKeybindingRecorder() {
   const rows = [];
   const recorder = { rows, phase: 'init', restore: () => (keybindings.register = original) };
   keybindings.register = function register(namespace, action, definition) {
-    rows.push({
-      phase: recorder.phase,
-      action: `${namespace}.${action}`,
-      editable: definition?.editable,
-    });
-    if (recorder.phase !== 'init')
-      throw new Error('You cannot register a Keybinding after the init hook');
+    rows.push({ phase: recorder.phase, action: `${namespace}.${action}`, editable: definition?.editable });
+    if (recorder.phase !== 'init') throw new Error('You cannot register a Keybinding after the init hook');
     return original.call(this, namespace, action, definition);
   };
   return recorder;
@@ -453,7 +446,8 @@ async function measureBootContract({ init, ready, loadModule }) {
       lowercaseIsContractAtInit: companionAtInit === COMPANION_CONTRACT_FOR_PUBLICATION,
       aliasIsContractAtInit: aliasAtInit === COMPANION_CONTRACT_FOR_PUBLICATION,
       lowercaseIsContractAfterReady: companionAfterReady === COMPANION_CONTRACT_FOR_PUBLICATION,
-      lowercaseWarningsAfterReady: companionWarnings.length - warningCountBeforeLowercaseReadyRead,
+      lowercaseWarningsAfterReady:
+        companionWarnings.length - warningCountBeforeLowercaseReadyRead,
       aliasSurvivesReadyRebind: aliasAfterReady === companionAfterReady,
       spreadAliasIsPrimary: spreadApi.COMPANION === spreadApi.companion,
       serializedAliasMatchesPrimary:
@@ -510,7 +504,8 @@ async function measureBootContract({ init, ready, loadModule }) {
         facade.recipeManager.currencyConfigStore === facade.currencyConfigStore,
       craftingEngineTookCurrencyStore:
         facade.craftingEngine.currencyConfigStore === facade.currencyConfigStore,
-      craftingEngineTookRecipeManager: facade.craftingEngine.recipeManager === facade.recipeManager,
+      craftingEngineTookRecipeManager:
+        facade.craftingEngine.recipeManager === facade.recipeManager,
       craftingEngineTookRunManager:
         facade.craftingEngine.craftingRunManager === facade.craftingRunManager,
       craftingEngineTookSalvageRunManager:
@@ -522,7 +517,8 @@ async function measureBootContract({ init, ready, loadModule }) {
         facade.craftingEngine.hookPublisher === facade.craftingHookPublisher,
       craftingEngineTookComplicationWriter:
         facade.craftingEngine.complicationDeliveryWriter === facade.complicationDeliveryWriter,
-      componentScopeStoreIsShared: facade.getComponentScopeStore() === facade.componentScopeStore,
+      componentScopeStoreIsShared:
+        facade.getComponentScopeStore() === facade.componentScopeStore,
       essenceScopeStoreIsShared: facade.getEssenceScopeStore() === facade.essenceScopeStore,
       toolScopeStoreIsShared: facade.getToolScopeStore() === facade.toolScopeStore,
       vocabularyScopeStoreIsShared:
@@ -724,10 +720,7 @@ test('the boot contract golden is not vacuous', () => {
   assert.deepEqual(
     golden.worldStoreOrder,
     [
-      ...[...stores, 'worldVocabularyStore'].flatMap((store) => [
-        `assign:${store}`,
-        `load:${store}`,
-      ]),
+      ...[...stores, 'worldVocabularyStore'].flatMap((store) => [`assign:${store}`, `load:${store}`]),
       ...stores.map((store) => `corpus:${store}`),
       'assign:recipeManager',
       'assign:craftingSystemManager',
@@ -760,9 +753,7 @@ test('the boot contract golden is not vacuous', () => {
     { activeGm: true, assistantGm: true, player: false },
     'the importer is GM-gated, not single-writer'
   );
-  assert.ok(
-    golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0
-  );
+  assert.ok(golden.socketRoutes.depletionsApplied > 0 && golden.socketRoutes.complicationActorRefusals > 0);
   assert.ok(golden.binding.every((row) => typeof row.length === 'number'));
   assert.ok(
     golden.binding.some((row) => row.failsDetached && !row.failsAttached),

@@ -192,6 +192,8 @@ export async function seedAwardForge(page, crafterId, forge, register) {
       systemId,
       recipeId,
       loreId,
+      tokenComponentId: tokenId,
+      charmComponentId: charmId,
       itemIds: [token.id, charm.id],
       recipeIds: [recipeId, loreId],
     };

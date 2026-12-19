@@ -53,3 +53,27 @@ for (const [name, run, seedStep, recipes] of RUNNERS) {
     assert.deepEqual(world.holdings(), EMPTY);
   });
 }
+
+test('the run completed hook runner restores the world when its own seed fails after the award seed', async () => {
+  const world = createSmokeWorld();
+  const ladder = structuredClone(world.settings.get('fabricate.currencyConfig'));
+  // The award seed's held token lands; the extra tokens are the second batch, and fail.
+  world.failAt('actor.createEmbeddedDocuments', 2);
+  const cleanup = { crafterId: 'crafter' };
+  const ctx = {
+    page: createStubPage(world, { document: DOCUMENT }),
+    shared: { cleanup, craftingSetup: {}, executionFixtures: null },
+    results: { steps: [] },
+  };
+  await runRunCompletedHook(ctx);
+  const step = ctx.results.steps.find((entry) => entry.step === 'run-hook-seed');
+  assert.equal(step?.passed, false);
+  assert.equal(step.error, 'actor.createEmbeddedDocuments #2 failed');
+  assert.equal(
+    ctx.results.steps.some((entry) => entry.step === 'run-hook-restore'),
+    false,
+    'the restore ran clean'
+  );
+  assert.deepEqual(world.holdings(), EMPTY);
+  assert.deepEqual(world.settings.get('fabricate.currencyConfig'), ladder);
+});

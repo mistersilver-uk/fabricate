@@ -1076,17 +1076,18 @@ Runs that the startup world-time catch-up resolves fire before `fabricate.ready`
    - `recipeId` and `recipeName`, which are `null` for a salvage and when redacted.
    - `sourceComponentId` and `sourceItemUuid`, the salvaged component and item, present on a salvage only.
    - `outcomeId`, the outcome tier of the check that ended the run, or `null`.
-   - `secretCheck`, which is `true` when the run's checks were rolled secretly and always `false` for a salvage.
+   - `secretCheck`, which is `true` when, as the hook publishes, the run's initiator is not a GM and cannot see the run's recipe, and always `false` for a salvage.
    - `createdItems`, a list of `{ itemUuid, componentId, quantity }` for every item the run created.
    - `runId` and `worldTime`.
 `initiatedBy` is read from the trigger the request carried, so it is informational and not an authority.
 4. The payload carries no check formulas, modifiers, dice or other check detail.
-5. A run's checks are secret when its initiator is not a GM and cannot see its recipe, the rule the check evaluator rolls by.
+5. A run's checks are secret when its initiator is not a GM and cannot see its recipe, the visibility rule the check evaluator rolls by, applied to the run's initiator as the hook publishes.
+That is read after the run commits, so a brew that its own craft discovers reads `false`, and the field can differ from how the check was rolled.
 Recipe visibility is judged for the initiator, with the crafting actor and the run's component source actors, when the hook publishes.
 A failed alchemy attempt and an alchemy attempt whose recipe its initiator has not discovered are redacted on every client.
 A run whose `secretCheck` is `true` is redacted on a client that is not a GM's.
 A redacted payload has `null` for `recipeId`, `recipeName` and `outcomeId`, and an empty `createdItems`.
-A GM client's payload keeps a secret check's recipe, outcome and created items, so a module that relays payloads to players must not forward them when `secretCheck` is `true`.
+A GM client's payload keeps a secret check's recipe, outcome and created items, so a module that relays payloads to players must not forward them when `secretCheck` is `true`, and a `false` does not prove the check was public.
 6. Each path publishes on one client.
    - A craft that runs without a lifecycle version publishes on the client that called it.
    - A versioned craft publishes on the active GM's client, inside the GM's execution of the command that ended the run, and the requesting client never publishes.
