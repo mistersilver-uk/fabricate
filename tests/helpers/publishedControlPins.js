@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place, so EditorValidationSurface's View name and its onSelectIssue join it
+// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place, so EditorValidationSurface's View name and its onSelectIssue, and the published DataTable and SetPicker rows, join it
 /**
  * The published controls gate's pin tables, which `tests/published-component-controls.test.js`
  * judges: where each focusable control the shipped closures draw is reached, what names it, and
@@ -51,6 +51,10 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/ListRow.svelte: button': 'onOpen',
   // Under `removeControl`, a derived of three props the entry does not publish.
   'src/ui/svelte/components/Chip.svelte: button[data-chip-remove]': null,
+  // A sortable column's head button, drawn only beside `onSort`.
+  'src/ui/svelte/components/DataTable.svelte: button': 'onSort',
+  // A selectable table's row-header button, drawn only beside `onSelectRow`.
+  'src/ui/svelte/components/DataTable.svelte: button[data-data-table-select]': 'onSelectRow',
   // The head, which no guard hides.
   'src/ui/svelte/components/Disclosure.svelte: button': 'always',
   // One tab button for each item of `tabs`.
@@ -85,6 +89,8 @@ export const FOCUSABLE_REACH = Object.freeze({
       IconPicker: null,
       PickerRow: null,
       ChoiceGroup: null,
+      // `SetPicker` passes `triggerButton`, so its Add is `Button`'s.
+      SetPicker: null,
     },
   },
   // The inline query and its close control, under `inlineSearchTrigger`, which `Select` does not pass.
@@ -105,6 +111,11 @@ export const FOCUSABLE_REACH = Object.freeze({
         defaults: ['inlineSearchTrigger', 'showSearch'],
         heldBy:
           'tests/components/published-icon-picker-mounted.test.js: the published IconPicker opens its list',
+      },
+      SetPicker: {
+        defaults: ['inlineSearchTrigger', 'showSearch'],
+        heldBy:
+          'tests/components/published-set-picker-mounted.test.js: the published SetPicker opens its list',
       },
     },
   },
@@ -205,6 +216,12 @@ export const CLOSURE_NAMES = Object.freeze({
         heldBy:
           'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
       },
+      // `label`, or the `ariaLabel` that waives it, as its group states.
+      SetPicker: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-set-picker-mounted.test.js: the published SetPicker names',
+      },
     },
   },
   // `Select`'s, each row's `label` member, which the entry's group states is required;
@@ -230,6 +247,12 @@ export const CLOSURE_NAMES = Object.freeze({
         heldBy:
           'tests/components/published-icon-picker-mounted.test.js: the published IconPicker names',
       },
+      // Each option's `label`, in the row's own text.
+      SetPicker: {
+        keys: ['options'],
+        heldBy:
+          'tests/components/published-set-picker-mounted.test.js: the published SetPicker names',
+      },
     },
   },
   'src/ui/svelte/components/SearchablePopoverPanel.svelte: input': {
@@ -243,6 +266,12 @@ export const CLOSURE_NAMES = Object.freeze({
         keys: ['searchLabel'],
         heldBy:
           'tests/components/published-select-mounted.test.js: the published Select’s searchable form',
+      },
+      // `searchLabel`, or else Fabricate's own words, as its group states.
+      SetPicker: {
+        vocabulary: true,
+        heldBy:
+          'tests/components/published-set-picker-mounted.test.js: the published SetPicker names',
       },
     },
   },
@@ -355,6 +384,20 @@ export const OWN_NAMES = Object.freeze({
     vocabulary: true,
     heldBy:
       'tests/components/published-selection-checkbox-mounted.test.js: the published SelectionCheckbox names',
+  },
+  // A sortable column's `label`, which the entry's group states is required, as the button's text.
+  'src/ui/svelte/components/DataTable.svelte: button': {
+    entry: 'DataTable',
+    keys: ['columns'],
+    heldBy: 'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+  },
+  // A row-header column's member of each row in `rows`, which the entry's group states is
+  // required, as the selectable row header button's text.
+  'src/ui/svelte/components/DataTable.svelte: button[data-data-table-select]': {
+    entry: 'DataTable',
+    keys: ['rows'],
+    heldBy:
+      'tests/components/published-data-table-mounted.test.js: the published DataTable selects a row',
   },
   // Each option's `label`, which the entry's group states is required, through the radio's
   // wrapping `<label>`.
@@ -606,6 +649,33 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
     },
   },
+  // An action's `label` member in `rows`, the pager's arrows by `paginationLabels` or else
+  // Fabricate's own words, and each page size's numeral, as its group states.
+  DataTable: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+    },
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      keys: ['rows'],
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+    },
+    'src/ui/svelte/components/SegmentedControl.svelte: input': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+    },
+  },
+  // The Add by `addLabel`, and the staged footer's Clear and Apply, by Fabricate's own words.
+  SetPicker: {
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-set-picker-mounted.test.js: the published SetPicker names',
+    },
+  },
   Pagination: {
     'src/ui/svelte/components/IconButton.svelte: button': {
       keys: ['previousLabel', 'nextLabel'],
@@ -785,6 +855,37 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       into: { name: 'createTypeaheadCombobox', from: '../util/typeaheadCombobox.svelte.js' },
       heldBy:
         'tests/components/published-typeahead-mounted.test.js: free text in the published Typeahead',
+    },
+  },
+  // The pager's turns and sizes, handed to `Pagination`, and an action's press, handed to the
+  // action's button.
+  DataTable: {
+    onPageChange: {
+      by: 'turnPage',
+      as: 'onPageChange',
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: a page turn in the published DataTable',
+    },
+    onPerPageChange: {
+      by: 'changePerPage',
+      as: 'onPageSizeChange',
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: a page turn in the published DataTable',
+    },
+    onCellAction: {
+      by: 'act',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable callbacks',
+    },
+  },
+  // A row's choice in the panel, a token's remove and the staged footer's Apply.
+  SetPicker: {
+    onChange: {
+      by: ['select', 'remove', 'apply'],
+      as: ['onSelect', 'onRemove', 'onclick'],
+      heldBy:
+        'tests/components/published-set-picker-mounted.test.js: the published SetPicker callbacks',
     },
   },
   Pagination: {

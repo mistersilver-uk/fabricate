@@ -463,9 +463,12 @@
       >{@render triggerBody()}</Chip
     >
   {:else if triggerButton}
+    <!-- `tag` and `href` restored after the spread, so a caller's attributes never draw an `<a>`. -->
     <Button
       bind:element={triggerElement}
       {...triggerAttributes}
+      tag={undefined}
+      href={undefined}
       role={triggerButton.role ?? 'neutral'}
       size={triggerButton.size ?? ''}
       fullWidth={triggerButton.fullWidth ?? false}

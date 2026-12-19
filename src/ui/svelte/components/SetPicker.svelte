@@ -9,6 +9,8 @@
   | `options` / `source(query)` | `[{ id, label, meta?, img?, data? }]` / async function | `[]` / `undefined` | The candidates, or a source answering the query with an array or `{ options, total }`; the tokens read their names from `options`, so a caller with a `source` passes the members there. An `img` key draws a square `Avatar`, initials when it is empty. |
   | `commit` | `'staged'` \| `'choose'` | `'staged'` | `staged` buffers the panel's choices and writes them on Apply; `choose` is the session form, writing each choice as it is made and drawing no token run, since a session control draws its working set itself. |
   | `maxTokens` | integer | `3` | Tokens drawn before the `+N more` button, which is named "and N more" and opens the panel. |
+  | `moreTemplate` | localized template | `Common.SetPicker.More` | The `+N more` button's words over `{count}`; given, they also name it in place of "and N more". |
+  | `removeTemplate` | localized template | `Common.SetPicker.Remove` | Each removable token's remove control's name over `{name}`, the token's label. |
   | `removableTokens` | boolean | `false` | Opt-in: each token is an `info` `tag-run` chip whose cross writes the smaller membership at once, announced by a polite `[data-set-picker-status]` line; off, a token is a read-only `row` chip and the panel is the one way to remove. |
   | `label` / `ariaLabel` | localized strings | `''` | Exactly one names the token group and the panel; `label` also draws as the group's `Kicker`. |
   | `searchLabel` / `emptyLabel` | localized strings | `Common.SetPicker.Search` / `''` | The query field's placeholder and name, and the line a panel with no candidates shows. |
@@ -32,14 +34,20 @@
     states it. Escape, an outside press, the trigger, focus leaving the panel and Tab or Shift+Tab
     out of it discard the buffer, Escape and Shift+Tab refocusing whichever button opened it; Clear
     is never disabled — pinned by `tests/components/set-picker-mounted.test.js`.
+  - Every word the caller does not pass localizes through the `APP_LOCALIZER` context, and a
+    mount with none draws the English.
 -->
 <script>
+  import { getContext } from 'svelte';
+
   import Avatar from './Avatar.svelte';
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
   import Kicker from './Kicker.svelte';
   import SearchablePopover from './SearchablePopover.svelte';
-  import { localizeOr } from '../util/localizeOr.js';
+  import { fill } from '../../../utils/fillPlaceholders.js';
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
   import { membershipChange, stagedMembership } from '../util/pickerOptionModel.js';
 
   let {
@@ -55,6 +63,8 @@
     searchLabel = '',
     emptyLabel = '',
     addLabel = '',
+    moreTemplate = '',
+    removeTemplate = '',
     addProps = {},
     ariaDescribedBy = '',
     loading = false,
@@ -63,6 +73,8 @@
     class: extraClass = '',
     ...rest
   } = $props();
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   const labelId = $props.id();
   let open = $state(false);
@@ -80,6 +92,16 @@
   const tokens = $derived(committed.slice(0, tokenCap));
   const hiddenCount = $derived(committed.length - tokens.length);
   const name = $derived(label || ariaLabel);
+  const ownMore = $derived(typeof moreTemplate === 'string' && moreTemplate.trim() !== '');
+  const ownRemove = $derived(typeof removeTemplate === 'string' && removeTemplate.trim() !== '');
+
+  /** A removable token's remove control's name: the caller's template, else the localized one. */
+  function removeName(id) {
+    const name = tokenLabel(id);
+    return ownRemove
+      ? fill(removeTemplate, { name })
+      : localizeOr('FABRICATE.Common.SetPicker.Remove', 'Remove {name}', { name });
+  }
 
   function tokenLabel(id) {
     return options.find((option) => option.id === id)?.label ?? String(id);
@@ -240,9 +262,7 @@
             truncate
             removable
             title={tokenLabel(id)}
-            removeLabel={localizeOr('FABRICATE.Common.SetPicker.Remove', 'Remove {name}', {
-              name: tokenLabel(id),
-            })}
+            removeLabel={removeName(id)}
             onRemove={() => remove(id)}
             data-set-picker-token={id}>{tokenLabel(id)}</Chip
           >
@@ -263,14 +283,18 @@
           data-set-picker-more=""
           aria-haspopup="dialog"
           aria-expanded={open}
-          ariaLabel={localizeOr('FABRICATE.Common.SetPicker.MoreName', 'and {count} more', {
-            count: hiddenCount,
-          })}
+          ariaLabel={ownMore
+            ? undefined
+            : localizeOr('FABRICATE.Common.SetPicker.MoreName', 'and {count} more', {
+                count: hiddenCount,
+              })}
           onpointerdown={holdPanelOpen}
           onclick={openFromMore}
-          >{localizeOr('FABRICATE.Common.SetPicker.More', '+{count} more', {
-            count: hiddenCount,
-          })}</Chip
+          >{ownMore
+            ? fill(moreTemplate, { count: hiddenCount })
+            : localizeOr('FABRICATE.Common.SetPicker.More', '+{count} more', {
+                count: hiddenCount,
+              })}</Chip
         >
       {/if}
       {@render panel()}

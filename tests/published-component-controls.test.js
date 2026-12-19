@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): a name gate's fault fixtures call the file-private helpers they pin, so they sit beside them
+// ratchet-exempt(file-size): the published DataTable's row focus joins the entry-event table this file pins beside its gate
 /**
  * What a published entry that draws a control must hold, over the files each entry's
  * drawn closure reaches (`helpers/publishedClosureDrawn.js`): every `callback` key is called from
@@ -155,6 +155,14 @@ const CALLED_OUTSIDE_AN_EVENT = Object.freeze({
  * one tag it is admitted on there, and the mounted clause that presses the keys the group names.
  */
 const ENTRY_EVENTS = Object.freeze({
+  // Focus entering a row's control selects the row.
+  DataTable: {
+    onfocusin: {
+      tag: 'tr',
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable selects a row',
+    },
+  },
   EditorTabs: {
     onkeydown: {
       tag: 'button',

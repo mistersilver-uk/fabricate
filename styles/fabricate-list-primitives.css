@@ -920,6 +920,24 @@
   cursor: pointer;
 }
 
+/* A selectable published table's row header: its words as a plain button, the keyboard path to selection, drawn as the cell's text. */
+.fabricate-data-table .fabricate-data-table-select {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
 .fabricate-data-table .fabricate-data-table-sort.is-sorted {
   color: var(--fab-accent);
 }

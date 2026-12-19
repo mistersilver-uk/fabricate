@@ -1282,7 +1282,7 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled):hover, .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible',
+    '.fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:not(:disabled, .is-unavailable):hover, .fabricate-icon-button.fabricate-icon-button.is-ghost.is-danger:focus-visible',
     'var(--fab-danger-soft)',
     'a destructive verb hovers in the danger family it acts in',
   ],
@@ -1330,13 +1330,13 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    '.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled):hover',
+    '.fabricate-icon-button.fabricate-icon-button.is-primary:not(:disabled, .is-unavailable):hover',
     'var(--fab-success-soft)',
     'the primary icon verb fills in the family it inks in',
   ],
   [
     MODULE_SHEET,
-    ".fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover, .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled):hover",
+    ".fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover, .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover",
     'var(--fab-danger-soft)',
     'the danger verb fills in the family it inks in',
   ],

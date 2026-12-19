@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so EditorValidationSurface joins it and EditorTabs' three added keys widen its row
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so EditorValidationSurface, DataTable and SetPicker join it and EditorTabs' three added keys widen its row
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
@@ -227,6 +227,7 @@ function specifiedComponentGroups() {
     'ChoiceGroup',
     'DurationField',
     'EditorValidationSurface',
+    'DataTable and SetPicker',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -337,6 +338,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'ChoiceGroup',
       'DurationField',
       'EditorValidationSurface',
+      'DataTable',
+      'SetPicker',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -1086,6 +1089,64 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         rest: false,
         root: 'fabricate',
         overlays: false,
+      },
+      DataTable: {
+        version: 1,
+        props: {
+          columns: required,
+          rows: required,
+          rowKey: required,
+          heading: required,
+          ...Object.fromEntries(['count', 'total', 'hint', 'sort'].map((key) => [key, optional])),
+          onSort: { kind: 'callback', required: false },
+          sortLabels: optional,
+          page: optional,
+          perPage: optional,
+          perPageOptions: optional,
+          onPageChange: { kind: 'callback', required: false },
+          onPerPageChange: { kind: 'callback', required: false },
+          ...Object.fromEntries(
+            ['paginationLabels', 'pagerDensity', 'loading', 'error', 'empty', 'selectedKey'].map(
+              (key) => [key, optional]
+            )
+          ),
+          onSelectRow: { kind: 'callback', required: false },
+          idStem: optional,
+          onCellAction: { kind: 'callback', required: false },
+          actionsLabel: optional,
+          search: slot,
+          footer: slot,
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      SetPicker: {
+        version: 1,
+        props: {
+          value: optional,
+          options: required,
+          ...Object.fromEntries(
+            ['commit', 'maxTokens', 'removableTokens'].map((key) => [key, optional])
+          ),
+          label: required,
+          ...Object.fromEntries(
+            [
+              'ariaLabel',
+              'searchLabel',
+              'emptyLabel',
+              'addLabel',
+              'moreTemplate',
+              'removeTemplate',
+              'loading',
+              'error',
+            ].map((key) => [key, optional])
+          ),
+          onChange: { kind: 'callback', required: true },
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: true,
       },
     });
     assert.deepEqual(

@@ -22,6 +22,7 @@ export const PUBLISHED_SEAM_SOURCES = Object.freeze([
   /^src\/ui\/publishedComponentStandaloneRoot\.js$/,
   /^src\/ui\/publishedComponentManifest\.js$/,
   /^src\/ui\/publishedRequirementEditorManifest\.js$/,
+  /^src\/ui\/publishedTableManifest\.js$/,
   /^src\/ui\/publishedComponents\.svelte\.js$/,
   /^src\/ui\/svelte\/published\/PublishedComponentHost\.svelte$/,
 ]);

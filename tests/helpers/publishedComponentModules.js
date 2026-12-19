@@ -26,6 +26,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/publishedComponentValues.js',
   'src/ui/publishedComponentManifest.js',
   'src/ui/publishedRequirementEditorManifest.js',
+  'src/ui/publishedTableManifest.js',
   'src/ui/publishedComponentOverlays.js',
   'src/ui/publishedComponentStandaloneRoot.js',
   'src/ui/svelte/util/overlayHost.js',
@@ -67,6 +68,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/recipeDuration.js',
   'src/ui/svelte/components/durationFieldValue.js',
   'src/ui/svelte/util/localizeOrWith.js',
+  'src/ui/svelte/util/dataTableCells.js',
 ]);
 
 export const PUBLISHED_RUNE_MODULES = Object.freeze([
@@ -129,6 +131,8 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/DurationField.svelte',
   'src/ui/svelte/components/EditorValidationSurface.svelte',
+  'src/ui/svelte/components/DataTable.svelte',
+  'src/ui/svelte/components/SetPicker.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

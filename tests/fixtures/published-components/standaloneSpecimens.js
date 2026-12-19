@@ -507,6 +507,12 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       ariaLabel: 'Copy',
       onclick: press,
     }),
+    'icon-button-size-28': button({
+      size: '28',
+      icon: 'fas fa-unlock',
+      ariaLabel: 'Release',
+      onclick: press,
+    }),
     'icon-button-disabled': disabledButton({
       disabled: true,
       icon: 'fas fa-lock',
