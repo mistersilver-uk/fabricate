@@ -7,8 +7,12 @@
 /** Whether a result is a choice group: `alternatives` present, whatever its length. */
 export const isChoiceGroup = (result) => Array.isArray(result?.alternatives);
 
-/** What one result entry can award: a choice group's alternatives, else the entry itself. */
-export const awardedResults = (result) => (isChoiceGroup(result) ? result.alternatives : [result]);
+/** The result rows one choice-group alternative stands for: the alternative itself. */
+export const alternativeLeaves = (alternative) => [alternative];
+
+/** What one result entry can award: each choice-group alternative's rows, else the entry itself. */
+export const resultLeaves = (result) =>
+  isChoiceGroup(result) ? result.alternatives.flatMap(alternativeLeaves) : [result];
 
 /** Who picks a choice group's award, and how many it awards; the first of each is the default. */
 export const GROUP_CHOOSERS = Object.freeze(['playerChooses', 'rolled']);

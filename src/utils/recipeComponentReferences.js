@@ -11,11 +11,10 @@ import { getIngredientComponentId } from '../models/match/matchTypes.js';
 import { actionsNamingComponents } from '../systems/iterativeMaterialReferences.js';
 import { isIncompleteByCounts } from '../systems/recipeValidation.js';
 
+import { resultLeaves } from './choiceGroupShape.js';
+
 /** A result's component-bearing rows: itself, or a choice group's members. */
-const resultRows = (results) =>
-  (results || []).flatMap((result) =>
-    Array.isArray(result?.alternatives) ? result.alternatives : [result]
-  );
+const resultRows = (results) => (results || []).flatMap(resultLeaves);
 
 /** Whether a recipe references the given component as an ingredient or a result. */
 export function recipeReferencesComponent(recipe, componentId) {

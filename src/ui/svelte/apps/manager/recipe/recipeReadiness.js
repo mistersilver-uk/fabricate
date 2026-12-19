@@ -24,7 +24,7 @@
 
 import { resultGroupRequired } from '../../../../../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../../../../../models/match/matchTypes.js';
-import { isChoiceGroup } from '../../../../../utils/choiceGroupShape.js';
+import { isChoiceGroup, resultLeaves } from '../../../../../utils/choiceGroupShape.js';
 import { buildRecipeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { groupProblems } from '../../../components/resultGroupEdits.js';
@@ -373,10 +373,7 @@ function collectUnreachableGroupIssues(executionSteps, isMultiStep) {
 }
 
 /** A set's awardable rows: each flat result, and each choice group's alternatives. */
-const awardRows = (group) =>
-  asArray(group?.results).flatMap((result) =>
-    isChoiceGroup(result) ? result.alternatives : [result]
-  );
+const awardRows = (group) => asArray(group?.results).flatMap(resultLeaves);
 
 /**
  * A knowledge result naming a recipe its system does not hold, which every craft's pre-flight
