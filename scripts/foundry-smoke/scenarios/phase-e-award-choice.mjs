@@ -50,7 +50,7 @@ const POLL_MS = 250;
 const DWELL_MS = 1500;
 
 /** One named step: its body's detail on success, its message on failure. */
-async function runStep(ctx, step, body) {
+export async function runStep(ctx, step, body) {
   try {
     const detail = await body();
     ctx.results.steps.push({ step, passed: true, ...detail });
@@ -422,7 +422,7 @@ async function readJournal(page, { crafterId, runId }) {
  * A second client joined as `userLabel` with Fabricate ready, its console and page errors gated by
  * the run's waivers; `errors()` answers the unwaived ones. `openJoinedClient` closes it on failure.
  */
-async function joinAs(page, userLabel) {
+export async function joinAs(page, userLabel) {
   const sinks = { consoleErrors: [], waivedConsoleErrors: [], consoleLog: [] };
   const waivers = appendAllowedConsoleErrorPatterns(
     [/favicon/i],

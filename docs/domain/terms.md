@@ -58,8 +58,10 @@ Spec reference: openspec/specs/ui-crafting-app/spec.md, openspec/specs/data-mode
 
 ## Run Completion Hook
 
-The public `fabricate.crafting.runCompleted` Foundry hook, which announces once each crafting or salvage run that ends succeeded or failed.
+The public `fabricate.crafting.runCompleted` Foundry hook, which announces at most once each crafting or salvage run that ends succeeded or failed.
 It fires after the run's side effects commit, and a run that owes a **Pending Award Choice** fires when its last choice settles.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
+Delivery is at most once: a client that stops between a run's commit and its announcement leaves that run unannounced, so a subscriber reconciles from run history on ready.
 A versioned run publishes on the active GM's client, so the requesting player's client never publishes it.
 The payload names the run, actor, crafting system, recipe or salvaged source, outcome and created items, and never carries check formulas or modifiers.
 

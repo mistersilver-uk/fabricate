@@ -11,6 +11,7 @@ import { runAwardChoice } from '../scripts/foundry-smoke/scenarios/phase-e-award
 import { runCountChatCards } from '../scripts/foundry-smoke/scenarios/phase-e-count-chat-cards.mjs';
 import { runRewardKindCards } from '../scripts/foundry-smoke/scenarios/phase-e-reward-kind-cards.mjs';
 import { runRolledAmountCards } from '../scripts/foundry-smoke/scenarios/phase-e-rolled-amount-cards.mjs';
+import { runRunCompletedHook } from '../scripts/foundry-smoke/scenarios/phase-e-run-completed-hook.mjs';
 import { runUnderChatCards } from '../scripts/foundry-smoke/scenarios/phase-e-under-chat-cards.mjs';
 
 import { EMPTY, createSmokeWorld, createStubPage, createdIds } from './helpers/smokeForgeWorld.js';
@@ -25,6 +26,7 @@ const RUNNERS = [
   ['rolled-amount', runRolledAmountCards, 'rolled-amount-seed', 1],
   ['award-choice', runAwardChoice, 'award-choice-seed', 2],
   ['reward-kind', runRewardKindCards, 'reward-kinds-seed', 4],
+  ['run-completed-hook', runRunCompletedHook, 'run-hook-seed', 2],
 ];
 
 for (const [name, run, seedStep, recipes] of RUNNERS) {

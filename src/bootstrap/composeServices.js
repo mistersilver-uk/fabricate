@@ -166,9 +166,8 @@ function buildWorldStores(fabricate) {
   }
 }
 
-/** The crafting managers, services and engine, in dependency order. */
 /** The publisher of the crafting run hook, reading the facade's services when it publishes. */
-function composeCraftingHookPublisher(fabricate) {
+export function composeCraftingHookPublisher(fabricate) {
   return new CraftingHookPublisher({
     hooks: Hooks,
     nowWorldTime: () => Number(game.time?.worldTime || 0),
@@ -176,10 +175,12 @@ function composeCraftingHookPublisher(fabricate) {
     getUser: (userId) => game.users?.get?.(userId) ?? null,
     getSystem: (systemId) => fabricate.craftingSystemManager?.getSystem?.(systemId) ?? null,
     getRecipe: (recipeId) => fabricate.recipeManager?.getRecipe?.(recipeId) ?? null,
+    getActor: (uuid) => globalThis.fromUuidSync?.(uuid) ?? null,
     recipeAccess: (args) => fabricate.recipeVisibilityService?.evaluateRecipeAccess?.(args),
   });
 }
 
+/** The crafting managers, services and engine, in dependency order. */
 function buildCoreManagers(fabricate) {
   fabricate.recipeManager = new RecipeManager({
     getCraftingSystem: (systemId) => fabricate.craftingSystemManager?.getSystem?.(systemId) ?? null,

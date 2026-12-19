@@ -83,19 +83,23 @@ function selectedQuantityItems(items, quantity) {
 
 /** Announce a salvage that resolved, after its run, awards and card are written. */
 function announceSalvage(engine, ctx, status, createdRecords) {
-  const [sourceItem] = selectedQuantityItems(ctx.componentItems, ctx.ingredientQuantity);
-  engine.hookPublisher?.publishSalvageRun({
-    actor: ctx.actor,
-    run: ctx.salvageRun,
-    status,
-    craftingSystemId: ctx.craftingSystemId,
-    componentId: ctx.componentId,
-    sourceItemUuid: sourceItem?.uuid,
-    resolutionMode: resolveSalvageCheck(ctx.system).mode,
-    createdResults: createdRecords,
-    checkResult: ctx.checkResult,
-    initiatedBy: ctx.options?.skipTimeGate === true ? 'timed' : 'immediate',
-  });
+  try {
+    const [sourceItem] = selectedQuantityItems(ctx.componentItems, ctx.ingredientQuantity);
+    engine.hookPublisher?.publishSalvageRun({
+      actor: ctx.actor,
+      run: ctx.salvageRun,
+      status,
+      craftingSystemId: ctx.craftingSystemId,
+      componentId: ctx.componentId,
+      sourceItemUuid: sourceItem?.uuid,
+      resolutionMode: resolveSalvageCheck(ctx.system).mode,
+      createdResults: createdRecords,
+      checkResult: ctx.checkResult,
+      initiatedBy: ctx.options?.skipTimeGate === true ? 'timed' : 'immediate',
+    });
+  } catch (error) {
+    console.warn('Fabricate | Salvage hook publication failed', error);
+  }
 }
 
 /** `ctx.refusal`, having first completed a resumed run (`options.runId`) `failed` with its message,

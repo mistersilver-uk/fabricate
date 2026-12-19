@@ -34,7 +34,7 @@ describe('a real versioned run', () => {
       {
         getRun: ({ actor, runId }) => world.manager().getRun(actor, runId),
         execute: () => world.execute(),
-        chooseAward: () => world.settle(['coin']),
+        chooseAward: () => world.settle(['gem']),
       },
       () => publisher
     );
@@ -47,8 +47,9 @@ describe('a real versioned run', () => {
         const ops = operations(world, publisher);
         await ops.execute({ actor: world.actor, run: world.run(), payload: {} });
         const afterStage = payloadsOf(hooks).length;
+        const madeAtStage = world.run().steps.flatMap((step) => step.createdResults ?? []).length;
         await ops.chooseAward({ actor: world.actor, run: world.run(), payload: {} });
-        observed = { afterStage, payloads: payloadsOf(hooks), runId: world.runId };
+        observed = { afterStage, madeAtStage, payloads: payloadsOf(hooks), runId: world.runId };
         return {};
       },
     });
@@ -56,6 +57,60 @@ describe('a real versioned run', () => {
     assert.deepEqual(
       observed.payloads.map((entry) => [entry.runId, entry.status, entry.kind]),
       [[observed.runId, 'succeeded', 'craft']]
+    );
+    const { createdItems } = observed.payloads[0];
+    assert.equal(createdItems.length, observed.madeAtStage + 1, 'the settled pick joins them');
+    assert.deepEqual(
+      { componentId: createdItems.at(-1).componentId, quantity: createdItems.at(-1).quantity },
+      { componentId: 'award-stage-0', quantity: 2 }
+    );
+  });
+
+  it('a stage the world-time sweep resolves announces once, as timed', async () => {
+    let observed;
+    await craftWithGroup(pickGroup(), {
+      onSteps: [],
+      stageCount: 2,
+      checked: false,
+      act: async (world) => {
+        const { hooks, publisher } = recordingPublisher(world);
+        const ops = withCraftingRunPublication(
+          {
+            getRun: ({ actor, runId }) => world.manager().getRun(actor, runId),
+            execute: ({ payload }) =>
+              world.engine.executeVersionedStage(
+                world.request(`sweep-${world.run().runRevision}`, {
+                  expectedRevision: world.run().runRevision,
+                  trigger: payload.trigger,
+                })
+              ),
+          },
+          () => publisher
+        );
+        world.engine.versionedRunAuthority.requestExecute = (candidate) =>
+          ops.execute({
+            actor: world.actor,
+            run: world.run(),
+            payload: { trigger: candidate.trigger },
+          });
+        await world.execute();
+        await world.manager().setCompletionMode(world.actor, world.run().id, 'worldTime', {
+          expectedRevision: world.run().runRevision,
+        });
+        await world.begin();
+        const beforeSweep = payloadsOf(hooks).length;
+        globalThis.game.time.worldTime += 60;
+        await world.engine.processVersionedWorldTime({ worldTime: globalThis.game.time.worldTime });
+        await world.engine.processVersionedWorldTime({ worldTime: globalThis.game.time.worldTime });
+        observed = { beforeSweep, payloads: payloadsOf(hooks), run: world.run() };
+        return {};
+      },
+    });
+    assert.equal(observed.beforeSweep, 0);
+    assert.equal(observed.run.status, 'succeeded');
+    assert.deepEqual(
+      observed.payloads.map((entry) => [entry.runId, entry.status, entry.initiatedBy]),
+      [[observed.run.id, 'succeeded', 'timed']]
     );
   });
 
@@ -94,6 +149,23 @@ function legacyCraft(spec = {}, { visible = true } = {}) {
 }
 
 const PASS_FAIL = { rollFormula: '1d20', dc: 15, thresholdMode: 'meet' };
+const INACTIVE_EVALUATION = { product: 'sum', direction: 'over' };
+const TIERS = [
+  { id: 't-fine', name: 'Fine', success: true, breakTools: false, dc: 0 },
+  { id: 't-botch', name: 'Botch', success: false, breakTools: false, dc: -10 },
+];
+const ROUTED = {
+  evaluation: INACTIVE_EVALUATION,
+  rollFormula: '1d20',
+  dc: 15,
+  thresholdMode: 'meet',
+  dcMode: 'static',
+  type: 'relative',
+  relativeOutcomes: TIERS,
+  fixedOutcomes: [],
+  tiers: [],
+  checkBreakage: { triggers: [] },
+};
 
 describe('a legacy craft publishes on the calling client', () => {
   it('a success announces its recipe and created items', async () => {
@@ -105,10 +177,42 @@ describe('a legacy craft publishes on the calling client', () => {
     assert.equal(payload.status, 'succeeded');
     assert.equal(payload.recipeId, world.recipe.id);
     assert.equal(payload.viewerId, globalThis.game.user.id);
+    assert.equal(payload.actorId, world.craftingActor.id);
+    assert.equal(payload.actorUuid, world.craftingActor.uuid);
     assert.deepEqual(
       payload.createdItems.map((entry) => entry.componentId),
       ['plank']
     );
+  });
+
+  it('a craft its player initiator cannot see marks its checks secret and hides the outcome from a player client', async () => {
+    const player = { id: 'player-probe', isGM: false };
+    const routed = (viewer) => {
+      const { world, hooks } = legacyCraft(
+        {
+          resolutionMode: 'routedByCheck',
+          craftingCheck: { enabled: true, routed: ROUTED, consumption: {} },
+          resolutionService: probeResolutionService({ mode: 'routedByCheck' }),
+        },
+        { visible: false }
+      );
+      world.engine.hookPublisher.currentUser = () => viewer;
+      world.engine.hookPublisher.getUser = () => player;
+      return { world, hooks };
+    };
+    const onPlayer = routed(player);
+    stubRoll(18, [{ number: 1, faces: 20, total: 18 }]);
+    await onPlayer.world.craft();
+    const [hidden] = payloadsOf(onPlayer.hooks);
+    assert.equal(hidden.secretCheck, true);
+    assert.equal(hidden.outcomeId, null);
+    assert.equal(hidden.recipeId, null);
+    const onGm = routed(globalThis.game.user);
+    stubRoll(18, [{ number: 1, faces: 20, total: 18 }]);
+    await onGm.world.craft();
+    const [kept] = payloadsOf(onGm.hooks);
+    assert.equal(kept.secretCheck, true);
+    assert.equal(kept.outcomeId, 't-fine');
   });
 
   it('a failed check announces a failed run', async () => {
@@ -219,8 +323,8 @@ describe('a legacy craft publishes on the calling client', () => {
     );
     assert.equal(result.disposition, 'no-match');
     assert.deepEqual(
-      payloadsOf(hooks).map((entry) => [entry.runId, entry.status, entry.recipeId]),
-      [[result.runId, 'failed', null]]
+      payloadsOf(hooks).map((entry) => [entry.runId, entry.status, entry.recipeId, entry.actorId]),
+      [[result.runId, 'failed', null, world.craftingActor.id]]
     );
   });
 });
@@ -266,10 +370,93 @@ describe('a salvage publishes when it resolves', () => {
     assert.equal(payload.sourceComponentId, 'ore');
     assert.equal(payload.sourceItemUuid, world.actor.items[0].uuid);
     assert.equal(payload.runId, result.salvageRun.id);
+    assert.equal(payload.actorId, world.actor.id);
+    assert.equal(payload.actorUuid, world.actor.uuid);
+    assert.equal(payload.craftingSystemId, 'sys-salvage');
     assert.deepEqual(
       payload.createdItems.map((entry) => entry.componentId),
       ['shard']
     );
+  });
+
+  it('a routed failure names its outcome tier and its failure awards', async () => {
+    const { world, hooks } = salvageWorld({
+      world: {
+        salvageResolutionMode: 'routed',
+        salvageCraftingCheck: { routed: { ...ROUTED, dc: 10 } },
+        targets: [
+          {
+            id: 'ore',
+            name: 'Iron Ore',
+            quantity: 3,
+            ingredientQuantity: 1,
+            resultGroups: [
+              { id: 'sg-1', results: [{ id: 'sr-1', componentId: 'shard', quantity: 2 }] },
+              { id: 'sg-fail', role: 'failure', results: [{ id: 'sf-1', componentId: 'slag' }] },
+            ],
+            outcomeRouting: { Fine: 'sg-1', Botch: 'sg-fail' },
+          },
+        ],
+        awards: [
+          { id: 'shard', name: 'Shard' },
+          { id: 'slag', name: 'Slag' },
+        ],
+      },
+    });
+    stubRoll(3, [{ number: 1, faces: 20, total: 3 }]);
+    await world.salvage();
+    const [payload] = payloadsOf(hooks);
+    assert.equal(payload.status, 'failed');
+    assert.equal(payload.resolutionMode, 'routed');
+    assert.equal(payload.outcomeId, 't-botch');
+    assert.deepEqual(
+      payload.createdItems.map((entry) => entry.componentId),
+      ['slag']
+    );
+  });
+
+  it('a salvage with no publisher announces nothing and warns nothing', async () => {
+    const { world } = salvageWorld();
+    world.engine.hookPublisher = null;
+    const warn = console.warn;
+    const warnings = [];
+    console.warn = (...args) => {
+      warnings.push(args);
+    };
+    try {
+      stubRoll(17, [{ number: 1, faces: 20, total: 17 }]);
+      assert.equal((await world.salvage()).success, true);
+      assert.deepEqual(
+        warnings.filter((args) => String(args[0]).includes('hook publication')),
+        []
+      );
+    } finally {
+      console.warn = warn;
+    }
+  });
+
+  it('a throw building the announcement never reaches the salvage', async () => {
+    const { world, hooks } = salvageWorld();
+    world.engine.hookPublisher = {
+      publishSalvageRun: () => {
+        throw new Error('publisher failed');
+      },
+    };
+    const warn = console.warn;
+    const warnings = [];
+    console.warn = (...args) => {
+      warnings.push(args);
+    };
+    try {
+      stubRoll(17, [{ number: 1, faces: 20, total: 17 }]);
+      const result = await world.salvage();
+      assert.equal(result.success, true);
+      assert.equal(result.salvageRun.status, 'succeeded');
+      assert.equal(warnings.length, 1);
+      assert.equal(payloadsOf(hooks).length, 0);
+    } finally {
+      console.warn = warn;
+    }
   });
 
   it('a failed check announces a failed salvage', async () => {

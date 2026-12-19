@@ -1363,19 +1363,23 @@ Hooks.once('fabricate.ready', () => {
 
 Fabricate publishes a Foundry hook when a crafting or salvage run ends, so other modules can react to crafting outcomes without depending on Fabricate internals.
 Publication is always on, no setting gates it, and it is harmless when nobody subscribes.
-The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` so you do not have to hard-code the strings.
+The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` once Fabricate is ready, so a listener registered earlier names the hook by its string.
 
 | Hook | Fires |
 |:-----|:------|
-| `fabricate.crafting.runCompleted` | Once for each crafting or salvage run that ends succeeded or failed. |
+| `fabricate.crafting.runCompleted` | At most once for each crafting or salvage run that ends succeeded or failed, on the one client that resolved it, and no single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage. |
 
-**When it fires.** The hook fires once per run, when the run reaches its terminal `succeeded` or `failed` state.
+**When it fires.** The hook fires at most once per run, when the run reaches its terminal `succeeded` or `failed` state.
 A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress fire nothing.
 A run that still owes an award choice fires when its last choice settles.
+A choice forfeited when a prune removes its run's deleted content announces nothing.
 An iterative run fires at its run terminal, not per attempt or rest.
 An alchemy attempt that matches no recipe is a failed craft.
-A bulk salvage fires once for each item it salvages.
+A bulk salvage fires for each item it salvages, as a salvage of its own.
+A client that stops between a run's commit and its announcement, and a command that throws after its run reached its terminal, leave that run unannounced.
+A subscriber that must count every run reconciles from the actors' run history when Fabricate is ready.
 The hook fires after the run's side effects are committed, so subscribers observe the final state.
+Runs that the startup world-time catch-up resolves fire before `fabricate.ready`, so a subscriber registers in its own module's `init` or `setup` hook.
 
 The payload is a frozen, cloned object with these fields.
 
@@ -1392,33 +1396,46 @@ The payload is a frozen, cloned object with these fields.
 | `recipeId`, `recipeName` | `null` for a salvage and when redacted. |
 | `sourceComponentId`, `sourceItemUuid` | The salvaged component and item, present on a salvage only. |
 | `outcomeId` | The outcome tier of the check that ended the run, or `null`. |
+| `secretCheck` | `true` when the run's checks were rolled secretly and always `false` for a salvage. |
 | `createdItems` | `[{ itemUuid, componentId, quantity }]` for every item the run created. |
 | `runId`, `worldTime` | The run and the world time it was published at. |
 
+`initiatedBy` is read from the trigger the request carried, so it is informational and not an authority.
 The payload carries no check formulas, modifiers, dice or other check detail.
-A failed alchemy attempt, an alchemy attempt whose recipe its initiator has not discovered, and a secret check published on a client that is not a GM's are redacted.
+
+**Redaction.** A run's checks are secret when its initiator is not a GM and cannot see its recipe, the rule the check evaluator rolls by.
+Recipe visibility is judged for the initiator, with the crafting actor and the run's component source actors, when the hook publishes.
+A failed alchemy attempt and an alchemy attempt whose recipe its initiator has not discovered are redacted on every client.
+A run whose `secretCheck` is `true` is redacted on a client that is not a GM's.
 A redacted payload has `null` for `recipeId`, `recipeName` and `outcomeId`, and an empty `createdItems`.
+A GM client's payload keeps a secret check's recipe, outcome and created items, so a module that relays payloads to players must not forward them when `secretCheck` is `true`.
 
 **Where it fires.** Each path publishes on one client.
 
 - A craft that runs without a lifecycle version publishes on the client that called it.
-- A versioned craft publishes on the active GM's client, inside the GM's execution of the command, and the requesting client never publishes.
-- A run that world time matures publishes on the GM client that resolves it.
-- A salvage publishes on the client that resolves it, and a timed salvage resumes on the primary GM's client.
+- A versioned craft publishes on the active GM's client, inside the GM's execution of the command that ended the run, and the requesting client never publishes.
+- A versioned run that world time matures publishes on the active GM's client.
+- An immediate salvage publishes on the client that started it, and a timed salvage on the primary GM's client when world time resumes it.
 
+No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+Two tabs of one GM user share that identity, and only the tab that executes the command publishes.
 The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
 The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.
 A subscriber that needs every run on every client has to relay the payload itself, for example over its own socket.
 
 Publication never throws into the crafting or salvage flow.
-Payload construction and emission are guarded beyond Foundry's own listener guard, so a subscriber error is logged and does not change the run or the result returned to the caller.
+Payload construction and emission are guarded beyond Foundry's own listener guard, so a synchronous subscriber error is logged and does not change the run or the result returned to the caller.
+A rejection from an `async` listener is caught by neither guard, so an async subscriber handles its own errors.
 The hook name and payload shape are a public, backwards-compatible contract within a major version, and `schemaVersion` signals future change.
 
-```javascript
-Hooks.once('fabricate.ready', () => {
-  const { RUN_COMPLETED } = game.fabricate.api.HOOKS.crafting;
+The example registers in `init`, so it also hears the runs the startup catch-up resolves.
+It handles versioned runs on the active GM's client only, which sees each of them once.
+A player's legacy crafts and immediate salvages fire on that player's client, so a module that needs them listens there too and relays.
 
-  Hooks.on(RUN_COMPLETED, (run) => {
+```javascript
+Hooks.once('init', () => {
+  Hooks.on('fabricate.crafting.runCompleted', (run) => {
+    if (!game.users.activeGM?.isSelf) return;
     if (run.status !== 'succeeded') return;
     console.log(`${run.kind} run ${run.runId} created`, run.createdItems);
   });
@@ -6250,7 +6267,7 @@ Fabricate stores data in Foundry's settings and flags:
 |:-----|:-----|:--------|
 | `fabricate.ready` | After module initialisation and guarded startup world-time processing complete | None |
 | `fabricate.registerPublications` | Once per page load, after the `ready` startup sequence and before `fabricate.ready` | `api` (`game.fabricate.api`), see [Registering A Publication](#registering-a-publication) |
-| `fabricate.crafting.runCompleted` | Once per crafting or salvage run that ends succeeded or failed, after side effects commit | See [Subscribing To Crafting Hooks](#subscribing-to-crafting-hooks) |
+| `fabricate.crafting.runCompleted` | At most once per crafting or salvage run that ends succeeded or failed, after side effects commit, on the one client that resolved it, and no single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage. | See [Subscribing To Crafting Hooks](#subscribing-to-crafting-hooks) |
 | `fabricate.gathering.attemptCompleted` | Once per terminal gathering attempt (success/failure, immediate/timed), after side effects commit | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.gathering.eventTriggered` | Once per encounter an attempt triggers | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.manager.navProviderRegistered` | A companion provider takes a GM Manager navigation surface | See [Manager Hooks](#manager-hooks) |

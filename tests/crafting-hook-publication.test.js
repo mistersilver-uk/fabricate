@@ -100,6 +100,7 @@ describe('a crafting run payload', () => {
         recipeId: RECIPE.id,
         recipeName: RECIPE.name,
         outcomeId: 'tier-fine',
+        secretCheck: false,
         createdItems: [
           { itemUuid: 'Item.a', componentId: 'blade', quantity: 1 },
           { itemUuid: 'Item.b', componentId: 'hilt', quantity: 2 },
@@ -162,6 +163,22 @@ describe('a crafting run payload', () => {
     const [payload] = payloadsOf(hooks);
     assert.equal(payload.createdItems[0].quantity, 1);
     assert.equal(payload.worldTime, 0);
+  });
+
+  it('reports any initiation but a timed one as immediate', () => {
+    const { publisher, hooks } = publisherFor();
+    publisher.publishCraftRun({ actor: ACTOR, run: craftRun(), initiatedBy: 'scheduled' });
+    assert.equal(payloadsOf(hooks)[0].initiatedBy, 'immediate');
+  });
+
+  it('keeps a craft and a salvage that share a run id apart', () => {
+    const { publisher, hooks } = publisherFor();
+    publisher.publishCraftRun({ actor: ACTOR, run: craftRun({ id: 'shared' }) });
+    publisher.publishSalvageRun({ actor: ACTOR, run: { id: 'shared' }, status: 'succeeded' });
+    assert.deepEqual(
+      payloadsOf(hooks).map((payload) => payload.kind),
+      ['craft', 'salvage']
+    );
   });
 
   it('names no salvage source on a craft', () => {
@@ -263,6 +280,12 @@ describe('redaction', () => {
     assert.deepEqual(redactedFields(payloadsOf(hooks)[0]), REDACTED);
   });
 
+  it('a brew whose recipe no longer exists is redacted, whatever access answers', () => {
+    const { publisher, hooks } = publisherFor({ visible: true });
+    publisher.publishCraftRun({ actor: ACTOR, run: alchemyRun({ recipeId: 'deleted' }) });
+    assert.deepEqual(redactedFields(payloadsOf(hooks)[0]), REDACTED);
+  });
+
   it('a brew whose access cannot be judged is redacted', () => {
     const { publisher, hooks } = publisherFor({ visible: true });
     publisher.recipeAccess = () => undefined;
@@ -279,22 +302,50 @@ describe('redaction', () => {
     assert.equal(payloadsOf(hooks)[0].createdItems.length, 2);
   });
 
-  for (const secret of [{ secret: true }, { visibility: { secret: true } }]) {
-    const form = Object.keys(secret)[0];
-    it(`a secret check (${form}) is redacted on a player client and kept on a GM client`, () => {
-      const run = () => {
-        const record = craftRun();
-        Object.assign(record.steps[1].lastCheckResult, secret);
-        return record;
-      };
-      const player = publisherFor({ viewer: PLAYER });
-      player.publisher.publishCraftRun({ actor: ACTOR, run: run() });
-      assert.deepEqual(redactedFields(payloadsOf(player.hooks)[0]), REDACTED);
-      const gm = publisherFor({ viewer: GM });
-      gm.publisher.publishCraftRun({ actor: ACTOR, run: run() });
-      assert.equal(payloadsOf(gm.hooks)[0].outcomeId, 'tier-fine');
-    });
-  }
+  it('a run whose initiator cannot see its recipe had secret checks: marked on a GM client, redacted on a player client', () => {
+    const gm = publisherFor({ viewer: GM, visible: false });
+    gm.publisher.publishCraftRun({ actor: ACTOR, run: craftRun() });
+    const [kept] = payloadsOf(gm.hooks);
+    assert.equal(kept.secretCheck, true);
+    assert.equal(kept.outcomeId, 'tier-fine');
+    assert.equal(kept.recipeId, RECIPE.id);
+    const player = publisherFor({ viewer: PLAYER, visible: false });
+    player.publisher.publishCraftRun({ actor: ACTOR, run: craftRun() });
+    const [hidden] = payloadsOf(player.hooks);
+    assert.equal(hidden.secretCheck, true);
+    assert.deepEqual(redactedFields(hidden), REDACTED);
+  });
+
+  it('a run a GM started is never secret, and a recorded result field does not make it so', () => {
+    const run = craftRun({ userId: GM.id });
+    Object.assign(run.steps[1].lastCheckResult, { secret: true, visibility: { secret: true } });
+    const { publisher, hooks } = publisherFor({ viewer: PLAYER, visible: false });
+    publisher.publishCraftRun({ actor: ACTOR, run });
+    const [payload] = payloadsOf(hooks);
+    assert.equal(payload.secretCheck, false);
+    assert.equal(payload.outcomeId, 'tier-fine');
+  });
+
+  it('judges the initiator with the crafting actor and the run’s component sources', () => {
+    const sources = { 'Actor.chest': { id: 'chest' }, 'Actor.gone': null };
+    const seen = [];
+    const { publisher } = publisherFor();
+    publisher.getActor = (uuid) => sources[uuid] ?? null;
+    publisher.recipeAccess = (args) => {
+      seen.push(args);
+      return { visible: true };
+    };
+    const run = craftRun({ componentSourceActorUuids: ['Actor.chest', 'Actor.gone'] });
+    publisher.publishCraftRun({ actor: ACTOR, run });
+    assert.deepEqual(seen, [
+      {
+        recipe: RECIPE,
+        viewer: PLAYER,
+        craftingActor: ACTOR,
+        componentSourceActors: [sources['Actor.chest']],
+      },
+    ]);
+  });
 });
 
 describe('containment', () => {
@@ -361,6 +412,7 @@ describe('a salvage payload', () => {
         sourceComponentId: 'ore',
         sourceItemUuid: 'Item.ore',
         outcomeId: 'tier-fine',
+        secretCheck: false,
         createdItems: [{ itemUuid: 'Item.shard', componentId: 'shard', quantity: 2 }],
         runId: 'salvage-1',
         worldTime: 50,
@@ -389,12 +441,25 @@ describe('a salvage payload', () => {
     assert.equal(payloadsOf(hooks).length, 1);
   });
 
-  it('a secret salvage check is redacted on a player client', () => {
-    const { publisher, hooks } = publisherFor({ viewer: PLAYER });
-    salvage(publisher, { checkResult: { secret: true, data: { outcomeId: 'tier-fine' } } });
+  it('a salvage check is never secret, so a player client sees its outcome and awards', () => {
+    const { publisher, hooks } = publisherFor({ viewer: PLAYER, visible: false });
+    salvage(publisher);
     const [payload] = payloadsOf(hooks);
-    assert.equal(payload.outcomeId, null);
-    assert.deepEqual(payload.createdItems, []);
+    assert.equal(payload.secretCheck, false);
+    assert.equal(payload.outcomeId, 'tier-fine');
+    assert.equal(payload.createdItems.length, 1);
+  });
+
+  it('remembers a bounded number of announced runs, forgetting the oldest first', () => {
+    const { publisher, hooks } = publisherFor();
+    const announce = (id) => salvage(publisher, { run: { id, userId: PLAYER.id } });
+    for (let index = 0; index <= 500; index += 1) announce(`run-${index}`);
+    assert.equal(payloadsOf(hooks).length, 501);
+    announce('run-500');
+    announce('run-2');
+    assert.equal(payloadsOf(hooks).length, 501, 'every run but the oldest is still remembered');
+    announce('run-0');
+    assert.equal(payloadsOf(hooks).length, 502, 'the oldest was forgotten');
   });
 });
 
@@ -434,6 +499,27 @@ describe('the versioned command wrapper', () => {
         [['succeeded', initiatedBy]]
       );
     }
+  });
+
+  it('a world-time trigger on a command other than execute is not timed', async () => {
+    const world = commandWorld(craftRun({ status: 'inProgress' }));
+    const ops = withCraftingRunPublication(world.base, () => world.publisher);
+    await ops.takeAction(command(world.store, { payload: { trigger: 'worldTime' } }));
+    assert.equal(payloadsOf(world.hooks)[0].initiatedBy, 'immediate');
+  });
+
+  it('a reply that names no run announces the run the command carried', async () => {
+    const world = commandWorld(craftRun({ status: 'inProgress' }));
+    world.base.execute = async () => {
+      world.store.run = { ...world.store.run, status: 'succeeded' };
+      return { success: true };
+    };
+    const ops = withCraftingRunPublication(world.base, () => world.publisher);
+    await ops.execute(command(world.store));
+    assert.deepEqual(
+      payloadsOf(world.hooks).map((payload) => payload.runId),
+      ['run-1']
+    );
   });
 
   it('a settled rest is timed and an iterative attempt that ends the run is immediate', async () => {
@@ -488,7 +574,7 @@ describe('the versioned command wrapper', () => {
     assert.equal(payloadsOf(world.hooks).length, 0);
   });
 
-  it('a start with no prior run announces the fizzle it recorded', async () => {
+  it('a fizzle with no prior run announces the run it recorded', async () => {
     const world = commandWorld(null);
     world.base.executeAlchemyFizzle = async () => {
       world.store.run = {
