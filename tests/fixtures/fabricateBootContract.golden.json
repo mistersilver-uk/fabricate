@@ -602,6 +602,14 @@
       "length": 1
     },
     {
+      "name": "_requireOwnerActor",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 2
+    },
+    {
       "name": "_requireReady",
       "enumerable": false,
       "writable": true,
@@ -667,6 +675,14 @@
     },
     {
       "name": "_runMigrations",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
+      "name": "_systemCheckSeams",
       "enumerable": false,
       "writable": true,
       "configurable": true,
@@ -808,6 +824,14 @@
       "configurable": true,
       "accessor": false,
       "length": 1
+    },
+    {
+      "name": "describeSystemCheck",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
     },
     {
       "name": "destroyComponents",
@@ -1411,6 +1435,14 @@
     },
     {
       "name": "rollGatheringStamina",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
+      "name": "rollSystemCheck",
       "enumerable": false,
       "writable": true,
       "configurable": true,

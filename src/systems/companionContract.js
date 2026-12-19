@@ -46,7 +46,7 @@ export const COMPANION_MEMBER_KINDS = Object.freeze({
   accessor: 'accessor',
 });
 
-/** One frozen member row; the table below is fifteen TUPLES through this one factory. */
+/** One frozen member row; the table below is seventeen TUPLES through this one factory. */
 function companionMember([name, host, path, promise, kind]) {
   return Object.freeze({ name, host, path, promise, kind });
 }
@@ -85,6 +85,8 @@ export const COMPANION_MEMBERS = Object.freeze(
     ['readPooledHoldings', HOST_FACADE, 'readPooledHoldings', STABLE, METHOD],
     ['consumePooledHoldings', HOST_FACADE, 'consumePooledHoldings', STABLE, METHOD],
     ['validateChoiceGroup', HOST_FACADE, 'validateChoiceGroup', STABLE, METHOD],
+    ['describeSystemCheck', HOST_FACADE, 'describeSystemCheck', STABLE, METHOD],
+    ['rollSystemCheck', HOST_FACADE, 'rollSystemCheck', STABLE, METHOD],
   ].map(companionMember)
 );
 
@@ -93,7 +95,7 @@ export const COMPANION_MEMBERS = Object.freeze(
  * outcome without a bump, renaming or removing one is a bump, and callers branch on `success`
  * first and treat an unknown `outcome` as a generic refusal. Each token maps to itself.
  * `notReady` is answered by every `stable` method member, `gmOnly` by all but the declared
- * exception `validateChoiceGroup`, and `noActor` by the seven that target an actor.
+ * exceptions, and `noActor` by the eight that target an actor.
  */
 export const COMPANION_OUTCOMES = Object.freeze({
   // Shared, in the gate order GM -> actor -> readiness.
@@ -185,24 +187,24 @@ export const COMPANION_OUTCOMES = Object.freeze({
   validated: 'validated',
   invalidGroup: 'invalidGroup',
   sideUnsupported: 'sideUnsupported',
+
+  // describeSystemCheck and rollSystemCheck (`companionSystemCheckContract.js`).
+  checkModeUnsupported: 'checkModeUnsupported',
+  invalidCheckKind: 'invalidCheckKind',
 });
 
 /**
- * Where a caller calls from; required with no default, since nothing distinguishes a GM click
- * from a synced tick firing on every client. `gmAction` is gated on `isGM` alone; `broadcast`
- * also requires the elected executor (`notElected`), or N clients apply N different results.
- * A missing or unknown value is an `invalidCallSite` refusal, never a throw.
+ * Where a caller calls from; required with no default. `gmAction` is gated on `isGM` alone,
+ * `broadcast` also on the elected executor, and `ownerAction`, a local user gesture, is accepted
+ * by `rollSystemCheck` alone. A missing or unknown value is `invalidCallSite`, never a throw.
  */
 export const COMPANION_CALL_SITES = Object.freeze({
   gmAction: 'gmAction',
   broadcast: 'broadcast',
+  ownerAction: 'ownerAction',
 });
 
-/**
- * Outcomes that answer `success: true`: the question was answered or the act happened, so
- * `alreadyKnown` and `notAffordable` are successes. `buildResult` also requires a message key,
- * so an outcome omitted here silently answers `false`.
- */
+/** `success: true` outcomes (answered or happened); `buildResult` also requires a message key. */
 const SUCCESSFUL_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.granted,
   COMPANION_OUTCOMES.alreadyKnown,
@@ -223,10 +225,7 @@ const SUCCESSFUL_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.consumed,
 ]);
 
-/**
- * `grantRecipeKnowledge`'s outcome -> key table. Comments name key namespaces without the dotted
- * prefix: the localization guards capture a partial key literal as a namespace base.
- */
+/** `grantRecipeKnowledge`'s table; comments name namespaces without a dotted key prefix. */
 export const KNOWLEDGE_GRANT_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.granted]: 'FABRICATE.Knowledge.Grant.Success',
   [COMPANION_OUTCOMES.alreadyKnown]: 'FABRICATE.Knowledge.Grant.AlreadyKnown',
@@ -313,10 +312,7 @@ export const BULK_CHECK_DECISION_MESSAGE_KEYS = Object.freeze({
 /** The bulk decision's generic refusal, with no outcome: `rollFailed` and `cancelled` would lie. */
 const BULK_CHECK_DECISION_FALLBACK_KEY = 'FABRICATE.Check.BulkDecision.Failed';
 
-/**
- * Entry-only award outcomes, as data: the dead-vocabulary sweep needs them in the
- * key table, so the call-level set is that table's keys minus this list.
- */
+/** Entry-only award outcomes; the call-level set is the key table's keys minus this list. */
 export const COMPONENT_AWARD_ENTRY_OUTCOMES = Object.freeze([
   COMPANION_OUTCOMES.componentNotFound,
   COMPANION_OUTCOMES.invalidQuantity,
@@ -364,10 +360,7 @@ export const CURRENCY_CREDIT_MESSAGE_KEYS = Object.freeze({
   [COMPANION_OUTCOMES.notReady]: 'FABRICATE.Currency.Credit.NotReady',
 });
 
-/**
- * The cost axes a pooled request may name, as symbols. Which a member serves is its
- * own behaviour: the consume refuses a tool as `costTypeUnsupported`, as wear is out of scope.
- */
+/** The pooled cost axes, as symbols; the consume refuses a tool as `costTypeUnsupported`. */
 export const POOLED_COST_TYPES = Object.freeze({
   component: 'component',
   currency: 'currency',
@@ -851,12 +844,13 @@ export function pooledHoldingsConsumeResult(outcome, messageData = null, record 
 }
 
 /**
- * The call-site rule, existing once for every member that declares one: pure,
- * with election as a seam, run after the readiness refusal. `invalidCallSite` covers a missing
- * and an unrecognised value alike.
+ * The call-site rule, once for every member that declares one: pure, with election as a seam, run
+ * after readiness. `ownerAction` passes only where the member opts in; anything else unrecognised
+ * or missing is `invalidCallSite`.
  */
-export function gateCompanionCallSite(request, seams) {
+export function gateCompanionCallSite(request, seams, { ownerAction = false } = {}) {
   const callSite = request?.callSite;
+  if (ownerAction && callSite === COMPANION_CALL_SITES.ownerAction) return null;
   if (callSite !== COMPANION_CALL_SITES.gmAction && callSite !== COMPANION_CALL_SITES.broadcast) {
     return COMPANION_OUTCOMES.invalidCallSite;
   }
