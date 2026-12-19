@@ -180,7 +180,12 @@ function assertCleanConsole(client, label) {
 
 /** The player's three proofs on one joined client. */
 async function provePlayer(ctx, seeded) {
-  const player = await joinAs(ctx.page, PLAYER);
+  let player = null;
+  await runStep(ctx, 'system-check-player-join', async () => {
+    player = await joinAs(ctx.page, PLAYER);
+    return {};
+  });
+  if (!player) return;
   try {
     await runStep(ctx, 'system-check-blind', () => proveBlindRoll(player, seeded));
     await runStep(ctx, 'system-check-dismissed', () => proveDismissed(player, seeded));
