@@ -219,6 +219,8 @@ When a step ends in success with a later step to go, **Start step N** takes that
 While the step waits to start, the Journal lists what it takes beside the button.
 Each requirement shows what the character holds, with any shortfall marked, and the tools the step needs are listed too.
 Where a requirement can be met by more than one item, you choose here which stock it takes, and **Start step N** uses your choice.
+A requirement with item, currency or **All of** options shows as a **Choose one** band, and an unstarted stage lets you choose a frame in it.
+A coin part counts as met when you can afford it, and a choice whose option was removed stays chosen, reads "No longer available" and needs replacing.
 When the system has **Chat output** on, every step that ends posts a card to chat.
 The card of a step that does not end the workpiece lists the inputs that step took and the tools it used.
 The card that ends the workpiece lists every input the workpiece took across all its steps, added up by item, and every tool any step used, once.
