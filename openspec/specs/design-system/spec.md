@@ -2867,7 +2867,7 @@ It is a MEMBER and not a composition, because it owns three decisions no caller 
 Each count reads as a whole number of zero or more, and a right-click on the trigger zeroes the drawn units and keeps every other key.
 A bounds input drawn as two steppers stays ruled out; a duration is one field.
 The units are `years`, `months`, `weeks`, `days`, `hours` and `minutes`, drawn in that descending order, and a caller that names none draws core's five, which leave `weeks` out, so a recipe's stored duration never gains a key it did not hold.
-A drawn unit a value lacks is added in ascending order; that is the field's own rule, not a stored one.
+A step adds a drawn unit the value lacks in ascending order; that is the field's own rule, not a stored one.
 A recipe or a step saved through the field stores the same `timeRequirement` it stored through the editors the field replaced, and a rest the same `rest.time`, because `Recipe`'s normalizer and the rest's rebuild the value in their own order whatever order the field emits.
 
 Its family is rooted at `.fabricate-duration-field` and its panel at `.fabricate-duration-field-panel`, never under `.fabricate-manager`, so it draws alike under any root and under the standalone style root.
