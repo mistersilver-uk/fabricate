@@ -39,7 +39,7 @@
   import { localizeOrWith } from '../util/localizeOrWith.js';
   import PickerRow from './PickerRow.svelte';
   import Chip from './Chip.svelte';
-  import { ALL_OF_GLYPH, allOfName } from '../../presenters/allOfLabel.js';
+  import { ALL_OF_GLYPH, joinAllOfNames } from '../../presenters/allOfJoin.js';
   import { isAllOfOption } from '../../../utils/ingredientOptionLeaves.js';
   import KindAdder from './KindAdder.svelte';
   import { emptyIngredientOption, fromValue, subjectName, toValue } from './pickerRowKinds.js';
@@ -371,7 +371,7 @@
 
 <!-- The interim read-only row of an All-of option, removable and nothing else. -->
 {#snippet allOfRow(option, index)}
-  {@const name = allOfName(option.allOf.map(partName))}
+  {@const name = joinAllOfNames(option.allOf.map(partName), localizeOr)}
   <Chip
     tone="neutral"
     density="row"
