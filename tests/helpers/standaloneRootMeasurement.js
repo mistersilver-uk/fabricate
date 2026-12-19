@@ -515,9 +515,12 @@ function equalFooter({ id, host }) {
 
 /**
  * Past the fonts and every running animation and transition on an element in `scopes`, selectors,
- * or in the whole page; transitions stay on, so a read never lands mid-transition.
+ * or in the whole page; transitions stay on, so a read never lands mid-transition. Font Awesome's
+ * `fa-spin` glyph alone is not waited for, because it never finishes: it is held at its first
+ * frame, because it turns between the two hosts' reads. Any other endless animation holds the
+ * read, so a component that starts one fails its shard.
  */
-async function settled(tab, scopes = null) {
+export async function settled(tab, scopes = null) {
   await tab.evaluate(async (selectors) => {
     const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
     await frame();
@@ -531,19 +534,16 @@ async function settled(tab, scopes = null) {
       .filter((animation) =>
         within.some((node) => node.contains(animation.effect?.target ?? null))
       );
-    // An endless animation, as Font Awesome's spinning busy glyph under the harvested sheet, never
-    // finishes and turns between the two hosts' reads, so it is held at its first frame.
-    const endless = (animation) => animation.effect?.getComputedTiming().iterations === Infinity;
-    const finite = [];
+    const waited = [];
     for (const animation of running) {
-      if (!endless(animation)) {
-        finite.push(animation);
+      if (!animation.effect.target.closest('.fa-spin')) {
+        waited.push(animation);
         continue;
       }
       animation.pause();
       animation.currentTime = 0;
     }
-    await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
+    await Promise.all(waited.map((animation) => animation.finished.catch(() => {})));
     await frame();
   }, scopes);
 }

@@ -137,6 +137,7 @@ describe('the published Caption', () => {
   for (const [claim, props, message] of [
     ['an absent text', {}, 'Caption requires a non-empty "text"'],
     ['an empty text', { text: '' }, 'Caption requires a non-empty "text"'],
+    ['a text of white space alone', { text: ' \n ' }, 'Caption requires a non-blank string "text"'],
     ['a class', { text: TEXT, class: 'x' }, '"class" is not a data attribute'],
     ['a tone', { text: TEXT, tone: 'warning' }, '"tone" is not a data attribute'],
   ]) {

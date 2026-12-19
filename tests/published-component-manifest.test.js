@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published EditorValidationSurface adds its callback, two stripped rows and census row to the lists this file pins by name
+// ratchet-exempt(file-size): this file pins every published entry's stripped rows, census rows and callbacks by name in one place
 /**
  * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
@@ -857,6 +857,17 @@ describe('the per-item members the seam strips', () => {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
       assert.equal(entry?.props[key]?.kind, 'data', spec);
     }
+  });
+
+  it('are the members the spec names, in its order', () => {
+    const spec = readFileSync(
+      resolve(import.meta.dirname, '../openspec/specs/ui-extension-points/spec.md'),
+      'utf8'
+    ).split('\n');
+    const sentence = spec.find((line) => line.startsWith('The stripped members are '));
+    assert.ok(sentence, 'the spec names the stripped members');
+    const named = [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
+    assert.deepEqual(named, [...STRIPPED_ITEM_MEMBERS]);
   });
 });
 

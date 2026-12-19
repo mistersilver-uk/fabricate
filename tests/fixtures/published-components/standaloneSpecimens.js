@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the list leaves add their specimens to the one table the shards deal, which must hold every widened entry
+// ratchet-exempt(file-size): the shards deal every widened entry from this one table, so it must hold each specimen
 /**
  * The specimens the standalone style root's rendered admission test draws: each widened entry's
  * props, covering every value of the vocabularies that test reads from the components, with the
@@ -225,7 +225,7 @@ const LOG_LIST = Object.freeze({
       key: 'brew',
       text: 'Brewed a tonic',
       when: 'Day 3',
-      outcome: { label: 'Success', tone: 'success' },
+      outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
     },
     { key: 'rest', text: 'Rested a day', when: 'Day 4' },
   ],
@@ -274,6 +274,11 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       reach: reach('button', 'button', { inert: true }),
     },
     'button-icon': button({ icon: 'fas fa-plus', children: 'Add step', onclick: press }),
+    // An unavailable button keeps its Tab stop and draws the disabled face under the pointer.
+    'button-unavailable': {
+      props: { unavailable: true, description: 'Needs a forge', children: 'Craft', onclick: press },
+      reach: reach('button', 'button', { inert: true }),
+    },
   }),
   StatusToggle: Object.freeze({
     'toggle-off': button({ on: false, ariaLabel: 'Group by category', onclick: press }),
@@ -571,6 +576,8 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       columns: 3,
     }),
     'cards-one-column': chosenCard({ columns: 1 }),
+    'cards-legend-visible': chosenCard({ legendVisible: true }),
+    'cards-hint': chosenCard({ legendVisible: true, hint: 'Changing the method resets each step' }),
     'cards-manual': chosenCard({ activation: 'manual' }),
     'cards-example-badge': chosenCard({
       options: CARDS.map((card) =>

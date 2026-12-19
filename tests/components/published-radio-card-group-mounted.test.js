@@ -152,8 +152,6 @@ describe('the published RadioCardGroup', () => {
       'value',
       'onChange',
       'legend',
-      'legendVisible',
-      'hint',
       'layout',
       'columns',
       'disabled',
@@ -163,6 +161,8 @@ describe('the published RadioCardGroup', () => {
       'max',
       'capReason',
       'countTemplate',
+      'legendVisible',
+      'hint',
     ]);
     assert.deepEqual(described.props.onChange, { kind: 'callback', required: true });
     assert.equal(described.root, 'any');

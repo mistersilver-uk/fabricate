@@ -357,7 +357,7 @@ It exists once Fabricate's own `init` listener has run, so a companion reads it 
 
 ### The manifest and versioning
 
-- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, onlyMembers?, element?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
+- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, keyedBy?, onlyMembers?, element?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
 `requiredWhen` names another `data` key of the same entry; the key is required while that key is truthy.
 Giving an existing key `requiredWhen` is a narrowing.
 `waivedBy` lists other `data` keys of the same entry, none `required`, on a `required` `text` or `data` key, which may then be absent or `''` while every key it lists holds a non-blank string (M9), as `Chip`'s `children` lists `icon` and `ariaLabel`; `describe` does not state it and still reports the key `required`, and giving an existing key `waivedBy` is a widening.
@@ -367,7 +367,8 @@ Giving an existing key `requiredWhen` is a narrowing.
 `itemContains` pairs member names of a `data` key's array items as `{ <member>: <other member> }`, each item's non-blank string `<member>` having to contain the words of its `<other member>`, a string or a number held as its digits, as one whole run (M22), as `SegmentedControl`'s `options` pairs `ariaLabel` with `label`; `describe` does not state it, and giving an existing key `itemContains` is a narrowing.
 `listMember` names a member, on a `required` `data` key whose value must then be a plain object holding that member as an array (M24), as `ChoiceGroup`'s `group` names `members`.
 `onlyMembers` lists the members, on a `data` key whose passed value must then be a plain object holding no other (M24), as `ChoiceGroup`'s `offer` lists `kinds` and `catalogue`.
-Registration refuses any other `listMember` or `onlyMembers` with `<name> "<key>" has an unknown <member> "<value>"`, `describe` states neither, and giving an existing key either is a narrowing.
+`keyedBy` names a member, on a `required` `data` key whose value must then be an array of plain objects, each holding that member as a non-empty string that no other item holds (M24), as `LogList`'s `entries` names `key`.
+Registration refuses any other `listMember`, `keyedBy` or `onlyMembers` with `<name> "<key>" has an unknown <member> "<value>"`, `describe` states none of them, and giving an existing key one is a narrowing.
 `restOn` is `'control'` where the component's rest keys land on a control it draws, and is otherwise absent.
 It is not part of the described shape: a companion learns that an entry reserves rest names from that entry's group, never from `describe`.
 `tooltip` is `true` on an entry whose `restOn` is `'control'` where Fabricate writes a Foundry tooltip attribute on that control in every mount, and is otherwise absent; it reserves `data-locked` beside the names `restOn` reserves, and `describe` does not state it.
@@ -533,6 +534,7 @@ It refuses a `lazy` that is not a boolean with an `Error` ending `<name> has an 
 
 - A `data` key takes data (M10 to M12) and the component receives a snapshot copy.
 - A `required` `data` key named `ariaLabel`, `label`, `title` or `legend` that no `contains` key names and that states no `waivedBy` or `waivedWhen`, as `Select`'s and `SegmentedControl`'s `ariaLabel`, `Modal`'s `title` and `Meter`'s `label`, refuses a value that is not a string, or is white space alone, with `<Entry> requires a non-blank string "<key>"` (M9); `''` and absence are refused as before, and the key list is read from the manifest.
+- `Caption`'s `text` and `ListState`'s `loadingLabel` and `retryLabel` refuse a string of white space alone with the same fault (M9).
 This is not a narrowing under the versioning rule: each such key's group states it as final display text naming the control, so a non-string or a string of white space alone was already outside its accepted values.
 - A `text` key takes a string.
 Fabricate draws it as plain text inside the component and never reads it as HTML; the element Fabricate wraps it in is private.
@@ -1231,15 +1233,17 @@ Each group states the accepted values of every key that entry publishes.
     The companion gives `target` `display: flex`, as for an inline mark: the button then hugs its label, and `true` spans `target`.
     In a block `target` a `dashed` button hugs its label too, as every native button does, so only `fullWidth: true` spans `target`.
   - `disabled` is `true` or `false`.
-    `true` draws the button as unavailable whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
+    `true` draws the disabled face whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
     It is for a verb that cannot apply and whose reason the surrounding text already gives: a keyboard or screen-reader user tabs past a disabled button and is shown no tooltip, so nothing at the button can say why.
     A verb the user is refused for a reason passes `unavailable` instead, or stays enabled and answers its press with the reason, in a `Notice` or a notification of the companion's.
-    The unavailable label is not held to the contrast floor.
+    The disabled label is not held to the contrast floor.
     The companion never passes `true` while the button holds focus, an `update` made inside `onclick` included, so a press that starts work passes `busy`, which leaves the button enabled.
-  - `unavailable` is `true` or absent, and defaults to `false`: `true` is the readable disabled form, for a verb the user is refused for a reason that must stay readable at the button.
+  - `unavailable` is a boolean, `false` by default.
+    Only `true` draws it, the readable disabled form, for a verb the user is refused for a reason that must stay readable at the button.
+    Any other value, the string `'true'` among them, leaves the button available.
     The button keeps its place in the tab order and its focus, takes `aria-disabled="true"` and never `disabled`, is drawn in the disabled face whatever the visual role, at rest and under the pointer, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
     The companion states why through `description`, which a keyboard or screen-reader user who reaches the button is given; an `update` that passes `true` to a focused button leaves focus on it, where a `disabled` one drops focus to the document body.
-    Only `true` draws it: any other value, the string `'true'` among them, leaves the button available.
+    When the reason is drawn as visible text, as a `Caption`, the companion points `aria-describedby` at it and passes no `description` with the same words.
     The unavailable label is not held to the contrast floor.
   - `busy` is `true` or `false`.
     `true` marks an action in flight: the button keeps its place in the tab order and its focus, takes `aria-busy="true"` and `aria-disabled="true"` and never `disabled`, is drawn dimmed under the progress cursor, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
@@ -1853,7 +1857,7 @@ Each group states the accepted values of every key that entry publishes.
     When `onChange` returns, or throws, Fabricate checks the radio of the mount's `value` again, so to accept a choice the companion makes the `update` that passes it from inside `onChange`, before any `await`, and the new card is drawn chosen; a choice the companion declines leaves the previous card chosen.
   - `legend` is required and is the fieldset's name, final display text drawn visually hidden unless `legendVisible` is `true`; a legend of white space alone leaves the fieldset with no name, so the companion never passes one.
   - `legendVisible` is a boolean: `true` draws the legend on screen above the cards, in the muted ink, uppercase and bold, a chip gap above them, so the group's own name is its visible caption and the companion draws no caption beside it; any other value keeps the legend visually hidden.
-  - `hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing; an empty string draws none.
+  - `hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing, and it is the first of the fieldset's descriptions, through its `aria-describedby`; an empty string draws none.
     The note joins no radio's description, so the companion states in it nothing a radio's own text must carry.
   - `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
   - `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
@@ -3018,8 +3022,10 @@ Each group states the accepted values of every key that entry publishes.
   - It is the design system's log list (`<LogList>` in the library): a named list of past entries, as finished runs, each a line of text over its time beside an optional tile and outcome chip, which a press may open.
     It is one `role="list"` element, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and each entry is a `listitem` 44px high whose lines end in an ellipsis where they do not fit, with the whole text as each line's `title`.
   - `ariaLabel` is required final display text naming the list, as "Finished runs"; a `mount` without it, or with `''`, is refused with `LogList requires a non-empty "ariaLabel"`.
-  - `entries` is a required array of `{ key, text, when?, art?, tone?, outcome? }`, one entry per item in its order: `key` is a string unique in the list, `text` the entry's line, `when` its time as the companion formats it, `art` an image URL drawn as a 26px tile, and `tone: 'danger'` grounds a failed entry in the danger fill.
+  - `entries` is a required array of `{ key, text, when?, art?, tone?, outcome? }`, one entry per item in its order: `key` is a required non-empty string unique in the list, `text` the entry's line, `when` its time as the companion formats it, `art` an image URL drawn as a 26px tile, and `tone: 'danger'` grounds a failed entry in the danger fill.
     `outcome` is `{ icon, label, tone? }`, a chip saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
+    `icon` is required, and an `icon` that is not a non-blank string draws the chip with no glyph.
+    A `mount` or `update` whose `entries` is not an array, or holds an entry that is not a plain object, whose `key` is absent, `''` or not a string, or whose `key` an earlier entry holds, is refused (M24), as `"entries[1].key" repeats "run-1"`.
     An entry's `props` and its outcome's `props` are stripped, so Fabricate writes neither, and its other members are private.
   - `selectedKey` is the open entry's `key`: its control states `aria-pressed="true"` and draws the accent edge, and `''` or a key no entry holds selects none.
   - `onOpen` is a callback, called with one argument, the entry as the companion passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
@@ -3053,6 +3059,7 @@ Each group states the accepted values of every key that entry publishes.
   - `error` is final display text: while it is not `''` and `loading` is not `true`, a non-blocking danger `Notice` titled with it is drawn in place of the body.
   - `errorDetail` is final display text drawn under the error's title.
   - `retryLabel` is final display text, the words of the error notice's action button, as "Try again"; `''` draws no action.
+  - A `loadingLabel` or `retryLabel` of white space alone is refused with `ListState requires a non-blank string "<key>"`.
   - `onRetry` is a callback, called with no argument on each press of that action; it is required while `retryLabel` is truthy, and a `mount` without it is refused with `ListState requires a non-empty "onRetry" when "retryLabel" is truthy`.
     Absent, the notice draws no action, and it is not called by `mount`, `update` or `destroy`.
   - `children` is a content slot holding the list's ready body, drawn while `loading` is not `true` and `error` is `''`; its element is kept while either form is drawn, so what the companion drew in it is drawn again after.
@@ -3061,13 +3068,13 @@ Each group states the accepted values of every key that entry publishes.
 - **`Caption`.**
   - It is the design system's control caption (`<Caption>` in the library): one `<p>` of muted text, 10.5px on a 1.5 line in `--fab-text-muted` with no margin, documenting the control directly above it, as what a player sees or why a press is refused, and saying nothing about the world, which a `Callout` states.
     It is the only element Fabricate draws in `target`, it draws alike under any ancestor, so it writes no standalone style root, and it takes no focus.
-  - `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`.
+  - `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
   - `id` is the caption's own `id`, a non-blank string, so the companion's control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
     The `id` is the companion's, so it keeps it unique in the document.
   - It takes no tone: a caption that warns is a `Callout` or a `Notice`.
   - Its rest keys land on the `<p>`, so the companion hooks the caption with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so the companion draws its own line there.
-- **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token` and `showTitle`, which a mount refuses (M8).
+- **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token`, `busyIcon` and `showTitle`, which a mount refuses (M8).
   `LogList`'s row, tile and type figures beyond what its group states, its classes, and its `action` snippet, which a mount refuses (M8).
   `WorldClockChip`'s type figures beyond what its group states, its classes and its `data-world-clock` hook.
   `FilterBar`'s class and how Fabricate insets a bar in its own manager columns.
@@ -3121,7 +3128,7 @@ Every other spread fails: a whole item, an item of a collection the entry does n
 A row names `<Entry>.<key>`, then each member that holds the items below it, then the member the seam drops.
 An `{#each}` item (destructured or not), an `{@const}` alias, a snippet parameter of the entry's own file and a child component's `$props()` key are traced to the data they hold.
 A failing spread of a whole item, of an expression no rule traces or of an unpublished collection is reported with a message that no row can name it.
-The stripped members are `InfoStrip.facts.props`, `PickerRow.amount.inputProps`, `EditorValidationSurface.groups.dataAttrs`, `EditorValidationSurface.groups.rows.dataAttrs` and `DataTable.rows.data`.
+The stripped members are `InfoStrip.facts.props`, `PickerRow.amount.inputProps`, `EditorValidationSurface.groups.dataAttrs`, `EditorValidationSurface.groups.rows.dataAttrs`, `DataTable.rows.data`, `LogList.entries.props` and `LogList.entries.outcome.props`.
 A row fails when no published closure spreads that member, whether its key is not `data`, its entry is not published or the component stopped spreading it.
 A spread inside a snippet declared in a child component's file is not traced.
 A snippet the entry declares is traced through the `{@render}` tags of the entry's own file, and through those of a child component it is passed to by name or inside the tag.
@@ -3185,7 +3192,7 @@ Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and
 | M6 | `target` is not empty | `target must be empty` |
 | M7 | `props` is not plain: its prototype is not `null`, or its prototype's prototype is not `null` | `props must be a plain object` |
 | M8 | A key the entry does not publish | `"<key>" is not a prop of <name>` |
-| M9 | A `required` prop is absent, or `''` (or white space alone where a `contains` key names it) where the key is not a `callback`, unless it states `waivedBy` and every key that lists holds a non-blank string, or states `waivedWhen` and the key that names holds `true` (a `callback` key's `''` is still refused as not a function). Or a `required` `data` key named `ariaLabel`, `label`, `title` or `legend` that no `contains` key names and that states no `waivedBy` or `waivedWhen` holds a non-string or white space alone. Or a `requiredWhen` prop is absent, or `''` where it is not a `callback`, while the key it names is truthy. With several, the first key in manifest order. Where some but not every key a `waivedBy` lists holds a non-blank string, the fault names the first that does not as `<other>` | `<name> requires a non-empty "<key>"`, or `<name> requires a non-empty "<key>" when "<other>" is truthy`, or `<name> requires a non-blank "<other>" when "<key>" is empty`, or `<name> requires a non-blank string "<key>"` |
+| M9 | A `required` prop is absent, or `''` (or white space alone where a `contains` key names it) where the key is not a `callback`, unless it states `waivedBy` and every key that lists holds a non-blank string, or states `waivedWhen` and the key that names holds `true` (a `callback` key's `''` is still refused as not a function). Or a `required` `data` key named `ariaLabel`, `label`, `title` or `legend` that no `contains` key names and that states no `waivedBy` or `waivedWhen` holds a non-string or white space alone. Or `Caption`'s `text`, or `ListState`'s `loadingLabel` or `retryLabel`, holds white space alone. Or a `requiredWhen` prop is absent, or `''` where it is not a `callback`, while the key it names is truthy. With several, the first key in manifest order. Where some but not every key a `waivedBy` lists holds a non-blank string, the fault names the first that does not as `<other>` | `<name> requires a non-empty "<key>"`, or `<name> requires a non-empty "<key>" when "<other>" is truthy`, or `<name> requires a non-blank "<other>" when "<key>" is empty`, or `<name> requires a non-blank string "<key>"` |
 | M10 | A function anywhere but as the whole value of a `callback` key | `"<key>" must not hold a function` |
 | M11 | A value at any depth that is not a primitive, plain object or array | `"<key>" must be data` |
 | M12 | A cycle | `"<key>" holds a cycle` |
@@ -3200,7 +3207,7 @@ Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and
 | M21 | `mountMany`'s `items` is not an array, by `Array.isArray`; checked after M3 and M19, and before any item | `items must be an array` |
 | M22 | A `data` key stating `contains` holds a non-blank string that does not contain the words and symbols of the `text` key it names as one run of whole words, compared after NFKC normalisation and case folding with punctuation and spacing dropped (`Button`'s `ariaLabel` and `children`), or an item of a `data` key stating `itemContains` holds such a member that does not contain its paired member (`SegmentedControl`'s option `ariaLabel` and `label`), `<key>` and `<other>` then naming the item as `options[<index>].ariaLabel` and `options[<index>].label`, the first such item first; checked after M9 | `"<key>" must contain the text of "<other>" ("<text>" is not in "<name>")` |
 | M23 | A key stating `refusedWhen` is passed, not `undefined`, while the key it names holds exactly `true`, checked after M9 and before M22 | `"<key>" is refused when "<other>" is true` |
-| M24 | A `data` key stating `listMember` or `onlyMembers` is passed, not `undefined`, and is not a plain object, or holds no array at its `listMember`, or holds a member its `onlyMembers` does not list, checked after M9 and before M23 | `"<key>" must be a plain object`, or `"<key>.<member>" must be an array`, or `"<key>.<member>" is not a member of "<key>"` |
+| M24 | A `data` key stating `listMember` or `onlyMembers` is passed, not `undefined`, and is not a plain object, or holds no array at its `listMember`, or holds a member its `onlyMembers` does not list, or one stating `keyedBy` is not an array, or holds an item that is not a plain object, whose `keyedBy` member is not a non-empty string, or whose member an earlier item holds, checked after M9 and before M23 | `"<key>" must be a plain object`, or `"<key>.<member>" must be an array`, or `"<key>.<member>" is not a member of "<key>"`, or `"<key>" must be an array`, or `"<key>[<index>]" must be a plain object`, or `"<key>[<index>].<member>" must be a non-empty string`, or `"<key>[<index>].<member>" repeats "<value>"` |
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 - **A target holds a mount only while its handle is live and the target still contains the mount's root.**

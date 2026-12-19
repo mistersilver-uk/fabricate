@@ -35,7 +35,7 @@ export const LIST_ENTRIES = Object.freeze([
     version: 1,
     props: Object.freeze({
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
-      entries: Object.freeze({ kind: 'data', required: true }),
+      entries: Object.freeze({ kind: 'data', required: true, keyedBy: 'key' }),
       selectedKey: Object.freeze({ kind: 'data' }),
       onOpen: Object.freeze({ kind: 'callback', args: 1 }),
     }),

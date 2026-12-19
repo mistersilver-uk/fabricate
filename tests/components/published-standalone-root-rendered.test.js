@@ -90,6 +90,7 @@ const UNHOVERED = Object.freeze([
 const INERT = Object.freeze([
   'button-disabled',
   'button-busy',
+  'button-unavailable',
   'stepper-disabled',
   'search-empty',
   'search-holding',
@@ -143,6 +144,8 @@ const VOCABULARY_KEYS = Object.freeze([
   'as',
   'footerLayout',
   'activation',
+  'unavailable',
+  'legendVisible',
 ]);
 const DECLARED_VOCABULARIES = Object.freeze({
   columns: Object.freeze(['1', '2', '3']),

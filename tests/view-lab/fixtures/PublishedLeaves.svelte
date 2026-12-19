@@ -1,7 +1,8 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
   then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
-  `Button` in each empty panel, a read-only and a selected `ListRow`, a `Caption`, a loading and
+  `Button` in each empty panel, a read-only and a selected `ListRow`, an unavailable `Button` over
+  the `Caption` that describes it, a loading and
   a failed `ListState`, and
   a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
@@ -154,7 +155,22 @@
     ],
     ['ListRow', { name: 'Iron ingot', detail: 'Metal', quantity: 3, art: artOf('sm-iron-ingot') }],
     ['ListRow', { name: 'Silver ore', detail: 'Ore', quantity: 1, selected: true, onOpen: ignore }],
-    ['Caption', { text: 'A set is offered to players once its activity is published.' }],
+    [
+      'Button',
+      {
+        unavailable: true,
+        'aria-describedby': 'published-leaves-caption',
+        children: 'Offer the set',
+        onclick: ignore,
+      },
+    ],
+    [
+      'Caption',
+      {
+        id: 'published-leaves-caption',
+        text: 'A set is offered to players once its activity is published.',
+      },
+    ],
     ['ListState', { loading: true, loadingLabel: 'Loading the projects', skeletonRows: 2 }],
     [
       'ListState',
@@ -235,6 +251,12 @@
 
   section.is-one-track {
     grid-column: span 1;
+  }
+
+  /* The unavailable button stands over the caption that describes it, both in the first cell. */
+  section[data-published='Caption'],
+  section[data-published='Button'] {
+    grid-column: 1 / span 3;
   }
 
   section.is-inline > div {

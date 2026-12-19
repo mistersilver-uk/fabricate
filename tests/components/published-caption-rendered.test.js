@@ -1,6 +1,6 @@
 /**
  * The published `Caption` in Chromium, on the markup the seam draws, under the module sheet and
- * the component's scoped style: the `.k-hint` face at 10.5px on a 1.5 line in `--fab-text-muted`
+ * the component's scoped style: the `.k-hint` face, in the body font, at 10.5px on a 1.5 line in `--fab-text-muted`
  * with no margin, which a host paragraph rule does not move, and a button whose `aria-describedby`
  * names it is described by the caption's text in Chromium's own accessibility tree.
  */
@@ -19,7 +19,7 @@ before(async () => {
     cases: [['caption', 'Caption', { text: TEXT, id: 'acme-caption' }]],
     before: '<button type="button" aria-describedby="acme-caption">Add a reward set</button>',
     // A host rule that spaces and resizes every paragraph, which the caption must not take.
-    css: '.fabricate-app p{margin:12px 0;font-size:14px}',
+    css: '.fabricate-app p{margin:12px 0;font-size:14px;font-family:monospace}',
     components: ['Caption'],
   });
 });
@@ -34,9 +34,10 @@ describe('the published Caption in Chromium', () => {
       const caption = document.querySelector('[data-case="caption"] p');
       const probe = document.createElement('span');
       probe.style.color = 'var(--fab-text-muted)';
+      probe.style.fontFamily = 'var(--font-body, var(--font-primary, sans-serif))';
       caption.after(probe);
       const style = getComputedStyle(caption);
-      const muted = getComputedStyle(probe).color;
+      const { color: muted, fontFamily: body } = getComputedStyle(probe);
       probe.remove();
       return {
         fontSize: style.fontSize,
@@ -45,6 +46,7 @@ describe('the published Caption in Chromium', () => {
         marginTop: style.marginTop,
         marginBottom: style.marginBottom,
         inkIsMuted: style.color === muted,
+        faceIsBody: style.fontFamily === body && body !== 'monospace',
         height: caption.getBoundingClientRect().height,
       };
     });
@@ -55,6 +57,7 @@ describe('the published Caption in Chromium', () => {
       marginTop: '0px',
       marginBottom: '0px',
       inkIsMuted: true,
+      faceIsBody: true,
       height: 15.75,
     });
   });

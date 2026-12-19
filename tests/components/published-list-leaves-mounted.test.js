@@ -201,6 +201,57 @@ describe('the published ArmedDangerButton', () => {
       { ...DELETE, ...callbacks, armedAriaLabel: 'Sure?' },
       `"armedAriaLabel" must contain the text of "armedLabel" (${JSON.stringify(DELETE.armedLabel)} is not in "Sure?")`
     );
+    refused(
+      'ArmedDangerButton',
+      { ...DELETE, ...callbacks, showTitle: false },
+      '"showTitle" is not a prop of ArmedDangerButton'
+    );
+  });
+
+  for (const armed of ['true', 'false', 1, null]) {
+    it(`reads armed ${JSON.stringify(armed)} as idle, so a press arms and never confirms`, () => {
+      const { calls, button } = mountDelete({ armed });
+      assert.equal(button().dataset.armed, 'false');
+      assert.equal(button().getAttribute('aria-label'), DELETE.idleAriaLabel);
+      button().click();
+      assert.deepEqual(calls.arm.calls, [[]]);
+      assert.deepEqual(calls.confirm.calls, [], 'no delete is confirmed on the first press');
+    });
+  }
+
+  it('titles each face with its consequence, or its visible words where it has none', async () => {
+    const { handle, given, button } = mountDelete();
+    assert.equal(button().title, DELETE.idleAriaLabel);
+    handle.update({ ...given, idleAriaLabel: undefined });
+    await settle();
+    assert.equal(button().title, DELETE.idleLabel);
+    assert.equal(button().getAttribute('aria-label'), null, 'the visible words are the name');
+    handle.update({ ...given, idleAriaLabel: undefined, armed: true, armedAriaLabel: undefined });
+    await settle();
+    assert.equal(button().title, DELETE.armedLabel);
+  });
+
+  it('marks the busy face data-busy and never armed', async () => {
+    const { handle, given, button } = mountDelete();
+    assert.equal(button().dataset.busy, 'false');
+    handle.update({ ...given, armed: true, busy: true, busyLabel: 'Deleting' });
+    await settle();
+    assert.equal(button().dataset.busy, 'true');
+    assert.ok(!button().classList.contains('is-armed'));
+  });
+
+  it('stops an armed Escape at the button, and lets an idle one reach a listener above', async () => {
+    const { target, handle, given, button } = mountDelete();
+    const heard = [];
+    target.parentElement.addEventListener('keydown', (event) => {
+      heard.push(event.key);
+    });
+    press(button(), 'Escape');
+    assert.deepEqual(heard, ['Escape'], 'an idle Escape bubbles');
+    handle.update({ ...given, armed: true });
+    await settle();
+    press(button(), 'Escape');
+    assert.deepEqual(heard, ['Escape'], 'an armed Escape stops at the button');
   });
 });
 
@@ -240,7 +291,44 @@ describe('the published LogList', () => {
       'no stripped member is written'
     );
     assert.equal(controls().length, ENTRIES.length);
+    for (const [index, { text, when }] of ENTRIES.entries()) {
+      assert.ok(controls()[index].textContent.includes(text), text);
+      assert.ok(controls()[index].textContent.includes(when), when);
+    }
+    assert.ok(controls()[0].querySelector(':scope .fab-log-list-outcome i.fas.fa-check'));
   });
+
+  for (const icon of ['', '  ', undefined]) {
+    it(`draws the outcome chip with no glyph for the icon ${JSON.stringify(icon)}`, () => {
+      const outcome = { icon, label: 'Success', tone: 'success' };
+      const { controls } = mountLog({ entries: [{ key: 'r1', text: 'Forged', outcome }] });
+      const chip = controls()[0].querySelector('.fab-log-list-outcome');
+      assert.equal(chip.textContent.trim(), 'Success');
+      assert.ok(chip.querySelector('i') === null, 'no glyph is drawn');
+    });
+  }
+
+  for (const [claim, entries, message] of [
+    ['entries that are not an array', { key: 'r1' }, '"entries" must be an array'],
+    ['a null entry', [ENTRIES[1], null], '"entries[1]" must be a plain object'],
+    ['an entry with no key', [{ text: 'Forged' }], '"entries[0].key" must be a non-empty string'],
+    [
+      'a key that is a number',
+      [{ key: 1, text: 'Forged' }],
+      '"entries[0].key" must be a non-empty string',
+    ],
+    ['an empty key', [{ key: '', text: 'Forged' }], '"entries[0].key" must be a non-empty string'],
+    ['a repeated key', [ENTRIES[1], { ...ENTRIES[1] }], '"entries[1].key" repeats "r2"'],
+  ]) {
+    it(`refuses ${claim} on mount and on update`, () => {
+      refused('LogList', { ariaLabel: 'Runs', entries }, message);
+      const { handle, given } = mountLog();
+      assert.throws(() => handle.update({ ...given, entries }), {
+        name: 'TypeError',
+        message: REFUSAL + message,
+      });
+    });
+  }
 
   it('calls onOpen with the entry on a press, Enter and Space, and marks the selected entry pressed', async () => {
     const { handle, given, open, controls } = mountLog();
@@ -293,6 +381,16 @@ describe('the published WorldClockChip and FilterBar', () => {
     await settle();
     assert.ok(!line().classList.contains('is-warning'), 'any other tone reads as info');
     refused('WorldClockChip', { label: '' }, 'WorldClockChip requires a non-empty "label"');
+  });
+
+  it('draws the icon it is given, and no value for an empty one', () => {
+    const target = fabricateTarget(targets);
+    ui().mount('WorldClockChip', {
+      target,
+      props: { label: 'World time', value: '', icon: 'fas fa-moon' },
+    });
+    assert.ok(target.querySelector(':scope .fab-world-clock-chip i.fa-moon'));
+    assert.ok(target.querySelector('.fab-world-clock-value') === null, 'no value is drawn');
   });
 
   it('draws a named region holding the companion slot, and refuses no name', () => {
@@ -358,7 +456,25 @@ describe('the published ListState', () => {
       { error: 'Failed', retryLabel: 'Try again' },
       'ListState requires a non-empty "onRetry" when "retryLabel" is truthy'
     );
+    refused(
+      'ListState',
+      { loading: true, loadingLabel: ' '.repeat(3) },
+      'ListState requires a non-blank string "loadingLabel"'
+    );
+    refused(
+      'ListState',
+      { error: 'Failed', retryLabel: ' ', onRetry() {} },
+      'ListState requires a non-blank string "retryLabel"'
+    );
   });
+
+  for (const loading of ['true', 'false', 1, null]) {
+    it(`reads loading ${JSON.stringify(loading)} as not loading, and draws the body`, () => {
+      const { target } = mountState({ loading, loadingLabel: 'Loading runs' });
+      assert.ok(target.querySelector('[aria-busy]') === null, 'no loading region');
+      assert.ok(target.querySelector('[role="status"]') === null, 'no status line');
+    });
+  }
 });
 
 describe('the published RadioCardGroup legend and hint', () => {
@@ -374,11 +490,41 @@ describe('the published RadioCardGroup legend and hint', () => {
     await settle();
     assert.ok(group().classList.contains('is-legend-visible'));
     assert.equal(group().querySelector('legend').textContent, next.legend);
-    assert.equal(
-      group().querySelector(':scope > legend + [role="note"]').textContent.trim(),
-      next.hint
-    );
+    const note = group().querySelector(':scope > legend + [role="note"]');
+    assert.equal(note.textContent.trim(), next.hint);
+    assert.ok(note.id, 'the note has an id');
+    assert.equal(group().getAttribute('aria-describedby').split(' ', 1)[0], note.id);
   });
+
+  it('describes the group by its hint first, then its count note', () => {
+    const target = fabricateTarget(targets);
+    const props = {
+      options: [{ value: 'a', label: 'Arcana' }],
+      legend: 'Skill',
+      onChange() {},
+      hint: 'Pick one the player has',
+      multiple: true,
+      value: [],
+      max: 1,
+      countTemplate: '{picked}/{max}',
+    };
+    ui().mount('RadioCardGroup', { target, props });
+    const group = target.querySelector('fieldset');
+    const ids = [
+      group.querySelector('[role="note"]'),
+      group.querySelector('[data-radio-card-count]'),
+    ];
+    assert.equal(group.getAttribute('aria-describedby'), ids.map(({ id }) => id).join(' '));
+  });
+
+  for (const legendVisible of ['true', 'false', 1, null]) {
+    it(`keeps the legend hidden for legendVisible ${JSON.stringify(legendVisible)}`, () => {
+      const target = fabricateTarget(targets);
+      const props = { options: [{ value: 'a', label: 'Arcana' }], legend: 'Skill', onChange() {} };
+      ui().mount('RadioCardGroup', { target, props: { ...props, legendVisible } });
+      assert.ok(!target.querySelector('fieldset').classList.contains('is-legend-visible'));
+    });
+  }
 });
 
 describe('the list leaves in a companion’s own shell', () => {

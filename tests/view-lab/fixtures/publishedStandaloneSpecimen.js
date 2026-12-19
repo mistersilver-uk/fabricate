@@ -128,7 +128,7 @@ export function mountStandaloneSpecimen({ mount, targets }) {
             key: 'brew',
             text: 'Brewed a moonpetal tonic',
             when: 'Day 3',
-            outcome: { label: 'Success', tone: 'success' },
+            outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
           },
           { key: 'rest', text: 'Rested at the east quay', when: 'Day 4' },
         ],

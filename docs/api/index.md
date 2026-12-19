@@ -2409,7 +2409,7 @@ The published components, in publication order:
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
 | `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger` | yes |
-| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `legendVisible`, `hint`, `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate` | yes |
+| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
 | `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `perPageAriaLabel` | no |
 | `IconPicker` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `listLabel` (required), `searchLabel` (required), `searchPlaceholder`, `noMatchesText` (required), `tint`, `iconOnly` | no |
@@ -3031,15 +3031,17 @@ Confirm a destructive press yourself, in a dialog of Foundry's, before anything 
 Give `target` `display: flex`, as for an inline mark: the button then hugs its label, and `true` spans `target`.
 In a block `target` a `dashed` button hugs its label too, as every native button does, so only `fullWidth: true` spans `target`.
 `disabled` is `true` or `false`.
-`true` draws the button as unavailable whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
+`true` draws the disabled face whatever the visual role, takes the button out of the tab order and stops every press, so `onclick` is not called.
 It is for a verb that cannot apply and whose reason the surrounding text already gives: a keyboard or screen-reader user tabs past a disabled button and is shown no tooltip, so nothing at the button can say why.
 A verb the user is refused for a reason passes `unavailable` instead, or stays enabled and answers its press with the reason, in a `Notice` or a notification of your own.
-The unavailable label is not held to the contrast floor.
+The disabled label is not held to the contrast floor.
 Never pass `true` while the button holds focus, an `update` made inside `onclick` included, so a press that starts work passes `busy`, which leaves the button enabled.
-`unavailable` is `true` or absent, and defaults to `false`: `true` is the readable disabled form, for a verb the user is refused for a reason that must stay readable at the button.
+`unavailable` is a boolean, `false` by default.
+Only `true` draws it, the readable disabled form, for a verb the user is refused for a reason that must stay readable at the button.
+Any other value, the string `'true'` among them, leaves the button available.
 The button keeps its place in the tab order and its focus, takes `aria-disabled="true"` and never `disabled`, is drawn in the disabled face whatever the visual role, at rest and under the pointer, and a press, a held Enter key's repeats among them, calls neither `onclick` nor a `submit`.
 State why through `description`, which a keyboard or screen-reader user who reaches the button is given; an `update` that passes `true` to a focused button leaves focus on it, where a `disabled` one drops focus to the document body.
-Only `true` draws it: any other value, the string `'true'` among them, leaves the button available.
+When the reason is drawn as visible text, as a `Caption`, point `aria-describedby` at it and pass no `description` with the same words.
 The unavailable label is not held to the contrast floor.
 A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('Button').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `busy` is `true` or `false`.
@@ -4074,7 +4076,7 @@ A Fabricate that predates them draws neither and refuses neither, and `describe`
 When `onChange` returns, or throws, Fabricate checks the radio of the mount's `value` again, so to accept a choice make the `update` that passes it from inside `onChange`, before any `await`, and the new card is drawn chosen; a choice you decline leaves the previous card chosen.
 `legend` is required and is the fieldset's name, final display text drawn visually hidden unless `legendVisible` is `true`; a legend of white space alone leaves the fieldset with no name, so never pass one.
 `legendVisible` is a boolean: `true` draws the legend on screen above the cards, in the muted ink, uppercase and bold, a chip gap above them, so the group's own name is its visible caption and you draw no caption beside it; any other value keeps the legend visually hidden.
-`hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing; an empty string draws none.
+`hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing, and it is the first of the fieldset's descriptions, through its `aria-describedby`; an empty string draws none.
 The note joins no radio's description, so state in it nothing a radio's own text must carry.
 `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
 `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
@@ -5760,7 +5762,7 @@ Disabling a focused button drops its focus in Chromium and Firefox, which disarm
 No callback is called by `mount`, `update` or `destroy`, or while `disabled`.
 It takes no rest keys, so a `data-*` key is refused (M8).
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ArmedDangerButton" is not published` (M3), so confirm in a dialog of your own there.
-`ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token` and `showTitle`, which a mount refuses (M8) are private.
+`ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token`, `busyIcon` and `showTitle`, which a mount refuses (M8), are private.
 
 ```js
 // After `load(['ArmedDangerButton'])` has resolved and `fabricate.ready` has fired.
@@ -5784,14 +5786,15 @@ const setArmed = (next) => {
 const button = fabUi.mount('ArmedDangerButton', { target, props: props() });
 ```
 
-
 ### LogList
 
 `LogList` draws the design system's log list (`<LogList>` in the design-system library): a named list of past entries, as finished runs, each a line of text over its time beside an optional tile and outcome chip, which a press may open.
 It is one `role="list"` element, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and each entry is a `listitem` 44px high whose lines end in an ellipsis where they do not fit, with the whole text as each line's `title`.
 `ariaLabel` is required final display text naming the list, as "Finished runs"; a `mount` without it, or with `''`, is refused with `LogList requires a non-empty "ariaLabel"`.
-`entries` is a required array of `{ key, text, when?, art?, tone?, outcome? }`, one entry per item in its order: `key` is a string unique in the list, `text` the entry's line, `when` its time as you format it, `art` an image URL drawn as a 26px tile, and `tone: 'danger'` grounds a failed entry in the danger fill.
+`entries` is a required array of `{ key, text, when?, art?, tone?, outcome? }`, one entry per item in its order: `key` is a required non-empty string unique in the list, `text` the entry's line, `when` its time as you format it, `art` an image URL drawn as a 26px tile, and `tone: 'danger'` grounds a failed entry in the danger fill.
 `outcome` is `{ icon, label, tone? }`, a chip saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
+`icon` is required, and an `icon` that is not a non-blank string draws the chip with no glyph.
+A `mount` or `update` whose `entries` is not an array, or holds an entry that is not a plain object, whose `key` is absent, `''` or not a string, or whose `key` an earlier entry holds, is refused (M24), as `"entries[1].key" repeats "run-1"`.
 An entry's `props` and its outcome's `props` are stripped, so Fabricate writes neither, and its other members are private.
 `selectedKey` is the open entry's `key`: its control states `aria-pressed="true"` and draws the accent edge, and `''` or a key no entry holds selects none.
 `onOpen` is a callback, called with one argument, the entry as you passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
@@ -5799,7 +5802,7 @@ While it is passed each entry is one `role="button"` control carrying `data-keyb
 It is not called by `mount`, `update` or `destroy`.
 Its rest keys land on the list element, so hook the list with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LogList" is not published` (M3), so draw your own list there.
-`LogList`'s row, tile and type figures beyond what its group states, its classes, and its `action` snippet, which a mount refuses (M8) are private.
+`LogList`'s row, tile and type figures beyond what its section states, its classes, and its `action` snippet, which a mount refuses (M8), are private.
 
 ### WorldClockChip
 
@@ -5811,7 +5814,7 @@ It is one element, the only one Fabricate draws directly in `target`, inside the
 `tone` is `info`, the default, or `warning`, and the glyph, the label and the value take its ink; any other value reads `info`.
 It takes no rest keys, so a `data-*` key is refused (M8).
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"WorldClockChip" is not published` (M3), so draw your own chip there.
-`WorldClockChip`'s type figures beyond what its group states, its classes and its `data-world-clock` hook are private.
+`WorldClockChip`'s type figures beyond what its section states, its classes and its `data-world-clock` hook are private.
 
 ### FilterBar
 
@@ -5829,6 +5832,7 @@ A Fabricate that predates the entry does not list it in `components`, `describe`
 It draws no element of its own around the body, and it draws its forms alike under any ancestor, as `Notice` does, so it writes no standalone style root.
 `loading` is a boolean: `true` draws the loading form, a region stating `aria-busy="true"` that holds a `role="status"` line over static skeleton rows hidden from the accessibility tree, nothing in it animating or taking focus, and it masks `error` and the body.
 `loadingLabel` is final display text, the status line saying what is loading, as "Loading runs"; it is required while `loading` is truthy, and a `mount` without it is refused with `ListState requires a non-empty "loadingLabel" when "loading" is truthy`.
+A `loadingLabel` of white space alone is refused with `ListState requires a non-blank string "loadingLabel"`, and so is such a `retryLabel`.
 `skeletonRows` is a whole number from `1` to `6`, the skeleton rows drawn, `3` by default; any other value draws `3`.
 `density` is `'default'` or `'dense'`, and each skeleton row stands the height of a selectable `ListRow` at that density; any other value reads `'default'`.
 `error` is final display text: while it is not `''` and `loading` is not `true`, a non-blocking danger `Notice` titled with it is drawn in place of the body.
@@ -5839,13 +5843,13 @@ Absent, the notice draws no action, and it is not called by `mount`, `update` or
 `children` is a content slot holding the list's ready body, drawn while `loading` is not `true` and `error` is `''`; its element is kept while either form is drawn, so what you drew in it is drawn again after.
 It takes no rest keys, so a `data-*` key is refused (M8).
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ListState" is not published` (M3), so draw your own loading and error there.
-`ListState`'s skeleton figures beyond what its group states, its classes, and its `loadingProps` and `errorProps`, which a mount refuses (M8), are private.
+`ListState`'s skeleton figures beyond what its section states, its classes, and its `loadingProps` and `errorProps`, which a mount refuses (M8), are private.
 
 ### Caption
 
 `Caption` draws the design system's control caption (`<Caption>` in the design-system library): one `<p>` of muted text, 10.5px on a 1.5 line in `--fab-text-muted` with no margin, documenting the control directly above it, as what a player sees or why a press is refused, and saying nothing about the world, which a `Callout` states.
 It is the only element Fabricate draws in `target`, it draws alike under any ancestor, so it writes no standalone style root, and it takes no focus.
-`text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`.
+`text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
 `id` is the caption's own `id`, a non-blank string, so your control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
 The `id` is yours, so keep it unique in the document.
 It takes no tone: a caption that warns is a `Callout` or a `Notice`.
@@ -5960,6 +5964,7 @@ Fabricate draws the component's elements inside `target` and attaches no shadow 
 `mount` and `update` throw a `TypeError` whose message starts with `Fabricate | published components:` for a malformed request, and `mount` throws a plain `Error` ending `not registered` if Fabricate's runtime has not loaded.
 A `mount` before the `fabricate.ready` hook has fired throws `mount before ready`, a `mount` of a lazy component before `load` has resolved for it throws `"<name>" is not loaded`, and a required prop that is absent, or `''` (or white space alone where a `contains` key names it) where it is not a callback prop, throws `<name> requires a non-empty "<key>"`, and `''` on a callback prop throws `"<key>" must be a function`.
 A required `ariaLabel`, `label`, `title` or `legend` prop that no `contains` prop names and that states no `waivedBy` or `waivedWhen` throws `<name> requires a non-blank string "<key>"` when it holds a non-string or white space alone.
+`Caption`'s `text` and `ListState`'s `loadingLabel` and `retryLabel` throw the same when they hold white space alone.
 A prop whose `requiredWhen` names a truthy prop is refused the same way while that prop is truthy, with `<name> requires a non-empty "<key>" when "<other>" is truthy`; with several, the first prop `describe` lists is named.
 A required prop that its component's section lets be empty while other props hold text, as `Chip`'s `children` beside `icon` and `ariaLabel`, is refused with `<name> requires a non-blank "<other>" when "<key>" is empty` while only some of them do, naming the first that does not.
 A required prop that its component's section lets be empty while another prop is `true`, as `SelectionCheckbox`'s `label` and `onChange` beside `decorative: true`, may be absent, or `''` where it is not a callback prop, while that prop is exactly `true`, and is refused as any required prop is otherwise; `describe` still reports it `required`.

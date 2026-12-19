@@ -5,7 +5,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `loading` | boolean | `false` | Masks `error` and the body. |
+  | `loading` | boolean | `false` | Masks `error` and the body; only `true` draws the loading form. |
   | `loadingLabel` | string | `''` | Already localized, and required while `loading`: the status line states what is loading. |
   | `skeletonRows` | 1 to 6 | `3` | Any other value draws 3. |
   | `density` | `'default'` \| `'dense'` | `'default'` | The selectable ListRow density the rows preview; any other value reads `'default'`. |
@@ -68,7 +68,7 @@
   }
 </script>
 
-{#if loading}
+{#if loading === true}
   <div {...loadingHooks} class="fabricate-list-state" aria-busy="true">
     <p class="fabricate-list-state-status" role="status">{loadingLabel}</p>
     <div class="fabricate-list-state-rows" class:is-dense={dense} aria-hidden="true">
