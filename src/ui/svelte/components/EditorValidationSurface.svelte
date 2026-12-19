@@ -15,7 +15,7 @@
   | `row.action` | `{ labelKey, descriptionKey?, onAction }` | absent | Fabricate-only. A row's OWN verb, drawn by the same button IN PLACE OF View: `labelKey` is its visible verb and composes the accessible name as View's does, `descriptionKey` its accessible description, and `onAction()` runs instead of `onSelectIssue`. The button carries `data-validation-row-action`. |
   | `statusLabels` / `verbLabels` | `{ pass, warn, block }` / `{ view, viewNamed }` | localized | The per-status pill word; the View button's verb and the template, holding `{action}` and `{subject}`, that names it. A member left out or empty draws the localized one. |
   | `viewLabel` | localization KEY | `FABRICATE.Admin.Manager.Validation.View` | The localized verb `verbLabels.view` falls back to. |
-  | `rowDataAttr` / `viewDataAttr` | attribute names | `''` | One attribute carrying the row id on every row, and the same idea for the View button carrying the row's ROUTE. |
+  | `rowDataAttr` / `viewDataAttr` | attribute names | `''` | One attribute carrying the row id on every row, else `data-check`, and one the View button carries the row's route on, written by an attachment on the row because `Button` takes neither a spread nor an attachment. |
   | `hookAttrs` / `countAttrs` | bags keyed by REGION / by COUNT | `{}` | The host's own `data-*` hooks, over a CLOSED region set — `root`, `summaryRow`, `summary`, `counts` — because the hooks are one decision per call site rather than four props to look at. A typo in a key is SILENT, so it is guarded: `tests/components/editor-validation-surface-source-contract.js` reads the region names out of THIS file's own `hooksFor('…')` call sites and refuses anything else, and guards `countAttrs` against `COUNT_ORDER` the same way. Every hook the primitive emits is emitted ALONGSIDE a site's own, never instead of it. |
   | `class` | class string | `''` | An EXTRA class, never a replacement. |
 
@@ -24,9 +24,9 @@
     existing hosts keep their one-argument signatures.
 
   Invariants:
-  - EVERY CALLER-FACING WORD DEFAULTS TO A LOCALIZATION KEY THIS SURFACE RESOLVES THROUGH THE
-    `APP_LOCALIZER` CONTEXT, NEVER `game.i18n`, so a published mount, which has none, draws the
-    English fallback. EVERY KEY IS WRITTEN OUT IN FULL rather than composed from a shared prefix,
+  - Every caller-facing word defaults to a localization key this surface resolves through the
+    `APP_LOCALIZER` context, never `game.i18n`, so a published mount, which has none, draws the
+    English fallback. Every key is written out in full rather than composed from a shared prefix,
     because `tests/ui-lang-keys-resolve.test.js` resolves the complete literals it finds in `src/`.
   - THE ROW ACTION'S ACCESSIBLE NAME COMPOSES THE RESOLVED VERB, NOT THE WORD "View", which is a
     WCAG 2.5.3 obligation. The `viewNamed` template is filled with `{action}` from the SAME
@@ -122,9 +122,20 @@
   const summaryHooks = $derived(hooksFor('summary'));
   const countsHooks = $derived(hooksFor('counts'));
 
-  // A site's own name for the row and route hooks, else the primitive's own.
+  // A site's own name for the row hook, else the primitive's own `data-check`.
   const rowHook = $derived(rowDataAttr || 'data-check');
-  const viewHook = $derived(viewDataAttr || 'data-editor-validation-view');
+
+  // The site's route hook, written from the row onto its View button, since `Button` takes neither
+  // a spread nor an attachment. It stays past an unmount, so a site reads the route off the button
+  // it pressed. Reading the row's action and address re-runs it when the button comes or goes.
+  const routeHook = (row) => (node) => {
+    const drawn = Boolean(row.action || row.target || addressOf(row));
+    const view =
+      drawn && viewDataAttr ? node.querySelector(':scope > .manager-recipe-val-view') : null;
+    if (!view) return;
+    if (row.target == null) view.removeAttribute(viewDataAttr);
+    else view.setAttribute(viewDataAttr, row.target);
+  };
 
   const countLabel = (count) => labelOr(countLabels, localizeOr, count, ...COUNT_LABELS[count]);
   const statusLabel = (status) =>
@@ -232,6 +243,7 @@
             {...{ [rowHook]: row.id }}
             data-check={row.id || undefined}
             {...row.dataAttrs}
+            {@attach routeHook(row)}
           >
             <i
               class={`manager-recipe-val-status ${statusIcons[row.status] || statusIcons.pass}`}
@@ -250,7 +262,6 @@
                 ariaLabel={rowName(row)}
                 description={rowDescription(row)}
                 data-validation-row-action={row.action ? '' : undefined}
-                {...{ [viewHook]: row.target }}
                 onclick={() => activateRow(row)}>{rowVerb(row)}</Button
               >
             {/if}

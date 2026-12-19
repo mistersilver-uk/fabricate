@@ -330,7 +330,7 @@
       "scope": "shared",
       "why": [
         "The editor validation surface: passing, warning and blocking counts drawn together over grouped rows, so non-blocking notices stack rather than replace one another.",
-        "`library.html`'s `<ValidationSummary>` specifies it, it is the only renderer of an editor's validation tab, and it is shared."
+        "`library.html`'s `<ValidationSummary>` specifies it, it is the only renderer of an editor's validation tab, and the published seam's adapter `publishedComponents.svelte.js` offers it to a companion's own editors, so it is shared."
       ]
     },
     {

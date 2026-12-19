@@ -20,6 +20,7 @@ import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
 import Disclosure from './svelte/components/Disclosure.svelte';
 import DurationField from './svelte/components/DurationField.svelte';
 import EditorTabs from './svelte/components/EditorTabs.svelte';
+import EditorValidationSurface from './svelte/components/EditorValidationSurface.svelte';
 import EmptyState from './svelte/components/EmptyState.svelte';
 import Field from './svelte/components/Field.svelte';
 import FillBar from './svelte/components/FillBar.svelte';
@@ -100,6 +101,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/RollDataExpressionInput.svelte': RollDataExpressionInput,
   'src/ui/svelte/components/ChoiceGroup.svelte': ChoiceGroup,
   'src/ui/svelte/components/DurationField.svelte': DurationField,
+  'src/ui/svelte/components/EditorValidationSurface.svelte': EditorValidationSurface,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

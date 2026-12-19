@@ -509,7 +509,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipes-normal',
     'manager-world-travel-with-gathering-expanded',
   ]),
-  // The validation surface per framed host: it reads alike in each mode.
+  // The validation surface per framed host: it reads alike in each mode; then its specimen mounted
+  // through the published seam.
   'src/ui/svelte/components/EditorValidationSurface.svelte': Object.freeze([
     'manager-checks-validation',
     'manager-recipe-item-validation-blocked',
@@ -526,6 +527,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-tool-parity-05-validation-1280x720',
     'manager-system-edit-validation',
     'manager-iterative-validation',
+    'manager-published-validation-surface-specimen',
   ]),
   // The shared empty panel, then the player window's `note` line, the `inline` form,
   // a `compact fill` journal body and the hero in a narrow host.

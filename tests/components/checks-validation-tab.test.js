@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): a View button now holds its description inside it, so a shown-text helper reads its visible words apart from that description
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';

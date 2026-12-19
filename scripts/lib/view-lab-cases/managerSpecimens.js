@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published DurationField specimen is one new case, kept beside the published ChoiceGroup and PickerRow specimens it pairs with
+// ratchet-exempt(file-size): the published EditorValidationSurface specimen is one new case, kept beside the published ChoiceGroup and DurationField specimens it pairs with
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
  * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
@@ -983,6 +983,10 @@ const CHOICE_GROUPS_GROUND = '[data-lab-choice-groups-ground]';
 const CHOICE_GROUP = (key) => `${CHOICE_GROUPS_GROUND} > [data-lab-choice-group="${key}"]`;
 const CHOICE_GROUP_KEYS = Object.freeze(['box', 'bare', 'rolled', 'fault']);
 const CHOICE_GROUPS_WINDOW = Object.freeze({ width: 1260, height: 880 });
+/** The validation fixture's ground and its one target. */
+const VALIDATION_GROUND = '[data-lab-validation-ground]';
+const VALIDATION_TARGET = `${VALIDATION_GROUND} > [data-lab-validation-surface]`;
+const VALIDATION_WINDOW = Object.freeze({ width: 640, height: 720 });
 
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
@@ -3710,6 +3714,26 @@ export const CASES = Object.freeze([
     ],
     position: CHOICE_GROUPS_WINDOW,
     kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-validation-surface-specimen',
+    label:
+      "Specimen, mounted through the published seam — one validation summary in a 540px target on a 560px column of the window's --fab-bg-1 ground, a published EditorValidationSurface whose words the companion passes. Reading top to bottom: the companion's heading Reagent checks and its intro in the muted ink; the blocked verdict, its danger medallion beside the line Not ready to brew and the sentence beneath it, then three count tiles captioned in the companion's words, Ready 1, Notes 1 and Blockers 1; then the Inputs group under its kicker, its blocking row, Iron filings have no source, drawn first with its detail in the muted ink, the companion's verb Open and the Blocks enable pill in Fabricate's English, above its passing row, Every input names a reagent, which draws no button; then the Outputs group, its warning row Slag has no use carrying the row's own verb Fix and the Warning pill. The frame cannot show each button's name, the verb and the row's subject, or the target and address a press hands back, which the mounted suites read",
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-validation-surface' },
+    steps: [],
+    // The surface the fixture's effect drew, its blocking row ranked first in the Inputs group.
+    expectSelector: `${VALIDATION_TARGET} .fabricate-validation [data-validation-group="inputs"] .manager-recipe-val-row.is-block:first-child`,
+    expectContained: [
+      { container: VALIDATION_GROUND, target: VALIDATION_TARGET },
+      { container: '.window-content', target: VALIDATION_GROUND },
+    ],
+    position: VALIDATION_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `EditorValidationSurface.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
 ]);

@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the DurationField specimen fixture and its open standalone frame join the lists this file pins by name
+// ratchet-exempt(file-size): the EditorValidationSurface specimen fixture joins the lists this file pins by name
 /** Invariants for the View Lab case registry. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -425,6 +425,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedTintSwatches.svelte',
   'tests/view-lab/fixtures/PublishedPickerRows.svelte',
   'tests/view-lab/fixtures/PublishedChoiceGroups.svelte',
+  'tests/view-lab/fixtures/PublishedValidationSurface.svelte',
   'tests/view-lab/fixtures/PublishedDurationFields.svelte',
   'tests/view-lab/fixtures/PublishedControls.svelte',
   'tests/view-lab/fixtures/PublishedValues.svelte',

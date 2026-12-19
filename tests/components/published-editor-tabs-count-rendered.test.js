@@ -1,16 +1,21 @@
 /**
- * A published `EditorTabs` tab's `count`, laid under the module sheet in Chromium. The
- * real strip is mounted with the published keys alone and tabs carrying counts, then read for its
- * accessibility tree, the mark's ink on the selected, an unselected and a hovered tab over the
- * strip's four admitted grounds in all seven palettes, and forced colours.
- * Limit: happy-dom only produces the markup; no real screen reader or live Foundry reads it.
+ * A published `EditorTabs` tab's `count`, and the marks, description and danger tint its
+ * `badges`, `annotated` and `danger` draw, laid under the module sheet in Chromium. The real strip
+ * is mounted with the published keys alone and no localizer, as a published mount is, then read for
+ * its accessibility tree, the count's ink on the selected, an unselected and a hovered tab over the
+ * strip's four admitted grounds in all seven palettes, forced colours, and each mark's box, the tab
+ * height a chip keeps, and the danger tint under the real cascade.
+ * Limit: happy-dom only produces the markup, so no script runs in the page and a description is
+ * read at rest; no real screen reader or live Foundry reads it.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import { chromium } from 'playwright';
 
+import { fill } from '../../src/utils/fillPlaceholders.js';
 import { APP_LOCALIZER_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { renderedPageHead } from '../helpers/renderedPageHead.js';
 import { collectStyleCorpus, rulesIn } from '../helpers/styleBlockScan.js';
@@ -31,9 +36,37 @@ const STRIP_NAME = 'Player sections';
 const tabName = ({ label, count }) => (count === undefined ? label : `${label}, ${count}`);
 const [FACTIONS, JOURNAL, NOTES] = TABS;
 
+/** A strip with every published mark: a named count, two toneless issue counts, two dots and a description. */
+const MARKED = Object.freeze({
+  tabs: [
+    { id: 'contents', label: 'Contents' },
+    { id: 'validation', label: 'Validation' },
+    { id: 'notes', label: 'Notes', tooltip: 'Free-form notes for the table' },
+  ],
+  activeTab: 'validation',
+  ariaLabel: 'Recipe sections',
+  idStem: 'acme-recipe',
+  onSelect: () => {},
+  badges: {
+    contents: { vehicle: 'count', label: 3, name: '3 linked recipes' },
+    validation: [{ label: 2 }, { label: 1, tone: 'warning' }],
+    notes: [{ vehicle: 'dot', name: 'Unsaved' }, { vehicle: 'dot' }],
+  },
+  annotated: true,
+  danger: true,
+});
+const ENGLISH = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
+/** Fabricate's English for `key`, filled from `data`: what a strip with no localizer draws. */
+const english = (key, data) =>
+  fill(
+    key.split('.').reduce((node, part) => node?.[part], ENGLISH),
+    data
+  );
+
 let browser;
 let page;
 let markup;
+let markedMarkup;
 
 before(async () => {
   const harness = createMountedComponentHarness({
@@ -53,6 +86,10 @@ before(async () => {
       onSelect: () => {},
     });
     markup = root.innerHTML;
+    harness.remount();
+    const { APP_LOCALIZER } = await harness.loadRawModule('src/ui/svelte/util/appLocalizer.js');
+    const published = new Map([[APP_LOCALIZER, undefined]]);
+    markedMarkup = (await harness.mount(MARKED, { context: published })).innerHTML;
   } finally {
     harness.teardown();
   }
@@ -216,5 +253,100 @@ describe('a published tab’s count under forced colours', () => {
       ['600', '500', '500'],
       'the selected tab keeps its weight, a cue the count does not carry'
     );
+  });
+});
+
+describe('a published strip’s marks, description and danger tint in Chromium', () => {
+  const marked = () =>
+    page.setContent(
+      `${renderedPageHead(['Chip', 'EditorTabs'])}<body class="game"><div class="fabricate" style="position:relative;background:var(--fab-bg-1);padding:48px 12px 12px;width:600px">${markedMarkup}<span data-probe style="color:var(--fab-danger-text);border-bottom:2px solid var(--fab-danger-border)"></span></div></body></html>`
+    );
+  const tab = (id) => page.locator(`#acme-recipe-tab-${id}`);
+
+  it('names each tab by its marks, Fabricate’s English severity words on the validation tab', async () => {
+    await marked();
+    const issues = [
+      english('FABRICATE.Admin.Manager.Validation.TabBlockingOther', { count: 2 }),
+      english('FABRICATE.Admin.Manager.Validation.TabWarningOne', { count: 1 }),
+    ].join(', ');
+    for (const [id, name] of [
+      [
+        'contents',
+        english('FABRICATE.Admin.Manager.TabCounts.TabNameWithCounts', {
+          label: 'Contents',
+          counts: '3 linked recipes',
+        }),
+      ],
+      [
+        'validation',
+        english('FABRICATE.Admin.Manager.Validation.TabNameWithIssues', {
+          label: 'Validation',
+          issues,
+        }),
+      ],
+    ]) {
+      assert.equal(
+        await page.getByRole('tab', { name, exact: true }).getAttribute('id'),
+        `acme-recipe-tab-${id}`
+      );
+    }
+    const notes = await tab('notes').evaluate((node) => node.textContent);
+    assert.equal(notes.trim(), 'Notes', 'the dot draws no text');
+    assert.equal(await page.getByRole('img', { name: 'Unsaved' }).count(), 1, 'the named dot');
+    assert.equal(await page.locator('.manager-editor-tab-dot').count(), 1, 'no nameless dot');
+    const described = await tab('notes').getAttribute('aria-describedby');
+    assert.equal(await page.locator(`[id="${described}"]`).getAttribute('role'), 'tooltip');
+  });
+
+  it('keeps every tab 46px tall with its chip, the dot 6px round and the chip 20px', async () => {
+    await marked();
+    const boxes = await page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll('[role="tab"]')].map((node) => {
+          const box = (element) => {
+            if (!element) return null;
+            const { width, height } = element.getBoundingClientRect();
+            return [Math.round(width * 10) / 10, Math.round(height * 10) / 10];
+          };
+          return [
+            node.id,
+            {
+              tab: box(node)[1],
+              chip: box(node.querySelector('.manager-editor-tab-badge')),
+              dot: box(node.querySelector('.manager-editor-tab-dot')),
+            },
+          ];
+        })
+      )
+    );
+    assert.deepEqual(
+      Object.values(boxes).map(({ tab: height }) => height),
+      [46, 46, 46]
+    );
+    assert.equal(boxes['acme-recipe-tab-validation'].chip[1], 20);
+    assert.deepEqual(boxes['acme-recipe-tab-notes'].dot, [6, 6]);
+  });
+
+  it('draws the selected danger tab in the danger ink over a danger rule, and its description hidden at rest', async () => {
+    await marked();
+    const read = await page.evaluate(() => {
+      const probe = getComputedStyle(document.querySelector('[data-probe]'));
+      const tabStyle = getComputedStyle(document.querySelector('#acme-recipe-tab-validation'));
+      const tip = getComputedStyle(document.querySelector('[role="tooltip"]'));
+      return {
+        ink: [tabStyle.color, probe.color],
+        rule: [tabStyle.borderBottomColor, probe.borderBottomColor],
+        other: getComputedStyle(document.querySelector('#acme-recipe-tab-contents')).color,
+        tip: { visibility: tip.visibility, position: tip.position, maxWidth: tip.maxWidth },
+      };
+    });
+    assert.equal(read.ink[0], read.ink[1], 'the danger ink');
+    assert.equal(read.rule[0], read.rule[1], 'the danger rule under the selected tab');
+    assert.notEqual(read.other, read.ink[1], 'a tab with no danger mark keeps its own ink');
+    assert.deepEqual(read.tip, {
+      visibility: 'hidden',
+      position: 'absolute',
+      maxWidth: 'min(260px, 100%)',
+    });
   });
 });

@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published DurationField adds its callback, standalone row and census count to the lists this file pins by name
+// ratchet-exempt(file-size): the published EditorValidationSurface adds its callback, two stripped rows and census row to the lists this file pins by name
 /**
  * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
@@ -909,11 +909,16 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props and PickerRow amount inputProps, each a published data key member', () => {
+  it('are InfoStrip facts props, PickerRow amount inputProps and the validation surface dataAttrs, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
       [...STRIPPED_ITEM_MEMBERS],
-      ['InfoStrip.facts.props', 'PickerRow.amount.inputProps']
+      [
+        'InfoStrip.facts.props',
+        'PickerRow.amount.inputProps',
+        'EditorValidationSurface.groups.dataAttrs',
+        'EditorValidationSurface.groups.rows.dataAttrs',
+      ]
     );
     for (const spec of STRIPPED_ITEM_MEMBERS) {
       const [name, key] = spec.split('.');
@@ -1280,6 +1285,7 @@ describe('each entry matches its component declaration', () => {
         'ChoiceGroup.onChange: 1',
         'ChoiceGroup.onRemove: 0',
         'DurationField.onChange: 1',
+        'EditorValidationSurface.onSelectIssue: 2',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -3217,6 +3223,7 @@ describe('the module sheet and every component style against the published Inspe
         'RollDataExpressionInput',
         'ChoiceGroup',
         'DurationField',
+        'EditorValidationSurface',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );

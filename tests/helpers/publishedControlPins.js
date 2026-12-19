@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the registry of every published control pin, which must hold each in one place, so EditorValidationSurface's View name and its onSelectIssue join it
 /**
  * The published controls gate's pin tables, which `tests/published-component-controls.test.js`
  * judges: where each focusable control the shipped closures draw is reached, what names it, and
@@ -371,6 +372,15 @@ export const OWN_NAMES = Object.freeze({
  * follow across files, and the mounted clause that reads its accessible name.
  */
 export const NESTED_NAMES = Object.freeze({
+  // Each row's View, named by its verb and subject through `verbLabels.viewNamed` or else
+  // Fabricate's own words, as its group states.
+  EditorValidationSurface: {
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-editor-validation-surface-mounted.test.js: the published EditorValidationSurface names',
+    },
+  },
   // Each control a part of the row draws through another published entry: named by the row's
   // own copy members, or else Fabricate's own words, which its group states.
   PickerRow: {
@@ -683,6 +693,15 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       as: 'onRemove',
       heldBy:
         'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup callbacks',
+    },
+  },
+  // A row's View press, which `Button` hands its element's click, with the row's route and address.
+  EditorValidationSurface: {
+    onSelectIssue: {
+      by: 'activateRow',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-editor-validation-surface-mounted.test.js: the published EditorValidationSurface callbacks',
     },
   },
   // A radio's own `change`, and a `multiple` box's, which `SelectionCheckbox` hands its input's.

@@ -2195,7 +2195,7 @@ The published components, in publication order:
 | `Well` | 1 | `any` | `label`, `children` (slot), `tone`, `title` | yes |
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
-| `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly` | yes |
+| `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger` | yes |
 | `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
 | `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `perPageAriaLabel` | no |
@@ -2214,6 +2214,7 @@ The published components, in publication order:
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
+| `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -3735,8 +3736,8 @@ const remove = fabUi.mount('IconButton', {
 ### EditorTabs
 
 `EditorTabs` draws the design system's tab strip (`<TabBar>` in the library): a `role="tablist"` row of native `<button type="button">` tabs, one for each item of `tabs`, for moving between panels you draw.
-It draws no panel, and on a tab no padlock, no description and no mark but the tab's `count`.
-`tabs` is required and is an array of `{ id, label, icon, count }` items, one tab each, drawn in that order.
+It draws no panel and no padlock; a tab draws no mark but its `count` and the marks `badges` gives it, and no description but under `annotated`.
+`tabs` is required and is an array of `{ id, label, icon, count, ariaLabel, tooltip }` items, one tab each, drawn in that order.
 Each `id` is required and is an id-safe token of letters, digits, `-` and `_`, unique in the strip, as `inputs`; Fabricate builds ids from it and checks nothing about it.
 Each `label` is required and is final display text, the tab's visible text and its accessible name, which a `count` follows; a label of white space alone leaves the tab with no name, so never pass one.
 Each `icon` is optional Font Awesome classes for a glyph drawn before the label, hidden from assistive technology.
@@ -3745,7 +3746,7 @@ A tab with a `count` is named its label, a comma, a space and the count's digits
 A `count` of 0 is drawn and named, so omit `count` on a tab with nothing to count; a large count is drawn in full, in digits with no grouping, as `1250`, and never capped, up to `Number.MAX_SAFE_INTEGER`, above which a count draws nothing.
 A `count` that is not a whole number from 0 to `Number.MAX_SAFE_INTEGER`, a numeric string such as `'2'`, a negative, a fraction, `NaN` and `Infinity` among them, draws nothing, adds nothing to the name and is not refused.
 The numeral's muted ink clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, on a selected, an unselected and a hovered tab alike; under forced colours it is drawn in the system text colour, and it never marks the selection.
-An item's other members are private and Fabricate draws nothing from them; a function in one is refused.
+An item's `ariaLabel` and `tooltip` are read only under `annotated`, as it states; an item's other members are dropped and never drawn, so a `tierGated` draws no padlock, and a function in one is refused.
 Naming `count` is additive, and `EditorTabs`' `version` stays 1: before it `count` was a private member that drew nothing.
 A Fabricate that predates it draws no count and refuses none, and `describe` names no item member, so put a count a reader must have in the panel too.
 `activeTab` is the `id` of the selected tab and defaults to `''`: that tab is drawn selected, carries `aria-selected="true"` and is the strip's one tab stop, with `tabindex="0"` where every other tab has `-1`; when it names no item no tab is selected and the first tab is the tab stop.
@@ -3757,6 +3758,19 @@ Until that `update`, focus rests on a tab drawn unselected with `tabindex="-1"` 
 Fabricate builds ids from it, so make it unique in the document with your module id, as `acme-reagents`.
 Draw each panel outside `target`, after it in document order so `Tab` moves from the tab into the panel, with `id="<idStem>-panel-<id>"`, `role="tabpanel"` and `aria-labelledby="<idStem>-tab-<id>"`, and give it `tabindex="0"` when it holds no focusable element.
 `activePanelOnly` is `true` or `false` and defaults to `false`: `true` writes `aria-controls` on the selected tab alone, for a strip whose panels you draw one at a time; with `false` every tab writes it, so every panel it names exists in the document, or a screen reader may report the relationship as broken.
+`badges` is a plain object keyed by tab `id`, each value one mark or an array of marks, drawn after the tab's label and its `count`, in that order; a tab it names no mark for draws none.
+A mark is a string or a number, drawn as an `'issue'` mark of that text, or a plain object `{ vehicle, label, tone, name, suppressZero }`.
+Its `vehicle` is `'count'`, a bare muted numeral as a tab's own `count` is drawn, `'issue'`, a filled chip in the mono face toned by `tone`, or `'dot'`, a 6px warning-filled dot; any other value, or none, draws `'issue'`.
+Its `label` is the mark's text, a string or a number; a `'count'` or `'issue'` mark whose `label` is absent, `null` or `''` draws nothing, and so does one whose `label` is `0` unless its `suppressZero` is `false`.
+Its `tone` is `'neutral'`, `'success'`, `'positive'`, `'warning'` or `'danger'` and colours an `'issue'` chip alone; a mark with no `tone` is `'danger'` on the tab whose `id` is `validation` and `'neutral'` on any other, and any other value draws `'neutral'`.
+Its `name` is final display text, the mark's accessible name: a mark with no readable text, the `'dot'`, needs `name`, and a dot without one is dropped and never drawn.
+A tab with its own `count` or a named `'count'` mark is named its label, then its own `count`, then the `name` of each named mark, joined by a comma and a space, as "Contents, 3 linked recipes"; any other tab is named by its content, where a named mark is read as its `name` and an unnamed `'count'` or `'issue'` mark as its text.
+On the tab whose `id` is `validation`, when every mark it carries is an `'issue'` mark toned `'danger'` or `'warning'` with a numeric `label` and none is named, the tab is named its label followed by each count in Fabricate's English words, as "Validation, 2 blocking, 1 warning", so severity is not told by colour alone; a published mount has no localizer, so name each mark in the world's language where those words must not be English.
+`annotated` is `true` or `false` and defaults to `false`: `true` reads each tab's `ariaLabel` and `tooltip`, and with `false` the strip draws neither.
+A tab's `ariaLabel` is final display text that replaces the tab's accessible name, its `count` and its marks' names included, and contains the tab's visible `label`, which Fabricate does not check.
+A tab's `tooltip` is final display text, its description: Fabricate draws it in `target`, after the tablist, as a `role="tooltip"` element the tab's `aria-describedby` names, and shows it while the pointer rests on the tab or on it, else while the tab holds focus, and keeps it shown for 150ms after the pointer leaves either.
+The description is drawn above its tab, start-aligned to it and held inside `target`'s nearest positioned ancestor, so position `target`, at most `min(260px, 100%)` wide; it takes no focus, and Escape hides it until that tab is next hovered or focused.
+`danger` is `true` or `false` and defaults to `false`: `true` draws a tab that carries an `'issue'` mark toned `'danger'` in the danger ink, and, while it is selected, its underline in the danger rule colour.
 The strip is horizontal and selects as focus moves: `ArrowRight` and `ArrowLeft` move focus to the next and the previous tab, wrapping at either end, `Home` to the first and `End` to the last, and then call `onSelect` with the `id` of the tab focus reached.
 Those four keys have their default prevented and still bubble to a `keydown` listener of yours above `target`; the strip handles no other key, so `ArrowUp` and `ArrowDown` move nothing, and `Enter` and `Space` press the focused tab as a native button does.
 A key pressed with `Alt`, `Ctrl` or `Meta` held is left to the platform, so `Alt+ArrowLeft` still goes back where the browser binds it.
@@ -3764,7 +3778,8 @@ A press, by pointer, `Enter` or `Space`, focuses its tab and then calls `onSelec
 Focus moves only among the strip's tabs, on a press and on those four keys, and never out of `target`.
 To return focus to the strip, focus `target.querySelector('[role="tab"][tabindex="0"]')`, the strip's one tab stop: the selected tab, or the first tab when `activeTab` names none.
 An `update` keeps every tab whose `id` it keeps, so focus stays on it; one that drops the focused tab's item, and `destroy`, remove that tab, so where it holds focus, move focus first, as [Ownership and theme](#ownership-and-theme) states.
-The strip adds no listener of its own to the document and stops the propagation of no key, so wherever the pointer rests, Escape reaches your `keydown` listeners on its path, the document's among them.
+Without a shown description the strip adds no listener of its own to the document and stops the propagation of no key, so wherever the pointer rests, Escape reaches your `keydown` listeners on its path, the document's among them.
+While a description the pointer called up is shown and no tab holds focus, the strip listens on its document in the capture phase, and an Escape there hides the description and stops that key's propagation, so no `keydown` listener of yours receives it; an Escape pressed on a tab hides the description and still bubbles.
 Rest `data-*` is for your own hooks, and lands on the tablist, never on a tab.
 Name them for your module, as `data-<module-id>-…`; a name Fabricate writes is private.
 Its row, its tabs and their ring come from Fabricate's module sheet, and it is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), your own window or dialog.
@@ -3774,7 +3789,8 @@ The keyboard ring is the accent, 2px wide and 2px clear of the tab, so it reache
 The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and falls short against `--fab-bg-3` in two, so mount the strip on one of those four grounds.
 Under forced colours the reader's colours repaint every tab's border in the text colour, so the selected tab's indicator is drawn in `Highlight` and 4px thick against the others' 2px, in a box of the same height, and the selected tab is told from the others by that indicator and not by its weight.
 Its padding, rule, type and colour figures beyond what this section states, and how Fabricate draws a tab strip in its own editors, are private.
-`badges`, `annotated`, `danger`, a `class` and Fabricate's own hook and id-stem props are refused, because a rest key must be a `data-*` attribute, so a tab draws no mark but its `count`, no padlock and no description, and takes no name but its label and its `count`.
+A `class` and Fabricate's own hook and id-stem props are refused, because a rest key must be a `data-*` attribute, so a tab draws no padlock.
+A Fabricate that predates `badges`, `annotated` and `danger`, which were added at `version` 1, refuses each with `"<key>" is not a data attribute`, so check `describe('EditorTabs').props` for a key before you pass it.
 
 A worked strip follows: two sections of a reagent sheet you draw inside a Fabricate window, for example in an extension target, with one panel shown at a time.
 
@@ -5316,6 +5332,64 @@ const props = () => ({
 const field = fabUi.mount('DurationField', { target, props: props() });
 ```
 
+### EditorValidationSurface
+
+`EditorValidationSurface` draws the design system's validation summary (`<ValidationSummary>` in the design-system library): a verdict and its passing, warning and blocking counts over grouped rows, one for each check you ran, each with a status pill and, where it routes somewhere, a View button.
+It checks nothing itself: you decide every row's status and every count.
+`title` is final display text, the heading drawn as an `<h2>` above the verdict, and defaults to Fabricate's English `Validation`; `''` draws no heading, and with `intro` also `''` no head block.
+`intro` is final display text, the heading's explanation, drawn beneath it in the muted ink, and defaults to `''`, which draws none.
+`summary` is a plain object `{ status, icon, title, sub }`, the verdict: `status` is `'pass'`, `'warn'` or `'block'`, which picks the verdict's tone and glyph, and is `'pass'` where absent; `icon` is Font Awesome classes for a glyph in place of its status's own, hidden from assistive technology; `title` and `sub` are final display text, the verdict's line and the sentence beneath it.
+Any other `status` is unsupported, and how it draws is private.
+`counts` is a plain object `{ passing, warnings, blocking }` of whole numbers, one count tile for each member present, drawn in that order, and defaults to all three at `0`; a member left out draws no tile, so pass the counts you can answer, and a member whose value is falsy draws `0`.
+`countLabels` is a plain object of final display text keyed `passing`, `warnings` and `blocking`, each tile's caption; a member that is absent, not a string or `''` draws Fabricate's English `Passing`, `Warnings` or `Blocking`.
+`groups` is an array of `{ id, icon, label, rows }` items, one group each, drawn in that order: `id` is a string unique among the groups, `icon` is Font Awesome classes for a glyph before the group's heading, hidden from assistive technology, `label` is final display text, that heading, and `rows` is an array of the group's rows.
+A row is `{ target, address, status, subject, text, viewLabel }`.
+A row's `status` is `'pass'`, `'warn'` or `'block'`, drawn as the row's glyph and a pill toned positive, warning or danger that reads its status's word; any other value is unsupported, and how it draws is private.
+A row's `subject` is final display text, the row's line, and its `text` final display text drawn beneath it in the muted ink where it is not `''`.
+A row's `target` and `address` are data Fabricate hands back unread: a row where either is truthy draws a View button, and one with neither draws none.
+A row's `viewLabel` is final display text, that row's View verb, in place of the `view` member of `verbLabels`.
+In each group the `'block'` rows are drawn first, and under `issuesFirst` the `'warn'` rows after them; every other row keeps the order you passed.
+A group's and a row's other members are dropped and never drawn, so a row's `id`, `action` or `dataAttrs` writes nothing.
+`statusLabels` is a plain object of final display text keyed `pass`, `warn` and `block`, each status pill's word; a member that is absent, not a string or `''` draws Fabricate's English `Pass`, `Warning` or `Blocks enable`.
+`verbLabels` is a plain object of final display text `{ view, viewNamed }`: `view` is each View button's verb where its row passes no `viewLabel`, and draws Fabricate's English `View` where it is absent, not a string or `''`; `viewNamed` is the template that names each View button, in which `{action}` becomes the button's verb and `{subject}` its row's `subject`, and draws Fabricate's English `{action}: {subject}` where it is absent, not a string or `''`.
+Keep `{action}` in your template, so the button's name contains its visible verb.
+`issuesFirst` is `true` or `false` and defaults to `false`: `true` draws each group's `'warn'` rows above its `'pass'` rows, after its `'block'` rows, which are drawn first either way.
+`onSelectIssue` is a callback, called with two arguments, the row's `target` and its `address`, `undefined` where the row holds none, when the user presses a row's View button, by pointer, `Enter` or `Space`.
+It is not called by `mount`, `update` or `destroy`, and Fabricate moves no focus, so show what the row names and move focus there yourself.
+Without it a View button is still drawn and a press does nothing, so pass it wherever a row has a `target` or an `address`.
+
+- Each View button is a native `<button type="button">` whose visible text is its verb and whose name fills the `viewNamed` template, as "View: Step 2 has no ingredients".
+- The surface handles no key of its own, and its pills, glyphs and count tiles take no focus.
+
+A published mount has no localizer, so every word the surface draws where you pass none, the heading's default, the tile captions, the pills' words and each View button's verb and name, is Fabricate's English even in a world whose language is not English; pass `title`, `countLabels`, `statusLabels` and `verbLabels` in the world's language.
+Its verdict, tiles and rows come from Fabricate's module sheet, rooted at `.fabricate-validation`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `EditorValidationSurface needs a Fabricate window ancestor`.
+The heading takes the Manager's tab type only inside the Manager, and elsewhere inherits `target`'s text properties.
+`EditorValidationSurface` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of EditorValidationSurface`.
+A Fabricate that predates it does not list `EditorValidationSurface` in `components`, `describe('EditorValidationSurface')` answers `null`, and `mount` refuses it with `"EditorValidationSurface" is not published`, so draw your own summary there.
+Its figures, colours and glyphs beyond what this section states, its `fabricate-validation*`, `manager-recipe-val-*`, `manager-recipe-rail-*`, `manager-recipe-validation*` and `manager-recipe-tab*` classes, its `data-editor-validation-*`, `data-validation-*` and `data-check` hooks, a group's and a row's `dataAttrs`, a row's `id`, `action`, `title`, `detail`, `focusTarget` and `recordId`, and its `viewLabel`, `rowDataAttr`, `viewDataAttr`, `hookAttrs`, `countAttrs` and `class` props are private.
+
+```js
+// After `load(['EditorValidationSurface'])` has resolved and `fabricate.ready` has fired.
+// `acmeChecks` and `acmeSheet` are your own; every string is in the world's language.
+const fabUi = game.fabricate?.api?.ui;
+if (!fabUi?.describe?.('EditorValidationSurface')) return;
+const t = (key) => game.i18n.localize(key);
+const surface = fabUi.mount('EditorValidationSurface', {
+  target,
+  props: {
+    title: t('ACME.Checks.Title'),
+    summary: { status: 'block', title: t('ACME.Checks.Blocked'), sub: t('ACME.Checks.BlockedSub') },
+    counts: acmeChecks.counts(),
+    countLabels: { passing: t('ACME.Passing'), warnings: t('ACME.Warnings'), blocking: t('ACME.Blocking') },
+    statusLabels: { pass: t('ACME.Pass'), warn: t('ACME.Warn'), block: t('ACME.Block') },
+    verbLabels: { view: t('ACME.View'), viewNamed: t('ACME.ViewNamed') }, // "{action}: {subject}"
+    groups: [{ id: 'inputs', icon: 'fas fa-flask', label: t('ACME.Inputs'), rows: acmeChecks.rows() }],
+    onSelectIssue: (section, field) => acmeSheet.reveal(section, field),
+  },
+});
+// `surface.destroy()` when the sheet goes away.
+```
+
 ### The descriptor
 
 `api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.
@@ -5502,7 +5576,7 @@ It never throws synchronously, and is callable as soon as `api.ui` is readable, 
 It resolves `undefined` once every named component's code is loaded: at once, on the next microtask, for a component Fabricate loads with its own entry script, and once its code is fetched for a lazy one.
 It rejects with a `TypeError` ending `"<name>" is not published` for a name that is not published, before it fetches anything, and with the browser's own error when a lazy component's code cannot be fetched.
 It does not wait for `fabricate.ready`, so `mount` still throws `mount before ready` until that hook has fired.
-`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup` and `DurationField` were published with `load`, so call it for each before mounting.
+`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField` and `EditorValidationSurface` were published with `load`, so call it for each before mounting.
 `Rail` is lazy: Fabricate's entry script does not carry its code, `load` fetches it, and until `load(['Rail'])` has resolved, `mount('Rail', …)` throws `"Rail" is not loaded` and draws nothing.
 A `load` you do not await still starts the fetch, but `mount` refuses the component until it has resolved, and a rejection nothing handles is an unhandled rejection.
 A lazy component's code is fetched once per page session: calls made together share the one fetch, and a fetch that failed is not retried, so every later `load` naming it rejects with the same error and `mount` keeps refusing it until the user reloads.
@@ -5654,7 +5728,7 @@ A published component inherits from `target` every inherited text property its o
 Never write `fabricate`, `fabricate-app` or `fabricate-manager` on an element you own.
 A `data-*` name Fabricate writes is private as its classes are: pass only rest names that carry your own module id, because Fabricate styles some of its own elements by a `data-*` hook.
 Pass final display text: a string you supply is rendered verbatim and never treated as a localization key.
-Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy and the English words a `ChoiceGroup` and a `DurationField` draw, as each section states.
+Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy and the English words a `ChoiceGroup`, a `DurationField`, an `EditorTabs` `validation` tab's name and an `EditorValidationSurface` draw, as each section states.
 A published component is not a live region unless its section says it is.
 Every component states a root, the Fabricate ancestor its `target` needs.
 A component whose root is `any` resolves its tokens from `:root[data-fabricate-theme]` and its own stylesheet, so it needs no Fabricate ancestor.
@@ -5690,7 +5764,7 @@ A published component draws a control only where its section says so, and each c
 - A control draws its own mark for keyboard focus where the component's `root` is `any` and Fabricate does not draw it under the standalone style root; otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the component's section states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each section states.
   A text-like input or textarea you draw in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that section states.
   Where a component's rest lands on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused: they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, and a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, as each section states.
+- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, the `validation` tab of an `EditorTabs` strip, which is named by Fabricate's English severity words where no mark of it is named, and an `EditorValidationSurface` View button, which is named by Fabricate's English words where `verbLabels` names it not, as each section states.
   Where a prop carries the name, `aria-label` is refused, and so is `aria-labelledby` unless the component's section names it as an `aria` prop.
   A section names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` prop holding the same text, so the control is never without a name: an id list that names no element leaves the name from that prop.
 - Fabricate moves no focus, except that focus moves among the tabs of one `EditorTabs` strip on a press and on the keys its section names, and the platform moves it among the radios of one `RadioCardGroup` or one `SegmentedControl` on the arrow keys, Fabricate moves it among the radios of one manual `RadioCardGroup` on the arrow keys, Home and End, and among the swatches of one `TintSwatches` on the keys its section names, and when an `update` disables or removes the `Pagination` arrow that holds focus, Fabricate moves it to that pager's other arrow or its checked page-size radio, as its section states, each never out of `target`.
@@ -5736,6 +5810,7 @@ A published component draws a control only where its section says so, and each c
 - A control opens no tooltip of its own at version 1, Fabricate's or Foundry's: no prop names one, and the HTML `title` attribute is refused as a rest key.
   The one exception is `IconButton`, which shows its name as its tooltip under the pointer and keyboard focus alike, as its section states, and so do the `ActionMenu` trigger and the `Modal` close control, each of which is an `IconButton`.
   A `Button` given `tooltip` and a `Stepper` button given `decrementTooltip` or `incrementTooltip` show that hint the same way, under the pointer and keyboard focus alike, as each section states.
+  An `annotated` `EditorTabs` tab given a `tooltip` shows it as its description under the pointer and keyboard focus alike, as its section states.
   The name a `ListRow` button holds carries its own text as a native `title`, and so does each `TintSwatches` swatch its name, and the `DurationField` trigger's `title` adds that a right-click clears the value, which a keyboard user does by stepping each unit to zero, as each section states.
   A `SegmentedControl` option's `title` is written as that segment's `data-tooltip-text`, which Foundry's hover listener shows on the pointer alone, and as the radio's accessible description, as its section states.
   A `data-tooltip-text` you pass through rest lands on the component's root: its tooltip stays open while the pointer is over the control and opens on pointer hover only, so it says nothing the control's name does not.

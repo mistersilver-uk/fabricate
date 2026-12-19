@@ -403,7 +403,7 @@ describe('the standalone specimen table', () => {
 
   it('lays every scoped component of the closures', () => {
     assert.ok(SCOPED.length > 2, 'the closures state scoped rules');
-    assert.ok(!Object.hasOwn(entryNamed('EditorTabs').props, 'badges'), 'badges is unpublished');
+    assert.ok(SCOPED.includes('Chip'), 'a marked tab draws its chip under the standalone root');
   });
 });
 

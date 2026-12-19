@@ -66,6 +66,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/utils/rollFormulaRollability.js',
   'src/ui/svelte/util/recipeDuration.js',
   'src/ui/svelte/components/durationFieldValue.js',
+  'src/ui/svelte/util/localizeOrWith.js',
 ]);
 
 export const PUBLISHED_RUNE_MODULES = Object.freeze([
@@ -127,6 +128,7 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte',
   'src/ui/svelte/components/ChoiceGroup.svelte',
   'src/ui/svelte/components/DurationField.svelte',
+  'src/ui/svelte/components/EditorValidationSurface.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

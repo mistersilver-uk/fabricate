@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): two tab-name clauses now fill Fabricate's label-and-counts template rather than joining the words by hand
 /** `EssenceEditView` mounted, in isolation. */
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';

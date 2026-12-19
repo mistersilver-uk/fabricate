@@ -492,4 +492,13 @@ export const LEAVES = Object.freeze([
     read: (root) => root.getAttribute('aria-label'),
     drawn: (given) => given.ariaLabel,
   },
+  {
+    name: 'EditorValidationSurface',
+    under: 'fabricate',
+    root: '.fabricate-validation',
+    props: { title: 'Reagent checks', counts: { blocking: 1 } },
+    next: { title: 'Brew checks', counts: { blocking: 1 } },
+    read: (root) => root.querySelector('h2').textContent,
+    drawn: (given) => given.title,
+  },
 ]);

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the published EditorValidationSurface joins the leaves this file mounts and the keys it refuses, as a row of each list
 /**
  * The seven published leaves, and `Kicker`, `Chip`, `Rail`, `InspectorCard`,
  * `EmptyState` and `Notice`, on Fabricate's real Svelte runtime, each through a fresh seam
@@ -243,7 +244,7 @@ describe('a key a leaf does not publish', () => {
     ['Callout', 'class', 'is not a data attribute'],
     ['IconButton', 'tooltip', 'is not a data attribute'],
     ['IconButton', 'class', 'is not a data attribute'],
-    ['EditorTabs', 'annotated', 'is not a data attribute'],
+    ['EditorTabs', 'tooltipIdStem', 'is not a data attribute'],
     ['EditorTabs', 'containerClass', 'is not a data attribute'],
     ['SegmentedControl', 'groupName', 'is not a data attribute'],
     ['SegmentedControl', 'class', 'is not a data attribute'],
@@ -327,6 +328,15 @@ describe('a key a leaf does not publish', () => {
       key,
       'is not a data attribute',
     ]),
+    ...[
+      'viewLabel',
+      'rowDataAttr',
+      'viewDataAttr',
+      'hookAttrs',
+      'countAttrs',
+      'class',
+      'data-x',
+    ].map((key) => ['EditorValidationSurface', key, 'is not a prop of EditorValidationSurface']),
   ];
   for (const [name, key, refusal] of UNPUBLISHED) {
     it(`${name} refuses ${key}, and renders nothing`, () => {
