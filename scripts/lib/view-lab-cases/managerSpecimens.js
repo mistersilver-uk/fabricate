@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published ChoiceGroup specimen is one new case, kept beside the published PickerRow specimens it pairs with
+// ratchet-exempt(file-size): the published DurationField specimen is one new case, kept beside the published ChoiceGroup and PickerRow specimens it pairs with
 /**
  * Specimens: a shipped component mounted DIRECTLY by a fixture-only wrapper under
  * `tests/view-lab/fixtures/`, for props no shipped caller passes yet. A specimen frame
@@ -972,6 +972,13 @@ const PICKER_ROW_KEYS = Object.freeze([
   'formula',
 ]);
 const PICKER_ROWS_WINDOW = Object.freeze({ width: 640, height: 640 });
+/** The duration fixture's ground, a field's target by its key, and the open popover's columns. */
+const DURATION_GROUND = '[data-lab-duration-fields-ground]';
+const DURATION_FIELD = (key) => `${DURATION_GROUND} > [data-lab-duration-field="${key}"]`;
+const DURATION_KEYS = Object.freeze(['inline', 'weeks', 'popover']);
+const DURATION_PANEL = '.fabricate-popover [data-recipe-duration-panel]';
+/** The 420px ground, its two inline fields and the trigger with its panel open beneath it. */
+const DURATION_WINDOW = Object.freeze({ width: 560, height: 640 });
 const CHOICE_GROUPS_GROUND = '[data-lab-choice-groups-ground]';
 const CHOICE_GROUP = (key) => `${CHOICE_GROUPS_GROUND} > [data-lab-choice-group="${key}"]`;
 const CHOICE_GROUP_KEYS = Object.freeze(['box', 'bare', 'rolled', 'fault']);
@@ -3641,6 +3648,26 @@ export const CASES = Object.freeze([
     sourceMatches: PUBLISHED_SEAM_SOURCES,
     // foundry-native, the palette whose checked ring reads lowest on a tint; hearth-herb, a light one.
     themeVariants: ['foundry-native', 'hearth-herb'],
+  }),
+  managerCase({
+    id: 'manager-published-duration-field-specimen',
+    label:
+      "Specimen, mounted through the published seam — three duration fields in a 420px column on the window's --fab-bg-1 ground, each a published DurationField whose value the companion holds, after one step: the third field's trigger pressed, which opened its panel. Reading top to bottom: the Brewing time field inline, its five unit cards Year, Month, Day, Hour and Minute in equal columns 8px apart, each a 1px --fab-border card at radius 9 on --fab-surface-soft holding a vertical stepper, under its compact reading 2 day 4 hr; the Deadline field inline with the four units the companion chose and named itself, Moons, Tendays, Days and Bells, reading its own summary 1 tenday, 3 days; and the Open for trigger, a 34px chip at the action density reading the summary 1 tenday, 6 hours, with the shared popover open beneath it holding all six unit cards, Tendays at 1 and Hour at 6, in equal columns whose labels end in an ellipsis where they do not fit. The frame cannot show the group and dialog names, the focus the open moved into the panel, or the value each edit hands back, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-duration-fields' },
+    steps: [{ selector: `${DURATION_FIELD('popover')} [data-recipe-duration-trigger]` }],
+    // The popover's panel open, holding its Hour card, beside the two inline fields' columns.
+    expectSelector: `body:has(${DURATION_FIELD('weeks')} [data-recipe-duration-unit="weeks"]) ${DURATION_PANEL} [data-recipe-duration-unit="hours"]`,
+    expectContained: [
+      ...DURATION_KEYS.map((key) => ({ container: DURATION_GROUND, target: DURATION_FIELD(key) })),
+      { container: '.window-content', target: DURATION_GROUND },
+    ],
+    position: DURATION_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `DurationField.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
     id: 'manager-published-picker-rows-specimen',

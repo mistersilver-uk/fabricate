@@ -102,6 +102,7 @@ const WIDENED = Object.freeze({
   Disclosure: { head: true, body: true, onToggle() {} },
   Typeahead: { options: [], ariaLabel: 'Find a reward', onChange() {} },
   TintSwatches: { value: 'rose', ariaLabel: 'Activity colour', onChange() {} },
+  DurationField: { value: { hours: 6 }, ariaLabel: 'Steeping time', onChange() {} },
 });
 const BUTTON = WIDENED.Button;
 /** Each slot owner a nested target sits in, with its props but the slot. */

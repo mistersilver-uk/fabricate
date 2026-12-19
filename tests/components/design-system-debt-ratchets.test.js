@@ -977,7 +977,6 @@ const FLOATING_SURFACES = Object.freeze([
     '.fabricate-typeahead-list.fabricate-typeahead-list',
     'opens over the fields below',
   ],
-  [MODULE_SHEET, '.fabricate-manager .manager-recipe-duration-popover', 'a popover'],
   [MODULE_SHEET, '.fabricate-picker-row-panel.manager-recipe-option-suggestions', 'over the form'],
   [MODULE_SHEET, '.fabricate-manager .manager-availability-menu', 'a menu'],
   [MODULE_SHEET, '.fabricate-action-menu-panel.manager-action-menu-panel', 'a row menu'],

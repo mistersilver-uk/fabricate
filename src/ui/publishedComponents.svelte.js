@@ -18,6 +18,7 @@ import Callout from './svelte/components/Callout.svelte';
 import Chip from './svelte/components/Chip.svelte';
 import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
 import Disclosure from './svelte/components/Disclosure.svelte';
+import DurationField from './svelte/components/DurationField.svelte';
 import EditorTabs from './svelte/components/EditorTabs.svelte';
 import EmptyState from './svelte/components/EmptyState.svelte';
 import Field from './svelte/components/Field.svelte';
@@ -98,6 +99,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/KindAdder.svelte': KindAdder,
   'src/ui/svelte/components/RollDataExpressionInput.svelte': RollDataExpressionInput,
   'src/ui/svelte/components/ChoiceGroup.svelte': ChoiceGroup,
+  'src/ui/svelte/components/DurationField.svelte': DurationField,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

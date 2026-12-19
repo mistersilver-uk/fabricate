@@ -1,6 +1,6 @@
 /**
- * Unit coverage for the shared recipe-duration formatter extracted from the
- * step accordion (so the accordion and the duration editor format identically).
+ * The shared duration formatter, which the step accordion and DurationField both draw through:
+ * its Foundry-bound form, and the pure form a caller hands its own `translate`.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,8 @@ globalThis.game = {
 };
 
 const { formatTimeRequirement, TIME_UNITS } =
-  await import('../src/ui/svelte/util/recipeDuration.js');
+  await import('../src/ui/svelte/util/localizedRecipeDuration.js');
+const pure = await import('../src/ui/svelte/util/recipeDuration.js');
 
 test('TIME_UNITS are ordered descending by magnitude', () => {
   assert.deepEqual(TIME_UNITS, ['years', 'months', 'days', 'hours', 'minutes']);
@@ -59,10 +60,52 @@ test('formatTimeRequirement falls back to the raw unit name without i18n', async
   globalThis.game = {};
   try {
     // Re-import with a cache-busting query so the stub-less branch is exercised.
-    const mod = await import(new URL('../src/ui/svelte/util/recipeDuration.js?nogame', import.meta.url));
+    const mod = await import(
+      new URL('../src/ui/svelte/util/localizedRecipeDuration.js?nogame', import.meta.url)
+    );
     assert.equal(mod.formatTimeRequirement({ hours: 1 }), '1 hour');
     assert.equal(mod.formatTimeRequirement({ hours: 2 }), '2 hours');
   } finally {
     globalThis.game = previous;
   }
+});
+
+const keyed = (key) => `[${key}]`;
+const PLURAL = 'FABRICATE.Admin.Manager.Recipe.DurationUnitPlural';
+const SINGULAR = 'FABRICATE.Admin.Manager.Economy.Unit';
+const ABBREV = 'FABRICATE.Admin.Manager.Recipe.DurationUnitAbbrev';
+
+test('the pure formatters read only the translate they are handed', () => {
+  assert.equal(
+    pure.formatTimeRequirement({ hours: 2 }, (key, fallback) => UNIT_LABELS[key] ?? fallback),
+    formatTimeRequirement({ hours: 2 })
+  );
+  assert.equal(pure.formatTimeRequirement({ hours: 2 }, keyed), `2 ${keyed(`${PLURAL}.hours`)}`);
+});
+
+test('weeks is a unit every formatter knows, and core’s unit set leaves it out', () => {
+  assert.deepEqual(pure.DURATION_UNITS, ['years', 'months', 'weeks', 'days', 'hours', 'minutes']);
+  assert.ok(!TIME_UNITS.includes('weeks'));
+  assert.equal(
+    pure.formatTimeRequirement({ weeks: 2, days: 1 }, keyed),
+    `2 ${keyed(`${PLURAL}.weeks`)}, 1 ${keyed(`${SINGULAR}.days`)}`
+  );
+  assert.equal(
+    pure.formatTimeRequirementCompact({ weeks: 1 }, keyed),
+    `1 ${keyed(`${ABBREV}.weeks`)}`
+  );
+});
+
+test('with no localizer, every unit reads its English word, weeks included', () => {
+  assert.equal(pure.durationUnitLabelSingular('weeks'), 'week');
+  assert.equal(pure.durationUnitLabel('weeks', 1), 'week');
+  assert.equal(pure.durationUnitLabel('weeks', 2), 'weeks');
+  assert.equal(pure.durationUnitAbbrev('weeks'), 'wk');
+  assert.equal(pure.formatTimeRequirement({ weeks: 1, hours: 2 }), '1 week, 2 hours');
+  assert.equal(pure.formatTimeRequirementCompact({ weeks: 3, hours: 2 }), '3 wk 2 hr');
+});
+
+test('only a count of exactly one takes the singular word', () => {
+  assert.equal(pure.durationUnitLabel('hours', 0), 'hours');
+  assert.equal(pure.durationUnitLabel('hours', 1), 'hour');
 });

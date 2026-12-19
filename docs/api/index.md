@@ -2213,13 +2213,14 @@ The published components, in publication order:
 | `KindAdder` | 1 | `fabricate` | `kinds` (required), `label` (required), `ariaLabel`, `heading`, `kindLabels`, `size`, `onAdd` (callback, required) | no |
 | `RollDataExpressionInput` | 1 | `fabricate` | `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `disabled`, `tokens`, `tokensLabel` (required when `tokens`), `aria-describedby` (aria), `aria-invalid` (aria) | yes |
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
+| `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 Each row lists the component's published props, noting a prop's kind when it is not plain data, marking a required one and naming the prop while which one is required, and says `yes` in Rest when it takes `data-*` attributes.
 An `aria` prop is an ARIA attribute Fabricate writes on the component's control.
 Root names the Fabricate ancestor the component's `target` needs, and `any` needs none.
-Fabricate draws `Button`, `IconButton`, `StatusToggle`, `InspectorCard`, `Well`, `Field`, `SearchField`, `Stepper`, `Select`, `SegmentedControl`, `RadioCardGroup`, `EditorTabs`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover` and `TintSwatches` under a [standalone style root](#standalone-style-root) in a target that has no Fabricate root, and refuses them there when `target`'s root node is a shadow root.
+Fabricate draws `Button`, `IconButton`, `StatusToggle`, `InspectorCard`, `Well`, `Field`, `SearchField`, `Stepper`, `Select`, `SegmentedControl`, `RadioCardGroup`, `EditorTabs`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches` and `DurationField` under a [standalone style root](#standalone-style-root) in a target that has no Fabricate root, and refuses them there when `target`'s root node is a shadow root.
 See [Ownership and theme](#ownership-and-theme).
 Each component's section states the shape of every prop it publishes; a member or value a section does not state is private.
 A rest `data-*` attribute lands on the component's root, where Foundry reads it too: `data-tooltip` shows Foundry's tooltip, and `data-action` is dispatched by the window's own click handling, which reserves `close`, `tab` and `toggleControls`.
@@ -5254,6 +5255,67 @@ Its box comes from Fabricate's module sheet, rooted at `.fabricate-choice-group`
 A Fabricate that predates it does not list `ChoiceGroup` in `components`, `describe('ChoiceGroup')` answers `null`, and `mount` refuses it with `"ChoiceGroup" is not published`.
 Its figures, colours and classes beyond what this section states, its `data-recipe-*` and `data-validation-target` hooks, its award header and range cell, and its `onCreate`, `createTemplates`, `reward`, `mintId`, `optionDetail` and `class` are private, and a mount refuses each of those props.
 
+### DurationField
+
+`DurationField` draws the design system's duration field (`<DurationField>` in the design-system library): one vertical stepper per calendar unit, for a span of time you read in your own calendar, as a deadline or a delay.
+It never converts a count into another unit, so what one month or one week means is yours.
+It is drawn in one of two forms, which `layout` picks: the inline form draws the unit columns in `target`, and the popover form draws a trigger in `target` whose panel holds them.
+`value` is a plain object of whole-number counts keyed by `'years'`, `'months'`, `'weeks'`, `'days'`, `'hours'` and `'minutes'`, or `null`; a count that is absent, not a finite number or below zero draws `0`, a fractional count draws its whole part, and `null`, absence and a value whose every unit counts zero draw an empty duration.
+`units` is an array of those unit names, the columns drawn, always in that descending order and each once; a name outside them is dropped, and absent, not an array, or naming none of them, it draws `'years'`, `'months'`, `'days'`, `'hours'` and `'minutes'`, so `'weeks'` is drawn only where you name it.
+If your `value` may hold a count of a unit, name that unit, because the inline form has no clear and a unit it does not draw cannot be stepped down.
+`layout` is `'inline'`, the default, or `'popover'`; any other value draws `'inline'`.
+`showLabel` is a boolean, `true` by default, that draws, in the inline form alone, a compact reading of the value above the columns in Fabricate's own abbreviations; the popover form ignores it.
+`emptyLabel` is final display text read while every unit counts zero: the inline form's compact reading, and the trigger's words in the popover form; absent or white space alone, the trigger reads Fabricate's English `Add duration`.
+`summary` is final display text read while a unit counts: the inline form's compact reading, and the trigger's visible words and its name's tail in the popover form, as `1 tenday, 6 bells`; absent or white space alone, Fabricate's English formatting of the value is drawn.
+`disabled` is a boolean that disables every stepper and, in the popover form, the trigger, which then opens nothing.
+`ariaLabel` is required final display text naming the field, as "Deadline"; a `mount` without it, or with `''`, is refused with `DurationField requires a non-empty "ariaLabel"`.
+In the inline form it names the `role="group"` element that holds the columns.
+In the popover form it names the panel, and the trigger is named by it, a colon and the trigger's visible words, as `Deadline: 1 week, 3 days`.
+`unitLabels` is an object of final display text keyed by unit name, as `{ weeks: 'Tendays' }`, drawn as that unit's column heading and as its stepper's name; an entry that is absent, not a string or white space alone draws Fabricate's English word for the unit.
+A published mount has no localizer, so the steppers' `Decrease` and `Increase` words, the trigger's right-click hint and, where `summary` is absent, the trigger's words and the compact reading are Fabricate's English even in a world whose language is not English; pass `unitLabels`, `emptyLabel` and `summary` in the world's language.
+`onChange` is a required callback, called with one argument, the whole next value, each time a stepper steps or a typed count is committed, and in the popover form when a right-click on the trigger clears the drawn units.
+The value is `null` once every unit counts zero and no key outside the six unit names remains; otherwise every key of `value` the step did not set is handed back unchanged, and a count is never moved into another unit.
+A right-click zeroes the drawn units alone, keeping a unit not drawn and every key outside the six, and calls nothing when no drawn unit counts.
+It is not called by `mount`, `update` or `destroy`.
+The field draws the value you last passed until your `update` passes the next one, so to refuse a change pass the old value again and say why in text of your own.
+
+- In the inline form each column's stepper takes the keys [`Stepper`](#stepper) states, and no element of the field takes focus of its own.
+- In the popover form the trigger is a `<button type="button">` drawn as a chip 34px high, its words on one line ending in an ellipsis where they do not fit, stating `aria-haspopup="dialog"` and `aria-expanded`; a press, Enter or Space toggles the panel.
+- The panel is [`Popover`](#popover)'s, so focus moves into it onto its first control as it opens, Tab and Shift+Tab move among its steppers and wrap inside it, and Escape, from the panel or the trigger, or a press outside it closes it and returns focus to the trigger.
+
+The panel is the component's overlay, so `describe('DurationField').overlays` is `true`, and it is drawn in the host [Overlays](#overlays) picks when it opens.
+It is drawn at the trigger, under it where it fits, at least 56px a unit and growing with its widest heading, and never wider than `Popover`'s 360px, where the columns share the width and their headings end in an ellipsis.
+`DurationField` is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), your own window that holds `target` in no `<form>`, because each stepper's Enter submits a form it is in, as [Stepper](#stepper) states.
+`DurationField` takes no rest props, so a `data-*` prop is refused with `"<key>" is not a prop of DurationField`.
+A Fabricate that predates it does not list `DurationField` in `components`, `describe('DurationField')` answers `null`, and `mount` refuses it with `"DurationField" is not published`, so draw your own steppers there.
+Its column, gap and corner figures beyond what this section states, its compact reading and its abbreviations, the trigger's `title`, its `fabricate-duration-field*` and `manager-recipe-duration-*` classes, and its `data-recipe-duration-*` hooks are private.
+
+```js
+// After `load(['DurationField'])` has resolved and `fabricate.ready` has fired.
+// `formatDeadline` is your own, reading a value in the world's language.
+const fabUi = game.fabricate?.api?.ui;
+if (fabUi?.describe?.('DurationField')?.overlays !== true) return;
+let deadline = { weeks: 1, days: 3 };
+const props = () => ({
+  value: deadline,
+  units: ['months', 'weeks', 'days'],
+  layout: 'popover',
+  ariaLabel: game.i18n.localize('MYMODULE.Deadline'),
+  emptyLabel: game.i18n.localize('MYMODULE.NoDeadline'),
+  summary: formatDeadline(deadline),
+  unitLabels: {
+    months: game.i18n.localize('MYMODULE.Months'),
+    weeks: game.i18n.localize('MYMODULE.Weeks'),
+    days: game.i18n.localize('MYMODULE.Days'),
+  },
+  onChange: (next) => {
+    deadline = next;
+    field.update(props());
+  },
+});
+const field = fabUi.mount('DurationField', { target, props: props() });
+```
+
 ### The descriptor
 
 `api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.
@@ -5440,7 +5502,7 @@ It never throws synchronously, and is callable as soon as `api.ui` is readable, 
 It resolves `undefined` once every named component's code is loaded: at once, on the next microtask, for a component Fabricate loads with its own entry script, and once its code is fetched for a lazy one.
 It rejects with a `TypeError` ending `"<name>" is not published` for a name that is not published, before it fetches anything, and with the browser's own error when a lazy component's code cannot be fetched.
 It does not wait for `fabricate.ready`, so `mount` still throws `mount before ready` until that hook has fired.
-`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput` and `ChoiceGroup` were published with `load`, so call it for each before mounting.
+`TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` never need it; `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup` and `DurationField` were published with `load`, so call it for each before mounting.
 `Rail` is lazy: Fabricate's entry script does not carry its code, `load` fetches it, and until `load(['Rail'])` has resolved, `mount('Rail', …)` throws `"Rail" is not loaded` and draws nothing.
 A `load` you do not await still starts the fetch, but `mount` refuses the component until it has resolved, and a rejection nothing handles is an unhandled rejection.
 A lazy component's code is fetched once per page session: calls made together share the one fetch, and a fetch that failed is not retried, so every later `load` naming it rejects with the same error and `mount` keeps refusing it until the user reloads.
@@ -5542,6 +5604,7 @@ A component whose `describe(name).overlays` is `true` opens an overlay: a panel 
 `Modal` is the fourth: its dialog is the overlay, and its section states what it draws.
 `Typeahead` is the fifth: its suggestion list is the overlay, and its section states what the list draws.
 `Popover` is the sixth: its panel is the overlay, and its section states what it draws.
+`DurationField`'s popover form opens one too: the panel its trigger opens is the overlay, and its section states what it draws.
 `mount` ignores an option it does not know, so `overlays === true` is also your signal that `overlayHost` is honoured.
 Each time an overlay opens, Fabricate picks where to draw it, from `target`'s own document at that moment:
 
@@ -5591,7 +5654,7 @@ A published component inherits from `target` every inherited text property its o
 Never write `fabricate`, `fabricate-app` or `fabricate-manager` on an element you own.
 A `data-*` name Fabricate writes is private as its classes are: pass only rest names that carry your own module id, because Fabricate styles some of its own elements by a `data-*` hook.
 Pass final display text: a string you supply is rendered verbatim and never treated as a localization key.
-Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy and the English words a `ChoiceGroup` draws, as each section states.
+Localise it first with your own `game.i18n`; Fabricate adds no default copy or accessible name but the glyph names an `IconPicker` draws, the tint names a `TintSwatches` draws where you pass no `labels`, and the English words a `PickerRow` and a `KindAdder` draw where you pass none of their copy and the English words a `ChoiceGroup` and a `DurationField` draw, as each section states.
 A published component is not a live region unless its section says it is.
 Every component states a root, the Fabricate ancestor its `target` needs.
 A component whose root is `any` resolves its tokens from `:root[data-fabricate-theme]` and its own stylesheet, so it needs no Fabricate ancestor.
@@ -5600,7 +5663,7 @@ A `fabricate` component needs a Fabricate root, a `.fabricate` ancestor that is 
 A `manager` component needs a `.fabricate-manager` ancestor, the Manager's root inside its frame.
 Every component published at version 1 states `any`, so `fabricate` and `manager` are values `describe` may return for a later component, and no mount you make today is refused for a missing Fabricate ancestor.
 `mount` decides it by class, with `target.closest`, at `mount` only, and judges a target inside a slot element that is not attached from the mount that owns that element.
-Your own window, a chat message and another module's sheet carry no Fabricate root, so they host `any` components only, and the twenty-two components the [standalone style root](#standalone-style-root) section names are drawn there under one, `Stepper` only where `target` is in no `<form>`.
+Your own window, a chat message and another module's sheet carry no Fabricate root, so they host `any` components only, and the twenty-three components the [standalone style root](#standalone-style-root) section names are drawn there under one, `Stepper` only where `target` is in no `<form>`.
 Mount a component after `target` is attached to its final document.
 In an ApplicationV2, mount in `_onRender`, never in `_renderHTML`.
 A mount into an attached target in its final document is styled, including in a Foundry 14 detached window.
@@ -5627,7 +5690,7 @@ A published component draws a control only where its section says so, and each c
 - A control draws its own mark for keyboard focus where the component's `root` is `any` and Fabricate does not draw it under the standalone style root; otherwise it shows the Fabricate window's accent ring, 2px wide, at the offset the component's section states, except an `ActionMenu` item, whose 1px accent ring is drawn inside its edge, a `ListRow` button, whose 2px ring is drawn inside the row's edge, and a `SearchField`, whose shell's 1px border takes the accent while its input draws no ring, as each section states.
   A text-like input or textarea you draw in a `Field`'s content slot shows the field's 1px accent ring, inset 1px, as that section states.
   Where a component's rest lands on the control itself, `data-validation-focused` and `data-essence-sort-direction` are refused: they are names Fabricate's own stylesheet reads off its own buttons, whose effect is private, and the first, under a Fabricate root, draws the keyboard ring on a control that does not hold focus.
-- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, and a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, as each section states.
+- A control's accessible name is text you pass through a prop its section names, or your own visible text that an `aria` prop its section names points at, and Fabricate supplies none, except an `IconPicker` row, named by its glyph's `label`, the caption an `IconPicker` trigger adds to `ariaLabel`, a `Disclosure` button, which is named by the text you draw in its `head` slot, a `TintSwatches` swatch, which is named by Fabricate's name for its tint where `labels` names it not, a `PickerRow` or `KindAdder` control, which is named by Fabricate's English words where you pass none of its copy, a `ChoiceGroup` control, which is named by Fabricate's English words but for the adder, which `addAlternativeLabel` names where you pass it, and a `DurationField` stepper, which is named by Fabricate's English word for its unit where `unitLabels` names it not, as each section states.
   Where a prop carries the name, `aria-label` is refused, and so is `aria-labelledby` unless the component's section names it as an `aria` prop.
   A section names `aria-labelledby` only for a control that draws no text of its own and is named through `aria-label` by a required `data` prop holding the same text, so the control is never without a name: an id list that names no element leaves the name from that prop.
 - Fabricate moves no focus, except that focus moves among the tabs of one `EditorTabs` strip on a press and on the keys its section names, and the platform moves it among the radios of one `RadioCardGroup` or one `SegmentedControl` on the arrow keys, Fabricate moves it among the radios of one manual `RadioCardGroup` on the arrow keys, Home and End, and among the swatches of one `TintSwatches` on the keys its section names, and when an `update` disables or removes the `Pagination` arrow that holds focus, Fabricate moves it to that pager's other arrow or its checked page-size radio, as its section states, each never out of `target`.
@@ -5673,7 +5736,7 @@ A published component draws a control only where its section says so, and each c
 - A control opens no tooltip of its own at version 1, Fabricate's or Foundry's: no prop names one, and the HTML `title` attribute is refused as a rest key.
   The one exception is `IconButton`, which shows its name as its tooltip under the pointer and keyboard focus alike, as its section states, and so do the `ActionMenu` trigger and the `Modal` close control, each of which is an `IconButton`.
   A `Button` given `tooltip` and a `Stepper` button given `decrementTooltip` or `incrementTooltip` show that hint the same way, under the pointer and keyboard focus alike, as each section states.
-  The name a `ListRow` button holds carries its own text as a native `title`, and so does each `TintSwatches` swatch its name, as each section states.
+  The name a `ListRow` button holds carries its own text as a native `title`, and so does each `TintSwatches` swatch its name, and the `DurationField` trigger's `title` adds that a right-click clears the value, which a keyboard user does by stepping each unit to zero, as each section states.
   A `SegmentedControl` option's `title` is written as that segment's `data-tooltip-text`, which Foundry's hover listener shows on the pointer alone, and as the radio's accessible description, as its section states.
   A `data-tooltip-text` you pass through rest lands on the component's root: its tooltip stays open while the pointer is over the control and opens on pointer hover only, so it says nothing the control's name does not.
   Where a component's rest lands on the control itself, `data-tooltip` and every name that starts `data-tooltip-` are refused, so the control shows the pointer nothing it does not show keyboard focus.
@@ -5682,8 +5745,8 @@ A published component draws a control only where its section says so, and each c
 
 ### Standalone style root
 
-`Button`, `IconButton`, `StatusToggle`, `InspectorCard`, `Well`, `Field`, `SearchField`, `Stepper`, `Select`, `SegmentedControl`, `RadioCardGroup`, `EditorTabs`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover` and `TintSwatches` state the root `any` and are drawn in your own window, dialog or sheet, where `target` has no Fabricate root; `Stepper` only in a window that holds `target` in no `<form>`, as [Stepper](#stepper) states.
-The panel `Select`, `IconPicker`, `ActionMenu`, `Modal`, `Typeahead` or `Popover` opens there, with no `overlayHost`, is drawn on the standalone layer, as [Overlays](#overlays) states, and that layer counts as a Fabricate root.
+`Button`, `IconButton`, `StatusToggle`, `InspectorCard`, `Well`, `Field`, `SearchField`, `Stepper`, `Select`, `SegmentedControl`, `RadioCardGroup`, `EditorTabs`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches` and `DurationField` state the root `any` and are drawn in your own window, dialog or sheet, where `target` has no Fabricate root; `Stepper` only in a window that holds `target` in no `<form>`, as [Stepper](#stepper) states.
+The panel `Select`, `IconPicker`, `ActionMenu`, `Modal`, `Typeahead`, `Popover` or `DurationField` opens there, with no `overlayHost`, is drawn on the standalone layer, as [Overlays](#overlays) states, and that layer counts as a Fabricate root.
 A Fabricate root is a `.fabricate` ancestor of `target` that is not a standalone style root.
 Your own window carries none, so at `mount` Fabricate writes one `<div>` in `target` with `display: contents`, and draws the component inside it.
 That element is the standalone style root.
@@ -5723,7 +5786,7 @@ What it gives you and what it leaves to you:
 - A document sheet disables every control in its form when the document is not editable, so mount after `super._onRender`.
 - A component is drawn under the standalone style root only where its admission test holds.
   That test mounts it in a bare ApplicationV2 `.window-content` and compares every element it draws with the same props in the player window, at rest, under keyboard focus, under the pointer and under reduced motion.
-  For `Select`, `IconPicker`, `ActionMenu`, `Modal` and `Popover` it compares the open list, menu, dialog or panel too, on the standalone layer against the player window's.
+  For `Select`, `IconPicker`, `ActionMenu`, `Modal`, `Popover` and `DurationField` it compares the open list, menu, dialog or panel too, on the standalone layer against the player window's.
   A panel on the layer draws in a Fabricate window's typeface and at Foundry's application size, as a panel in the player window does, and not in the size Foundry's `<body>` states.
   Its line height is inherited from the page body, as in a Foundry window, and its ink is Fabricate's.
   The test page sets one typeface on its body so both arms compare like with like.

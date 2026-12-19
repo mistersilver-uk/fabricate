@@ -483,4 +483,13 @@ export const LEAVES = Object.freeze([
     read: (root) => root.querySelector('.manager-recipe-any-one-of-hint').textContent.trim(),
     drawn: (given) => given.anyOneOfHint,
   },
+  {
+    name: 'DurationField',
+    under: 'fabricate',
+    root: '.fabricate-duration-field',
+    props: { value: { hours: 6 }, ariaLabel: 'Steeping time', onChange() {} },
+    next: { value: { hours: 6 }, ariaLabel: 'Brewing time', onChange() {} },
+    read: (root) => root.getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
 ]);

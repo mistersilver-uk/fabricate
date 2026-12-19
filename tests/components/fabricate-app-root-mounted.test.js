@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the sessions chip is drawn only by the root's Journal top bar, so its case and the supply it mounts with sit beside the world-clock case; most of the rise is prettier formatting the base's unformatted source
+// ratchet-exempt(file-size): the localized duration formatter the crafting header now imports joins the module roster, which lives in this one list
 /** The player shell's mounted tier. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -161,6 +161,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/dropRateTier.js',
     'src/ui/svelte/util/ingredientOptionStatus.js',
     'src/ui/svelte/util/recipeDuration.js',
+    'src/ui/svelte/util/localizedRecipeDuration.js',
     'src/ui/svelte/util/bookRecipeBrowse.js',
     'src/ui/svelte/util/disclosurePhrase.js',
     'src/ui/svelte/util/recipeItemAccessBadge.js',

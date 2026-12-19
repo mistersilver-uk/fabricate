@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the one frame id the ActionMenu signal's list gains, which that list pins by name
+// ratchet-exempt(file-size): the DurationField signal names every frame that draws the field, which this list pins by name
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.
@@ -599,6 +599,21 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   // above its target.
   'src/ui/svelte/components/Disclosure.svelte': Object.freeze([
     'manager-published-disclosure-specimen',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
+  ]),
+  // The duration field: the recipe Overview's Duration card, the step list's triggers and an open
+  // step's columns, each iterative rest state, its specimen mounted through the published seam,
+  // and the three frames that mount it with and without a Fabricate root above its target.
+  'src/ui/svelte/components/DurationField.svelte': Object.freeze([
+    'manager-recipe-edit-overview-routing-default',
+    'manager-recipe-edit-multistep',
+    'manager-recipe-edit-step-open',
+    'manager-recipe-edit-iterative-rest',
+    'manager-recipe-edit-iterative-rest-unnamed',
+    'manager-recipe-edit-iterative-rest-none',
+    'manager-published-duration-field-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

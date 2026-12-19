@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the table of widened entries another file measures names each one in one place, so the duration field's own file joins it
 /**
  * What the standalone style root's rendered clause measures, shared by the shard files that each
  * run it over a disjoint share of the specimen table (see `published-standalone-root-rendered.test.js`
@@ -53,6 +54,7 @@ export const MEASURED_ELSEWHERE = Object.freeze({
   Disclosure: 'tests/components/published-standalone-root-rendered-disclosure.test.js',
   Typeahead: 'tests/components/published-standalone-root-rendered-typeahead.test.js',
   Popover: 'tests/components/published-standalone-root-rendered-popover.test.js',
+  DurationField: 'tests/components/published-standalone-root-rendered-duration-field.test.js',
 });
 export const WIDENED = PUBLISHED_COMPONENT_MANIFEST.filter(
   (entry) => entry.standaloneRoot === true && !Object.hasOwn(MEASURED_ELSEWHERE, entry.name)

@@ -104,6 +104,7 @@ manager-published-typeahead-free-text
 manager-published-typeahead-open-on-empty
 manager-published-popover-specimen
 manager-published-tint-swatches-specimen
+manager-published-duration-field-specimen
 manager-published-picker-rows-specimen
 manager-published-choice-groups-specimen
 manager-published-option-cards-specimen
@@ -117,6 +118,7 @@ published-standalone-select-open
 published-standalone-icon-picker-open
 published-standalone-action-menu-open
 published-standalone-modal-open
+published-standalone-duration-field-open
 published-standalone-in-window
 player-gathering-environments
 fabricate-app-shell

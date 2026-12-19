@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): every mount's module roster lives in this one file, so the any-one-of Tool chip, the Workpiece select and its popover join them; most of the rise is prettier formatting the base's unformatted source
+// ratchet-exempt(file-size): every mount's module roster lives in this one file, so the localized duration formatter the crafting header imports joins it
 // Shared harness for mounted Svelte component tests.
 import {
   existsSync,
@@ -776,6 +776,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // RecipeDetailHeader surfaces the recipe's authored craft duration pre-craft via this
   // formatter.
   'src/ui/svelte/util/recipeDuration.js',
+  'src/ui/svelte/util/localizedRecipeDuration.js',
   'src/systems/characterLibraries.js',
   'src/ui/presenters/CraftingListingBuilder.js',
   'src/ui/presenters/resultOutputRows.js',

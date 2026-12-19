@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(file-size): the Duration card names its DurationField by the card's own heading, which the editors it replaced left unnamed -->
 <!-- Svelte 5 runes mode -->
 <!--
   Overview tab for the recipe editor: uppercase micro-labels over unwrapped fields, a select row
@@ -21,7 +22,7 @@
     getRecipeCategoryLabel,
     normalizeRecipeCategory,
   } from '../../../../../utils/recipeCategories.js';
-  import { formatTimeRequirementCompact } from '../../../util/recipeDuration.js';
+  import { formatTimeRequirementCompact } from '../../../util/localizedRecipeDuration.js';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import RecipeStepsCard from '../RecipeStepsCard.svelte';
   import RecipeCraftingModifierField from './RecipeCraftingModifierField.svelte';
@@ -29,7 +30,7 @@
   import IterativeActionDifficulty from './iterative/IterativeActionDifficulty.svelte';
   import IterativeOverview from './iterative/IterativeOverview.svelte';
   import { checkTierHint } from '../iterative/iterativeDifficultyModel.js';
-  import RecipeDurationSteppers from './RecipeDurationSteppers.svelte';
+  import DurationField from '../../../components/DurationField.svelte';
   import RecipeRoutingCard from './RecipeRoutingCard.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Select from '../../../components/Select.svelte';
@@ -488,10 +489,11 @@
           <span>{formatTimeRequirementCompact(recipe?.timeRequirement || null)}</span>
         </Chip>
       {/snippet}
-      <RecipeDurationSteppers
-        timeRequirement={recipe?.timeRequirement || null}
+      <DurationField
+        value={recipe?.timeRequirement || null}
         disabled={saving}
         showLabel={false}
+        ariaLabel={text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}
         onChange={(next) => onUpdateRecipe({ timeRequirement: next })}
       />
     </InspectorCard>

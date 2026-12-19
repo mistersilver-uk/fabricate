@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published ChoiceGroup is one new PRIMITIVES entry, which this gate must list beside every other published family
+// ratchet-exempt(file-size): the published DurationField is one new PRIMITIVES entry, which this gate must list beside every other published family
 /** A shared picker must paint wherever it is mounted. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -841,6 +841,26 @@ const PRIMITIVES = Object.freeze([
     writtenFloor: 18,
     familyFloor: 44,
     ownedFloor: 15,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The duration field: its inline column and the unit cards it and its panel draw, rooted at
+    // the field's namespace root and the panel's rather than at `.fabricate-manager`; its trigger
+    // is a Chip at its own density. The recipe Overview's header pill and an iterative rest's
+    // subgrid are its callers' rules.
+    name: 'DurationField',
+    components: Object.freeze(['src/ui/svelte/components/DurationField.svelte']),
+    roots: Object.freeze(['fabricate-duration-field', 'fabricate-duration-field-panel']),
+    family: 'manager-recipe-duration-(?:steppers|label|columns|column|column-label)',
+    anchors: Object.freeze([
+      'manager-recipe-duration-steppers',
+      'manager-recipe-duration-columns',
+      'manager-recipe-duration-column',
+    ]),
+    // Measured: 4 written, 4 family selectors, 4 owned.
+    writtenFloor: 4,
+    familyFloor: 4,
+    ownedFloor: 4,
     mirrored: Object.freeze([]),
   }),
   Object.freeze({

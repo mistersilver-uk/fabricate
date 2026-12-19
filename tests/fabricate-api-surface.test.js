@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place
+// ratchet-exempt(file-size): the registry of every published game.fabricate member, which must list each one in one place, so DurationField joins it
 /**
  * The published `game.fabricate` surface. Names are matched against the
  * boot-contract golden, which `tests/bootstrap/fabricate-boot-contract.test.js` holds equal to a real
@@ -225,6 +225,7 @@ function specifiedComponentGroups() {
     'TintSwatches',
     'PickerRow, KindAdder and RollDataExpressionInput',
     'ChoiceGroup',
+    'DurationField',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -333,6 +334,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'KindAdder',
       'RollDataExpressionInput',
       'ChoiceGroup',
+      'DurationField',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -1040,6 +1042,22 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         },
         rest: false,
         root: 'fabricate',
+        overlays: true,
+      },
+      DurationField: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            ['value', 'units', 'layout', 'showLabel', 'emptyLabel', 'summary', 'disabled'].map(
+              (key) => [key, optional]
+            )
+          ),
+          ariaLabel: required,
+          unitLabels: optional,
+          onChange: { kind: 'callback', required: true },
+        },
+        rest: false,
+        root: 'any',
         overlays: true,
       },
     });

@@ -22,8 +22,8 @@
   import Chip from '../../../components/Chip.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { fill } from '../../../../../utils/fillPlaceholders.js';
-  import { formatTimeRequirement } from '../../../util/recipeDuration.js';
-  import RecipeDurationEditor from './RecipeDurationEditor.svelte';
+  import { formatTimeRequirement } from '../../../util/localizedRecipeDuration.js';
+  import DurationField from '../../../components/DurationField.svelte';
   import SortableList from '../../../components/SortableList.svelte';
 
   let {
@@ -105,8 +105,10 @@
     {#if !timeHidden}
       <div class="manager-recipe-steps-requirements">
         {#if onUpdateStep && timeRequirementsEnabled}
-          <RecipeDurationEditor
-            timeRequirement={step.timeRequirement || null}
+          <DurationField
+            layout="popover"
+            value={step.timeRequirement || null}
+            ariaLabel={text('FABRICATE.Admin.Manager.Recipe.Duration', 'Duration')}
             onChange={(next) => onUpdateStep(step.id, { timeRequirement: next })}
           />
         {:else}

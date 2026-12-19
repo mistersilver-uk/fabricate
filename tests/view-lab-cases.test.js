@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the one View Lab fixture the published ChoiceGroup specimen adds to the harness source list
+// ratchet-exempt(file-size): the DurationField specimen fixture and its open standalone frame join the lists this file pins by name
 /** Invariants for the View Lab case registry. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -425,6 +425,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedTintSwatches.svelte',
   'tests/view-lab/fixtures/PublishedPickerRows.svelte',
   'tests/view-lab/fixtures/PublishedChoiceGroups.svelte',
+  'tests/view-lab/fixtures/PublishedDurationFields.svelte',
   'tests/view-lab/fixtures/PublishedControls.svelte',
   'tests/view-lab/fixtures/PublishedValues.svelte',
   'tests/view-lab/fixtures/PublishedSearch.svelte',
@@ -4979,6 +4980,7 @@ const ANCHORED_POPOVER_FRAMES = [
   'player-inventory-sort-list',
   'player-journal-sort-list',
   'published-standalone-action-menu-open',
+  'published-standalone-duration-field-open',
   'published-standalone-icon-picker-open',
   'published-standalone-select-open',
   'world-tool-entry-on-break-repair-suggestions',
@@ -7465,6 +7467,7 @@ test('the standalone layer’s host selects the frames that draw on that layer',
     'published-standalone-icon-picker-open',
     'published-standalone-action-menu-open',
     'published-standalone-modal-open',
+    'published-standalone-duration-field-open',
   ]) {
     assert.ok(selected.includes(id), `a change to overlayHost.js does not select ${id}`);
   }
@@ -7515,6 +7518,7 @@ test('every published component seam module, and the host, selects the specimens
       'published-standalone-icon-picker-open',
       'published-standalone-action-menu-open',
       'published-standalone-modal-open',
+      'published-standalone-duration-field-open',
       'published-standalone-in-window',
     ]) {
       assert.ok(selected.includes(id), `a change to ${file} does not select ${id}`);
@@ -10777,7 +10781,7 @@ test('the standalone specimen cases draw the entries that state a standalone roo
       (node) => node.type === 'VariableDeclarator' && node.id.name === 'COLUMNS'
     ).init
   ).elements.map((column) => frozen(column).elements.map((key) => key.value));
-  assert.equal(columns.flat().length, 26, 'the fixture lays twenty-six targets in its columns');
+  assert.equal(columns.flat().length, 27, 'the fixture lays twenty-seven targets in its columns');
   for (const id of [
     'published-standalone',
     'published-standalone-light',
