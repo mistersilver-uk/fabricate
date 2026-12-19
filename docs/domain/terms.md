@@ -2613,6 +2613,36 @@ Canonical mapping: `src/systems/companionCheckRoll.js` (`rollActorCheck`, `resol
 
 Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-crafting-app/spec.md
 
+## System Check Reference
+
+The slot is the one the system's resolution mode rolls for that activity: crafting reads `resolveActiveCraftingCheckFormula`, salvage `resolveActiveSalvageCheckFormula`, and gathering `resolveActiveGatheringCheckFormula` under the system's gathering economy mode.
+`describeSystemCheck` answers what the slot is, whether it rolls by reference, and which library entries it offers, without writing anything.
+A slot rolls by reference when it is a pass/fail or routed slot with a usable check, and on an iterative system only while its check is switched on.
+
+Canonical mapping: `describeSystemCheck` and `rollSystemCheck` in `src/systems/companionSystemCheck.js`; `SYSTEM_CHECK_KINDS` and the key tables in `src/systems/companionSystemCheckContract.js`
+
+Spec reference: openspec/specs/companion-api/spec.md
+
+## System Check Roll
+
+A simple slot answers a pass or a fail and a **Check Margin**, and a routed slot answers the matched tier's `outcomeId` and the margin against that tier, leaving the caller to grade the tier.
+An override of the slot's difficulty applies only under its own target source, and one supplied under another source is a **Dormant Override**, ignored as an Action Difficulty's is.
+The roll runs through the shared formula runners, so it inherits their prompt, roll mode and chat path, and it posts to chat only when it is interactive.
+On an owner's client the owner evaluates the roll, unlike a versioned player check, which the GM evaluates, so a caller grading on its margin treats it as a total the player reported.
+
+Canonical mapping: `rollSystemCheck` in `src/systems/companionSystemCheck.js`; the owner predicate `_requireOwnerActor` and `rollSystemCheck` in `src/bootstrap/companionFacade.js`; `COMPANION_CALL_SITES.ownerAction` in `src/systems/companionContract.js`
+
+Spec reference: openspec/specs/companion-api/spec.md
+
+## Check Margin
+
+The margin is the one **Executed Check Evidence** records: [Executed Check Evidence](#executed-check-evidence) states when it is `null` and that it ignores any forced disposition.
+Under a meet or an exceed comparison the sign is the same, so a result exactly at its target has a margin of `0` whether or not it passed.
+
+Canonical mapping: `effectiveMargin` in `src/systems/checkEvaluation.js`; `executedSumEvidence` in `src/systems/checkRoll.js`
+
+Spec reference: openspec/specs/companion-api/spec.md, openspec/specs/resolution-modes/spec.md
+
 ## Outcome Tier
 
 Two banding types, never mixed in one check: **relative** tiers carry a benefit-signed `dc` step from the resolved anchor (`threshold = anchor + outcome.dc` over, `anchor − outcome.dc + targetDelta` under), or under a character-value multiplier a multiplied threshold (`floor(anchor × outcome.adjustment)`, plus `targetDelta` under), and among matching tiers the best qualifying tier wins; **fixed** tiers own a non-overlapping `[start, end]` value range and match when `start <= total <= end`, where under sum/under the matched value is `total − targetDelta` so a benefit shifts toward the better, lower end.
