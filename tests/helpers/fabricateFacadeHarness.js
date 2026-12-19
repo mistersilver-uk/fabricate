@@ -186,6 +186,7 @@ const SEAM_BAG_MEMBERS = Object.freeze({
   componentAwardSeams: '_componentAwardSeams',
   pooledHoldingsSeams: '_pooledHoldingsSeams',
   pooledConsumptionSeams: '_pooledConsumptionSeams',
+  systemCheckSeams: '_systemCheckSeams',
 });
 
 /**

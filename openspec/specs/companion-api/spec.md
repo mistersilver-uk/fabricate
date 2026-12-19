@@ -102,9 +102,12 @@ A compendium actor is a template rather than a character at the table, and the r
 A pack's `locked` flag is not the protection here — it is enforced on the collection's own management methods and not at the database layer.
 
 Every `stable` member is **GM-gated on `isGM`**, refusing `gmOnly` otherwise, except the declared exceptions below, and every `stable` member refuses `notReady` before the module is ready rather than throwing.
-The declared exceptions answer about the caller's own request rather than about the world, read no actor and write nothing, so a GM gate would refuse a player a question that discloses and changes nothing:
+The ungated exceptions answer a question that discloses no actor's data and changes nothing, so a GM gate would refuse a player for no protection:
 
-- `validateChoiceGroup`.
+- `validateChoiceGroup`, which answers about the caller's own request and reads no actor.
+- `describeSystemCheck`, which answers about a crafting system's own check, and reads an actor only when the caller is a GM or that actor's owner.
+
+`rollSystemCheck` is the one owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
 
 A member reachable from a handler that fires on **every connected client** additionally requires the caller to declare its **call site**, and for a broadcast call site refuses `notElected` unless this client is the elected executor (`game.users.activeGM?.id === game.user?.id`).
 **The election admits assistant GMs and prefers a full GM only when one is connected**: `Users#activeGM` is `getDesignatedUser(u => u.active && u.isGM)`, `getDesignatedUser` returns the highest-role qualifying user with a deterministic id tie-break, and `User#isGM` is `hasRole(ASSISTANT)` — so a sole connected assistant **is** elected, and an assistant-only table is not silently dead.
@@ -117,6 +120,8 @@ Two costs are recorded with the rule rather than left for a companion author to 
 
 The one authorization rule — caller is a GM, and the `actorId` resolves to an actor the caller may act as — exists **once**, as a shared preamble, for every GM-gated **actor-targeted** member, and each such member supplies its **own** refusal strings to it.
 A member that targets no actor, and is not a declared exception, is GM-gated by its own inline check and answers its own `gmOnly` string; the rule as stated here is a conjunction, and a member satisfying only its first conjunct is not a second copy of it.
+The one owner predicate, `_requireOwnerActor`, extends that rule for a member that admits an actor's owner: a GM passes through the shared preamble, and a non-GM must hold `OWNER` of the actor `_resolveCraftingActor` resolves, tested as `actor.testUserPermission(game.user, 'OWNER')`.
+It exists once, and its tests pin it by handing it an actor the caller does not own.
 A failed grant must not report itself in the words of a failed reset.
 
 ## The Outcome Vocabulary
@@ -257,7 +262,7 @@ What this capability restores is a **different** dialog — Fabricate's own roll
 
 A second shared rule exists **once**, beside the authorization preamble and deliberately separate from it, because it answers a different question: the preamble asks WHO is calling, this asks WHERE FROM.
 It is sited **after** readiness, because it is request validation.
-It binds every member that declares a call site — `rollActorCheck`, `resolveBulkCheckDecision`, `awardComponents`, `creditCurrency` and `consumePooledHoldings` — and it exists as **one** implementation, sited in the Foundry-free contract module beside the published `callSites` vocabulary rather than inside any one member's module.
+It binds every member that declares a call site — `rollActorCheck`, `resolveBulkCheckDecision`, `awardComponents`, `creditCurrency`, `consumePooledHoldings` and `rollSystemCheck` — and it exists as **one** implementation, sited in the Foundry-free contract module beside the published `callSites` vocabulary rather than inside any one member's module.
 A member carrying its own copy would be free to drift on exactly the question a write may not be wrong about.
 
 `callSite` is **required and has no default**.
@@ -265,8 +270,16 @@ Nothing in the request or the environment distinguishes a GM's deliberate click 
 `gmAction` declares a single-client, user-initiated GM action and is gated on `isGM` alone: there is no duplicate-execution risk, and requiring election would lock out the assistant GMs the surface already admits.
 `broadcast` declares a handler that fires on every connected client and is additionally gated on the elected executor.
 `invalidCallSite` covers **both** a missing and an unrecognised declaration, because "not declared" is wrong for the second.
+`ownerAction` declares a local user gesture on the caller's own client, never a replicated-hook handler, and only `rollSystemCheck` accepts it.
+Every other call-site member answers `invalidCallSite` for it, through the shared gate, which admits `ownerAction` only for a member that opts in.
+On `rollSystemCheck` a non-GM declaring `gmAction` or `broadcast` answers `gmOnly`:
 
-The accepted pair is **published on the descriptor** as `companion.callSites`, on the same rule that publishes `companion.outcomes`: a caller reads a symbol rather than writing a bare string.
+| Caller | `gmAction` | `broadcast` | `ownerAction` |
+|:-------|:-----------|:------------|:--------------|
+| GM | allowed | allowed on the elected executor | allowed |
+| Non-GM owner | `gmOnly` | `gmOnly` | allowed |
+
+The accepted values are **published on the descriptor** as `companion.callSites`, on the same rule that publishes `companion.outcomes`: a caller reads a symbol rather than writing a bare string.
 The rule binds harder here than there, because `callSite` is the contract's one required, no-default, refused-on-mismatch input, so `invalidCallSite` is the entirety of a typo's feedback and a documented worked example that instructs an author to hand-write the literal is the surface that produces the typo.
 
 The refusal **is** the enforcement.
@@ -726,6 +739,82 @@ Its key table lives in `src/systems/companionChoiceGroupContract.js`, beside `co
 The Choice Group Validator adds exactly these outcomes: `validated`, `invalidGroup` and `sideUnsupported`.
 Of these, only `validated` answers `success: true`.
 It also reuses the shared `notReady`, and never answers `gmOnly` or `noActor`.
+
+## The System Check Members
+
+A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
+
+`describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
+It answers `{ success, enabled, name, product, resolutionMode, formula, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, outcome, message }` with the outcome `read`.
+`enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
+`resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
+`name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
+A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
+`defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
+An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
+An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field `null` and both lists empty.
+A description that throws answers `systemNotFound` too.
+
+`rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
+Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
+It runs through `runFormulaPassFail` or `runFormulaRouted`, then `evaluateCheckRoll`, then `postCheckRoll` with `chatModeOption`.
+A slot's dynamic DC macro is not run, because that macro takes a recipe and an ingredient set the reference does not carry.
+It answers `{ success, passed, total, outcomeId, margin, evaluation, outcome, message }`.
+
+`modifierIds` that is `null` or omitted applies the policy's default set.
+An explicit array is intersected with the ids `resolveEligibleModifierIds` answers for the slot, in the eligible order, and the system's combination rule then selects from that list, so `appliedModifierIds` is what it selects.
+A blocked library entry adds nothing, so neither `appliedModifierIds` nor `defaultModifierIds` lists it.
+A `modifierIds` that is neither refuses `evaluationInvalid`.
+
+`overrides` is `{ dc, adjustment, successes, compare }`, and each key is optional.
+Each override applies only under its own target source: `dc` under a fixed target, `adjustment` under a character value, `successes` under a count, and `compare` under a sum.
+An override supplied under another source is a **Dormant Override**, and it is ignored without being validated.
+A fixed routed slot grades by its value ranges alone, so its `dc` and `compare` overrides are dormant.
+An active `dc` is a safe integer, an active `adjustment` is a value its adjustment kind accepts, an active `successes` is an integer from 0 through 20, and an active `compare` is `'meet'` or `'exceed'`.
+A malformed active override, or an `overrides` that is not a plain object, refuses `evaluationInvalid`.
+
+A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
+A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
+A total below every tier answers the lowest tier, with a negative `margin`.
+A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
+`margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
+Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.
+Under a count, `margin` is the net successes less the required count, and `target` is the per-die threshold.
+`evaluation` is `{ formula, target, appliedModifierIds, outcomeId, margin }` for the caller to persist, where `formula` is the executed resolved formula.
+Every refusal answers `passed`, `total`, `outcomeId`, `margin` and `evaluation` as `null`.
+
+A GM may call it, and a non-GM must hold `OWNER` of the resolved actor, tested as `actor.testUserPermission(game.user, 'OWNER')`.
+A non-GM whose actor does not resolve, or is not theirs, answers `gmOnly`, so the answer probes no actor's existence.
+A GM whose actor does not resolve answers `noActor`.
+`ownerAction` declares a local user gesture on the caller's own client, never a replicated-hook handler.
+
+| Caller | `gmAction` | `broadcast` | `ownerAction` |
+|:-------|:-----------|:------------|:--------------|
+| GM | allowed | allowed on the elected executor | allowed |
+| Non-GM owner | `gmOnly` | `gmOnly` | allowed |
+
+On `ownerAction` the owner's client evaluates the roll, unlike Fabricate's versioned player checks, which the GM evaluates.
+Fabricate provides no GM-side verification of it.
+On `ownerAction` the owner's client chooses the overrides, modifiers and roll decision as well as evaluating the roll, so `passed`, `outcomeId`, `margin` and `evaluation` are all player-reported.
+
+The roll posts to chat only when `interactive` is `true`, and with no forwarded roll mode the client's own mode applies.
+A blind or self roll hides the chat card, but the answer still returns the outcome to the caller.
+An interactive roll opens Fabricate's roll prompt, and a dismissed prompt answers `cancelled`, as does a forwarded `rollDecision` with `confirmed: false`.
+A `rollDecision` on a non-interactive request refuses `invalidRollDecision`, as does one whose `rollMode` is not `'publicroll'`, `'gmroll'`, `'blindroll'` or `'selfroll'`.
+A client with no dice engine refuses `engineUnavailable`, a target or a dice pool the actor cannot answer refuses `targetUnresolved` or `poolUnresolved`, and a roll that throws answers `rollFailed` with `messageData.detail`.
+
+Their key tables and answers live in `src/systems/companionSystemCheckContract.js`, beside `companionContract.js`, which declares only their rows, their tokens and the `ownerAction` call site.
+
+## The Outcome Vocabulary Added By The System Check Members
+
+The System Check members add exactly these outcomes: `checkModeUnsupported` and `invalidCheckKind`.
+Neither answers `success: true`.
+`describeSystemCheck` also reuses `read`, which answers `success: true`, and `systemNotFound` and `notReady`.
+`rollSystemCheck` also reuses `checkPassed`, `checkFailed` and `rolled`, which answer `success: true`, and the refusals `cancelled`, `rollFailed`, `systemNotFound`, `engineUnavailable`, `invalidRollDecision`, `evaluationInvalid`, `targetUnresolved`, `poolUnresolved`, `invalidCallSite`, `notElected`, `gmOnly`, `noActor` and `notReady`.
 
 ## The Publication Registration Surface
 

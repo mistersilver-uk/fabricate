@@ -706,6 +706,8 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool — naming each cost by name and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. GM-gated, addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
 | `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
+| `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its combination rule and the library entries it offers. Not GM-gated and writes nothing. |
+| `rollSystemCheck` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` rolls that slot for one actor with the system's own modifiers, and answers a pass and a margin, or a routed tier and a margin. A GM or the actor's owner may call it, and the owner calls it from `ownerAction`. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -730,9 +732,11 @@ Every `stable` behavioural member **that reads or acts on one specific actor** t
 `resolveBulkCheckDecision` is the one that does not: it reads no actor, rolls nothing and writes nothing, so it takes none — an ownership gate on an argument a member never reads would advertise a check that is not there.
 The two **pooled holdings** members are the other exception, and they take an `actorUuids` **list** instead: they answer about a set rather than one actor, and the one of them that deletes needs an address an unlinked token cannot share with its prototype.
 That reasoning is in *Reading And Taking Pooled Holdings* below, and it is a stated departure rather than an inconsistency.
-Every `stable` behavioural member is **GM-gated** but `validateChoiceGroup`, which answers about your own request rather than about the world, and every one refuses rather than throws before the module is ready.
+Every `stable` behavioural member is **GM-gated** but three, and every one refuses rather than throws before the module is ready.
+`validateChoiceGroup` answers about your own request, and `describeSystemCheck` about a crafting system's own check, so neither is gated.
+`rollSystemCheck` also admits the owner of the actor it rolls for, and answers a player who does not own that actor `gmOnly`, whether or not the actor exists.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
-A member's own request validation — including the `callSite` and election gates the two check-roll members add — runs **after** the readiness refusal.
+A member's own request validation — including the `callSite` and election gates the three check-roll members add — runs **after** the readiness refusal.
 Two consequences follow, and they are stated here rather than left to be discovered: a GM holding a **stale `actorId`** answers `noActor` before any call-site check, and a pre-`ready` call answers `notReady` before `invalidCallSite`.
 That ordering is deliberate: under it a stale id answers `noActor` on **every** client, where an election-first order would report the same defect two different ways depending on which screen the GM was looking at.
 Uniformity beats the marginal precision.
@@ -851,7 +855,7 @@ Its message key is `FABRICATE.Check.Roll.PoolUnresolved`, whose English text is 
 Nothing in the request or the environment distinguishes your deliberate click from a synced `updateWorldTime` tick, so Fabricate refuses `invalidCallSite` rather than guessing.
 Declare `broadcast` from any handler that fires on every connected client, and Fabricate refuses `notElected` on every client but the elected GM's.
 Declaring `gmAction` from a synced hook **bypasses that gate entirely** and puts the single-executor obligation back on you.
-The two accepted values are published as `game.fabricate.api.companion.callSites`, so read `callSites.broadcast` rather than retyping the literal: a mistyped string is refused as `invalidCallSite` and nothing else tells you it was a typo.
+The accepted values are published as `game.fabricate.api.companion.callSites`, so read `callSites.broadcast` rather than retyping the literal: a mistyped string is refused as `invalidCallSite` and nothing else tells you it was a typo.
 
 `resolveBulkCheckDecision` is for the case where you will roll for several characters at once and want to ask the GM **once**:
 
@@ -1185,6 +1189,98 @@ if (!result.success) return ui.notifications.warn(game.i18n.localize(result.mess
 const clean = result.problems.length === 0;
 ```
 
+### Rolling A System Check
+
+A **System Check Reference** `{ systemId, checkKind }` names a crafting system's own check slot for one activity, where `checkKind` is `'crafting'`, `'salvage'` or `'gathering'`.
+It names the slot the system's resolution mode rolls, with no recipe, component or task override, and a gathering slot follows the system's gathering economy mode.
+Two `stable` members read it, `describeSystemCheck` and `rollSystemCheck`.
+
+`describeSystemCheck({ systemId, checkKind, actorId })` writes nothing and is not GM-gated, and it answers `notReady` before readiness.
+It answers `{ success, enabled, name, product, resolutionMode, formula, modifierPolicy, maxModifierPicks, defaultModifierIds, modifiers, outcome, message }` with the outcome `read`.
+`enabled` is `true` when the slot rolls a pass/fail grade or a routed tier, has a usable check and, on an iterative system, has its check switched on.
+`resolutionMode` names the slot the mode rolls, `'simple'`, `'routed'` or `'progressive'`, and is `null` where the mode rolls none.
+`name` is the check's own name or `null`, `formula` is its roll formula or `null`, and `maxModifierPicks` is `null` when the picks are unlimited.
+`modifiers` lists the eligible library entries as `{ id, label, bounds }`, where `bounds` is `{ min, max }`, and a GM's answer adds each entry's `expression`.
+A non-GM answer does not return `expression`, which is a courtesy rather than a boundary, because the world's modifier library reaches every client.
+`defaultModifierIds` are the ids `modifierIds: null` applies, ranked against the actor `actorId` names when the caller is a GM or that actor's owner.
+An `actorId` the caller may not read ranks as no actor and is never refused, so the answer discloses nothing about it.
+An unknown `checkKind` answers `invalidCheckKind` and an unknown system answers `systemNotFound`, each with every described field `null` and both lists empty.
+A description that throws answers `systemNotFound` too.
+
+`rollSystemCheck({ actorId, callSite, systemId, checkKind, modifierIds, overrides, label, interactive, rollDecision })` makes a **System Check Roll**.
+Unlike a Standalone Check Roll, it applies the system's modifier library, advantage rule, situational-bonus offer and authored triggers to the referenced slot.
+It runs through `runFormulaPassFail` or `runFormulaRouted`, then `evaluateCheckRoll`, then `postCheckRoll` with `chatModeOption`.
+A slot's dynamic DC macro is not run, because that macro takes a recipe and an ingredient set the reference does not carry.
+It answers `{ success, passed, total, outcomeId, margin, evaluation, outcome, message }`.
+
+`modifierIds` that is `null` or omitted applies the policy's default set.
+An explicit array is intersected with the ids `resolveEligibleModifierIds` answers for the slot, in the eligible order, and the system's combination rule then selects from that list, so `appliedModifierIds` is what it selects.
+A blocked library entry adds nothing, so neither `appliedModifierIds` nor `defaultModifierIds` lists it.
+A `modifierIds` that is neither refuses `evaluationInvalid`.
+
+`overrides` is `{ dc, adjustment, successes, compare }`, and each key is optional.
+Each override applies only under its own target source: `dc` under a fixed target, `adjustment` under a character value, `successes` under a count, and `compare` under a sum.
+An override supplied under another source is a **Dormant Override**, and it is ignored without being validated.
+A fixed routed slot grades by its value ranges alone, so its `dc` and `compare` overrides are dormant.
+An active `dc` is a safe integer, an active `adjustment` is a value its adjustment kind accepts, an active `successes` is an integer from 0 through 20, and an active `compare` is `'meet'` or `'exceed'`.
+A malformed active override, or an `overrides` that is not a plain object, refuses `evaluationInvalid`.
+
+A simple slot answers `checkPassed` or `checkFailed`, with `passed` and `margin`.
+A routed slot answers `rolled`, with `outcomeId` and the `margin` against that tier, and `passed` is `null` because the caller grades the tier.
+A total below every tier answers the lowest tier, with a negative `margin`.
+A progressive slot, alchemy `none`, a slot with no usable check and an iterative check switched off refuse `checkModeUnsupported` before any roll.
+The four compare modes are the slot's direction with its comparison: `gte` is over and `meet`, `gt` is over and `exceed`, `lte` is under and `meet`, and `lt` is under and `exceed`.
+`margin` follows the Executed Check Evidence rule: it is positive when the result benefits the roller under each compare mode, and it is `null` where that rule records no single target.
+Under a sum, `gte` and `gt` make it the total less the target, and `lte` and `lt` make it the target less the total.
+Under a count, `margin` is the net successes less the required count, and `target` is the per-die threshold.
+`evaluation` is `{ formula, target, appliedModifierIds, outcomeId, margin }` for the caller to persist, where `formula` is the executed resolved formula.
+Every refusal answers `passed`, `total`, `outcomeId`, `margin` and `evaluation` as `null`.
+
+A GM may call it, and a non-GM must hold `OWNER` of the resolved actor, tested as `actor.testUserPermission(game.user, 'OWNER')`.
+A non-GM whose actor does not resolve, or is not theirs, answers `gmOnly`, so the answer probes no actor's existence.
+A GM whose actor does not resolve answers `noActor`.
+`ownerAction` declares a local user gesture on the caller's own client, never a replicated-hook handler.
+
+| Caller | `gmAction` | `broadcast` | `ownerAction` |
+|:-------|:-----------|:------------|:--------------|
+| GM | allowed | allowed on the elected executor | allowed |
+| Non-GM owner | `gmOnly` | `gmOnly` | allowed |
+
+On `ownerAction` the owner's client evaluates the roll, unlike Fabricate's versioned player checks, which the GM evaluates.
+Fabricate provides no GM-side verification of it.
+On `ownerAction` the owner's client chooses the overrides, modifiers and roll decision as well as evaluating the roll, so `passed`, `outcomeId`, `margin` and `evaluation` are all player-reported.
+
+The roll posts to chat only when `interactive` is `true`, and with no forwarded roll mode the client's own mode applies.
+A blind or self roll hides the chat card, but the answer still returns the outcome to the caller.
+An interactive roll opens Fabricate's roll prompt, and a dismissed prompt answers `cancelled`, as does a forwarded `rollDecision` with `confirmed: false`.
+A `rollDecision` on a non-interactive request refuses `invalidRollDecision`, as does one whose `rollMode` is not `'publicroll'`, `'gmroll'`, `'blindroll'` or `'selfroll'`.
+A client with no dice engine refuses `engineUnavailable`, a target or a dice pool the actor cannot answer refuses `targetUnresolved` or `poolUnresolved`, and a roll that throws answers `rollFailed` with `messageData.detail`.
+
+The System Check members add exactly these outcomes: `checkModeUnsupported` and `invalidCheckKind`.
+Neither answers `success: true`.
+`describeSystemCheck` also reuses `read`, which answers `success: true`, and `systemNotFound` and `notReady`.
+`rollSystemCheck` also reuses `checkPassed`, `checkFailed` and `rolled`, which answer `success: true`, and the refusals `cancelled`, `rollFailed`, `systemNotFound`, `engineUnavailable`, `invalidRollDecision`, `evaluationInvalid`, `targetUnresolved`, `poolUnresolved`, `invalidCallSite`, `notElected`, `gmOnly`, `noActor` and `notReady`.
+
+```javascript
+const { callSites, outcomes } = game.fabricate.api.companion;
+const reference = { systemId, checkKind: 'crafting' };
+
+const described = await game.fabricate.describeSystemCheck(reference);
+if (!described.enabled) return; // this check cannot be rolled by reference
+
+const result = await game.fabricate.rollSystemCheck({
+  ...reference,
+  actorId: actor.id,
+  callSite: callSites.ownerAction, // the owner's own click on their own client
+  modifierIds: null,               // the combination rule's own default set
+  overrides: { dc: 14 },           // ignored unless the check reads a fixed target
+  interactive: true
+});
+if (result.outcome === outcomes.cancelled) return;
+if (!result.success) return ui.notifications.warn(game.i18n.format(result.message, result.messageData ?? {}));
+saveStageRoll(result.evaluation); // the formula, target, applied modifiers, tier and margin
+```
+
 ### The Outcome Vocabulary
 
 `companion.outcomes` is **open by declaration and closed by enumeration**: it is complete for this `schemaVersion`, a member may emit a **new** outcome without a version bump, and renaming or removing one is a bump.
@@ -1203,10 +1299,11 @@ Nothing outside the declared set is contract, however reachable it is.
 > A companion invoking any member from a handler that fires on **every connected client** — a synced hook such as `updateWorldTime`, or a socket broadcast — must check `game.users.activeGM?.id === game.user?.id` first.
 > Reading is harmless; acting on the read from N clients is not, and `grantRecipeKnowledge` under N clients is N writes.
 >
-> **For the five members that take a `callSite` — `rollActorCheck`, `resolveBulkCheckDecision`, `awardComponents`, `creditCurrency` and `consumePooledHoldings` — Fabricate discharges this for you, but only if you tell it the truth.**
+> **For the six members that take a `callSite` — `rollActorCheck`, `resolveBulkCheckDecision`, `awardComponents`, `creditCurrency`, `consumePooledHoldings` and `rollSystemCheck` — Fabricate discharges this for you, but only if you tell it the truth.**
 > Declare `callSite: 'broadcast'` and Fabricate refuses `notElected` on every unelected client.
 > Declare `callSite: 'gmAction'` from a synced hook and the gate never runs, because the declaration is the only signal Fabricate has and nothing in the environment can check it.
-> The harm the two check-roll members guard against is sharper than a duplicated message: N clients roll N **different totals** and hand them to N copies of your module.
+> Declaring `ownerAction` from a synced hook likewise bypasses election, on every owning client.
+> The harm the three check-roll members guard against is sharper than a duplicated message: N clients roll N **different totals** and hand them to N copies of your module.
 > For the two award members the harm inverts and gets worse: N clients place N copies of the **same** value onto a player's sheet, with no `alreadyKnown` no-op to absorb the repeat and nothing for a GM to do but find and reverse it by hand.
 > For `consumePooledHoldings` it is worse again, because N clients **delete** N times the components and take N times the coin, across a whole party at once.
 

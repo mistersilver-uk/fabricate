@@ -4,7 +4,11 @@
  */
 
 import { getFabricateFlag, setFabricateFlag } from '../config/flags.js';
-import { runFormulaPassFail, runFormulaProgressive } from '../systems/checkRoll.js';
+import {
+  runFormulaPassFail,
+  runFormulaProgressive,
+  runFormulaRouted,
+} from '../systems/checkRoll.js';
 import {
   resolveBulkCheckDecision as resolveStandaloneBulkCheckDecision,
   rollActorCheck as rollStandaloneActorCheck,
@@ -34,6 +38,15 @@ import {
 import { grantRecipeKnowledge as grantRecipeKnowledgeToActor } from '../systems/companionKnowledgeGrant.js';
 import { consumePooledHoldings as consumePooledHoldingsFromActors } from '../systems/companionPooledConsumption.js';
 import { readPooledHoldings as readPooledHoldingsAcrossActors } from '../systems/companionPooledHoldings.js';
+import {
+  describeSystemCheck as describeReferencedCheck,
+  rollSystemCheck as rollReferencedCheck,
+} from '../systems/companionSystemCheck.js';
+import {
+  SYSTEM_CHECK_ROLL_MESSAGE_KEYS,
+  systemCheckDescription,
+  systemCheckRollResult,
+} from '../systems/companionSystemCheckContract.js';
 import {
   checkWorldCurrencyAffordability,
   creditWorldCurrency,
@@ -85,6 +98,11 @@ const CREDIT_CURRENCY_GATE_KEYS = Object.freeze({
   noActorKey: CURRENCY_CREDIT_MESSAGE_KEYS[COMPANION_OUTCOMES.noActor],
 });
 
+const ROLL_SYSTEM_CHECK_GATE_KEYS = Object.freeze({
+  gmOnlyKey: SYSTEM_CHECK_ROLL_MESSAGE_KEYS[COMPANION_OUTCOMES.gmOnly],
+  noActorKey: SYSTEM_CHECK_ROLL_MESSAGE_KEYS[COMPANION_OUTCOMES.noActor],
+});
+
 // The two pooled members have no pair: they branch on `gate.outcome` and build their
 // own result, never reading the set-valued preamble's `message`.
 
@@ -103,6 +121,19 @@ export const companionFacade = {
     const actor = this._resolveCraftingActor(actorId);
     if (!actor) {
       return { actor: null, outcome: COMPANION_OUTCOMES.noActor, message: noActorKey };
+    }
+    return { actor, outcome: null, message: null };
+  },
+
+  /**
+   * The one owner predicate: a GM takes `_requireGmActor`, and a non-GM must hold `OWNER` of the
+   * resolved actor. An unknown and an unowned actor both answer `gmOnly`, so no answer probes.
+   */
+  _requireOwnerActor(actorId, keys) {
+    if (game.user?.isGM === true) return this._requireGmActor(actorId, keys);
+    const actor = this._resolveCraftingActor(actorId);
+    if (actor?.testUserPermission(game.user, 'OWNER') !== true) {
+      return { actor: null, outcome: COMPANION_OUTCOMES.gmOnly, message: keys.gmOnlyKey };
     }
     return { actor, outcome: null, message: null };
   },
@@ -390,5 +421,60 @@ export const companionFacade = {
   async validateChoiceGroup(request) {
     if (this.ready !== true) return choiceGroupValidationResult(COMPANION_OUTCOMES.notReady);
     return validateResultChoiceGroup(request, diceEngine());
+  },
+
+  /** The check-roll seams, plus the system, the gathering mode and the modifier library. */
+  _systemCheckSeams() {
+    return {
+      ...this._companionCheckSeams(),
+      isGm: game.user?.isGM === true,
+      resolveSystem: (systemId) => this.craftingSystemManager?.getSystem?.(systemId) ?? null,
+      readGatheringMode: (system) =>
+        this.gatheringRichStateService?.systemEconomy?.(system?.id)?.resolutionMode ?? 'd100',
+      librariesStore: this.characterLibrariesStore ?? null,
+      runRouted: runFormulaRouted,
+    };
+  },
+
+  /** Ungated and writing nothing; an `actorId` the caller may not read ranks as no actor. */
+  async describeSystemCheck({ systemId = null, checkKind = null, actorId = null } = {}) {
+    if (this.ready !== true) return systemCheckDescription(COMPANION_OUTCOMES.notReady);
+    return describeReferencedCheck(
+      { systemId, checkKind },
+      { ...this._systemCheckSeams(), actor: this._resolveCraftingActor(actorId) }
+    );
+  },
+
+  /** Roll a System Check Reference for a GM or the actor's owner; § The System Check Members. */
+  async rollSystemCheck(request = {}) {
+    const {
+      actorId = null,
+      callSite = null,
+      systemId = null,
+      checkKind = null,
+      modifierIds = null,
+      overrides = null,
+      label = null,
+      interactive = false,
+      rollDecision = null,
+    } = request;
+    const gate = this._requireOwnerActor(actorId, ROLL_SYSTEM_CHECK_GATE_KEYS);
+    if (gate.outcome || this.ready !== true) {
+      return systemCheckRollResult(gate.outcome ?? COMPANION_OUTCOMES.notReady);
+    }
+    return await rollReferencedCheck(
+      {
+        actor: gate.actor,
+        callSite,
+        systemId,
+        checkKind,
+        modifierIds,
+        overrides,
+        label,
+        interactive,
+        rollDecision,
+      },
+      this._systemCheckSeams()
+    );
   },
 };
