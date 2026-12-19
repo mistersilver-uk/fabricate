@@ -1462,6 +1462,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/Caption.svelte",
+      "library": "<Caption>",
+      "evidence": "broad",
+      "callers": ["src/ui/publishedComponents.svelte.js"],
+      "why": [
+        "The control caption: one line of muted 10.5px text under the control it documents, saying what a player sees or why a press is refused, and nothing about the world, which is a callout's standing statement.",
+        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`, through which the premium companion's Rewards tab draws it; Fabricate's own captions are still bare lines."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Disclosure.svelte",
       "library": "<Disclosure>",
       "evidence": "broad",

@@ -5103,6 +5103,48 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       The family sits once in <code>styles/fabricate-chat-dialogs.css</code>, which chat cards need because they render outside every Fabricate window, and is drawn by the result box, the salvage roll summary and both chat cards.
       The chat cards mix their tile tones against the chat message&rsquo;s own ink (<code>color-mix</code> with <code>currentcolor</code> under <code>.fabricate-craft-chat</code>) where the app draws app tokens, so the chat unit here is drawn in app tokens as a stand-in.</div>
   </div>
+
+  <div class="spec" data-status="shipped" data-status-Caption="shipped">
+    <div class="spec-head">
+      <h4>&lt;Caption&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">One line documenting the control directly above it: what a player sees, or why a press is refused.
+        It captions a <b>control</b> and says nothing about the world, which is a callout&rsquo;s standing statement, and it is not a mark.</p>
+    </div>
+    <div class="stage">
+      <div class="unit">
+        <span class="cap">the caption under its control</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:var(--fab-space-1)">
+          <button class="k-btn" type="button" aria-describedby="k-caption-reward-set">Add a reward set</button>
+          <p class="k-hint k-caption" id="k-caption-reward-set" style="margin:0;color:var(--fab-text-muted)">A set is offered to players once its activity is published.</p>
+        </div>
+        <span class="k-hint">The <b>.k-hint</b> face, 10.5px on a 1.5 line, in <code>--fab-text-muted</code>, 4px under the control it documents, which points <code>aria-describedby</code> at it.</span>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>type</b> 10.5px, weight 400, line height 1.5, the body face</li>
+          <li><b>ink</b> <code>--fab-text-muted</code>, not the specimen hint&rsquo;s <code>--fab-text-subtle</code>, which falls under 4.5:1 for small text in six of the seven palettes</li>
+          <li><b>box</b> no margin, so the host&rsquo;s stack gap alone spaces it from its control; it wraps rather than truncating</li>
+          <li>No tone: a caption that warns is a <code>&lt;Callout&gt;</code> or a <code>&lt;Notice&gt;</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li class="k-hint"><b>Read from <code>Caption.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
+          <li><b>text</b> <span class="req">required</span> &mdash; already localized, drawn as text and never as markup</li>
+          <li><b>id</b> &mdash; the caption&rsquo;s own id, so the control can name it in <code>aria-describedby</code>; a blank or non-string value writes none</li>
+          <li><b>class</b> an extra class, appended &middot; <b>...rest</b> on the <code>&lt;p&gt;</code>, written after the class, for a <code>data-*</code> hook</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>text</b>, <b>id</b> and the rest spread for <code>data-*</code> hooks; <b>class</b> is not published.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Shipped.</b>
+      The shape was recorded as a bare line until a second independent caller named it, and the premium companion&rsquo;s Rewards tab is that caller, drawing it through the published seam; Fabricate&rsquo;s own captions are still bare lines in this face.</div>
+  </div>
 </section>
 
 <section id="surfaces">

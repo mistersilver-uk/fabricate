@@ -410,7 +410,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - The published set continues with `DurationField`.
 - The published set continues with `EditorValidationSurface`.
 - The published set continues with `DataTable` and `SetPicker`.
-- The published set continues with `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar` and `ListState`, in that order.
+- The published set continues with `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState` and `Caption`, in that order.
 - A published component's contract is exactly the keys its manifest entry lists and the accepted values stated for each in this capability or in the design-system requirement for that component; `docs/api/index.md` MUST state the same.
 - A member or value of a published key that those statements do not name is private, and changing it is not a breaking change.
 - A component may declare props it does not publish: `class`, a class under another name (`EmptyState`'s `contextClass`), a deprecated alias, a prop that takes an attribute name and a prop that carries attributes (`Stepper`'s and `SearchField`'s `inputProps`) are never published, and an alternative name source (`Meter`'s `labelId`, `InfoStrip`'s `ariaLabelledBy` and `ariaLabel`, `SearchField`'s `label` and `ariaLabelledBy`, `StageBars`' `ariaLabelledBy`) is not published at version 1; publishing one later is additive.
@@ -507,7 +507,7 @@ A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `ar
 - Fabricate drops a stripped member from every item of a published `data` value and never writes it: an `InfoStrip` fact's `props` is not an attribute channel, and the publishable subset states which members are stripped.
 - Fabricate passes only the members it allows from every item of a published `data` value where the publishable subset names a list: an `ActionMenu` item keeps `id`, `label`, `icon`, `disabled`, `danger` and `tone`, so its `hook` and `title` are never written.
 - `TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` are eager for the life of `schemaVersion: 1`.
-  `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar` and `ListState` were published with `load`.
+  `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState` and `Caption` were published with `load`.
   A companion calls it for each before mounting.
 - `Rail` is lazy: only the Manager's own chunk and `load` fetch its code, and `mount` and `mountMany` refuse it with M19 until `load` has fetched its code.
 A lazy entry mounts, draws and behaves, its focus and keyboard behaviour included, exactly as it would if it were eager.
@@ -2982,7 +2982,7 @@ Each group states the accepted values of every key that entry publishes.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"SetPicker" is not published` (M3).
 - **Private:** `DataTable`'s and `SetPicker`'s figures, colours and classes beyond what their groups state, their `data-set-picker-*` hooks, the table's `cell`, `rowTone`, `rowAction` and `class`, and the picker's `source`, `trigger`, `addProps`, `ariaDescribedBy` and `class`, which a mount refuses (M8).
 
-### ArmedDangerButton, LogList, WorldClockChip, FilterBar and ListState
+### ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption
 
 Each group states the accepted values of every key that entry publishes.
 
@@ -3052,11 +3052,21 @@ Each group states the accepted values of every key that entry publishes.
   - `children` is a content slot holding the list's ready body, drawn while `loading` is not `true` and `error` is `''`; its element is kept while either form is drawn, so what the companion drew in it is drawn again after.
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ListState" is not published` (M3), so the companion draws its own loading and error there.
+- **`Caption`.**
+  - It is the design system's control caption (`<Caption>` in the library): one `<p>` of muted text, 10.5px on a 1.5 line in `--fab-text-muted` with no margin, documenting the control directly above it, as what a player sees or why a press is refused, and saying nothing about the world, which a `Callout` states.
+    It is the only element Fabricate draws in `target`, it draws alike under any ancestor, so it writes no standalone style root, and it takes no focus.
+  - `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`.
+  - `id` is the caption's own `id`, a non-blank string, so the companion's control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
+    The `id` is the companion's, so it keeps it unique in the document.
+  - It takes no tone: a caption that warns is a `Callout` or a `Notice`.
+  - Its rest keys land on the `<p>`, so the companion hooks the caption with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so the companion draws its own line there.
 - **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token` and `showTitle`, which a mount refuses (M8).
   `LogList`'s row, tile and type figures beyond what its group states, its classes, and its `action` snippet, which a mount refuses (M8).
   `WorldClockChip`'s type figures beyond what its group states, its classes and its `data-world-clock` hook.
   `FilterBar`'s class and how Fabricate insets a bar in its own manager columns.
   `ListState`'s skeleton figures beyond what its group states, its classes, and its `loadingProps` and `errorProps`, which a mount refuses (M8).
+  `Caption`'s class.
 
 ### The publishable subset
 

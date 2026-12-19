@@ -16,6 +16,7 @@ import Avatar from './svelte/components/Avatar.svelte';
 import BandedBar from './svelte/components/BandedBar.svelte';
 import Button from './svelte/components/Button.svelte';
 import Callout from './svelte/components/Callout.svelte';
+import Caption from './svelte/components/Caption.svelte';
 import Chip from './svelte/components/Chip.svelte';
 import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
 import DataTable from './svelte/components/DataTable.svelte';
@@ -116,6 +117,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/WorldClockChip.svelte': WorldClockChip,
   'src/ui/svelte/components/FilterBar.svelte': FilterBar,
   'src/ui/svelte/components/ListState.svelte': ListState,
+  'src/ui/svelte/components/Caption.svelte': Caption,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

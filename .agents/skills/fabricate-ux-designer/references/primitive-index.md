@@ -45,6 +45,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
 | A record's read-only state or a tag | `<Chip>` | `src/ui/svelte/components/Chip.svelte` | thirteen `tone`s, `emphasis` outlined/lit/bare/solid/dashed, `density` default/row/list/action/tag-run/inspector/header, `tint`/`swatch` tag keys | Near-neighbour primitives are routed by a stated rule |
+| A one-line caption under a control | `<Caption>` | `src/ui/svelte/components/Caption.svelte` | `text`, `id` for the control's `aria-describedby`, 10.5px muted ink, no tone; published through `api.ui` | A control caption is one muted line the control describes itself by |
 | An uppercase micro-label | `<Kicker>` | `src/ui/svelte/components/Kicker.svelte` | `size` default/8/9, `tone` default/accent, `as` p/span/h3, muted ink | A kicker's size is a closed axis whose ink never changes |
 | A record's art or glyph tile | `<IconChip>` | `src/ui/svelte/components/Medallion.svelte` | `size` rung, `tone`, `ink`, `tint` recolours the glyph only, bg-3 ground, glyph fallback | Geometry comes from the published ladders |
 | An actor's portrait | `<Avatar>` | `src/ui/svelte/components/Avatar.svelte` | `shape` round/square from the caller, `size`, `tint`, initials fallback | Geometry comes from the published ladders |

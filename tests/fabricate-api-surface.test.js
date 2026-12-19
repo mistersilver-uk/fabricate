@@ -229,7 +229,7 @@ function specifiedComponentGroups() {
     'DurationField',
     'EditorValidationSurface',
     'DataTable and SetPicker',
-    'ArmedDangerButton, LogList, WorldClockChip, FilterBar and ListState',
+    'ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -347,6 +347,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'WorldClockChip',
       'FilterBar',
       'ListState',
+      'Caption',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -1221,6 +1222,13 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           children: slot,
         },
         rest: false,
+        root: 'any',
+        overlays: false,
+      },
+      Caption: {
+        version: 1,
+        props: { text: required, id: optional },
+        rest: true,
         root: 'any',
         overlays: false,
       },

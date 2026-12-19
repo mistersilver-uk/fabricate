@@ -2,7 +2,7 @@
   A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
   then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
   `Button` in each empty panel, a read-only and a selected `ListRow`, a loading and a failed
-  `ListState`, and
+  `ListState`, a `Caption`, and
   a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
   it owns. A mount's third member lists the mounts made inside its `children`
@@ -164,6 +164,7 @@
         onRetry: ignore,
       },
     ],
+    ['Caption', { text: 'A set is offered to players once its activity is published.' }],
     [
       'Chip',
       {

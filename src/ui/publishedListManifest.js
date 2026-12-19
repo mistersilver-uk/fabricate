@@ -1,6 +1,7 @@
 /**
  * The list and toolbar entries, the tail of `PUBLISHED_COMPONENT_MANIFEST` in its publication
- * order: the armed delete, the log list, the clock chip, the filter bar and the list state.
+ * order: the armed delete, the log list, the clock chip, the filter bar, the list state and the
+ * control caption a list's controls are documented by.
  */
 export const LIST_ENTRIES = Object.freeze([
   Object.freeze({
@@ -84,6 +85,17 @@ export const LIST_ENTRIES = Object.freeze([
       children: Object.freeze({ kind: 'slot' }),
     }),
     rest: false,
+    root: 'any',
+  }),
+  Object.freeze({
+    name: 'Caption',
+    path: 'src/ui/svelte/components/Caption.svelte',
+    version: 1,
+    props: Object.freeze({
+      text: Object.freeze({ kind: 'data', required: true }),
+      id: Object.freeze({ kind: 'data' }),
+    }),
+    rest: true,
     root: 'any',
   }),
 ]);

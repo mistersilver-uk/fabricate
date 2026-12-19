@@ -3509,6 +3509,18 @@ The gathering environment browser reads a synchronous setting, so it declares on
 - **WHEN** a player app view and its lists load together
 - **THEN** the view's composition draws the loading and error, and none of those lists renders through `ListState`
 
+### Requirement: A control caption is one muted line the control describes itself by
+
+A one-line sentence documenting the control directly above it, what a player sees or why a press is refused, MUST be drawn by `<Caption>` (`src/ui/svelte/components/Caption.svelte`) wherever it is published to a companion, and MUST NOT be routed through `<Callout>`, whose standing statement is about the world.
+`Caption` MUST draw one `<p>` with no margin in the library's `.k-hint` geometry, 10.5px at weight 400 on a 1.5 line, in `--fab-text-muted`, because the hint specimen's `--fab-text-subtle` falls under 4.5:1 for small text in six of the seven palettes.
+It MUST draw its `text` as text and never as markup, MUST write its `id` only when it is a non-blank string, so the control can name it in `aria-describedby`, and MUST take no tone, because a caption that warns is a `Callout` or a `Notice`.
+The shape was named when a second independent caller drew it: the premium companion's Rewards tab, through `game.fabricate.api.ui`; Fabricate's own captions MAY stay bare lines in the same face until they adopt it.
+
+#### Scenario: A companion captions a control
+
+- **WHEN** a companion mounts `Caption` with `text` and an `id`, and points its control's `aria-describedby` at that id
+- **THEN** one `<p>` carrying the id draws the text at 10.5px in `--fab-text-muted` with no margin, and the control's accessible description is the text
+
 ### Requirement: A well is the one container level below a card
 
 A nested container inside a card MUST be drawn by `<Well>` (`src/ui/svelte/components/Well.svelte`), the level below `<Card>` that the library specifies, and never hand-rolled at a call site.
@@ -3696,10 +3708,9 @@ A toast and a bespoke destructive-confirmation panel are recorded as surfaces Fo
 
 A validation list is recorded as MERGED into `<ValidationSummary>`: the grouped rows and the verdict are one tab drawn by one shipped surface, so a second name pointed at no implementation of its own.
 
-A control caption — a one-line sentence documenting the control directly above it — is recorded as a shape the set does not name, and is neither the standing-statement callout nor a mark.
+A control caption — a one-line sentence documenting the control directly above it — is neither the standing-statement callout nor a mark, and is named `<Caption>`, as the "A control caption is one muted line the control describes itself by" requirement states.
 The deciding question is whether the sentence states something about the WORLD or captions a CONTROL: a callout owns the standing statement, which is true whether or not anything is drawn beside it, while a caption documents a control and says nothing about the world.
 Measured at the gathering tab's event-chance hint: routed through the callout the line rendered 432.3x44.39 against the 432.3x15 its bare paragraph draws, wrapping a border, a soft fill and a 12px inset around a caption for the 6px track above it.
-It stays a bare line until a second independent caller justifies naming the shape.
 
 A converted select's KICKER-SHAPED caption is recorded as a caption the `Kicker` primitive does not serve, and is not to be re-proposed as one.
 The deciding difference is TYPE: `Kicker` draws an 8.5px eyebrow at `0.11em` tracking by default, with 8px and 9px rungs it offers the published companion, and these captions are 10px at `0.08em`, a different ramp step at a different tracking, so adoption would be a visible change to a caption the conversion is not otherwise touching.

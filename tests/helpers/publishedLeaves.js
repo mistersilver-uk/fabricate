@@ -594,4 +594,13 @@ export const LEAVES = Object.freeze([
     read: (root) => root.querySelector('[role="status"]').textContent.trim(),
     drawn: (given) => given.loadingLabel,
   },
+  {
+    name: 'Caption',
+    under: 'fabricate',
+    root: 'p.fabricate-caption',
+    props: { text: 'Shown to players once published.', id: 'leaf-caption' },
+    next: { text: 'Hidden until the activity is published.', id: 'leaf-caption' },
+    read: (root) => root.textContent,
+    drawn: (given) => given.text,
+  },
 ]);

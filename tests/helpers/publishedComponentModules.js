@@ -141,6 +141,7 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/WorldClockChip.svelte',
   'src/ui/svelte/components/FilterBar.svelte',
   'src/ui/svelte/components/ListState.svelte',
+  'src/ui/svelte/components/Caption.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

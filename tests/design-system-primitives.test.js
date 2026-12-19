@@ -107,6 +107,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/Button.svelte',
   // The widened standing statement, which earned its frames by re-authoring, not by a new state.
   'src/ui/svelte/components/Callout.svelte',
+  // The control caption, on the leaves specimen that mounts it through the published seam.
+  'src/ui/svelte/components/Caption.svelte',
   // The percentage slider.
   'src/ui/svelte/components/ChanceSlider.svelte',
   // The chip, on the player frame whose recipe header and rows draw it.
