@@ -30,7 +30,7 @@ const DC = 10;
 const ROLL_MS = 60_000;
 
 /** One named step: its body's detail on success, its message on failure. */
-async function runStep(ctx, step, body) {
+export async function runStep(ctx, step, body) {
   try {
     const detail = await body();
     ctx.results.steps.push({ step, passed: true, ...detail });
@@ -57,7 +57,7 @@ async function seedSystem(page, register) {
 }
 
 /** A second client joined as `userLabel`, its console gated by the run's waivers. */
-async function joinAs(page, userLabel) {
+export async function joinAs(page, userLabel) {
   const sinks = { consoleErrors: [], waivedConsoleErrors: [], consoleLog: [] };
   const waivers = appendAllowedConsoleErrorPatterns(
     [/favicon/i],
@@ -103,7 +103,7 @@ function authoredMessages(clientPage, userId) {
 }
 
 /** Fail with `message` unless `held`. */
-function expect(held, message) {
+export function expect(held, message) {
   if (!held) throw new Error(message);
 }
 
@@ -173,7 +173,7 @@ async function proveRefusals(player, { systemId, crafterId }) {
 }
 
 /** Fail on any unwaived console or page error a joined client raised. */
-function assertCleanConsole(client, label) {
+export function assertCleanConsole(client, label) {
   const errors = client.errors();
   if (errors.length > 0) throw new Error(`the ${label} client logged: ${errors.join(' | ')}`);
 }

@@ -119,8 +119,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'notElected',
   'decided',
   'nothingToDecide',
-  // awardComponents. `awarded` and `awardFailed` are answered at both levels; the
-  // three after them are ENTRY-level only and can never be a call-level `outcome`.
+  // awardComponents. `awarded` and `awardFailed` answer at both levels, the next three per entry.
   'awarded',
   'partiallyAwarded',
   'awardFailed',
@@ -142,6 +141,7 @@ const EXPECTED_OUTCOMES = Object.freeze([
   'costTypeUnsupported',
   'invalidCosts',
   'invalidActorUuids',
+  'tagNotFound',
   // consumePooledHoldings. Neither `costNotFound` nor `partiallyConsumed` is
   // here, and their absence is asserted rather than remembered further down.
   'consumed',

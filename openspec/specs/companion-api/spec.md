@@ -107,7 +107,14 @@ The ungated exceptions answer a question that discloses no actor's data and chan
 - `validateChoiceGroup`, which answers about the caller's own request and reads no actor.
 - `describeSystemCheck`, which answers about a crafting system's own check, and reads an actor only when the caller is a GM or that actor's owner.
 
-`rollSystemCheck` is the one owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
+`rollSystemCheck` is an owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of the actor its `actorId` resolves to, answering `gmOnly` when the actor is not theirs or does not resolve.
+
+`readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
+A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
+An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
+A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
+The gate is policy, not secrecy: every client already holds every actor.
+`consumePooledHoldings` stays GM-only.
 
 A member reachable from a handler that fires on **every connected client** additionally requires the caller to declare its **call site**, and for a broadcast call site refuses `notElected` unless this client is the elected executor (`game.users.activeGM?.id === game.user?.id`).
 **The election admits assistant GMs and prefers a full GM only when one is connected**: `Users#activeGM` is `getDesignatedUser(u => u.active && u.isGM)`, `getDesignatedUser` returns the highest-role qualifying user with a deterministic id tie-break, and `User#isGM` is `hasRole(ASSISTANT)` — so a sole connected assistant **is** elected, and an assistant-only table is not silently dead.
@@ -122,6 +129,7 @@ The one authorization rule — caller is a GM, and the `actorId` resolves to an 
 A member that targets no actor, and is not a declared exception, is GM-gated by its own inline check and answers its own `gmOnly` string; the rule as stated here is a conjunction, and a member satisfying only its first conjunct is not a second copy of it.
 The one owner predicate, `_requireOwnerActor`, extends that rule for a member that admits an actor's owner: a GM passes through the shared preamble, and a non-GM must hold `OWNER` of the actor `_resolveCraftingActor` resolves, tested as `actor.testUserPermission(game.user, 'OWNER')`.
 It exists once, and its tests pin it by handing it an actor the caller does not own.
+`_requireOwnerActors` is its set-valued form for `readPooledHoldings`: a GM passes through `_requireGmActors`, and a non-GM's addresses resolve through `gatePooledActorUuids` with the same `OWNER` test applied to each, so the owner test exists once for both.
 A failed grant must not report itself in the words of a failed reset.
 
 ## The Outcome Vocabulary
@@ -482,12 +490,15 @@ That vocabulary is display-only in its own home and never relaxes the start-atte
 
 `balanceNotConfigured` is a **reading-level** outcome and never a call-level one, and that placement IS its behaviour: one axis Fabricate cannot answer MUST NOT cost the caller the axes it can.
 
+Under the `macro` strategy a non-GM's currency reading is `available: null` with `balanceNotConfigured`, and no `balance` macro runs, because a player's client may not run the GM's macro.
+
 ### Names Or Ids In On The Read, Ids Only In On The Consume
 
-The read accepts a human-written `name` on all three axes and answers the canonical `systemId`, `componentId` and `unitId` that name resolved to.
-**It MUST also accept, in that same `name` field, the ids it hands back**, on every axis and in one tier order: an exact id wins outright, and only a value matching no id falls through to the folded name tier.
+The read accepts a human-written `name` on the component, currency and tool axes and answers the canonical `systemId`, `componentId` and `unitId` that name resolved to.
+A tag cost names its tag and its system in `tag` and `systemId`, and the read accepts a name or an id in each, answering the canonical `tag` and `systemId`.
+**It MUST also accept, in that same `name` field, the ids it hands back**, on every named axis and in one tier order: an exact id wins outright, and only a value matching no id falls through to the folded name tier.
 The read publishes ids, so a read that refused to accept one would be answering a different question on the way back in — a companion that caches a reading and later refreshes it would have to return to the authored name it had already replaced.
-The consume accepts those resolved ids and MUST NOT resolve a name at all.
+The consume accepts those resolved ids and MUST NOT resolve a name at all, so a consume naming a system by its name answers `systemNotFound` and a tag by its name answers `tagNotFound`.
 The reason is the promise tier: Fabricate's owned-item name matcher is case-SENSITIVE and deprecated, and no `stable` promise authorising a **delete** may be built on top of a tier that is scheduled for removal.
 
 **A name Fabricate PRINTED is a name Fabricate ACCEPTS.**
@@ -511,6 +522,13 @@ A partial take needs no snapshot at all, because the inverse of a decrement is r
 The component-award primitive is deliberately NOT reached for, because it rebuilds from the component template and is therefore lossy.
 
 Currency is the leg whose inverse may be ABSENT or LOSSY: under `macro` the `increment` macro is explicitly optional, under the pf2e inventory provider a give-back creates treasure Items, and under `actorProperty` it lands in the unit's own denomination rather than the base unit that was debited.
+Component costs are planned first, tag costs draw only from the stock the component costs leave, and coin is taken last.
+The read computes each tag reading over the stock the request's component costs leave, so the read predicts the consume.
+A later tag cost in one consume draws only from what the earlier ones left, so no stack pays twice.
+A short plan takes nothing: a component or tag cost the pool cannot meet leaves its stock to the costs after it, so only that cost's own row answers `insufficient`.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
+The tag draw order is actor order, then item order: arbitrary but deterministic.
+
 So the recoverable leg is taken first, the unrecoverable leg last, and **a currency cost is REFUSED UP FRONT** — `creditNotConfigured`, before the pool is read and before any component is written — in a world that has published no way to give coin back at all.
 That refusal reads world configuration alone, so taking it before the pool is read is required and not merely tidy: an intended zero-effect refusal must not first fire a GM's `balance` macro once per actor.
 
@@ -577,14 +595,20 @@ Widening a published bound is free under the compatibility promise and narrowing
 
 ### Which Axes Each Member Serves
 
-The declared cost axes are `component`, `currency` and `tool`.
-The read serves all three; the consume serves `component` and `currency`, and a `tool` cost on the consume answers `costTypeUnsupported` because tool WEAR is out of scope rather than because `tool` is not an axis.
-`essence` and `tag` are axes this domain names that NO pooled member serves, and they answer `costTypeUnsupported` on both.
+The declared cost axes are `component`, `currency`, `tool` and `tag`.
+The read serves all four; the consume serves `component`, `tag` and `currency`, and a `tool` cost on the consume answers `costTypeUnsupported` because tool WEAR is out of scope rather than because `tool` is not an axis.
+`essence` is an axis this domain names that NO pooled member serves, and it answers `costTypeUnsupported` on both.
+A tag cost is `{ type: 'tag', tag, systemId, quantity }`, and the read's tag key set is closed to exactly those four keys.
+Every reading and every ledger row echoes a `tag`, which is `null` on every other axis.
+A system's tag ids are its `itemTags`, or its legacy `tags` alias where it has no `itemTags`.
+A stack carries a tag when its own `flags.fabricate.tags` holds that id, or when the stack is one of that system's components whose `tags` hold it.
+A stack is one of a component's when `findComponentItems` answers it: by identity, else by an exact, case-sensitive name, and never by a case-insensitive name, because a tag cost deletes.
+A tag that names no tag id of the system, a system whose tags are switched off (`enableTags` or `features.enableTags` is `false`), or a system that does not resolve on the read, answers `tagNotFound`.
 A string naming no axis at all answers `invalidCostType`, and the two refusals MUST stay distinct: the difference is *not yet* against *you mistyped*, and collapsing them sends an author hunting for a spelling mistake that is not there.
 
 ## The Outcome Vocabulary Added By The Pooled Members
 
-The pooled members add exactly these outcomes: `read`, `readFailed`, `consumed`, `consumeFailed`, `insufficient`, `notAttempted`, `balanceNotConfigured`, `toolNotFound`, `invalidCostType`, `costTypeUnsupported`, `invalidCosts`, and `invalidActorUuids`.
+The pooled members add exactly these outcomes: `read`, `readFailed`, `consumed`, `consumeFailed`, `insufficient`, `notAttempted`, `balanceNotConfigured`, `toolNotFound`, `tagNotFound`, `invalidCostType`, `costTypeUnsupported`, `invalidCosts`, and `invalidActorUuids`.
 Of these, only `read` and `consumed` answer `success: true`.
 
 `insufficient` is deliberately NOT one of them, and that is the line separating it from `notAffordable`, which is.
@@ -592,13 +616,13 @@ A QUESTION answered no is a success; a REFUSED ACT is not.
 `consumeFailed` is absent for the reason `awardFailed` is: an act that did not happen at all answers `false`.
 
 `read`, `readFailed`, `consumed`, `consumeFailed` and `insufficient` are answered at BOTH the call level and the entry level.
-`balanceNotConfigured`, `toolNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **reading-level only** on the read.
-`notAttempted`, `componentNotFound`, `unitNotFound`, `systemNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **row-level only** on the consume.
+`balanceNotConfigured`, `toolNotFound`, `tagNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **reading-level only** on the read.
+`notAttempted`, `componentNotFound`, `unitNotFound`, `systemNotFound`, `tagNotFound`, `invalidCostType`, `costTypeUnsupported` and `invalidQuantity` are **row-level only** on the consume.
 Each split is declared as DATA a test can read rather than as prose a reviewer remembers, on the precedent the award members set, and each member's declared CALL-level set is its key table MINUS that list rather than a second enumeration two places can disagree about.
 A call can never answer `notAttempted`: "nothing was attempted" is the consequence of a reason rather than a reason.
 
 Two tokens were considered and are deliberately NOT minted.
-`costNotFound` would be a third spelling of the shipped `componentNotFound` and `unitNotFound`, so a cost naming nothing answers one of those, or `toolNotFound` for a tool.
+`costNotFound` would be a third spelling of the shipped `componentNotFound` and `unitNotFound`, so a cost naming nothing answers one of those, or `toolNotFound` for a tool, or `tagNotFound` for a tag.
 `partiallyConsumed` would name a state this design cannot reach, because the take is all-or-nothing by construction; declaring it would additionally force a key-table entry for a refusal no member can emit, which the contract's dead-vocabulary sweep forbids.
 
 The names were chosen against near-misses, and the near-miss is recorded with each.

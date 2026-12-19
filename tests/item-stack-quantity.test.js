@@ -192,12 +192,12 @@ const SITE_MAPPING = [
     accessor: 'readStackQuantity',
     sites: 2,
     // Neither is a delete-on-underrun site: the salvage consume's capacity read lives in
-    // `pooledAllocation.planFirstFitDrain`, one row below.
+    // `pooledAllocation.planFirstFitDrain`, whose default capacity is `readStackQuantity`.
     anchors: ['remaining -= readStackQuantity(item)', 'sum + readStackQuantity(item)'],
   },
   {
-    site: 'pooledAllocation.planFirstFitDrain capacity read',
-    file: 'src/systems/pooledAllocation.js',
+    site: 'companionPooledTagAllocation stack remainder read',
+    file: 'src/systems/companionPooledTagAllocation.js',
     accessor: 'readStackQuantity',
     sites: 1,
   },

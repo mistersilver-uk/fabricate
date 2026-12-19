@@ -1191,6 +1191,7 @@ The GM-only, NON-idempotent credit of one denomination of the WORLD coin ladder 
 #### Pooled Holdings
 
 ONE answer over the COMBINED supply of a SET of characters — what a party holds between them on a given axis — as opposed to **Bulk**, which is many subjects settled SERIALLY and reports one result each (**Bulk Salvage** salvages N components one after another; a pooled read produces a single number about a party).
+A GM or any owner of the whole set may read it; only a GM may take from it.
 
 [Notes](docs/domain/terms.md#pooled-holdings)
 

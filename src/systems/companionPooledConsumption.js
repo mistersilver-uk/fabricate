@@ -1,22 +1,22 @@
 /**
  * The Pooled Holdings Consume: `game.fabricate.consumePooledHoldings`, taking costs
  * from what a set of actors holds between them; the only contract member that removes value.
- * Costs arrive as ids (`{type: 'component', systemId, componentId, quantity}` or
- * `{type: 'currency', unitId, amount}`), never names: core's name matcher is case-sensitive and
- * deprecated.
- * Components first, currency second: a deleted item is restored exactly from its pre-delete
- * `toObject()` with `keepId` (only `_stats` is refreshed), while a currency give-back may not
- * exist (`macro` with no `increment`), creates treasure (`pf2e`) or lands in another
- * denomination (`actorProperty`). A world with no give-back is refused up front as
- * `creditNotConfigured`, having written nothing. Foundry's `keepId` restore and batched-write
- * facts are in `.agents/docs/foundry-and-architecture.md`.
- * Three phases: a whole-call pre-check that writes nothing (one shortfall refuses the whole call
- * as `insufficient`, every row `attempted: false`); the component arm, one batched update and
- * one batched delete per actor, reductions first; then one `consumePooledCurrency` per currency
- * cost. Any failure gives back everything this call took, newest first.
- * Not idempotent, as `awardComponents`: the caller owns not double-consuming, and the `callSite`
- * election is not a lease. A restore fires `createItem` hooks and leaves held `Item` references
- * stale. A Foundry-free leaf: the facade gates and resolves, everything else is a seam.
+ * Costs arrive as ids (`{type: 'component', systemId, componentId, quantity}`,
+ * `{type: 'tag', systemId, tag, quantity}` or `{type: 'currency', unitId, amount}`), never names:
+ * core's name matcher is case-sensitive and deprecated.
+ * Components first, then tags from the stock they left, then currency: a deleted item is restored
+ * exactly from its pre-delete `toObject()` with `keepId` (only `_stats` is refreshed), while a
+ * currency give-back may not exist (`macro` with no `increment`), creates treasure (`pf2e`) or
+ * lands in another denomination (`actorProperty`). A world with no give-back is refused up front as
+ * `creditNotConfigured`, having written nothing. Foundry's `keepId` restore and batched-write facts
+ * are in `.agents/docs/foundry-and-architecture.md`. Three phases: a whole-call pre-check that
+ * writes nothing (one shortfall refuses the whole call as `insufficient`, every row `attempted:
+ * false`); the component then tag arms, one batched update and one batched delete per actor and
+ * bucket, reductions first; then one `consumePooledCurrency` per currency cost. Any failure gives
+ * back everything this call took, newest first. Not idempotent, as `awardComponents`: the caller
+ * owns not double-consuming, and the `callSite` election is not a lease. A restore fires
+ * `createItem` hooks and leaves held `Item` references stale. A Foundry-free leaf: the facade gates
+ * and resolves, everything else is a seam.
  */
 
 import {
@@ -29,15 +29,21 @@ import {
   pooledHoldingsConsumeResult,
 } from './companionContract.js';
 import {
+  drainComponentBuckets,
+  joinComponentDemand,
+  planTagDrain,
+  stockRemainder,
+  systemTagIds,
+} from './companionPooledTagAllocation.js';
+import {
   consumePooledCurrency,
   creditWorldCurrency,
   readPooledCurrencyBalance,
 } from './currencyAffordance.js';
 import { stackQuantityUpdate } from './itemStackQuantity.js';
-import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
 
-/** The two axes this member settles, read as symbols so a caller's `'components'` is refused. */
-const { component: COMPONENT, currency: CURRENCY, tool: TOOL } = POOLED_COST_TYPES;
+/** The axes this member settles, as symbols so a caller's `'components'` is refused. */
+const { component: COMPONENT, currency: CURRENCY, tool: TOOL, tag: TAG } = POOLED_COST_TYPES;
 
 /**
  * The currency leg's refusals mapped onto the consume's row tokens; identity rows are listed as
@@ -88,7 +94,7 @@ function validateCostEntries(costs) {
 
 /** A cost axis's refusal, or `null`; `tool` wear is out of scope (`costTypeUnsupported`). */
 function costTypeRefusal(type) {
-  if (type === COMPONENT || type === CURRENCY) return null;
+  if ([COMPONENT, CURRENCY, TAG].includes(type)) return null;
   if (type === TOOL || POOLED_UNSERVED_COST_TYPES.includes(type)) {
     return COMPANION_OUTCOMES.costTypeUnsupported;
   }
@@ -108,6 +114,7 @@ function startRow(cost) {
     systemId: cost.systemId ?? null,
     componentId: cost.componentId ?? null,
     unitId: cost.unitId ?? null,
+    tag: cost.tag ?? null,
     requested: normalizeCostQuantity(raw),
     raw,
     outcome: costTypeRefusal(type),
@@ -118,42 +125,16 @@ function startRow(cost) {
   };
 }
 
-// Planning the component costs. Nothing here writes or awaits.
+// Planning the component and tag costs. Nothing here writes or awaits.
 
-/**
- * One component cost's candidates: the order is `pooledItemOrder`'s (first-fit, so a read and a
- * consume drain alike) and the membership `findComponentItems`', tested by identity so an item
- * outside the actors' own lists is dropped.
- */
-function matchedPooledOrder(actors, component, system, seams) {
-  const matched = new Set();
-  for (const actor of actors) {
-    for (const item of seams.findComponentItems?.(actor, component, system) ?? []) {
-      if (item) matched.add(item);
-    }
-  }
-  return pooledItemOrder(actors).filter((item) => matched.has(item));
-}
-
-/**
- * Bucket a component row by (system, component), or refuse it: caller arguments first, then the
- * system. Two costs naming one component share a bucket, so they never take the same stack twice.
- */
+/** Bucket a component row by (system, component), or refuse it: caller arguments, then system. */
 function bucketComponentRow(row, buckets, seams) {
   if (row.requested === null) return COMPANION_OUTCOMES.invalidQuantity;
   const system = seams.resolveSystem?.(row.systemId) || null;
   if (!system) return COMPANION_OUTCOMES.systemNotFound;
   const component = seams.resolveComponent?.(system, row.componentId) || null;
   if (!component) return COMPANION_OUTCOMES.componentNotFound;
-
-  const key = JSON.stringify([system.id, component.id]);
-  let bucket = buckets.get(key);
-  if (!bucket) {
-    bucket = { system, component, rows: [], total: 0, plan: null };
-    buckets.set(key, bucket);
-  }
-  bucket.rows.push(row);
-  bucket.total += row.requested;
+  joinComponentDemand(buckets, system, component, row.requested).rows.push(row);
   return null;
 }
 
@@ -178,10 +159,8 @@ function allocateRowTakes(takes, rows) {
 }
 
 /**
- * Plan every component cost; never awaits. Documents an earlier bucket takes from are withdrawn
- * from later ones, since components of different systems can match one item. Withdrawal is per
- * document and conservative: it may refuse what a perfect allocator could satisfy, but never
- * lets two plans drain one stack.
+ * Plan every component cost; never awaits. Components of different systems can match one item,
+ * so `drainComponentBuckets` withdraws a document one bucket takes from the next.
  */
 function planComponentCosts(actors, rows, seams) {
   const buckets = new Map();
@@ -189,18 +168,42 @@ function planComponentCosts(actors, rows, seams) {
     if (row.type !== COMPONENT || row.outcome) continue;
     row.outcome = bucketComponentRow(row, buckets, seams);
   }
-  const claimed = new Set();
+  drainComponentBuckets(actors, buckets.values(), seams.findComponentItems);
   for (const bucket of buckets.values()) {
-    const candidates = matchedPooledOrder(actors, bucket.component, bucket.system, seams).filter(
-      (item) => !claimed.has(item)
-    );
-    bucket.plan = planFirstFitDrain(candidates, bucket.total);
     if (!bucket.plan.satisfied) {
       for (const row of bucket.rows) row.outcome = COMPANION_OUTCOMES.insufficient;
       continue;
     }
-    for (const take of bucket.plan.takes) claimed.add(take.item);
     allocateRowTakes(bucket.plan.takes, bucket.rows);
+  }
+  return buckets;
+}
+
+/** Plan one tag row over `pool.remainder`, or refuse it; the system and tag resolve by id alone. */
+function planTagRow(pool, row, seams) {
+  if (row.requested === null) return { outcome: COMPANION_OUTCOMES.invalidQuantity };
+  const system = seams.resolveSystem?.(row.systemId) || null;
+  if (!system) return { outcome: COMPANION_OUTCOMES.systemNotFound };
+  if (!systemTagIds(system).includes(row.tag)) return { outcome: COMPANION_OUTCOMES.tagNotFound };
+  const plan = planTagDrain(pool, system, row.tag, row.requested);
+  if (!plan.satisfied) return { outcome: COMPANION_OUTCOMES.insufficient };
+  allocateRowTakes(plan.takes, [row]);
+  return { outcome: null, bucket: { plan, rows: [row] } };
+}
+
+/** Plan every tag cost, in request order, over the stock the component plans left. */
+function planTagCosts(actors, rows, componentBuckets, seams) {
+  const pool = {
+    actors,
+    findComponentItems: seams.findComponentItems,
+    remainder: stockRemainder(componentBuckets.values()),
+  };
+  const buckets = [];
+  for (const row of rows) {
+    if (row.type !== TAG || row.outcome) continue;
+    const planned = planTagRow(pool, row, seams);
+    row.outcome = planned.outcome;
+    if (planned.bucket) buckets.push(planned.bucket);
   }
   return buckets;
 }
@@ -419,7 +422,8 @@ function componentRowOutcome(ok, moved) {
   return moved ? COMPANION_OUTCOMES.consumeFailed : COMPANION_OUTCOMES.notAttempted;
 }
 
-async function takeComponentCosts(buckets, undo) {
+/** Take each bucket's plan in turn: the component buckets, then the tag buckets. */
+async function takeStackCosts(buckets, undo) {
   for (const bucket of buckets.values()) {
     const depth = undo.length;
     const ok = await takeComponentBucket(bucket, undo);
@@ -560,10 +564,10 @@ function publish(outcome, actors, rows) {
 }
 
 /**
- * `game.fabricate.consumePooledHoldings`. The facade owns the GM gate, UUID resolution,
- * readiness and actor-set refusals; `actors` arrive in payment order, which is the allocation
- * policy. Settled components-first but reported in the caller's order; a shortfall anywhere
- * refuses everywhere before any write. `seams.findComponentItems` is the published resolver.
+ * `game.fabricate.consumePooledHoldings`. The facade owns the GM gate, UUID resolution, readiness
+ * and actor-set refusals; `actors` arrive in payment order, which is the allocation policy. Settled
+ * components, tags, then coin, but reported in the caller's order; a shortfall anywhere refuses
+ * everywhere before any write. `seams.findComponentItems` is the published resolver.
  */
 export async function consumePooledHoldings(
   actors,
@@ -590,11 +594,13 @@ export async function consumePooledHoldings(
   const undo = [];
   try {
     const buckets = planComponentCosts(pool, rows, seams);
+    const tagBuckets = planTagCosts(pool, rows, buckets, seams);
     const precheck = precheckRefusal(rows) ?? (await priceCurrencyCosts(pool, rows, seams));
     if (precheck) return publish(precheck, pool, rows);
 
     const took =
-      (await takeComponentCosts(buckets, undo)) &&
+      (await takeStackCosts(buckets, undo)) &&
+      (await takeStackCosts(tagBuckets, undo)) &&
       (await takeCurrencyCosts(pool, rows, callSite, seams, undo));
     if (!took) await unwind(undo);
     return publish(callOutcome(rows), pool, rows);

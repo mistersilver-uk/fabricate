@@ -908,7 +908,7 @@ function makePooledActor(id, uuid, quantity = 3) {
 describe('GM -> actors -> readiness, and the split on WHAT resolved', () => {
   for (const member of POOLED_MEMBERS) {
     describe(member.name, () => {
-      it('refuses a non-GM with gmOnly, in its OWN words, before any address is even read', async () => {
+      it('refuses a non-GM owning none of the set with gmOnly, in its OWN words, reaching no leaf', async () => {
         // `ready: false` throughout, exactly as the singular half of the contract runs: if
         // readiness were tested first this would answer `notReady`, and a `_requireReady()`
         // preamble would have thrown besides.
@@ -1248,7 +1248,7 @@ const SEAM_BAGS = [
   ],
   [
     '_pooledHoldingsSeams',
-    [...WORLD_CURRENCY_SEAMS, 'listSystems', 'craftingSystemManager', 'findComponentItems'],
+    [...WORLD_CURRENCY_SEAMS, 'listSystems', 'craftingSystemManager', 'findComponentItems', 'isGm'],
   ],
   [
     '_pooledConsumptionSeams',

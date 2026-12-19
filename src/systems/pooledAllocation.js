@@ -5,8 +5,9 @@
  * `planFirstFitDrain`: takes `min(available, remaining)` per item until met, planning only; the
  * caller writes. Takes are also grouped by parent (first-encounter order) so a consumer batches
  * one delete and one update per actor. Foundry-free: plain objects in, nothing awaited.
- * Capacity is always `readStackQuantity` (a present item holds at least `1`), the reader
- * `CraftingEngine._consumeComponentItems` uses, so a read never disagrees with a consume.
+ * The default capacity is `readStackQuantity` (a present item holds at least `1`), the reader
+ * `CraftingEngine._consumeComponentItems` uses, so a read never disagrees with a consume; a tag
+ * drain passes what each stack has left after the component costs instead.
  */
 
 import { readStackQuantity } from './itemStackQuantity.js';
@@ -22,9 +23,10 @@ export function pooledItemOrder(actors) {
  * a repeat would read the same unwritten `available` twice and report `satisfied` falsely.
  * A plan is `{ requested, allocated, shortfall, satisfied, takes, groups }`; a take is `{ item,
  * parent, available, quantity, remainingQuantity, exhausted }` (`exhausted` means a delete, not a
- * decrement), and a group is `{ parent, takes, deletions, reductions }`.
+ * decrement), and a group is `{ parent, takes, deletions, reductions }`. `capacity` reads what an
+ * item can still give, so a tag cost drains only what the component costs left.
  */
-export function planFirstFitDrain(items, quantity) {
+export function planFirstFitDrain(items, quantity, capacity = readStackQuantity) {
   const takes = [];
   const drained = new Set();
   let remaining = quantity;
@@ -34,7 +36,7 @@ export function planFirstFitDrain(items, quantity) {
     if (remaining <= 0) break;
     if (drained.has(item)) continue;
     drained.add(item);
-    const available = readStackQuantity(item);
+    const available = capacity(item);
     const takeQuantity = Math.min(available, remaining);
     takes.push({
       item,

@@ -703,7 +703,7 @@ Every member is declared at exactly one promise tier, and nothing outside this s
 | `resolveBulkCheckDecision` | `stable` | `game.fabricate` | `({ callSite, formulas })` settles **one** roll decision — situational bonus, roll mode, Advantage — for N rolls the caller will make. It rolls nothing, takes no `actorId`, and answers which of the caller's formulas the decision covers. |
 | `awardComponents` | `stable` | `game.fabricate` | `({ actorId, callSite, systemId, awards })` places components on an actor's sheet, stacking onto what they already hold rather than duplicating it. GM-gated, call-site-gated, **not idempotent**, and it answers one `placements` entry per requested award so partial success is legible. |
 | `creditCurrency` | `stable` | `game.fabricate` | `({ actorId, callSite, unitId, amount })` credits one denomination of the **world** coin ladder to an actor. GM-gated, call-site-gated, **not idempotent**, whole amounts only, and `credited` is `null` wherever Fabricate cannot prove what landed. |
-| `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool — naming each cost by name and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. GM-gated, addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
+| `readPooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, costs })` answers what a **set** of characters holds between them — a component, a currency amount, a required tool, a tag — naming each cost by name or id and answering its pooled `available`, a derived `sufficient` and the ids that name resolved to. A GM or the owner of every actor may call it, it is addressed by **actor UUID**, writes nothing, and it is exact at read time rather than a reservation. |
 | `consumePooledHoldings` | `stable` | `game.fabricate` | `({ actorUuids, callSite, costs })` takes costs from that same pool and answers a **ledger** naming which documents on which actors paid. GM-gated, call-site-gated, **not idempotent**, all-or-nothing, and a failure part-way through restores every component exactly — same `_id`, same flags, same effects — before refusing. |
 | `validateChoiceGroup` | `stable` | `game.fabricate` | `({ group, side })` checks a result-side [`ChoiceGroup`](#choicegroup) `group` — its member count, chooser, award strategy and count, selection formula and ranges, and rolled amounts — and answers each problem by code. Not GM-gated, reads no actor and writes nothing. |
 | `describeSystemCheck` | `stable` | `game.fabricate` | `({ systemId, checkKind, actorId })` describes a crafting system's own check slot for one activity: whether it rolls by reference, its formula, its combination rule and the library entries it offers. Not GM-gated and writes nothing. |
@@ -732,9 +732,15 @@ Every `stable` behavioural member **that reads or acts on one specific actor** t
 `resolveBulkCheckDecision` is the one that does not: it reads no actor, rolls nothing and writes nothing, so it takes none — an ownership gate on an argument a member never reads would advertise a check that is not there.
 The two **pooled holdings** members are the other exception, and they take an `actorUuids` **list** instead: they answer about a set rather than one actor, and the one of them that deletes needs an address an unlinked token cannot share with its prototype.
 That reasoning is in *Reading And Taking Pooled Holdings* below, and it is a stated departure rather than an inconsistency.
-Every `stable` behavioural member is **GM-gated** but three, and every one refuses rather than throws before the module is ready.
+Every `stable` behavioural member is **GM-gated** but four, and every one refuses rather than throws before the module is ready.
 `validateChoiceGroup` answers about your own request, and `describeSystemCheck` about a crafting system's own check, so neither is gated.
 `rollSystemCheck` also admits the owner of the actor it rolls for, and answers a player who does not own that actor `gmOnly`, whether or not the actor exists.
+`readPooledHoldings` is the other owner-gated exception: a GM may call it, and a non-GM must hold `OWNER` of every actor its `actorUuids` resolve to.
+A non-GM whose set resolves no actor, holds an address that does not resolve or whose resolution throws, or holds an actor that is not theirs answers `gmOnly`, so the answer probes no actor's existence.
+An actor in a compendium is not one the set can hold, so a non-GM naming one answers `gmOnly` even where they own it.
+A list that is malformed, over the bound or repeats one of the caller's own actors still answers `invalidActorUuids`, and one that repeats an actor not theirs answers `gmOnly`.
+The gate is policy, not secrecy: every client already holds every actor.
+`consumePooledHoldings` stays GM-only.
 The gate order is **GM → actor → readiness**, in that order, because the readiness check throws and must run after the refusals that may not.
 A member's own request validation — including the `callSite` and election gates the three check-roll members add — runs **after** the readiness refusal.
 Two consequences follow, and they are stated here rather than left to be discovered: a GM holding a **stale `actorId`** answers `noActor` before any call-site check, and a pre-`ready` call answers `notReady` before `invalidCallSite`.
@@ -979,10 +985,12 @@ For a member that **deletes**, the same ambiguity would destroy items on the pro
 So the pair takes `actorUuids`, and `fromUuid("Scene.<id>.Token.<id>.Actor.<baseActorId>")` addresses the token's own actor exactly.
 
 **Names or ids go in on the read; only ids go in on the consume.**
-The read takes human-written names on all three axes — `"Iron Ingot"`, `"gp"`, `"Smith's Tools"` — and answers the canonical `systemId`, `componentId` and `unitId` those names resolved to.
-It takes those ids too, in the same `name` field: an exact id wins outright and anything else falls through to the folded name tier, on every axis.
+The read takes human-written names on the component, currency and tool axes — `"Iron Ingot"`, `"gp"`, `"Smith's Tools"` — and answers the canonical `systemId`, `componentId` and `unitId` those names resolved to.
+A tag cost names its tag and its system in `tag` and `systemId`, and the read accepts a name or an id in each, answering the canonical `tag` and `systemId`.
+It takes those ids too, in the same `name` field: an exact id wins outright and anything else falls through to the folded name tier, on every named axis.
 So a companion that reads once, caches what came back and later refreshes it can hand the ids straight back rather than returning to the authored name it already replaced — and a rename between the two calls cannot redirect it.
 The consume takes those resolved ids and refuses to guess from a name, because Fabricate's owned-item name matcher is case-sensitive and deprecated and no `stable` promise that authorises a **delete** is going to be built on top of it.
+So a consume naming a system by its name answers `systemNotFound` and a tag by its name answers `tagNotFound`.
 
 **A name Fabricate printed is a name Fabricate accepts.**
 A coin resolves by its id, its abbreviation or its label.
@@ -999,10 +1007,11 @@ const actorUuids = party.map((character) => character.uuid);  // at most 32
 
 const read = await game.fabricate.readPooledHoldings({
   actorUuids,
-  costs: [                                   // at most 32; the keys are EXACTLY these three
+  costs: [                                   // at most 32; the keys are EXACTLY these
     { type: 'component', name: 'Iron Ingot',    quantity: 4 },
     { type: 'currency',  name: 'gp',            quantity: 2 },
-    { type: 'tool',      name: "Smith's Tools", quantity: 1 }
+    { type: 'tool',      name: "Smith's Tools", quantity: 1 },
+    { type: 'tag',       tag: 'Metal', systemId: 'Smithing', quantity: 2 }
   ]
 });
 if (!read.success) return ui.notifications.warn(game.i18n.format(read.message, read.messageData ?? {}));
@@ -1015,15 +1024,27 @@ const take = await game.fabricate.consumePooledHoldings({
   costs: [                                    // resolved IDS, from the read above
     { type: 'component', systemId: read.readings[0].systemId,
       componentId: read.readings[0].componentId, quantity: 4 },
+    { type: 'tag',       systemId: read.readings[3].systemId,
+      tag: read.readings[3].tag, quantity: 2 },
     { type: 'currency',  unitId: read.readings[1].unitId, amount: 2 }
   ]
 });
 if (take.outcome !== outcomes.consumed) return reportRefusal(take);
 ```
 
-**The read's cost key set is closed to exactly `{ type, name, quantity }`.**
-An entry carrying a fourth key — a `systemId` you already know, say — refuses the **whole call** as `invalidCosts` rather than that one cost.
+**The read's cost key set is closed to exactly `{ type, name, quantity }`, or `{ type, tag, systemId, quantity }` for a tag.**
+An entry carrying any other key refuses the **whole call** as `invalidCosts` rather than that one cost.
 A tool cost carries a `quantity` it cannot spend, because one uniform entry shape is what lets you build a stage's cost list without branching on the axis.
+The declared cost axes are `component`, `currency`, `tool` and `tag`.
+The read serves all four; the consume serves `component`, `tag` and `currency`, and a `tool` cost on the consume answers `costTypeUnsupported` because tool WEAR is out of scope rather than because `tool` is not an axis.
+`essence` is an axis this domain names that NO pooled member serves, and it answers `costTypeUnsupported` on both.
+A tag cost is `{ type: 'tag', tag, systemId, quantity }`, and the read's tag key set is closed to exactly those four keys.
+Every reading and every ledger row echoes a `tag`, which is `null` on every other axis.
+A system's tag ids are its `itemTags`, or its legacy `tags` alias where it has no `itemTags`.
+A stack carries a tag when its own `flags.fabricate.tags` holds that id, or when the stack is one of that system's components whose `tags` hold it.
+A stack is one of a component's when `findComponentItems` answers it: by identity, else by an exact, case-sensitive name, and never by a case-insensitive name, because a tag cost deletes.
+A tag that names no tag id of the system, a system whose tags are switched off (`enableTags` or `features.enableTags` is `false`), or a system that does not resolve on the read, answers `tagNotFound`.
+`tagNotFound` is **reading-level only** on the read and **row-level only** on the consume.
 
 **The consume names its number `quantity` on a component cost and `amount` on a currency cost.**
 That is the shipped spelling on each axis — `awardComponents` takes a `quantity` and `creditCurrency` takes an `amount` — and the pooled consume follows both rather than inventing a third.
@@ -1038,6 +1059,7 @@ A component nobody in the party is carrying reads a confident `available: 0`.
 A currency cost in a world whose coin ladder is empty or invalid — or a `macro` world that has published no `balance` macro, or a party with one actor whose purse could not be read — reads `available: null` with the reading's own `balanceNotConfigured` outcome.
 `sufficient` is `null` wherever `available` is, so *the pool is short* and *the pool could not be read* never collapse into the same confident `false`.
 `balanceNotConfigured` is a **reading-level** outcome and blocks nothing: the other costs in the same request are still answered.
+Under the `macro` strategy a non-GM's currency reading is `available: null` with `balanceNotConfigured`, and no `balance` macro runs, because a player's client may not run the GM's macro.
 
 A **tool** reading is the one exception to all of that.
 It answers a `state` of `present`, `damaged` or `missing` and no `available` at all, and its `sufficient` is `state === 'present'` and nothing else.
@@ -1048,6 +1070,13 @@ A `damaged` tool is physically there and still answers `false`, because Fabricat
 **Components are taken first and coin last, and the order is not arbitrary.**
 A deleted component has an exact inverse: Fabricate snapshots `item.toObject()` before the delete and re-creates with `{ keepId: true, keepEmbeddedIds: true }`, so the `_id` — and therefore the UUID — survives, active effects keep their own ids, and flags and system data return verbatim.
 Currency is the leg whose inverse may be absent or lossy: under `macro` the `increment` macro is explicitly optional, under pf2e a give-back creates treasure Items, and under `actorProperty` it lands in the unit's own denomination rather than the base unit that was debited.
+Component costs are planned first, tag costs draw only from the stock the component costs leave, and coin is taken last.
+The read computes each tag reading over the stock the request's component costs leave, so the read predicts the consume.
+A later tag cost in one consume draws only from what the earlier ones left, so no stack pays twice.
+A short plan takes nothing: a component or tag cost the pool cannot meet leaves its stock to the costs after it, so only that cost's own row answers `insufficient`.
+A read does not take one tag reading's stock from another, so overlapping tag costs are judged by the consume alone.
+The tag draw order is actor order, then item order: arbitrary but deterministic.
+
 So the recoverable leg goes first, and **a currency cost is refused up front** — `creditNotConfigured`, having written nothing — in a world that has published no way to give coin back at all.
 
 Three costs of that restore are accepted rather than hidden.

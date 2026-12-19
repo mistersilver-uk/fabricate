@@ -43,6 +43,7 @@ const READING_KEYS = Object.freeze([
   'systemId',
   'componentId',
   'unitId',
+  'tag',
   'requested',
   'name',
   'available',
@@ -60,6 +61,7 @@ const LEDGER_ROW_KEYS = Object.freeze([
   'systemId',
   'componentId',
   'unitId',
+  'tag',
   'requested',
   'attempted',
   'consumed',
@@ -630,7 +632,7 @@ test('every reading-level and row-level string interpolates NOTHING', () => {
 
 test('the cost axes are published as symbols, and the unserved ones are not among them', () => {
   assert.ok(Object.isFrozen(POOLED_COST_TYPES));
-  assert.deepEqual(Object.keys(POOLED_COST_TYPES), ['component', 'currency', 'tool']);
+  assert.deepEqual(Object.keys(POOLED_COST_TYPES), ['component', 'currency', 'tool', 'tag']);
   for (const [name, token] of Object.entries(POOLED_COST_TYPES)) {
     assert.equal(token, name, 'each axis maps to its own token so callers never guess');
   }
@@ -642,9 +644,8 @@ test('the cost axes are published as symbols, and the unserved ones are not amon
       `${axis} must not be published as a symbol: every call that names it is refused`
     );
   }
-  // The pair is what makes the two refusals decidable — "not yet" against "you mistyped".
-  assert.ok(POOLED_UNSERVED_COST_TYPES.includes('essence'));
-  assert.ok(POOLED_UNSERVED_COST_TYPES.includes('tag'));
+  // The list is what makes the two refusals decidable — "not yet" against "you mistyped".
+  assert.deepEqual([...POOLED_UNSERVED_COST_TYPES], ['essence'], 'tag is served on both members');
   assert.ok(Object.isFrozen(POOLED_TOOL_STATES));
   assert.deepEqual(Object.keys(POOLED_TOOL_STATES), ['present', 'damaged', 'missing']);
 });
