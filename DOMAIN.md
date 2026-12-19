@@ -504,13 +504,14 @@ A set of OR-alternative ingredient options.
 
 The interface name for a bundle of alternatives authored as one thing, and it means something different on each side.
 On the INGREDIENT side it IS an **Ingredient Group** — the same record, named for how it is authored — and it is an exclusive OR: the crafter spends one alternative, which may be an **All-of Alternative** of several rows, and the rest are untouched.
-On the RESULT side it is a bundle of `Result.alternatives` whose **Award Strategy** states how many are handed over, so it is NOT always exclusive; the name is shared for the shape the two sides have in common — a set of alternatives authored as one thing — and never for the cardinality, which differs.
+On the RESULT side it is a bundle of `Result.alternatives`, any of which may be an **All-of Alternative**, whose **Award Strategy** states how many are handed over, so it is NOT always exclusive; the name is shared for the shape the two sides have in common — a set of alternatives authored as one thing — and never for the cardinality, which differs.
 
 [Notes](docs/domain/terms.md#choice-group)
 
 #### All-of Alternative
 
-One alternative of an INGREDIENT-side **Choice Group** that holds two or more ingredients, every one of them spent when it is the alternative used, shown in the interface as "All of".
+One alternative of a **Choice Group** that holds two or more rows, shown in the interface as "All of".
+On the INGREDIENT side every ingredient is spent when it is the alternative used; on the RESULT side every result is awarded when it is drawn or picked, and it counts as one alternative under every **Award Strategy**.
 Not tag matching: a tag Ingredient's tagMatch "all" asks one item to carry every tag, while an All-of Alternative asks for several Ingredients.
 
 [Notes](docs/domain/terms.md#all-of-alternative)

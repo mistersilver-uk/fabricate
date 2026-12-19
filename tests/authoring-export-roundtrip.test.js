@@ -429,3 +429,34 @@ test('round-trip: an All-of Alternative survives export → import → export by
   );
   assert.equal(second.recipes[0].ingredientSets[0].ingredientGroups[0].options[0].allOf.length, 2);
 });
+
+test('round-trip: a result All-of Alternative survives export → import → export byte-equal', async () => {
+  const fixture = buildFullAuthoringFixture();
+  const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+  const bundle = { id: 'rb', allOf: [row('rb-1', 'comp-ore'), row('rb-2', 'comp-herb')] };
+  fixture.recipes[0].resultGroups = [
+    {
+      id: 'rg-1',
+      name: 'Spoils',
+      results: [{ id: 'pick', alternatives: [bundle, row('rg', 'comp-ore')] }],
+    },
+  ];
+  const h = makeHarness(fixture);
+  const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+  assert.equal(first.recipes[0].resultGroups[0].results[0].alternatives[0].allOf.length, 2);
+
+  const importer = new CompendiumImporter(h.systemManager, h.recipeManager, {
+    environmentStore: h.environmentStore,
+    getSetting: h.getSetting,
+    setSetting: h.setSetting,
+    isGM: () => true,
+  });
+  await importer.importFromPackData(prepareForImport(first, 'keep'), { overwriteExisting: true });
+  const second = exportCurrent(h, FIXTURE_SYSTEM_ID);
+
+  assert.equal(
+    JSON.stringify(normalizeExportEnvelope(second).recipes),
+    JSON.stringify(normalizeExportEnvelope(first).recipes)
+  );
+  assert.equal(second.recipes[0].resultGroups[0].results[0].alternatives[0].allOf.length, 2);
+});

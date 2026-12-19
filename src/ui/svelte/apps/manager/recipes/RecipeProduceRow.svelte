@@ -3,7 +3,8 @@
   RecipeProduceRow is one row of the recipe inspector's Produces list, toned by role: the item's
   image, or a component's cube or a currency or knowledge reward's glyph, its name,
   then a progressive entry's DC, or the group pill and the amount. A currency reward's amount
-  carries its unit and a knowledge reward states its kind, since neither is a count of items. A
+  carries its unit and a knowledge reward states its kind, since neither is a count of items, and an
+  All-of member its joined rows and how many rewards it awards. A
   choice group's row is its alternatives as rows of their own, in a box captioned with how many it
   awards and who chooses, as the Requires list draws an any-one-of requirement.
 -->
@@ -26,7 +27,7 @@
   const amount = $derived(
     row.kind === 'knowledge'
       ? localize('FABRICATE.App.Crafting.Io.RecipeKnowledge')
-      : row.kind === 'currency'
+      : row.kind === 'currency' || row.kind === 'allOf'
         ? row.amountLabel
         : `×${row.quantity}`
   );

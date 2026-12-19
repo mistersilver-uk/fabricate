@@ -117,6 +117,10 @@ const ISSUE_LABELS = {
     'IssueAllOfNestedPart',
     'An “All of” option holds a part that nests other options.',
   ],
+  RECIPE_RESULT_ALL_OF_MODE: [
+    'IssueResultAllOfMode',
+    'A choice of rewards offers an “All of” option, which this mode cannot use.',
+  ],
   choiceGroupInProgressive: [
     'IssueChoiceGroupInProgressive',
     'A result set holds a choice of rewards, which a progressive system cannot award.',

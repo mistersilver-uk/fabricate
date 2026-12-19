@@ -157,10 +157,19 @@ const choiceGroup = (id) => ({
   awardStrategy: 'upTo',
   awardCount: 2,
   withReplacement: true,
-  selectionFormula: '1d6',
+  selectionFormula: '1d9',
   alternatives: [
     { id: `${id}-a`, componentId: 'comp-1', quantity: 1, selectionRange: { from: 1, to: 3 } },
     { id: `${id}-b`, componentId: 'comp-1', quantity: 1, selectionRange: { from: 4, to: 6 } },
+    // An All-of Alternative's rows each name a component.
+    {
+      id: `${id}-c`,
+      allOf: [
+        { id: `${id}-c1`, componentId: 'comp-1', quantity: 1 },
+        { id: `${id}-c2`, componentId: 'comp-1', quantity: 2 },
+      ],
+      selectionRange: { from: 7, to: 9 },
+    },
   ],
 });
 

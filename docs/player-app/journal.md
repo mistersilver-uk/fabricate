@@ -140,6 +140,10 @@ You may tick fewer, and unticking one frees a slot for another.
 
 {% include screenshot.html case="player-journal-award-choice" caption="A run waiting on a reward the player has not yet chosen." %}
 
+An **All of** alternative is one tile that lists its rewards by name and shows a count such as "2 rewards".
+Ticking it claims every reward in it, and it counts as one pick against the ceiling.
+It is claimable only when every reward in it is, and an unclaimable one names the reward that blocks it.
+
 An alternative you cannot claim is a disabled tile with the reason beside it, such as "You already know Bend Horseshoe."
 When nothing in the group can be claimed, the only action left is **Close without a reward**, which awards nothing and moves the run to Finished.
 A later stage cannot begin until the choice is settled.

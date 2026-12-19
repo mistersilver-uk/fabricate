@@ -46,6 +46,7 @@ test('the resolution-mode issue code tables keep their literal values', () => {
       ALL_OF_MODE: 'RECIPE_ALL_OF_MODE',
       ALL_OF_ESSENCE_PART: 'RECIPE_ALL_OF_ESSENCE_PART',
       ALL_OF_NESTED_PART: 'RECIPE_ALL_OF_NESTED_PART',
+      RESULT_ALL_OF_MODE: 'RECIPE_RESULT_ALL_OF_MODE',
     }
   );
 });

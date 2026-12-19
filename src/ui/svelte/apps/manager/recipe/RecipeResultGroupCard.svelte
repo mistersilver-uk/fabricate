@@ -187,7 +187,9 @@
     if (isChoiceGroup(results[index]) && !isChoiceGroup(nextItem)) {
       pendingFocus.arm({ at: index, selector: '.manager-recipe-or-trigger' });
     }
-    onChange({ ...group, results: results.map((item, i) => (i === index ? nextItem : item)) });
+    // A group unwrapped to its lone All-of hands back that All-of's rows, each a result of the set.
+    const next = results.flatMap((item, i) => (i === index ? [nextItem].flat() : [item]));
+    onChange({ ...group, results: next });
   }
 
   // A removed row's focus moves to the row taking its place, else the one before, else the adder.

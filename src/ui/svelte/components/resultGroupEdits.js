@@ -7,6 +7,7 @@
 import {
   GROUP_AWARD_STRATEGIES,
   GROUP_CHOOSERS,
+  alternativeLeaves,
   countProblem,
   knownSetting,
   ladderProblems,
@@ -45,12 +46,15 @@ export function withAlternative(group, kind, id) {
   return { ...group, alternatives: [...group.alternatives, emptyResult(kind, id)] };
 }
 
-/** `group` without its `index`th alternative; one left is that alternative again, without the
- *  group's settings or its range, and none left is `null`. */
+/** `group` without its `index`th alternative, an All-of counting as one; one left is that
+ *  alternative again without the group's settings or its range, a lone All-of as its rows' list so
+ *  none reaches the set's root, and none left is `null`. */
 export function withoutAlternative(group, index) {
   const rest = group.alternatives.filter((_, i) => i !== index);
   if (rest.length === 0) return null;
-  return rest.length === 1 ? withoutRange(rest[0]) : { ...group, alternatives: rest };
+  if (rest.length > 1) return { ...group, alternatives: rest };
+  const rows = alternativeLeaves(rest[0]).map(withoutRange);
+  return rows.length === 1 ? rows[0] : rows;
 }
 
 /**

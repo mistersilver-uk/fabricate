@@ -918,6 +918,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
   `id`, the first of them.
 - The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
+- An All-of Alternative among a choice group's members reads as one entry under the All-of glyph, named by its rows' names and amounts joined, its amount the number of rewards it awards.
 - After a successful roll, the one row whose `ids` contain the craft result's recorded outcome
   id (`checkResult.data.outcomeId`) carries "Your roll"; a failing outcome marks no row.
 - A successful versioned stage records that id on its craft result, in the run record's

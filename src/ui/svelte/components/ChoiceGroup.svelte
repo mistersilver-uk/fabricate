@@ -131,14 +131,6 @@
     onChange(withEntries(options.map((option, i) => (i === index ? nextOption : option))));
   }
 
-  // Until the editor authors All-of rows, an `allOf` option shows its joined name with a remove
-  // and is never read through `toValue`, which would corrupt it.
-  const partName = (part) => {
-    const value = toValue(part);
-    if (value.kind === 'tags' && value.tags.length > 0) return value.tags.join(', ');
-    return subjectName(value, catalogue, localizeOr, kindLabels);
-  };
-
   // Removing the last alternative drops the whole requirement; otherwise focus moves to the option
   // taking the removed one's place, else the one before, as a result member's does.
   function removeOption(index) {
@@ -223,8 +215,13 @@
   // stated before it, so a half-typed number does not flash an overlap.
   let held = $state(null);
   const problems = $derived(held ?? (rolled ? rangeProblems(members) : []));
-  // An alternative is named as its row names itself: its subject, else its kind's word.
-  const nameOf = (entry) => subjectName(valueOf(entry), offer.catalogue, localizeOr, kindLabels);
+  // An alternative is named as its row names itself: its subject, else its kind's word, and an
+  // All-of, never read through `toValue`, as its rows' names joined in `form`, a tag row by its tags.
+  const nameOf = (entry, form = 'visible') =>
+    isAllOfOption(entry)
+      ? joinAllOfNames(entry.allOf.map(partName), localizeOr, form)
+      : subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
+  const partName = (row) => valueOf(row).tags?.join(', ') || nameOf(row);
 
   const RANGE_PROBLEMS = {
     fraction: [
@@ -307,13 +304,14 @@
   }
 </script>
 
-<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0). -->
+<!-- One result row: the bare row its set lists, or a member of the box (`index` from 0); an All-of
+     member is the interim read-only row, removable as a whole, keeping its range cell. -->
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
   {#snippet rangeTrailing()}
     <PickerRowRangeCell
       range={entry?.selectionRange}
-      name={nameOf(entry)}
+      name={nameOf(entry, 'spoken')}
       problem={problemText(problems[index])}
       onChange={(range) => {
         held ??= problems;
@@ -322,31 +320,38 @@
       onCommit={() => (held = null)}
     />
   {/snippet}
-  <PickerRow
-    value={valueOf(entry)}
-    {kinds}
-    {catalogue}
-    {readonlyKinds}
-    {kindLabels}
-    rollable
-    {reward}
-    clearable={false}
-    removeHook={member ? 'result-alternative' : 'result-item'}
-    invalid={resultAmountInvalid(entry, localizeOr)}
-    class={reward ? 'is-result is-reward' : 'is-result'}
-    data-recipe-result-member={member ? '' : undefined}
-    data-recipe-result-item={member ? undefined : ''}
-    allowAny={reward && !member}
-    {menuHeading}
-    menuHint={localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.ConvertHint',
-      'Offer another reward in place of this one.'
-    )}
-    trailing={member && rolled ? rangeTrailing : null}
-    onSelect={convert}
-    onChange={(value) => changeResult(index, entry, value)}
-    onRemove={() => removeMember(index)}
-  />
+  {#if isAllOfOption(entry)}
+    <div class="manager-recipe-all-of-member" data-recipe-option data-recipe-result-member>
+      {@render allOfRow(entry, index)}
+      {#if rolled}{@render rangeTrailing()}{/if}
+    </div>
+  {:else}
+    <PickerRow
+      value={valueOf(entry)}
+      {kinds}
+      {catalogue}
+      {readonlyKinds}
+      {kindLabels}
+      rollable
+      {reward}
+      clearable={false}
+      removeHook={member ? 'result-alternative' : 'result-item'}
+      invalid={resultAmountInvalid(entry, localizeOr)}
+      class={reward ? 'is-result is-reward' : 'is-result'}
+      data-recipe-result-member={member ? '' : undefined}
+      data-recipe-result-item={member ? undefined : ''}
+      allowAny={reward && !member}
+      {menuHeading}
+      menuHint={localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.ConvertHint',
+        'Offer another reward in place of this one.'
+      )}
+      trailing={member && rolled ? rangeTrailing : null}
+      onSelect={convert}
+      onChange={(value) => changeResult(index, entry, value)}
+      onRemove={() => removeMember(index)}
+    />
+  {/if}
 {/snippet}
 
 <!-- The box's one adder, over the kind menu the bare row's `or…` opens. -->
@@ -369,9 +374,9 @@
   </div>
 {/snippet}
 
-<!-- The interim read-only row of an All-of option, removable and nothing else. -->
-{#snippet allOfRow(option, index)}
-  {@const name = joinAllOfNames(option.allOf.map(partName), localizeOr)}
+<!-- The interim read-only row of an All-of option or member, removable and nothing else. -->
+{#snippet allOfRow(entry, index)}
+  {@const name = nameOf(entry)}
   <Chip
     tone="neutral"
     density="row"
@@ -382,7 +387,7 @@
     removeLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.RemoveNamed', 'Remove {name}', {
       name,
     })}
-    onRemove={() => removeOption(index)}
+    onRemove={() => (side === 'result' ? removeMember(index) : removeOption(index))}
     data-recipe-all-of-row
   >
     {name}

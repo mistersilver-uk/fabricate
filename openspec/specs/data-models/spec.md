@@ -1850,7 +1850,7 @@ StepIterative = {
 2. An authoring _incomplete shell_ — a recipe with valid identity (a name; default name "Unnamed Recipe" and default image apply when omitted) that is structurally consistent but missing its ingredient sets and/or result groups — MAY be persisted via the GM authoring path (create-then-edit and identity-only saves).
    Persistence gates only on structural validity (`validateStructure()`), never on completeness; structural-integrity errors (duplicate result-group/result IDs, invalid results, invalid step time/currency values, variable result-mapping and outcome-routing integrity) still block persistence.
    A result id MUST be unique within one recipe (single-step) or within one step (multi-step), across all of that scope's result groups.
-   Uniqueness is not required across steps, and a choice group's alternatives need distinct ids only among themselves.
+   Uniqueness is not required across steps, and a choice group's ids, its alternatives' and its All-of Alternatives' rows together, need be distinct only among themselves.
    The recipe Validation tab surfaces this as the always-present check `noDuplicateResults`, under the same code the save path raises (`resultDuplicate`).
    Reserved/duplicate `ResultGroup.name` is a reference-integrity rule enforced at the service level for the routed modes and alchemy `tiered` check mode (see the next paragraph), NOT a structural/persistence blocker: `validateStructure()` waives the name checks, so an authoring incomplete shell — or a recipe carrying a stray leftover `resultSelection` — is never blocked on a name error.
    The retirement of the per-recipe `resultSelection.provider` means `Recipe._validateRoutedResultSelection` no longer governs alchemy name-uniqueness.
@@ -3447,6 +3447,10 @@ Result = {
   // The carrier's own `kind` and value fields are not read while it is set.
   alternatives?: Result[],
 
+  // PRESENT = this alternative IS an All-of Alternative `{ id, allOf, selectionRange? }`, and
+  // these are the plain results it awards together. Valid only on a choice group's alternative.
+  allOf?: Result[],
+
   // GROUP SETTINGS, read only where `alternatives` is present.
   chooser?: "playerChooses" | "rolled",
   awardStrategy?: "anyOne" | "upTo",
@@ -3455,7 +3459,8 @@ Result = {
   withReplacement?: boolean,   // `upTo` under a rolled chooser only
   selectionFormula?: string,
 
-  // AN ALTERNATIVE'S OWN selecting range, read only on a member of a rolled group.
+  // AN ALTERNATIVE'S OWN selecting range, read only on a member of a rolled group; an All-of
+  // Alternative carries it, never its rows.
   selectionRange?: { from: number, to: number },
 };
 ```
@@ -3493,7 +3498,11 @@ This section states only what is persisted.
 8. `alternatives` PRESENT makes this result a choice group, and every alternative, including the one the group was converted from, is an entry in that array.
    The carrier's own `kind`, `componentId`, `unit`, `recipeId`, `quantity` and `quantityFormula` are not read while `alternatives` is set, so a group is never also a result in its own right.
    `alternatives` holds two or more entries; a group reduced to one is a plain result again.
-   Alternatives do not nest: an alternative MUST NOT carry `alternatives` of its own.
+   An alternative MAY be an All-of Alternative `{ id, allOf: Result[] }` of two or more plain results, awarded together as one alternative.
+   Alternatives do not nest otherwise: an alternative MUST NOT carry `alternatives` of its own, and an All-of Alternative's rows carry neither `allOf`, `alternatives` nor `selectionRange`.
+   A one-row All-of Alternative is stored as that row, which keeps its own id and takes the All-of Alternative's range.
+   An `allOf` outside a choice group's alternatives is refused (`RESULT_ALL_OF_AT_ROOT`), and an All-of Alternative is valid only in a result set of a recipe whose `resolutionMode` is `simple`, `routedByIngredients` or `routedByCheck` (`RECIPE_RESULT_ALL_OF_MODE`); a component salvage result never holds one.
+   A component delete drops a deleted row from its All-of Alternative, one row left is that row with the range, and none left removes it; a group left with one member that is an All-of Alternative is its rows again, without a range, so a cascade never writes an `allOf` at the root.
 9. `chooser` defaults to `"playerChooses"` and is read only on a group.
    `"rolled"` requires a non-empty `selectionFormula`, and `"playerChooses"` ignores `selectionFormula` and every alternative's `selectionRange`.
    `selectionFormula` is not written under `"playerChooses"`.
@@ -3510,6 +3519,7 @@ This section states only what is persisted.
     The ranges of a group's alternatives are read as an ORDERED LADDER rather than as independent windows: a roll below the lowest selects the lowest alternative and a roll above the highest selects the highest, so no authored group can produce nothing.
     A roll selects the alternative with the highest `from` at or below it, and a roll below every `from` selects the lowest.
     Ranges MUST NOT overlap and `from` MUST NOT exceed `to`.
+    Under a rolled chooser the range sits on the alternative, so on an All-of Alternative it sits on the All-of Alternative.
     Without repeats, each later roll is read against the alternatives not yet awarded.
     Where a roll awards more than one alternative, the `selectionFormula` is rolled once per award rather than once for the group.
 14. A choice group is NOT valid inside a `progressive` result group.
@@ -3927,7 +3937,8 @@ CraftingRunStepState = {
   pendingAwardChoices?: Array<{
     choiceId: string, resultGroupId: string | null, resultRowId?: string,
     awardStrategy: "anyOne" | "upTo", count: number, countRoll?: { formula: string, total: number },
-    alternatives: Array<object>, // the alternatives as snapshotted at award time, without ranges
+    alternatives: Array<object>, // the alternatives as snapshotted at award time, without ranges;
+                                 // an All-of Alternative as `{ id, allOf }`, its rows snapshotted
     picks?: string[], settledAt?: number, outcome?: "awarded" | "forfeited",
   }>,
 
@@ -3985,6 +3996,8 @@ CraftingRunStepState = {
 10. `groupAwards` and `pendingAwardChoices` are each absent on a step written before these fields existed, and an older build ignores them, so an unsettled choice is stranded there.
    `award-results` writes them into its receipt, and the step persists them when it finalizes; `award-rewards` is planned whenever the routed set holds a choice group, because a group's draw is rolled after the plan is persisted.
    A rolled group's draws award through each alternative's own kind, so a drawn credit or grant names the carrier as `resultId` and the alternative as `alternativeId`.
+   A drawn or picked All-of Alternative awards every row once per draw, each through its own kind and with its own rolled amount; `selections[].alternativeId` names the All-of Alternative, and a credit or grant names the row as `alternativeId`.
+   A pending All-of Alternative is claimable only when every row is; an older build reads its snapshot, which holds no `kind` of its own, as unclaimable.
    An N of 0 records an empty `groupAwards` entry and leaves no pending choice.
    A pending choice records the carrier's linked `resultRowId`, so an Item its settle awards carries the same `resultRowId` a stage draw does.
    A pending choice is settled exactly once, writing `picks`, `settledAt` and `outcome` onto its entry and appending the award's receipts and a `groupAwards` entry to the same step.

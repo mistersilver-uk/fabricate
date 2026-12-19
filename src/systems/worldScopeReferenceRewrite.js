@@ -49,6 +49,8 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].resultGroups[].results[].systemItemId',
   'recipes[].resultGroups[].results[].alternatives[].componentId',
   'recipes[].resultGroups[].results[].alternatives[].systemItemId',
+  'recipes[].resultGroups[].results[].alternatives[].allOf[].componentId',
+  'recipes[].resultGroups[].results[].alternatives[].allOf[].systemItemId',
   'recipes[].steps[].toolIds[]',
   'recipes[].steps[].toolAlternatives[].toolIds[]',
   'recipes[].steps[].ingredientSets[].toolIds[]',
@@ -63,6 +65,8 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'recipes[].steps[].resultGroups[].results[].systemItemId',
   'recipes[].steps[].resultGroups[].results[].alternatives[].componentId',
   'recipes[].steps[].resultGroups[].results[].alternatives[].systemItemId',
+  'recipes[].steps[].resultGroups[].results[].alternatives[].allOf[].componentId',
+  'recipes[].steps[].resultGroups[].results[].alternatives[].allOf[].systemItemId',
   // --- gatheringConfig ---
   'gatheringConfig.systems.*.tasks[].toolIds[]',
   'gatheringConfig.systems.*.tasks[].dropRows[].componentId',

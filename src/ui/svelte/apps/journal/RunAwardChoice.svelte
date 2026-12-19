@@ -26,10 +26,10 @@
   import { localize } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import {
-    awardPip,
     awardSlot,
     canConfirm,
     claimableIds,
+    claimedNames,
     confirmLabel,
     nextAwardPicks,
   } from '../../../presenters/awardChoiceRows.js';
@@ -69,12 +69,6 @@
     };
   }
 
-  /** The picks by name and amount, as the notice after the last settle names them. */
-  const pickedNames = (choice, picks) =>
-    (choice.alternatives ?? [])
-      .filter((alternative) => picks.includes(alternative.id))
-      .map((alternative) => `${alternative.name} ${awardPip(alternative)}`.trim());
-
   async function confirm(choice) {
     const picks = picksOf(choice);
     const key = choiceKey(choice);
@@ -82,7 +76,7 @@
     dropHeld(key);
     if (result?.success !== true) return;
     const earlier = settled.runKey === runKey ? settled.claimed : [];
-    settled = { runKey, claimed: [...earlier, ...pickedNames(choice, picks)] };
+    settled = { runKey, claimed: [...earlier, ...claimedNames(choice, picks, localize)] };
     await tick();
     await tick();
     const next = root?.querySelector('[data-award-choice-id] button[aria-pressed]:not([disabled])');

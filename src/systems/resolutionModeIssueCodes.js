@@ -25,6 +25,7 @@ export const RECIPE_MODE_ISSUE_CODES = Object.freeze({
   ALL_OF_MODE: 'RECIPE_ALL_OF_MODE',
   ALL_OF_ESSENCE_PART: 'RECIPE_ALL_OF_ESSENCE_PART',
   ALL_OF_NESTED_PART: 'RECIPE_ALL_OF_NESTED_PART',
+  RESULT_ALL_OF_MODE: 'RECIPE_RESULT_ALL_OF_MODE',
 });
 
 const SALVAGE = SALVAGE_MODE_ISSUE_CODES;
@@ -67,6 +68,8 @@ const MESSAGES = Object.freeze({
     `Ingredient group "${p.group}" has an all-of alternative with an essence part`,
   [RECIPE.ALL_OF_NESTED_PART]: (p) =>
     `Ingredient group "${p.group}" has an all-of alternative with a part that nests other options`,
+  [RECIPE.RESULT_ALL_OF_MODE]: (p) =>
+    `Result set "${p.group}" offers an all-of alternative, which ${p.mode} mode cannot use`,
 });
 
 /** One coded issue `{ code, params, message }` for a code in either table above. */

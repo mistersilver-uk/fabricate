@@ -235,6 +235,11 @@ The row gains a second, empty alternative beside it.
 Add more with the dashed **Alternative** button, which opens **Add an alternative** and offers the same kinds as a result, so an alternative can be an item, a currency amount or a recipe the character learns.
 Remove alternatives until one is left and the group is a plain row again.
 
+An alternative can also be an **All of** reward, which awards several results together, such as 1 Iron Ingot and 5 gold.
+Every award strategy counts it as one alternative, and a player who picks it receives every row.
+It is valid in simple, routed-by-ingredients and routed-by-check recipes, and other recipe kinds refuse it.
+The recipe editor lists an imported **All of** reward read-only and does not yet create or edit one.
+
 The group's header sets how it awards.
 
 | Setting | Choices |
@@ -275,6 +280,7 @@ See [Multi-Step Recipes]({% link crafting/recipes/multi-step.md %}) for how step
 {: .warning }
 > Currency results, recipe knowledge results and choice groups need the Fabricate release that introduced them, or a later one.
 > An older version expects every result to name a component, so a recipe carrying any of them fails its validation there and cannot be crafted until you remove that result.
+> An older version that re-saves a waiting reward strips a choice group's **All of** alternative to its id, so settle waiting rewards before you move back.
 > It also ignores a craft's record of a reward still waiting for the player's choice, so that reward can no longer be claimed.
 > Back up your world before moving it to an older version, and settle any waiting rewards first.
 > An older version also does not know [Iterative mode]({% link crafting/recipes/iterative.md %}#moving-a-world-back-to-an-older-version), so switch any Iterative system out of it first.

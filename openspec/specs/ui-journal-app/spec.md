@@ -358,6 +358,9 @@ Until the choice is settled the run is counted by the badge and listed under Act
 The face's confirm is the one primary allowed on that run, and the run is not dismissible.
 A later stage cannot begin until the choice is settled, and the pick is one `chooseAward` command, settled once.
 The owner of the crafting actor or a GM may settle it, and anyone else sees read-only tiles with no confirm.
+An All-of Alternative is one tile under the All-of glyph, named by its rows' joined names, its pip the number of rewards it awards.
+Its title and accessible name join each row's name with its amount, and once claimed the notice lists each row with its amount.
+An unclaimable All-of Alternative's tile is disabled, and its reading names the row that blocks it.
 A viewer not entitled to the run's evidence sees no tiles, and the notice tells them the GM can choose the reward; the notice and attention ask only a viewer who can pick to choose.
 One settle runs at a time: while one is in flight another is refused and changes nothing.
 A settle interrupted before it applied anything is discarded when the GM reconciles it or Fabricate reloads, so the choice can be made again; one interrupted after it applied anything reads as recovery, which the run may then be dismissed from.
