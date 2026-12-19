@@ -23,24 +23,28 @@ const component = (componentId, quantity = 1) => ({
   match: { type: 'component', componentId },
 });
 const coins = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'sp', amount } });
-const held = (componentId, quantity) => ({
+const tagged = (tag) => ({ quantity: 1, match: { type: 'tags', tags: [tag] } });
+const held = (componentId, quantity, tags = []) => ({
   uuid: `Item.${componentId}`,
   name: componentId,
   componentId,
+  tags,
   system: { quantity },
 });
+const matches = (option, item) =>
+  option?.match?.type === 'tags'
+    ? option.match.tags.every((tag) => item.tags.includes(tag))
+    : option?.match?.componentId === item.componentId;
 
-/** The stage's band choices as the builder derives them, for `overrides` over `items`. */
-function stage(options, { items, overrides = {}, purse = 0 }) {
+/** The stage's band choices as the builder derives them, for `overrides` over `items`, under
+ * the `above` groups authored before the band. */
+function stage(options, { items, overrides = {}, purse = 0, above = [] }) {
   const ingredientSet = IngredientSet.fromJSON({
     id: 'set',
-    ingredientGroups: [{ id: 'g', name: 'Grip', options }],
+    ingredientGroups: [...above, { id: 'g', name: 'Grip', options }],
   });
   const builder = new RunJournalBuilder({
-    recipeManager: {
-      ingredientMatchesItem: (_recipe, option, item) =>
-        option?.match?.componentId === item.componentId,
-    },
+    recipeManager: { ingredientMatchesItem: (_recipe, option, item) => matches(option, item) },
     getComponent: (_system, id) => ({ name: id, img: null }),
     affordCurrency: ({ match }) => purse >= Number(match.amount),
   });
@@ -50,7 +54,7 @@ function stage(options, { items, overrides = {}, purse = 0 }) {
     ingredientSet,
     editFeasibility: true,
   });
-  const [group] = ingredientSet.ingredientGroups;
+  const group = ingredientSet.ingredientGroups.find(({ id }) => id === 'g');
   const choice = builder._choiceAvailability({ ...args, group, ingredientSet, selection });
   const requirement = builder._requirementPresentation({ ...args, group, selection, choice });
   const [band] = stageBands({ choices: [choice], requirements: [requirement] });
@@ -103,6 +107,20 @@ describe('a Journal stage band read from the builder', () => {
       broke.frames.frames[0].tiles.map((tile) => tile.short),
       [true, true]
     );
+  });
+
+  it('reads an unchosen available option met where the chosen plan spends its stack above', () => {
+    const { choice, frames } = stage([component('steel'), component('bone')], {
+      items: [held('bone', 1, ['bone']), held('antler', 1, ['bone']), held('steel', 1)],
+      above: [{ id: 'fixed', name: 'Bone', options: [tagged('bone')] }],
+    });
+    assert.equal(frames.chosenId, '0');
+    assert.equal(choice.options[1].available, true, 'the solver funds the tag from the antler');
+    assert.deepEqual(
+      frames.frames[1].tiles.map((tile) => [tile.pip, tile.short]),
+      [['1/1', false]]
+    );
+    assert.equal(frames.frames[1].short, false);
   });
 
   it('keeps an override naming a removed option chosen on its fallback, short and stale', () => {

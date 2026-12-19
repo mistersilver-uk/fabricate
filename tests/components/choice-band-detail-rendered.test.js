@@ -1,6 +1,7 @@
 /**
  * Recipe Detail over an engine-built band, measured in Chromium: choosing between ready frames
- * moves and resizes nothing in the band, its frames and tiles, or the Craft primary.
+ * moves and resizes nothing in the rail, the band, its frames and tiles, or the Craft primary,
+ * even as the choice is announced through the rail's visually hidden live region.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { component, deps, matchesItem, stack } from '../helpers/choiceBandFixtures.js';
 import { CHOICE_BAND_MODULES } from '../helpers/choiceBandModules.js';
 import { craftability, recipe } from '../helpers/crafting-fixtures.js';
-import { installKeyedI18n } from '../helpers/localizedCopy.js';
+import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
 import { scopedComponentCss } from '../helpers/scoped-component-css.js';
 import {
   CRAFTING_APP_COMPILED_MODULES,
@@ -89,6 +90,8 @@ const page = (markup) => `<!doctype html><html><head><meta charset="utf-8">
 let browser;
 let tab;
 const markup = [];
+// The first mount is the detail before any choice; the second announces choosing frame 1.
+const ANNOUNCE = () => localized('FABRICATE.App.Crafting.Band.Announce', { n: 2, group: 'Grip' });
 
 before(async () => {
   const harness = createMountedComponentHarness({
@@ -106,6 +109,10 @@ before(async () => {
         recipe: recipe({ browseStatus: 'available', blockingReasons: [] }),
         selectedSetId: recipe().defaultSetId,
         craftability: craftabilityChoosing(optionIndex),
+        rail: {
+          chosenGroupIds: ['g-grip'],
+          announcement: optionIndex === 0 ? '' : ANNOUNCE(),
+        },
       });
       markup.push(target.innerHTML);
       await harness.remount();
@@ -122,12 +129,12 @@ after(async () => {
   await browser?.close();
 });
 
-/** The band, frame, tile and Craft primary boxes, rounded to a tenth of a pixel. */
+/** The rail, its live region, band, frame, tile and Craft boxes, rounded to a tenth of a pixel. */
 function boxes() {
   return tab.evaluate(() =>
     [
       ...document.querySelectorAll(
-        '[data-choice-band], [data-choice-band-frame], [data-choice-band-frame] .fab-slot-tile, [data-crafting-craft]'
+        '[data-recipe-section="requirement-rail"], [data-requirement-rail-live], [data-choice-band], [data-choice-band-frame], [data-choice-band-frame] .fab-slot-tile, [data-crafting-craft]'
       ),
     ].map((node) => {
       const box = node.getBoundingClientRect();
@@ -150,8 +157,15 @@ describe('Recipe Detail over a band, rendered', () => {
     await tab.setContent(page(markup[1]), { waitUntil: 'load' });
     assert.equal(await checked(), '1');
     const second = await boxes();
+    const live = await tab.evaluate(() => {
+      const node = document.querySelector('[data-requirement-rail-live]');
+      const box = node.getBoundingClientRect();
+      return { text: node.textContent.trim(), area: box.width * box.height };
+    });
 
-    assert.equal(first.length, 6, 'one band, two frames, two tiles and the Craft primary');
+    assert.equal(live.text, ANNOUNCE(), 'the second mount announces the choice');
+    assert.ok(live.area <= 1, 'the live region draws no visible box');
+    assert.equal(first.length, 8, 'rail, live region, band, two frames, two tiles and Craft');
     assert.deepEqual(second, first);
   });
 });

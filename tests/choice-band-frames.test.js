@@ -39,13 +39,20 @@ before(() => {
 });
 after(() => restoreI18n?.());
 
-function craftabilityFor(groups, overrides = {}, { items = STAGE_ITEMS, ...currency } = {}) {
+/** `reshape` stands in for a resolver whose selection differs from this one's. */
+function craftabilityFor(
+  groups,
+  overrides = {},
+  { items = STAGE_ITEMS, reshape = (selection) => selection, ...currency } = {}
+) {
   const ingredientSet = IngredientSet.fromJSON({ ingredientGroups: groups });
   const resolve = (optionOverrides) =>
-    ingredientSet.resolveIngredientSelection(
-      items,
-      (option, item) => matchesItem(null, option, item),
-      { optionOverrides, affordCurrency: currency.affordCurrency }
+    reshape(
+      ingredientSet.resolveIngredientSelection(
+        items,
+        (option, item) => matchesItem(null, option, item),
+        { optionOverrides, affordCurrency: currency.affordCurrency }
+      )
     );
   const selection = resolve(overrides);
   const choices = buildIngredientChoices(null, deps, ingredientSet, selection, items, overrides, {
@@ -57,7 +64,12 @@ function craftabilityFor(groups, overrides = {}, { items = STAGE_ITEMS, ...curre
   const states = buildIngredientStates(null, deps, ingredientSet, selection, items).map(
     (state) => ({ ...state, hasChoice: choices.some((choice) => choice.groupId === state.groupId) })
   );
-  return { canCraft: selection.success, ingredientStates: states, ingredientChoices: choices };
+  return {
+    canCraft: selection.success,
+    ingredientStates: states,
+    ingredientChoices: choices,
+    selection,
+  };
 }
 
 const choiceOf = (craftability, groupId) =>
@@ -205,11 +217,12 @@ describe('the rail slots of a band', () => {
 
 describe('the band presenter agrees with the solver', () => {
   const caseBand = (name, overrides = VERDICT_CASES[name].overrides) => {
-    const { groups, items, affordCurrency, balance } = VERDICT_CASES[name];
+    const { groups, items, affordCurrency, balance, reshape } = VERDICT_CASES[name];
     const craftability = craftabilityFor(groups, overrides ?? {}, {
       items,
       affordCurrency,
       balance,
+      reshape,
     });
     return { craftability, band: choiceBandFrames(choiceOf(craftability, 'g')) };
   };
@@ -255,5 +268,37 @@ describe('the band presenter agrees with the solver', () => {
       choiceBandReason(craftability),
       localized(`${BAND}.ReasonShort`, { group: choiceOf(craftability, 'g').groupName })
     );
+  });
+
+  it('draws every frame short in general words when the shortfall names no row', () => {
+    const { craftability, band } = caseBand('shortfallNamesNoRow');
+    assert.equal(craftability.canCraft, false);
+    assert.deepEqual(readings(band), [
+      [true, [false]],
+      [true, [false]],
+    ]);
+    assert.equal(band.frames[0].foot, localized(`${BAND}.Short`));
+  });
+
+  it('reads a chosen All-of short part off its own row of the resolver shortfall', () => {
+    const craftability = craftabilityFor(STAGE_GROUPS, { 'g-band-2': { optionIndex: 1 } });
+    const entry = craftability.selection.missingGroups.find(({ group }) => group.id === 'g-band-2');
+    const allOf = STAGE_GROUPS.find(({ id }) => id === 'g-band-2').options[1].allOf;
+    const row = entry.parts.find(({ ingredient }) => ingredient.match.componentId === 'bone');
+    assert.ok(row && allOf.some((part) => part.match.componentId === 'bone'), 'the row is found');
+    const tile = choiceBandFrames(choiceOf(craftability, 'g-band-2')).frames[1].tiles[1];
+    assert.deepEqual([tile.pip, tile.short], [`${row.have}/${row.need}`, row.have < row.need]);
+  });
+});
+
+describe('a short foot', () => {
+  it('blames claims above only when the stock alone would cover the need', () => {
+    const part = { name: 'Oak', have: 2, need: 3, claimedAbove: 1, satisfied: false };
+    const band = choiceBandFrames({
+      selectedOptionIndex: 1,
+      options: [{ optionIndex: 0, satisfied: false, parts: [part] }],
+    });
+    assert.equal(band.frames[0].foot, localized(`${BAND}.NeedMore`, { count: 2, name: 'Oak' }));
+    assert.equal(band.frames[0].footDetail, '');
   });
 });

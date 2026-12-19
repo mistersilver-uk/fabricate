@@ -80,8 +80,9 @@ const purse = (balance) => ({ balanceIn: () => balance, worth: () => 1 });
 /**
  * Bands where a part-by-part count could disagree with the solver, each over group `g`: a tag part
  * sharing a stack with an exact part, the same with the tag part authored and listed first, a coin
- * option under a fixed coin cost each affordable alone, and a coin option the purse holds but the
- * spender refuses.
+ * option under a fixed coin cost each affordable alone, a coin option the purse holds but the
+ * spender refuses, and a group the resolver reports short through its bare `{ group }` fallback,
+ * an entry that names no row of any option.
  */
 export const VERDICT_CASES = Object.freeze({
   tagSharesStack: {
@@ -114,5 +115,14 @@ export const VERDICT_CASES = Object.freeze({
     overrides: { g: { optionIndex: 1 } },
     affordCurrency: () => false,
     balance: purse(30),
+  },
+  shortfallNamesNoRow: {
+    groups: [{ id: 'g', options: [component('steel'), component('oak')] }],
+    items: [stack('steel', 1), stack('oak', 1)],
+    reshape: (selection) => ({
+      ...selection,
+      success: false,
+      missingGroups: [{ group: { id: 'g' } }],
+    }),
   },
 });
