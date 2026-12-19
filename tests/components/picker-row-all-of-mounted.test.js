@@ -79,13 +79,23 @@ describe('PickerRow: allowAllOf draws the and control', () => {
     assert.deepEqual(chosen, ['tags']);
   });
 
-  it('names an unpicked row by its kind', async () => {
+  it('names an unpicked row as this kind, in lower case', async () => {
     const { target } = await mountRow(MEMBER, unnamed('tags'), { allowAllOf: true });
-    const name = localized('FABRICATE.Admin.Manager.Recipe.TagTypeLabel');
-    assert.equal(
-      target.querySelector(CONVERT).getAttribute('aria-label'),
-      rendered(`${ALL_OF}.AddNamed`, { name })
-    );
+    const kind = localized('FABRICATE.Admin.Manager.Recipe.TagTypeLabel').toLocaleLowerCase();
+    const trigger = target.querySelector(CONVERT);
+    assert.equal(trigger.getAttribute('aria-label'), rendered(`${ALL_OF}.AddThis`, { kind }));
+    await click(trigger);
+    assert.equal(menuHeading(), rendered(`${ALL_OF}.HeadingThis`, { kind }));
+  });
+
+  it('names a tag row by its tags, joined', async () => {
+    const tagged = { ...unnamed('tags'), tags: ['hardwood', 'seasoned'] };
+    const { target } = await mountRow(MEMBER, tagged, { allowAllOf: true });
+    const name = 'hardwood, seasoned';
+    const trigger = target.querySelector(CONVERT);
+    assert.equal(trigger.getAttribute('aria-label'), rendered(`${ALL_OF}.AddNamed`, { name }));
+    await click(trigger);
+    assert.equal(menuHeading(), rendered(`${ALL_OF}.Heading`, { name }));
   });
 
   it('closes on Escape with focus back on the trigger and nothing chosen', async () => {

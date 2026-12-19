@@ -2,9 +2,9 @@
 <!--
   The choice group: one requirement inside a set (the data model's `ingredientGroup`), satisfied by
   ANY one of its alternatives. Two or more render 8px apart, with no separator, inside the
-  `Any one of` box, whose member rows draw no convert control; a single alternative renders as a
-  bare `PickerRow allowAny`. It emits a shallow-updated copy via `onChange(nextGroup)` and is
-  dropped entirely via `onRemove()`. The ingredient side is `ChoiceGroupIngredient.svelte`, handed
+  `Any one of` box, whose member rows draw no `or…` (an ingredient member may offer `and`, which
+  makes it an All-of Alternative); a single alternative renders as a bare `PickerRow allowAny`. It
+  emits a shallow-updated copy via `onChange(nextGroup)` and is dropped entirely via `onRemove()`. The ingredient side is `ChoiceGroupIngredient.svelte`, handed
   every prop the result side does not read.
 
   The bare row's `or…` and the box's one `Alternative` adder open the same kind menu, one heading

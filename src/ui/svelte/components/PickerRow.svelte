@@ -76,6 +76,7 @@
     INGREDIENT_KINDS,
     KIND_ORDER,
     allOfMenuCopy,
+    rowName,
     allOfPartKinds,
     READONLY_FACES,
     isKnownKind,
@@ -164,7 +165,9 @@
   // The `and` menu: what a part may be, worded from this row's subject, which becomes a part.
   const partKinds = $derived(allowAllOf && !allowAny ? allOfPartKinds(kinds) : []);
   const andMenu = $derived(
-    partKinds.includes(matchType) ? allOfMenuCopy(subjectName, localizeOr) : null
+    partKinds.includes(matchType)
+      ? allOfMenuCopy(rowName(value, catalogue), kindWord(matchType), localizeOr)
+      : null
   );
   // The caller's kinds in table order, plus this row's own kind always.
   const kindOptions = $derived(

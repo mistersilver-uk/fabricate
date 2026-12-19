@@ -148,18 +148,50 @@ export function offeredIngredientKinds({
 export const allOfPartKinds = (kinds) =>
   kinds.filter((kind) => kind !== 'essence' && kind !== 'tool');
 
-/** The `and` menu's trigger word, heading and accessible name, from the row's subject `name`. */
-export const allOfMenuCopy = (name, translate) => ({
-  word: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Trigger', 'and'),
-  heading: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Heading', 'Needed with {name}', {
-    name,
-  }),
-  ariaLabel: translate(
-    'FABRICATE.Admin.Manager.Recipe.AllOf.AddNamed',
-    'Add a requirement needed with {name}',
-    { name }
-  ),
-});
+/**
+ * What a requirement row is named in the `and` copy and its announcements: a tag row's tags
+ * joined with ", ", else its catalogue entry's label, else '' while nothing is picked.
+ */
+export function rowName(value, catalogue) {
+  if (value?.kind === 'tags') return (value.tags || []).filter(Boolean).join(', ');
+  const entries = Array.isArray(catalogue?.[value?.kind]) ? catalogue[value.kind] : [];
+  return (value?.id && entries.find((entry) => entry.id === value.id)?.label) || '';
+}
+
+/**
+ * The `and` menu's trigger word, heading and accessible name, from the row's `name`; a row naming
+ * nothing yet is "this {kind}", its kind word in lower case.
+ */
+export function allOfMenuCopy(name, kind, translate) {
+  const word = translate('FABRICATE.Admin.Manager.Recipe.AllOf.Trigger', 'and');
+  if (!name) {
+    const data = { kind: kind.toLocaleLowerCase() };
+    return {
+      word,
+      heading: translate(
+        'FABRICATE.Admin.Manager.Recipe.AllOf.HeadingThis',
+        'Needed with this {kind}',
+        data
+      ),
+      ariaLabel: translate(
+        'FABRICATE.Admin.Manager.Recipe.AllOf.AddThis',
+        'Add a requirement needed with this {kind}',
+        data
+      ),
+    };
+  }
+  return {
+    word,
+    heading: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Heading', 'Needed with {name}', {
+      name,
+    }),
+    ariaLabel: translate(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.AddNamed',
+      'Add a requirement needed with {name}',
+      { name }
+    ),
+  };
+}
 
 const AMOUNT_ON_MATCH = new Set(['essence', 'currency']);
 const SUBJECT_KEY = {

@@ -14,6 +14,7 @@
   the single-step (recipe) scope.
 -->
 <script>
+  import { tick } from 'svelte';
   import { localize, notifyError } from '../../../util/foundryBridge.js';
   import { withRefusalNotice } from './createEntrySeam.js';
   import Kicker from '../../../components/Kicker.svelte';
@@ -62,9 +63,12 @@
     resolutionMode = '',
   } = $props();
 
-  // The polite region an All-of edit speaks into, after focus has moved.
+  // The polite region an All-of edit speaks into, after focus has moved. It is cleared first, so
+  // the same sentence twice is two changes the region announces, not one silent reassignment.
   let announcement = $state('');
-  const announce = (message) => {
+  const announce = async (message) => {
+    announcement = '';
+    await tick();
     announcement = message;
   };
 

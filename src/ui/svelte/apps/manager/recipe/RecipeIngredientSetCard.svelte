@@ -141,16 +141,21 @@
     },
   ]);
 
-  // A list is a split All-of's parts, each spliced in as a requirement with an eager id, and focus
-  // moves to the first of them.
+  // A list is a split All-of's parts, each spliced in as a requirement with an eager id, the first
+  // keeping the requirement's name, and focus moves to the first of them.
   function updateGroup(index, nextGroup) {
+    const name = groups[index]?.name;
     const next = Array.isArray(nextGroup)
-      ? nextGroup.map((option) => ({ id: newId(), options: [option] }))
+      ? nextGroup.map((option, i) => ({
+          id: newId(),
+          ...(i === 0 && name ? { name } : {}),
+          options: [option],
+        }))
       : [nextGroup];
     if (Array.isArray(nextGroup) && next.length > 0) {
       const message = localizeOr(
         'FABRICATE.Admin.Manager.Recipe.AllOf.Split',
-        'Its {count} requirements now stand on their own.',
+        'The {count} requirements now stand on their own.',
         { count: next.length }
       );
       pendingFocus.arm({ id: next[0].id, selector: FIRST_CONTROL, message });
