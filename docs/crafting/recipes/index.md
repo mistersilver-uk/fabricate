@@ -149,16 +149,11 @@ An essence can be one of the alternatives, such as 2 Iron Ingots or 3 units of F
 {% include screenshot.html case="player-crafting-chooser-open" caption="The player's side of a requirement with alternatives." %}
 
 An alternative can also be an **All of** option, which needs several parts together, such as 1 Iron Ingot and 1 Oak Wood.
-A requirement whose options are items, currency or **All of** options appears in the crafting window as a **Choose one** band, not as a single slot.
-Each option is a frame with one tile per part, and the band opens on the option Fabricate would use by default.
-The other requirements sit above the band under **Every craft uses**.
-Each frame's foot says whether it is **Chosen**, **Ready**, **Not used** or short, such as "Need 2 more Oak Wood", and a part another requirement already uses reads "1 used above".
-Choose a frame with a click, or move between frames with the arrow keys and choose with Space or Enter, and **Pick for me** leaves the band on your pick.
-A short frame stays choosable, and once chosen it blocks the craft and names the first part that is short.
+The crafting window shows it as one tile named by its parts, such as "Iron Ingot + Oak Wood", with a count of the parts ready.
+The option is short while any part is short, and you can still choose it.
+Once chosen, it blocks the craft and names the first part that is short.
 A craft spends every part, so the consumption plan and the shopping list show the parts as separate rows.
-The run journal shows the same band for a stage that has not begun, and it is locked when you cannot edit the stage.
-A stage that has begun, and the run history, still show the option as one requirement with no quantity of its own.
-A requirement that offers a tag or an essence option, or only one option, keeps its single slot and chooser.
+The run journal and its history show the option as one requirement with no quantity of its own.
 
 ### Build an All of option
 
@@ -167,10 +162,11 @@ Those are simple, routed by ingredients and routed by check.
 Other modes do not offer it, and **Validation** reports an **All of** option that a mode cannot use.
 Result-side **All of** options are not authored in the editor yet.
 
-1. On a requirement row, open the **and** menu, whose entry reads **Needed with …** and names the row.
-2. A box headed **Needed with** and the row's name opens, with the **All of** label and the hint "needed together".
-3. Pick what the first part is, then use the dashed **Requirement** button to add more parts.
-   A part can be a component, a tag or currency.
+1. On a requirement row, open the **and** menu, which is headed **Needed with** and the row's name.
+2. Pick the kind of the second part, and the row and a new empty part become one box with the **All of** label and the hint "needed together".
+3. Choose what the new part is, then use the dashed **Requirement** button to add more parts.
+   A part can be a component, a tag or currency, as for any requirement, but not an essence or a tool.
+   An essence row shows no **and** menu.
 4. Choose **Ungroup** to turn the box back into separate options, one per part.
 5. Remove a part with its own remove button.
    Removing parts until one is left turns the box into a plain requirement.

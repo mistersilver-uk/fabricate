@@ -100,6 +100,7 @@ Its parts are component, tag or currency ingredients that never nest, and it is 
 On the result side it has an id of its own and is named by that id in a pending choice and in a `groupAwards` selection, while each reward entry it awards names its row, and a one-row All-of is stored as that row, which keeps its own id and takes the range.
 Its rows are plain results that never nest and carry no selecting range, so the range sits on the All-of Alternative, and it counts as one alternative under every **Award Strategy**.
 It is valid only in a result set of a recipe under the same three modes.
+A GM authors one on the ingredient side with the `and` menu on a choice-group member, and the editor draws it as an All of group.
 
 Canonical mapping: `IngredientAllOf`, `{ allOf: Ingredient[] }`, `Result.allOf`, `{ id, allOf: Result[], selectionRange? }`
 
