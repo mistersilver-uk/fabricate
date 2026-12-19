@@ -7,7 +7,7 @@
  * that a published `Button`, the opener, opens through `update`, a closed `Popover` and a
  * `TintSwatches` strip with Rose checked, a `DurationField` trigger reading 6 hours, and a column
  * of an idle `ArmedDangerButton`, a `LogList` with its first entry selected, a `WorldClockChip` and
- * a `FilterBar` holding a companion's search box. Every word is a companion's final text, so none
+ * a `FilterBar` holding a published `SearchField`. Every word is a companion's final text, so none
  * is localized.
  */
 
@@ -99,15 +99,14 @@ export function mountStandaloneSpecimen({ mount, targets }) {
     target: targets.filter,
     props: { ariaLabel: 'Filter the log', children: true },
   });
-  filter.slot('children').append(
-    drawn(filter.slot('children'), 'input', '', {
-      type: 'search',
-      placeholder: 'Find an entry',
-      'aria-label': 'Find an entry',
-    })
-  );
+  const filterSearch = drawn(filter.slot('children'), 'div', '');
+  filter.slot('children').append(filterSearch);
   const handles = [
     filter,
+    mount('SearchField', {
+      target: filterSearch,
+      props: { ariaLabel: 'Find an entry', placeholder: 'Find an entry' },
+    }),
     mount('ArmedDangerButton', {
       target: targets.danger,
       props: {

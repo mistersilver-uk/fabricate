@@ -1,8 +1,8 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
   then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
-  `Button` in each empty panel, a read-only and a selected `ListRow`, a loading and a failed
-  `ListState`, a `Caption`, and
+  `Button` in each empty panel, a read-only and a selected `ListRow`, a `Caption`, a loading and
+  a failed `ListState`, and
   a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
   it owns. A mount's third member lists the mounts made inside its `children`
@@ -154,6 +154,7 @@
     ],
     ['ListRow', { name: 'Iron ingot', detail: 'Metal', quantity: 3, art: artOf('sm-iron-ingot') }],
     ['ListRow', { name: 'Silver ore', detail: 'Ore', quantity: 1, selected: true, onOpen: ignore }],
+    ['Caption', { text: 'A set is offered to players once its activity is published.' }],
     ['ListState', { loading: true, loadingLabel: 'Loading the projects', skeletonRows: 2 }],
     [
       'ListState',
@@ -164,7 +165,6 @@
         onRetry: ignore,
       },
     ],
-    ['Caption', { text: 'A set is offered to players once its activity is published.' }],
     [
       'Chip',
       {
@@ -219,7 +219,7 @@
   .published-leaves-ground {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: repeat(9, 88px);
+    grid-template-columns: repeat(12, 88px);
     gap: var(--fab-space-2);
     align-items: start;
     width: max-content;

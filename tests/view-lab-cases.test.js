@@ -1650,9 +1650,22 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       selector: '.manager-empty.is-filtered .fabricate-button',
       styles: 'color: var(--fab-text); background-color: var(--fab-surface-soft)',
     },
-    { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
-    { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
+    {
+      selector: '.fab-notice.is-warning',
+      styles: 'display: flex; background-color: var(--fab-warning-soft)',
+    },
+    {
+      selector: '.fab-notice.is-warning .fab-notice-title',
+      styles: 'color: var(--fab-warning-text)',
+    },
+    {
+      selector: '.fab-notice.is-warning .fab-notice-detail',
+      styles: 'color: var(--fab-text-secondary)',
+    },
+    {
+      selector: '.fab-notice:not(.is-warning) .fab-notice-title',
+      styles: 'color: var(--fab-danger-text)',
+    },
     // The selected published list row's accent edge and active fill.
     {
       selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",

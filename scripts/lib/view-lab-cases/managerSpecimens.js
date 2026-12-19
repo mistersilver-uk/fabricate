@@ -1046,7 +1046,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-leaves-specimen',
     label:
-      'Specimen, mounted through the published seam — the seven data-only leaves, then five kickers and three chips, then a rail and a card that each hold two more mounts in a content slot, reading left to right, top to bottom: three portraits, four art tiles, then a 22px tile on the warning ground and edge and one whose glyph alone takes the info ink; fill bars at 0, 64 and 100, then one stacked in the ten tag names; the meter, then one in the ten tag names; the single banded bar, the histogram; three stat boxes, then two label-first ones with a mono figure, the first over a note line, then one whose figure takes the success ink, the info strip, a kicker wrapped to two lines; a heading kicker in the accent ink, an inline kicker, an 8px and a 9px kicker, a warning and a neutral list chip, a chip whose label wraps; a rail labelled Standing whose meter starts 10px under the label, with an info strip 8px under the meter, and a card on the lighter ground holding a kicker over a stat box; then, each on that lighter ground, a dashed empty panel holding a glyph tile, a serif title and a hint over a centred primary button, a warning notice whose detail wraps to two lines, and the quieter filtered panel holding a hint over a centred neutral button; then two list rows, Iron ingot read-only with its art, its Metal detail and its quantity 3, and Silver ore as a selected whole-row button on the active fill with an accent edge; then, each on the lighter ground, a list state loading the projects, its status line over two skeleton rows, and one whose danger notice reads The projects could not load over its detail with a Try again action; then a caption, one muted 10.5px line reading A set is offered to players once its activity is published; then, in a one-track cell, an info list chip whose lock glyph stays whole while its long label ends in an ellipsis. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
+      'Specimen, mounted through the published seam — the seven data-only leaves, then five kickers and three chips, then a rail and a card that each hold two more mounts in a content slot, reading left to right, top to bottom: three portraits, four art tiles, then a 22px tile on the warning ground and edge and one whose glyph alone takes the info ink; fill bars at 0, 64 and 100, then one stacked in the ten tag names; the meter, then one in the ten tag names; the single banded bar, the histogram; three stat boxes, then two label-first ones with a mono figure, the first over a note line, then one whose figure takes the success ink, the info strip, a kicker wrapped to two lines; a heading kicker in the accent ink, an inline kicker, an 8px and a 9px kicker, a warning and a neutral list chip, a chip whose label wraps; a rail labelled Standing whose meter starts 10px under the label, with an info strip 8px under the meter, and a card on the lighter ground holding a kicker over a stat box; then, each on that lighter ground, a dashed empty panel holding a glyph tile, a serif title and a hint over a centred primary button, a warning notice whose detail wraps to two lines, and the quieter filtered panel holding a hint over a centred neutral button; then two list rows, Iron ingot read-only with its art, its Metal detail and its quantity 3, and Silver ore as a selected whole-row button on the active fill with an accent edge; then a caption, one muted 10.5px line reading A set is offered to players once its activity is published; then, each on the lighter ground, a list state loading the projects, its status line over two skeleton rows, and one whose danger notice reads The projects could not load over its detail with a Try again action; then, in a one-track cell, an info list chip whose lock glyph stays whole while its long label ends in an ellipsis. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
     // Beyond the smoke: a companion mounts each through `api.ui`, in states no one screen draws together.
     reaches: 'beyond',
     smokeLabels: [],
@@ -1154,11 +1154,22 @@ export const CASES = Object.freeze([
           styles: 'color: var(--fab-text); background-color: var(--fab-surface-soft)',
         },
         {
-          selector: '.fab-notice',
+          selector: '.fab-notice.is-warning',
           styles: 'display: flex; background-color: var(--fab-warning-soft)',
         },
-        { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-        { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
+        {
+          selector: '.fab-notice.is-warning .fab-notice-title',
+          styles: 'color: var(--fab-warning-text)',
+        },
+        {
+          selector: '.fab-notice.is-warning .fab-notice-detail',
+          styles: 'color: var(--fab-text-secondary)',
+        },
+        // The list state's error notice, in the danger ink.
+        {
+          selector: '.fab-notice:not(.is-warning) .fab-notice-title',
+          styles: 'color: var(--fab-danger-text)',
+        },
         {
           selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
           styles:
@@ -1170,9 +1181,9 @@ export const CASES = Object.freeze([
         },
       ],
     },
-    // Sized to the fixture's 880px ground and the height of its rows, with room for the next mount;
-    // `expectContained` holds the ground inside `.window-content`.
-    position: { width: 1024, height: 860 },
+    // Sized to the fixture's 1168px ground of four cells a row and the height of its rows, with
+    // room for the next mount; `expectContained` holds the ground inside `.window-content`.
+    position: { width: 1280, height: 900 },
     kinds: ['manager', 'specimen'],
     // Every component mounted here is a broad signal, routed here by its override: the seven
     // leaves, then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and

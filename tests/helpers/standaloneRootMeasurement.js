@@ -534,11 +534,15 @@ async function settled(tab, scopes = null) {
     // An endless animation, as Font Awesome's spinning busy glyph under the harvested sheet, never
     // finishes and turns between the two hosts' reads, so it is held at its first frame.
     const endless = (animation) => animation.effect?.getComputedTiming().iterations === Infinity;
-    for (const animation of running.filter(endless)) {
+    const finite = [];
+    for (const animation of running) {
+      if (!endless(animation)) {
+        finite.push(animation);
+        continue;
+      }
       animation.pause();
       animation.currentTime = 0;
     }
-    const finite = running.filter((animation) => !endless(animation));
     await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
     await frame();
   }, scopes);
