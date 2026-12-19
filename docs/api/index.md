@@ -1359,6 +1359,72 @@ Hooks.once('fabricate.ready', () => {
 });
 ```
 
+## Subscribing To Crafting Hooks
+
+Fabricate publishes a Foundry hook when a crafting or salvage run ends, so other modules can react to crafting outcomes without depending on Fabricate internals.
+Publication is always on, no setting gates it, and it is harmless when nobody subscribes.
+The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` so you do not have to hard-code the strings.
+
+| Hook | Fires |
+|:-----|:------|
+| `fabricate.crafting.runCompleted` | Once for each crafting or salvage run that ends succeeded or failed. |
+
+**When it fires.** The hook fires once per run, when the run reaches its terminal `succeeded` or `failed` state.
+A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress fire nothing.
+A run that still owes an award choice fires when its last choice settles.
+An iterative run fires at its run terminal, not per attempt or rest.
+An alchemy attempt that matches no recipe is a failed craft.
+A bulk salvage fires once for each item it salvages.
+The hook fires after the run's side effects are committed, so subscribers observe the final state.
+
+The payload is a frozen, cloned object with these fields.
+
+| Field | Description |
+|:------|:------------|
+| `schemaVersion` | Currently `1`. |
+| `kind` | `craft` or `salvage`. |
+| `resolutionMode` | The crafting system's resolution mode for a craft and the salvage check mode for a salvage. |
+| `status` | `succeeded` or `failed`. |
+| `initiatedBy` | `timed` when world time ended the run and `immediate` otherwise. |
+| `userId`, `viewerId` | The user who started the run, and the user whose client published the hook. |
+| `actorId`, `actorUuid` | The crafting actor. |
+| `craftingSystemId` | The crafting system. |
+| `recipeId`, `recipeName` | `null` for a salvage and when redacted. |
+| `sourceComponentId`, `sourceItemUuid` | The salvaged component and item, present on a salvage only. |
+| `outcomeId` | The outcome tier of the check that ended the run, or `null`. |
+| `createdItems` | `[{ itemUuid, componentId, quantity }]` for every item the run created. |
+| `runId`, `worldTime` | The run and the world time it was published at. |
+
+The payload carries no check formulas, modifiers, dice or other check detail.
+A failed alchemy attempt, an alchemy attempt whose recipe its initiator has not discovered, and a secret check published on a client that is not a GM's are redacted.
+A redacted payload has `null` for `recipeId`, `recipeName` and `outcomeId`, and an empty `createdItems`.
+
+**Where it fires.** Each path publishes on one client.
+
+- A craft that runs without a lifecycle version publishes on the client that called it.
+- A versioned craft publishes on the active GM's client, inside the GM's execution of the command, and the requesting client never publishes.
+- A run that world time matures publishes on the GM client that resolves it.
+- A salvage publishes on the client that resolves it, and a timed salvage resumes on the primary GM's client.
+
+The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
+The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.
+A subscriber that needs every run on every client has to relay the payload itself, for example over its own socket.
+
+Publication never throws into the crafting or salvage flow.
+Payload construction and emission are guarded beyond Foundry's own listener guard, so a subscriber error is logged and does not change the run or the result returned to the caller.
+The hook name and payload shape are a public, backwards-compatible contract within a major version, and `schemaVersion` signals future change.
+
+```javascript
+Hooks.once('fabricate.ready', () => {
+  const { RUN_COMPLETED } = game.fabricate.api.HOOKS.crafting;
+
+  Hooks.on(RUN_COMPLETED, (run) => {
+    if (run.status !== 'succeeded') return;
+    console.log(`${run.kind} run ${run.runId} created`, run.createdItems);
+  });
+});
+```
+
 ## Registering A Publication
 
 A publication is a Foundry module that ships crafting systems built in Fabricate.
@@ -6184,6 +6250,7 @@ Fabricate stores data in Foundry's settings and flags:
 |:-----|:-----|:--------|
 | `fabricate.ready` | After module initialisation and guarded startup world-time processing complete | None |
 | `fabricate.registerPublications` | Once per page load, after the `ready` startup sequence and before `fabricate.ready` | `api` (`game.fabricate.api`), see [Registering A Publication](#registering-a-publication) |
+| `fabricate.crafting.runCompleted` | Once per crafting or salvage run that ends succeeded or failed, after side effects commit | See [Subscribing To Crafting Hooks](#subscribing-to-crafting-hooks) |
 | `fabricate.gathering.attemptCompleted` | Once per terminal gathering attempt (success/failure, immediate/timed), after side effects commit | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.gathering.eventTriggered` | Once per encounter an attempt triggers | See [Subscribing To Gathering Hooks](#subscribing-to-gathering-hooks) |
 | `fabricate.manager.navProviderRegistered` | A companion provider takes a GM Manager navigation surface | See [Manager Hooks](#manager-hooks) |

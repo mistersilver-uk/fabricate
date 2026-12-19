@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 import { Fabricate } from '../src/bootstrap/Fabricate.js';
 import { createJournalCommandsForFabricate } from '../src/bootstrap/journalOperations.js';
 import { bindFabricateGlobal, buildMacroApi } from '../src/bootstrap/publicApi.js';
-import { MANAGER_HOOKS, PLAYER_HOOKS } from '../src/config/hooks.js';
+import { CRAFTING_HOOKS, MANAGER_HOOKS, PLAYER_HOOKS } from '../src/config/hooks.js';
 import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
 import { GatheringPartyStore } from '../src/systems/GatheringPartyStore.js';
 import { GatheringRealmStore } from '../src/systems/GatheringRealmStore.js';
@@ -119,6 +119,7 @@ describe('the public member table matches the golden a real boot is held to', ()
 
 describe('every public hook is namespaced, published on the API, and documented', () => {
   for (const [domain, namespace] of [
+    ['crafting', CRAFTING_HOOKS],
     ['manager', MANAGER_HOOKS],
     ['player', PLAYER_HOOKS],
   ]) {

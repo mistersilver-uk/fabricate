@@ -1038,6 +1038,55 @@ Affected components have `salvage.enabled` set to false.
 Salvage definitions on components are preserved but inert.
 - **Component deletion**: Cleans up any active salvage runs referencing the deleted component.
 
+## Public Crafting Hook Publication
+
+### Purpose
+
+Fabricate publishes a documented, stable Foundry hook when a crafting or salvage run ends, so other modules can react to crafting outcomes without depending on Fabricate internals.
+It complements `Public Gathering Hook Publication` in the gathering spec, which governs the gathering hooks.
+
+### Properties
+
+- `fabricate.crafting.runCompleted` fires once for each crafting or salvage run that ends succeeded or failed.
+- The published hook names are exposed for reference on `game.fabricate.api.HOOKS.crafting`.
+
+### Requirements
+
+1. The hook fires once per run, when the run reaches its terminal `succeeded` or `failed` state.
+A rejected check, a misconfiguration, a refused salvage, a cancel and a stage that leaves the run in progress fire nothing.
+A run that still owes an award choice fires when its last choice settles.
+An iterative run fires at its run terminal, not per attempt or rest.
+An alchemy attempt that matches no recipe is a failed craft.
+A bulk salvage fires once for each item it salvages.
+2. The hook fires after the run's side effects are committed, so subscribers observe the final state.
+3. The payload is a frozen, cloned object with these fields.
+   - `schemaVersion`, currently `1`.
+   - `kind`, which is `craft` or `salvage`.
+   - `resolutionMode`, the crafting system's resolution mode for a craft and the salvage check mode for a salvage.
+   - `status`, which is `succeeded` or `failed`.
+   - `initiatedBy`, which is `timed` when world time ended the run and `immediate` otherwise.
+   - `userId`, the user who started the run, and `viewerId`, the user whose client published the hook.
+   - `actorId` and `actorUuid`, the crafting actor.
+   - `craftingSystemId`.
+   - `recipeId` and `recipeName`, which are `null` for a salvage and when redacted.
+   - `sourceComponentId` and `sourceItemUuid`, the salvaged component and item, present on a salvage only.
+   - `outcomeId`, the outcome tier of the check that ended the run, or `null`.
+   - `createdItems`, a list of `{ itemUuid, componentId, quantity }` for every item the run created.
+   - `runId` and `worldTime`.
+4. The payload carries no check formulas, modifiers, dice or other check detail.
+5. A failed alchemy attempt, an alchemy attempt whose recipe its initiator has not discovered, and a secret check published on a client that is not a GM's are redacted.
+A redacted payload has `null` for `recipeId`, `recipeName` and `outcomeId`, and an empty `createdItems`.
+6. Each path publishes on one client.
+   - A craft that runs without a lifecycle version publishes on the client that called it.
+   - A versioned craft publishes on the active GM's client, inside the GM's execution of the command, and the requesting client never publishes.
+   - A run that world time matures publishes on the GM client that resolves it.
+   - A salvage publishes on the client that resolves it, and a timed salvage resumes on the primary GM's client.
+7. The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
+The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.
+8. Publication never throws into the crafting or salvage flow.
+Payload construction and emission are guarded beyond Foundry's own listener guard, so a subscriber error is logged and does not change the run or the result returned to the caller.
+9. The hook name and payload shape are a public, backwards-compatible contract within a major version, and `schemaVersion` signals future change.
+
 ## UI Rendering for Multi-Step Recipes
 
 When recipe-level `ingredientSets` or `resultGroups` are empty:

@@ -81,6 +81,23 @@ function selectedQuantityItems(items, quantity) {
   return selected;
 }
 
+/** Announce a salvage that resolved, after its run, awards and card are written. */
+function announceSalvage(engine, ctx, status, createdRecords) {
+  const [sourceItem] = selectedQuantityItems(ctx.componentItems, ctx.ingredientQuantity);
+  engine.hookPublisher?.publishSalvageRun({
+    actor: ctx.actor,
+    run: ctx.salvageRun,
+    status,
+    craftingSystemId: ctx.craftingSystemId,
+    componentId: ctx.componentId,
+    sourceItemUuid: sourceItem?.uuid,
+    resolutionMode: resolveSalvageCheck(ctx.system).mode,
+    createdResults: createdRecords,
+    checkResult: ctx.checkResult,
+    initiatedBy: ctx.options?.skipTimeGate === true ? 'timed' : 'immediate',
+  });
+}
+
 /** `ctx.refusal`, having first completed a resumed run (`options.runId`) `failed` with its message,
  * as a short stock does, so a run refused before it resumes is never left in progress. */
 export async function refuseSalvage(engine, ctx) {
@@ -467,6 +484,7 @@ export async function publishSalvageFailure(engine, ctx) {
     check: checkDisplayForCard(checkResult),
     suppressed: options?.suppressChat === true,
   });
+  announceSalvage(engine, ctx, 'failed', failureCreatedRecords);
 
   return {
     result: {
@@ -619,6 +637,7 @@ export async function publishSalvageSuccess(engine, ctx) {
     suppressed: options?.suppressChat === true,
     firedComplications,
   });
+  announceSalvage(engine, ctx, 'succeeded', createdRecords);
 
   return {
     result: {
