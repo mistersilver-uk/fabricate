@@ -17,8 +17,18 @@ const component = (componentId, quantity = 1) => ({
 });
 const coin = (amount, unit = 'gp') => ({ quantity: 1, match: { type: 'currency', unit, amount } });
 const allOf = (...parts) => ({ allOf: parts });
-const stack = (uuid, componentId, quantity = 1) => ({ uuid, componentId, system: { quantity } });
-const MATCHER = (option, item) => item.componentId === option.match?.componentId;
+const tagged = (tag, quantity = 1) => ({ quantity, match: { type: 'tags', tags: [tag] } });
+const TAGS = { a: ['x'], b: ['x', 'y'], c: ['y'] };
+const stack = (uuid, componentId, quantity = 1) => ({
+  uuid,
+  componentId,
+  tags: TAGS[componentId] ?? [],
+  system: { quantity },
+});
+const MATCHER = (option, item) =>
+  option.match?.type === 'tags'
+    ? option.match.tags.every((tag) => item.tags.includes(tag))
+    : item.componentId === option.match?.componentId;
 
 /** Silver is the base of gold; gems are a branch of their own. */
 const BASE = { gp: ['coin', 10], sp: ['coin', 1], gem: ['gem', 1] };
@@ -151,6 +161,50 @@ describe('the joint purse', () => {
       [6, 'gp'],
     ]);
   });
+
+  it('refuses a lone All-of whose two coin parts overrun the purse together', () => {
+    const set = setOf([allOf(coin(6), coin(6))]);
+    const [first] = set.ingredientGroups[0].options[0].allOf;
+    const selection = solve(set, [], purseOf(TEN_GOLD));
+    assert.equal(selection.success, false);
+    const [missing] = selection.missingGroups;
+    assert.deepEqual(
+      missing.claimedSpends.map((spend) => spend.ingredient),
+      [first],
+      'the All-of names its own earlier coin part beside the short one'
+    );
+  });
+
+  it('hands back an All-of’s coin when its item part is short, so the next option is paid', () => {
+    const set = setOf([allOf(coin(6), component('oak')), coin(6)], [component('steel')]);
+    const selection = solve(set, [], purseOf(TEN_GOLD));
+    assert.equal(selection.success, false);
+    assert.deepEqual(
+      selection.missingGroups.map((entry) => entry.group.id),
+      ['g2'],
+      'only the group short of items is reported'
+    );
+    assert.ok(selection.selectedIngredients.includes(set.ingredientGroups[0].options[1]));
+  });
+
+  it('tries an option’s other item plan when the essence block, not the purse, failed', () => {
+    const set = IngredientSet.fromJSON({
+      ingredientGroups: [
+        { id: 'g1', options: [allOf(coin(6), component('a')), allOf(coin(6), component('b'))] },
+        { id: 'g2', options: [{ match: { type: 'essence', essenceId: 'fire', amount: 2 } }] },
+      ],
+    });
+    const items = [
+      { ...stack('a-1', 'a'), essences: { fire: 2 } },
+      { ...stack('b-1', 'b'), essences: {} },
+    ];
+    const selection = solve(set, items, {
+      ...purseOf(TEN_GOLD),
+      resolveItemEssences: (item) => item.essences,
+    });
+    assert.equal(selection.success, true, 'the fire carrier is left for the essence block');
+    assert.ok(selection.selectedIngredients[0] === set.ingredientGroups[0].options[1]);
+  });
 });
 
 /** A seeded generator, so a failing case names its seed. */
@@ -170,14 +224,17 @@ const COMPONENTS = ['a', 'b', 'c'];
 function randomOption(random) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const roll = random();
-  const item = () => component(pick(COMPONENTS), 1 + Math.floor(random() * 2));
+  const count = () => 1 + Math.floor(random() * 2);
+  const item = () =>
+    random() < 0.7 ? component(pick(COMPONENTS), count()) : tagged(pick(['x', 'y']), count());
   const money = () =>
     random() < 0.7
       ? coin(1 + Math.floor(random() * 6))
       : coin(5 * (1 + Math.floor(random() * 8)), 'sp');
-  if (roll < 0.4) return item();
-  if (roll < 0.8) return money();
-  return allOf(item(), money());
+  if (roll < 0.35) return item();
+  if (roll < 0.7) return money();
+  if (roll < 0.85) return allOf(item(), money());
+  return allOf(money(), money());
 }
 
 function randomCase(seed) {
@@ -186,9 +243,10 @@ function randomCase(seed) {
   const groups = Array.from({ length: groupCount }, () =>
     Array.from({ length: 1 + Math.floor(random() * 3) }, () => randomOption(random))
   );
-  const items = COMPONENTS.map((id) => stack(`${id}-1`, id, Math.floor(random() * 4))).filter(
-    (item) => item.system.quantity > 0
-  );
+  // Two stacks per component, so a choice can draw the same option's items another way.
+  const items = COMPONENTS.flatMap((id) =>
+    [1, 2].map((index) => stack(`${id}-${index}`, id, Math.floor(random() * 3)))
+  ).filter((item) => item.system.quantity > 0);
   return {
     set: setOf(...groups),
     items,
@@ -198,19 +256,36 @@ function randomCase(seed) {
 
 const rowsOf = (option) => (Array.isArray(option.allOf) ? option.allOf : [option]);
 
+/** Whether the stacks fund every item row at once: a unit-by-unit augmenting-path matching. */
+function stocks(rows, items) {
+  const left = items.map((item) => item.system.quantity);
+  const owner = items.map(() => []);
+  const units = rows.flatMap((row) => Array.from({ length: row.quantity }, () => row));
+  const place = (unit, seen) =>
+    items.some((item, index) => {
+      if (seen.has(index) || !MATCHER(unit, item)) return false;
+      seen.add(index);
+      if (left[index] > 0) {
+        left[index] -= 1;
+        owner[index].push(unit);
+        return true;
+      }
+      const moved = owner[index].findIndex((other) => place(other, seen));
+      if (moved === -1) return false;
+      owner[index][moved] = unit;
+      return true;
+    });
+  return units.every((unit) => place(unit, new Set()));
+}
+
 /** Whether any one-option-per-group assignment fits the stock and the purse together. */
 function bruteForceFits({ set, items, purse }) {
-  const held = new Map(items.map((item) => [item.componentId, item.system.quantity]));
   const groups = set.ingredientGroups.map((group) => group.options);
   const fits = (chosen) => {
-    const need = new Map();
-    const spends = [];
-    for (const row of chosen.flatMap(rowsOf)) {
-      if (row.match.type === 'currency') spends.push(row.match);
-      else need.set(row.match.componentId, (need.get(row.match.componentId) ?? 0) + row.quantity);
-    }
-    const stocked = [...need].every(([id, count]) => count <= (held.get(id) ?? 0));
-    return stocked && purse.affordSpendsTogether(spends);
+    const rows = chosen.flatMap(rowsOf);
+    const spends = rows.filter((row) => row.match.type === 'currency').map((row) => row.match);
+    const needs = rows.filter((row) => row.match.type !== 'currency');
+    return purse.affordSpendsTogether(spends) && stocks(needs, items);
   };
   const walk = (index, chosen) =>
     index === groups.length

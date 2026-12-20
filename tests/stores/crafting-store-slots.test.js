@@ -16,7 +16,7 @@ const RADIANT_PER_UNIT = 2;
 const OWNED_UNITS = 3;
 const SUGGESTED_UNITS = 2;
 // The engine's own wording for a craft blocked by a short player allocation
-// (`CraftingEngine._allocationShortfallMessage`).
+// (`CraftingEngine._selectionShortfallMessage`).
 const MISSING_MATERIALS = 'Missing required items';
 
 function essenceCraftability(overrides = {}) {

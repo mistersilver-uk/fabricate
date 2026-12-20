@@ -145,7 +145,8 @@ function coinStage(name, { balance = VERDICT_CASES[name].balance } = {}) {
   const builder = new RunJournalBuilder({
     recipeManager: {
       ingredientMatchesItem: () => false,
-      _resolveNormalizedCurrencyUnits: () => [{ id: 'sp', name: 'Silver' }],
+      // An id that is not the unit's display name, so a raw id read would show.
+      _resolveNormalizedCurrencyUnits: () => [{ id: 'sp', abbreviation: 'sv', label: 'Silver' }],
     },
     affordCurrency: ({ match }) => affordCurrency(match),
     currencySpendsProbe: () => affordSpendsTogether,
@@ -174,8 +175,8 @@ describe('a Journal coin part read off the balance against the coin above it', (
     assert.equal(selection.success, false);
     assert.deepEqual(choice.report[1].map(stockOf), [{ have: 10, need: 6, claimedAbove: 6 }]);
     assert.deepEqual(
-      band.options[1].parts.map(({ isCurrency, unitLabel }) => [isCurrency, unitLabel]),
-      [[true, 'Silver']]
+      band.options[1].parts.map(({ isCurrency, unitLabel, name }) => [isCurrency, unitLabel, name]),
+      [[true, 'sv', '6 sv']]
     );
     const frame = frames.frames[1];
     assert.equal(frames.chosenId, '1');
@@ -188,8 +189,8 @@ describe('a Journal coin part read off the balance against the coin above it', (
       frame.foot,
       localized(`${BAND}.NeedMoreCurrency`, {
         count: 2,
-        unit: 'Silver',
-        name: band.options[1].parts[0].name,
+        unit: 'sv',
+        name: '6 sv',
       })
     );
     assert.equal(frame.footDetail, localized(`${BAND}.UsedAbove`, { count: 6 }));

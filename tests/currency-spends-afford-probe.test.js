@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { buildCurrencySpendsAffordProbe, affordsCurrencySpends } =
+const { buildCurrencySpendsAffordProbe, affordsCurrencySpends, checkCurrencySpends } =
   await import('../src/systems/currencyAffordance.js');
 
 /** Two ladders: gold over silver, and gems on their own branch. */
@@ -96,5 +96,26 @@ describe('the aggregate currency predicate', () => {
     const spends = [spend(6, 'gp'), spend(6, 'gp')];
     assert.equal(affordsCurrencySpends(ACTOR, RECIPE, spends, seams), false);
     assert.equal(affordsCurrencySpends(ACTOR, RECIPE, spends.slice(1), seams), true);
+  });
+});
+
+describe('the engine gate over the same spends', () => {
+  it('checks the aggregate once, so two spends each affordable alone are refused together', async () => {
+    const checks = [];
+    const seams = seamsFor({});
+    seams.actorPropertyCoinSpender = {
+      check: async (_actor, { unit, amount }) => {
+        checks.push([unit.id, amount]);
+        return { valid: amount <= 10 };
+      },
+    };
+    const result = await checkCurrencySpends(
+      ACTOR,
+      RECIPE,
+      [spend(6, 'gp'), spend(6, 'gp')],
+      seams
+    );
+    assert.deepEqual(checks, [['gp', 12]], 'one check, of the 12 gp total');
+    assert.equal(result.valid, false);
   });
 });

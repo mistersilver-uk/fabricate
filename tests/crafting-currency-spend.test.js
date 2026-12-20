@@ -276,8 +276,13 @@ test('engine: cross-unit aggregation — two units same ladder, each affordable 
   assert.equal(result.code, 'CRAFT_MISSING_ITEMS', 'the joint shortfall refuses at craftability');
   const [gold, silver] = set.ingredientGroups.map((group) => group.options[0]);
   const claimedSpends = [{ unit: 'gp', amount: 1, ingredient: gold }];
-  const line = missingCurrencyLine(silver.match, { units: worldCurrency.units, claimedSpends });
+  const line = missingCurrencyLine(silver.match, {
+    units: worldCurrency.units,
+    claimedSpends,
+    groupName: 'G1',
+  });
   assert.ok(result.message.includes(line), 'names the short part beside the claimed currency');
+  assert.ok(result.message.includes('Insufficient currency for G1:'), 'names the short group');
   assert.ok(!result.message.includes(CURRENCY_SETUP_INCOMPLETE_MESSAGE), 'a shortfall, not a setup fault');
   assert.equal(craftingActor.system.currency.gp, 1, 'zero mutation on aggregate shortfall');
 });
@@ -1040,8 +1045,13 @@ test('engine: a fixed coin cost and a band coin frame that overrun the purse tog
   const [fixed] = set.ingredientGroups[0].options;
   const band = set.ingredientGroups[1].options[1];
   const claimedSpends = [{ unit: 'gp', amount: 6, ingredient: fixed }];
-  const line = missingCurrencyLine(band.match, { units: worldCurrency.units, claimedSpends });
+  const line = missingCurrencyLine(band.match, {
+    units: worldCurrency.units,
+    claimedSpends,
+    groupName: 'G1',
+  });
   assert.ok(result.message.includes(line), 'names 6 gp beside the 6 gp already claimed');
+  assert.ok(result.message.includes('on top of the 6 gp the craft already spends'));
   assertUnchanged(craftingActor, 10);
 });
 
@@ -1093,6 +1103,41 @@ test('engine: an explicit set that overruns the purse refuses with nothing spent
   assertUnchanged(craftingActor, 10);
 });
 
+test('engine: a coin shortfall beside a player allocation refuses as missing items, not as the allocation', async () => {
+  const system = makeCurrencySystem();
+  setupGame(system);
+  const recipe = makeRecipe({ ingredientSets: [sixAndSixRecipe(), makeSet([[currencyOption('gp', 3)]], 'set-2')] });
+  const craftingActor = makeDnd5eActor({ id: 'craft', currency: { gp: 10 } });
+  const engine = makeEngine(system, { actorPropertyCoinSpender: new ActorPropertyCoinSpender() });
+  // The player allocated essences for this set; the shortfall is coin all the same.
+  engine._scopedEssenceAllocation = () => ({ allocation: {} });
+
+  const result = await engine.craft(craftingActor, [makeDnd5eActor({ id: 'src' })], recipe, 'set-1', {
+    ingredientOptionOverrides: BAND_ON_COIN,
+  });
+  assert.equal(result.code, 'CRAFT_MISSING_ITEMS');
+  assertUnchanged(craftingActor, 10);
+});
+
+test('engine: pf2e inventory coin judges a fixed cost and a band frame together', async () => {
+  const system = makeCurrencySystem({ spendStrategy: 'actorInventory' });
+  setupGame(system);
+  globalThis.game.system = { id: 'pf2e' };
+  const recipe = makeRecipe({ ingredientSet: sixAndSixRecipe() });
+  const craftingActor = makePf2eActor({ id: 'craft', coins: { gp: 10 } });
+  const inventorySpender = new ActorInventoryCoinSpender({
+    adapters: new Map([['pf2e', new Pf2eInventoryCoinAdapter()]]),
+  });
+  const engine = makeEngine(system, { actorInventoryCoinSpender: inventorySpender });
+
+  const result = await engine.craft(craftingActor, [makePf2eActor({ id: 'src' })], recipe, null, {
+    ingredientOptionOverrides: BAND_ON_COIN,
+  });
+  assert.equal(result.code, 'CRAFT_MISSING_ITEMS', 'refused at craftability, as on an actor property');
+  assert.deepEqual(craftingActor.removeCalls, [], 'no coin removed');
+  assert.equal(craftingActor.inventory.coins.gp, 10);
+});
+
 test('engine: a timed START on an explicit set that overruns the purse refuses with nothing spent', async () => {
   const system = makeCurrencySystem();
   setupGame(system);
@@ -1126,6 +1171,15 @@ test('engine: a timed START on an explicit set that overruns the purse refuses w
     ingredientOptionOverrides: BAND_ON_COIN,
   });
   assert.equal(result.success, false);
+  // Refused as missing materials, naming the joint shortfall, not by the coin gate after it.
+  const [fixed] = overrun.ingredientGroups[0].options;
+  const band = overrun.ingredientGroups[1].options[1];
+  const line = missingCurrencyLine(band.match, {
+    units: worldCurrency.units,
+    claimedSpends: [{ unit: 'gp', amount: 6, ingredient: fixed }],
+    groupName: 'G1',
+  });
+  assert.ok(result.message.includes(line), result.message);
   assert.deepEqual(calls, ['create', 'discard'], 'the run is discarded before its gate arms');
   assertUnchanged(craftingActor, 10);
 });

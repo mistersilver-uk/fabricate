@@ -120,3 +120,42 @@ describe('a band coin tile through the manager evaluation', () => {
     }
   });
 });
+
+describe('the shopping list through the manager', () => {
+  it('lists a coin row the purse cannot pay beside the fixed coin cost', () => {
+    const previous = globalThis.game;
+    const seams = seamsFor();
+    Object.assign(globalThis, {
+      game: {
+        user: { isGM: true },
+        fabricate: {
+          getCraftingSystemManager: seams.getCraftingSystemManager,
+          getCurrencyConfigStore: () => ({ get: seams.getCurrencyConfig }),
+          getActorPropertyCoinSpender: () => seams.actorPropertyCoinSpender,
+        },
+      },
+    });
+    try {
+      const coins = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'gp', amount } });
+      const ingredientSet = new IngredientSet({
+        id: 'set',
+        ingredientGroups: [
+          { id: 'fee', name: 'Fee', options: [coins(6)] },
+          { id: 'band', name: 'Payment', options: [coins(7), coins(8)] },
+        ],
+      });
+      const purse = actor({ gp: 10 });
+      const shopping = new RecipeManager().evaluateShoppingRequirement(
+        [purse],
+        { ...RECIPE, ingredientSets: [ingredientSet] },
+        { craftingActor: purse }
+      );
+      const short = shopping.ingredientStates.filter(
+        (state) => state.isCurrency && !state.satisfied
+      );
+      assert.equal(short.length, 1, 'each coin row fits alone; only the band overruns the purse');
+    } finally {
+      Object.assign(globalThis, { game: previous });
+    }
+  });
+});
