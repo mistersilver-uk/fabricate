@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the boards tab joins the per-tab frame tuples and the narrow frame measures every strip label
+// ratchet-exempt(file-size): one boards tuple row and one overflow selector list extend per-tab lists whose siblings live here; splitting the downtime cases out is its own change
 /**
  * World scope: travel, the parties route and the Downtime rollup, including the companion surfaces.
  */

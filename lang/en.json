@@ -7231,7 +7231,7 @@
                   },
                   "3": {
                     "Title": "Rank-gated visibility",
-                    "Description": "Show a board to everyone, to a faction rank and above, to players you choose, or to no one yet."
+                    "Description": "Show a board to everyone, to anyone at a faction rank or above, to players you choose, or to no one yet."
                   },
                   "4": {
                     "Title": "Undisclosed patrons",
@@ -7321,7 +7321,7 @@
                   },
                   "4": {
                     "Title": "Your own categories",
-                    "Description": "Turn off built-in categories and add your own, two levels deep, to sort the library and board."
+                    "Description": "Turn off built-in categories and add your own, two levels deep, to sort the library and the party board."
                   }
                 }
               }

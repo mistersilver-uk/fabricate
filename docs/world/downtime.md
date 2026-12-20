@@ -41,4 +41,4 @@ Your players get a job board where they browse and take work, hand in items, rep
 
 An installed Premium module replaces the preview with its own downtime workspace.
 The padlocks and **Unlock with Premium** disappear, and your players get a Downtime tab in their own window.
-From then on, the actions and data on this page belong to that module, so use its documentation for setup and play.
+From then on, the actions and data on this page belong to that module.

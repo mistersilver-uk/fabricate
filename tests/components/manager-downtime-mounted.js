@@ -1885,8 +1885,8 @@ export function registerDowntimeCases() {
 
     // WHY THIS CASE EXISTS, and why a made-up tab id could not replace it. Between the
     // unregistration and Core's re-render the mount is still the live one, and the tab list
-    // Core is ABOUT to render is its own preview's — `tracking`, `activities`, `factions`,
-    // `settings`. Resolving membership from what Core renders rather than from the registered
+    // Core is ABOUT to render is its own preview's — `tracking`, `activities`, `boards`,
+    // `factions`, `settings`. Resolving membership from what Core renders rather than from the registered
     // provider would therefore hand a companion that is gone a working route onto
     // Core's own screens, which is the one destination this seam most clearly refuses.
     unregister();
