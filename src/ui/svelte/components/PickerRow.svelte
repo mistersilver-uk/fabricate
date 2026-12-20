@@ -12,7 +12,7 @@
   | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
   | `disabled` | boolean | `false` | Forwarded to every control the row draws. The `trailing` snippet is the caller's own. |
-  | `invalid` | `{ amount?: string, name?: boolean }` | `{}` | Marks the amount control invalid and describes it with the message; `name` marks the search field `aria-invalid`. |
+  | `invalid` | `{ amount?: string, name?: boolean, ariaDescribedBy?: string }` | `{}` | Marks the amount control invalid and describes it with the message; `name` marks the search field `aria-invalid`, and `ariaDescribedBy` names the element that says why. |
   | `amount` | `false` \| `{ min, max, unit, format, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge`, `tool` or `activity` row never draws one, nor a `standing` row unless `format` is `'signed'`, its awarding side; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
   | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, an inline `Select` at the 30px rung and a fixed 140px led by no level, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
   | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
@@ -416,7 +416,9 @@
         {clearName}
         {nameProps}
         invalid={invalid?.name === true}
-        describedBy={reward && matchType === 'knowledge' ? hintId : ''}
+        describedBy={[invalid?.ariaDescribedBy, reward && matchType === 'knowledge' && hintId]
+          .filter(Boolean)
+          .join(' ')}
         {labels}
         {createTemplate}
         creatable={Boolean(onCreate)}

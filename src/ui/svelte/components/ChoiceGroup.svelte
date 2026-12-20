@@ -375,7 +375,7 @@
 <!-- An All-of member drawn by the caller's box: its rows offer neither convert control, and a
      rolled group's range cell sits in its header. -->
 {#snippet resultAllOf(entry, index, range)}
-  {#snippet row(part, rowIndex, empty)}
+  {#snippet row(part, rowIndex, empty, captionId)}
     <PickerRow
       value={valueOf(part)}
       kinds={partKinds}
@@ -386,7 +386,7 @@
       {reward}
       clearable={false}
       removeHook="result-alternative"
-      invalid={resultPartInvalid(part, localizeOr, empty)}
+      invalid={resultPartInvalid(part, localizeOr, empty, captionId)}
       class={reward ? 'is-result is-reward' : 'is-result'}
       onChange={(value) => changeRow(index, rowIndex, part, value)}
       onRemove={() => removeRow(index, rowIndex)}
