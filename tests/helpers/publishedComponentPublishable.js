@@ -31,6 +31,12 @@ import {
   relativeImports,
   syntheticReader,
 } from './publishedComponentGate.js';
+import {
+  bindingPath,
+  boundNames,
+  declaredWithin,
+  singleExpression,
+} from './publishedSpreadPatterns.js';
 
 export {
   EXCLUSION_FAILURE_CODES,
@@ -367,22 +373,6 @@ function elementOf(call) {
   };
 }
 
-/** The names a script expression declares inside itself: callback parameters and local declarations. */
-function declaredWithin(expression) {
-  const names = new Set();
-  for (const node of walkNodes(expression)) {
-    const patterns = [
-      ...(node.type.endsWith('FunctionExpression') || node.type === 'ArrowFunctionExpression'
-        ? node.params
-        : []),
-      ...(node.type === 'VariableDeclarator' ? [node.id] : []),
-      ...(node.type === 'CatchClause' && node.param ? [node.param] : []),
-    ];
-    for (const pattern of patterns) for (const name of boundNames(pattern)) names.add(name);
-  }
-  return names;
-}
-
 /** The literal an `array.map((x) => <literal>)` call returns for each element, else `undefined`. */
 function mappedLiteral(node) {
   const [callback] = node.arguments ?? [];
@@ -397,49 +387,10 @@ function mappedLiteral(node) {
   return mapping && isLiteralTree(callback.body) ? callback.body : undefined;
 }
 
-/** The names a binding pattern introduces. */
-function boundNames(pattern) {
-  if (pattern.type === 'Identifier') return [pattern.name];
-  if (pattern.type === 'AssignmentPattern') return boundNames(pattern.left);
-  if (pattern.type === 'RestElement') return boundNames(pattern.argument);
-  if (pattern.type === 'ArrayPattern') {
-    return pattern.elements.filter(Boolean).flatMap((element) => boundNames(element));
-  }
-  return pattern.properties.flatMap((property) =>
-    boundNames(property.type === 'RestElement' ? property : property.value)
-  );
-}
-
-/**
- * The members from the value a pattern binds down to `name`: `[]` for the pattern itself, `null`
- * for a name reached through a rest, an array or a computed key, `undefined` for a name the
- * pattern does not bind.
- */
-function bindingPath(pattern, name) {
-  if (!boundNames(pattern).includes(name)) return undefined;
-  if (pattern.type === 'Identifier') return [];
-  if (pattern.type === 'AssignmentPattern') return bindingPath(pattern.left, name);
-  if (pattern.type !== 'ObjectPattern') return null;
-  const property = pattern.properties.find(
-    (candidate) =>
-      candidate.type === 'Property' &&
-      boundNames(candidate.value).includes(name) &&
-      !candidate.computed
-  );
-  const inner = property && bindingPath(property.value, name);
-  return inner ? [property.key.name ?? property.key.value, ...inner] : null;
-}
-
 const through = (origin, path) =>
   origin.key === null || path === null
     ? UNNAMEABLE
     : { key: origin.key, members: [...origin.members, ...path] };
-
-/** The expression an attribute value is exactly, bare or alone inside quotes; else `undefined`. */
-function singleExpression(value) {
-  const parts = [value].flat();
-  return parts.length === 1 ? parts[0]?.expression : undefined;
-}
 
 /**
  * The places a published entry's closure spreads attributes from a value that is, or may be, data
@@ -706,9 +657,32 @@ function spreadTracer(entry, reader) {
     return fromScope(name, file);
   }
 
+  /**
+   * Whether `name` is a prop of the entry's own file that the entry does not publish and whose
+   * default is a function reading no name at all, its parameters included: a published mount holds
+   * it at that default, so a call of it returns nothing a companion passed. A default that reads a
+   * parameter, such as `(item) => item`, may hand an item back, and is traced as any call is.
+   */
+  function isWithheldProp(name, file) {
+    if (file !== entry.path) return false;
+    const ast = asts.get(file);
+    const prop = propLocals(ast).find((candidate) => candidate.local === name);
+    const fallback = prop?.fallback;
+    const inert =
+      ['ArrowFunctionExpression', 'FunctionExpression'].includes(fallback?.type) &&
+      referencedNames(fallback.body).size === 0;
+    return inert && !publishedLocals(entry, ast).has(name);
+  }
+
   function originsOf(expression, file, ancestors) {
     const node = unchained(expression);
     if (node.type === 'Identifier') return nameOrigins(node.name, file, ancestors);
+    const { callee } = node;
+    const withheldCall =
+      node.type === 'CallExpression' &&
+      callee.type === 'Identifier' &&
+      isWithheldProp(callee.name, file);
+    if (withheldCall) return [];
     if (node.type === 'Literal' || node.elements?.length === 0) return [];
     const guard = node.type === 'ConditionalExpression' ? [node.consequent, node.alternate] : [];
     if (guard.length > 0) return guard.flatMap((branch) => originsOf(branch, file, ancestors));

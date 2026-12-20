@@ -10,7 +10,8 @@ import { playerCase } from './caseFactories.js';
 
 /**
  * The seam, its lazy loading, its prop kinds, its callbacks, its values, its overlay chain, its
- * standalone style root, its manifest, its adapter and its host: each redraws what it mounts.
+ * standalone style root, its item slots, its manifest, its adapter and its host: each redraws what
+ * it mounts.
  */
 export const PUBLISHED_SEAM_SOURCES = Object.freeze([
   /^src\/ui\/publishedComponentSeam\.js$/,
@@ -24,6 +25,8 @@ export const PUBLISHED_SEAM_SOURCES = Object.freeze([
   /^src\/ui\/publishedRequirementEditorManifest\.js$/,
   /^src\/ui\/publishedTableManifest\.js$/,
   /^src\/ui\/publishedListManifest\.js$/,
+  /^src\/ui\/publishedOrderedManifest\.js$/,
+  /^src\/ui\/publishedComponentItemSlots\.js$/,
   /^src\/ui\/publishedComponents\.svelte\.js$/,
   /^src\/ui\/svelte\/published\/PublishedComponentHost\.svelte$/,
 ]);

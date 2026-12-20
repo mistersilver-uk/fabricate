@@ -14,15 +14,23 @@ export const APP_LOCALIZER = Symbol('fabricate.appLocalizer');
 export const APP_TOOLTIPS = Symbol.for('fabricate.appTooltips');
 
 /**
- * Svelte's `mount` for a Fabricate root: each tree carries `localize`, and `tooltips` when given,
- * beside the caller's context.
+ * The context holding the drag reader `(event) => payload` a root hands its tree, so `LinkField`
+ * reads a drop as every Fabricate drop target does, through the host bridge, without importing it;
+ * a tree mounted with none, a published mount among them, reads the drop's `text/plain` JSON.
  */
-export const mountWithLocalizer = (mount, localize, tooltips) => (component, options) =>
+export const APP_DRAG_READER = Symbol('fabricate.appDragReader');
+
+/**
+ * Svelte's `mount` for a Fabricate root: each tree carries `localize`, and `tooltips` and
+ * `readDrag` when given, beside the caller's context.
+ */
+export const mountWithLocalizer = (mount, localize, tooltips, readDrag) => (component, options) =>
   mount(component, {
     ...options,
     context: new Map([
       ...(options?.context ?? []),
       [APP_LOCALIZER, localize],
       ...(tooltips ? [[APP_TOOLTIPS, tooltips]] : []),
+      ...(readDrag ? [[APP_DRAG_READER, readDrag]] : []),
     ]),
   });

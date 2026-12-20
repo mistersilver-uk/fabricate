@@ -11,6 +11,14 @@
  * The contract is `openspec/specs/ui-extension-points/spec.md` § Published UI Components.
  */
 import { callbackFor, takeCallbacks } from './publishedComponentCallbacks.js';
+import {
+  detachItemSlots,
+  itemSlotById,
+  itemSlotElements,
+  itemSlotFault,
+  itemSlotOf,
+  requestItemSlots,
+} from './publishedComponentItemSlots.js';
 import { createEntryLoading, lazyBindingFault } from './publishedComponentLoading.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from './publishedComponentManifest.js';
 import { openOverlayChain, unmountReporting } from './publishedComponentOverlays.js';
@@ -231,7 +239,8 @@ const MEMBER_SOUNDNESS = Object.freeze([
  * Throws where a manifest entry states a shape this seam does not know. Each entry is a frozen
  * `{ name, path, version, props, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`.
  * A prop is `{ kind, required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?,
- * itemContains?, listMember?, keyedBy?, onlyMembers?, element?, args? }`, its kind `'data' | 'text' | 'slot' | 'callback' | 'aria'`:
+ * itemContains?, listMember?, keyedBy?, onlyMembers?, element?, items?, args? }`, its kind `'data' | 'text' |
+ * 'slot' | 'itemSlot' | 'callback' | 'aria'`:
  * `waivedBy` lists the `data` keys whose non-blank strings together let a `required` key be empty,
  * `waivedWhen` names the `data` key whose `true` lets it be empty, `refusedWhen` the `data` key whose
  * `true` refuses it, `listMember` the member a `required` `data` key's plain object holds as an
@@ -241,7 +250,8 @@ const MEMBER_SOUNDNESS = Object.freeze([
  * while which it is required, `contains` the `text` key, or `required` `data` key, whose text a `data`
  * key's non-empty string must hold, `itemContains` the same of a `data` array's item members, as
  * `{ <member>: <member it holds> }`, a `text` key takes a string, and a `slot` key is filled through
- * `handle.slot`, in a `<div>` unless `element` says `'span'`. `root` is the ancestor the target needs:
+ * `handle.slot`, in a `<div>` unless `element` says `'span'`; an `itemSlot` key's `items` names a
+ * `keyedBy` `data` key, and `handle.slot(key, id)` answers one host per item. `root` is the ancestor the target needs:
  * `'any'`, `'fabricate'` or `'manager'`. A `callback` key takes a function, called with its first
  * `args` arguments, none when unstated. An entry whose rest keys land on a control it draws also
  * states `restOn: 'control'`, which makes M13 refuse `RESERVED_ON_A_CONTROL` among its rest keys, and
@@ -265,6 +275,8 @@ function assertKnownEntry(entry) {
       const other = typeof value === 'object' ? JSON.stringify(value) : String(value);
       throw new Error(`${PREFIX}${entry.name} "${key}" has an unknown ${member} "${other}"`);
     }
+    const itemFault = itemSlotFault(entry, key, spec);
+    if (itemFault) throw new Error(PREFIX + itemFault);
   }
   if (!Object.hasOwn(ROOTS, entry.root)) {
     throw new Error(`${PREFIX}${entry.name} has an unknown root "${entry.root}"`);
@@ -276,7 +288,7 @@ function assertKnownEntry(entry) {
 // The kinds the host builds something for: a snippet (`text`), a slot element (`slot`) or a
 // delivering function (`callback`). A `data` or `aria` key needs none, because its copied value
 // is already what the component takes; a `value` key reaches the host as its own host prop.
-const HOST_DRAWN_KINDS = new Set(['text', 'slot', 'callback']);
+const HOST_DRAWN_KINDS = new Set(['text', 'slot', 'callback', 'itemSlot']);
 
 /**
  * The entry's keys the host draws, as the frozen `{ <key>: <kind> }` it draws from. A `data` or
@@ -320,6 +332,7 @@ function newRecord(entry, target, onFault) {
     standaloneRoot: null,
     onFault,
     slots: new Map(),
+    itemSlots: new Map(),
     callbacks: new Map(),
     overlays: null,
   };
@@ -345,11 +358,15 @@ function requestSlots(entry, record, props) {
 function detachSlots(record) {
   for (const element of record.slots.values()) element.remove();
   record.slots.clear();
+  detachItemSlots(record);
 }
+
+/** Every slot and item host element one mount holds. */
+const slotElementsOf = (record) => [...record.slots.values(), ...itemSlotElements(record)];
 
 /** Every other live mount whose target sits in one of `record`'s slot elements, or is one. */
 function nestedIn(record, live) {
-  const elements = [...record.slots.values()];
+  const elements = slotElementsOf(record);
   return [...live].filter(
     (other) => other !== record && elements.some((element) => element.contains(other.target))
   );
@@ -358,7 +375,7 @@ function nestedIn(record, live) {
 /** The live mount one of whose slot elements contains `target`, or `null`. */
 function ownerOf(target, live) {
   for (const record of live) {
-    for (const element of record.slots.values()) if (element.contains(target)) return record;
+    for (const element of slotElementsOf(record)) if (element.contains(target)) return record;
   }
   return null;
 }
@@ -405,6 +422,7 @@ function hostPropsFor({ entry, record, initial, values, onfault, report, flush }
     onfault,
     kinds: contentKinds(entry),
     slots: (key) => record.slots.get(key) ?? null,
+    itemSlots: (key, item) => itemSlotOf(entry, record, key, item),
     callbacks: callbackFor(entry, record, report),
     flush: () => {
       if (record.live) flush?.();
@@ -412,7 +430,14 @@ function hostPropsFor({ entry, record, initial, values, onfault, report, flush }
   };
 }
 
-function handleFor(entry, record, end) {
+/** `handle.slot`'s answer: a `slot` key's element, or an `itemSlot` key's host for the id `id`. */
+function slotAnswer(entry, record, key, id) {
+  if (!record.live) return null;
+  if (entry.props[key]?.kind === 'itemSlot') return itemSlotById(record, key, id);
+  return record.slots.get(key) ?? null;
+}
+
+function handleFor(entry, record, { end, release }) {
   return Object.freeze({
     update(props) {
       if (!record.live) return false;
@@ -420,11 +445,12 @@ function handleFor(entry, record, end) {
       takeCallbacks(entry, record.callbacks, next);
       const values = takeValues(entry, next);
       requestSlots(entry, record, next);
+      requestItemSlots(entry, record, next, release);
       record.instance.setProps(next, values);
       return true;
     },
     destroy: () => end(record),
-    slot: (key) => (record.live ? (record.slots.get(key) ?? null) : null),
+    slot: (key, id) => slotAnswer(entry, record, key, id),
     value: (key) =>
       record.live && entry.props[key]?.kind === 'value' ? record.instance.getValue(key) : undefined,
   });
@@ -442,6 +468,13 @@ function openOverlays(entry, record, { overlayHost, runtime, report }) {
     runtime,
     report: reportFailure,
   });
+}
+
+// M5: a claim in `claims` holds only while its root is still inside the target. It ends nothing,
+// so `mountMany` can check every item with it before any claim is made.
+function assertUnheldIn(claims, target) {
+  const held = claims.get(target);
+  if (held?.root && target.contains(held.root)) throw refuse(HELD);
 }
 
 /**
@@ -489,6 +522,11 @@ function createMountLifecycle({ runtime, report }) {
     close(record, unmountQuietly);
   }
 
+  // A released item host's nested mounts end before it detaches.
+  function release(element) {
+    for (const other of live) if (element.contains(other.target)) end(other);
+  }
+
   // A fault inside the runtime call precedes its instance, so that unmount waits a microtask.
   // Defensive: Svelte 5.56 delivers no fault before its `mount` returns.
   function fault(record, error) {
@@ -509,6 +547,7 @@ function createMountLifecycle({ runtime, report }) {
     const drawnIn = record.standaloneRoot ?? target;
     openOverlays(entry, record, { overlayHost, runtime, report });
     requestSlots(entry, record, initial);
+    requestItemSlots(entry, record, initial, release);
     takeCallbacks(entry, record.callbacks, initial);
     const values = seedValues(entry, takeValues(entry, initial));
     const { host, mount, flush } = runtime();
@@ -526,15 +565,10 @@ function createMountLifecycle({ runtime, report }) {
     }
     if (!record.live) return INERT_HANDLE;
     record.root = drawnIn.lastChild;
-    return handleFor(entry, record, end);
+    return handleFor(entry, record, { end, release });
   }
 
-  // M5: a claim holds only while its root is still inside the target. It ends nothing, so
-  // `mountMany` can check every item with it before any claim is made.
-  function assertUnheld(target) {
-    const held = claims.get(target);
-    if (held?.root && target.contains(held.root)) throw refuse(HELD);
-  }
+  const assertUnheld = (target) => assertUnheldIn(claims, target);
 
   // `mount`'s claim check: M5, then a stale claim is destroyed, then M6.
   function claimTarget(target) {

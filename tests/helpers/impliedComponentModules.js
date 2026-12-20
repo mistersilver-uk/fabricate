@@ -43,8 +43,9 @@ const HISTORY_PRESENTATION_READERS = [
   'RecoveryEvidence',
   'iterative/WorkpieceView',
 ].map((name) => `src/ui/svelte/apps/journal/${name}.svelte`);
-// The requirement row's, the choice group's, the validation surface's, the table's and the set
-// picker's closures localize through the app root's context, not the host bridge.
+// The requirement row's, the choice group's, the validation surface's, the table's, the set
+// picker's, the ordered list's and the link field's closures localize through the app root's
+// context, not the host bridge.
 const CONTEXT_LOCALIZED_NAMES = [
   'ChoiceGroup',
   'ChoiceGroupIngredient',
@@ -61,6 +62,8 @@ const CONTEXT_LOCALIZED_NAMES = [
   'KindAdder',
   'DataTable',
   'SetPicker',
+  'SortableList',
+  'ItemDropZone',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
@@ -70,6 +73,14 @@ export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
 export const APP_LOCALIZER_MODULE = 'src/ui/svelte/util/appLocalizer.js';
 const CONTEXT_LOCALIZER_MODULES = [
   APP_LOCALIZER_MODULE,
+  'src/ui/svelte/util/localizeOrWith.js',
+  'src/utils/fillPlaceholders.js',
+  'src/utils/localizeWithFallback.js',
+];
+const DROP_LISTENER_MODULE = 'src/ui/svelte/actions/dropListener.js';
+const REORDER_SENTENCE_MODULE = 'src/ui/svelte/util/listReorderSentence.js';
+const REORDER_SENTENCE_MODULES = [
+  REORDER_SENTENCE_MODULE,
   'src/ui/svelte/util/localizeOrWith.js',
   'src/utils/fillPlaceholders.js',
   'src/utils/localizeWithFallback.js',
@@ -126,6 +137,15 @@ export const IMPLIED_MODULES = Object.freeze(
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
     ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
+    // The ordered list's reorder sentence, which the list and the host-bridge announcement share,
+    // the listener every drop target's action wraps, and the link field's own payload reader.
+    [`${COMPONENTS}/SortableList.svelte`, [...CONTEXT_LOCALIZER_MODULES, REORDER_SENTENCE_MODULE]],
+    ['src/ui/svelte/util/listReorderAnnouncement.js', REORDER_SENTENCE_MODULES],
+    ['src/ui/svelte/actions/dragDrop.js', [DROP_LISTENER_MODULE]],
+    [
+      `${COMPONENTS}/ItemDropZone.svelte`,
+      [...CONTEXT_LOCALIZER_MODULES, DROP_LISTENER_MODULE, 'src/ui/svelte/util/dragPayload.js'],
+    ],
     // The choice group names an All-of through the host-free join over the leaf helper, and draws
     // its ingredient side through its own sub-part.
     [

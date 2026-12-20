@@ -9,16 +9,16 @@
   | `state` | `'linked'` \| `'missing'` \| `'empty'` | unset | `missing` paints a link whose document no longer resolves; only the caller resolves the document. Unset draws `linked` when there is a value. |
   | `title` / `hint` / `subline` / `emptyIcon` | strings | `''` / `''` / `''` / `'fas fa-download'` | The prompt that names an empty or compact zone, the line under the name, a second line under it, and the glyph. |
   | `showUuid` | boolean | `false` | Draws the uuid line under a linked name. `missing` and a value with no name draw it whatever is passed. |
-  | `onCopy(value)` / `copyLabel` | function / string | `null` / `''` | The copy action, drawn only with a handler; it receives the current `value`. |
-  | `onUnlink()` / `unlinkLabel` | function / string | `null` / `''` | The unlink action, drawn only with a handler. |
-  | `onRelink()` / `relinkLabel` | function / string | `null` / `''` | Relink, a `<Button>` drawn only in `missing` and only with a handler; it stamps its own `data-item-drop-zone-relink`. |
+  | `onCopy(value)` / `copyLabel` | function / string | `null` / `''` | The copy action, drawn only with a handler; it receives the current `value`. A blank label draws the localized "Copy UUID". |
+  | `onUnlink()` / `unlinkLabel` | function / string | `null` / `''` | The unlink action, drawn only with a handler. A blank label draws the localized "Unlink". |
+  | `onRelink()` / `relinkLabel` | function / string | `null` / `''` | Relink, a `<Button>` drawn only in `missing` and only with a handler; it stamps its own `data-item-drop-zone-relink`. A blank label draws the localized "Relink". |
   | `compact` | boolean | `false` | A prompt, never a summary (see the invariants). |
   | `disabled` | boolean | `false` | Dims the zone, disables its actions and refuses drops. |
   | `documentType` | Foundry document name | `'Item'` | The `type` a drag must carry, so one primitive serves an Item, a Macro and a Scene. |
   | `kind` | string | `''` | A per-site id on `data-item-drop-zone`, never a branch inside this file. |
   | `hookAttrs` | bag keyed by region | `{}` | Test and styling hooks over the closed region set `root`, `hint`, `copy`, `unlink`, each an object of attribute name to value. |
   | `unlinkDataAttr` | attribute name | `''` | One unlink attribute, kept out of the bag, so a caller passing both gets both. |
-  | `onDrop(data)` | function | no-op | Receives the raw drag payload after the guard; the call site resolves it with `resolveDropUuid` or `resolveDropData`. |
+  | `onDrop(data)` | function | no-op | Receives the drag payload after the guard, with its `uuid` filled from a legacy `{ pack, id }` one; the call site resolves it with `resolveDropUuid` or `resolveDropData`. A drop it receives stops there; one the guard refuses bubbles to the host. |
 
   Invariants:
   - The region set is closed and guarded at the source, because a bag keyed by name is silent
@@ -56,8 +56,12 @@
     `tests/components/link-field-faces-rendered.test.js`.
 -->
 <script>
-  import { dragDrop } from '../actions/dragDrop.js';
+  import { getContext } from 'svelte';
+  import { dropListener } from '../actions/dropListener.js';
+  import { APP_DRAG_READER, APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { readDragPayload } from '../util/dragPayload.js';
   import { resolveDropUuid } from '../util/dropUtils.js';
+  import { labelOr, localizeOrWith } from '../util/localizeOrWith.js';
   import Button from './Button.svelte';
   import IconButton from './IconButton.svelte';
   import Medallion from './Medallion.svelte';
@@ -78,12 +82,29 @@
     unlinkLabel = '',
     unlinkDataAttr = '',
     hookAttrs = {},
-    onDrop = () => {},
+    onDrop: dropped = () => {},
     onCopy = null,
     onUnlink = null,
     onRelink = null,
     relinkLabel = '',
   } = $props();
+
+  // A Fabricate root's own drag reader, the host bridge's; a published mount reads the JSON itself.
+  const readDrop = getContext(APP_DRAG_READER) ?? readDragPayload;
+
+  // A blank label draws Fabricate's own word, through the root's localizer when it has one.
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  const labels = $derived({ copy: copyLabel, unlink: unlinkLabel, relink: relinkLabel });
+  const word = (member, key, fallback) => labelOr(labels, localizeOr, member, key, fallback);
+  const copyWord = $derived(
+    word('copy', 'FABRICATE.Admin.Manager.RecipeItem.Overview.CopyUuid', 'Copy UUID')
+  );
+  const unlinkWord = $derived(
+    word('unlink', 'FABRICATE.Admin.Manager.Scoped.Component.UnlinkItem', 'Unlink')
+  );
+  const relinkWord = $derived(
+    word('relink', 'FABRICATE.Admin.Manager.Component.Complications.Macro.Relink', 'Relink')
+  );
 
   const face = $derived.by(() => {
     if (compact) return 'compact';
@@ -100,6 +121,10 @@
   const showRelink = $derived(isMissing && Boolean(onRelink));
   const unlinkAttrs = $derived(unlinkDataAttr ? { [unlinkDataAttr]: true } : {});
   const hooksFor = (region) => hookAttrs?.[region] ?? {};
+  const rootHooks = $derived(hooksFor('root'));
+  const hintHooks = $derived(hooksFor('hint'));
+  const copyHooks = $derived(hooksFor('copy'));
+  const unlinkHooks = $derived(hooksFor('unlink'));
   const nameId = $props.id();
   const hintId = $derived(hookAttrs?.hint?.id || `${nameId}-hint`);
   const sublineId = `${nameId}-subline`;
@@ -109,11 +134,29 @@
       : undefined
   );
 
+  // `true` for a drop the zone consumed, which the action then keeps from the host's own handler.
   function handleDrop(data) {
-    if (data?.type !== documentType) return;
+    if (data?.type !== documentType) return false;
     const uuid = resolveDropUuid(data);
-    if (typeof uuid !== 'string' || !uuid.trim()) return;
-    onDrop(data);
+    if (typeof uuid !== 'string' || !uuid.trim()) return false;
+    emitDrop(data.uuid === uuid ? data : { ...data, uuid });
+    return true;
+  }
+
+  function emitDrop(data) {
+    dropped(data);
+  }
+
+  function pressRelink() {
+    onRelink();
+  }
+
+  function pressCopy() {
+    onCopy(value);
+  }
+
+  function pressUnlink() {
+    onUnlink();
   }
 </script>
 
@@ -129,8 +172,14 @@
   role="group"
   aria-labelledby={nameId}
   aria-describedby={describedBy}
-  {...hooksFor('root')}
-  use:dragDrop={{ onDrop: handleDrop, activeClass: 'is-drop-active', disabled }}
+  {...rootHooks}
+  use:dropListener={{
+    onDrop: handleDrop,
+    parse: readDrop,
+    stopPropagation: true,
+    activeClass: 'is-drop-active',
+    disabled,
+  }}
 >
   {#if isLinked}
     <Medallion
@@ -152,7 +201,7 @@
         id={named ? undefined : nameId}
         data-item-drop-zone-uuid>{value.uuid}</code
       >{/if}
-    {#if hint}<small id={isMissing ? hintId : undefined} {...hooksFor('hint')}>{hint}</small>{/if}
+    {#if hint}<small id={isMissing ? hintId : undefined} {...hintHooks}>{hint}</small>{/if}
     {#if subline}<small id={isMissing ? sublineId : undefined} data-item-drop-zone-subline
         >{subline}</small
       >{/if}
@@ -160,28 +209,26 @@
   {#if isLinked && (showRelink || onCopy || onUnlink)}
     <span class="manager-item-drop-zone-actions">
       {#if showRelink}
-        <Button data-item-drop-zone-relink="" {disabled} onclick={() => onRelink()}
-          >{relinkLabel}</Button
-        >
+        <Button data-item-drop-zone-relink="" {disabled} onclick={pressRelink}>{relinkWord}</Button>
       {/if}
       {#if onCopy}
         <IconButton
-          ariaLabel={copyLabel}
+          ariaLabel={copyWord}
           icon="fas fa-copy"
           {disabled}
-          {...hooksFor('copy')}
-          onclick={() => onCopy(value)}
+          {...copyHooks}
+          onclick={pressCopy}
         />
       {/if}
       {#if onUnlink}
         <IconButton
           role="danger"
-          ariaLabel={unlinkLabel}
+          ariaLabel={unlinkWord}
           icon="fas fa-link-slash"
           {disabled}
-          {...hooksFor('unlink')}
+          {...unlinkHooks}
           {...unlinkAttrs}
-          onclick={onUnlink}
+          onclick={pressUnlink}
         />
       {/if}
     </span>

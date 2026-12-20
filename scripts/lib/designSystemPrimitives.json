@@ -396,7 +396,7 @@
       "scope": "shared",
       "why": [
         "How a Fabricate record points at a game-world document, as the `<LinkField>` entry of `library.html` states, rendered by many importing files.",
-        "Its family is rooted at `fabricate-link-field`, so it is shared, though every importer today is a manager screen."
+        "Its family is rooted at `fabricate-link-field`, so it is shared, and the published seam's adapter `src/ui/publishedComponents.svelte.js` offers it to a companion as `LinkField`."
       ]
     },
     {
@@ -1006,7 +1006,7 @@
       "scope": "shared",
       "why": [
         "The one list implementation of design-system/spec.md requirement \"An ordered row opens in place to its editing body\", with independent importers.",
-        "`library.html`'s `<SortableList>` specifies it, and both applications render it, so it is shared."
+        "`library.html`'s `<SortableList>` specifies it, both applications render it, and the published seam's adapter `src/ui/publishedComponents.svelte.js` offers it to a companion, so it is shared."
       ]
     },
     {

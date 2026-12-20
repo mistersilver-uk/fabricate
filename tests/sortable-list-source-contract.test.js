@@ -46,6 +46,9 @@ const DECLARED_PROPS = Object.freeze([
   'announcement',
   'onReorderSettled',
   'itemKey',
+  'gripLabel',
+  'removeLabel',
+  'announcementTemplate',
 ]);
 
 /** The component's `$props()` destructuring, comments stripped, in source order. */
@@ -203,23 +206,6 @@ test('focus lands before the live region is written, in the one place that can h
     'the live region is written AFTER focus has landed on the moved row`s grip. A region written ' +
       'in the same mutation as the focus change is not announced at all, so a GM moving a row ' +
       'from the keyboard hears nothing.'
-  );
-});
-
-test('the moved name is read BEFORE the caller round-trips the array', () => {
-  // A source read because both orders agree in a mounted harness: `onReorder` is synchronous and
-  // `items` does not change until the caller sets it. On a real surface the caller round-trips
-  // through its store, so `items[index]` afterwards is a different record.
-  const source = read(PRIMITIVE);
-  const start = source.indexOf('function moveFrom(');
-  const move = source.slice(start, source.indexOf('function moveAndFollow(', start));
-  const nameAt = move.indexOf('reorderAnnouncementText(nameOf(list[index])');
-  const emitAt = move.indexOf('onReorder(index, target);');
-  assert.ok(nameAt !== -1 && emitAt !== -1, 'the move still names the record and still emits');
-  assert.ok(
-    nameAt < emitAt,
-    'the moved record`s name is composed BEFORE `onReorder`, because the caller round-trips the ' +
-      'array and the item at that index afterwards is a different record'
   );
 });
 

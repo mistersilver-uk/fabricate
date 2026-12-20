@@ -46,11 +46,12 @@ describe('the published Stepper lists its four keys', () => {
 });
 
 describe('the published Stepper, format signed', () => {
-  it('draws a spinbutton text field with a leading plus on positives only, and a plain number field without the key', async () => {
+  it('draws a spinbutton text field with a leading plus on positives and a true minus on negatives, and a plain number field without the key', async () => {
     const cases = [
       [5, '+5'],
       [0, '0'],
-      [-3, '-3'],
+      [-3, '\u{2212}3'],
+      [-0.5, '\u{2212}0.5'],
       [1.5, '+1.5'],
     ];
     for (const [value, shown] of cases) {
@@ -94,9 +95,11 @@ describe('the published Stepper, format signed', () => {
     assert.equal(input().value, '+7');
     type(input(), '−4');
     blur(input());
+    assert.equal(input().value, '\u{2212}4', 'a typed true minus draws back as one');
     type(input(), '-9');
     blur(input());
     assert.deepEqual(calls, [[7], [-4], [-9]]);
+    assert.equal(input().value, '\u{2212}9', 'an ASCII hyphen parses and draws as the true minus');
     handle.destroy();
   });
 

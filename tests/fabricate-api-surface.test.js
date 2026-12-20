@@ -230,6 +230,7 @@ function specifiedComponentGroups() {
     'EditorValidationSurface',
     'DataTable and SetPicker',
     'ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption',
+    'SortableList and LinkField',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -259,7 +260,9 @@ const KINDS_A_GROUP_STATES = new Set(['callback', 'aria']);
 
 /** The names `text` spells between `open` and `close` marks, in order. */
 const spelledBetween = (text, open, close = open) =>
-  [...(text ?? '').matchAll(new RegExp(`${open}([a-z-]+)${close}`, 'gu'))].map(([, name]) => name);
+  [...(text ?? '').matchAll(new RegExp(`${open}([A-Za-z-]+)${close}`, 'gu'))].map(
+    ([, name]) => name
+  );
 
 /** The lines of `text` that `key` opens, alone or as "`a` and `b`", past a list marker. */
 function linesOpenedBy(text, key) {
@@ -348,6 +351,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'FilterBar',
       'ListState',
       'Caption',
+      'SortableList',
+      'LinkField',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -560,6 +565,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onclick: { kind: 'callback', required: true },
           'aria-expanded': { kind: 'aria', required: false },
           'aria-describedby': { kind: 'aria', required: false },
+          'aria-haspopup': { kind: 'aria', required: false },
+          'aria-controls': { kind: 'aria', required: false },
           ariaLabel: optional,
           tooltip: optional,
           pressed: optional,
@@ -1117,10 +1124,13 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onPageChange: { kind: 'callback', required: false },
           onPerPageChange: { kind: 'callback', required: false },
           ...Object.fromEntries(
-            ['paginationLabels', 'pagerDensity', 'loading', 'error', 'empty', 'selectedKey'].map(
-              (key) => [key, optional]
-            )
+            ['paginationLabels', 'pagerDensity', 'loading', 'error', 'empty'].map((key) => [
+              key,
+              optional,
+            ])
           ),
+          onEmptyAction: { kind: 'callback', required: false },
+          selectedKey: optional,
           onSelectRow: { kind: 'callback', required: false },
           idStem: optional,
           onCellAction: { kind: 'callback', required: false },
@@ -1231,6 +1241,59 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         props: { text: required, id: optional },
         rest: true,
         root: 'any',
+        overlays: false,
+      },
+      SortableList: {
+        version: 1,
+        props: {
+          items: required,
+          ...Object.fromEntries(
+            ['ariaLabel', 'numbered', 'removable', 'reorderable'].map((key) => [key, optional])
+          ),
+          onReorder: { kind: 'callback', required: false },
+          onRemove: { kind: 'callback', required: false, requiredWhen: 'removable' },
+          ...Object.fromEntries(
+            ['gripLabel', 'removeLabel', 'announcementTemplate', 'expandable', 'alwaysOpen'].map(
+              (key) => [key, optional]
+            )
+          ),
+          expandedId: optional,
+          onToggle: { kind: 'callback', required: false },
+          body: { kind: 'itemSlot', required: false },
+        },
+        rest: true,
+        root: 'fabricate',
+        overlays: false,
+      },
+      LinkField: {
+        version: 1,
+        props: {
+          ...Object.fromEntries(
+            [
+              'value',
+              'state',
+              'documentType',
+              'title',
+              'hint',
+              'subline',
+              'emptyIcon',
+              'compact',
+              'showUuid',
+              'disabled',
+              'copyLabel',
+              'unlinkLabel',
+              'relinkLabel',
+            ].map((key) => [key, optional])
+          ),
+          ...Object.fromEntries(
+            ['onDrop', 'onCopy', 'onUnlink', 'onRelink'].map((key) => [
+              key,
+              { kind: 'callback', required: false },
+            ])
+          ),
+        },
+        rest: false,
+        root: 'fabricate',
         overlays: false,
       },
     });
@@ -1371,7 +1434,9 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
 
   it('spells the shipped prop kinds alike in the kinds table, the spec and the docs', () => {
     const kinds = Object.keys(SHIPPED_KINDS);
-    const shapes = [...SPECIFIED.matchAll(/\{ kind: ('[a-z]+'(?: \| '[a-z]+')+), required/gu)];
+    const shapes = [
+      ...SPECIFIED.matchAll(/\{ kind: ('[A-Za-z]+'(?: \| '[A-Za-z]+')+), required/gu),
+    ];
     assert.deepEqual(
       shapes.map(([, union]) => spelledBetween(union, "'")),
       [kinds, kinds],

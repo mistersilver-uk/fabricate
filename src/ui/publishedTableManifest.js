@@ -29,8 +29,9 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
       error: Object.freeze({ kind: 'data' }),
       empty: Object.freeze({
         kind: 'data',
-        onlyMembers: Object.freeze(['icon', 'title', 'hint']),
+        onlyMembers: Object.freeze(['icon', 'title', 'hint', 'action']),
       }),
+      onEmptyAction: Object.freeze({ kind: 'callback' }),
       selectedKey: Object.freeze({ kind: 'data' }),
       onSelectRow: Object.freeze({ kind: 'callback', args: 1 }),
       idStem: Object.freeze({ kind: 'data' }),
