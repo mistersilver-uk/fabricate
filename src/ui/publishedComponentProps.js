@@ -345,7 +345,7 @@ const isBareNameKey = (key, spec, named) =>
   spec.waivedBy === undefined &&
   spec.waivedWhen === undefined;
 
-/** The final display text keys, outside `NAME_KEYS`, that refuse a string of white space alone. */
+/** The final display text keys, outside `NAME_KEYS`, that refuse a string of whitespace alone. */
 const BLANK_REFUSING_TEXT = new Set([
   'Caption.text',
   'ListState.loadingLabel',
@@ -365,7 +365,7 @@ function assertBareName(entry, key, spec, named, value) {
  * key names it, whitespace alone, unless waived, or a `requiredWhen` one so while the data key it
  * names is truthy. A bare `required` name key (`ariaLabel`, `label`, `title`,
  * `legend`) also refuses a blank string and any non-string, and a `BLANK_REFUSING_TEXT` key a
- * string of white space alone. A waived key holding a
+ * string of whitespace alone. A waived key holding a
  * blank string is dropped from the copy, so the component draws its waived form. A
  * key whose `waivedWhen` names a key holding `true` is never refused as empty.
  */
