@@ -23,6 +23,7 @@ import { craftingDataChange, emitCraftingDataChanged } from './craftingDataChang
 import { applyDefinitionChange } from './CraftingDefinitionRepository.js';
 import {
   buildCurrencyAffordProbe,
+  buildCurrencySpendsAffordProbe,
   getCurrencyRequirementConfig,
   resolveCurrencyContext,
 } from './currencyAffordance.js';
@@ -152,6 +153,8 @@ function shoppingSeams(manager) {
     features: (recipe) => manager._getSystemFeatures(recipe),
     affordCurrency: (recipe, craftingActor) =>
       buildCurrencyAffordProbe(craftingActor, recipe, manager._currencySeams()),
+    affordSpendsTogether: (recipe, craftingActor) =>
+      buildCurrencySpendsAffordProbe(craftingActor, recipe, manager._currencySeams()),
     currencyIssue: (recipe) => manager._resolveCurrencyIssue(recipe),
     essenceOptionResolver: (recipe) => manager._buildEssenceOptionResolver(recipe),
     toolStates: (recipe, set, sourceActors, craftingActor, selection) =>
@@ -829,20 +832,19 @@ export class RecipeManager {
 
     const features = this._getSystemFeatures(recipe);
 
-    // Bind the currency affordability probe to the crafting actor so a currency alternative is
-    // selectable in the display exactly when the engine could spend it.
-    const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, this._currencySeams());
+    // The currency probes the engine binds, so the display offers what the craft could spend.
+    const coin = this._currencySeams();
+    const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, coin);
+    const affordSpendsTogether = buildCurrencySpendsAffordProbe(craftingActor, recipe, coin);
 
-    // Resolve the recipe's currency units once so a cost row renders a human label. Normalizing
-    // applies the abbreviation self-heal and works even when currency is disabled or invalid.
+    // The units once, so a cost row renders a label; normalizing works even when disabled.
     const currencyUnits = this._resolveNormalizedCurrencyUnits(recipe);
 
     // …and the reason the world's currency cannot be resolved, so a requirement refused for a
     // configuration reason can say so rather than reading as a shortfall.
     const currencyIssue = this._resolveCurrencyIssue(recipe);
 
-    // Attempt to find a satisfiable ingredient set, capturing both it and the first-set result
-    // for the fallback display path.
+    // The satisfiable set, and the first set's result for the fallback display path.
     let satisfiableSet = null;
     let satisfiableSetSelection = null;
     let satisfiableToolStates = null;
@@ -850,7 +852,6 @@ export class RecipeManager {
     let ingredientSatisfiableSelection = null;
     let ingredientSatisfiableToolStates = null;
 
-    // Also keep the first-set selection for the "unsatisfied" display fallback.
     let firstSetSelection = null;
     const firstSet = recipe.ingredientSets[0];
 
@@ -860,6 +861,7 @@ export class RecipeManager {
     const resolveSet = this._setResolver(recipe, availableItems, {
       matchesItem,
       affordCurrency,
+      affordSpendsTogether,
       essenceAllocation,
       resolveItemEssences: this._buildEssenceOptionResolver(recipe, resolveComponent),
     });
@@ -867,10 +869,7 @@ export class RecipeManager {
     for (const ingredientSet of recipe.ingredientSets) {
       const selection = resolveSet(ingredientSet, optionOverrides);
 
-      // Track the first set's selection for the unsatisfied fallback display.
-      if (firstSetSelection === null) {
-        firstSetSelection = selection;
-      }
+      firstSetSelection ??= selection;
 
       let essencesMet = true;
       if (features.enableEssences && Object.keys(ingredientSet.essences || {}).length > 0) {
@@ -910,8 +909,7 @@ export class RecipeManager {
       }
     }
 
-    // Build tool states from the satisfiable set, or the first set as fallback, reusing the
-    // gathering tool matcher so the presence check agrees with attempt validation.
+    // Tool states from the satisfiable set, else the first, through the gathering tool matcher.
     const displaySet = satisfiableSet || ingredientSatisfiableSet || firstSet;
     const displaySelection =
       satisfiableSetSelection || ingredientSatisfiableSelection || firstSetSelection;
@@ -1183,9 +1181,11 @@ export class RecipeManager {
   /** The display choices; `context.resolveSet` probes the set under other band overrides. */
   _buildIngredientChoices(recipe, set, selection, items, overrides, context) {
     const { craftingActor = null, resolveSet, ...rest } = context;
+    const coin = this._currencySeams();
     return buildIngredientChoices(recipe, displaySeams(this), set, selection, items, overrides, {
       ...rest,
-      currencyBalance: buildCurrencyBalanceProbe(craftingActor, recipe, this._currencySeams()),
+      currencyBalance: buildCurrencyBalanceProbe(craftingActor, recipe, coin),
+      affordsTogether: buildCurrencySpendsAffordProbe(craftingActor, recipe, coin),
       probe: (groupId, override) => resolveSet(set, { ...overrides, [groupId]: override }),
     });
   }

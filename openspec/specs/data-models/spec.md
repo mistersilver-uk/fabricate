@@ -2297,12 +2297,19 @@ When the crafting system has `requirements.currency.enabled === true`, a currenc
 
 1. Selection is **items-first, currency-fallback** per group.
    Every non-currency option is tried first; the first item-satisfiable option wins even if a currency option is authored earlier (items strictly beat currency).
-   Only if no item option satisfies does the resolver choose the first AFFORDABLE currency option in author order among the group's currency options.
+   Only if no item option satisfies does the resolver choose the first currency option, in author order among the group's currency options, that the actor can afford together with the currency spends the rest of the selection commits.
+   Where several assignments fit, the first found under `recipes-and-steps` §Deterministic pick wins.
 2. Affordability is evaluated against the crafting actor through the world's currency profile and spend strategy (`actorProperty` / `actorInventory` / `macro`), which the system's toggle only admits or refuses.
-   The craftability display and the engine execution resolve currency against the **same** actor, so what a player sees agrees with what the craft spends.
+   Every currency spend of one ingredient set's selection is judged together, aggregated per terminal base unit exactly as the engine's all-affordable gate aggregates them: fixed currency requirements, chosen currency options, and the currency parts of a chosen All-of Alternative.
+   A selection whose currency spends each fit the purse alone but not together is not satisfiable.
+   When no assignment fits, the resolver charges every group with exactly one option first and then every other currency spend, each in author order, and reports short the first spend the remaining purse cannot cover, with `have: 0`.
+   A `macro` strategy is judged optimistically, because only its asynchronous check can answer.
+   The craftability display and the engine execution resolve currency against the **same** actor and the same aggregate, so what a player sees agrees with what the craft spends.
    With no crafting actor the currency option is treated as unaffordable (shown missing); it never throws.
-3. The engine computes the chosen item plan and currency spends **once** for a craft, then runs an all-affordable gate over the chosen spends — aggregated per terminal base unit — **before** any item or currency mutation.
-   On a shortfall the craft aborts with an `Insufficient currency` message and zero mutation, and never falls back to an unselected item plan.
+3. The engine computes the chosen item plan and currency spends **once** for a craft, and refuses any selection that is not satisfied, so a short currency spend is never left unpaid.
+   Because the resolver already judges the spends together (clause 2), a shortfall known when the craft is offered refuses earlier as missing materials, naming the short currency part and the currency the craft already spends beside it.
+   The engine then runs an all-affordable gate over the chosen spends, aggregated per terminal base unit, **before** any item or currency mutation.
+   The gate stays authoritative for a `macro` strategy and for a balance that changes between display and craft: on a shortfall there the craft aborts with an `Insufficient currency` message and zero mutation, and never falls back to an unselected item plan.
 4. On the CRAFT path, currency is deducted after item consumption on success (and on a failure path only when the failure policy consumes ingredients).
    The scope matters because the companion contract's pooled holdings consume settles in the same order for a different reason, and the two agree rather than merely coinciding: an earlier draft of that member had them opposed.
    Here the order follows from the craft's own sequencing; there it follows from which leg has a reliable inverse — a deleted component is restorable exactly, while a currency give-back may be absent or lossy — so the recoverable leg is taken first in both.

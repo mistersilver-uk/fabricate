@@ -12,14 +12,20 @@ import { allOfCard } from './recipeAllOfDisplay.js';
 const toCount = (value) => Math.max(0, Number(value) || 0);
 const spareOf = (part) => Math.max(0, part.have - part.claimedAbove);
 
-/** A currency part's balance and claims in its own unit; an unreadable balance reads as the
- * affordance verdict, its need when affordable and none otherwise. */
-function currencyStock(part, prior, { currencyBalance, affordCurrency }) {
+/**
+ * A currency part's balance and claims in its own unit, given the `prior` spends above it. An
+ * unreadable balance reads as the affordance verdict, its need when affordable alone and none
+ * otherwise, and all of it used above when `affordsTogether` refuses it beside `prior`.
+ */
+export function currencyStock(part, prior, { currencyBalance, affordCurrency, affordsTogether }) {
   const { unit, amount } = part.match;
   const balance = currencyBalance?.balanceIn(unit) ?? null;
   if (balance === null) {
     const affords = typeof affordCurrency === 'function' && Boolean(affordCurrency(part.match));
-    return { have: affords ? toCount(amount) : 0, claimedAbove: 0 };
+    const have = affords ? toCount(amount) : 0;
+    const fits =
+      typeof affordsTogether !== 'function' || affordsTogether([...prior, { unit, amount }]);
+    return { have, claimedAbove: fits ? 0 : have };
   }
   const worth = currencyBalance.worth(unit);
   const claimed = prior.reduce(

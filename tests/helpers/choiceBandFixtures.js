@@ -75,14 +75,17 @@ export const STAGE_ITEMS = Object.freeze([
 ]);
 
 const afford = (balance) => (match) => balance >= Number(match?.amount);
+const affordTogether = (balance) => (spends) =>
+  spends.reduce((sum, spend) => sum + Number(spend?.amount), 0) <= balance;
 const purse = (balance) => ({ balanceIn: () => balance, worth: () => 1 });
 
 /**
  * Bands where a part-by-part count could disagree with the solver, each over group `g`: a tag part
  * sharing a stack with an exact part, the same with the tag part authored and listed first, a coin
- * option under a fixed coin cost each affordable alone, a coin option the purse holds but the
- * spender refuses, and a group the resolver reports short through its bare `{ group }` fallback,
- * an entry that names no row of any option.
+ * option the purse pays exactly beside a fixed coin cost, a coin option the purse holds but the
+ * spender refuses, one the purse cannot pay beside the fixed cost above it, and a group the
+ * resolver reports short through its bare `{ group }` fallback, an entry that names no row of any
+ * option.
  */
 export const VERDICT_CASES = Object.freeze({
   tagSharesStack: {
@@ -106,15 +109,28 @@ export const VERDICT_CASES = Object.freeze({
       { id: 'g', options: [component('oak'), coins('sp', 15)] },
     ],
     items: [],
-    affordCurrency: afford(30),
-    balance: purse(30),
+    affordCurrency: afford(35),
+    affordSpendsTogether: affordTogether(35),
+    balance: purse(35),
   },
   coinsRefused: {
     groups: [{ id: 'g', options: [component('oak'), coins('sp', 15)] }],
     items: [],
     overrides: { g: { optionIndex: 1 } },
     affordCurrency: () => false,
+    affordSpendsTogether: affordTogether(30),
     balance: purse(30),
+  },
+  coinsExhausted: {
+    groups: [
+      { id: 'fixed', options: [coins('sp', 6)] },
+      { id: 'g', options: [component('oak'), coins('sp', 6)] },
+    ],
+    items: [],
+    overrides: { g: { optionIndex: 1 } },
+    affordCurrency: afford(10),
+    affordSpendsTogether: affordTogether(10),
+    balance: purse(10),
   },
   shortfallNamesNoRow: {
     groups: [{ id: 'g', options: [component('steel'), component('oak')] }],

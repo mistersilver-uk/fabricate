@@ -108,8 +108,13 @@ describe('a band coin tile through the manager evaluation', () => {
       const band = result.ingredientChoices.find((choice) => choice.groupId === 'band');
       assert.equal(band.band, true);
       const [part] = band.options[1].parts;
-      assert.deepEqual([part.have, part.need, part.satisfied], [30, 15, true]);
-      assert.equal(band.options[1].satisfied, true);
+      // The fee's 20 sp is claimed above, so the 15 sp frame cannot be paid beside it.
+      assert.deepEqual(
+        [part.have, part.claimedAbove, part.need, part.satisfied],
+        [30, 20, 15, false]
+      );
+      assert.equal(band.options[1].satisfied, false);
+      assert.equal(result.canCraft, false);
     } finally {
       Object.assign(globalThis, { game: previous });
     }

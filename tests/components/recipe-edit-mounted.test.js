@@ -97,12 +97,12 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/recipe/toolRequirementRows.js',
   'src/models/ingredientAssignment.js',
   'src/models/ingredientAllOfPlan.js',
+  'src/models/ingredientPurse.js',
   'src/models/ingredientEssenceBlock.js',
   'src/models/ingredientLedger.js',
   // The essence block imports the shared essence allocator.
   'src/utils/essenceAllocation.js',
-  // …and the ledger imports the canonical stack-quantity accessor plus its own
-  // two dependencies (the shared path walker and the per-system preset table).
+  // …and the ledger the stack-quantity accessor, the path walker and the preset table.
   'src/systems/itemStackQuantity.js',
   'src/config/stackQuantityPathPresets.js',
   'src/utils/objectPath.js',

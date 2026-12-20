@@ -104,14 +104,14 @@ import {
 import { SALVAGE_REFUSAL_CODES as SALVAGE_CODES, craftInputRefusal } from './craftRefusalCodes.js';
 import {
   buildCurrencyAffordProbe,
+  buildCurrencySpendsAffordProbe,
   checkCurrencySpends,
-  CURRENCY_SETUP_INCOMPLETE_MESSAGE,
   getCurrencyRequirementConfig,
   refundCurrencySpends,
   resolveCurrencyContext,
   spendCurrencySpends,
 } from './currencyAffordance.js';
-import { formatCurrencyRequirement, normalizeCurrencyUnit } from './currencyProfile.js';
+import { normalizeCurrencyUnit } from './currencyProfile.js';
 import {
   hasStackQuantity,
   readStoredStackQuantity,
@@ -121,9 +121,11 @@ import { iterativeStartRefusal } from './iterative/iterativeCraftGate.js';
 import { iterativeStartInputs } from './iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from './iterative/iterativeStepStart.js';
 import { describeIterativeAttemptCheck } from './iterativeEnginePort.js';
+import { missingCurrencyLine } from './missingCurrencyLine.js';
 import { pairPlannedTools } from './plannedToolPairs.js';
 import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
 import { buildPropertyMacroContext, iterativeMember } from './propertyMacroContext.js';
+import { missingIngredientEntry } from './recipeAllOfDisplay.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { postResultCard } from './resultCardPost.js';
 import {
@@ -3091,12 +3093,8 @@ export class CraftingEngine {
       ingredientOptionOverrides,
       essenceAllocation
     );
-    const shortAllocation = this._allocationShortfallMessage(
-      essenceAllocation,
-      craftSelection,
-      executionRecipe
-    );
-    if (shortAllocation) return abort(shortAllocation);
+    const shortfall = this._selectionShortfallMessage(craftSelection, executionRecipe);
+    if (shortfall) return abort(shortfall);
     const currencySpends = craftSelection.currencySpends || [];
 
     const toolsForSet =
@@ -4424,14 +4422,15 @@ export class CraftingEngine {
     const matcher = (ingredient, item) =>
       this.recipeManager.ingredientMatchesItem(recipe, ingredient, item, resolveComponent);
     if (typeof ingredientSet?.resolveIngredientSelection === 'function') {
-      const affordCurrency = buildCurrencyAffordProbe(craftingActor, recipe, this._currencySeams());
+      const seams = this._currencySeams();
       // An essence group option consumes items carrying that essence.
       const resolveItemEssences =
         typeof this.recipeManager?._buildEssenceOptionResolver === 'function'
           ? this.recipeManager._buildEssenceOptionResolver(recipe, resolveComponent)
           : undefined;
       return ingredientSet.resolveIngredientSelection(availableItems, matcher, {
-        affordCurrency,
+        affordCurrency: buildCurrencyAffordProbe(craftingActor, recipe, seams),
+        affordSpendsTogether: buildCurrencySpendsAffordProbe(craftingActor, recipe, seams),
         optionOverrides,
         essenceAllocation,
         resolveItemEssences,
@@ -4459,18 +4458,23 @@ export class CraftingEngine {
   }
 
   /**
-   * The missing-materials message when a player-supplied essence allocation does not fund the
-   * set, else null. A short allocation is never topped up, and `canCraft` ran before
-   * it applied, so without this the partial plan would be consumed and still awarded.
+   * The missing-materials message for a selection that is not satisfied, else null. A short
+   * allocation or currency spend is never topped up or left unpaid: `canCraft` ran before either
+   * applied, so without this the partial plan would be consumed and still awarded.
    */
-  _allocationShortfallMessage(essenceAllocation, craftSelection, executionRecipe) {
-    if (!essenceAllocation || craftSelection?.success !== false) return null;
-    const missing = {
-      ingredients: Array.isArray(craftSelection.missingGroups) ? craftSelection.missingGroups : [],
-      essences: [],
-      tools: [],
-    };
+  _selectionShortfallMessage(craftSelection, executionRecipe) {
+    if (craftSelection?.success === true) return null;
+    const groups = Array.isArray(craftSelection?.missingGroups) ? craftSelection.missingGroups : [];
+    const ingredients = groups.map(missingIngredientEntry).filter(Boolean);
+    const missing = { ingredients, essences: [], tools: [] };
     return `Missing required items:\n${this._formatMissingItems(missing, executionRecipe)}`;
+  }
+
+  /** {@link _selectionShortfallMessage} for a player-supplied essence allocation. */
+  _allocationShortfallMessage(essenceAllocation, craftSelection, executionRecipe) {
+    return essenceAllocation
+      ? this._selectionShortfallMessage(craftSelection, executionRecipe)
+      : null;
   }
 
   /** One refusal per cause: the projection's own blocker code, and the sentence for it. */
@@ -6089,7 +6093,7 @@ export class CraftingEngine {
     const currencyReason = this._missingItemsCurrencyReason(recipe);
     const lines = [];
 
-    for (const { ingredient, have, need } of missing.ingredients) {
+    for (const { ingredient, have, need, claimedSpends } of missing.ingredients) {
       let line = null;
       const componentId =
         ingredient?.match?.type === 'component' ? ingredient.match.componentId : null;
@@ -6106,16 +6110,11 @@ export class CraftingEngine {
         ingredient?.match?.type === 'currency' &&
         getMatchHandler(ingredient.match).isComplete(ingredient.match)
       ) {
-        // The `getDescription` sentence with the unit resolved. A configuration
-        // reason replaces the shortfall framing, `: have N, need N` is dropped (occurrence
-        // counts, not coins), and the reason is not joined into the toast.
-        const cost = formatCurrencyRequirement(ingredient.match, currencyUnits);
-        if (currencyReason) {
-          console.warn('Fabricate | Currency requirement could not be priced:', currencyReason);
-        }
-        line = currencyReason
-          ? `Requires ${cost}. ${CURRENCY_SETUP_INCOMPLETE_MESSAGE}`
-          : `Insufficient currency. Requires ${cost}.`;
+        line = missingCurrencyLine(ingredient.match, {
+          units: currencyUnits,
+          reason: currencyReason,
+          claimedSpends,
+        });
       }
       if (!line) {
         const description =

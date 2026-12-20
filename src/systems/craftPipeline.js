@@ -243,12 +243,13 @@ export async function resolveCraftInputs(engine, ctx) {
     ingredientOptionOverrides,
     essenceAllocation
   );
-  const shortAllocation = engine._allocationShortfallMessage(
-    essenceAllocation,
-    craftSelection,
-    executionRecipe
-  );
-  if (shortAllocation) return refuse(CODES.ESSENCE_ALLOCATION_SHORT, shortAllocation);
+  // Any unsatisfied selection refuses, an explicit set's included, so a short currency spend is
+  // never left unpaid.
+  const shortfall = engine._selectionShortfallMessage(craftSelection, executionRecipe);
+  if (shortfall) {
+    const code = essenceAllocation ? CODES.ESSENCE_ALLOCATION_SHORT : CODES.MISSING_ITEMS;
+    return refuse(code, shortfall);
+  }
   return {
     craftInputs: {
       executionRecipe,

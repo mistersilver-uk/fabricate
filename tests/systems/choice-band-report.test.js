@@ -31,13 +31,17 @@ before(() => {
 after(() => restoreI18n?.());
 
 /** The option choices for `groups` over `items`, resolved the way the manager resolves a set. */
-function choicesFor(groups, items, { overrides = {}, affordCurrency, balance = null } = {}) {
+function choicesFor(
+  groups,
+  items,
+  { overrides = {}, affordCurrency, affordSpendsTogether, balance = null } = {}
+) {
   const ingredientSet = IngredientSet.fromJSON({ ingredientGroups: groups });
   const resolve = (optionOverrides) =>
     ingredientSet.resolveIngredientSelection(
       items,
       (option, item) => matchesItem(null, option, item),
-      { optionOverrides, affordCurrency }
+      { optionOverrides, affordCurrency, affordSpendsTogether }
     );
   const choices = buildIngredientChoices(
     null,
@@ -48,6 +52,7 @@ function choicesFor(groups, items, { overrides = {}, affordCurrency, balance = n
     overrides,
     {
       affordCurrency,
+      affordsTogether: affordSpendsTogether,
       currencyUnits: [{ id: 'sp', abbreviation: 'sp', label: 'Silver' }],
       currencyBalance: balance,
       probe: (groupId, override) => resolve({ ...overrides, [groupId]: override }),
@@ -127,6 +132,10 @@ describe('the band report over one stage', () => {
   });
 });
 
+/** A purse of `balance` silver judging spends together. */
+const together = (balance) => (spends) =>
+  spends.reduce((sum, spend) => sum + Number(spend.amount), 0) <= balance;
+
 describe('a currency part in the band report', () => {
   const groups = [{ id: 'g', options: [component('oak'), coins('sp', 40)] }];
 
@@ -135,6 +144,7 @@ describe('a currency part in the band report', () => {
     const [, silver] = choicesFor(groups, [stack('oak', 0)], {
       balance,
       affordCurrency: () => false,
+      affordSpendsTogether: together(30),
     }).get('g').options;
     assert.deepEqual(reportOf(silver), [{ have: 30, need: 40, claimedAbove: 0 }]);
     assert.equal(silver.parts[0].unitLabel, 'sp');
@@ -151,9 +161,11 @@ describe('a currency part in the band report', () => {
       { id: 'fixed', options: [coins('sp', 20)] },
       { id: 'g', options: [component('oak'), { allOf: [coins('sp', 5), coins('gp', 1)] }] },
     ];
-    const [, allOf] = choicesFor(purseGroups, [], { balance, affordCurrency: () => true }).get(
-      'g'
-    ).options;
+    const [, allOf] = choicesFor(purseGroups, [], {
+      balance,
+      affordCurrency: () => true,
+      affordSpendsTogether: together(1000),
+    }).get('g').options;
     assert.deepEqual(reportOf(allOf), [
       { have: 100, need: 5, claimedAbove: 20 },
       { have: 10, need: 1, claimedAbove: 3 },
@@ -162,10 +174,33 @@ describe('a currency part in the band report', () => {
 
   it('reads an unreadable balance as the affordance verdict', () => {
     const balance = { balanceIn: () => null, worth: () => 1 };
-    const [, affordable] = choicesFor(groups, [], { balance, affordCurrency: () => true }).get(
-      'g'
-    ).options;
+    const [, affordable] = choicesFor(groups, [], {
+      balance,
+      affordCurrency: () => true,
+      affordSpendsTogether: () => true,
+    }).get('g').options;
     assert.deepEqual(reportOf(affordable), [{ have: 40, need: 40, claimedAbove: 0 }]);
+  });
+
+  it('reads an unreadable balance used above when the purse cannot pay it beside the cost above', () => {
+    const balance = { balanceIn: () => null, worth: () => 1 };
+    const above = [{ id: 'fixed', options: [coins('sp', 30)] }, ...groups];
+    const [, coin] = choicesFor(above, [], {
+      balance,
+      affordCurrency: (match) => Number(match.amount) <= 50,
+      affordSpendsTogether: together(50),
+    }).get('g').options;
+    assert.deepEqual(reportOf(coin), [{ have: 40, need: 40, claimedAbove: 40 }]);
+    assert.equal(coin.satisfied, false);
+  });
+
+  it('currency above exhausts the purse: frame short, have 10 / used above 6 / need 6', () => {
+    const { groups: exhausted, ...rest } = VERDICT_CASES.coinsExhausted;
+    const choice = choicesFor(exhausted, [], rest).get('g');
+    assert.equal(choice.selectedOptionIndex, 1);
+    assert.deepEqual(reportOf(choice.options[1]), [{ have: 10, need: 6, claimedAbove: 6 }]);
+    assert.equal(choice.options[1].satisfied, false);
+    assert.equal(choice.options[1].parts[0].satisfied, false);
   });
 });
 
@@ -204,11 +239,11 @@ describe('a band that agrees with the solver part by part', () => {
     assert.deepEqual(verdicts(choice.options[0]), [false, [false]]);
   });
 
-  it('reads a coin option met when the spender affords each cost alone', () => {
+  it('reads a coin option met when the purse pays it exactly beside the cost above', () => {
     const choice = caseChoice('coinsAbove');
     assert.equal(choice.selectedOptionIndex, 1);
     assert.deepEqual(verdicts(choice.options[1]), [true, [true]]);
-    assert.deepEqual(reportOf(choice.options[1]), [{ have: 30, need: 15, claimedAbove: 15 }]);
+    assert.deepEqual(reportOf(choice.options[1]), [{ have: 35, need: 15, claimedAbove: 20 }]);
   });
 
   it('reads a coin option short when the spender refuses it, whatever the purse holds', () => {

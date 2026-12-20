@@ -12,6 +12,7 @@ import {
   currencySpendFor,
   undoLedger,
 } from './ingredientLedger.js';
+import { chargeGreedySpend } from './ingredientPurse.js';
 
 const isCurrency = (option) => option?.match?.type === 'currency';
 
@@ -19,7 +20,7 @@ const isCurrency = (option) => option?.match?.type === 'currency';
 const isUnplannablePart = (part) => part?.match?.type === 'essence' || isAllOfOption(part);
 
 /** Whether an option ranks with the currency options: currency, or an All-of with a currency part. */
-const ranksWithCurrency = (option) => optionParts(option).some(isCurrency);
+export const ranksWithCurrency = (option) => optionParts(option).some(isCurrency);
 
 /** A group's options in solving order: item options in author order, then the currency-ranked. */
 export function rankedOptions(options) {
@@ -39,8 +40,8 @@ export function choiceSpends({ option, currency }) {
   return currency ? [{ unit: currency.unit, amount: currency.amount, ingredient: option }] : [];
 }
 
-/** Each currency part's spend, or null when one is unaffordable. */
-function partSpends(option, affordCurrency) {
+/** Each currency part's spend, or null when one is unaffordable alone. */
+export function partSpends(option, affordCurrency) {
   const spends = [];
   for (const part of option.allOf) {
     if (!isCurrency(part)) continue;
@@ -80,13 +81,19 @@ function* jointPlans(parts, position, scan) {
   }
 }
 
+/** A currency part charged against the purse: short with `claimedSpends` when it does not fit. */
+function planCurrencyPartGreedy(part, pass, need) {
+  const spend = currencySpendFor(part, pass.ctx.affordCurrency);
+  if (!spend) return { ingredient: part, have: 0, need, ok: false };
+  const claimedSpends = chargeGreedySpend(pass, { ...spend, ingredient: part });
+  if (claimedSpends) return { ingredient: part, have: 0, need, ok: false, claimedSpends };
+  return { ingredient: part, have: need, need, ok: true, spend };
+}
+
 /** One part planned greedily into `plan`, its ledger writes journalled. */
 function planPartGreedy(part, pass, plan, journal) {
   const need = part?.quantity ?? 1;
-  if (isCurrency(part)) {
-    const spend = currencySpendFor(part, pass.ctx.affordCurrency);
-    return { ingredient: part, have: spend ? need : 0, need, ok: Boolean(spend), spend };
-  }
+  if (isCurrency(part)) return planCurrencyPartGreedy(part, pass, need);
   if (isUnplannablePart(part)) return { ingredient: part, have: 0, need, ok: false };
   const candidate = buildItemPlanForOption(part, null, pass);
   if (candidate.ok) commitItemPlan(candidate.plan, plan, pass.remaining, journal);
@@ -101,13 +108,23 @@ function planPartGreedy(part, pass, plan, journal) {
 export function resolveAllOfGreedy(group, option, pass) {
   const journal = [];
   const plan = [];
+  const purseMark = pass.purse?.mark();
   const parts = option.allOf.map((part) => planPartGreedy(part, pass, plan, journal));
   undoLedger(pass.remaining, journal, 0);
   const short = parts.length === 0 ? { have: 0, need: 1 } : parts.find((part) => !part.ok);
   if (short) {
+    pass.purse?.popTo(purseMark);
     const report = parts.map(({ ingredient, have, need }) => ({ ingredient, have, need }));
+    const { have, need, claimedSpends } = short;
     return {
-      missing: { group, ingredient: option, have: short.have, need: short.need, parts: report },
+      missing: {
+        group,
+        ingredient: option,
+        have,
+        need,
+        parts: report,
+        ...(claimedSpends && { claimedSpends }),
+      },
     };
   }
   commitItemPlan(plan, pass.plan, pass.remaining);
