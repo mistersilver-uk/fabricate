@@ -2231,7 +2231,7 @@
 /* The published form's line, drawn when a caller passes no `row`: the record's name over its muted detail. */
 .fabricate-sortable-list-text {
   display: grid;
-  gap: 2px;
+  gap: var(--fab-space-2xs);
   min-width: 0;
   flex: 1 1 auto;
 }
