@@ -169,8 +169,9 @@ The durations you already set are kept and apply again when you turn the switch 
 
 With **Currency** on, a recipe ingredient can offer a coin cost as an alternative to items.
 By default Fabricate uses the items when the crafter has them, and takes the coins only when no item option can be met.
-Before the craft begins it checks that the crafter can afford every cost the craft will use.
-If not, the craft stops before anything is consumed and reports that there is not enough currency.
+Before the craft is offered, Fabricate adds up every coin cost the craft will use and judges the total against the crafter's purse.
+A fixed 6 gp cost beside a chosen 6 gp option therefore needs 12 gp, and the craft is not offered at 10 gp.
+If the total is short, the craft stops before anything is consumed and the message names the requirement that is short.
 A craft also stops when the world's currency setup cannot price the cost at all.
 See [Checking your currency setup]({% link world/rules/currency.md %}#checking-your-currency-setup).
 
