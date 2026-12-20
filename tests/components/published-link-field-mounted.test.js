@@ -281,4 +281,19 @@ describe('the LinkField default words in a Fabricate tree', () => {
     assert.ok(mentions(named[1], WORDS.unlink));
     assert.ok(mentions(relink.textContent, WORDS.relink));
   });
+
+  it('reads a drop through the root’s drag reader, not the drag’s text/plain JSON', async () => {
+    const { APP_DRAG_READER } = await treeHarness.loadRawModule(
+      'src/ui/svelte/util/appLocalizer.js'
+    );
+    const bridged = { type: 'Actor', uuid: 'Actor.bridged' };
+    const dropped = recorder();
+    const root = await treeHarness.mount(
+      { title: 'Drop a patron', documentType: 'Actor', onDrop: dropped.record },
+      { context: [[APP_DRAG_READER, () => bridged]] }
+    );
+    await settle();
+    drop(root.querySelector('[data-manager-item-drop-zone]'), { type: 'Actor', uuid: 'Actor.raw' });
+    assert.deepEqual(dropped.calls, [[bridged]]);
+  });
 });
