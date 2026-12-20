@@ -4,8 +4,7 @@ Navigational only: `openspec/specs/design-system/spec.md` decides, [design-syste
 Find the need, build it with the primitive the row names, and read the row's `### Requirement:` heading in the spec before writing UI code.
 A need with no row is a gap to raise with the driver, never a licence to hand-roll a look-alike.
 Near-neighbour pairs (Well vs Card, InfoStrip vs Callout vs Notice, Chip vs Kicker vs IconChip, Segmented vs OptionCards vs Toggle, ListRow vs DataTable, LinkField vs DropTarget) follow the spec's "Near-neighbour primitives are routed by a stated rule" requirement.
-Token roles name `--fab-*` families: ground is the fill, ink the text, edge the border and rung a height from the published ladders.
-A primitive marked target is specified in the library but not yet shipped.
+Token roles name `--fab-*` families: ground is the fill, ink the text, edge the border and rung a height from the published ladders; a primitive marked target is specified in the library but not yet shipped.
 
 ## Actions
 
@@ -47,7 +46,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | A record's read-only state or a tag | `<Chip>` | `src/ui/svelte/components/Chip.svelte` | thirteen `tone`s, `emphasis` outlined/lit/bare/solid/dashed, `density` default/row/list/action/tag-run/inspector/header, `tint`/`swatch` tag keys | Near-neighbour primitives are routed by a stated rule |
 | A one-line caption under a control | `<Caption>` | `src/ui/svelte/components/Caption.svelte` | `text`, `id` for the control's `aria-describedby`, 10.5px muted ink, no tone; published through `api.ui` | A control caption is one muted line the control describes itself by |
 | An uppercase micro-label | `<Kicker>` | `src/ui/svelte/components/Kicker.svelte` | `size` default/8/9, `tone` default/accent, `as` p/span/h3, muted ink | A kicker's size is a closed axis whose ink never changes |
-| A kicker with a hint beside it | `<KickerHeading>` | `src/ui/svelte/components/KickerHeading.svelte` | `label`, `hint`, `tone` forwarded to the Kicker, rest spread, no `class`; hint 10.5px/1.5 in the first of muted and secondary that clears 4.5:1 | A kicker with a hint beside it renders through KickerHeading |
+| A kicker with a hint beside it | `<KickerHeading>` | `src/ui/svelte/components/KickerHeading.svelte` | `label`, `hint`, `tone` forwarded to the Kicker, rest spread on the row, no `class`, a bare Kicker with no hint; hint 10.5px/1.5 in the first of muted and secondary that clears 4.5:1 | A kicker with a hint beside it renders through KickerHeading |
 | A record's art or glyph tile | `<IconChip>` | `src/ui/svelte/components/Medallion.svelte` | `size` rung, `tone`, `ink`, `tint` recolours the glyph only, bg-3 ground, glyph fallback | Geometry comes from the published ladders |
 | An actor's portrait | `<Avatar>` | `src/ui/svelte/components/Avatar.svelte` | `shape` round/square from the caller, `size`, `tint`, initials fallback | Geometry comes from the published ladders |
 | A labelled figure | `<StatBox>` | `src/ui/svelte/components/StatBox.svelte` | `layout` default/start, `tone` default/info/success/danger, one-line `note`, bg-1 ground, serif value | A stat box's layout is a closed axis and its note is one optional line |

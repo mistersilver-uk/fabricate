@@ -6,12 +6,12 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | localized string | `''` | The kicker's text; a blank label draws no `Kicker`. |
-  | `hint` | localized string | `''` | The line beside the kicker; a blank hint draws nothing. |
+  | `hint` | localized string | `''` | The line beside the kicker; without one a label draws a bare `<p>` `Kicker` and no row, and neither draws nothing. |
   | `tone` | `'default'` \| `'accent'` | `'default'` | Forwarded to the `Kicker`. |
 
   Rest spread:
-  - `{...rest}` lands on the root `div`, for a test or screenshot hook. Like `Kicker`, it takes no
-    `class`: a caller that needs layout keeps its own wrapper.
+  - `{...rest}` lands on the row's `div`, for a test or screenshot hook; a bare `Kicker` takes none,
+    since a spread onto a primitive's tag passes any name. Like `Kicker`, it takes no `class`.
 
   Invariants:
   - The hint inks the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on
@@ -23,10 +23,14 @@
   let { label = '', hint = '', tone = 'default', ...rest } = $props();
 </script>
 
-<div class="fab-region-heading" {...rest}>
-  {#if label}<Kicker as="span" {tone}>{label}</Kicker>{/if}
-  {#if hint}<span class="fab-region-heading-hint">{hint}</span>{/if}
-</div>
+{#if hint}
+  <div class="fab-region-heading" {...rest}>
+    {#if label}<Kicker as="span" {tone}>{label}</Kicker>{/if}
+    <span class="fab-region-heading-hint">{hint}</span>
+  </div>
+{:else if label}
+  <Kicker {tone}>{label}</Kicker>
+{/if}
 
 <style>
   .fab-region-heading {
