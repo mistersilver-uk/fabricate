@@ -119,6 +119,7 @@ async function openedText(selector) {
 
 let APP_LOCALIZER;
 let APP_TOOLTIPS;
+let APP_DRAG_READER;
 let mountWithLocalizer;
 let PICKER_COPY;
 let bridgeLocalize;
@@ -127,7 +128,8 @@ let bridgeTooltips;
 before(async () => {
   await harness.setup();
   // The copy the compiled tree imports, so its context key is the one the picker reads.
-  ({ APP_LOCALIZER, APP_TOOLTIPS, mountWithLocalizer } = await harness.loadRawModule(LOCALIZER));
+  ({ APP_LOCALIZER, APP_TOOLTIPS, APP_DRAG_READER, mountWithLocalizer } =
+    await harness.loadRawModule(LOCALIZER));
   ({ PICKER_COPY } = await harness.loadRawModule(PICKER_MODEL));
   ({ localize: bridgeLocalize, foundryTooltips: bridgeTooltips } =
     await harness.loadRawModule(BRIDGE));
@@ -264,6 +266,18 @@ describe('mountWithLocalizer', () => {
     mountWithLocalizer(mount, () => '', tooltips)('Root', { target: {} });
     assert.ok(handed.get(APP_TOOLTIPS) === tooltips, 'the tooltips are the context');
     assert.equal(typeof handed.get(APP_LOCALIZER), 'function', 'beside the localizer');
+  });
+
+  it('hands every tree the drag reader it is given, and adds none when given none', () => {
+    const handed = [];
+    const mount = (_component, options) => {
+      handed.push(options.context);
+    };
+    const reader = () => ({});
+    mountWithLocalizer(mount, () => '', null, reader)('Root', { target: {} });
+    mountWithLocalizer(mount, () => '')('Root', { target: {} });
+    assert.ok(handed[0].get(APP_DRAG_READER) === reader, 'the reader is the context');
+    assert.ok(!handed[1].has(APP_DRAG_READER), 'no reader was given, so none is added');
   });
 
   it('keeps every entry of a context the caller passes, beside the localizer', () => {
