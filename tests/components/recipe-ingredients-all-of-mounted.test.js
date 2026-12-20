@@ -273,6 +273,7 @@ describe('an All-of readiness issue', () => {
           { allOf: ['oak', 'hide', 'bone', 'oak', 'hide'].map(component) },
         ],
       },
+      { id: 'g4', options: [component('ash'), { allOf: [component('oak')] }] },
     ];
     await openTab(groups);
     const { issues } = evaluateRecipeReadiness({

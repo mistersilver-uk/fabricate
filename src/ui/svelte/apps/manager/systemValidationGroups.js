@@ -131,6 +131,15 @@ const ISSUE_LABELS = {
     'A choice of rewards has an “All of” option of fewer than two results.',
   ],
   allOfTooLong: ['IssueAllOfTooLong', 'An “All of” option holds more than four requirements.'],
+  allOfTooFew: ['IssueAllOfTooFew', 'An “All of” option holds fewer than two requirements.'],
+  resultAllOfPartRepeated: [
+    'IssueResultAllOfPartRepeated',
+    'A choice of rewards has an “All of” option that lists one result twice.',
+  ],
+  resultAllOfTooLong: [
+    'IssueResultAllOfTooLong',
+    'A choice of rewards has an “All of” option of more than four results.',
+  ],
   RECIPE_RESULT_ALL_OF_MODE: [
     'IssueResultAllOfMode',
     'A choice of rewards offers an “All of” option, which this mode cannot use.',

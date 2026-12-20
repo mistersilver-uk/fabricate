@@ -1,19 +1,24 @@
 /**
- * The Validation tab's report on an ingredient-side All-of Alternative: an empty part blocks
- * enabling, a repeated part and more than four parts are advice, and each issue addresses its
- * requirement and names the option. A recipe without an All-of draws no row for it, and every
- * issue the module raises is worded in the language file.
+ * The Validation tab's report on an All-of Alternative on either side: too few parts or an empty
+ * part blocks enabling, a repeated part and more than four parts are advice, and each issue
+ * addresses its requirement and names the option, with its set in a step of several sets or its
+ * choice group in a result set of several. A recipe without an All-of draws no row for it, and
+ * every issue the module raises is worded in the language file.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { ALL_OF_ISSUES } from '../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
+import {
+  ALL_OF_ISSUES,
+  RESULT_ALL_OF_ISSUES,
+} from '../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
 import {
   CHECK_TO_ISSUES,
   evaluateRecipeReadiness,
   recipeValidationRowStates,
 } from '../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
+import { setDisplayName } from '../src/ui/svelte/apps/manager/recipe/setDrafts.js';
 
 const component = (componentId) => ({ quantity: 1, match: { type: 'component', componentId } });
 const currency = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'gp', amount } });
@@ -111,11 +116,16 @@ describe('an All-of Alternative’s readiness issues', () => {
     assert.equal(issues[0].focusTarget, 'ingredient-group-g2-option-3');
   });
 
-  it('an All-of of fewer than two parts blocks enabling as an empty part', () => {
-    for (const parts of [[], [component('oak')]]) {
+  it('an All-of of fewer than two parts blocks enabling as too few, even with an empty part', () => {
+    for (const parts of [[], [component('oak')], [EMPTY]]) {
       const readiness = readinessOf([{ id: 'g1', options: [allOf(...parts), component('bone')] }]);
-      const [issue] = allOfIssues(readiness);
-      assert.equal(issue?.id, 'allOfPartEmpty', `${parts.length} part(s)`);
+      const issues = allOfIssues(readiness);
+      assert.deepEqual(
+        issues.map(({ id }) => id),
+        ['allOfTooFew'],
+        `${parts.length} part(s)`
+      );
+      const [issue] = issues;
       assert.equal(issue.blocks, 'enable');
       assert.equal(checkOf(readiness).satisfied, false);
     }
@@ -129,6 +139,27 @@ describe('an All-of Alternative’s readiness issues', () => {
       allOfIssues(readiness).map((issue) => issue.id),
       ['allOfPartEmpty']
     );
+  });
+
+  it('names the set when its step holds several, and not when it holds one', () => {
+    const broken = { id: 'g1', options: [allOf(component('oak'), EMPTY), component('bone')] };
+    const plain = { id: 'g0', options: [component('ash')] };
+    for (const sets of [
+      [
+        { id: 's1', name: 'Salvage', ingredientGroups: [broken] },
+        { id: 's2', ingredientGroups: [plain] },
+      ],
+      [
+        { id: 's1', ingredientGroups: [plain] },
+        { id: 's2', ingredientGroups: [broken] },
+      ],
+    ]) {
+      const index = sets.findIndex((set) => set.ingredientGroups.includes(broken));
+      const [issue] = allOfIssues(readinessOf([], { ingredientSets: sets }));
+      assert.equal(issue.setName, setDisplayName(sets[index], index));
+    }
+    const [single] = allOfIssues(readinessOf([broken]));
+    assert.ok(!('setName' in single), 'a single-set step names no set');
   });
 
   it('carries the step of a multi-step recipe', () => {
@@ -231,6 +262,75 @@ describe('a result All-of’s readiness issue', () => {
     assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes('resultAllOfTooFew'));
   });
 
+  it('places each option in its choice group when the set holds several', () => {
+    const kit = { id: 'kit', allOf: [row('k1'), row('k2', null)] };
+    const readiness = readinessOf([{ id: 'g1', options: [component('bone')] }], {
+      resultGroups: [
+        {
+          id: 'r1',
+          results: [
+            { id: 'first', alternatives: [row('a'), kit] },
+            { id: 'second', alternatives: [kit, row('b')] },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      raised(readiness).map(({ params, focusTarget }) => [params, focusTarget]),
+      [
+        [{ option: 2, set: 1, group: 1 }, 'result-choice-first-option-2'],
+        [{ option: 1, set: 1, group: 2 }, 'result-choice-second-option-1'],
+      ]
+    );
+    assert.ok(!('group' in raised(resultsOf([row('a'), kit]))[0].params), 'one group, no place');
+  });
+
+  it('advises on a repeated row, named, and on more than four rows, and blocks on neither', () => {
+    const advice = (readiness) =>
+      readiness.issues
+        .filter(({ id }) => RESULT_ALL_OF_ISSUES.includes(id))
+        .map(({ id, severity, blocks, params }) => ({ id, severity, blocks, params }));
+    const named = (alternatives) =>
+      evaluateRecipeReadiness(
+        {
+          name: 'Wrap',
+          ingredientSets: [
+            { id: 's1', ingredientGroups: [{ id: 'g1', options: [component('bone')] }] },
+          ],
+          resultGroups: [{ id: 'r1', results: [{ id: 'loot', alternatives }] }],
+        },
+        {
+          componentOptions: [{ id: 'axe', name: 'Hand Axe' }],
+          systemRecipes: [{ id: 'r9', name: 'Tanning' }],
+        }
+      );
+    const lesson = (id) => ({ id, kind: 'knowledge', recipeId: 'r9', quantity: 1 });
+    for (const [parts, part] of [
+      [[row('k1'), row('k2')], 'Hand Axe'],
+      [[lesson('l1'), row('k1'), lesson('l2')], 'Tanning'],
+    ]) {
+      assert.deepEqual(advice(named([{ id: 'kit', allOf: parts }, row('a')])), [
+        {
+          id: 'resultAllOfPartRepeated',
+          severity: 'warning',
+          blocks: undefined,
+          params: { option: 1, set: 1, part },
+        },
+      ]);
+    }
+    const rows = ['b', 'c', 'd', 'e'].map((id) => row(id, `c-${id}`));
+    assert.deepEqual(advice(named([{ id: 'kit', allOf: rows }, row('a')])), []);
+    assert.deepEqual(
+      advice(named([{ id: 'kit', allOf: [...rows, row('f', 'c-f')] }, row('a')])).map(
+        ({ id }) => id
+      ),
+      ['resultAllOfTooLong']
+    );
+    for (const id of ['resultAllOfPartRepeated', 'resultAllOfTooLong']) {
+      assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes(id), `${id} under the choice check`);
+    }
+  });
+
   it('a chosen currency or taught recipe names its subject, so nothing is raised', () => {
     const coin = { id: 'c', kind: 'currency', unit: 'gp', quantity: 2 };
     const lesson = { id: 'l', kind: 'knowledge', recipeId: 'r9', quantity: 1 };
@@ -264,6 +364,13 @@ describe('the All-of readiness copy', () => {
       assert.match(sentence, /\{part\}/, 'the repeated part is named');
     }
     assert.equal(typeof validation.CheckAllOfOptionsValid, 'string', 'the check has a lang key');
+    for (const id of RESULT_ALL_OF_ISSUES) {
+      assert.match(validation[`Issue${pascal(id)}`], /\{name\}.*\{option\}/, `${id} by name`);
+      assert.match(validation[`Issue${pascal(id)}At`], /\{set\}.*\{option\}/, `${id} by place`);
+    }
+    assert.match(validation.IssueResultAllOfPartRepeated, /\{part\}/);
+    assert.match(validation.IssueResultAllOfPartRepeatedAt, /\{part\}/);
+    assert.match(validation.OptionInChoice, /\{option\}.*\{group\}|\{group\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfPartEmpty, /\{name\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfPartEmptyAt, /\{set\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfTooFew, /\{name\}.*\{option\}/);

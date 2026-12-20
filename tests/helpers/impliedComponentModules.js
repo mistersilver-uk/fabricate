@@ -166,11 +166,16 @@ export const IMPLIED_MODULES = Object.freeze(
       'src/ui/svelte/apps/manager/recipe/RecipeIngredientsTab.svelte',
       ['src/ui/svelte/apps/manager/recipe/createEntrySeam.js'],
     ],
-    // The readiness of an ingredient All-of, which the recipe's readiness reads once.
+    // The readiness of an All-of, which the recipe's readiness reads once, naming a set by its draft name.
     [
       'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
       [
         'src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js',
+        'src/ui/svelte/apps/manager/recipe/setDrafts.js',
+        'src/ui/svelte/util/localizeOr.js',
+        ...CONTEXT_LOCALIZER_MODULES.slice(1),
+        'src/ui/svelte/util/draftId.js',
+        'src/utils/randomId.js',
         'src/utils/ingredientOptionLeaves.js',
         ...ALL_OF_PART_MODULES,
       ],
