@@ -37,7 +37,7 @@ const CLASS_PROPS = Object.freeze([
 ]);
 
 /**
- * Thirty-seven shared primitives, each with the namespace roots it writes and the class family it owns.
+ * Thirty-eight shared primitives, each with the namespace roots it writes and the class family it owns.
  */
 const PRIMITIVES = Object.freeze([
   Object.freeze({

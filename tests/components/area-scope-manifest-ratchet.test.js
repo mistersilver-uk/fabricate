@@ -71,8 +71,8 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/RuleSentence.svelte',
 ]);
 
-/** Below this the list is truncated rather than short; the suite lists 37 primitives. */
-const ENTRY_FLOOR = 25;
+/** Below this the list is truncated, not short: the suite lists 38 primitives over 46 paths. */
+const ENTRY_FLOOR = 44;
 
 /**
  * @param {string} source the area-scope suite's text
