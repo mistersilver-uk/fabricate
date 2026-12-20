@@ -1432,6 +1432,12 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.ok(consumed.textContent.includes(jcopy('Stage.Consumed')), 'says it was consumed, not will be');
     assert.ok(consumed.textContent.includes(jcopy('Stage.SpentAtStart')));
     assert.ok(!consumed.textContent.includes(jcopy('Stage.Requirements')), 'never the pre-start heading');
+    const heading = consumed.querySelector(':scope > .fab-region-heading');
+    assert.deepEqual(
+      [heading?.querySelector('.fab-kicker')?.textContent, heading?.querySelector('.fab-region-heading-hint')?.textContent],
+      [jcopy('Stage.Consumed'), jcopy('Stage.SpentAtStart')],
+      'the receipt heads itself through KickerHeading'
+    );
     const rows = [...consumed.querySelectorAll('[data-list-row]')].map((row) => row.textContent);
     assert.equal(rows.length, 2, 'one row per recorded item');
     assert.ok(rows[0].includes('Star Iron'), `the recorded item, not the authored one: ${rows[0]}`);

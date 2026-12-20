@@ -250,9 +250,14 @@ describe('ChoiceGroup result side: the All-of box', () => {
     const caption = box.querySelector('[data-recipe-all-of-invalid]');
     assert.equal(caption.textContent.trim(), rendered(`${ALL_OF}.ResultInvalidEmpty`));
     assert.equal(box.getAttribute('aria-describedby'), caption.id);
-    const search = box.querySelectorAll(PARTS)[1].querySelector(SEARCH);
+    const [filled, empty] = box.querySelectorAll(PARTS);
+    const search = empty.querySelector(SEARCH);
     assert.equal(search.getAttribute('aria-invalid'), 'true');
     assert.equal(search.getAttribute('aria-describedby'), caption.id, 'the caption says why');
+    assert.ok(
+      !filled.querySelector(`[aria-describedby~="${caption.id}"]`),
+      'a chosen row is not described by the caption'
+    );
   });
 
   it('appends a row from its adder, focusing it and saying how many it holds', async () => {

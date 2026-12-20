@@ -91,7 +91,6 @@ const drawn = (id) =>
       lines: kicker.getClientRects().length,
       height: heading.getBoundingClientRect().height,
       textOverflow: style.textOverflow,
-      headingLength: heading.textContent.trim().length,
     };
   });
 

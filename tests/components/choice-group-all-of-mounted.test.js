@@ -299,6 +299,10 @@ describe('ChoiceGroup: an All-of’s names and its mode gate', () => {
       'the caption says why'
     );
     assert.ok(filled.querySelector(SEARCH) === null, 'a chosen part draws no search field');
+    assert.ok(
+      !filled.querySelector(`[aria-describedby~="${caption.id}"]`),
+      'a chosen part is not described by the caption'
+    );
     harness.remount();
     const complete = await open({ id: 'g1', options: [kit('oak', 'hide'), component('bone')] });
     const whole = complete.options()[0];
