@@ -24,10 +24,13 @@ const RESULT_ALL_OF_MODULES = [...ALL_OF_NAME_MODULES, 'src/utils/choiceGroupSha
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
 // A Choose one band's presenter and frame, drawn wherever a requirement rail is.
 const CHOICE_BAND_PRESENTER_MODULES = [...ALL_OF_LABEL, 'src/ui/presenters/choiceBandFrames.js'];
+// The kicker-and-hint heading row the band, the rail, the slot row and the stage receipt draw.
+const KICKER_HEADING_MODULE = `${COMPONENTS}/KickerHeading.svelte`;
 const CHOICE_BAND_MODULES = [
   ...CHOICE_BAND_PRESENTER_MODULES,
   `${COMPONENTS}/ChoiceBand.svelte`,
   RADIO_ROAM_MODULE,
+  KICKER_HEADING_MODULE,
 ];
 // The stage's requirement derivation and its Choose one bands, drawn by every tree drawing a stage.
 const STAGE_BAND_MODULES = [
@@ -113,7 +116,8 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
-    [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE]],
+    [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],
+    [`${COMPONENTS}/SlotRow.svelte`, [KICKER_HEADING_MODULE]],
     // The `multiple` group's box and count template, and the manual radio keys, in every tree that
     // draws the group.
     [

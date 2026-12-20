@@ -1,7 +1,8 @@
 /**
  * ChoiceBand measured in Chromium: every frame on a line is 136px tall whatever its state, choosing
  * another frame moves and resizes nothing, a frame wider than its band wraps its tiles inside it,
- * a short frame receives the pointer at its centre, and focus never reads as the chosen mark.
+ * a short frame receives the pointer at its centre, and focus (a detached ring) never reads as
+ * choice (an inner accent edge), even with the fill forced equal.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -85,6 +86,8 @@ before(async () => {
     await harness.remount();
     markup.second = await markupOf({ frames: FRAMES, chosenId: 'b' });
     await harness.remount();
+    markup.locked = await markupOf({ frames: FRAMES, chosenId: 'a', locked: true });
+    await harness.remount();
     markup.wide = await markupOf({ frames: [WIDE], chosenId: 'w' });
   } finally {
     harness.teardown();
@@ -109,7 +112,49 @@ function boxes() {
   );
 }
 
+/** The 1px inset accent edge a chosen frame draws inside its box, as Chromium computes it. */
+let INSET_EDGE = '';
+const RING = 'solid 2px 2px';
+const NO_RING = 'none';
+
+/** A frame's computed ring, inner shadow, border colour and fill. */
+function faceOf(id) {
+  return tab.evaluate((frameId) => {
+    const style = getComputedStyle(document.querySelector(`[data-choice-band-frame="${frameId}"]`));
+    return {
+      ring:
+        style.outlineStyle === 'none'
+          ? 'none'
+          : `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`,
+      shadow: style.boxShadow,
+      border: style.borderTopColor,
+      fill: style.backgroundColor,
+    };
+  }, id);
+}
+
+/** The computed colour `token` resolves to inside the module, read through `property`. */
+function tokenColour(token, property = 'border-top-color') {
+  return tab.evaluate(
+    ([name, prop]) => {
+      const probe = document.createElement('i');
+      probe.style.setProperty(prop, `var(${name})`);
+      probe.style.borderTopStyle = 'solid';
+      document.querySelector('.fabricate').append(probe);
+      const value = getComputedStyle(probe).getPropertyValue(prop);
+      probe.remove();
+      return value;
+    },
+    [token, property]
+  );
+}
+
 describe('ChoiceBand, rendered', () => {
+  before(async () => {
+    await tab.setContent(page(wrapped('', 860)), { waitUntil: 'load' });
+    const accent = await tokenColour('--fab-accent');
+    INSET_EDGE = `${accent} 0px 0px 0px 1px inset`;
+  });
   it('draws every frame 136px tall, short and chosen alike', async () => {
     await tab.setContent(page(wrapped(markup.first, 860)), { waitUntil: 'load' });
     const heights = await tab.evaluate(() =>
@@ -138,23 +183,50 @@ describe('ChoiceBand, rendered', () => {
     assert.equal(hit, 'b');
   });
 
-  it('tells the focused frame from the chosen one by more than an outline', async () => {
-    await tab.setContent(page(wrapped(markup.second, 860)), { waitUntil: 'load' });
-    const faceOf = (id) =>
-      tab.evaluate((frameId) => {
-        const style = getComputedStyle(
-          document.querySelector(`[data-choice-band-frame="${frameId}"]`)
-        );
-        return { outline: style.outlineWidth, fill: style.backgroundColor };
-      }, id);
-    const chosenAtRest = await faceOf('b');
+  it('tells focus from choice without the fill: a detached ring against an inner edge', async () => {
+    await tab.setContent(page(wrapped(markup.first, 860)), { waitUntil: 'load' });
+    await tab.addStyleTag({
+      content: '.fab-choice-band-frame { background: #808080 !important; }',
+    });
     await tab.keyboard.press('Tab');
+    assert.equal(await tab.evaluate(() => document.activeElement.dataset.choiceBandFrame), 'a');
+    const chosenFocused = await faceOf('a');
+    assert.equal(chosenFocused.shadow, INSET_EDGE, 'a focused chosen frame keeps its inner edge');
+    assert.equal(chosenFocused.ring, RING, 'and shows the focus ring');
+    // The page holds the band's static markup, so the radio roam is not wired: focus moves from the
+    // keyed frame, which keeps Chromium's keyboard modality and so `:focus-visible`.
+    await tab.evaluate(() => document.querySelector('[data-choice-band-frame="b"]').focus());
     assert.equal(await tab.evaluate(() => document.activeElement.dataset.choiceBandFrame), 'b');
-    const chosenFocused = await faceOf('b');
-    assert.notEqual(chosenFocused.outline, chosenAtRest.outline, 'focus thickens the chosen ring');
-    await tab.evaluate(() => document.querySelector('[data-choice-band-frame="a"]').focus());
-    const unchosenFocused = await faceOf('a');
-    assert.notEqual(unchosenFocused.fill, chosenAtRest.fill, 'only the chosen frame is filled');
+    const chosen = await faceOf('a');
+    const focused = await faceOf('b');
+    assert.equal(chosen.fill, focused.fill, 'the fill is forced equal');
+    assert.deepEqual(
+      { chosen: [chosen.ring, chosen.shadow], focused: [focused.ring, focused.shadow] },
+      { chosen: [NO_RING, INSET_EDGE], focused: [RING, 'none'] }
+    );
+  });
+
+  it('draws a short chosen frame with its danger border and the inner accent edge', async () => {
+    await tab.setContent(page(wrapped(markup.second, 860)), { waitUntil: 'load' });
+    const face = await faceOf('b');
+    const danger = await tokenColour('--fab-danger-border');
+    assert.deepEqual(
+      { border: face.border, shadow: face.shadow, ring: face.ring },
+      { border: danger, shadow: INSET_EDGE, ring: NO_RING }
+    );
+  });
+
+  it('draws a locked chosen frame with the inner edge and fill, and a Not used one with neither', async () => {
+    await tab.setContent(page(wrapped(markup.locked, 860)), { waitUntil: 'load' });
+    const chosen = await faceOf('a');
+    const unused = await faceOf('c');
+    const active = await tokenColour('--fab-surface-active', 'background-color');
+    assert.deepEqual(
+      { shadow: chosen.shadow, fill: chosen.fill, ring: chosen.ring },
+      { shadow: INSET_EDGE, fill: active, ring: NO_RING }
+    );
+    assert.equal(unused.shadow, 'none');
+    assert.notEqual(unused.fill, active);
   });
 
   it('wraps a frame wider than its band inside the band', async () => {

@@ -1951,6 +1951,17 @@
     }
   },
   {
+    "spec": "<KickerHeading>",
+    "cap": "a kicker and its hint",
+    "draws": ".k-khead",
+    "path": "src/ui/svelte/components/KickerHeading.svelte",
+    "window": "player",
+    "props": {
+      "label": "Every craft uses",
+      "hint": "Always used."
+    }
+  },
+  {
     "spec": "<ChoiceBand>",
     "cap": "one band — chosen, ready and short frames",
     "draws": ":scope > div",

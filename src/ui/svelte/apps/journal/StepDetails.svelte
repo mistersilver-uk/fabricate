@@ -7,6 +7,7 @@
   import ListRow from '../../components/ListRow.svelte';
   import Chip from '../../components/Chip.svelte';
   import Kicker from '../../components/Kicker.svelte';
+  import KickerHeading from '../../components/KickerHeading.svelte';
   import JournalFactRow from './JournalFactRow.svelte';
   import StageChoiceBands from './StageChoiceBands.svelte';
   import { arrayOrEmpty } from '../../../../utils/scalars.js';
@@ -238,10 +239,10 @@
          receipt is empty — a currency-only or zero-requirement one — still says it spent at
          start rather than rendering nothing at all. -->
     <section class="journal-stage-consumed" data-journal-stage-consumed>
-      <div class="journal-stage-consumed-heading">
-        <Kicker as="span">{localize('FABRICATE.App.Journal.Stage.Consumed')}</Kicker>
-        <span class="journal-stage-consumed-hint">{requirementsHint}</span>
-      </div>
+      <KickerHeading
+        label={localize('FABRICATE.App.Journal.Stage.Consumed')}
+        hint={requirementsHint}
+      />
       {#if consumedMaterials.length > 0}
         <div class="journal-stage-consumed-items">
           {#each consumedMaterials as item (item.id)}
@@ -393,17 +394,6 @@
 
   .journal-stage-consumed {
     gap: var(--fab-space-2);
-  }
-
-  .journal-stage-consumed-heading {
-    display: flex;
-    align-items: baseline;
-    gap: var(--fab-space-2);
-  }
-
-  .journal-stage-consumed-hint {
-    color: var(--fab-text-subtle);
-    font-size: 10.5px;
   }
 
   /* The accepted four-column truncated-name image card the history sections use, so a stage's

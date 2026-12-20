@@ -2,7 +2,7 @@
 <script>
   import { focusWhenEnabled } from '../util/focusWhenEnabled.js';
   import ChoiceOptionList from './ChoiceOptionList.svelte';
-  import Kicker from './Kicker.svelte';
+  import KickerHeading from './KickerHeading.svelte';
   import SlotTile from './SlotTile.svelte';
 
   let {
@@ -82,10 +82,7 @@
 
 <div class="fab-slot-row" data-slot-row bind:this={root}>
   {#if label || hint}
-    <div class="fab-slot-row-heading">
-      {#if label}<Kicker as="span">{label}</Kicker>{/if}
-      {#if hint}<span class="fab-slot-row-hint">{hint}</span>{/if}
-    </div>
+    <KickerHeading {label} {hint} />
   {/if}
   <div class="fab-slot-row-tiles">
     {#each requirements as requirement (requirement.id)}
@@ -132,18 +129,6 @@
   .fab-slot-row {
     display: grid;
     gap: var(--fab-space-2);
-  }
-
-  .fab-slot-row-heading {
-    display: flex;
-    align-items: baseline;
-    gap: var(--fab-space-2);
-  }
-
-  .fab-slot-row-hint {
-    color: var(--fab-text-subtle);
-    font-size: 10.5px;
-    line-height: 1.5;
   }
 
   .fab-slot-row-tiles {

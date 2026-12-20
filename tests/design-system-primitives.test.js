@@ -148,6 +148,7 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/ItemDropZone.svelte',
   // The uppercase micro-label, on the converted eyebrow sites.
   'src/ui/svelte/components/Kicker.svelte',
+  'src/ui/svelte/components/KickerHeading.svelte',
   'src/ui/svelte/components/KindAdder.svelte',
   'src/ui/svelte/components/ListRow.svelte',
   // A browse list's loading and error forms, on the three frames that draw them.
