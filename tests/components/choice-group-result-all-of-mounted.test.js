@@ -7,10 +7,12 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
+import { evaluateRecipeReadiness } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { recipeResultKinds } from '../../src/ui/svelte/components/resultRows.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { choiceGroupHarness } from '../helpers/choiceGroupHarness.js';
 import { installKeyedI18n, localized, rendered } from '../helpers/localizedCopy.js';
+import { type } from '../helpers/pickerRowFixtures.js';
 
 const harness = choiceGroupHarness('fabricate-choice-group-result-all-of-');
 const ALL_OF = 'FABRICATE.Admin.Manager.Recipe.AllOf';
@@ -131,6 +133,27 @@ describe('ChoiceGroup result side: and on a player-chooses member', () => {
     assert.ok(box.matches('[data-recipe-all-of][role="group"]'), 'the box takes its place');
     assert.ok(active() === box.querySelectorAll(PARTS)[1].querySelector(SEARCH));
     assert.deepEqual(said, [rendered(`${ALL_OF}.ResultNow`, { n: 1, count: 2 })]);
+  });
+
+  it('writes a pick into the new row, clearing the caption, and an amount into its own row', async () => {
+    const { changes, members } = await open(pair());
+    await press(members()[0].querySelector(AND));
+    await press(menuItems().find((item) => item.dataset.menuItem === 'alternative-component'));
+    await settleFocus();
+    assert.ok(members()[0].classList.contains('is-invalid'), 'the new row names nothing yet');
+    await type(members()[0].querySelectorAll(PARTS)[1].querySelector(SEARCH), 'gar');
+    await press(globalThis.document.querySelector('[data-recipe-option-suggestion="gem"]'));
+    const picked = changes.at(-1).alternatives[0].allOf;
+    assert.equal(picked[1].componentId, 'gem', 'the pick is written into part 1');
+    assert.equal(picked[1].id, 'new-2', 'which keeps its id');
+    assert.deepEqual(picked[0], row('a', 'ore'), 'and part 0 is untouched');
+    const box = members()[0];
+    assert.ok(!box.classList.contains('is-invalid'), 'the box is complete');
+    assert.ok(box.querySelector('[data-recipe-all-of-invalid]') === null, 'with no caption');
+    await press(box.querySelectorAll(PARTS)[1].querySelector('[data-stepper-increment]'));
+    const stepped = changes.at(-1).alternatives[0].allOf;
+    assert.equal(stepped[1].quantity, 2, 'the amount is written into part 1');
+    assert.deepEqual(stepped[0], row('a', 'ore'), 'and part 0 is still untouched');
   });
 
   it('returns focus to and on Escape, changing nothing', async () => {
@@ -254,6 +277,27 @@ describe('ChoiceGroup result side: the All-of box', () => {
     assert.deepEqual(said, [rendered(`${ALL_OF}.Dissolved`, { n: 2, name: COMPONENTS[0].name })]);
   });
 
+  it('keeps a one-row All-of, empty and captioned, when its row goes, focusing its adder', async () => {
+    const { changes, members, active, said } = await open({
+      id: 'loot',
+      alternatives: [row('a', 'coal'), { id: 'kit', allOf: [row('k1', 'ore')] }],
+    });
+    await press(members()[1].querySelector(PARTS).querySelector('[data-recipe-remove]'));
+    await settleFocus();
+    assert.deepEqual(changes.at(-1).alternatives[1], { id: 'kit', allOf: [] });
+    const box = members()[1];
+    assert.ok(box.matches('[data-recipe-all-of]'), 'the box stays');
+    assert.equal(
+      box.querySelector('[data-recipe-all-of-invalid]').textContent.trim(),
+      rendered(`${ALL_OF}.ResultInvalidFew`)
+    );
+    assert.ok(
+      active() === box.querySelector('[data-recipe-add="all-of-part"]'),
+      'focus is on its adder'
+    );
+    assert.deepEqual(said, []);
+  });
+
   it('ungroups into its rows where it stood, saying how many options it became', async () => {
     const { changes, members, active, said } = await open({
       id: 'loot',
@@ -289,6 +333,62 @@ describe('ChoiceGroup result side: a rolled group', () => {
       assert.ok(!part.querySelector(RANGE_CELL), 'its rows carry none');
     }
     assert.equal(plain.querySelectorAll(RANGE_CELL).length, 1);
+  });
+
+  it('hands a dissolving All-of’s range to its survivor, in its header no longer', async () => {
+    const { changes, members } = await open(rolled());
+    await press(members()[0].querySelectorAll(PARTS)[1].querySelector('[data-recipe-remove]'));
+    await settleFocus();
+    assert.deepEqual(changes.at(-1).alternatives[0], { ...row('k1', 'ore'), ...ranged(1, 3) });
+    const survivor = members()[0];
+    assert.ok(!survivor.matches('[data-recipe-all-of]'), 'the survivor is a plain member');
+    assert.equal(survivor.querySelector('input[data-recipe-range="to"]').value, '3');
+  });
+
+  it('ungroups into rangeless rows, which the readiness reports', async () => {
+    const { changes } = await open(rolled());
+    await press(globalThis.document.querySelector('[data-recipe-all-of-ungroup]'));
+    await settleFocus();
+    const next = changes.at(-1);
+    assert.deepEqual(
+      next.alternatives.map(({ selectionRange }) => selectionRange),
+      [undefined, undefined, { from: 4, to: 6 }]
+    );
+    const { issues } = evaluateRecipeReadiness({
+      name: 'Kit',
+      ingredientSets: [
+        {
+          id: 's1',
+          ingredientGroups: [
+            {
+              id: 'g',
+              options: [{ quantity: 1, match: { type: 'component', componentId: 'ore' } }],
+            },
+          ],
+        },
+      ],
+      resultGroups: [{ id: 'r1', results: [next] }],
+    });
+    assert.ok(
+      issues.some(({ id }) => id === 'choiceGroupRanges'),
+      'the rows need ranges'
+    );
+  });
+
+  it('names an All-of an overlapping range runs into by its rows’ joined names', async () => {
+    const { members } = await open({
+      ...rolled(),
+      alternatives: [kit(ranged(1, 3)), row('a', 'coal', ranged(2, 6))],
+    });
+    const joined = rendered('FABRICATE.Labels.AllOfJoin', {
+      left: COMPONENTS[0].name,
+      right: COMPONENTS[2].name,
+    });
+    const problem = members()[1].querySelector('[data-recipe-range-problem]');
+    assert.equal(
+      problem.textContent.trim(),
+      rendered('FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeOverlap', { name: joined })
+    );
   });
 
   it('names the header range by the spoken join and writes it onto the All-of', async () => {

@@ -329,6 +329,48 @@ describe('the Validation tab’s Go to on an All-of issue', () => {
   });
 });
 
+describe('the edit view’s resolution mode on the Results tab', () => {
+  const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+  /** The edit view under `resolutionMode`, open on its Results tab over one player-chooses group. */
+  async function openResults(resolutionMode) {
+    await render(EDIT_VIEW, {
+      recipe: {
+        id: 'r1',
+        name: 'Wrap',
+        enabled: false,
+        ingredientSets: [{ id: 's1', ingredientGroups: [member] }],
+        resultGroups: [
+          {
+            id: 'set1',
+            results: [{ id: 'loot', alternatives: [row('a', 'oak'), row('b', 'hide')] }],
+          },
+        ],
+      },
+      resolutionMode,
+      componentOptions: COMPONENTS,
+      saving: false,
+      onUpdateRecipe: () => {},
+      onToggleEnabled: () => {},
+    });
+    target.querySelector('[data-recipe-tab-button="results"]').click();
+    await settle();
+  }
+  const resultAnd = () =>
+    target.querySelectorAll(':scope [data-recipe-result-member] .manager-recipe-or-trigger').length;
+
+  it('offers and on a result member under a mode that accepts an All-of', async () => {
+    await openResults('simple');
+    assert.ok(target.querySelector('[data-recipe-result-group]'), 'the group is drawn');
+    assert.equal(resultAnd(), 2, 'each member offers and');
+  });
+
+  it('offers none under one that does not', async () => {
+    await openResults('alchemy');
+    assert.ok(target.querySelector('[data-recipe-result-member]'), 'the members are drawn');
+    assert.equal(resultAnd(), 0, 'and no member offers and');
+  });
+});
+
 describe('the Validation tab’s Go to on a result All-of issue', () => {
   it('lands on the result All-of box of the option it names', async () => {
     const row = (id, componentId) => ({ id, componentId, quantity: 1 });
@@ -371,6 +413,57 @@ describe('the Validation tab’s Go to on a result All-of issue', () => {
     const box = target.querySelector('[data-validation-target="result-choice-loot-option-2"]');
     assert.ok(box?.matches('[data-recipe-all-of]'), 'the address is the result All-of box');
     assert.ok(box.querySelector('[data-recipe-all-of-invalid]'), 'which draws its caption');
+    assert.equal(document.activeElement === box, true, 'and it holds focus');
+  });
+  it('lands on the box in a multi-step recipe’s step, its row naming the step', async () => {
+    const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+    await render(EDIT_VIEW, {
+      recipe: {
+        id: 'r1',
+        name: 'Wrap',
+        enabled: false,
+        steps: [
+          {
+            id: 'st1',
+            name: 'Shape',
+            ingredientSets: [{ id: 's1', ingredientGroups: [member] }],
+            resultGroups: [
+              {
+                id: 'set1',
+                results: [
+                  {
+                    id: 'loot',
+                    alternatives: [
+                      row('a', 'oak'),
+                      { id: 'kit', allOf: [row('k1', null), row('k2', 'hide')] },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'st2',
+            name: 'Finish',
+            ingredientSets: [{ id: 's2', ingredientGroups: [member] }],
+            resultGroups: [{ id: 'set2', results: [row('z', 'bone')] }],
+          },
+        ],
+      },
+      multiStepEnabled: true,
+      componentOptions: COMPONENTS,
+      saving: false,
+      onUpdateRecipe: () => {},
+      onToggleEnabled: () => {},
+    });
+    target.querySelector('[data-recipe-tab-button="validation"]').click();
+    await settle();
+    const issue = target.querySelector(':scope [data-issue="resultAllOfPartEmpty"]');
+    assert.ok(issue?.textContent.includes('Shape'), 'the row names its step');
+    issue.querySelector('[data-recipe-issue-view]').click();
+    await settle();
+    const box = target.querySelector('[data-validation-target="result-choice-loot-option-2"]');
+    assert.ok(box?.matches('[data-recipe-all-of]'), 'the address is the result All-of box');
     assert.equal(document.activeElement === box, true, 'and it holds focus');
   });
 });
