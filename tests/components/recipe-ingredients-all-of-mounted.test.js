@@ -329,6 +329,52 @@ describe('the Validation tab’s Go to on an All-of issue', () => {
   });
 });
 
+describe('the Validation tab’s Go to on a result All-of issue', () => {
+  it('lands on the result All-of box of the option it names', async () => {
+    const row = (id, componentId) => ({ id, componentId, quantity: 1 });
+    await render(EDIT_VIEW, {
+      recipe: {
+        id: 'r1',
+        name: 'Wrap',
+        enabled: false,
+        ingredientSets: [
+          { id: 's1', ingredientGroups: [{ id: 'g1', options: [component('bone')] }] },
+        ],
+        resultGroups: [
+          {
+            id: 'set1',
+            results: [
+              {
+                id: 'loot',
+                alternatives: [
+                  row('a', 'oak'),
+                  { id: 'kit', allOf: [row('k1', 'oak'), row('k2', null)] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      componentOptions: COMPONENTS,
+      saving: false,
+      onUpdateRecipe: () => {},
+      onToggleEnabled: () => {},
+    });
+    target.querySelector('[data-recipe-tab-button="validation"]').click();
+    await settle();
+    const view = target.querySelector(
+      ':scope [data-issue="resultAllOfPartEmpty"] [data-recipe-issue-view]'
+    );
+    assert.ok(view, 'the issue row offers Go to');
+    view.click();
+    await settle();
+    const box = target.querySelector('[data-validation-target="result-choice-loot-option-2"]');
+    assert.ok(box?.matches('[data-recipe-all-of]'), 'the address is the result All-of box');
+    assert.ok(box.querySelector('[data-recipe-all-of-invalid]'), 'which draws its caption');
+    assert.equal(document.activeElement === box, true, 'and it holds focus');
+  });
+});
+
 describe('the Tool repair set', () => {
   it('offers no and on a choice group’s members', async () => {
     await render(REPAIR, { groups: [member], componentOptions: COMPONENTS });

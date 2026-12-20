@@ -397,6 +397,7 @@ A Tool's repair materials draw no footer: a system Tool's would write the same s
 
 Every adder creates a row carrying its KIND and no value; the row's own field names it.
 No adder chooses a subject, so none can dedupe against a requirement the set already holds — a GM who names one component twice is told so by the Validation tab, which is where a check the adder cannot make belongs; the Validation tab also reports an All-of Alternative with an empty part (blocking), a repeated part and more than four parts (advisory), each naming the option.
+On the result side it reports an All-of Alternative with an empty row or fewer than two rows (blocking), naming the option and its result set, and its **Go to** lands on that option's `All of` group.
 
 A requirement's alternatives (`IngredientGroup.options`, satisfied by ANY one of them) are added through ONE kind menu with two triggers.
 A bare requirement carries the **"or…"** control; a requirement holding two or more alternatives carries one dashed **`Alternative`** adder at the foot of its box instead, named "Add an alternative", and no row inside the box draws the `or…` control.

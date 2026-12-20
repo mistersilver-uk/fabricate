@@ -143,3 +143,52 @@ describe('RecipeValidationTab: a rolled result group holding an All-of (mounted)
     harness.remount();
   });
 });
+
+describe('RecipeValidationTab: a result All-of with an empty row (mounted)', () => {
+  before(async () => {
+    await harness.setup();
+  });
+  after(() => {
+    harness.teardown();
+  });
+
+  const result = (id, componentId = 'axe') => ({ id, componentId, quantity: 1 });
+  /** A recipe whose one result set, named `name` or not, holds a player-chooses group. */
+  const offerOf = (alternatives, name = '') => ({
+    ...recipeOf([{ id: 'g0', options: [component('bone')] }]),
+    resultGroups: [{ id: 'r1', ...(name && { name }), results: [{ id: 'loot', alternatives }] }],
+  });
+
+  it('titles an unnamed set’s empty row by its place, under the choice check, and blocks', async () => {
+    const kit = { id: 'kit', allOf: [result('k1'), result('k2', null)] };
+    const target = await harness.mount({ recipe: offerOf([result('a'), kit]) });
+    const row = target.querySelector('[data-issue="resultAllOfPartEmpty"]');
+    assert.ok(row, 'the issue has a row');
+    assert.equal(row.dataset.check, 'choiceGroupsValid', 'merged into its owning check');
+    assert.ok(row.classList.contains('is-block'), 'it blocks enable');
+    assert.equal(
+      detailOf(row),
+      recipeText('Validation.IssueResultAllOfPartEmptyAt', { option: 2, set: 1 })
+    );
+    harness.remount();
+  });
+
+  it('titles a named set’s by its name, and raises nothing for a complete All-of', async () => {
+    const kit = { id: 'kit', allOf: [result('k1', null), result('k2')] };
+    const target = await harness.mount({ recipe: offerOf([kit, result('a')], 'Spoils') });
+    assert.equal(
+      detailOf(target.querySelector('[data-issue="resultAllOfPartEmpty"]')),
+      recipeText('Validation.IssueResultAllOfPartEmpty', { option: 1, name: 'Spoils' })
+    );
+    harness.remount();
+    const coin = { id: 'k3', kind: 'currency', unit: 'gp', quantity: 2 };
+    const whole = await harness.mount({
+      recipe: offerOf([{ id: 'kit', allOf: [result('k1'), coin] }, result('a')]),
+    });
+    assert.ok(
+      whole.querySelector('[data-issue="resultAllOfPartEmpty"]') === null,
+      'a chosen currency row names its subject'
+    );
+    harness.remount();
+  });
+});

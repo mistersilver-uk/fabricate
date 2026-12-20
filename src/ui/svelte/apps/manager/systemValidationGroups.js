@@ -122,6 +122,10 @@ const ISSUE_LABELS = {
     'An “All of” option has a requirement with nothing chosen.',
   ],
   allOfPartRepeated: ['IssueAllOfPartRepeated', 'An “All of” option lists one requirement twice.'],
+  resultAllOfPartEmpty: [
+    'IssueResultAllOfPartEmpty',
+    'A choice of rewards has an “All of” option with nothing chosen in a row.',
+  ],
   allOfTooLong: ['IssueAllOfTooLong', 'An “All of” option holds more than four requirements.'],
   RECIPE_RESULT_ALL_OF_MODE: [
     'IssueResultAllOfMode',

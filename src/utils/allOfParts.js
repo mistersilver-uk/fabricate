@@ -22,3 +22,7 @@ export function resultPartNamed(result) {
   if (result?.kind === 'currency') return Boolean(result.unit);
   return Boolean(result?.componentId);
 }
+
+/** Whether a result All-of holds fewer than two rows, or any row naming nothing. */
+export const resultAllOfIncomplete = (parts) =>
+  !Array.isArray(parts) || parts.length < 2 || parts.some((part) => !resultPartNamed(part));

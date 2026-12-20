@@ -266,9 +266,8 @@
     else onChange(withEntries(members.map((m, i) => (i === index ? written(entry, value) : m))));
   }
 
-  // A recipe group of one left unwraps and a mapped one stays a group; focus moves to the member
-  // taking the removed one's place, else the one before; none left, or the bare row's own remove,
-  // drops the group.
+  // A recipe group of one left unwraps and a mapped one stays a group; focus moves to the member in
+  // the removed one's place, else the one before; none left, or the bare row's remove, drops it.
   function removeMember(index) {
     if (index < 0) {
       onRemove();
@@ -399,6 +398,7 @@
     parts={entry.allOf}
     position={n}
     side="result"
+    validationTarget={group?.id ? `result-choice-${group.id}-option-${n}` : undefined}
     label={localizeOr(
       'FABRICATE.Admin.Manager.Recipe.AllOf.ResultGroupLabel',
       'Option {n}: all of {count} results',
