@@ -396,12 +396,15 @@ A Tool's repair materials draw no footer: a system Tool's would write the same s
 #### Adding a requirement, and adding an alternative
 
 Every adder creates a row carrying its KIND and no value; the row's own field names it.
-No adder chooses a subject, so none can dedupe against a requirement the set already holds — a GM who names one component twice is told so by the Validation tab, which is where a check the adder cannot make belongs; the Validation tab also reports an All-of Alternative with an empty part (blocking), a repeated part and more than four parts (advisory), each naming the option.
-On the result side it reports an All-of Alternative with an empty row or fewer than two rows (blocking), naming the option and its result set, and its **Go to** lands on that option's `All of` group.
+No adder chooses a subject, so none can dedupe against a requirement the set already holds — a GM who names one component twice is told so by the Validation tab, which is where a check the adder cannot make belongs; the Validation tab also reports an All-of Alternative with fewer than two parts or an empty part (blocking), a repeated part and more than four parts (advisory), each naming the option and, in a step with more than one ingredient set, the set, by its name or else "Set {n}".
+On the result side it reports an All-of Alternative with fewer than two rows or an empty row (blocking), a repeated row and more than four rows (advisory), each naming the option and its result set, and the option's choice group, "choice {n}", in a result set holding more than one, and its **Go to** lands on that option's `All of` group.
 
 A requirement's alternatives (`IngredientGroup.options`, satisfied by ANY one of them) are added through ONE kind menu with two triggers.
 A bare requirement carries the **"or…"** control; a requirement holding two or more alternatives carries one dashed **`Alternative`** adder at the foot of its box instead, named "Add an alternative", and no row inside the box draws the `or…` control.
-In the recipe Ingredients tab, under a resolution mode that accepts an All-of Alternative, each member row of that box, except an essence row, carries an **`and`** menu in that place, headed "Needed with" the row's name, which adds a requirement needed with it; an All-of Alternative already held stays removable and ungroupable under any mode.
+In the recipe Ingredients tab, under a resolution mode that accepts an All-of Alternative, each member row of that box, except an essence row, carries an **`and`** menu in that place, which adds a requirement needed with it.
+Its trigger's accessible name is its visible word followed by the menu's heading, "Needed with" the row's name, or "Needed with this {kind}" before the row names one, and its tooltip reads "Add a requirement needed with" the row's name.
+Its menu widens to fit its heading up to 240px and truncates the heading with an ellipsis past that.
+An All-of Alternative already held stays removable and ungroupable under any mode.
 An All-of Alternative's **`Requirement`** adder appends a part, and no row inside an All-of Alternative draws `or…` or `and`.
 A choice group draws no separator between its alternatives, on either side: its header, each alternative and its 28px adder stand 8px apart, so a result-side choice group awarding up to N of them is not misread as exclusive.
 Both triggers open the SAME menu — a single flat **"Accept instead"** list of the ingredient match types the system can honour, Component, Tag, Essence and Currency in that order — and choosing one appends a new OR alternative of that kind for the row's own field to name.
