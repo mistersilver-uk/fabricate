@@ -465,6 +465,7 @@
         heading={andMenu?.heading ?? menuHeading}
         hint={andMenu?.hint ?? menuHint}
         word={andMenu?.word ?? labels?.or ?? ''}
+        menuClass={andMenu ? 'manager-recipe-and-menu' : ''}
         {kindLabels}
         onSelect={selectKind}
       />

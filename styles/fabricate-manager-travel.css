@@ -944,6 +944,19 @@
   max-width: 150px;
 }
 
+/* The `and` menu widens to its "Needed with" heading up to 240px, and truncates the heading past that; the panel's list keeps the full heading as its name. */
+.fabricate-action-menu-panel.manager-recipe-and-menu {
+  width: max-content;
+  min-width: 150px;
+  max-width: 240px;
+}
+
+.fabricate-action-menu-panel.manager-recipe-and-menu .manager-action-menu-heading {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The panel is the inset, so the entries stack without a gap exactly as the prototype draws them. */
 .fabricate-action-menu-panel.manager-recipe-or-menu .manager-action-menu-list {
   gap: 0;

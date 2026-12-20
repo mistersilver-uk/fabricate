@@ -9,6 +9,7 @@
   | --- | --- | --- | --- |
   | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which the trigger's name holds after its visible word, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
   | `word` / `kindLabels` | localized string / `{ [kind]: string }` | `''` / `{}` | The trigger's visible word, empty reading "or…", and the caller's word per kind. |
+  | `menuClass` | class string | `''` | An extra class on the panel, after `manager-recipe-or-menu`, whose item faces it keeps. |
 -->
 <script>
   import ActionMenu from './ActionMenu.svelte';
@@ -24,6 +25,7 @@
     heading = '',
     hint = '',
     word = '',
+    menuClass = '',
     kindLabels = {},
     onSelect = () => {},
   } = $props();
@@ -65,7 +67,13 @@
 {#if kinds.length === 1 && kinds[0] === 'tool'}
   {@render orTrigger({ onclick: () => onSelect(kinds[0]) })}
 {:else}
-  <ActionMenu {items} heading={eyebrow} menuClass="manager-recipe-or-menu" {disabled} {onSelect}>
+  <ActionMenu
+    {items}
+    heading={eyebrow}
+    menuClass={`manager-recipe-or-menu ${menuClass}`.trim()}
+    {disabled}
+    {onSelect}
+  >
     {#snippet trigger({ attributes })}
       {@render orTrigger(attributes)}
     {/snippet}
