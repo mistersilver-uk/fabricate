@@ -198,6 +198,17 @@ describe('the Crafting Action editor', () => {
     assert.ok(mark.classList.contains('is-warning'), 'the mark is a warning');
   });
 
+  it('hides a collapsed effect’s fault line once its chevron opens the effect', async () => {
+    const library = structuredClone(LIBRARY);
+    library.actions[1].effects = [effect('glow', { amount: '@check.value' })];
+    await openEditor('quench', { library });
+    const line = () =>
+      $('[data-iterative-effect="glow"] .manager-iterative-effect-row .manager-iterative-fault');
+    assert.ok(line(), 'the collapsed row draws its fault line');
+    await press('[data-iterative-effect="glow"] [data-sortable-disclosure]');
+    assert.equal(line(), null, 'the open effect draws its faults in its body alone');
+  });
+
   it('counts an issue once however many fields carry its mark, so the pill is not the mark count', async () => {
     const { route } = await openEditor('strike');
     route.editAction((d) => {

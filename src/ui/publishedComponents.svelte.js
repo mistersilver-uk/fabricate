@@ -32,6 +32,7 @@ import IconButton from './svelte/components/IconButton.svelte';
 import IconPicker from './svelte/components/IconPicker.svelte';
 import InfoStrip from './svelte/components/InfoStrip.svelte';
 import InspectorCard from './svelte/components/InspectorCard.svelte';
+import ItemDropZone from './svelte/components/ItemDropZone.svelte';
 import Kicker from './svelte/components/Kicker.svelte';
 import KindAdder from './svelte/components/KindAdder.svelte';
 import ListRow from './svelte/components/ListRow.svelte';
@@ -51,6 +52,7 @@ import SegmentedControl from './svelte/components/SegmentedControl.svelte';
 import Select from './svelte/components/Select.svelte';
 import SelectionCheckbox from './svelte/components/SelectionCheckbox.svelte';
 import SetPicker from './svelte/components/SetPicker.svelte';
+import SortableList from './svelte/components/SortableList.svelte';
 import StageBars from './svelte/components/StageBars.svelte';
 import StatBox from './svelte/components/StatBox.svelte';
 import StatusToggle from './svelte/components/StatusToggle.svelte';
@@ -118,6 +120,8 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/FilterBar.svelte': FilterBar,
   'src/ui/svelte/components/ListState.svelte': ListState,
   'src/ui/svelte/components/Caption.svelte': Caption,
+  'src/ui/svelte/components/SortableList.svelte': SortableList,
+  'src/ui/svelte/components/ItemDropZone.svelte': ItemDropZone,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

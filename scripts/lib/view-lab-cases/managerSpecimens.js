@@ -37,7 +37,7 @@ const LEAVES_GROUND = [
 ].reduce((ground, root) => `${ground}:has(> section > div > ${root})`, 'div');
 
 /** How many mounts `tests/view-lab/fixtures/PublishedLeaves.svelte` makes, one section each. */
-const LEAF_MOUNTS = 44;
+const LEAF_MOUNTS = 46;
 
 /** Each mount that fixture makes inside another's content slot, as host, host root and nested names. */
 const NESTED_LEAF_MOUNTS = Object.freeze([
@@ -996,6 +996,13 @@ const DATA_TABLE_TARGET = (key) => `${DATA_TABLES_GROUND} > [data-lab-data-table
 /** The 640px ground: the three-row table over the picker's token run. */
 const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 520 });
 
+/** The published ordered fields fixture's ground and a target by its key. */
+const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
+const ORDERED_FIELD = (key) => `${ORDERED_FIELDS_GROUND} > [data-lab-ordered-field="${key}"]`;
+const ORDERED_FIELD_KEYS = Object.freeze(['sortable', 'link', 'table', 'stepper']);
+/** Two 380px columns: the open list and the missing link over the empty table and the stepper. */
+const ORDERED_FIELDS_WINDOW = Object.freeze({ width: 920, height: 640 });
+
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
  * input, the list the ground hosts, and its row by its position.
@@ -1046,7 +1053,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-leaves-specimen',
     label:
-      'Specimen, mounted through the published seam — the seven data-only leaves, then five kickers and three chips, then a rail and a card that each hold two more mounts in a content slot, reading left to right, top to bottom: three portraits, four art tiles, then a 22px tile on the warning ground and edge and one whose glyph alone takes the info ink; fill bars at 0, 64 and 100, then one stacked in the ten tag names; the meter, then one in the ten tag names; the single banded bar, the histogram; three stat boxes, then two label-first ones with a mono figure, the first over a note line, then one whose figure takes the success ink, the info strip, a kicker wrapped to two lines; a heading kicker in the accent ink, an inline kicker, an 8px and a 9px kicker, a warning and a neutral list chip, a chip whose label wraps; a rail labelled Standing whose meter starts 10px under the label, with an info strip 8px under the meter, and a card on the lighter ground holding a kicker over a stat box; then, each on that lighter ground, a dashed empty panel holding a glyph tile, a serif title and a hint over a centred primary button, a warning notice whose detail wraps to two lines, and the quieter filtered panel holding a hint over a centred neutral button; then two list rows, Iron ingot read-only with its art, its Metal detail and its quantity 3, and Silver ore as a selected whole-row button on the active fill with an accent edge; then, in the first cell, an unavailable Offer the set button drawn in the disabled face over the caption that describes it, one muted 10.5px line reading A set is offered to players once its activity is published; then, each on the lighter ground, a list state loading the projects, its status line over two skeleton rows, and one whose danger notice reads The projects could not load over its detail with a Try again action; then, in a one-track cell, an info list chip whose lock glyph stays whole while its long label ends in an ellipsis. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
+      'Specimen, mounted through the published seam — the seven data-only leaves, then five kickers and three chips, then a rail and a card that each hold two more mounts in a content slot, reading left to right, top to bottom: three portraits, four art tiles, then a 22px tile on the warning ground and edge and one whose glyph alone takes the info ink; fill bars at 0, 64 and 100, then one stacked in the ten tag names; the meter, then one in the ten tag names; the single banded bar, the histogram; three stat boxes, then two label-first ones with a mono figure, the first over a note line, then one whose figure takes the success ink, the info strip, a kicker wrapped to two lines; a heading kicker in the accent ink, an inline kicker, an 8px and a 9px kicker, a warning and a neutral list chip, a chip whose label wraps; a rail labelled Standing whose meter starts 10px under the label, with an info strip 8px under the meter, and a card on the lighter ground holding a kicker over a stat box; then, each on that lighter ground, a dashed empty panel holding a glyph tile, a serif title and a hint over a centred primary button, a warning notice whose detail wraps to two lines, and the quieter filtered panel holding a hint over a centred neutral button; then two list rows, Iron ingot read-only with its art, its Metal detail and its quantity 3, and Silver ore as a selected whole-row button on the active fill with an accent edge, and a link field linked to Iron ingot with its art and an unlink action; then, in the first cell, an unavailable Offer the set button drawn in the disabled face over the caption that describes it, one muted 10.5px line reading A set is offered to players once its activity is published; then, each on the lighter ground, a list state loading the projects, its status line over two skeleton rows, and one whose danger notice reads The projects could not load over its detail with a Try again action, and a numbered, reorderable, removable sortable list of two stages, Draw the billet over its muted 2 hours detail and Fold and quench, each with its grip, rocker and delete; then, in a one-track cell, an info list chip whose lock glyph stays whole while its long label ends in an ellipsis. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
     // Beyond the smoke: a companion mounts each through `api.ui`, in states no one screen draws together.
     reaches: 'beyond',
     smokeLabels: [],
@@ -3732,6 +3739,28 @@ export const CASES = Object.freeze([
       { container: '.window-content', target: DATA_TABLES_GROUND },
     ],
     position: DATA_TABLES_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-ordered-fields-specimen',
+    label:
+      "Specimen, mounted through the published seam — four published components in two 380px columns on the window's --fab-bg-1 ground. Top left, a numbered sortable list named Forging stages of three rows, each with its grip, rocker, chevron and delete: Draw the billet over its muted 2 hours at the forge detail, open, its body holding the companion's own paragraph about heating the bar, which wraps inside the row; Fold and quench over Oil, then brine; and Temper the blade, both closed. Top right, a link field in its missing face, on the danger ground with its alert glyph, naming Lost ingot over its uuid and the hint The linked item no longer exists, with Relink the ingot and its unlink action. Bottom left, a table captioned Claims with no rows, drawing the empty panel's glyph, No claims match. and its hint over a centred neutral Clear the search button. Bottom right, a signed stepper reading −3 with the true minus. The frame cannot show the names, the press each hands back or the drop each field takes, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`, in states no one screen draws together.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-ordered-fields' },
+    steps: [],
+    // Every target the fixture's effect filled: the open body's note, the missing field, the empty action and the stepper.
+    expectSelector: `${ORDERED_FIELDS_GROUND}:has(> [data-lab-ordered-field="sortable"] [data-lab-ordered-note="draw"]):has(> [data-lab-ordered-field="link"] [data-item-drop-zone-relink]):has(> [data-lab-ordered-field="table"] .manager-empty button) > [data-lab-ordered-field="stepper"] input[role="spinbutton"]`,
+    expectContained: [
+      ...ORDERED_FIELD_KEYS.map((key) => ({
+        container: ORDERED_FIELDS_GROUND,
+        target: ORDERED_FIELD(key),
+      })),
+      { container: '.window-content', target: ORDERED_FIELDS_GROUND },
+    ],
+    position: ORDERED_FIELDS_WINDOW,
     kinds: ['manager', 'specimen'],
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),

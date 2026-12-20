@@ -19,6 +19,10 @@
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
 
+  `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
+  `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
+  whose press calls `onEmptyAction()`, drawn only with a non-blank label and a handler.
+
   `hint` is a second caption line, outside the table's accessible name, that describes the table
   through `aria-describedby`. `footer` is a snippet drawn inside the frame after the scroll container
   and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
@@ -84,6 +88,7 @@
     loading = false,
     error = '',
     empty = null,
+    onEmptyAction = null,
     selectedKey = '',
     onSelectRow = null,
     idStem = '',
@@ -113,6 +118,13 @@
   });
 
   const isText = (value) => typeof value === 'string' && value.trim() !== '';
+  // A published `empty.action` is `{ label }`, pressed through `onEmptyAction`; Fabricate's own is a snippet.
+  const emptyAction = $derived(
+    onEmptyAction && isText(empty?.action?.label) ? empty.action.label : ''
+  );
+  function pressEmpty() {
+    onEmptyAction();
+  }
 
   function keyOf(row, index) {
     return typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey];
@@ -351,7 +363,10 @@
                 <EmptyState
                   icon={empty?.icon ?? ''}
                   title={empty?.title ?? ''}
-                  hint={empty?.hint ?? ''}>{@render empty?.action?.()}</EmptyState
+                  hint={empty?.hint ?? ''}
+                  >{#if typeof empty?.action === 'function'}{@render empty.action()}{:else if emptyAction}<Button
+                      onclick={pressEmpty}>{emptyAction}</Button
+                    >{/if}</EmptyState
                 >
               {/if}
             </td>

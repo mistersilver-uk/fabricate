@@ -1506,6 +1506,7 @@ describe('a live mount', () => {
       'onfault',
       'kinds',
       'slots',
+      'itemSlots',
       'callbacks',
       'flush',
     ]);

@@ -477,6 +477,36 @@ describe('the published DataTable rows and states', () => {
     assert.ok(status.textContent.includes(empty.hint));
   });
 
+  it('draws the empty state’s action as a Button inside it, calling onEmptyAction with no argument', async () => {
+    const pressed = recorder();
+    const empty = {
+      title: 'No claims match.',
+      action: { label: 'Clear the search', icon: 'fas fa-x' },
+    };
+    const { target } = mountTable({ rows: [], empty, onEmptyAction: pressed.record });
+    await settle();
+    const status = target.querySelector('.fabricate-data-table-status');
+    const button = status.querySelector(':scope .manager-empty button');
+    assert.ok(Boolean(button), 'the action is drawn inside the Empty panel');
+    assert.equal(button.textContent.trim(), empty.action.label);
+    button.click();
+    assert.deepEqual(pressed.calls, [[]], 'one press, no argument');
+  });
+
+  for (const [claim, props] of [
+    ['no onEmptyAction', { empty: { title: 'None', action: { label: 'Clear' } } }],
+    [
+      'a blank label',
+      { empty: { title: 'None', action: { label: '  ' } }, onEmptyAction: () => {} },
+    ],
+  ]) {
+    it(`draws no empty action for ${claim}`, async () => {
+      const { target } = mountTable({ rows: [], ...props });
+      await settle();
+      assert.ok(!target.querySelector(':scope .fabricate-data-table-status button'), 'no button');
+    });
+  }
+
   it('draws error as an alert and loading as a status', () => {
     const failed = mountTable({ error: 'The claims could not load' });
     assert.equal(
@@ -510,9 +540,14 @@ describe('the published DataTable root and refusals', () => {
   for (const [claim, props, message] of [
     ['the rowKey function form', { rowKey: (row) => row.id }, '"rowKey" must not hold a function'],
     [
-      'an empty state’s action',
-      { empty: { title: 'None', action: 'x' } },
-      '"empty.action" is not a member of "empty"',
+      'an empty state’s other member',
+      { empty: { title: 'None', onAction: 'x' } },
+      '"empty.onAction" is not a member of "empty"',
+    ],
+    [
+      'an empty action that is no object',
+      { empty: { title: 'None', action: 'Clear' } },
+      '"empty.action" must be a plain object',
     ],
     ['a cell snippet', { cell: true }, '"cell" is not a data attribute'],
     ['a row tone function', { rowTone: 'danger' }, '"rowTone" is not a data attribute'],

@@ -81,6 +81,7 @@
   // The chevron opens a row and selects it, and selecting another row closes the open one, so the
   // read-only rail and an open body always describe the same record.
   function openRow(id) {
+    expandedId = id;
     if (id) onSelect(kind, id);
   }
 
@@ -90,8 +91,7 @@
   }
 
   function toggleRow(id) {
-    expandedId = expandedId === id ? '' : id;
-    openRow(expandedId);
+    openRow(expandedId === id ? '' : id);
   }
 
   function bodyId(entry) {
@@ -461,7 +461,7 @@
         itemLabel={recordName}
         numbered
         expandable
-        bind:expandedId
+        {expandedId}
         onToggle={openRow}
         body={overrideBody}
         reorderable={showEventRankControls}

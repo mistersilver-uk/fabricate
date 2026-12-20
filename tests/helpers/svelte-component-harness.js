@@ -1072,7 +1072,14 @@ export function createMountedComponentHarness({
         : {};
       const tree = APP_LOCALIZER
         ? new Map([
-            [APP_LOCALIZER, (key) => globalThis.game.i18n.localize(key)],
+            // As the bridge's `localize`, which every Fabricate root hands its tree.
+            [
+              APP_LOCALIZER,
+              (key, data) =>
+                data === undefined
+                  ? globalThis.game.i18n.localize(key)
+                  : globalThis.game.i18n.format(key, data),
+            ],
             ...(context ?? []),
           ])
         : context;

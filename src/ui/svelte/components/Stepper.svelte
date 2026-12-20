@@ -19,7 +19,7 @@
   | `size` | `26` \| `'26'` \| `34` \| `'34'` | `''` | A rung of a horizontal stepper, outranking `density` and setting `fill`'s height: the dense 26px one has no inner padding, so each 24px target is its own cell, and the 34px toolbar one keeps the default padding with the input filling the row, as under `fill`, at radius 9. Anything else draws the default. |
   | `inputProps` | plain object | `{}` | Extra ATTRIBUTES spread onto the underlying `<input>`. See the invariants. |
   | `formatValue` / `parseValue` | functions \| `null` | `null` | Both together opt into the FORMATTED mode below; without them the `type="number"` path and its commit-on-input are unchanged. `parseValue(text)` returns a finite number, `null` for the null endpoint, or anything else for invalid text. |
-  | `format` | `'signed'` \| `'unlimited'` | `''` | A built-in formatter, the published way into the FORMATTED mode; `formatValue` and `parseValue` win where both are given, and any other value leaves the `type="number"` path. `signed` draws a leading `+` on positives; `unlimited` draws `0` as `nullLabel` and reports `0` rather than `null`. Typing `nullLabel` selects the endpoint. |
+  | `format` | `'signed'` \| `'unlimited'` | `''` | A built-in formatter, the published way into the FORMATTED mode; `formatValue` and `parseValue` win where both are given, and any other value leaves the `type="number"` path. `signed` draws a leading `+` on positives and U+2212 on negatives, and parses either minus; `unlimited` draws `0` as `nullLabel` and reports `0` rather than `null`. Typing `nullLabel` selects the endpoint. |
   | `stops` | `number[]` | `[]` | The formatted mode's ordered stepping values. Empty steps by `step` within `min`/`max`. |
   | `nullLabel` | string | `''` | Names the formatted mode's null endpoint (Otherwise), one step below the lowest stop, or the `unlimited` zero. Without it a `null` value is unset: blank, with the placeholder. At the endpoint the input carries `data-stepper-endpoint`, reads muted at rest and, horizontal and unfilled, widens to the label's character count, so only a mono Latin label fits exactly. |
 
@@ -46,7 +46,6 @@
 -->
 <script>
   import { getContext, tick } from 'svelte';
-
   import { createFocusTooltip } from '../util/focusTooltip.svelte.js';
 
   let {
@@ -150,11 +149,12 @@
   const atEndpoint = $derived(hasEndpoint && committedFrom === endpointValue);
 
   const SIGNED_NUMBER = /^[+\-\u2212]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+  const SIGN_OF = { 1: '+', '-1': '\u2212' };
   const formatText = (number) =>
     custom
       ? formatValue(number)
-      : builtIn === 'signed' && number > 0
-        ? `+${number}`
+      : builtIn === 'signed'
+        ? `${SIGN_OF[Math.sign(number)] ?? ''}${Math.abs(number)}`
         : String(number);
 
   function parseText(text) {

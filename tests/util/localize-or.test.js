@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
 import { localizeOptions, localizeOr, localizeTabs } from '../../src/ui/svelte/util/localizeOr.js';
-import { localizeOrWith } from '../../src/ui/svelte/util/localizeOrWith.js';
+import { formatOrWith, localizeOrWith } from '../../src/ui/svelte/util/localizeOrWith.js';
 import { installFoundryBridgeEnv } from '../helpers/foundryBridgeEnv.js';
 
 const TRANSLATIONS = {
@@ -135,5 +135,20 @@ describe('localizeOrWith', () => {
     assert.equal(text('T.Plain', 'Fallback'), 'Fallback');
     assert.equal(text('T.Plain'), 'T.Plain');
     assert.equal(text('T.Plain', 'Hi {name}', { name: 'Ada' }), 'Hi Ada');
+  });
+});
+
+describe('formatOrWith', () => {
+  const MOVED = 'Moved {name} to {position}.';
+  const data = { name: 'Stage {position}', position: '2' };
+  const expected = `Moved ${data.name} to ${data.position}.`;
+
+  it('fills once, never filling a value that holds placeholder text', () => {
+    // A one-pass formatter, as Foundry's `format` is.
+    const formatting = (key, values) =>
+      values ? MOVED.replaceAll(/\{(\w+)\}/g, (_, token) => values[token]) : MOVED;
+    assert.equal(formatOrWith(formatting)('T.Moved', 'Fallback', data), expected);
+    assert.equal(formatOrWith(() => MOVED)('T.Moved', 'Fallback', data), expected);
+    assert.equal(formatOrWith(undefined)('T.Moved', MOVED, data), expected);
   });
 });

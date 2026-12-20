@@ -5,6 +5,7 @@
  * `publishedComponentSeam.js`.
  */
 import { LIST_ENTRIES } from './publishedListManifest.js';
+import { ORDERED_AND_LINK_ENTRIES } from './publishedOrderedManifest.js';
 import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
 import { TABLE_AND_SET_ENTRIES } from './publishedTableManifest.js';
 
@@ -248,6 +249,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       onclick: Object.freeze({ kind: 'callback', required: true }),
       'aria-expanded': Object.freeze({ kind: 'aria' }),
       'aria-describedby': Object.freeze({ kind: 'aria' }),
+      'aria-haspopup': Object.freeze({ kind: 'aria' }),
+      'aria-controls': Object.freeze({ kind: 'aria' }),
       ariaLabel: Object.freeze({ kind: 'data', contains: 'children' }),
       tooltip: Object.freeze({ kind: 'data' }),
       pressed: Object.freeze({ kind: 'data' }),
@@ -790,4 +793,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   }),
   ...TABLE_AND_SET_ENTRIES,
   ...LIST_ENTRIES,
+  ...ORDERED_AND_LINK_ENTRIES,
 ]);

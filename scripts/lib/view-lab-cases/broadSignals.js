@@ -587,6 +587,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-checks-v3-count-additional-dice-macro-pair-narrow',
     'manager-component-complications-macro-linked',
     'manager-component-complications-macro-missing',
+    // And the published leaves specimen, which mounts it through the seam.
+    'manager-published-leaves-specimen',
   ]),
   // The radio-card group, the player's crafting routes, and the
   // Crafting Settings, Checks Studio and Journal faces it converged.
@@ -751,6 +753,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-environment-edit-blind-weights-narrow',
     'player-crafting-progressive',
     'player-salvage',
+    // And the published leaves specimen, which mounts it through the seam.
+    'manager-published-leaves-specimen',
   ]),
   // The product's ONE row disclosure, promoted on its second importer. Its own frame is
   // the open step row: the disclosure is the sole opener there, and `aria-expanded="true"` with the

@@ -1,9 +1,9 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
   then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
-  `Button` in each empty panel, a read-only and a selected `ListRow`, an unavailable `Button` over
-  the `Caption` that describes it, a loading and
-  a failed `ListState`, and
+  `Button` in each empty panel, a read-only and a selected `ListRow`, a linked `LinkField`, an
+  unavailable `Button` over the `Caption` that describes it, a loading and a failed `ListState`, a
+  reorderable `SortableList`, and
   a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
   it owns. A mount's third member lists the mounts made inside its `children`
@@ -156,6 +156,15 @@
     ['ListRow', { name: 'Iron ingot', detail: 'Metal', quantity: 3, art: artOf('sm-iron-ingot') }],
     ['ListRow', { name: 'Silver ore', detail: 'Ore', quantity: 1, selected: true, onOpen: ignore }],
     [
+      'LinkField',
+      {
+        value: { uuid: 'Item.lab-iron-ingot', name: 'Iron ingot', img: artOf('sm-iron-ingot') },
+        onDrop: ignore,
+        onUnlink: ignore,
+        unlinkLabel: 'Unlink the iron ingot',
+      },
+    ],
+    [
       'Button',
       {
         unavailable: true,
@@ -179,6 +188,21 @@
         errorDetail: 'The caravan ledger did not answer.',
         retryLabel: 'Try again',
         onRetry: ignore,
+      },
+    ],
+    [
+      'SortableList',
+      {
+        items: [
+          { id: 'draw', label: 'Draw the billet', detail: '2 hours' },
+          { id: 'fold', label: 'Fold and quench' },
+        ],
+        ariaLabel: 'Forging stages',
+        numbered: true,
+        reorderable: true,
+        removable: true,
+        onReorder: ignore,
+        onRemove: ignore,
       },
     ],
     [

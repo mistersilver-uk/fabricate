@@ -60,6 +60,8 @@ export const FOCUSABLE_REACH = Object.freeze({
   // One tab button for each item of `tabs`.
   'src/ui/svelte/components/EditorTabs.svelte: button': 'tabs',
   'src/ui/svelte/components/IconButton.svelte: button': 'always',
+  // A list row's chevron, which no guard in its own file hides.
+  'src/ui/svelte/components/RowDisclosure.svelte: button': 'always',
   // The dialog element, a `tabindex="-1"` target drawn while `open`.
   'src/ui/svelte/components/Modal.svelte: div[data-manager-modal]': 'open',
   // The panel, a `tabindex="-1"` target drawn while `open` and its anchor is present.
@@ -182,6 +184,13 @@ export const FOCUSABLE_REACH = Object.freeze({
  * entries reach takes a `{ byEntry }` row.
  */
 export const CLOSURE_NAMES = Object.freeze({
+  // Each row's chevron, by its item's `label` in `items`, which the entry's group states is
+  // required.
+  'src/ui/svelte/components/RowDisclosure.svelte: button': {
+    entry: 'SortableList',
+    keys: ['items'],
+    heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published SortableList',
+  },
   // The requirement card, a group named by Fabricate's own words, as the group states; its
   // ingredient-side sub-part draws it.
   'src/ui/svelte/components/ChoiceGroupIngredient.svelte: div[data-recipe-group]': {
@@ -604,6 +613,27 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-roll-data-expression-input-mounted.test.js: the published RollDataExpressionInput names',
     },
   },
+  // Each delete and rocker chevron, by `removeLabel` or Fabricate's own words and the item's
+  // `label`, as its group states.
+  SortableList: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/published-sortable-list-mounted.test.js: the published SortableList',
+    },
+  },
+  // Relink, copy and unlink by `relinkLabel`, `copyLabel` and `unlinkLabel`, or else Fabricate's
+  // own words, as its group states.
+  LinkField: {
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
+  },
   ActionMenu: {
     'src/ui/svelte/components/IconButton.svelte: button': {
       keys: ['ariaLabel'],
@@ -938,6 +968,60 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       as: 'onclick',
       heldBy:
         'tests/components/published-data-table-mounted.test.js: the published DataTable callbacks',
+    },
+    // The empty state's action, handed to its `Button`.
+    onEmptyAction: {
+      by: 'pressEmpty',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-data-table-mounted.test.js: the published DataTable rows and states',
+    },
+  },
+  // The drop the `dragDrop` action hears, past the type guard, and the actions' presses, each
+  // handed to its `Button` or `IconButton`.
+  LinkField: {
+    onDrop: {
+      by: 'emitDrop',
+      listeners: ['handleDrop'],
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
+    onCopy: {
+      by: 'pressCopy',
+      as: 'onclick',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
+    onUnlink: {
+      by: 'pressUnlink',
+      as: 'onclick',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
+    onRelink: {
+      by: 'pressRelink',
+      as: 'onclick',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
+    },
+  },
+  // A grip's arrow keys, a rocker chevron's press and a row's drop move a row; a delete's press
+  // removes one, and a row's disclosure opens or closes its body.
+  SortableList: {
+    onReorder: {
+      by: ['onGripKeydown', 'moveByRocker', 'dropOn'],
+      as: ['onkeydown', 'onclick'],
+      events: ['ondrop'],
+      heldBy:
+        'tests/components/published-sortable-list-mounted.test.js: the published SortableList',
+    },
+    onRemove: {
+      by: 'removeItem',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-sortable-list-mounted.test.js: the published SortableList',
+    },
+    onToggle: {
+      by: 'toggle',
+      as: 'onToggle',
+      heldBy:
+        'tests/components/published-sortable-list-mounted.test.js: the published SortableList',
     },
   },
   // A row's choice in the panel, a token's remove and the staged footer's Apply.
