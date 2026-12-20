@@ -909,13 +909,13 @@
     },
     {
       "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
-      "library": null,
-      "status": "target",
+      "library": "<ChoiceGroupAllOf>",
+      "status": "shipped",
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
         "An All-of Alternative inside a choice group, on either side: the `All of` pill, its hint, Ungroup, the option's remove and its adder over the caller's rows, and a rolled result group's range cell in its header.",
-        "The recipe editor's two set cards hand it to `<ChoiceGroup>` as `allOfBox`, the ingredient set's and the result set's, so it stays outside the published closure; `library.html`'s `<ChoiceGroup>` entry specifies it as that group's member, so it has no entry of its own, and every caller is a manager editor, so it is manager-only."
+        "The recipe editor's two set cards hand it to `<ChoiceGroup>` as `allOfBox`, the ingredient set's and the result set's, so it stays outside the published closure; `library.html`'s `<ChoiceGroupAllOf>` entry specifies it on both sides and in its invalid state, and every caller is a manager editor, so it is manager-only."
       ]
     },
     {
