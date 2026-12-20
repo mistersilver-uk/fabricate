@@ -181,6 +181,12 @@
       'IssueResultAllOfPartEmptyAt',
       'Result set {set}, option {option}, needs something chosen for every row.',
     ],
+    resultAllOfTooFew: [
+      'IssueResultAllOfTooFew',
+      '{name}, option {option}, needs two or more results.',
+      'IssueResultAllOfTooFewAt',
+      'Result set {set}, option {option}, needs two or more results.',
+    ],
     allOfTooLong: [
       'IssueAllOfTooLong',
       '{name}, option {option}, is long for players, who see one tile per requirement, so consider splitting it.',

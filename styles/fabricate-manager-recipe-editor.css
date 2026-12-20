@@ -1264,35 +1264,36 @@
   margin-inline-end: 0;
 }
 
+/* An All-of box's rows wrap the same way as the members around it, against the same list. */
 @container fabricate-result-members (max-width: 809px) {
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) {
     row-gap: var(--fab-space-1);
   }
 
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result::after {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result)::after {
     content: '';
     flex-basis: 100%;
     order: 2;
   }
 
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls {
     /* stylelint-disable-next-line plugin/no-unsupported-browser-features */
     display: contents;
   }
 
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > * {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > * {
     order: 4;
   }
 
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > .manager-recipe-option-remove {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > .manager-recipe-option-remove {
     order: 1;
   }
 
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > :is(.manager-recipe-option-divider, .manager-recipe-range-cell) {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > :is(.manager-recipe-option-divider, .manager-recipe-range-cell) {
     order: 5;
   }
 
-  .fabricate-choice-group .manager-recipe-result-group-members > .is-result > .manager-recipe-option-controls > .manager-recipe-option-invalid {
+  .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > .manager-recipe-option-invalid {
     order: 6;
     margin-inline-end: 0;
   }

@@ -129,9 +129,10 @@ export const CASES = Object.freeze([
       label: 'Manager — Recipe edit results, an All-of reward drawn by roll at 1024x640',
       steps: [],
       // One range cell in the box's header, none in its rows, and no member offers `and`.
+      // The `:has` is relative to the group, so it must not restate the group's own selector.
       expectSelector:
-        `${KIT_GROUP}:not(:has(${KIT_MEMBER_AND})) ${KIT_ALL_OF} .choice-group-all-of-head ` +
-        '[data-recipe-range="to"]',
+        `${KIT_GROUP}:not(:has([data-recipe-result-member] .manager-recipe-or-trigger)) ` +
+        `${KIT_ALL_OF} .choice-group-all-of-head [data-recipe-range="to"]`,
       expectCenterHit: [
         `${KIT_ALL_OF} .choice-group-all-of-head [data-recipe-range="to"]`,
         `${KIT_ALL_OF} [data-recipe-all-of-ungroup]`,

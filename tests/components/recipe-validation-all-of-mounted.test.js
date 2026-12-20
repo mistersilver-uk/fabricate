@@ -191,4 +191,23 @@ describe('RecipeValidationTab: a result All-of with an empty row (mounted)', () 
     );
     harness.remount();
   });
+
+  it('says a one-row All-of needs two or more results, by place and by name', async () => {
+    const lone = { id: 'kit', allOf: [result('k1')] };
+    const target = await harness.mount({ recipe: offerOf([lone, result('a')]) });
+    const row = target.querySelector('[data-issue="resultAllOfTooFew"]');
+    assert.ok(row?.classList.contains('is-block'), 'it blocks enable');
+    assert.equal(row.dataset.check, 'choiceGroupsValid');
+    assert.equal(
+      detailOf(row),
+      recipeText('Validation.IssueResultAllOfTooFewAt', { option: 1, set: 1 })
+    );
+    harness.remount();
+    const named = await harness.mount({ recipe: offerOf([lone, result('a')], 'Spoils') });
+    assert.equal(
+      detailOf(named.querySelector('[data-issue="resultAllOfTooFew"]')),
+      recipeText('Validation.IssueResultAllOfTooFew', { option: 1, name: 'Spoils' })
+    );
+    harness.remount();
+  });
 });

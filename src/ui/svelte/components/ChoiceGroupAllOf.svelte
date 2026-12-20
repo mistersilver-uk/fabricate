@@ -199,7 +199,7 @@
   .choice-group-all-of-invalid {
     margin: 0;
     color: var(--fab-danger-text);
-    font-size: 0.75rem;
+    font-size: 0.66rem;
   }
 
   .choice-group-all-of-head {

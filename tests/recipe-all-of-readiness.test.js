@@ -220,9 +220,15 @@ describe('a result All-of’s readiness issue', () => {
     assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes('resultAllOfPartEmpty'));
   });
 
-  it('an All-of of one row is incomplete too, named by its set', () => {
-    const [issue] = raised(resultsOf([{ id: 'kit', allOf: [row('k1')] }, row('a')], 'Spoils'));
-    assert.deepEqual(issue.params, { option: 1, name: 'Spoils' });
+  it('an All-of of fewer than two rows raises the too-few issue instead, named by its set', () => {
+    const readiness = resultsOf([{ id: 'kit', allOf: [row('k1', null)] }, row('a')], 'Spoils');
+    assert.deepEqual(raised(readiness), [], 'not the empty-row issue, though its row is empty');
+    const few = readiness.issues.filter(({ id }) => id === 'resultAllOfTooFew');
+    assert.equal(few.length, 1);
+    assert.deepEqual(few[0].params, { option: 1, name: 'Spoils' });
+    assert.equal(few[0].blocks, 'enable');
+    assert.equal(few[0].focusTarget, 'result-choice-loot-option-1');
+    assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes('resultAllOfTooFew'));
   });
 
   it('a chosen currency or taught recipe names its subject, so nothing is raised', () => {
@@ -260,5 +266,12 @@ describe('the All-of readiness copy', () => {
     assert.equal(typeof validation.CheckAllOfOptionsValid, 'string', 'the check has a lang key');
     assert.match(validation.IssueResultAllOfPartEmpty, /\{name\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfPartEmptyAt, /\{set\}.*\{option\}/);
+    assert.match(validation.IssueResultAllOfTooFew, /\{name\}.*\{option\}/);
+    assert.match(validation.IssueResultAllOfTooFewAt, /\{set\}.*\{option\}/);
+    assert.notEqual(
+      validation.IssueResultAllOfTooFew,
+      validation.IssueResultAllOfPartEmpty,
+      'too few rows is worded apart from an empty row'
+    );
   });
 });

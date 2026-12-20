@@ -93,11 +93,11 @@ export const withAllOfRowAt = (group, index, rowIndex, row) =>
   );
 
 /** `group` without the All-of at `index`'s row at `rowIndex`; one left stands in its place, taking
- *  the All-of's range. */
+ *  the All-of's range, and none left keeps the All-of, empty, as the ingredient side does. */
 export function withoutAllOfRow(group, index, rowIndex) {
   const { allOf, selectionRange } = group.alternatives[index];
   const rows = allOf.filter((_, i) => i !== rowIndex);
-  if (rows.length > 1) return withRows(group, index, rows);
+  if (rows.length !== 1) return withRows(group, index, rows);
   return replacing(group, index, [selectionRange ? { ...rows[0], selectionRange } : rows[0]]);
 }
 

@@ -34,9 +34,9 @@ import { groupProblems } from '../../../components/resultGroupEdits.js';
 import { iterativeRecipeReadiness } from './iterative/iterativeRecipeReadiness.js';
 import {
   ALL_OF_ISSUES,
+  RESULT_ALL_OF_ISSUES,
   collectAllOfReadiness,
   resultAllOfIssues,
-  resultAllOfTarget,
 } from './recipeAllOfReadiness.js';
 import { buildRoutingModel } from './recipeRoutingModel.js';
 
@@ -517,13 +517,7 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
           ...stepTag(step, isMultiStep),
         });
       }
-      const name = trimmed(set?.name);
-      issues.push(
-        ...resultAllOfIssues(groups, name ? { name } : { set: setIndex + 1 }, (group, index) => ({
-          ...focusTag(resultAllOfTarget(group, index)),
-          ...stepTag(step, isMultiStep),
-        }))
-      );
+      issues.push(...resultAllOfIssues(groups, set, setIndex, stepTag(step, isMultiStep)));
     }
   }
   const checks = grouped ? [{ id: 'choiceGroupsValid', satisfied: issues.length === 0 }] : [];
@@ -747,7 +741,7 @@ export const CHECK_TO_ISSUES = Object.freeze({
   routedOutcomeTiersProduced: ['unproducedOutcomeTier'],
   routedResultGroupsReachable: ['unreachableResultGroup'],
   taughtRecipesResolve: ['missingTaughtRecipe'],
-  choiceGroupsValid: [...Object.values(CHOICE_GROUP_ISSUES), 'resultAllOfPartEmpty'],
+  choiceGroupsValid: [...Object.values(CHOICE_GROUP_ISSUES), ...RESULT_ALL_OF_ISSUES],
   noDuplicateResults: ['resultDuplicate'],
   alchemyResultSelection: ['alchemyResultSelection'],
   noSignatureCollision: ['signatureCollision'],

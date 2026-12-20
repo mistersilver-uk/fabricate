@@ -6,6 +6,8 @@
  */
 import { convertToAllOf, ungroup, withAllOfRow, withoutAllOfRow } from './resultGroupEdits.js';
 
+const ADDER = '[data-recipe-add="all-of-part"]';
+
 export function resultAllOfActions({ group, mintId, translate, nameOf, first }) {
   const rowsAt = (index) => group().alternatives[index].allOf;
   const now = (index, count) =>
@@ -35,6 +37,8 @@ export function resultAllOfActions({ group, mintId, translate, nameOf, first }) 
         return { next, focus: { at: index, part: Math.min(rowIndex, count - 2), selector: first } };
       }
       const entry = next.alternatives[index];
+      // The only row of a one-row All-of leaves it empty, so focus moves to the box's adder.
+      if (count < 2) return { next, focus: { at: index, entry, selector: ADDER } };
       const message = translate(
         'FABRICATE.Admin.Manager.Recipe.AllOf.Dissolved',
         'Option {n} is now {name}.',

@@ -35,7 +35,10 @@ const GROUP = Object.freeze({
 const SHEET = 'styles/fabricate-manager-recipe-editor.css';
 /** The container the members' narrow-width rules query, which the group's own list declares. */
 const MEMBERS_CONTAINER = 'fabricate-result-members';
-const MEMBERS = `${SHEET}: .fabricate-choice-group .manager-recipe-result-group-members > .is-result`;
+/** A member row, or a row inside a member's All-of box, which wraps against the same list. */
+const MEMBERS =
+  `${SHEET}: .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, ` +
+  '.manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result)';
 const CONTROLS = `${MEMBERS} > .manager-recipe-option-controls`;
 /** The rules that sit inside `@container fabricate-result-members`, which reads the group's own box. */
 const MEMBER_CONTAINER_RULES = Object.freeze([

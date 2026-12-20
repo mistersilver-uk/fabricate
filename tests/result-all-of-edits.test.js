@@ -14,6 +14,8 @@ const { Result } = await import('../src/models/Result.js');
 const { convertToAllOf, ungroup, withAllOfRow, withAllOfRowAt, withChooser, withoutAllOfRow } =
   await import('../src/ui/svelte/components/resultGroupEdits.js');
 
+const { resultAllOfActions } = await import('../src/ui/svelte/components/resultAllOfActions.js');
+
 const ore = Object.freeze({ id: 'r-ore', componentId: 'ore', quantity: 2 });
 const coal = Object.freeze({ id: 'r-coal', componentId: 'coal', quantity: 1 });
 const range = Object.freeze({ from: 1, to: 3 });
@@ -91,6 +93,16 @@ describe('an All-of’s rows', () => {
     const plain = convertToAllOf({ id: 'g', alternatives: [ore, coal] }, 0, 'component', 'a', 'n');
     assert.deepEqual(withoutAllOfRow(plain, 0, 1).alternatives[0], ore);
   });
+
+  it('keeps a one-row All-of, empty, with its id and range, when its row goes', () => {
+    const lone = {
+      id: 'g',
+      alternatives: [{ id: 'kit', allOf: [ore], selectionRange: range }, coal],
+    };
+    const next = withoutAllOfRow(lone, 0, 0);
+    assert.deepEqual(next.alternatives[0], { id: 'kit', allOf: [], selectionRange: range });
+    assert.ok(next.alternatives[1] === coal);
+  });
 });
 
 describe('ungroup', () => {
@@ -131,5 +143,25 @@ describe('the edited group saves', () => {
     const rolled = { ...withChooser(named(bundled()), 'rolled'), selectionFormula: '1d6' };
     const [drawn] = new Result(rolled).toJSON().alternatives;
     assert.deepEqual(drawn.selectionRange, range);
+  });
+});
+
+describe('resultAllOfActions.removeRow', () => {
+  it('leaves a one-row All-of empty and moves focus to its adder, saying nothing', () => {
+    const lone = { id: 'g', alternatives: [{ id: 'kit', allOf: [ore] }, coal] };
+    const actions = resultAllOfActions({
+      group: () => lone,
+      mintId: () => 'n',
+      translate: (_key, fallback) => fallback,
+      nameOf: () => 'Iron ore',
+      first: 'button',
+    });
+    const { next, focus } = actions.removeRow(0, 0);
+    assert.deepEqual(next.alternatives[0], { id: 'kit', allOf: [] });
+    assert.deepEqual(focus, {
+      at: 0,
+      entry: next.alternatives[0],
+      selector: '[data-recipe-add="all-of-part"]',
+    });
   });
 });
