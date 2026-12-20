@@ -91,7 +91,7 @@
       <!-- A STACK, not three siblings with margins: one `gap` plus one margin under the header,
            which is also what keeps the first row's box identical to the other two. -->
       <div class="downtime-board-rows">
-        {#each previewRows as row (row.primary)}
+        {#each previewRows as row, index (index)}
           <ListRow
             name={row.primary}
             icon={row.icon}
@@ -128,7 +128,7 @@
       >
     </div>
     <div class="downtime-feature-grid">
-      {#each preview.features as feature, index (feature.icon)}
+      {#each preview.features as feature, index (index)}
         <InspectorCard>
           <span class={`downtime-feature-icon is-tint-${feature.tint}`} aria-hidden="true"
             ><i class={feature.icon}></i></span

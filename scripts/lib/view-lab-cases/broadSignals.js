@@ -1239,6 +1239,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'styles/fabricate.css': Object.freeze([
     'manager-gathering-task-editor-normal',
     'manager-world-downtime-tracking',
+    'manager-world-downtime-boards',
     'manager-world-downtime-collapsed',
     'manager-recipe-edit-results-routed-shared',
     'manager-recipe-edit-ingredients-sets',

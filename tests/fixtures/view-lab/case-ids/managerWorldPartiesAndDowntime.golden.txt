@@ -13,6 +13,7 @@ manager-world-parties-actor-picker
 manager-world-parties-realm-override-picker
 manager-world-downtime-tracking
 manager-world-downtime-activities
+manager-world-downtime-boards
 manager-world-downtime-factions
 manager-world-downtime-settings
 manager-world-downtime-narrow

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the five-tab preview adds one id to every tab list the downtime suites pin
 /** The Downtime route: the Core preview, and the companion contract. */
 
 import { afterEach, before, describe, it } from 'node:test';
@@ -37,7 +38,7 @@ let Component;
 let mounted;
 const DOWNTIME = 'FABRICATE.Admin.Manager.World.Downtime';
 /** The Core preview's tabs, by the key each one's copy sits under. */
-const TAB_KEYS = ['Tracking', 'Activities', 'Factions', 'Settings'];
+const TAB_KEYS = ['Tracking', 'Activities', 'Boards', 'Factions', 'Settings'];
 /** Keyed copy, slots filled, for the next mount; the suite's `afterEach` restores the identity. */
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 /** How far the stubbed rows sit below the stubbed nav's bottom edge. */
@@ -169,11 +170,11 @@ export function registerDowntimeCases() {
     const tabs = Array.from(target.querySelectorAll('[data-downtime-tab]'));
     assert.deepEqual(
       tabs.map((tab) => tab.dataset.downtimeTab),
-      ['tracking', 'activities', 'factions', 'settings']
+      ['tracking', 'activities', 'boards', 'factions', 'settings']
     );
     assert.deepEqual(
       tabs.map((tab) => tab.getAttribute('tabindex')),
-      ['0', '-1', '-1', '-1']
+      ['0', '-1', '-1', '-1', '-1']
     );
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
     assert.equal(tabs[0].getAttribute('aria-controls'), 'world-downtime-panel-tracking');
@@ -193,7 +194,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(
       target.querySelectorAll('[role="tabpanel"][id^="world-downtime-panel-"]').length,
-      4,
+      5,
       'every tab owns a stable panel IDREF even while inactive'
     );
     assert.equal(
@@ -247,7 +248,7 @@ export function registerDowntimeCases() {
   });
 
   // The maintainer's own report was "all of the sub-tabs are missing".
-  it('nests four locked Downtime previews in the rail and drives one navigation from either trigger', async () => {
+  it('nests five locked Downtime previews in the rail and drives one navigation from either trigger', async () => {
     useKeyedCopy();
     const calls = [];
     mountDowntimeManager(calls, {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
@@ -296,13 +297,14 @@ export function registerDowntimeCases() {
     const subitems = Array.from(target.querySelectorAll('[data-world-downtime-item]'));
     assert.deepEqual(
       subitems.map((item) => item.dataset.worldDowntimeItem),
-      ['tracking', 'activities', 'factions', 'settings']
+      ['tracking', 'activities', 'boards', 'factions', 'settings']
     );
     assert.deepEqual(
       subitems.map((item) => item.id),
       [
         'manager-downtime-nav-tracking',
         'manager-downtime-nav-activities',
+        'manager-downtime-nav-boards',
         'manager-downtime-nav-factions',
         'manager-downtime-nav-settings',
       ]
@@ -325,7 +327,7 @@ export function registerDowntimeCases() {
     // accessible name.
     assert.deepEqual(
       subitems.map((item) => item.getAttribute('aria-label')),
-      [null, null, null, null],
+      subitems.map(() => null),
       'no aria-label overrides the visible label in Core preview mode'
     );
     assert.ok(
@@ -334,7 +336,7 @@ export function registerDowntimeCases() {
     );
     assert.deepEqual(
       subitems.map((item) => item.getAttribute('aria-current')),
-      ['true', null, null, null]
+      ['true', null, null, null, null]
     );
     assert.equal(
       // The rail's own: the breadcrumb trail's leaf is the current page of its nav.
@@ -390,7 +392,7 @@ export function registerDowntimeCases() {
       Array.from(target.querySelectorAll('[data-world-downtime-item]')).map((item) =>
         item.getAttribute('aria-current')
       ),
-      [null, null, null, 'true']
+      [null, null, null, null, 'true']
     );
     assert.deepEqual(
       callsWithoutRouteScopedClear(calls),
@@ -415,7 +417,13 @@ export function registerDowntimeCases() {
       rendered('FABRICATE.Admin.Manager.World.Breadcrumb'),
       'the crumb is its own string: the rail micro-label is the one authored in caps, not this'
     );
-    for (const [index, tabId] of ['tracking', 'activities', 'factions', 'settings'].entries()) {
+    for (const [index, tabId] of [
+      'tracking',
+      'activities',
+      'boards',
+      'factions',
+      'settings',
+    ].entries()) {
       if (index > 0) {
         target.querySelector(`[data-world-downtime-item="${tabId}"]`).click();
         await settleRouteExit();
@@ -1996,8 +2004,20 @@ export function registerDowntimeCases() {
 
     unregisterProvider();
     await settleDowntimeProvider();
-    assert.deepEqual(downtimeTabIds(), ['tracking', 'activities', 'factions', 'settings']);
-    assert.deepEqual(downtimeRailIds(), ['tracking', 'activities', 'factions', 'settings']);
+    assert.deepEqual(downtimeTabIds(), [
+      'tracking',
+      'activities',
+      'boards',
+      'factions',
+      'settings',
+    ]);
+    assert.deepEqual(downtimeRailIds(), [
+      'tracking',
+      'activities',
+      'boards',
+      'factions',
+      'settings',
+    ]);
     assert.equal(
       target.querySelector('[data-downtime-panel]:not([hidden])').dataset.downtimePanel,
       'tracking'
@@ -2024,7 +2044,7 @@ export function registerDowntimeCases() {
     );
     assert.equal(
       target.querySelectorAll('[data-world-downtime-lock] .fa-lock').length,
-      4,
+      5,
       'every Core rail child is padlocked again'
     );
     assert.ok(Boolean(target.querySelector('[data-world-downtime-callout]')));
@@ -2678,8 +2698,8 @@ export function registerDowntimeCases() {
       );
       assert.deepEqual(
         downtimeTabIds(),
-        ['tracking', 'activities', 'factions', 'settings'],
-        'and Core is rendering its OWN four preview tabs, which is the collision'
+        ['tracking', 'activities', 'boards', 'factions', 'settings'],
+        'and Core is rendering its OWN five preview tabs, which is the collision'
       );
 
       assert.equal(
@@ -2749,7 +2769,7 @@ export function registerDowntimeCases() {
     }
     worldNavItem('downtime').click();
     flushSync();
-    assert.equal(downtimeRailIds().length, 4, 'and the four Core previews are its children');
+    assert.equal(downtimeRailIds().length, 5, 'and the five Core previews are its children');
     assert.ok(Boolean(target.querySelector('[data-world-downtime-callout]')));
   });
 }

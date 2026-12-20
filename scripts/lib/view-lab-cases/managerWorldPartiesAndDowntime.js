@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the boards tab joins the per-tab frame tuples and the narrow frame measures every strip label
 /**
  * World scope: travel, the parties route and the Downtime rollup, including the companion surfaces.
  */
@@ -8,6 +9,12 @@ import {
   WORLD_PARTIES_SEARCH_TERM,
 } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
+
+/** The Core preview's tab ids in strip order, which the frames below read the strip's IDREFs from. */
+const DOWNTIME_PREVIEW_TAB_IDS = ['tracking', 'activities', 'boards', 'factions', 'settings'];
+
+/** The visible label of one strip tab, the node whose width a long localization stresses. */
+const downtimeTabLabel = (tabId) => `[data-downtime-tab="${tabId}"] > span:first-of-type`;
 
 /** A Core Downtime frame whose last step clicks one strip tab, so the pointer leaves that tab's description showing. */
 function downtimeStripPointerCase({ tabId, tooltip, attributes = [], ...entry }) {
@@ -22,7 +29,7 @@ function downtimeStripPointerCase({ tabId, tooltip, attributes = [], ...entry })
       { selector: tab, name: 'aria-selected', value: 'true' },
       ...attributes,
       { selector: tab, name: 'aria-describedby', value: `world-downtime-tooltip-${tabId}` },
-      ...['tracking', 'activities', 'factions', 'settings'].map((id) => ({
+      ...DOWNTIME_PREVIEW_TAB_IDS.map((id) => ({
         selector: `[data-downtime-tab="${id}"]`,
         name: 'aria-controls',
         value: `world-downtime-panel-${id}`,
@@ -353,6 +360,12 @@ export const CASES = Object.freeze([
       'Preview Downtime Activities · Fabricate Premium',
     ],
     [
+      'boards',
+      'Boards & people',
+      'Open the Boards & people preview',
+      'Preview Boards & People · Fabricate Premium',
+    ],
+    [
       'factions',
       'Factions',
       'Open the Factions preview',
@@ -405,7 +418,7 @@ export const CASES = Object.freeze([
           name: 'rel',
           value: 'noopener noreferrer',
         },
-        ...['tracking', 'activities', 'factions', 'settings'].map((id) => ({
+        ...DOWNTIME_PREVIEW_TAB_IDS.map((id) => ({
           selector: `[data-downtime-tab="${id}"]`,
           name: 'aria-controls',
           value: `world-downtime-panel-${id}`,
@@ -488,6 +501,7 @@ export const CASES = Object.freeze([
       '.manager-main',
       '.manager-body',
       '.fabricate-manager',
+      ...DOWNTIME_PREVIEW_TAB_IDS.map(downtimeTabLabel),
     ],
     expectOverflowY: '.downtime-preview-scroll',
     expectScrollable: '.downtime-preview-scroll',
@@ -618,7 +632,7 @@ export const CASES = Object.freeze([
         value: 'Open the downtime ledger',
       },
     ],
-    // The title bar carries the loud signal and the rail chip is muted, with the provider's three tabs rather than Core's four.
+    // The title bar carries the loud signal and the rail chip is muted, with the provider's three tabs rather than Core's five.
     expectVisible: '[data-manager-titlebar-premium] > [aria-hidden="true"]:text-is("PREMIUM")',
     expectContained: [
       { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },

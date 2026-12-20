@@ -95,6 +95,31 @@ describe('the Core Downtime preview draws two container levels', () => {
     );
   });
 
+  it('draws the boards tab as three rows and four benefits behind its own panel hook', async () => {
+    const root = await harness.mount({ tabId: 'boards' });
+    const panel = root.querySelector('.downtime-preview');
+    assert.equal(panel.getAttribute('data-downtime-panel'), 'boards');
+    assert.equal(panel.getAttribute('aria-labelledby'), 'world-downtime-tab-boards');
+    assert.equal(panel.querySelectorAll('[data-downtime-board-row]').length, 3);
+    assert.equal(root.querySelector('.downtime-feature-grid').children.length, 4);
+    assert.ok(
+      Boolean(root.querySelector('.downtime-board-icon').querySelector('.fa-thumbtack')),
+      'the board header carries the boards tab glyph'
+    );
+  });
+
+  it('keys each row and benefit on its slot, so identical copy never collapses a slot', async () => {
+    const localize = globalThis.game.i18n.localize;
+    globalThis.game.i18n.localize = () => 'Same words';
+    try {
+      const root = await harness.mount({ tabId: 'boards' });
+      assert.equal(root.querySelectorAll('[data-downtime-board-row]').length, 3);
+      assert.equal(root.querySelector('.downtime-feature-grid').children.length, 4);
+    } finally {
+      globalThis.game.i18n.localize = localize;
+    }
+  });
+
   it('draws the call to action as the shared button, keeping its class and link', async () => {
     const root = await harness.mount({ tabId: 'tracking' });
     const cta = root.querySelector('a.downtime-cta');
