@@ -132,7 +132,7 @@ export const CASES = Object.freeze([
       // The `:has` is relative to the group, so it must not restate the group's own selector.
       expectSelector:
         `${KIT_GROUP}:not(:has([data-recipe-result-member] .manager-recipe-or-trigger)) ` +
-        `${KIT_ALL_OF} .choice-group-all-of-head [data-recipe-range="to"]`,
+        '[data-recipe-all-of] .choice-group-all-of-head [data-recipe-range="to"]',
       expectCenterHit: [
         `${KIT_ALL_OF} .choice-group-all-of-head [data-recipe-range="to"]`,
         `${KIT_ALL_OF} [data-recipe-all-of-ungroup]`,
