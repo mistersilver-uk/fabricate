@@ -349,14 +349,13 @@
   data-keyboard-focus="true"
 >
   {#if hasAlternatives}
-    <!-- ANY ONE OF box: an accent-bordered container with a header pill and hint. -->
+    <!-- ANY ONE OF box: an accent-bordered container with a header accent chip and hint. -->
     <div class="manager-recipe-any-one-of-head">
-      <span class="manager-recipe-any-one-of-pill" data-recipe-any-one-of>
-        <i class="fas fa-code-branch" aria-hidden="true"></i>
+      <Chip tone="accent" density="default" icon="fas fa-code-branch" data-recipe-any-one-of="">
         <span id={pillId}
           >{localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}</span
         >
-      </span>
+      </Chip>
       <span class="manager-recipe-any-one-of-hint"
         >{anyOneOfHint ||
           localizeOr(

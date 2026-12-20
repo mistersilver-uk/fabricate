@@ -476,3 +476,17 @@ describe('the Tool repair set', () => {
     assert.equal(target.querySelectorAll(AND).length, 0);
   });
 });
+
+describe('the Any one of box', () => {
+  it('heads with an accent Chip, whose label names the box', async () => {
+    await openTab([member]);
+    const pill = target.querySelector('[data-recipe-any-one-of]');
+    assert.ok(pill.classList.contains('manager-chip'), 'the pill is a Chip root');
+    assert.ok(pill.classList.contains('is-accent'), 'in the accent tone');
+    const box = pill.closest('[data-recipe-group]');
+    const name = target.querySelector(`[id="${box.getAttribute('aria-labelledby')}"]`);
+    assert.ok(pill.contains(name), 'the box is named by the pill');
+    assert.ok(name.textContent.trim(), 'the name is not blank');
+    assert.equal(name.textContent.trim(), pill.textContent.trim(), 'the name is the pill’s text');
+  });
+});

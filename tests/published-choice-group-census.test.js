@@ -55,9 +55,9 @@ const census = () => shippedCensus(GROUP, 'ChoiceGroup');
 const reaching = () => census().filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published ChoiceGroup', () => {
-  it('names its root in 42 selectors, every one of which a published group can match', () => {
-    assert.equal(census().length, 42);
-    assert.equal(reaching().length, 42, 'each class after the root is one the group draws');
+  it('names its root in 41 selectors, every one of which a published group can match', () => {
+    assert.equal(census().length, 41);
+    assert.equal(reaching().length, 41, 'each class after the root is one the group draws');
   });
 
   it('draws a published group alike under any ancestor, its container rules reading its own list', () => {
