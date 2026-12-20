@@ -4213,6 +4213,7 @@ test('the World Tools Catalogue search terms match exactly the rows their frames
 
 test('World Downtime publishes five tabs plus narrow/collapsed frames with generic browser assertions', () => {
   const allCases = VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('manager-world-downtime-'));
+  const CORE_TAB_IDS = CORE_DOWNTIME_PREVIEW_TAB_IDS;
   assert.deepEqual(
     allCases.map((entry) => entry.id),
     [
@@ -4276,7 +4277,11 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     assert.ok(viewCase.expectNoHorizontalOverflow);
     assert.ok(viewCase.expectOverflowY);
     assert.ok(viewCase.expectVisible, `${viewCase.id} proves its keyboard tooltip is visible`);
-    assert.equal(viewCase.expectContained.length, 2, `${viewCase.id} checks both World rail icons`);
+    assert.equal(
+      viewCase.expectContained.length,
+      viewCase.id.endsWith('-narrow') ? 2 + CORE_TAB_IDS.length : 2,
+      `${viewCase.id} checks both World rail icons`
+    );
     if (Object.hasOwn(STRIP_HIT_TABS, viewCase.id)) continue;
     assert.equal(
       viewCase.expectCenterHit,
@@ -4303,7 +4308,6 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     getCaseById('manager-world-downtime-narrow').expectScrollable,
     '.downtime-preview-scroll'
   );
-  const CORE_TAB_IDS = CORE_DOWNTIME_PREVIEW_TAB_IDS;
   assert.deepEqual(
     cases
       .slice(0, CORE_TAB_IDS.length)
@@ -4326,16 +4330,19 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     );
   }
   const narrow = cases.find((entry) => entry.id.endsWith('-narrow'));
-  assert.deepEqual(narrow.expectNoHorizontalOverflow.slice(0, 4), [
+  assert.deepEqual(narrow.expectNoHorizontalOverflow, [
     '[data-world-downtime-host]',
     '.manager-main',
     '.manager-body',
     '.fabricate-manager',
   ]);
   assert.deepEqual(
-    narrow.expectNoHorizontalOverflow.slice(4),
-    CORE_TAB_IDS.map((tabId) => `[data-downtime-tab="${tabId}"] > span:first-of-type`),
-    'the narrow frame measures the visible label of every strip tab, so a long label cannot clip'
+    narrow.expectContained.slice(2),
+    CORE_TAB_IDS.map((tabId) => ({
+      container: '[data-downtime-tablist]',
+      target: `[data-downtime-tab="${tabId}"]`,
+    })),
+    'the narrow frame holds every strip tab inside the tablist, so a label too long for it fails'
   );
   assert.deepEqual(narrow.position, { width: 960, height: 900 });
   assert.match(
@@ -4363,7 +4370,7 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     'expectClick does not fall back to a synthetic DOM click'
   );
 
-  // The four tab cases hand-copy `Tabs.<Tab>.Tooltip` into an `expectVisible` text match, so
+  // The tab cases hand-copy `Tabs.<Tab>.Tooltip` into an `expectVisible` text match, so
   // the registry is a MIRROR of `lang/en.json` and mirrors rot silently: a lang edit would
   // leave these frames waiting for a caption that no longer exists, and the failure would
   // surface in the capture run rather than here. Pin the mirror instead.

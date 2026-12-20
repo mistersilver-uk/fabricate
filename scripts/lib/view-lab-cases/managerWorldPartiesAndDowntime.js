@@ -13,8 +13,11 @@ import { managerCase } from './caseFactories.js';
 /** The Core preview's tab ids in strip order, which the frames below read the strip's IDREFs from. */
 const DOWNTIME_PREVIEW_TAB_IDS = ['tracking', 'activities', 'boards', 'factions', 'settings'];
 
-/** The visible label of one strip tab, the node whose width a long localization stresses. */
-const downtimeTabLabel = (tabId) => `[data-downtime-tab="${tabId}"] > span:first-of-type`;
+/** One strip tab inside its tablist, so a label too long for the strip fails on the tab's own box. */
+const downtimeTabContained = (tabId) => ({
+  container: '[data-downtime-tablist]',
+  target: `[data-downtime-tab="${tabId}"]`,
+});
 
 /** A Core Downtime frame whose last step clicks one strip tab, so the pointer leaves that tab's description showing. */
 function downtimeStripPointerCase({ tabId, tooltip, attributes = [], ...entry }) {
@@ -495,13 +498,13 @@ export const CASES = Object.freeze([
     expectContained: [
       { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
       { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
+      ...DOWNTIME_PREVIEW_TAB_IDS.map(downtimeTabContained),
     ],
     expectNoHorizontalOverflow: [
       '[data-world-downtime-host]',
       '.manager-main',
       '.manager-body',
       '.fabricate-manager',
-      ...DOWNTIME_PREVIEW_TAB_IDS.map(downtimeTabLabel),
     ],
     expectOverflowY: '.downtime-preview-scroll',
     expectScrollable: '.downtime-preview-scroll',

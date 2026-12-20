@@ -39,6 +39,7 @@ let mounted;
 const DOWNTIME = 'FABRICATE.Admin.Manager.World.Downtime';
 /** The Core preview's tabs, by the key each one's copy sits under. */
 const TAB_KEYS = ['Tracking', 'Activities', 'Boards', 'Factions', 'Settings'];
+const CORE_TAB_IDS = TAB_KEYS.map((key) => key.toLowerCase());
 /** Keyed copy, slots filled, for the next mount; the suite's `afterEach` restores the identity. */
 const useKeyedCopy = () => useKeyedLocalization(createKeyedI18n({ fillSlots: true }));
 /** How far the stubbed rows sit below the stubbed nav's bottom edge. */
@@ -170,7 +171,7 @@ export function registerDowntimeCases() {
     const tabs = Array.from(target.querySelectorAll('[data-downtime-tab]'));
     assert.deepEqual(
       tabs.map((tab) => tab.dataset.downtimeTab),
-      ['tracking', 'activities', 'boards', 'factions', 'settings']
+      CORE_TAB_IDS
     );
     assert.deepEqual(
       tabs.map((tab) => tab.getAttribute('tabindex')),
@@ -297,7 +298,7 @@ export function registerDowntimeCases() {
     const subitems = Array.from(target.querySelectorAll('[data-world-downtime-item]'));
     assert.deepEqual(
       subitems.map((item) => item.dataset.worldDowntimeItem),
-      ['tracking', 'activities', 'boards', 'factions', 'settings']
+      CORE_TAB_IDS
     );
     assert.deepEqual(
       subitems.map((item) => item.id),
@@ -417,13 +418,7 @@ export function registerDowntimeCases() {
       rendered('FABRICATE.Admin.Manager.World.Breadcrumb'),
       'the crumb is its own string: the rail micro-label is the one authored in caps, not this'
     );
-    for (const [index, tabId] of [
-      'tracking',
-      'activities',
-      'boards',
-      'factions',
-      'settings',
-    ].entries()) {
+    for (const [index, tabId] of CORE_TAB_IDS.entries()) {
       if (index > 0) {
         target.querySelector(`[data-world-downtime-item="${tabId}"]`).click();
         await settleRouteExit();
@@ -2004,20 +1999,8 @@ export function registerDowntimeCases() {
 
     unregisterProvider();
     await settleDowntimeProvider();
-    assert.deepEqual(downtimeTabIds(), [
-      'tracking',
-      'activities',
-      'boards',
-      'factions',
-      'settings',
-    ]);
-    assert.deepEqual(downtimeRailIds(), [
-      'tracking',
-      'activities',
-      'boards',
-      'factions',
-      'settings',
-    ]);
+    assert.deepEqual(downtimeTabIds(), CORE_TAB_IDS);
+    assert.deepEqual(downtimeRailIds(), CORE_TAB_IDS);
     assert.equal(
       target.querySelector('[data-downtime-panel]:not([hidden])').dataset.downtimePanel,
       'tracking'
@@ -2698,7 +2681,7 @@ export function registerDowntimeCases() {
       );
       assert.deepEqual(
         downtimeTabIds(),
-        ['tracking', 'activities', 'boards', 'factions', 'settings'],
+        CORE_TAB_IDS,
         'and Core is rendering its OWN five preview tabs, which is the collision'
       );
 

@@ -42,6 +42,75 @@ before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
 
+/** Every slot of every tab as [glyph, tint], rows then benefits, the design's own assignment. */
+const SLOTS = {
+  tracking: {
+    rows: [
+      ['fa-hat-wizard', 'tag'],
+      ['fa-house-chimney', 'ember'],
+      ['fa-hand-pointer', 'warning'],
+    ],
+    features: [
+      ['fa-bell', 'accent'],
+      ['fa-calendar-check', 'info'],
+      ['fa-people-group', 'vitality'],
+      ['fa-hand-holding', 'warning'],
+    ],
+  },
+  activities: {
+    rows: [
+      ['fa-dumbbell', 'ember'],
+      ['fa-book-open', 'tag'],
+      ['fa-house-chimney', 'vitality'],
+    ],
+    features: [
+      ['fa-bullseye', 'accent'],
+      ['fa-file-signature', 'info'],
+      ['fa-dice-d20', 'warning'],
+      ['fa-gift', 'vitality'],
+    ],
+  },
+  boards: {
+    rows: [
+      ['fa-clipboard-list', 'ember'],
+      ['fa-user-tie', 'tag'],
+      ['fa-user-secret', 'warning'],
+    ],
+    features: [
+      ['fa-magnifying-glass', 'accent'],
+      ['fa-map-location-dot', 'info'],
+      ['fa-user-lock', 'warning'],
+      ['fa-mask', 'vitality'],
+    ],
+  },
+  factions: {
+    rows: [
+      ['fa-crow', 'tag'],
+      ['fa-house-chimney', 'ember'],
+      ['fa-fire-flame-curved', 'warning'],
+    ],
+    features: [
+      ['fa-users-viewfinder', 'accent'],
+      ['fa-ranking-star', 'info'],
+      ['fa-arrow-trend-up', 'vitality'],
+      ['fa-inbox', 'warning'],
+    ],
+  },
+  settings: {
+    rows: [
+      ['fa-calendar-days', 'accent'],
+      ['fa-coins', 'info'],
+      ['fa-sitemap', 'warning'],
+    ],
+    features: [
+      ['fa-clock', 'accent'],
+      ['fa-hand-pointer', 'info'],
+      ['fa-scale-balanced', 'warning'],
+      ['fa-folder-tree', 'vitality'],
+    ],
+  },
+};
+
 describe('the Core Downtime preview draws two container levels', () => {
   it('lays the hero as a card, its board as a well and each row as a list row', async () => {
     const root = await harness.mount({ tabId: 'tracking' });
@@ -108,7 +177,24 @@ describe('the Core Downtime preview draws two container levels', () => {
     );
   });
 
-  it('keys each row and benefit on its slot, so identical copy never collapses a slot', async () => {
+  it('draws every slot of every tab with its glyph and tint', async () => {
+    for (const [tabId, expected] of Object.entries(SLOTS)) {
+      const root = await harness.mount({ tabId });
+      const rows = [...root.querySelectorAll('[data-downtime-board-row]')].map((row) => [
+        row.querySelector('.fab-medallion').querySelector('i').classList.item(1),
+        row.getAttribute('data-downtime-board-row'),
+      ]);
+      assert.deepEqual(rows, expected.rows, `${tabId} rows`);
+      const features = [...root.querySelectorAll('.downtime-feature-icon')].map((tile) => [
+        tile.querySelector('i').classList.item(1),
+        [...tile.classList].find((name) => name.startsWith('is-tint-')).slice('is-tint-'.length),
+      ]);
+      assert.deepEqual(features, expected.features, `${tabId} benefits`);
+      harness.remount();
+    }
+  });
+
+  it('keys each row on its slot, so identical copy never collapses a row', async () => {
     const localize = globalThis.game.i18n.localize;
     globalThis.game.i18n.localize = () => 'Same words';
     try {
