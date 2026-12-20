@@ -1,7 +1,8 @@
 /**
  * The small text of `KickerHeading` and the Choose one band inks the first of muted and secondary
  * that clears 4.5:1 on every ground it is drawn on, in all seven palettes: the hint on each pane
- * ground, and a frame's foot line and detail on the frame's fill and on the chosen fill over it.
+ * ground, and a frame's foot line and detail on the frame's fill, and on the chosen and hover fills
+ * over it.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -32,10 +33,15 @@ for (const [label, selector] of [
   ['foot line', '.fab-choice-band-foot-line'],
   ['foot detail', '.fab-choice-band-foot-detail'],
 ]) {
-  test(`the band frame's ${label} inks the first ink that clears the frame and chosen fills`, () => {
+  test(`the band frame's ${label} inks the first ink that clears its frame, chosen and hover fills`, () => {
     const frame = token(BAND, '.fab-choice-band-frame', 'background');
     const chosen = token(BAND, '.fab-choice-band-frame.is-chosen', 'background');
-    assert.equal(token(BAND, selector, 'color'), firstClearing([[frame], [chosen, frame]]));
+    const hover = token(BAND, 'button.fab-choice-band-frame:not(.is-chosen):hover', 'background');
+    assert.equal(hover, '--fab-surface-raised', 'the hover fill is read');
+    assert.equal(
+      token(BAND, selector, 'color'),
+      firstClearing([[frame], [chosen, frame], [hover, frame]])
+    );
   });
 }
 
