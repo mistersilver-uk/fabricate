@@ -4280,7 +4280,7 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     assert.equal(
       viewCase.expectContained.length,
       viewCase.id.endsWith('-narrow') ? 2 + CORE_TAB_IDS.length : 2,
-      `${viewCase.id} checks both World rail icons`
+      `${viewCase.id} checks both World rail icons, plus one tablist pair per tab on the narrow frame`
     );
     if (Object.hasOwn(STRIP_HIT_TABS, viewCase.id)) continue;
     assert.equal(
