@@ -193,6 +193,54 @@ describe('an All-of’s parts in either order', () => {
   });
 });
 
+describe('a result All-of’s readiness issue', () => {
+  const row = (id, componentId = 'axe') => ({ id, componentId, quantity: 1 });
+  /** The readiness of one result set, named `name` or not, holding a group of `alternatives`. */
+  const resultsOf = (alternatives, name = '') =>
+    readinessOf([{ id: 'g1', options: [component('bone')] }], {
+      resultGroups: [{ id: 'r1', ...(name && { name }), results: [{ id: 'loot', alternatives }] }],
+    });
+  const raised = (readiness) =>
+    readiness.issues.filter((issue) => issue.id === 'resultAllOfPartEmpty');
+
+  it('an empty row blocks enabling, naming the option and the set’s place, on its box', () => {
+    const readiness = resultsOf([row('a'), { id: 'kit', allOf: [row('k1'), row('k2', null)] }]);
+    assert.deepEqual(raised(readiness), [
+      {
+        id: 'resultAllOfPartEmpty',
+        severity: 'critical',
+        blocks: 'enable',
+        target: 'results',
+        params: { option: 2, set: 1 },
+        focusTarget: 'result-choice-loot-option-2',
+      },
+    ]);
+    const check = readiness.checks.find(({ id }) => id === 'choiceGroupsValid');
+    assert.equal(check.satisfied, false, 'under the choice groups’ own check');
+    assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes('resultAllOfPartEmpty'));
+  });
+
+  it('an All-of of fewer than two rows raises the too-few issue instead, named by its set', () => {
+    const readiness = resultsOf([{ id: 'kit', allOf: [row('k1', null)] }, row('a')], 'Spoils');
+    assert.deepEqual(raised(readiness), [], 'not the empty-row issue, though its row is empty');
+    const few = readiness.issues.filter(({ id }) => id === 'resultAllOfTooFew');
+    assert.equal(few.length, 1);
+    assert.deepEqual(few[0].params, { option: 1, name: 'Spoils' });
+    assert.equal(few[0].blocks, 'enable');
+    assert.equal(few[0].focusTarget, 'result-choice-loot-option-1');
+    assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes('resultAllOfTooFew'));
+  });
+
+  it('a chosen currency or taught recipe names its subject, so nothing is raised', () => {
+    const coin = { id: 'c', kind: 'currency', unit: 'gp', quantity: 2 };
+    const lesson = { id: 'l', kind: 'knowledge', recipeId: 'r9', quantity: 1 };
+    assert.deepEqual(
+      raised(resultsOf([{ id: 'kit', allOf: [row('k1'), coin, lesson] }, row('a')])),
+      []
+    );
+  });
+});
+
 describe('the All-of readiness copy', () => {
   const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
   const validation = lang.FABRICATE.Admin.Manager.Recipe.Validation;
@@ -216,5 +264,14 @@ describe('the All-of readiness copy', () => {
       assert.match(sentence, /\{part\}/, 'the repeated part is named');
     }
     assert.equal(typeof validation.CheckAllOfOptionsValid, 'string', 'the check has a lang key');
+    assert.match(validation.IssueResultAllOfPartEmpty, /\{name\}.*\{option\}/);
+    assert.match(validation.IssueResultAllOfPartEmptyAt, /\{set\}.*\{option\}/);
+    assert.match(validation.IssueResultAllOfTooFew, /\{name\}.*\{option\}/);
+    assert.match(validation.IssueResultAllOfTooFewAt, /\{set\}.*\{option\}/);
+    assert.notEqual(
+      validation.IssueResultAllOfTooFew,
+      validation.IssueResultAllOfPartEmpty,
+      'too few rows is worded apart from an empty row'
+    );
   });
 });

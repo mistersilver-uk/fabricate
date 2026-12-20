@@ -73,6 +73,12 @@ export function formulaFloorProblem(quantityFormula) {
   return maximisedTotal(formula) === null ? 'unrollable' : 'neverPositive';
 }
 
+/** `PickerRow`'s `invalid` for an All-of part: `resultAmountInvalid`'s, and its name field's when `empty`. */
+export const resultPartInvalid = (result, text, empty) => ({
+  ...resultAmountInvalid(result, text),
+  name: empty,
+});
+
 /**
  * `PickerRow`'s `invalid` for `result`: its amount's floor error in `text`'s words, a fixed
  * currency amount that is not whole, which every craft would refuse, else none.

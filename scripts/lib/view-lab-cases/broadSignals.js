@@ -1120,6 +1120,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-group-rolled-anyone',
     'manager-recipe-edit-results-group-rolled-upto-repeats',
     'manager-recipe-edit-results-group-failure-role',
+    'manager-recipe-edit-results-all-of',
+    'manager-recipe-edit-results-all-of-rolled',
     'manager-tool-stress-repair',
     'world-tool-entry-on-break-repair',
     'manager-gathering-task-editor-straight-rolled',
@@ -1139,6 +1141,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/ChoiceGroupAllOf.svelte': Object.freeze([
     'manager-recipe-edit-ingredients-all-of',
     'manager-recipe-edit-ingredients-all-of-invalid',
+    'manager-recipe-edit-results-all-of',
+    'manager-recipe-edit-results-all-of-rolled',
   ]),
   'src/ui/svelte/components/ChoiceGroupAwardHeader.svelte': Object.freeze([
     'manager-recipe-edit-results-group-player-anyone',
@@ -1181,9 +1185,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/resultGroupEdits.js': Object.freeze([
     'manager-recipe-edit-ingredients-choice-group',
     'manager-recipe-edit-results',
+    'manager-recipe-edit-results-all-of',
     'manager-recipe-edit-results-group-player-anyone',
     'manager-recipe-edit-results-group-rolled-upto-repeats',
     'manager-recipe-edit-validation-choice-group',
+  ]),
+  'src/ui/svelte/components/resultAllOfActions.js': Object.freeze([
+    'manager-recipe-edit-results-all-of',
   ]),
   'src/ui/svelte/components/resultRows.js': Object.freeze([
     'manager-recipe-edit-ingredients',

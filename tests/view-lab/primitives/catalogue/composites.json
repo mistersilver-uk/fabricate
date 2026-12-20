@@ -499,6 +499,63 @@
     }
   },
   {
+    "spec": "<ChoiceGroupAllOf>",
+    "cap": "all of — one alternative spent together",
+    "draws": "[role=\"group\"]",
+    "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+    "fixture": "ChoiceGroupAllOfRows",
+    "note": "The fixture hands the box its `row` snippet, because a snippet is not plain JSON; the surrounding choice group stays drawn.",
+    "undrawn": {
+      "Needed together": "the adder's menu heading, drawn only once its menu opens"
+    },
+    "data": {
+      "catalogue": {
+        "component": [
+          { "id": "oak-haft", "label": "Oak Haft", "icon": "fas fa-hammer" },
+          { "id": "leather-strip", "label": "Leather Strip", "icon": "fas fa-hammer" }
+        ]
+      }
+    },
+    "props": {
+      "parts": [
+        { "quantity": 1, "match": { "type": "component", "componentId": "oak-haft" } },
+        { "quantity": 1, "match": { "type": "component", "componentId": "leather-strip" } }
+      ],
+      "position": 1,
+      "hint": "needed together",
+      "kinds": ["component", "tags", "currency"],
+      "adderLabel": "Requirement",
+      "adderHeading": "Needed together"
+    }
+  },
+  {
+    "spec": "<ChoiceGroupAllOf>",
+    "cap": "all of, invalid — a row with nothing chosen",
+    "draws": "[role=\"group\"][aria-describedby]",
+    "path": "src/ui/svelte/components/ChoiceGroupAllOf.svelte",
+    "fixture": "ChoiceGroupAllOfRows",
+    "note": "The second option only, the one the drawing edges and captions: its second part names nothing, so its search is invalid.",
+    "undrawn": {
+      "Needed together": "the adder's menu heading, drawn only once its menu opens"
+    },
+    "data": {
+      "catalogue": {
+        "component": [{ "id": "deep-sapphire", "label": "Deep Sapphire", "icon": "fas fa-hammer" }]
+      }
+    },
+    "props": {
+      "parts": [
+        { "quantity": 1, "match": { "type": "component", "componentId": "deep-sapphire" } },
+        { "quantity": 1, "match": { "type": "component", "componentId": "" } }
+      ],
+      "position": 2,
+      "hint": "needed together",
+      "kinds": ["component", "tags", "currency"],
+      "adderLabel": "Requirement",
+      "adderHeading": "Needed together"
+    }
+  },
+  {
     "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "ingredient with detail — a line beneath each row",
     "draws": ":scope > div",

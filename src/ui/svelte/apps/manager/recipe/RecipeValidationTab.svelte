@@ -174,6 +174,19 @@
       'IssueAllOfPartRepeatedAt',
       'Requirement {requirement}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
     ],
+    // A result All-of names its result set by name, else by position: the second key.
+    resultAllOfPartEmpty: [
+      'IssueResultAllOfPartEmpty',
+      '{name}, option {option}, needs something chosen for every row.',
+      'IssueResultAllOfPartEmptyAt',
+      'Result set {set}, option {option}, needs something chosen for every row.',
+    ],
+    resultAllOfTooFew: [
+      'IssueResultAllOfTooFew',
+      '{name}, option {option}, needs two or more results.',
+      'IssueResultAllOfTooFewAt',
+      'Result set {set}, option {option}, needs two or more results.',
+    ],
     allOfTooLong: [
       'IssueAllOfTooLong',
       '{name}, option {option}, is long for players, who see one tile per requirement, so consider splitting it.',
@@ -282,7 +295,8 @@
       );
     }
     const labels = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
-    const meta = issue.params?.requirement != null && labels[2] ? labels.slice(2) : labels;
+    const at = issue.params?.requirement != null || issue.params?.set != null;
+    const meta = at && labels[2] ? labels.slice(2) : labels;
     const worded = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
     // An issue naming its place, as an All-of option does, fills its slots from `params`.
     const base = issue.params ? fill(worded, issue.params) : worded;

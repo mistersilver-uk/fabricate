@@ -5,10 +5,16 @@
  * numbered from 1, beside its requirement: `name` when the requirement has one, else
  * `requirement`, its position in its set. A repeated part is named as `part`. The check is
  * emitted only for a recipe that holds an All-of, so a recipe without one draws no row for it.
+ * A result-side All-of raises `resultAllOfPartEmpty` by the rule its box's caption reads, under
+ * its result set's own check.
  */
 
 import { normalizeMatch } from '../../../../../models/match/matchTypes.js';
-import { allOfIncomplete, partSignature } from '../../../../../utils/allOfParts.js';
+import {
+  allOfIncomplete,
+  partSignature,
+  resultAllOfIncomplete,
+} from '../../../../../utils/allOfParts.js';
 import { isAllOfOption } from '../../../../../utils/ingredientOptionLeaves.js';
 import { trimString as trimmed } from '../../../../../utils/scalars.js';
 
@@ -54,6 +60,54 @@ function allOfProblems(parts, componentNames) {
   }
   if (parts.length > MOST_PARTS) found.set('allOfTooLong', {});
   return ALL_OF_ISSUES.filter((id) => found.has(id)).map((id) => [id, found.get(id)]);
+}
+
+/** A result choice group's All-of option box, numbered from 1, or '' for an id-less group. */
+export function resultAllOfTarget(group, index) {
+  const id = trimmed(group?.id);
+  return id ? `result-choice-${id}-option-${index + 1}` : '';
+}
+
+/** The issues a result-side All-of raises: fewer than two rows, else a row naming nothing. */
+export const RESULT_ALL_OF_ISSUES = Object.freeze(['resultAllOfPartEmpty', 'resultAllOfTooFew']);
+
+/** The one blocking issue an incomplete result All-of raises, or `null` for a complete one. */
+function resultAllOfProblem(parts) {
+  if (!resultAllOfIncomplete(parts)) return null;
+  return parts.length < 2 ? 'resultAllOfTooFew' : 'resultAllOfPartEmpty';
+}
+
+/**
+ * The blocking issue each incomplete All-of in one result set's choice `groups` raises: fewer than
+ * two rows, else a row naming nothing. Each names its result set by `name`, else as `set`, its
+ * position from 1, addresses the option's own box and carries `step`, the caller's step fields.
+ *
+ * @param {object[]} groups the set's result choice groups
+ * @param {{ name?: string }} set the result set holding them
+ * @param {number} setIndex the set's place in its step, from 0
+ * @param {object} step the step fields every issue carries
+ * @returns {object[]} one issue per incomplete All-of, in group and option order
+ */
+export function resultAllOfIssues(groups, set, setIndex, step = {}) {
+  const name = trimmed(set?.name);
+  const owner = name ? { name } : { set: setIndex + 1 };
+  return asArray(groups).flatMap((group) =>
+    asArray(group?.alternatives).flatMap((alternative, index) => {
+      const id = Array.isArray(alternative?.allOf) ? resultAllOfProblem(alternative.allOf) : null;
+      if (!id) return [];
+      const focusTarget = resultAllOfTarget(group, index);
+      return [
+        {
+          id,
+          ...SEVERITY.allOfPartEmpty,
+          target: 'results',
+          params: { option: index + 1, ...owner },
+          ...(focusTarget && { focusTarget }),
+          ...step,
+        },
+      ];
+    })
+  );
 }
 
 /**

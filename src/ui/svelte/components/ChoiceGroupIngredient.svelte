@@ -300,7 +300,7 @@
 
 <!-- The caller's box, its rows offering the part kinds and neither convert control. -->
 {#snippet allOfBoxed(option, index)}
-  {#snippet partRow(part, partIndex)}
+  {#snippet partRow(part, partIndex, empty)}
     <PickerRow
       value={toValue(part)}
       kinds={partKinds}
@@ -309,6 +309,7 @@
       {kindLabels}
       {onCreate}
       {createTemplates}
+      invalid={{ name: empty }}
       onChange={(value) => onChange(withPartAt(group, index, partIndex, fromValue(part, value)))}
       onRemove={() => removePart(index, partIndex)}
     />

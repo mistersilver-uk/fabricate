@@ -1,3 +1,5 @@
 manager-recipe-edit-ingredients-all-of
 manager-recipe-edit-ingredients-all-of-invalid
 manager-recipe-edit-ingredients-all-of-menu
+manager-recipe-edit-results-all-of
+manager-recipe-edit-results-all-of-rolled

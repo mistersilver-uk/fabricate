@@ -285,10 +285,32 @@ describe('ChoiceGroup: an All-of’s names and its mode gate', () => {
       id: 'g1',
       options: [{ allOf: [component('oak'), empty] }, component('bone')],
     });
-    assert.ok(options()[0].classList.contains('is-invalid'));
+    const [box] = options();
+    assert.ok(box.classList.contains('is-invalid'));
+    const caption = box.querySelector('[data-recipe-all-of-invalid]');
+    assert.equal(caption.textContent.trim(), rendered(`${ALL_OF}.InvalidEmpty`));
+    assert.ok(caption.id, 'the caption carries an id');
+    assert.equal(box.getAttribute('aria-describedby'), caption.id, 'the box is described by it');
+    const [filled, blank] = box.querySelectorAll('[data-recipe-all-of-part]');
+    assert.equal(blank.querySelector(SEARCH).getAttribute('aria-invalid'), 'true');
+    assert.ok(filled.querySelector(SEARCH) === null, 'a chosen part draws no search field');
     harness.remount();
     const complete = await open({ id: 'g1', options: [kit('oak', 'hide'), component('bone')] });
-    assert.ok(!complete.options()[0].classList.contains('is-invalid'));
+    const whole = complete.options()[0];
+    assert.ok(!whole.classList.contains('is-invalid'));
+    assert.ok(whole.querySelector('[data-recipe-all-of-invalid]') === null, 'no caption');
+    assert.equal(whole.getAttribute('aria-describedby'), null, 'and no description');
+  });
+
+  it('says an All-of of one part needs two or more requirements', async () => {
+    const { options } = await open({
+      id: 'g1',
+      options: [{ allOf: [component('oak')] }, component('bone')],
+    });
+    const [box] = options();
+    const caption = box.querySelector('[data-recipe-all-of-invalid]');
+    assert.equal(caption.textContent.trim(), rendered(`${ALL_OF}.InvalidFew`));
+    assert.equal(box.getAttribute('aria-describedby'), caption.id);
   });
 
   it('without allowAllOf no member offers and, and an All-of held stays removable and ungroupable', async () => {

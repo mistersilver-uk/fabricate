@@ -62,6 +62,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/utils/choiceGroupShape.js',
   'src/ui/svelte/util/pendingFocus.js',
   'src/ui/svelte/components/resultGroupEdits.js',
+  'src/ui/svelte/components/resultAllOfActions.js',
   'src/ui/svelte/components/resultRows.js',
   'src/ui/presenters/recipeCurrency.js',
   'src/utils/rollFormulaRollability.js',

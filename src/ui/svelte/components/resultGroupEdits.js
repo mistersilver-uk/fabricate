@@ -1,8 +1,9 @@
 /**
  * The result-side choice group's authoring edits, as pure functions over the editor's
- * draft: convert, add and remove an alternative, and the four header settings, each writing only
- * what the group's cell reads (`data-models` § Result); and the problems the
- * Validation tab reports, read through the predicates the save refuses on (`choiceGroupShape.js`).
+ * draft: convert, add and remove an alternative, an All-of Alternative's convert, rows and ungroup,
+ * and the four header settings, each writing only what the group's cell reads (`data-models`
+ * § Result); and the problems the Validation tab reports, read through the predicates the save
+ * refuses on (`choiceGroupShape.js`).
  */
 import {
   GROUP_AWARD_STRATEGIES,
@@ -56,6 +57,53 @@ export function withoutAlternative(group, index) {
   const rows = alternativeLeaves(rest[0]).map(withoutRange);
   return rows.length === 1 ? rows[0] : rows;
 }
+
+/** `group` with its `index`th alternative replaced by `next`, a list of one or more. */
+const replacing = (group, index, next) => ({
+  ...group,
+  alternatives: group.alternatives.flatMap((alternative, i) =>
+    i === index ? next : [alternative]
+  ),
+});
+
+const withRows = (group, index, rows) =>
+  replacing(group, index, [{ ...group.alternatives[index], allOf: rows }]);
+
+/**
+ * The `index`th alternative converted in place into an All-of Alternative `allOfId` of that row,
+ * keeping its id, and an empty row of `kind` with `rowId`; a range the row held moves to the All-of.
+ */
+export function convertToAllOf(group, index, kind, allOfId, rowId) {
+  const row = group.alternatives[index];
+  const range = row.selectionRange ? { selectionRange: row.selectionRange } : {};
+  const allOf = [withoutRange(row), emptyResult(kind, rowId)];
+  return replacing(group, index, [{ id: allOfId, allOf, ...range }]);
+}
+
+/** `group` with an empty row of `kind` appended to the All-of at `index`. */
+export const withAllOfRow = (group, index, kind, id) =>
+  withRows(group, index, [...group.alternatives[index].allOf, emptyResult(kind, id)]);
+
+/** `group` with the All-of at `index` holding `row` at `rowIndex`. */
+export const withAllOfRowAt = (group, index, rowIndex, row) =>
+  withRows(
+    group,
+    index,
+    group.alternatives[index].allOf.map((held, i) => (i === rowIndex ? row : held))
+  );
+
+/** `group` without the All-of at `index`'s row at `rowIndex`; one left stands in its place, taking
+ *  the All-of's range, and none left keeps the All-of, empty, as the ingredient side does. */
+export function withoutAllOfRow(group, index, rowIndex) {
+  const { allOf, selectionRange } = group.alternatives[index];
+  const rows = allOf.filter((_, i) => i !== rowIndex);
+  if (rows.length !== 1) return withRows(group, index, rows);
+  return replacing(group, index, [selectionRange ? { ...rows[0], selectionRange } : rows[0]]);
+}
+
+/** The All-of at `index` split into its rows where it stood, its range given to none of them. */
+export const ungroup = (group, index) =>
+  replacing(group, index, group.alternatives[index].allOf.map(withoutRange));
 
 /**
  * Rolled writes the chooser alone. Under the player the expression, the ranges and repeats stay in

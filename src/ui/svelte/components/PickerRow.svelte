@@ -12,14 +12,14 @@
   | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
   | `disabled` | boolean | `false` | Forwarded to every control the row draws. The `trailing` snippet is the caller's own. |
-  | `invalid` | `{ amount?: string }` | `{}` | Marks the amount control invalid and describes it with the message. |
+  | `invalid` | `{ amount?: string, name?: boolean }` | `{}` | Marks the amount control invalid and describes it with the message; `name` marks the search field `aria-invalid`. |
   | `amount` | `false` \| `{ min, max, unit, format, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge`, `tool` or `activity` row never draws one, nor a `standing` row unless `format` is `'signed'`, its awarding side; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
   | `levelLabel` | localized string | `''` | A `standing` row without a signed amount whose named entry holds ordered `levels: [{ id, label }]` draws its level cell, an inline `Select` at the 30px rung and a fixed 140px led by no level, after the name field, writing `value.level`; this names it, `{name}` being the subject's. |
   | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
-  | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject. |
+  | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
   | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
   | `nameProps` / `removeProps` | attribute objects | `{}` | A caller's own hooks on the name field and on the remove, spread before the row's own. |
@@ -166,7 +166,7 @@
   const partKinds = $derived(allowAllOf && !allowAny ? allOfPartKinds(kinds) : []);
   const andMenu = $derived(
     partKinds.includes(matchType)
-      ? allOfMenuCopy(rowName(value, catalogue), kindWord(matchType), localizeOr)
+      ? allOfMenuCopy(rowName(value, catalogue), kindWord(matchType), localizeOr, reward)
       : null
   );
   // The caller's kinds in table order, plus this row's own kind always.
@@ -415,6 +415,7 @@
         {disabled}
         {clearName}
         {nameProps}
+        invalid={invalid?.name === true}
         describedBy={reward && matchType === 'knowledge' ? hintId : ''}
         {labels}
         {createTemplate}

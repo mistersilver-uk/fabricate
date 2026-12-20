@@ -158,38 +158,47 @@ export function rowName(value, catalogue) {
   return (value?.id && entries.find((entry) => entry.id === value.id)?.label) || '';
 }
 
+/** The `and` menu's heading and accessible name per side, for a named row and for an unnamed one. */
+const ALL_OF_MENU_COPY = Object.freeze({
+  requirement: {
+    heading: ['FABRICATE.Admin.Manager.Recipe.AllOf.Heading', 'Needed with {name}'],
+    add: ['FABRICATE.Admin.Manager.Recipe.AllOf.AddNamed', 'Add a requirement needed with {name}'],
+    headingThis: ['FABRICATE.Admin.Manager.Recipe.AllOf.HeadingThis', 'Needed with this {kind}'],
+    addThis: [
+      'FABRICATE.Admin.Manager.Recipe.AllOf.AddThis',
+      'Add a requirement needed with this {kind}',
+    ],
+  },
+  result: {
+    heading: ['FABRICATE.Admin.Manager.Recipe.AllOf.ResultHeading', 'Awarded with {name}'],
+    add: [
+      'FABRICATE.Admin.Manager.Recipe.AllOf.ResultAddNamed',
+      'Add a result awarded with {name}',
+    ],
+    headingThis: [
+      'FABRICATE.Admin.Manager.Recipe.AllOf.ResultHeadingThis',
+      'Awarded with this {kind}',
+    ],
+    addThis: [
+      'FABRICATE.Admin.Manager.Recipe.AllOf.ResultAddThis',
+      'Add a result awarded with this {kind}',
+    ],
+  },
+});
+
 /**
- * The `and` menu's trigger word, heading and accessible name, from the row's `name`; a row naming
- * nothing yet is "this {kind}", its kind word in lower case.
+ * The `and` menu's trigger word, heading and accessible name, from the row's `name`, in a result's
+ * words where `awarded`; a row naming nothing yet is "this {kind}", its kind word in lower case.
  */
-export function allOfMenuCopy(name, kind, translate) {
-  const word = translate('FABRICATE.Admin.Manager.Recipe.AllOf.Trigger', 'and');
-  if (!name) {
-    const data = { kind: kind.toLocaleLowerCase() };
-    return {
-      word,
-      heading: translate(
-        'FABRICATE.Admin.Manager.Recipe.AllOf.HeadingThis',
-        'Needed with this {kind}',
-        data
-      ),
-      ariaLabel: translate(
-        'FABRICATE.Admin.Manager.Recipe.AllOf.AddThis',
-        'Add a requirement needed with this {kind}',
-        data
-      ),
-    };
-  }
+export function allOfMenuCopy(name, kind, translate, awarded = false) {
+  const copy = ALL_OF_MENU_COPY[awarded ? 'result' : 'requirement'];
+  const [heading, add, data] = name
+    ? [copy.heading, copy.add, { name }]
+    : [copy.headingThis, copy.addThis, { kind: kind.toLocaleLowerCase() }];
   return {
-    word,
-    heading: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Heading', 'Needed with {name}', {
-      name,
-    }),
-    ariaLabel: translate(
-      'FABRICATE.Admin.Manager.Recipe.AllOf.AddNamed',
-      'Add a requirement needed with {name}',
-      { name }
-    ),
+    word: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Trigger', 'and'),
+    heading: translate(...heading, data),
+    ariaLabel: translate(...add, data),
   };
 }
 

@@ -12,6 +12,7 @@
   `IterativeResultsSection` instead.
 -->
 <script>
+  import { tick } from 'svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import Callout from '../../../components/Callout.svelte';
@@ -69,7 +70,18 @@
     onToggleAllowPlayerResultReorder = () => {},
     // The iterative route model in an iterative system, else `null`.
     iterative = null,
+    // The system's resolution mode, which decides whether a result group's member offers `and`.
+    resolutionMode = '',
   } = $props();
+
+  // The polite region a result All-of edit speaks into, after focus has moved; cleared first, so
+  // the same sentence twice is two announcements.
+  let announcement = $state('');
+  const announce = async (message) => {
+    announcement = '';
+    await tick();
+    announcement = message;
+  };
 
   // Default-true: only an explicit `false` turns the switch off, matching the model.
   const allowPlayerResultReorder = $derived(recipe?.allowPlayerResultReorder !== false);
@@ -259,6 +271,8 @@
               {componentOptions}
               surface="recipe"
               {resultKinds}
+              {resolutionMode}
+              {announce}
               {routingProvider}
               {progressive}
               isTerminalStep={index === steps.length - 1}
@@ -289,6 +303,8 @@
       {componentOptions}
       surface="recipe"
       {resultKinds}
+      {resolutionMode}
+      {announce}
       {routingProvider}
       {progressive}
       {onOpenComponent}
@@ -306,4 +322,7 @@
       onChange={(nextGroups) => onUpdateResultGroups(null, nextGroups)}
     />
   {/if}
+  <p class="visually-hidden" aria-live="polite" data-recipe-results-announcer>
+    {announcement}
+  </p>
 </section>

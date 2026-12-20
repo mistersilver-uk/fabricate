@@ -14,6 +14,7 @@
   | `clearName` | string | `''` | The clear's accessible name. |
   | `nameProps` | attribute object | `{}` | The caller's hooks on the field, spread before its own. |
   | `describedBy` | element id | `''` | The search input's description, a help line the row draws. |
+  | `invalid` | boolean | `false` | Marks the search input `aria-invalid`, for a part that must name something. |
   | `labels` | the row's `labels` | `{}` | The caller's `search`, `empty`, `noMatches` and `clearHint`, which win over this field's own. |
   | `createTemplate` / `creatable` | string / boolean | `''` / `false` | With both, the list's last option offers to create the typed name, trimmed, while no entry's label matches it ignoring case; `{name}` in the template is that name. |
 
@@ -50,6 +51,7 @@
     clearName = '',
     nameProps = {},
     describedBy = '',
+    invalid = false,
     labels = {},
     createTemplate = '',
     creatable = false,
@@ -222,6 +224,7 @@
         placeholder={offered.length === 0 ? emptyCatalogueHint : searchPlaceholder}
         aria-label={searchPlaceholder}
         aria-describedby={describedBy || undefined}
+        aria-invalid={invalid ? 'true' : undefined}
         {disabled}
         {...combo.field}
       />

@@ -2,8 +2,8 @@
  * System scope: a multi-step recipe's Tools tab, whose per-step tool lists each open under a
  * step-scoped Tools kicker and the hint naming the "or…" control. Then, under
  * `reward-group-all-of`, Bend Horseshoe's d6 draw between a smith's kit, two ingots with the guild
- * bounty, and a lone ingot: the editor's read-only All-of member keeping its range cell at both
- * widths, and the inspector's one Produces row for the kit under its glyph.
+ * bounty, and a lone ingot: the editor's All-of member carrying its range cell in its header at
+ * both widths, and the inspector's one Produces row for the kit under its glyph.
  */
 
 import { managerCase } from './caseFactories.js';
@@ -43,7 +43,7 @@ const editorCase = ({ suffix, position }) =>
       { selector: KIT_GROUP, scroll: true },
     ],
     expectView: 'recipe-edit',
-    expectSelector: `${KIT_GROUP} [data-recipe-result-member]:has([data-recipe-all-of-row]) [data-recipe-range="to"]`,
+    expectSelector: `${KIT_GROUP} [data-recipe-all-of] .choice-group-all-of-head [data-recipe-range="to"]`,
     expectNoHorizontalOverflow: KIT_GROUP,
     kinds: ['manager', 'recipes'],
     sourceMatches: EDITOR_SOURCES,

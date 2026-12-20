@@ -32,7 +32,12 @@ import { trimString as trimmed } from '../../../../../utils/scalars.js';
 import { groupProblems } from '../../../components/resultGroupEdits.js';
 
 import { iterativeRecipeReadiness } from './iterative/iterativeRecipeReadiness.js';
-import { ALL_OF_ISSUES, collectAllOfReadiness } from './recipeAllOfReadiness.js';
+import {
+  ALL_OF_ISSUES,
+  RESULT_ALL_OF_ISSUES,
+  collectAllOfReadiness,
+  resultAllOfIssues,
+} from './recipeAllOfReadiness.js';
 import { buildRoutingModel } from './recipeRoutingModel.js';
 
 function asArray(value) {
@@ -489,13 +494,14 @@ const CHOICE_GROUP_ISSUES = Object.freeze({
 
 /**
  * What blocks a result set's choice groups from saving: one critical issue per set and
- * problem, addressed to the set, and a check only on a recipe that holds a group.
+ * problem, addressed to the set, then one per incomplete All-of, addressed to its box, and a
+ * check only on a recipe that holds a group.
  */
 function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
   const issues = [];
   let grouped = false;
   for (const step of executionSteps) {
-    for (const set of step.resultGroups) {
+    for (const [setIndex, set] of step.resultGroups.entries()) {
       const groups = asArray(set?.results).filter(isChoiceGroup);
       grouped ||= groups.length > 0;
       const found = new Set(groups.flatMap(groupProblems));
@@ -511,6 +517,7 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
           ...stepTag(step, isMultiStep),
         });
       }
+      issues.push(...resultAllOfIssues(groups, set, setIndex, stepTag(step, isMultiStep)));
     }
   }
   const checks = grouped ? [{ id: 'choiceGroupsValid', satisfied: issues.length === 0 }] : [];
@@ -734,7 +741,7 @@ export const CHECK_TO_ISSUES = Object.freeze({
   routedOutcomeTiersProduced: ['unproducedOutcomeTier'],
   routedResultGroupsReachable: ['unreachableResultGroup'],
   taughtRecipesResolve: ['missingTaughtRecipe'],
-  choiceGroupsValid: Object.values(CHOICE_GROUP_ISSUES),
+  choiceGroupsValid: [...Object.values(CHOICE_GROUP_ISSUES), ...RESULT_ALL_OF_ISSUES],
   noDuplicateResults: ['resultDuplicate'],
   alchemyResultSelection: ['alchemyResultSelection'],
   noSignatureCollision: ['signatureCollision'],
