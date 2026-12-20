@@ -7198,11 +7198,11 @@
               },
               "Boards": {
                 "Title": "Boards & people",
-                "Subtitle": "Fabricate Premium · Post work on noticeboards and with patrons wherever your players travel.",
+                "Subtitle": "Fabricate Premium · Post work at noticeboards and with patrons across your world.",
                 "Headline": "Put work where your players are.",
                 "Description": "Create noticeboards and NPC patrons, link a patron to a Foundry actor and place each one on your scenes. Post contracts at each, then decide who sees them: everyone, anyone at a faction rank or above, the players you choose or no one yet. Keep a patron’s name hidden if you like.",
                 "PreviewTitle": "Where to find work",
-                "PreviewSubtitle": "Millbrook Vale · boards and patrons in this realm",
+                "PreviewSubtitle": "Millbrook Vale · boards and patrons",
                 "Rows": {
                   "1": {
                     "Primary": "Blackfeather Commons board",
@@ -7211,7 +7211,7 @@
                   },
                   "2": {
                     "Primary": "Mother Corvina",
-                    "Secondary": "Person · The Rookery · Trusted and up",
+                    "Secondary": "Person · The Rookery · Trusted or above",
                     "Value": "2 contracts"
                   },
                   "3": {
@@ -7284,7 +7284,7 @@
               },
               "Settings": {
                 "Title": "Downtime settings",
-                "Subtitle": "Fabricate Premium · Set campaign rules and categories that keep every contract consistent.",
+                "Subtitle": "Fabricate Premium · Set campaign rules and categories for consistent contracts.",
                 "Headline": "Set your campaign rules once.",
                 "Description": "Choose how time advances, whether players may begin or give up work, how many activities run at once, how party rewards are split and how reputation is calculated. Sort contracts into your own categories, and Downtime Studio applies every rule for you.",
                 "PreviewTitle": "Campaign rules",
@@ -7316,11 +7316,11 @@
                     "Description": "Decide whether your players may begin work themselves, and whether they may give it up."
                   },
                   "3": {
-                    "Title": "Party reward split",
+                    "Title": "Fair party payouts",
                     "Description": "Pay party contracts to whoever took them, split them by hand-ins, or reward each member."
                   },
                   "4": {
-                    "Title": "Your own categories",
+                    "Title": "Categories of your own",
                     "Description": "Turn off built-in categories and add your own, two levels deep, to sort the library and the party board."
                   }
                 }

@@ -463,7 +463,7 @@
     {
       "case": "manager-world-downtime-boards",
       "alt": "The Boards & people tab of the Downtime preview, with a Put work where your players are panel and an example list of a noticeboard and two patrons.",
-      "sha256": "61e051882307b676bbb91dde3412027471896e0b98d5927046feafd1639fdc58"
+      "sha256": "d197c5c1267c17d070bf06349f72ac73e2d7431cc9a110e7228064f987db9913"
     },
     {
       "case": "manager-checks-salvage-modifiers",
