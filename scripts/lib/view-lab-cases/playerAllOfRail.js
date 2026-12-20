@@ -5,7 +5,7 @@
  * `sm-r-allof-none` funds neither option, so its default frame opens short; `sm-r-allof-claimed`
  * draws its fixed row above two bands, the first's All-of short through the steel ingot claimed above.
  * `rw-r-coin-claimed` opens its coin band on 10 gp, met, with the 30 gp frame short beside the 30 gp
- * fee claimed above it, its foot and detail in the wording before #3587.
+ * fee claimed above it, its foot and detail in the current band wording.
  * Each runs at the default size and at 1024x640, where every frame stays inside its band.
  * Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend Horseshoe's smith's
  * kit of two ingots and the guild bounty, as one entry in its group's Well.
@@ -93,8 +93,10 @@ const COIN = {
     CRAFTING_ROUTED_CHECK,
     ...SOURCES.filter((pattern) => pattern !== CRAFTING_SIMPLE),
   ],
+  steps: [{ selector: coinBand, scroll: true }],
+  // Frame 0 is described by its "used above" detail.
   expectHas: [
-    `${coinBand} [data-choice-band-frame="0"][data-frame-state="short"][aria-checked="false"]`,
+    `${coinBand} [data-choice-band-frame="0"][data-frame-state="short"][aria-checked="false"][aria-describedby]`,
     `${coinBand} [data-choice-band-frame="1"][data-frame-state="ready"][aria-checked="true"]`,
   ],
 };
@@ -155,6 +157,12 @@ export const CASES = Object.freeze([
   allOfCase({
     id: 'player-crafting-band-coin-claimed-above',
     label: 'Player app — Crafting coin band short beside the fee claimed above it',
+    ...COIN,
+  }),
+  allOfCase({
+    id: 'player-crafting-band-coin-claimed-above-narrow',
+    label: 'Player app — Crafting coin band short beside the fee claimed above it at 1024x640',
+    ...NARROW,
     ...COIN,
   }),
 ]);

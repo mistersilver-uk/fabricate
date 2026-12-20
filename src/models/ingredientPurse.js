@@ -59,8 +59,9 @@ export function reserveFixedSpends(groups, purse, spendsOf) {
         reserved.set(spend.ingredient, null);
         continue;
       }
-      purse.popTo(mark);
+      // Claimed before the rollback, so the group's own earlier parts are named beside it.
       reserved.set(spend.ingredient, purse.claimed());
+      purse.popTo(mark);
       break;
     }
   }

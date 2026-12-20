@@ -26,3 +26,7 @@ export const groupLeaves = (group) => arrayOrEmpty(group?.options).flatMap(optio
 
 /** Every row a group's options spend, in option order, without legacy `alternatives`. */
 export const groupParts = (group) => arrayOrEmpty(group?.options).flatMap(optionParts);
+
+/** Whether a missing-group entry's option, or any part of it, spends currency. */
+export const entrySpendsCurrency = (entry) =>
+  optionParts(entry?.ingredient).some((part) => part?.match?.type === 'currency');

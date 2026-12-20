@@ -4470,13 +4470,6 @@ export class CraftingEngine {
     return `Missing required items:\n${this._formatMissingItems(missing, executionRecipe)}`;
   }
 
-  /** {@link _selectionShortfallMessage} for a player-supplied essence allocation. */
-  _allocationShortfallMessage(essenceAllocation, craftSelection, executionRecipe) {
-    return essenceAllocation
-      ? this._selectionShortfallMessage(craftSelection, executionRecipe)
-      : null;
-  }
-
   /** One refusal per cause: the projection's own blocker code, and the sentence for it. */
   _versionedStageRefusal(blocker, missing, executionRecipe) {
     const message =
@@ -6093,7 +6086,7 @@ export class CraftingEngine {
     const currencyReason = this._missingItemsCurrencyReason(recipe);
     const lines = [];
 
-    for (const { ingredient, have, need, claimedSpends } of missing.ingredients) {
+    for (const { ingredient, have, need, claimedSpends, groupName } of missing.ingredients) {
       let line = null;
       const componentId =
         ingredient?.match?.type === 'component' ? ingredient.match.componentId : null;
@@ -6114,6 +6107,7 @@ export class CraftingEngine {
           units: currencyUnits,
           reason: currencyReason,
           claimedSpends,
+          groupName,
         });
       }
       if (!line) {

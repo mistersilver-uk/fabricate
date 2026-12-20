@@ -2,7 +2,11 @@
  * How the Journal presents one authored ingredient option: its kind, name, art, need and the held
  * stacks that could fund it. An All-of Alternative presents its parts beside one joined name.
  */
-import { currencyUnitDisplayName, findCurrencyUnit } from '../../systems/currencyProfile.js';
+import {
+  currencyUnitDisplayName,
+  findCurrencyUnit,
+  formatCurrencyRequirement,
+} from '../../systems/currencyProfile.js';
 import {
   idOf,
   plainObjectOrNull,
@@ -59,7 +63,8 @@ function presentAllOf(seams, args) {
 
 /**
  * `seams` is `{ getComponent(systemId, componentId), matchItem(recipe, option, item),
- * currencyUnits?(recipe) }`; a currency option carries its unit's display name as `unitLabel`.
+ * currencyUnits?(recipe) }`. A currency option is named by its cost in its unit's display name,
+ * never the unit's raw id, and carries that name as `unitLabel`.
  */
 export function presentIngredientOption(seams, args) {
   const { group, option, index, available, recipe, items, system } = args;
@@ -75,9 +80,11 @@ export function presentIngredientOption(seams, args) {
     ? seams.getComponent(stringOrNull(recipe?.craftingSystemId), componentId)
     : null;
   const candidates = ingredientCandidates({ matchItem: seams.matchItem, option, recipe, items });
-  const name = ingredientOptionName({ group, option, kind, match, definition, component });
   const unit = kind === 'currency' ? stringOrEmpty(match?.unit) : '';
   const units = unit ? (seams.currencyUnits?.(recipe) ?? []) : [];
+  const name = unit
+    ? formatCurrencyRequirement({ unit, amount: ingredientNeed(option) }, units)
+    : ingredientOptionName({ group, option, kind, match, definition, component });
   return {
     index,
     id: stringOrNull(option?.id) || `${stringOrEmpty(group?.id)}:${index}`,

@@ -43,6 +43,22 @@ export function isActiveJournalGM() {
 }
 
 /**
+ * The Journal's currency reads over the engine's `seams()`: the per-option probe, the selection's
+ * aggregate, the resolver's joint purse predicate, and the balance a band's currency part reads.
+ */
+export function journalCurrencyReads(seams) {
+  return {
+    affordCurrency: ({ actor, recipe, match }) =>
+      buildCurrencyAffordProbe(actor, recipe, seams())(match),
+    affordCurrencySpends: ({ actor, recipe, currencySpends }) =>
+      affordsCurrencySpends(actor, recipe, currencySpends, seams()),
+    currencySpendsProbe: ({ actor, recipe }) =>
+      buildCurrencySpendsAffordProbe(actor, recipe, seams()),
+    currencyBalance: ({ actor, recipe }) => buildCurrencyBalanceProbe(actor, recipe, seams()),
+  };
+}
+
+/**
  * The Journal projector's seams, over `recipeManager`: the shared one or a station view. A
  * gathering run's Tool readiness consults the same `presentTools` the station view carries.
  */
@@ -89,29 +105,7 @@ function createRunJournalBuilder(facade, recipeManager, presentTools = null) {
         findMatchingComponent
       );
     },
-    affordCurrency: ({ actor, recipe, match }) =>
-      buildCurrencyAffordProbe(
-        actor,
-        recipe,
-        facade.craftingEngine?._currencySeams?.() ?? {}
-      )(match),
-    // The aggregate: two currency ingredients affordable alone but not together.
-    affordCurrencySpends: ({ actor, recipe, currencySpends }) =>
-      affordsCurrencySpends(
-        actor,
-        recipe,
-        currencySpends,
-        facade.craftingEngine?._currencySeams?.() ?? {}
-      ),
-    // The resolver's joint purse predicate, and the balance a band's currency part reads.
-    currencySpendsProbe: ({ actor, recipe }) =>
-      buildCurrencySpendsAffordProbe(
-        actor,
-        recipe,
-        facade.craftingEngine?._currencySeams?.() ?? {}
-      ),
-    currencyBalance: ({ actor, recipe }) =>
-      buildCurrencyBalanceProbe(actor, recipe, facade.craftingEngine?._currencySeams?.() ?? {}),
+    ...journalCurrencyReads(() => facade.craftingEngine?._currencySeams?.() ?? {}),
     getDismissedRunKeys: ({ actorUuid, viewerId }) =>
       facade.getDismissedJournalRunKeys({ actorUuid, viewerId }),
     getJournalActionAvailability: () => facade.getJournalRunAuthorityAvailability(),

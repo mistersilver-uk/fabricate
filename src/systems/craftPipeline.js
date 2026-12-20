@@ -3,6 +3,8 @@
  * returns null to proceed or `{ result, resolved }` for `craft()` to return; only `craft()` reads
  * a Foundry global, assigns `ctx.resolved`, or handles the errors these propagate.
  */
+import { entrySpendsCurrency } from '../utils/ingredientOptionLeaves.js';
+
 import { refusalData } from './checkTarget.js';
 import { carryAdditionalDice, checkRequest } from './countCheckRoll.js';
 import {
@@ -247,8 +249,12 @@ export async function resolveCraftInputs(engine, ctx) {
   // never left unpaid.
   const shortfall = engine._selectionShortfallMessage(craftSelection, executionRecipe);
   if (shortfall) {
-    const code = essenceAllocation ? CODES.ESSENCE_ALLOCATION_SHORT : CODES.MISSING_ITEMS;
-    return refuse(code, shortfall);
+    const coinShort = (craftSelection.missingGroups ?? []).some(entrySpendsCurrency);
+    const allocationShort = essenceAllocation && !coinShort;
+    return refuse(
+      allocationShort ? CODES.ESSENCE_ALLOCATION_SHORT : CODES.MISSING_ITEMS,
+      shortfall
+    );
   }
   return {
     craftInputs: {

@@ -3,7 +3,7 @@
  * Iterative Attempts): the one selection an attempt's materials resolve to, refused with nothing
  * spent when the sources or the purse cannot cover it, and the journal effects that use it up.
  */
-import { optionParts } from '../../utils/ingredientOptionLeaves.js';
+import { entrySpendsCurrency } from '../../utils/ingredientOptionLeaves.js';
 import { arrayOrEmpty, cloneJson } from '../../utils/scalars.js';
 import { affordsCurrencySpends, checkCurrencySpends } from '../currencyAffordance.js';
 import {
@@ -23,8 +23,6 @@ import { materialAvailable } from './materialBasis.js';
 import { worldMaterialBasisOf } from './worldMaterialBasis.js';
 
 const isCurrency = (option) => option.match.type === 'currency';
-const spendsCurrency = (entry) =>
-  optionParts(entry?.ingredient).some((part) => part?.match?.type === 'currency');
 
 /** The selection of `picks` alone, every one held by its override, the step's Tools excluded. */
 function selectionOf(port, context, picks) {
@@ -57,7 +55,7 @@ function coverOf(port, context) {
     if (missing) return { covers: false, held: Number(missing.have) || 0 };
     // A joint currency shortfall may be reported on an earlier material, and still leaves this
     // one's currency unpaid.
-    if (entries.some(spendsCurrency)) return { covers: false, held: 0 };
+    if (entries.some(entrySpendsCurrency)) return { covers: false, held: 0 };
     const seams = port.materials.currencySeams();
     const spends = selection.currencySpends;
     if (!affordsCurrencySpends(actor, prepared.executionRecipe, spends, seams)) {
