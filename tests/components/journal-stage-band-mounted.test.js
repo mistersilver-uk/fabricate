@@ -182,7 +182,9 @@ describe('StepDetails with a Choose one band', () => {
       text
     );
     assert.ok(
-      text.includes(localized('FABRICATE.App.Crafting.Band.UsedAbove', { count: 6 })),
+      text.includes(
+        localized('FABRICATE.App.Crafting.Band.UsedAboveCurrency', { count: 6, unit: 'Gold' })
+      ),
       text
     );
   });

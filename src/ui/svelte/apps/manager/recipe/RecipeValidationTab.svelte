@@ -22,6 +22,7 @@
     iterativeIssueSentence,
     iterativeProvenanceLabel,
   } from '../iterative/iterativeFaultCopy.js';
+  import { ALL_OF_ISSUE_LABELS, OPTION_IN_CHOICE } from './recipeAllOfReadiness.js';
   import {
     countRecipeReadiness,
     evaluateRecipeReadiness,
@@ -161,38 +162,7 @@
       'IssueAlchemyResultSelection',
       'An alchemy recipe must resolve to exactly one result set before it can be enabled.',
     ],
-    // An All-of issue names its requirement by name, else by position: the second key.
-    allOfPartEmpty: [
-      'IssueAllOfPartEmpty',
-      '{name}, option {option}, needs something chosen for every row.',
-      'IssueAllOfPartEmptyAt',
-      'Requirement {requirement}, option {option}, needs something chosen for every row.',
-    ],
-    allOfPartRepeated: [
-      'IssueAllOfPartRepeated',
-      '{name}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
-      'IssueAllOfPartRepeatedAt',
-      'Requirement {requirement}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
-    ],
-    // A result All-of names its result set by name, else by position: the second key.
-    resultAllOfPartEmpty: [
-      'IssueResultAllOfPartEmpty',
-      '{name}, option {option}, needs something chosen for every row.',
-      'IssueResultAllOfPartEmptyAt',
-      'Result set {set}, option {option}, needs something chosen for every row.',
-    ],
-    resultAllOfTooFew: [
-      'IssueResultAllOfTooFew',
-      '{name}, option {option}, needs two or more results.',
-      'IssueResultAllOfTooFewAt',
-      'Result set {set}, option {option}, needs two or more results.',
-    ],
-    allOfTooLong: [
-      'IssueAllOfTooLong',
-      '{name}, option {option}, is long for players, who see one tile per requirement, so consider splitting it.',
-      'IssueAllOfTooLongAt',
-      'Requirement {requirement}, option {option}, is long for players, who see one tile per requirement, so consider splitting it.',
-    ],
+    ...ALL_OF_ISSUE_LABELS,
   };
 
   // Display grouping only. A check id not listed falls into "requirements".
@@ -273,6 +243,10 @@
     return text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
   }
 
+  // An option in one of several choice groups is numbered within its group.
+  const placed = (params) =>
+    params.group == null ? params : { ...params, option: fill(text(...OPTION_IN_CHOICE), params) };
+
   function issueTitle(issue) {
     if (issue.iterativeCode) {
       const sentence = iterativeIssueSentence(
@@ -294,13 +268,13 @@
         localize
       );
     }
-    const labels = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
+    const labels = ISSUE_LABELS[issue.copy ?? issue.id] || [issue.id, issue.id];
     const at = issue.params?.requirement != null || issue.params?.set != null;
     const meta = at && labels[2] ? labels.slice(2) : labels;
     const worded = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);
     // An issue naming its place, as an All-of option does, fills its slots from `params`.
-    const base = issue.params ? fill(worded, issue.params) : worded;
-    return issue.stepName ? `${issue.stepName}: ${base}` : base;
+    const base = issue.params ? fill(worded, placed(issue.params)) : worded;
+    return [issue.stepName, issue.setName, base].filter(Boolean).join(': ');
   }
 
   /**

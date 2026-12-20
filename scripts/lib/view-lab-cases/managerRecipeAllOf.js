@@ -106,7 +106,7 @@ export const CASES = Object.freeze([
     steps: [{ selector: MEMBER_AND }],
     // Headed "Needed with" the sapphire, over the part kinds: no essence, no tool.
     expectSelector:
-      '.fabricate-action-menu-panel.manager-recipe-or-menu:has(.manager-action-menu-heading)' +
+      '.fabricate-action-menu-panel.manager-recipe-or-menu.manager-recipe-and-menu:has(.manager-action-menu-heading)' +
       ':not(:has([data-menu-item="alternative-essence"], [data-menu-item="alternative-tool"])) ' +
       '[data-menu-item="alternative-component"]',
     expectContained: [{ container: '.fabricate-manager', target: '.manager-recipe-or-menu' }],

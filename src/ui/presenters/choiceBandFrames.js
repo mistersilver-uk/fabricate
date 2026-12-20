@@ -37,6 +37,15 @@ const unitWords = (part) => ({
 /** How many more of a short part the option needs; 0 when no count shows it short. */
 const shortCount = (part) => (part ? Math.max(0, partStock(part).need - partStock(part).spare) : 0);
 
+/** How many of a part the rows above took: a coin part counts in its unit. */
+const usedAbove = (part, count) =>
+  part?.isCurrency
+    ? localize('FABRICATE.App.Crafting.Band.UsedAboveCurrency', {
+        count,
+        unit: unitWords(part).unit,
+      })
+    : localize('FABRICATE.App.Crafting.Band.UsedAbove', { count });
+
 function shortFoot(option) {
   if (option?.stale === true) return { foot: localize('FABRICATE.App.Crafting.Band.Stale') };
   const part = firstShortPart(option);
@@ -49,9 +58,7 @@ function shortFoot(option) {
   const causedAbove = claimedAbove > 0 && have >= need;
   return {
     foot,
-    footDetail: causedAbove
-      ? localize('FABRICATE.App.Crafting.Band.UsedAbove', { count: claimedAbove })
-      : '',
+    footDetail: causedAbove ? usedAbove(part, claimedAbove) : '',
   };
 }
 

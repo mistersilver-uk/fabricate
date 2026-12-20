@@ -95,6 +95,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-crafting-all-of-short',
     'fabricate-journal-lifecycle-waiting-open-choice',
   ]),
+  // The kicker-and-hint row: the crafting rail's fixed region over its band, the Journal stage's
+  // band under its slot row, and a started stage's receipt.
+  'src/ui/svelte/components/KickerHeading.svelte': Object.freeze([
+    'player-crafting-all-of-met',
+    'fabricate-journal-lifecycle-waiting-open-choice',
+    'fabricate-journal-lifecycle-stage-consumed',
+  ]),
   // The Journal's shared essence stage and crafting's pool.
   'src/ui/svelte/components/EssencePool.svelte': Object.freeze([
     'fabricate-journal-lifecycle-essence-shared',

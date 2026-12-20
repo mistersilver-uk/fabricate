@@ -178,9 +178,24 @@
     onChange(withEntries(rest));
   }
 
+  // Converting or appending focuses the new part and says how many the option now holds.
+  const now = (index, count) =>
+    localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.Now',
+      'Option {n} is now all of {count} requirements.',
+      { n: index + 1, count }
+    );
+
   function convert(index, kind) {
-    pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD });
+    pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD, message: now(index, 2) });
     onChange(convertToAllOf(group, index, kind));
+  }
+
+  function append(index, kind) {
+    const count = options[index].allOf.length + 1;
+    const message = now(index, count);
+    pendingFocus.arm({ at: index, part: count - 1, selector: NAME_FIELD, message });
+    onChange(withPart(group, index, kind));
   }
 
   const nameOf = (entry) =>
@@ -300,7 +315,7 @@
 
 <!-- The caller's box, its rows offering the part kinds and neither convert control. -->
 {#snippet allOfBoxed(option, index)}
-  {#snippet partRow(part, partIndex, empty)}
+  {#snippet partRow(part, partIndex, empty, captionId)}
     <PickerRow
       value={toValue(part)}
       kinds={partKinds}
@@ -309,7 +324,7 @@
       {kindLabels}
       {onCreate}
       {createTemplates}
-      invalid={{ name: empty }}
+      invalid={{ name: empty, ariaDescribedBy: captionId }}
       onChange={(value) => onChange(withPartAt(group, index, partIndex, fromValue(part, value)))}
       onRemove={() => removePart(index, partIndex)}
     />
@@ -327,7 +342,7 @@
     )}
     validationTarget={group?.id ? `ingredient-group-${group.id}-option-${index + 1}` : undefined}
     row={partRow}
-    onAppend={(kind) => onChange(withPart(group, index, kind))}
+    onAppend={(kind) => append(index, kind)}
     onUngroup={() => ungroup(index)}
     onRemove={() => removeOption(index, true)}
   />
@@ -349,14 +364,13 @@
   data-keyboard-focus="true"
 >
   {#if hasAlternatives}
-    <!-- ANY ONE OF box: an accent-bordered container with a header pill and hint. -->
+    <!-- ANY ONE OF box: an accent-bordered container with a header accent chip and hint. -->
     <div class="manager-recipe-any-one-of-head">
-      <span class="manager-recipe-any-one-of-pill" data-recipe-any-one-of>
-        <i class="fas fa-code-branch" aria-hidden="true"></i>
+      <Chip tone="accent" density="default" icon="fas fa-code-branch" data-recipe-any-one-of="">
         <span id={pillId}
           >{localizeOr('FABRICATE.Admin.Manager.Recipe.AnyOneOf', 'Any one of')}</span
         >
-      </span>
+      </Chip>
       <span class="manager-recipe-any-one-of-hint"
         >{anyOneOfHint ||
           localizeOr(

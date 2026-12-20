@@ -46,6 +46,7 @@
   import ChoiceBand from '../../../components/ChoiceBand.svelte';
   import RequirementChooser from '../../../components/RequirementChooser.svelte';
   import Kicker from '../../../components/Kicker.svelte';
+  import KickerHeading from '../../../components/KickerHeading.svelte';
 
   let {
     slots = [],
@@ -342,12 +343,11 @@
     {/if}
 
     {#if bands.length > 0 && chooserSlots.length > 0 && alwaysUsed}
-      <div class="requirement-rail-region">
-        <Kicker as="span">{localize('FABRICATE.App.Crafting.Band.Fixed')}</Kicker>
-        <span class="requirement-rail-region-hint">
-          {localize('FABRICATE.App.Crafting.Band.FixedHint')}
-        </span>
-      </div>
+      <KickerHeading
+        label={localize('FABRICATE.App.Crafting.Band.Fixed')}
+        hint={localize('FABRICATE.App.Crafting.Band.FixedHint')}
+        data-requirement-rail-region
+      />
     {/if}
 
     <RequirementChooser
@@ -413,16 +413,5 @@
     margin: 0;
     font-size: 12px;
     color: var(--fab-warning-text);
-  }
-
-  .requirement-rail-region {
-    display: flex;
-    align-items: baseline;
-    gap: var(--fab-space-2);
-  }
-
-  .requirement-rail-region-hint {
-    color: var(--fab-text-subtle);
-    font-size: 10.5px;
   }
 </style>

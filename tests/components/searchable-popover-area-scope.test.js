@@ -37,7 +37,7 @@ const CLASS_PROPS = Object.freeze([
 ]);
 
 /**
- * Twenty-nine shared primitives, each with the namespace roots it writes and the class family it owns.
+ * Thirty-eight shared primitives, each with the namespace roots it writes and the class family it owns.
  */
 const PRIMITIVES = Object.freeze([
   Object.freeze({
@@ -903,6 +903,80 @@ const PRIMITIVES = Object.freeze([
     anchors: Object.freeze(['fab-expr-input', 'fab-expr-input-row', 'fab-expr-input-tokens']),
     // Measured: 5 written, 0 family selectors, 0 owned.
     writtenFloor: 5,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The Choose one band, painted by its own scoped block, so no sheet selector names its family.
+    name: 'ChoiceBand',
+    components: Object.freeze(['src/ui/svelte/components/ChoiceBand.svelte']),
+    roots: Object.freeze(['fab-choice-band']),
+    family: String.raw`fab-choice-band[\w-]*`,
+    anchors: Object.freeze(['fab-choice-band', 'fab-choice-band-frame', 'fab-choice-band-foot']),
+    // Measured: 9 written, 0 family selectors, 0 owned.
+    writtenFloor: 9,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The slot tile, painted by its own scoped block.
+    name: 'SlotTile',
+    components: Object.freeze(['src/ui/svelte/components/SlotTile.svelte']),
+    roots: Object.freeze(['fab-slot-tile']),
+    family: String.raw`fab-slot-[\w-]+`,
+    anchors: Object.freeze(['fab-slot-tile', 'fab-slot-tile-shell', 'fab-slot-pip']),
+    // Measured: 6 written, 0 family selectors, 0 owned.
+    writtenFloor: 6,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The open slot's candidate radiogroup, painted by its own scoped block.
+    name: 'ChoiceOptionList',
+    components: Object.freeze(['src/ui/svelte/components/ChoiceOptionList.svelte']),
+    roots: Object.freeze(['fab-choice-option-list']),
+    family: String.raw`fab-choice-option[\w-]*`,
+    anchors: Object.freeze([
+      'fab-choice-option-list',
+      'fab-choice-option',
+      'fab-choice-option-name',
+    ]),
+    // Measured: 9 written, 0 family selectors, 0 owned.
+    writtenFloor: 9,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // The crafting rail's slot chooser, its root composed in `classes`.
+    name: 'RequirementChooser',
+    components: Object.freeze(['src/ui/svelte/components/RequirementChooser.svelte']),
+    roots: Object.freeze(['fab-requirement-chooser']),
+    family: String.raw`fab-requirement-[\w-]+`,
+    anchors: Object.freeze([
+      'fab-requirement-chooser',
+      'fab-requirement-slots',
+      'fab-requirement-slot',
+    ]),
+    composesClasses: true,
+    // Measured: 10 written, 0 family selectors, 0 owned.
+    writtenFloor: 10,
+    familyFloor: 0,
+    ownedFloor: 0,
+    mirrored: Object.freeze([]),
+  }),
+  Object.freeze({
+    // A kicker and its hint on one row, painted by its own scoped block.
+    name: 'KickerHeading',
+    components: Object.freeze(['src/ui/svelte/components/KickerHeading.svelte']),
+    roots: Object.freeze(['fab-region-heading']),
+    family: String.raw`fab-region-heading[\w-]*`,
+    anchors: Object.freeze(['fab-region-heading', 'fab-region-heading-hint']),
+    // Measured: 2 written, 0 family selectors, 0 owned.
+    writtenFloor: 2,
     familyFloor: 0,
     ownedFloor: 0,
     mirrored: Object.freeze([]),

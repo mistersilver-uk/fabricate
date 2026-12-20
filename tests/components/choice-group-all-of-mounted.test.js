@@ -279,7 +279,7 @@ describe('ChoiceGroup: an All-of’s names and its mode gate', () => {
     );
   });
 
-  it('edges an All-of holding an empty part in the danger tint', async () => {
+  it('edges an All-of holding an empty part in the danger tint, its search described by the caption', async () => {
     const empty = emptyIngredientOption('component');
     const { options } = await open({
       id: 'g1',
@@ -293,7 +293,16 @@ describe('ChoiceGroup: an All-of’s names and its mode gate', () => {
     assert.equal(box.getAttribute('aria-describedby'), caption.id, 'the box is described by it');
     const [filled, blank] = box.querySelectorAll('[data-recipe-all-of-part]');
     assert.equal(blank.querySelector(SEARCH).getAttribute('aria-invalid'), 'true');
+    assert.equal(
+      blank.querySelector(SEARCH).getAttribute('aria-describedby'),
+      caption.id,
+      'the caption says why'
+    );
     assert.ok(filled.querySelector(SEARCH) === null, 'a chosen part draws no search field');
+    assert.ok(
+      !filled.querySelector(`[aria-describedby~="${caption.id}"]`),
+      'a chosen part is not described by the caption'
+    );
     harness.remount();
     const complete = await open({ id: 'g1', options: [kit('oak', 'hide'), component('bone')] });
     const whole = complete.options()[0];

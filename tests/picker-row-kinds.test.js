@@ -9,6 +9,7 @@ import {
   KIND_META,
   KIND_ORDER,
   RESULT_ROW_KINDS,
+  allOfMenuCopy,
   emptyIngredientOption,
   emptyResult,
   fromValue,
@@ -491,4 +492,20 @@ test('standing and activity close the order, each on its own glyph and tone, and
   assert.ok(!offered.includes('standing') && !offered.includes('activity'));
   const faction = { id: 'opt-9', quantity: 1, match: { type: 'standing', factionId: 'f-1' } };
   assert.equal(toValue(faction).kind, 'component', 'no core mapping reads a standing option');
+});
+
+test('the and menu copy is its word, heading and tooltip, and carries no accessible name of its own', () => {
+  const translate = (key, fallback, data) => ({ key, data });
+  for (const [name, awarded] of [
+    ['Deep Sapphire', false],
+    ['', false],
+    ['Deep Sapphire', true],
+  ]) {
+    const copy = allOfMenuCopy(name, 'Component', translate, awarded);
+    assert.deepEqual(
+      Object.keys(copy).toSorted((a, b) => a.localeCompare(b)),
+      ['heading', 'hint', 'word']
+    );
+    assert.deepEqual(copy.heading.data, copy.hint.data, 'heading and tooltip name the same row');
+  }
 });

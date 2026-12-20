@@ -22,12 +22,13 @@
   - Manual activation: arrows, Home and End move focus among the frames and choose nothing; the
     one tab stop sits on the chosen frame.
   - A short frame stays pressable, carries no `aria-disabled`, and is described by its foot detail.
-  - Choosing changes a frame's border, fill and outline only, never its size or position; the
-    chosen fill, not the outline, is what tells the chosen frame from the focused one.
+  - Choosing changes a frame's border, fill and inset accent edge only, never its size or position;
+    it draws no outline, so focus (the module's detached ring) and choice read apart without the fill.
   - Pinned by `tests/components/choice-band-mounted.test.js`.
 -->
 <script>
   import Kicker from './Kicker.svelte';
+  import KickerHeading from './KickerHeading.svelte';
   import SlotTile from './SlotTile.svelte';
   import { roamRadios } from '../util/manualRadioRoam.js';
 
@@ -91,10 +92,7 @@
   data-choice-band
   {...rest}
 >
-  <div class="fab-choice-band-heading">
-    <Kicker as="span" tone={locked ? 'default' : 'accent'}>{label}</Kicker>
-    {#if hint}<span class="fab-choice-band-hint">{hint}</span>{/if}
-  </div>
+  <KickerHeading {label} {hint} tone={locked ? 'default' : 'accent'} />
   <div class="fab-choice-band-frames">
     {#each items as frame, index (frame.id)}
       {@const chosen = frame.id === chosenId}
@@ -154,19 +152,6 @@
     border-color: var(--fab-border);
   }
 
-  .fab-choice-band-heading {
-    display: flex;
-    align-items: baseline;
-    gap: var(--fab-space-2);
-    min-height: 20px;
-  }
-
-  .fab-choice-band-hint {
-    color: var(--fab-text-subtle);
-    font-size: 10.5px;
-    line-height: 1.5;
-  }
-
   .fab-choice-band-frames {
     display: flex;
     flex-wrap: wrap;
@@ -215,24 +200,15 @@
     border-color: var(--fab-danger-border);
   }
 
+  /* Choice is an accent edge inside the frame's box, locked or live, so it never repeats the module's
+     detached focus ring; unlayered, it outranks the module sheet's focus reset of `box-shadow`. */
   .fab-choice-band-frame.is-chosen {
     background: var(--fab-surface-active);
+    box-shadow: inset 0 0 0 1px var(--fab-accent);
   }
 
   .fab-choice-band-frame.is-chosen:not(.is-short) {
-    border-color: var(--fab-accent-border);
-  }
-
-  button.fab-choice-band-frame.is-chosen {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
-  }
-
-  /* The module focus ring repeats the chosen outline, so focus on the chosen frame thickens it to
-     a 4px band hugging the frame, as a pressed SlotTile does. */
-  button.fab-choice-band-frame.is-chosen:focus-visible {
-    outline-width: 4px;
-    outline-offset: 0;
+    border-color: var(--fab-accent);
   }
 
   .fab-choice-band-frame.is-unused {
@@ -272,7 +248,7 @@
 
   .fab-choice-band-foot-line {
     overflow: hidden;
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-secondary);
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -288,7 +264,7 @@
 
   .fab-choice-band-foot-detail {
     overflow: hidden;
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-secondary);
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;

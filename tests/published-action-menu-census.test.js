@@ -106,10 +106,10 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ActionMenu', () => {
-  it('reaches a published menu through 18 of the 25 selectors that name its two roots', () => {
+  it('reaches a published menu through 18 of the 27 selectors that name its two roots', () => {
     const [menu, panel] = [census(MENU), census(PANEL)];
     assert.equal(menu.length, 1, 'the census of every selector naming the trigger side root');
-    assert.equal(panel.length, 24, 'the census of every selector naming the menu root');
+    assert.equal(panel.length, 26, 'the census of every selector naming the menu root');
     assert.deepEqual(writtenOf(reachingOf(menu)), [
       `${SHEET}: .fabricate-action-menu.fabricate-action-menu`,
     ]);

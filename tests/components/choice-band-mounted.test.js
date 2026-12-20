@@ -77,6 +77,18 @@ describe('ChoiceBand', () => {
     assert.equal(frame(target, 'a').getAttribute('aria-label'), FRAMES[0].label);
   });
 
+  it('heads the band through KickerHeading: its kicker and its hint on one row', async () => {
+    const { target } = await mountBand();
+    const heading = target.querySelector(':scope [data-choice-band] > .fab-region-heading');
+    assert.deepEqual(
+      [
+        heading.querySelector('.fab-kicker').textContent,
+        heading.querySelector('.fab-region-heading-hint').textContent,
+      ],
+      ['band', 'hint']
+    );
+  });
+
   it('joins the tiles of a frame with one joiner between each, hidden from the reading', async () => {
     const { target } = await mountBand();
     const tiles = frame(target, 'b').querySelector('.fab-choice-band-tiles');

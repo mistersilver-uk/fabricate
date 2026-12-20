@@ -18,7 +18,7 @@ import { createMountedComponentHarness } from '../helpers/svelte-component-harne
 const repoRoot = resolve(import.meta.dirname, '../..');
 const read = (path) => readFileSync(resolve(repoRoot, path), 'utf8');
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
-const SCOPED = ['SlotRow', 'SlotTile', 'ChoiceOptionList', 'Medallion', 'Kicker'];
+const SCOPED = ['SlotRow', 'SlotTile', 'ChoiceOptionList', 'Medallion', 'Kicker', 'KickerHeading'];
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -271,15 +271,18 @@ describe('SlotTile faces, rendered', () => {
     });
   });
 
-  it('names the row with the shared Kicker over a 1.5 hint line', async () => {
-    const style = await computed('.fab-slot-row-heading .fab-kicker', ['font-size', 'color']);
+  it('names the row through KickerHeading: the shared Kicker beside a 1.5 hint line', async () => {
+    const style = await computed('.fab-region-heading .fab-kicker', ['font-size', 'color']);
     assert.deepEqual(style, {
       'font-size': '8.5px',
-      color: await expected('.fab-slot-row-heading', 'color', 'var(--fab-text-muted)'),
+      color: await expected('.fab-region-heading', 'color', 'var(--fab-text-muted)'),
     });
-    assert.deepEqual(await computed('.fab-slot-row-hint', ['line-height']), {
-      'line-height': '15.75px',
-    });
+    assert.deepEqual(
+      await computed('.fab-region-heading .fab-region-heading-hint', ['line-height']),
+      {
+        'line-height': '15.75px',
+      }
+    );
   });
 });
 

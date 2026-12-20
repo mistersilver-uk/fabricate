@@ -158,7 +158,7 @@ export function rowName(value, catalogue) {
   return (value?.id && entries.find((entry) => entry.id === value.id)?.label) || '';
 }
 
-/** The `and` menu's heading and accessible name per side, for a named row and for an unnamed one. */
+/** The `and` menu's heading and tooltip per side, for a named row and for an unnamed one. */
 const ALL_OF_MENU_COPY = Object.freeze({
   requirement: {
     heading: ['FABRICATE.Admin.Manager.Recipe.AllOf.Heading', 'Needed with {name}'],
@@ -187,8 +187,8 @@ const ALL_OF_MENU_COPY = Object.freeze({
 });
 
 /**
- * The `and` menu's trigger word, heading and accessible name, from the row's `name`, in a result's
- * words where `awarded`; a row naming nothing yet is "this {kind}", its kind word in lower case.
+ * The `and` menu's trigger word, heading and tooltip, from the row's `name`, in a result's words
+ * where `awarded`; a row naming nothing yet is "this {kind}", its kind word in lower case.
  */
 export function allOfMenuCopy(name, kind, translate, awarded = false) {
   const copy = ALL_OF_MENU_COPY[awarded ? 'result' : 'requirement'];
@@ -198,7 +198,7 @@ export function allOfMenuCopy(name, kind, translate, awarded = false) {
   return {
     word: translate('FABRICATE.Admin.Manager.Recipe.AllOf.Trigger', 'and'),
     heading: translate(...heading, data),
-    ariaLabel: translate(...add, data),
+    hint: translate(...add, data),
   };
 }
 

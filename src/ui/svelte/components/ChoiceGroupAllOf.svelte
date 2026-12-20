@@ -16,8 +16,9 @@
   | `validationTarget` | string | `undefined` | The address the Validation tab focuses. |
 
   Snippets:
-  - `row(entry, index, empty)` — one part's row, drawn inside its `[data-recipe-all-of-part]` slot;
-    `empty` is whether it names nothing, for the caller to mark its name field `aria-invalid`.
+  - `row(entry, index, empty, captionId)` — one part's row, drawn inside its `[data-recipe-all-of-part]`
+    slot; `empty` is whether it names nothing, for the caller to mark its name field `aria-invalid`,
+    and `captionId` the drawn invalid caption's id for an empty row, else `''`, to describe it by.
   - `headerTrailing` — the caller's own controls in the header, before Ungroup.
 
   Callbacks:
@@ -156,7 +157,7 @@
     {/if}
     {#each parts as part, index (index)}
       <div class="choice-group-all-of-part" data-recipe-all-of-part={index}>
-        {@render row(part, index, empties[index])}
+        {@render row(part, index, empties[index], problem && empties[index] ? captionId : '')}
       </div>
     {/each}
     {#if kinds.length > 0}

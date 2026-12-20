@@ -193,7 +193,10 @@ describe('a Journal coin part read off the balance against the coin above it', (
         name: '6 sv',
       })
     );
-    assert.equal(frame.footDetail, localized(`${BAND}.UsedAbove`, { count: 6 }));
+    assert.equal(
+      frame.footDetail,
+      localized(`${BAND}.UsedAboveCurrency`, { count: 6, unit: 'sv' })
+    );
   });
 
   it('counts a coin part as its whole need, used above, when no balance is readable', () => {
@@ -201,7 +204,10 @@ describe('a Journal coin part read off the balance against the coin above it', (
     const { choice, frames } = coinStage('coinsExhausted', { balance: unreadable });
     assert.deepEqual(choice.report[1].map(stockOf), [{ have: 6, need: 6, claimedAbove: 6 }]);
     assert.equal(frames.frames[1].short, true);
-    assert.equal(frames.frames[1].footDetail, localized(`${BAND}.UsedAbove`, { count: 6 }));
+    assert.equal(
+      frames.frames[1].footDetail,
+      localized(`${BAND}.UsedAboveCurrency`, { count: 6, unit: 'sv' })
+    );
   });
 
   it('reads a coin part the purse pays exactly beside the coin above it met', () => {

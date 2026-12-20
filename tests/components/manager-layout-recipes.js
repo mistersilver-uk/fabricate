@@ -1853,10 +1853,10 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
     await context.close();
   }
 
-  // The width's own source. The sheet sizes the panel by the class the caller hands the menu.
+  // The width's own source. The sheet sizes the panel by the class leading the menu's classes.
   assert.match(
     orMenuSource,
-    /menuClass="manager-recipe-or-menu"/,
+    /menuClass=\{`manager-recipe-or-menu \$\{menuClass\}`/,
     'the design fixes the panel at 150px through the class the measured panel carries'
   );
 });

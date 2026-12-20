@@ -1117,6 +1117,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/KickerHeading.svelte",
+      "library": "<KickerHeading>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "A `Kicker` and an optional hint on one baseline row, drawn by `components/ChoiceBand`, `components/SlotRow`, `apps/crafting/detail/RequirementRail` and `apps/journal/StepDetails`, so it clears the two-importer bar.",
+        "`library.html`'s `<KickerHeading>` specifies it, and it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Meter.svelte",
       "library": "<Meter>",
       "status": "shipped",

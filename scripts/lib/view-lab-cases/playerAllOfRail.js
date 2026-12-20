@@ -79,7 +79,7 @@ const CLAIMED = {
   recipeId: 'sm-r-allof-claimed',
   recipeName: 'Wrap a Bound Axe',
   expectHas: [
-    '[data-recipe-section="requirement-rail"] .requirement-rail-region',
+    '[data-recipe-section="requirement-rail"] [data-requirement-rail-region]',
     `${claimedBand('g2')} [data-choice-band-frame="0"][data-frame-state="short"]`,
     `${claimedBand('g3')} [data-choice-band-frame="0"][aria-checked="true"]`,
   ],

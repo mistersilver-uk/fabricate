@@ -73,10 +73,14 @@ export function formulaFloorProblem(quantityFormula) {
   return maximisedTotal(formula) === null ? 'unrollable' : 'neverPositive';
 }
 
-/** `PickerRow`'s `invalid` for an All-of part: `resultAmountInvalid`'s, and its name field's when `empty`. */
-export const resultPartInvalid = (result, text, empty) => ({
+/**
+ * `PickerRow`'s `invalid` for an All-of part: `resultAmountInvalid`'s, its name field's when
+ * `empty`, and `ariaDescribedBy`, the id of the caption that says why.
+ */
+export const resultPartInvalid = (result, text, empty, ariaDescribedBy = '') => ({
   ...resultAmountInvalid(result, text),
   name: empty,
+  ariaDescribedBy,
 });
 
 /**

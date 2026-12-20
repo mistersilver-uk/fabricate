@@ -17,6 +17,10 @@
       "reason": "domain-coupled: its thresholds, allocation and sources are Fabricate essence records, and its readings run while Fabricate renders."
     },
     {
+      "path": "src/ui/svelte/components/KickerHeading.svelte",
+      "reason": "no-consumer: a published Kicker beside a companion's own hint line draws the same row, and publishing it later is additive."
+    },
+    {
       "path": "src/ui/svelte/components/OutcomeLadder.svelte",
       "reason": "no-consumer: three data props over a ladder whose yield-name title and four per-item attribute channels are fixed when it is published."
     },

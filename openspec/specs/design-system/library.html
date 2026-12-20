@@ -201,6 +201,9 @@ a{color:var(--fab-accent)}
 input[type=number]{appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .k-hint{font-size:10.5px;line-height:1.5;color:var(--fab-text-subtle)}
+/* `KickerHeading`: a kicker and its hint on one baseline row, the hint in the first ink that clears 4.5:1. */
+.k-khead{display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px}
+.k-khead .k-hint{color:var(--fab-text-muted)}
 /* The module utility `.fabricate .visually-hidden`, mirrored for the tier track's hidden state text. */
 .k-vh{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .k-err{font-size:10.5px;line-height:1.5;color:var(--fab-danger-text)}
@@ -345,6 +348,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 16.6h.01"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 01-9 9"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1-1a4 4 0 015.7 5.7l-1 1"/><path d="M13 17.5l-1 1a4 4 0 01-5.7-5.7l1-1"/></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4.5-1L19 8.5a2.1 2.1 0 0 0-3-3L5.5 16z"/><path d="M14.5 7l2.5 2.5"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6"/></symbol>
@@ -8302,8 +8306,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">choice group &mdash; what &ldquo;or&hellip;&rdquo; produces</span>
         <div style="border-radius:9px;padding:12px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:8px">
           <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
-            <span class="k-badge accent" style="letter-spacing:.1em;font-size:8.5px;font-weight:700;text-transform:uppercase">Any one of</span>
-            <span class="k-hint">the crafter picks one of these three</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
+            <span class="k-hint" style="color:var(--fab-text-secondary)">the crafter picks one of these three</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
             <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-success);background:var(--fab-success-soft)">
@@ -9171,8 +9175,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">all of &mdash; one alternative spent together</span>
         <div style="border-radius:9px;padding:12px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:8px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="k-badge accent" style="letter-spacing:.1em;font-size:8.5px;font-weight:700;text-transform:uppercase">Any one of</span>
-            <span class="k-hint">the crafter picks one of these two</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
+            <span class="k-hint" style="color:var(--fab-text-secondary)">the crafter picks one of these two</span>
           </div>
           <div role="group" aria-label="Option 1: all of 2 requirements" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -9245,7 +9249,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
                 <button aria-label="One more"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg></button>
               </div>
             </div>
-            <button class="k-btn dashed" style="height:28px;min-height:28px;flex:none;border-radius:7px" aria-label="Add a requirement needed with Deep Sapphire">and</button>
+            <button class="k-btn dashed" style="height:28px;min-height:28px;flex:none;border-radius:7px" aria-label="and Needed with Deep Sapphire" title="Add a requirement needed with Deep Sapphire">and</button>
             <button class="k-btn bare" style="flex:none" aria-label="Remove Deep Sapphire"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
           </div>
           <button class="k-btn dashed" style="height:28px;min-height:28px;justify-self:start;border-radius:7px"><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg>Alternative</button>
@@ -9259,8 +9263,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">all of, invalid &mdash; a row with nothing chosen</span>
         <div style="border-radius:9px;padding:12px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:8px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="k-badge accent" style="letter-spacing:.1em;font-size:8.5px;font-weight:700;text-transform:uppercase">Any one of</span>
-            <span class="k-hint">the crafter picks one of these two</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
+            <span class="k-hint" style="color:var(--fab-text-secondary)">the crafter picks one of these two</span>
           </div>
           <div role="group" aria-label="Option 1: all of 2 requirements" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -9375,8 +9379,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">all of, player chooses &mdash; a reward handed over together</span>
         <div style="border-radius:9px;padding:12px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:8px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="k-badge accent" style="letter-spacing:.1em;font-size:8.5px;font-weight:700;text-transform:uppercase">Any one of</span>
-            <span class="k-hint">the player picks one of these two</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
+            <span class="k-hint" style="color:var(--fab-text-secondary)">the player picks one of these two</span>
           </div>
           <div role="group" aria-label="Option 1: all of 2 results" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -9455,8 +9459,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="cap">all of, rolled &mdash; one range for the whole option</span>
         <div style="border-radius:9px;padding:12px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:8px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="k-badge accent" style="letter-spacing:.1em;font-size:8.5px;font-weight:700;text-transform:uppercase">Any one of</span>
-            <span class="k-hint">rolled on 1d6</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
+            <span class="k-hint" style="color:var(--fab-text-secondary)">rolled on 1d6</span>
           </div>
           <div role="group" aria-label="Option 1: all of 2 results" style="display:grid;gap:8px;padding:12px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -10573,7 +10577,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit">
         <span class="cap">the slot row — four tile states, one row</span>
         <div style="display:grid;gap:var(--fab-space-2)">
-        <div style="display:flex;align-items:baseline;gap:var(--fab-space-2)">
+        <div class="k-khead">
           <span class="k-kicker">This run consumes</span>
           <span class="k-hint">Choose how to meet this stage before it runs.</span>
         </div>
@@ -10847,8 +10851,34 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>All three draw the specimen.</b>
             <b>SlotTile</b> draws its met, short and partial edge as a 1px ring outside the 56 tile, declared per state because the open face draws its dashed border instead; its pip is 16.4 tall at line-height 1.6; and a pressed tile keeps its tick, now drawn above.
       The partial and candidate pips take <code>--fab-bg-0</code>, while the met and short pips keep <code>--fab-on-success</code> and <code>--fab-on-danger</code>, because <code>--fab-bg-0</code> measures 3.70:1 on foundry-native&rsquo;s success and 4.48:1 on ironblood-forge&rsquo;s danger; the specimen&rsquo;s met and short pips and its 3px affordance gap are the shipped tile&rsquo;s.
-      <b>SlotRow</b> names the row with the shared <code>&lt;Kicker&gt;</code> and sets its hint at <code>k-hint</code>&rsquo;s 1.5.
+      <b>SlotRow</b> heads the row through <code>&lt;KickerHeading&gt;</code>: the shared <code>&lt;Kicker&gt;</code> and its hint at <code>k-hint</code>&rsquo;s 1.5.
       <b>ChoiceOptionList</b> marks each candidate with the borderless 26 <code>Medallion</code> chip at radius 7 with an 11px glyph, in the option&rsquo;s tint, else accent, sets its summary at 1.5, and dims a short candidate&rsquo;s chip and name only: the whole-candidate .6 the specimen drew put the danger reading at 4.11&ndash;4.38:1 over <code>--fab-bg-1</code> on four of seven themes, and Bone Ash above is corrected to the shipped form.</div>
+  </div>
+<div class="spec" data-status="shipped" data-status-KickerHeading="shipped">
+    <div class="spec-head">
+      <h4>&lt;KickerHeading&gt;</h4>
+      <span class="st st-shipped">KickerHeading &middot; shipped</span>
+      <p class="why">A region&rsquo;s kicker with a line of explanation beside it, on one baseline row.
+        A kicker with no hint stays a bare <code>&lt;Kicker&gt;</code>.</p>
+    </div>
+    <div class="stage col">
+      <div class="unit">
+        <span class="cap">a kicker and its hint</span>
+        <div class="k-khead">
+          <span class="k-kicker">Every craft uses</span>
+          <span class="k-hint">Always used.</span>
+        </div>
+      </div>
+      <div class="unit">
+        <span class="cap">props</span>
+        <ul class="props">
+          <li><b>label</b> the kicker&rsquo;s text; a blank label draws no <code>&lt;Kicker&gt;</code> · <b>hint</b> the line beside it; without one a label draws a bare <code>&lt;Kicker&gt;</code> and no row, and neither draws nothing</li>
+          <li><b>tone</b> <code>default</code> | <code>accent</code>, forwarded to the <code>&lt;Kicker&gt;</code> · a rest spread on the row for a caller&rsquo;s hooks, none on a bare <code>&lt;Kicker&gt;</code>, and no <code>class</code></li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>One row, one hint ink.</b>
+      The row is <code>--fab-space-2</code> apart and at least 20px tall; the hint is 10.5px on a 1.5 line in the first of <code>--fab-text-muted</code> and <code>--fab-text-secondary</code> that clears 4.5:1 on every pane ground, where the library&rsquo;s <code>k-hint</code> subtle ink falls short.<span class="cite"><b>KickerHeading.svelte</b> &middot; <b>ChoiceBand.svelte</b> &middot; <b>RequirementRail.svelte</b> &middot; <b>SlotRow.svelte</b> &middot; <b>StepDetails.svelte</b></span></div>
   </div>
 <div class="spec" data-status="shipped" data-status-ChoiceBand="shipped">
     <div class="spec-head">
@@ -10862,19 +10892,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit">
         <span class="cap">one band &mdash; chosen, ready and short frames</span>
         <div role="radiogroup" aria-label="Choose one: Inlay" style="display:grid;gap:var(--fab-space-2);padding:var(--fab-space-2) var(--fab-space-3) var(--fab-space-3);border:1px dashed var(--fab-accent-border);border-radius:11px">
-        <div style="display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px">
+        <div class="k-khead">
           <span class="k-kicker">Choose one: Inlay</span>
           <span class="k-hint">Everything in the option you pick is used.</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-2);min-width:0">
-          <div role="radio" aria-checked="true" aria-label="Option 1: 2 Moonsilver. Chosen" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-accent-border);border-radius:11px;background:var(--fab-surface-active);outline:2px solid var(--fab-accent);outline-offset:2px">
+          <div role="radio" aria-checked="true" aria-label="Option 1: 2 Moonsilver. Chosen" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-accent);border-radius:11px;background:var(--fab-surface-active);box-shadow:inset 0 0 0 1px var(--fab-accent)">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)"><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-lavender)"><use href="#i-star"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">4/2</span></span></span>
             <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-accent-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chosen</span></span>
           </div>
           <span aria-hidden="true" style="display:flex;align-items:center"><span class="k-kicker">or</span></span>
           <div role="radio" aria-checked="false" aria-label="Option 2: 1 Oak haft and 1 Moonsilver. Ready" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-border-strong);border-radius:11px;background:var(--fab-bg-1)">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)"><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-mist)"><use href="#i-hammer"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">1/1</span></span><span aria-hidden="true" style="align-self:center;color:var(--fab-text-subtle);font-size:13px">+</span><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-lavender)"><use href="#i-star"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">2/1</span></span></span>
-            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-text-subtle);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ready</span></span>
+            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-text-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ready</span></span>
           </div>
           <span aria-hidden="true" style="display:flex;align-items:center"><span class="k-kicker">or</span></span>
           <div role="radio" aria-checked="false" aria-label="Option 3: 3 Sinew. Need 2 more Sinew" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-danger-border);border-radius:11px;background:var(--fab-bg-1)">
@@ -10887,19 +10917,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit">
         <span class="cap">a chosen short frame &mdash; filled, its danger edge kept, its claim above stated</span>
         <div role="radiogroup" aria-label="Choose one: Grip" style="display:grid;gap:var(--fab-space-2);padding:var(--fab-space-2) var(--fab-space-3) var(--fab-space-3);border:1px dashed var(--fab-accent-border);border-radius:11px">
-        <div style="display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px">
+        <div class="k-khead">
           <span class="k-kicker">Choose one: Grip</span>
           <span class="k-hint">Everything in the option you pick is used.</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-2);min-width:0">
           <div role="radio" aria-checked="false" aria-label="Option 1: 1 Oak haft. Ready" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-border-strong);border-radius:11px;background:var(--fab-bg-1)">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)"><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-mist)"><use href="#i-hammer"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">3/1</span></span></span>
-            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-text-subtle);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ready</span></span>
+            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-text-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ready</span></span>
           </div>
           <span aria-hidden="true" style="display:flex;align-items:center"><span class="k-kicker">or</span></span>
-          <div role="radio" aria-checked="true" aria-label="Option 2: 2 Moonsilver. Need 2 more Moonsilver" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-danger-border);border-radius:11px;background:var(--fab-surface-active);outline:2px solid var(--fab-accent);outline-offset:2px">
+          <div role="radio" aria-checked="true" aria-label="Option 2: 2 Moonsilver. Need 2 more Moonsilver" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-danger-border);border-radius:11px;background:var(--fab-surface-active);box-shadow:inset 0 0 0 1px var(--fab-accent)">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)"><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-danger-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-lavender)"><use href="#i-star"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-danger);color:var(--fab-on-danger)">0/2</span></span></span>
-            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-danger-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Need 2 more Moonsilver</span><span style="color:var(--fab-text-subtle);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 used above</span></span>
+            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-danger-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Need 2 more Moonsilver</span><span style="color:var(--fab-text-secondary);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 used above</span></span>
           </div>
         </div>
         </div>
@@ -10907,18 +10937,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit">
         <span class="cap">locked &mdash; the chosen frame drawn, its shortage in words, the rest not used</span>
         <div role="group" aria-label="Choose one: Grip" style="display:grid;gap:var(--fab-space-2);padding:var(--fab-space-2) var(--fab-space-3) var(--fab-space-3);border:1px solid var(--fab-border);border-radius:11px">
-        <div style="display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px">
+        <div class="k-khead">
           <span class="k-kicker">Choose one: Grip</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-2);min-width:0">
           <div role="img" aria-label="Option 1: 1 Oak haft. Not used" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-border);border-radius:11px;background:var(--fab-bg-1);opacity:.5">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)"><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-mist)"><use href="#i-hammer"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">3/1</span></span></span>
-            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-text-subtle);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Not used</span></span>
+            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-text-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Not used</span></span>
           </div>
           <span aria-hidden="true" style="display:flex;align-items:center"><span class="k-kicker">or</span></span>
-          <div role="img" aria-label="Option 2: 2 Moonsilver. Need 2 more Moonsilver" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-danger-border);border-radius:11px;background:var(--fab-surface-active)">
+          <div role="img" aria-label="Option 2: 2 Moonsilver. Need 2 more Moonsilver" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-danger-border);border-radius:11px;background:var(--fab-surface-active);box-shadow:inset 0 0 0 1px var(--fab-accent)">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)"><span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-danger-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-lavender)"><use href="#i-star"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-danger);color:var(--fab-on-danger)">0/2</span></span></span>
-            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-danger-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chosen</span><span style="color:var(--fab-text-subtle);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Need 2 more Moonsilver</span></span>
+            <span style="display:grid;align-content:start;font-size:10px;line-height:14px;text-align:center"><span style="color:var(--fab-danger-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chosen</span><span style="color:var(--fab-text-secondary);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Need 2 more Moonsilver</span></span>
           </div>
         </div>
         </div>
@@ -10926,12 +10956,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit">
         <span class="cap">wrap &mdash; a frame wider than its band wraps its tiles onto a second line</span>
         <div role="radiogroup" aria-label="Choose one: Binding" style="display:grid;gap:var(--fab-space-2);padding:var(--fab-space-2) var(--fab-space-3) var(--fab-space-3);border:1px dashed var(--fab-accent-border);border-radius:11px;width:200px;box-sizing:border-box">
-        <div style="display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px">
+        <div class="k-khead">
           <span class="k-kicker">Choose one: Binding</span>
           <span class="k-hint">Everything in the option you pick is used.</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-2);min-width:0">
-          <div role="radio" aria-checked="true" aria-label="Option 1: 1 Oak haft, 1 Oak haft, 1 Oak haft and 1 Oak haft. Chosen" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-accent-border);border-radius:11px;background:var(--fab-surface-active);outline:2px solid var(--fab-accent);outline-offset:2px">
+          <div role="radio" aria-checked="true" aria-label="Option 1: 1 Oak haft, 1 Oak haft, 1 Oak haft and 1 Oak haft. Chosen" style="min-width:128px;min-height:136px;box-sizing:border-box;display:grid;grid-template-rows:minmax(84px,auto) 28px;gap:var(--fab-space-1);padding:var(--fab-space-3) var(--fab-space-2) var(--fab-space-chip);border:1px solid var(--fab-accent);border-radius:11px;background:var(--fab-surface-active);box-shadow:inset 0 0 0 1px var(--fab-accent)">
             <span style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:var(--fab-space-chip)">
               <span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-mist)"><use href="#i-hammer"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">1/1</span></span><span aria-hidden="true" style="align-self:center;color:var(--fab-text-subtle);font-size:13px">+</span>
               <span style="width:56px;height:56px;border-radius:11px;background:var(--fab-bg-3);display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px var(--fab-border)"><svg class="i" style="width:19px;height:19px;color:var(--fab-tag-mist)"><use href="#i-hammer"></use></svg><span style="position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px var(--fab-space-chip);border-radius:999px;font-family:var(--fab-font-mono);font-size:9px;font-weight:500;background:var(--fab-success);color:var(--fab-on-success)">1/1</span></span><span aria-hidden="true" style="align-self:center;color:var(--fab-text-subtle);font-size:13px">+</span>
@@ -10955,8 +10985,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
     <div class="delta"><b>A frame&rsquo;s state never moves it.</b>
       Every frame is 136px tall whatever its state or caption, its tile row a fixed 84px and its foot two lines, and it grows only in width, one tile at a time, wrapping onto another line of the same height.
-      Choosing changes a frame&rsquo;s border, fill and outline only, and a ready frame&rsquo;s foot never sizes it, because its word changes as the choice moves.
-      Every chosen frame is filled, short ones included, so focus on another frame never reads as chosen; focus on the chosen frame thickens its ring to a 4px band at offset 0.</div>
+      Choosing changes a frame&rsquo;s border, fill and inner accent edge only, and a ready frame&rsquo;s foot never sizes it, because its word changes as the choice moves.
+      Every chosen frame is filled and draws a 1px inset <code>--fab-accent</code> edge inside its border, short ones included and locked ones too, and draws no outline of its own.
+      Focus is the module&rsquo;s detached 2px ring alone, so a focused frame and the chosen one are told apart by a ring against an attached edge without the fill, and a focused chosen frame shows both.
+      The band&rsquo;s hint and every foot line and detail ink the first of <code>--fab-text-muted</code> and <code>--fab-text-secondary</code> that clears 4.5:1 on their ground.</div>
     <div class="delta"><b>Tiles count what is left.</b>
       Each tile reads the stock spare after every claim above the band over its need: groups outside a band claim first, then bands in authored order, then the frame&rsquo;s own earlier parts.
       When a claim above is why a frame is short, its foot says so.</div>
@@ -11836,7 +11868,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </div>
             <div style="border-radius:9px;padding:9px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:6px">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <span class="k-badge accent" style="letter-spacing:.1em;font-size:8px;font-weight:700;text-transform:uppercase">Any one of</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
               </div>
               <div style="display:flex;align-items:center;gap:7px;padding:7px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
                 <div class="k-field inline" style="width:132px;flex:none;height:28px">Component<svg class="i chev"><use href="#i-cd"/></svg></div>
@@ -11948,7 +11980,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </div>
             <div style="border-radius:9px;padding:9px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:6px">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <span class="k-badge accent" style="letter-spacing:.1em;font-size:8px;font-weight:700;text-transform:uppercase">Any one of</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
               </div>
               <div style="display:flex;align-items:center;gap:7px;padding:7px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
                 <div class="k-field inline" style="width:150px;flex:none;height:28px">Currency<svg class="i chev"><use href="#i-cd"/></svg></div>
@@ -12271,7 +12303,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
               </div>
               <div style="border-radius:9px;padding:9px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);display:grid;gap:6px">
                 <div style="display:flex;gap:8px;align-items:center">
-                  <span class="k-badge accent" style="letter-spacing:.1em;font-size:8px;font-weight:700;text-transform:uppercase">Any one of</span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;min-height:20px;padding:4px 6px;border-radius:10px;font-size:9.92px;font-weight:700;line-height:1;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text)"><svg class="i" style="width:10px;height:10px"><use href="#i-branch"/></svg>Any one of</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:7px;padding:7px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
                   <div class="k-field inline" style="width:150px;flex:none;height:28px">Currency<svg class="i chev"><use href="#i-cd"/></svg></div>

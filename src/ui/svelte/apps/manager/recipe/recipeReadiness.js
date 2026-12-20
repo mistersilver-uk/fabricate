@@ -497,7 +497,8 @@ const CHOICE_GROUP_ISSUES = Object.freeze({
  * problem, addressed to the set, then one per incomplete All-of, addressed to its box, and a
  * check only on a recipe that holds a group.
  */
-function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
+function collectChoiceGroupReadiness(executionSteps, isMultiStep, options) {
+  const names = { components: options.componentOptions, recipes: options.systemRecipes };
   const issues = [];
   let grouped = false;
   for (const step of executionSteps) {
@@ -505,7 +506,7 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
       const groups = asArray(set?.results).filter(isChoiceGroup);
       grouped ||= groups.length > 0;
       const found = new Set(groups.flatMap(groupProblems));
-      if (progressive && groups.length > 0) found.add('progressive');
+      if (options.progressive === true && groups.length > 0) found.add('progressive');
       for (const [code, id] of Object.entries(CHOICE_GROUP_ISSUES)) {
         if (!found.has(code)) continue;
         issues.push({
@@ -517,7 +518,8 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
           ...stepTag(step, isMultiStep),
         });
       }
-      issues.push(...resultAllOfIssues(groups, set, setIndex, stepTag(step, isMultiStep)));
+      const stepFields = stepTag(step, isMultiStep);
+      issues.push(...resultAllOfIssues(groups, set, setIndex, stepFields, names));
     }
   }
   const checks = grouped ? [{ id: 'choiceGroupsValid', satisfied: issues.length === 0 }] : [];
@@ -525,12 +527,8 @@ function collectChoiceGroupReadiness(executionSteps, isMultiStep, progressive) {
 }
 
 /** What blocks a step's result sets from saving: their choice groups, and any repeated result id. */
-function collectResultSetReadiness(executionSteps, isMultiStep, progressive) {
-  const choiceGroups = collectChoiceGroupReadiness(
-    executionSteps,
-    isMultiStep,
-    progressive === true
-  );
+function collectResultSetReadiness(executionSteps, isMultiStep, options) {
+  const choiceGroups = collectChoiceGroupReadiness(executionSteps, isMultiStep, options);
   const duplicates = collectDuplicateResultIssues(executionSteps, isMultiStep);
   return {
     issues: [...choiceGroups.issues, ...duplicates],
@@ -606,7 +604,8 @@ function collectAlchemyReadiness(recipe, alchemy, signatureConflicts) {
  * `signatureConflicts`, which drive the two enable blockers above and are ignored without it;
  * and `iterative`, the iterative route model's `recipeReadinessInput`, whose absence adds nothing.
  * `iterativeMode`, or a present `iterative`, waives the result group of a step before the last.
- * `componentOptions`, the system's `{ id, name }` components, names an All-of's repeated part.
+ * `componentOptions`, the system's `{ id, name }` components, names an All-of's repeated part, and
+ * `systemRecipes` a repeated taught recipe.
  */
 export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   const systemComponents = Array.isArray(options.systemComponents) ? options.systemComponents : [];
@@ -682,7 +681,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
     checks.push(...taught.checks);
   }
 
-  const resultSets = collectResultSetReadiness(executionSteps, isMultiStep, options.progressive);
+  const resultSets = collectResultSetReadiness(executionSteps, isMultiStep, options);
   issues.push(...resultSets.issues);
   checks.push(...resultSets.checks);
 
@@ -757,6 +756,12 @@ function issueStatus(issue) {
   return issue.blocks === 'enable' || issue.severity === 'critical' ? 'block' : 'warn';
 }
 
+/** A failing check's owner: its first blocking issue, else its first issue of any kind. */
+function ownerIssue(issues, owners) {
+  const owned = issues.filter((entry) => owners.includes(entry.id));
+  return owned.find((entry) => issueStatus(entry) === 'block') || owned[0] || null;
+}
+
 /**
  * EVERY ROW THE VALIDATION SURFACE DRAWS, in render order. ONE DERIVATION, TWO READERS: the tab
  * maps these onto copy and takes each status VERBATIM, and the editor shell counts them for its tab
@@ -769,9 +774,7 @@ export function recipeValidationRowStates(readiness = {}) {
   const claimed = new Set();
   const rows = checks.map((check) => {
     const owners = check.owners ?? CHECK_TO_ISSUES[check.id] ?? [];
-    const issue = check.satisfied
-      ? null
-      : issues.find((entry) => owners.includes(entry.id)) || null;
+    const issue = check.satisfied ? null : ownerIssue(issues, owners);
     if (issue) claimed.add(issue);
     return { checkId: check.id, issue, status: check.satisfied ? 'pass' : issueStatus(issue) };
   });

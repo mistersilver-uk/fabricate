@@ -154,6 +154,8 @@ A requirement whose options are items, currency or **All of** options appears in
 Each option is a frame with one tile per part, and the band opens on the option Fabricate would use by default.
 The other requirements sit above the band under **Every craft uses**.
 Each frame's foot says whether it is **Chosen**, **Ready**, **Not used** or short, such as "Need 2 more Oak Wood", and a part another requirement already uses reads "1 used above".
+A coin part names its coin, as in "Need 3 gp more" and "3 gp used above".
+The chosen frame is filled and edged in the accent colour, and the keyboard focus ring is a separate outline, so a frame you have moved to but not chosen reads differently from the chosen one.
 Choose a frame with a click, or move between frames with the arrow keys and choose with Space or Enter, and **Pick for me** leaves the band on your pick.
 A short frame stays choosable, and once chosen it blocks the craft and names the first part that is short.
 A coin part reads against the purse after the coin the craft already spends above it, so a frame that fits alone can show "used above" and read short when the coin is already claimed.
@@ -190,6 +192,7 @@ The **Validation** tab checks every **All of** option under **Every “All of”
 - An option of more than four parts is a warning, because players see one tile per requirement.
 
 Warnings do not block enabling.
+When a step has more than one ingredient set, each issue names its set, such as "Set 2", so you can tell which set to open.
 
 ## Results
 
@@ -310,6 +313,11 @@ In a rolled group, **Validation** then reports missing ranges until you set one 
 
 A box with an empty result or fewer than two results shows a red edge and a line under its header, such as "Choose every result" or "Needs two or more results".
 The **Validation** tab reports the same two problems as blocking issues, and the **View** button on the row takes you to the box.
+Each issue names its result set and, when a set holds more than one choice of rewards, the choice, such as "option 2 in reward choice 1".
+The same tab warns, without blocking, when a box lists one result twice, so combine the rows into one with the total amount.
+A box that teaches the same recipe twice gets its own advice to remove one row.
+It also warns about a box of more than four results, because players see one tile per reward.
+These checks sit under **Every choice of rewards is complete and clear**.
 A box emptied of its last result stays as an empty box until you add results or remove the alternative.
 
 ## Tools

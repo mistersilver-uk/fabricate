@@ -485,7 +485,8 @@ It writes no rule in the module sheet, wraps its input in nothing and portals no
 The requirement-row family sits in the shared directory, scoped `manager-only` on its member rows except `PickerRow`, `PickerRowAmount`, `KindAdder` and `ChoiceGroup`, which are scoped `shared` because the published seam's runtime adapter imports the row, the adder and the group and offers them to a companion through `game.fabricate.api.ui`, and the row draws its amount: `PickerRow` with its parts `PickerRowNameField`, `PickerRowAmount`, `PickerRowKindMenu` and `PickerRowRewardBody`, `ChoiceGroup` with `ChoiceGroupAwardHeader` and `PickerRowRangeCell`, `KindAdder`, and the modules they read, `pickerRowKinds.js`, `resultGroupEdits.js` and `resultRows.js`.
 `PickerRow` writes its own namespace root, `fabricate-picker-row`, on its row and `fabricate-picker-row-panel` on its portaled suggestion list, and the rules of its `manager-recipe-option-*` family are rooted there with one class swapped for one class, so specificity is unchanged.
 The amount's classes (`-controls`, `-invalid`, `-unit` and `-quantity`) are rooted at `fabricate-picker-row`, so a published row's amount draws under any Fabricate root, and each keeps a twin scoped to the two hosts that draw the amount outside a row, the choice group's award line, rooted at `fabricate-choice-group`, and an iterative counter's Start cell, rooted at `.fabricate-manager`; `-divider`'s twin and the formula input's are rooted at `fabricate-choice-group`, which the group's selection line draws outside a manager window, and the `or…` trigger's twin at `fabricate-picker-row`, so a published row with `allowAny` draws it under any Fabricate root, inside a group or bare.
-The group's `Any one of` hint states the library's `.k-hint` face, 10.5px on a 1.5 line in `--fab-text-subtle`, under `fabricate-choice-group` alone, so the manager and a companion's window draw it alike.
+The group's `Any one of` hint states the library's `.k-hint` face, 10.5px on a 1.5 line in the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on `--fab-accent-soft` over each of the pane grounds `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, under `fabricate-choice-group` alone, so the manager and a companion's window draw it alike.
+The group's `Any one of` pill is `Chip` at `tone="accent"` and `density="default"`, carrying its glyph, and states no face of its own.
 `ChoiceGroup` writes its own namespace root, `fabricate-choice-group`, on its box and on its bare ingredient-side requirement, and the rules of its any-one-of box, member list, award header and range cell are rooted there with one class swapped for one class, so specificity is unchanged.
 The rest of the `manager-recipe-*` family keeps its rules rooted at `.fabricate-manager` (the exceptions are the layout rules for `manager-recipe-award-repeats-words` in `ChoiceGroupAwardHeader`'s own scoped block, which are unrooted and travel with the component, and the query-aware create row, `fabricate-picker-footer-offer`, which is rooted at the picker's `.fabricate-picker-popover` namespace root because its panel portals out of the manager), so the whole family is not adoptable outside the manager until it is re-rooted, and that re-rooting is the change that would make its other rows shared; the move changes no emitted family class, no declaration and no rendered frame.
 The requirement-row closure localizes through the `APP_LOCALIZER` context and reads no Foundry global.
@@ -1138,6 +1139,20 @@ The 8px and 9px rungs are read from that companion's measured scales; a new rung
 - **WHEN** a kicker is drawn at the 8px or the 9px rung
 - **THEN** its ink is `--fab-text-muted`, or `--fab-accent` for `accent`
 - **AND** it clears 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-bg-2` and `--fab-surface` in all seven palettes
+
+### Requirement: A kicker with a hint beside it renders through KickerHeading
+
+`KickerHeading` draws a `Kicker` and an optional hint on one baseline row, `--fab-space-2` apart, at least 20px tall.
+The hint is 10.5px on a 1.5 line and inks the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on each of `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette; it states no other face.
+`tone` is forwarded to the `Kicker`, a missing label draws no `Kicker`, and like `Kicker` it takes no `class`.
+The Choose one band's heading, the crafting rail's "Every craft uses" region, `SlotRow`'s heading and the journal stage receipt's heading MUST render through it.
+A kicker with no hint stays a bare `Kicker`.
+
+#### Scenario: The rail and the band head their regions alike
+
+- **WHEN** a recipe holds a Choose one band beside always-used slots
+- **THEN** "Every craft uses" and "Choose one" each draw a kicker and its hint through `KickerHeading`
+- **AND** both hints ink the same token
 
 ### Requirement: A stat box's layout is a closed axis and its note is one optional line
 
@@ -3100,7 +3115,10 @@ A claim above the band is one made by a group outside every band, by a band auth
 Every frame's state, and each part's, MUST agree with the solver: the chosen frame's from the selection, and every other frame's from the selection resolved with that option chosen.
 A frame the solver refuses without a part short by count MUST say so in general words, never as a need of zero.
 The band is one single-select `radiogroup` of `radio` frames, named by its group, with one tab stop on the chosen frame, whose arrow, Home and End keys move focus only and whose Enter or Space chooses the focused frame.
-Every chosen frame MUST carry the `--fab-surface-active` fill, so focus on an unchosen frame never reads as chosen, and focus on the chosen frame thickens its outline to a 4px `--fab-accent` band at offset 0.
+Every chosen frame MUST carry the `--fab-surface-active` fill and an accent edge drawn inside its box: a `--fab-accent` border plus a 1px inset `--fab-accent` shadow, or, when the frame is short, its `--fab-danger-border` border with the same 1px inset accent shadow.
+It draws no outline of its own, locked or live.
+Keyboard focus is the module focus ring alone, a 2px `--fab-accent` outline at offset 2, so focus and choice are told apart by an attached edge against a detached ring without the fill, and a focused chosen frame shows both.
+The band's hint and every frame's foot line and detail ink the first of `--fab-text-muted` and `--fab-text-secondary` that clears 4.5:1 on its ground (the band's for the hint, the frame's fill for a foot) in every palette; a chosen foot keeps `--fab-accent-text` and a short foot keeps `--fab-danger-text`.
 A short frame stays pressable, and its foot states in words what it needs.
 While a command is pending the band stays a `radiogroup`, marked `aria-busy`, and ignores presses.
 A locked band is a named group of inert frames, the chosen one drawn and the others dimmed to 'Not used'; a locked chosen short frame states its shortage in words beneath 'Chosen'.
@@ -3122,6 +3140,12 @@ A locked band is a named group of inert frames, the chosen one drawn and the oth
 
 - **WHEN** a recipe's fixed requirements already claim currency and a band frame costs more than the purse has left
 - **THEN** that frame's currency tile reads its spare over its need, its foot reads the currency still needed in its unit, and its detail reads the currency used above
+
+#### Scenario: Focus and choice are told apart without the fill
+
+- **WHEN** a player moves keyboard focus onto an unchosen frame
+- **THEN** that frame shows the detached focus ring and no inner accent edge
+- **AND** the chosen frame keeps its inner accent edge and shows no detached ring
 
 ### Requirement: A multi-step flow inside the manager uses the shared modal
 

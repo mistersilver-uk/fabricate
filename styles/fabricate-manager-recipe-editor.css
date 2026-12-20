@@ -603,25 +603,9 @@
   gap: var(--fab-space-2);
 }
 
-/* The pill names the group's state in the accent family. */
-.fabricate-choice-group .manager-recipe-any-one-of-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--fab-space-chip);
-  padding: var(--fab-space-2xs) var(--fab-space-2);
-  border: 1px solid var(--fab-accent-border);
-  border-radius: 999px;
-  background: var(--fab-accent-soft);
-  color: var(--fab-accent-text);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* The library's `.k-hint` face, stated here alone, so the manager and a companion's window draw one size, line and colour. */
+/* The library's `.k-hint` size and line, stated here alone, so the manager and a companion's window draw one face; secondary is the first ink to clear 4.5:1 on the box's accent-soft fill in every palette. */
 .fabricate-choice-group .manager-recipe-any-one-of-hint {
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-secondary);
   font-size: 10.5px;
   line-height: 1.5;
 }
