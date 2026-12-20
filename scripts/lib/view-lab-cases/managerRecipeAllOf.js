@@ -28,7 +28,8 @@ const INVALID = `${GROUP} [data-recipe-all-of].is-invalid`;
 /** The result side's draw, its kit, and the lone ingot's `and`. */
 const KIT_GROUP = '[data-recipe-result-group="sm-r-horseshoe-kit-draw"]';
 const KIT_ALL_OF = `${KIT_GROUP} [data-recipe-all-of]`;
-const KIT_MEMBER_AND = `${KIT_GROUP} [data-recipe-result-member] .manager-recipe-or-trigger`;
+const KIT_MEMBER = `${KIT_GROUP} [data-recipe-result-member]:has(.manager-recipe-or-trigger)`;
+const KIT_MEMBER_AND = `${KIT_MEMBER} .manager-recipe-or-trigger`;
 const RESULT_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeResult(?:sTab|sSection|GroupCard)\.svelte$/,
 ]);
@@ -116,18 +117,19 @@ export const CASES = Object.freeze([
       id: 'manager-recipe-edit-results-all-of',
       label: 'Manager — Recipe edit results, an All-of reward the player chooses at 1024x640',
       steps: [{ selector: `${KIT_GROUP} [data-recipe-group-chooser="playerChooses"]` }],
-      // The box carries no range under the player; the ingot beside it offers `and`.
+      // The box carries no range under the player; the ingot below it offers `and`.
       expectSelector: `${KIT_ALL_OF}:not(:has([data-recipe-range-cell])) [data-recipe-all-of-ungroup]`,
-      expectCenterHit: [
-        KIT_MEMBER_AND,
-        `${KIT_ALL_OF} [data-recipe-all-of-ungroup]`,
-        `${KIT_ALL_OF} [data-recipe-remove="all-of"]`,
-      ],
+      // The whole group is taller than the editor's scroller at this size, so the frame scrolls
+      // to the ingot and claims only its `and`; the rolled case claims the box's header controls.
+      scrollTo: KIT_MEMBER,
+      expectCenterHit: KIT_MEMBER_AND,
     },
     {
       id: 'manager-recipe-edit-results-all-of-rolled',
       label: 'Manager — Recipe edit results, an All-of reward drawn by roll at 1024x640',
       steps: [],
+      // The box, not the whole group, so its header controls stay inside the scroller.
+      scrollTo: KIT_ALL_OF,
       // One range cell in the box's header, none in its rows, and no member offers `and`.
       // The `:has` is relative to the group, so it must not restate the group's own selector.
       expectSelector:
@@ -139,11 +141,11 @@ export const CASES = Object.freeze([
         `${KIT_ALL_OF} [data-recipe-remove="all-of"]`,
       ],
     },
-  ].map(({ steps, ...claims }) =>
+  ].map(({ steps, scrollTo = KIT_GROUP, ...claims }) =>
     allOfCase({
       query: { system: 'lab-smithing', resultRowState: 'reward-group-all-of' },
       stepsFrom: RESULT_STEPS,
-      steps: [...steps, { selector: KIT_GROUP, scroll: true }],
+      steps: [...steps, { selector: scrollTo, scroll: true }],
       expectNoHorizontalOverflow: KIT_GROUP,
       sourceMatches: RESULT_SOURCES,
       ...claims,
