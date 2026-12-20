@@ -95,6 +95,20 @@ describe('RequirementRail over a band group', () => {
     assert.ok(target.textContent.includes(localized(`${BAND}.Fixed`)));
   });
 
+  it('heads the fixed region and the band alike, each through KickerHeading', async () => {
+    const target = await mountRail();
+    const headings = [...target.querySelectorAll('.fab-kicker-heading')].map((heading) => [
+      heading.querySelector('.fab-kicker')?.textContent.trim(),
+      Boolean(heading.querySelector('.fab-kicker-heading-hint')),
+    ]);
+    assert.deepEqual(headings[0], [localized(`${BAND}.Fixed`), true]);
+    assert.ok(target.querySelector('[data-requirement-rail-region].fab-kicker-heading'));
+    assert.ok(
+      target.querySelector('[data-requirement-band="g-grip"] .fab-kicker-heading .fab-kicker'),
+      'the band heads itself through KickerHeading'
+    );
+  });
+
   it('draws an All-of as one frame of a tile per part, its pips spare over needed', async () => {
     const target = await mountRail();
     const [allOf] = framesIn(target);
@@ -134,6 +148,19 @@ describe('RequirementRail over a band group', () => {
       footOf(silver).includes(
         localized(`${BAND}.NeedMoreCurrency`, { count: 10, unit: 'sp', name: 'Silver' })
       )
+    );
+  });
+
+  it('counts a coin part taken by the rows above in its unit', async () => {
+    const coin = { ...SILVER, have: 50, claimedAbove: 20 };
+    const choices = [
+      { ...BAND_CHOICE, options: [option(0, [OAK], true), option(2, [coin], false)] },
+    ];
+    const target = await mountRail({ choices });
+    const detail = framesIn(target)[1].querySelector('.fab-choice-band-foot-detail');
+    assert.equal(
+      detail.textContent.trim(),
+      localized(`${BAND}.UsedAboveCurrency`, { count: 20, unit: 'sp' })
     );
   });
 
