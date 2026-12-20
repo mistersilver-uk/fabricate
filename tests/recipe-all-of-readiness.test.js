@@ -349,20 +349,18 @@ describe('a result All-of’s readiness issue', () => {
 
   it('words a repeated taught recipe by its own keys, as nothing can be combined', () => {
     const lesson = (id) => ({ id, kind: 'knowledge', recipeId: 'r9', quantity: 1 });
-    const [taught] = resultsOf([
-      { id: 'kit', allOf: [lesson('l1'), lesson('l2')] },
-      row('a'),
-    ]).issues.filter(({ id }) => id === 'resultAllOfPartRepeated');
+    const repeated = (parts) =>
+      resultsOf([{ id: 'kit', allOf: parts }, row('a')]).issues.find(
+        ({ id }) => id === 'resultAllOfPartRepeated'
+      );
+    const taught = repeated([lesson('l1'), lesson('l2')]);
     assert.equal(taught.copy, 'resultAllOfKnowledgeRepeated');
     assert.deepEqual(
       ALL_OF_ISSUE_LABELS[taught.copy].filter((_, index) => index % 2 === 0),
       ['IssueResultAllOfKnowledgeRepeated', 'IssueResultAllOfKnowledgeRepeatedAt']
     );
-    const [component] = resultsOf([
-      { id: 'kit', allOf: [row('k1'), row('k2')] },
-      row('a'),
-    ]).issues.filter(({ id }) => id === 'resultAllOfPartRepeated');
-    assert.ok(!('copy' in component), 'a repeated component keeps the combine advice');
+    const item = repeated([row('k1'), row('k2')]);
+    assert.ok(!('copy' in item), 'a repeated component keeps the combine advice');
   });
 
   it('a chosen currency or taught recipe names its subject, so nothing is raised', () => {
