@@ -60,14 +60,9 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/components/DiceTiles.svelte',
   'src/ui/svelte/components/Well.svelte',
-  'src/ui/svelte/components/SlotTile.svelte',
-  'src/ui/svelte/components/ChoiceOptionList.svelte',
   'src/ui/svelte/components/Meter.svelte',
   'src/ui/svelte/components/BandedBar.svelte',
   'src/ui/svelte/components/SetPicker.svelte',
-  'src/ui/svelte/components/RequirementChooser.svelte',
-  // No stylesheet rule paints `fab-choice-band`; its styles are component-scoped.
-  'src/ui/svelte/components/ChoiceBand.svelte',
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/ArtPicker.svelte',
   'src/ui/svelte/components/Rail.svelte',
@@ -76,7 +71,7 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/RuleSentence.svelte',
 ]);
 
-/** Below this the list is truncated rather than short; the suite lists 27 primitives. */
+/** Below this the list is truncated rather than short; the suite lists 37 primitives. */
 const ENTRY_FLOOR = 25;
 
 /**
