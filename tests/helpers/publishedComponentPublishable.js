@@ -658,14 +658,20 @@ function spreadTracer(entry, reader) {
   }
 
   /**
-   * Whether `name` is a prop of the entry's own file that the entry does not publish: a published
-   * mount holds it at Fabricate's own default, so a call of it holds nothing a companion passed.
+   * Whether `name` is a prop of the entry's own file that the entry does not publish and whose
+   * default is a function reading no name at all, its parameters included: a published mount holds
+   * it at that default, so a call of it returns nothing a companion passed. A default that reads a
+   * parameter, such as `(item) => item`, may hand an item back, and is traced as any call is.
    */
   function isWithheldProp(name, file) {
     if (file !== entry.path) return false;
     const ast = asts.get(file);
-    const prop = propLocals(ast).some((candidate) => candidate.local === name);
-    return prop && !publishedLocals(entry, ast).has(name);
+    const prop = propLocals(ast).find((candidate) => candidate.local === name);
+    const fallback = prop?.fallback;
+    const inert =
+      ['ArrowFunctionExpression', 'FunctionExpression'].includes(fallback?.type) &&
+      referencedNames(fallback.body).size === 0;
+    return inert && !publishedLocals(entry, ast).has(name);
   }
 
   function originsOf(expression, file, ancestors) {

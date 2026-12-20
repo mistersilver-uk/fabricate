@@ -627,11 +627,11 @@ export const NESTED_NAMES = Object.freeze({
   LinkField: {
     'src/ui/svelte/components/Button.svelte: svelte:element': {
       vocabulary: true,
-      heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published LinkField',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
     'src/ui/svelte/components/IconButton.svelte: button': {
       vocabulary: true,
-      heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published LinkField',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
   },
   ActionMenu: {
@@ -983,22 +983,22 @@ export const FORWARDED_CALLBACKS = Object.freeze({
     onDrop: {
       by: 'emitDrop',
       listeners: ['handleDrop'],
-      heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published LinkField',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
     onCopy: {
       by: 'pressCopy',
       as: 'onclick',
-      heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published LinkField',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
     onUnlink: {
       by: 'pressUnlink',
       as: 'onclick',
-      heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published LinkField',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
     onRelink: {
       by: 'pressRelink',
       as: 'onclick',
-      heldBy: 'tests/components/published-sortable-list-mounted.test.js: the published LinkField',
+      heldBy: 'tests/components/published-link-field-mounted.test.js: the published LinkField',
     },
   },
   // A grip's arrow keys, a rocker chevron's press and a row's drop move a row; a delete's press

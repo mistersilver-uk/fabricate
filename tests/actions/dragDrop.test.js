@@ -6,8 +6,9 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Install the Foundry global that getDragEventData requires. Must be done before the module is
-// imported so the cached import sees it.
+// Install the Foundry global that getDragEventData requires, reading `{}` for a drop with no JSON
+// payload as Foundry 13 and 14 do. Must be done before the module is imported so the cached import
+// sees it.
 globalThis.foundry = {
   applications: {
     ux: {
@@ -16,9 +17,9 @@ globalThis.foundry = {
           getDragEventData(event) {
             try {
               const raw = event?.dataTransfer?.getData?.('text/plain');
-              return raw ? JSON.parse(raw) : null;
+              return raw ? JSON.parse(raw) : {};
             } catch (_) {
-              return null;
+              return {};
             }
           }
         }
@@ -228,15 +229,29 @@ describe('dragDrop action — drop', () => {
     assert.deepEqual(received[0], payload);
   });
 
-  it('drop with null drag data does not call onDrop', () => {
+  it('drop with no drag data hands onDrop the empty object the bridge reads', () => {
     const node = makeNode();
-    let called = false;
-    dragDrop(node, { onDrop: () => { called = true; } });
+    const received = [];
+    dragDrop(node, {
+      onDrop: (data) => {
+        received.push(data);
+      },
+    });
 
-    // data: null causes getDragEventData to return null
+    // data: null leaves no text/plain payload, which getDragEventData reads as {}
     fire(node, 'drop', makeEvent('drop', { data: null }));
 
-    assert.ok(!called, 'onDrop must not be called when data is null');
+    assert.deepEqual(received, [{}]);
+  });
+
+  it('a caller parse replaces the bridge, and a null read calls nothing', () => {
+    const node = makeNode();
+    let called = false;
+    dragDrop(node, { onDrop: () => { called = true; }, parse: () => null });
+
+    fire(node, 'drop', makeEvent('drop', { data: { type: 'Item' } }));
+
+    assert.ok(!called, 'onDrop must not be called when the read is null');
   });
 
   it('drop with no onDrop callback does not throw', () => {
@@ -312,5 +327,21 @@ describe('dragDrop action — update()', () => {
     assert.equal(firstCalls.length,  0, 'old callback must not be invoked');
     assert.equal(secondCalls.length, 1, 'new callback must be invoked');
     assert.deepEqual(secondCalls[0], payload);
+  });
+});
+
+describe('readDragPayload', async () => {
+  const { readDragPayload } = await import('../../src/ui/svelte/util/dragPayload.js');
+  const carrying = (raw) => ({ dataTransfer: { getData: (type) => (type === 'text/plain' ? raw : '') } });
+
+  it('reads the parsed text/plain JSON', () => {
+    const payload = { type: 'Actor', uuid: 'Actor.abc' };
+    assert.deepEqual(readDragPayload(carrying(JSON.stringify(payload))), payload);
+  });
+
+  it('reads null, never an object, for text that is not JSON, no text and no dataTransfer', () => {
+    assert.equal(readDragPayload(carrying('not json')), null);
+    assert.equal(readDragPayload(carrying('')), null);
+    assert.equal(readDragPayload({}), null);
   });
 });

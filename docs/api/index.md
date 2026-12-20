@@ -5692,7 +5692,7 @@ The table draws the `rows` you pass, so pass one page's rows.
 `loading` `true` draws a status line in place of the rows.
 `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
 `empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search.
-Any other member of `empty` is refused (M24), and any member of `action` but `label` is dropped from the copy.
+Any other member of `empty`, or an `action` that is not a plain object, is refused (M24), as `"empty.action" must be a plain object`, and any member of `action` but `label` is dropped from the copy.
 `onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
 `selectedKey` is the key of the row drawn as selected, compared with `===`.
 `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
@@ -5869,11 +5869,11 @@ A Fabricate that predates the entry does not list it in `components`, `describe`
 `SortableList` draws the design system's ordered list (`<SortableList>` in the design-system library): rows whose order is the meaning, each a line drawing its item's label and muted detail, which a GM reorders by the row's grip or its rocker chevrons, removes by its delete, and opens in place to a body you draw.
 It is one `<ul>` element, the only element Fabricate draws directly in `target` beside a visually hidden live region that speaks each move.
 Its rows come from Fabricate's module sheet, rooted at `.fabricate-sortable-list`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
-`items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line after it.
+`items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line under it.
 A `mount` or `update` whose `items` is not an array, or holds an item that is not a plain object, whose `id` is absent, `''` or not a string, or whose `id` an earlier item holds, is refused (M24), as `"items[1].id" repeats "prep"`; an item's other members are private.
 `ariaLabel` is final display text naming the list; `''` writes no name.
 `numbered` draws each row's position before its line, from `1`.
-`reorderable` draws each row's grip and rocker chevrons: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
+`reorderable`, `true` by default, draws each row's grip and rocker chevrons, and `false` draws neither: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
 `onReorder` is a callback, called with two arguments, the moved row's index and the index it moves to, on each such move; the list does not reorder `items` itself, so pass the reordered `items` back by `update`.
 A move past either end calls nothing, and it is not called by `mount`, `update` or `destroy`.
 `removable` draws each row's delete.
@@ -5883,11 +5883,11 @@ A move past either end calls nothing, and it is not called by `mount`, `update` 
 `announcementTemplate` is the final display text template the live region speaks after a move, filled at `{name}`, `{position}` and `{total}`, as "{name} is now {position} of {total}"; `''` keeps Fabricate's own sentence.
 `expandable` draws each row's chevron, which opens its row's body and closes any other.
 `alwaysOpen` opens every body and draws no chevron.
-`expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, so if you keep the open row, pass back the `id` `onToggle` reports.
+`expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, and each `update` sets it again, so one that leaves it out closes the open row: if you keep the open row, pass back the `id` `onToggle` reports on every `update`.
 `onToggle` is a callback, called with one argument, the `id` of the row a chevron's press opens, or `''` when it closes the open row; it is not called by `mount`, `update` or `destroy`.
-`body` is an item slot: `true` requests a host element for each item, `false`, `undefined` or absence draws no body, and it is never required.
-`handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or before `body` is requested.
-An item's host is the same element across a close, a reopen and a reorder, so what you drew in it is kept; it is released when its item leaves `items`, and a published mount inside it ends with it.
+`body` is an item slot: `true` requests a host element for each item while a body is drawn, which is while `expandable` or `alwaysOpen` is truthy; with neither, or with `false`, `undefined` or absence, no body is drawn and no host exists, and it is never required.
+`handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or while no body is drawn.
+An item's host is the same element across a close, a reopen and a reorder, so what you drew in it is kept; it is released when its item leaves `items` or no body is drawn, a published mount inside it ends with it, and an item that returns, or a body drawn again, gets a new host.
 Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
 
 - the grip, "Reorder {name} — use the up and down arrow keys";
@@ -5896,7 +5896,7 @@ Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, w
 
 Its rest keys land on the `<ul>`, so hook the list with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"SortableList" is not published` (M3), so draw your own list there.
-`SortableList`'s classes, its row, badge and chevron figures beyond what this section states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData` and `removeData` and its `row` and `footer` snippets are private, and a mount refuses them (M8).
+`SortableList`'s classes, its row, badge and chevron figures beyond what this section states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData`, `removeData`, `announcement`, `onReorderSettled` and `class` and its `row` and `footer` snippets are private, and a mount refuses them (M8).
 
 ### LinkField
 
@@ -5913,7 +5913,8 @@ Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`,
 `compact` draws the prompt alone, never the card.
 `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
 `disabled` dims the field, disables its actions and refuses drops.
-`onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+`onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+A drop `onDrop` receives stops at the field, so a drop handler of your host's, such as a sheet's own, does not see it; any other drop goes on to that handler.
 `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
 `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
 `onRelink` is a callback, called with no argument on a press of Relink, drawn only in `'missing'` and only while it is passed.
@@ -5944,7 +5945,7 @@ A `text` prop that is `undefined`, absent or `''` is omitted, so the component's
 A `slot` prop is a content slot, a place where the component draws your own content.
 It takes `true` to request the content slot and `false`, `undefined` or absence to omit it, and it is never required.
 An `itemSlot` prop is an item slot: one content slot for each item of the list it draws, which the component draws in that item's place, as [`SortableList`](#sortablelist)'s `body`.
-It takes `true` and `false` as a `slot` prop does, and it is never required.
+It takes `true` and `false` as a `slot` prop does, and it is never required; its component's section says while which props it is drawn, and no host exists while it is not.
 A `callback` prop takes a function, and `undefined` or absence omits it, so the component's own default applies.
 A required `callback` prop refuses absence and `undefined` with `<name> requires a non-empty "<key>"`, and one whose `requiredWhen` names a prop that is truthy refuses them with `<name> requires a non-empty "<key>" when "<other>" is truthy`; either refuses any value that is not a function, `''` included, with `"<key>" must be a function`.
 The component holds one stable stand-in for your function for the life of the mount, so an `update` that passes another function re-renders nothing and the next call reaches the newest function.
@@ -6034,8 +6035,8 @@ Fabricate draws the component's elements inside `target` and attaches no shadow 
   The element is a `<div>`, or a `<span>` where the component draws the content slot inside phrasing content; each component's section says which.
   It is created by `target.ownerDocument` and carries `display: contents` and no other attribute, so its children lay out as the component's own would.
   The element Fabricate holds it in is private.
-- `slot(key, id)` on an item slot returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and `null` for an id the items do not hold and for an item slot never requested.
-  An `update` that drops an item releases its element: Fabricate ends every mount inside it, detaches it and never answers it again.
+- `slot(key, id)` on an item slot returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item while the slot is drawn, and `null` for an id the items do not hold and while the item slot is not drawn.
+  An `update` that drops an item, or stops drawing the slot, releases its element: Fabricate ends every mount inside it, detaches it and never answers it again, so an item that returns gets a new element.
   The element is a `<div>` carrying `display: contents`, created by `target.ownerDocument`, and is attached and detached as a content slot's is.
 - `value(key)` returns a value prop's current value, and `undefined` for any other prop and after `destroy` or a fault.
 

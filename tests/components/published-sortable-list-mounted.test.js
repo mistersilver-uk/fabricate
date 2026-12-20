@@ -1,9 +1,11 @@
 /**
- * The published `SortableList` and `LinkField` on Fabricate's real Svelte runtime, through a fresh
- * seam registered with the adapter's own table: the list's label and detail line, its keyboard
- * reorder, remove and disclosure callbacks, the caller's copy, and its `body` item slot, one host
- * per item kept across collapse, reopen and reorder and released with its item; the link field's
- * typed drop, its refusal of another type and its Relink in the missing face.
+ * The published `SortableList` on Fabricate's real Svelte runtime, through a fresh seam registered
+ * with the adapter's own table: its label and detail line, its reorder by the grip's keys, the
+ * rocker and a row drop, its remove and disclosure callbacks, its controlled `expandedId`, the
+ * caller's copy, and its `body` item slot, one host per item while a body is drawn, kept across
+ * collapse, reopen and reorder and released with its item or once no body is drawn. `LinkField` is
+ * `published-link-field-mounted.test.js`'s. Copy is asserted from the test's own input: a
+ * published mount has no localizer.
  * Limit: happy-dom lays out nothing, so geometry is the rendered suites'.
  */
 import assert from 'node:assert/strict';
@@ -126,10 +128,7 @@ describe('the published SortableList', () => {
     const { calls, rows } = mountList();
     await settle();
     const grip = rows()[0].querySelector('[data-sortable-grip]');
-    assert.equal(
-      grip.getAttribute('aria-label'),
-      'Reorder Prepare — use the up and down arrow keys'
-    );
+    assert.ok(grip.getAttribute('aria-label').includes(STAGES[0].label), 'the grip names its row');
     assert.equal(press(grip, 'ArrowDown').defaultPrevented, true);
     assert.deepEqual(calls.reorder.calls, [[0, 1]]);
     press(rows()[0].querySelector('[data-sortable-grip]'), 'ArrowUp');
@@ -137,27 +136,53 @@ describe('the published SortableList', () => {
   });
 
   it('names the grip and delete by the caller’s templates and speaks its own move sentence', async () => {
-    const { handle, given, rows, target } = mountList({
-      removable: true,
+    const copy = {
       gripLabel: 'Drag {name}',
       removeLabel: 'Drop {name}',
       announcementTemplate: '{name} is now {position} of {total}',
-    });
+    };
+    const { handle, given, rows, target } = mountList({ removable: true, ...copy });
     await settle();
     const [first] = rows();
+    const { label } = STAGES[0];
+    const fill = (template, data) =>
+      Object.entries(data).reduce(
+        (text, [slot, value]) => text.replace(`{${slot}}`, value),
+        template
+      );
     assert.equal(
       first.querySelector('[data-sortable-grip]').getAttribute('aria-label'),
-      'Drag Prepare'
+      fill(copy.gripLabel, { name: label })
     );
     assert.equal(
       first.querySelector('[data-sortable-remove]').getAttribute('aria-label'),
-      'Drop Prepare'
+      fill(copy.removeLabel, { name: label })
     );
     press(first.querySelector('[data-sortable-grip]'), 'ArrowDown');
     handle.update({ ...given, items: [STAGES[1], STAGES[0], STAGES[2]] });
     await settle();
     const status = target.querySelector('[data-sortable-list-status]');
-    assert.equal(status.textContent, 'Prepare is now 2 of 3');
+    const sentence = { name: label, position: 2, total: STAGES.length };
+    assert.equal(status.textContent, fill(copy.announcementTemplate, sentence));
+  });
+
+  it('calls onReorder from the rocker’s chevrons and from a row drop armed on a grip', async () => {
+    const { calls, rows } = mountList();
+    await settle();
+    rows()[1].querySelector('[data-sortable-move="down"]').click();
+    rows()[1].querySelector('[data-sortable-move="up"]').click();
+    assert.deepEqual(calls.reorder.calls, [
+      [1, 2],
+      [1, 0],
+    ]);
+    const grip = rows()[0].querySelector('[data-sortable-grip]');
+    grip.dispatchEvent(new Event('dragstart', { bubbles: true }));
+    const dropped = new Event('drop', { bubbles: true, cancelable: true });
+    rows()[2].dispatchEvent(dropped);
+    assert.deepEqual(calls.reorder.calls.at(-1), [0, 2]);
+    assert.equal(dropped.defaultPrevented, true);
+    rows()[2].dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+    assert.equal(calls.reorder.calls.length, 3, 'a drop with no armed grip moves nothing');
   });
 
   it('calls onRemove with the item on its delete', async () => {
@@ -208,6 +233,25 @@ describe('the published SortableList', () => {
     assert.deepEqual(calls.toggle.calls, [['cast'], ['']]);
     assert.ok(bodyOf(rows()[1]).hidden, 'the closed body stays, hidden');
   });
+
+  it('opens the row an update passes as expandedId, and keeps open only what each update passes', async () => {
+    const { rows, handle, given } = mountList({ expandable: true, body: true });
+    await settle();
+    rows()[1].querySelector('[data-sortable-disclosure]').click();
+    await settle();
+    handle.update({ ...given, expandable: true, body: true, expandedId: 'cast' });
+    await settle();
+    assert.ok(!bodyOf(rows()[1]).hidden, 'the id passed back keeps its row open');
+    handle.update({ ...given, expandable: true, body: true, expandedId: 'cure' });
+    await settle();
+    assert.ok(bodyOf(rows()[1]).hidden && !bodyOf(rows()[2]).hidden, 'the passed id opens');
+    handle.update({ ...given, expandable: true, body: true });
+    await settle();
+    assert.ok(
+      rows().every((row) => bodyOf(row).hidden),
+      'an update that leaves expandedId out closes every row'
+    );
+  });
 });
 
 describe('the published SortableList body item slot', () => {
@@ -222,6 +266,55 @@ describe('the published SortableList body item slot', () => {
     assert.ok(!handle.slot('body'), 'no id');
     const bare = mountList({ expandable: true });
     assert.ok(!bare.handle.slot('body', 'prep'), 'a body never requested');
+    const flat = mountList({ body: true });
+    assert.ok(
+      !flat.handle.slot('body', 'prep'),
+      'a body no row draws, neither expandable nor open'
+    );
+  });
+
+  it('releases every host once no body is drawn, and draws fresh ones when it is again', async () => {
+    const { handle, given, rows } = mountList({ expandable: true, body: true });
+    await settle();
+    const first = handle.slot('body', 'prep');
+    handle.update({ ...given, expandable: true, body: false });
+    await settle();
+    assert.ok(!handle.slot('body', 'prep') && !first.isConnected, 'released and detached');
+    assert.ok(!bodyOf(rows()[0]), 'no body is drawn');
+    handle.update({ ...given, expandable: true, body: true });
+    await settle();
+    const fresh = handle.slot('body', 'prep');
+    assert.ok(fresh && fresh !== first, 'a fresh host, never the released one');
+    assert.ok(bodyOf(rows()[0]).contains(fresh));
+  });
+
+  it('gives an id that leaves and returns a fresh host, never answering the released one', async () => {
+    const { handle, given } = mountList({ alwaysOpen: true, body: true });
+    await settle();
+    const first = handle.slot('body', 'cast');
+    handle.update({ ...given, alwaysOpen: true, body: true, items: [STAGES[0], STAGES[2]] });
+    await settle();
+    assert.equal(handle.slot('body', 'cast'), null);
+    handle.update({ ...given, alwaysOpen: true, body: true });
+    await settle();
+    const returned = handle.slot('body', 'cast');
+    assert.ok(returned && returned !== first && !first.isConnected);
+  });
+
+  it('ends a mount nested in a host when the list is destroyed', async () => {
+    const seam = ui();
+    const { handle } = mountList({ alwaysOpen: true, body: true }, seam);
+    await settle();
+    const host = handle.slot('body', 'prep');
+    const nestedTarget = document.createElement('div');
+    host.append(nestedTarget);
+    const nested = seam.mount('Kicker', { target: nestedTarget, props: { children: 'Prep' } });
+    await settle();
+    handle.destroy();
+    await settle();
+    assert.equal(nested.update({ children: 'Again' }), false, 'the nested mount ended');
+    assert.ok(!host.isConnected, 'the host is detached');
+    assert.equal(handle.slot('body', 'prep'), null);
   });
 
   it('hosts one element per item in its row’s body, collapsed or open', async () => {
@@ -280,88 +373,5 @@ describe('the published SortableList body item slot', () => {
     assert.ok(!host.isConnected, 'the released host is detached');
     assert.equal(nested.update({ children: 'Again' }), false, 'the nested mount ended');
     assert.ok(Boolean(handle.slot('body', 'prep')), 'a kept item keeps its host');
-  });
-});
-
-/** A drop event carrying `payload` as the `text/plain` JSON a Foundry drag writes. */
-function drop(element, payload) {
-  const event = new Event('drop', { bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'dataTransfer', {
-    value: { getData: (type) => (type === 'text/plain' ? JSON.stringify(payload) : '') },
-  });
-  element.dispatchEvent(event);
-}
-
-function mountLink(props = {}) {
-  const calls = { drop: recorder(), relink: recorder() };
-  const target = fabricateTarget(targets);
-  const given = {
-    title: 'Drop a patron',
-    documentType: 'Actor',
-    onDrop: calls.drop.record,
-    ...props,
-  };
-  const handle = ui().mount('LinkField', { target, props: given });
-  const zone = () => target.querySelector('[data-manager-item-drop-zone]');
-  return { target, handle, calls, zone };
-}
-
-describe('the published LinkField', () => {
-  it('calls onDrop with the parsed payload for a drop of its documentType, reading no Foundry global', async () => {
-    assert.equal(globalThis.foundry, undefined, 'the harness defines no Foundry global');
-    const { calls, zone } = mountLink();
-    await settle();
-    const payload = { type: 'Actor', uuid: 'Actor.abc' };
-    drop(zone(), payload);
-    assert.deepEqual(calls.drop.calls, [[payload]]);
-  });
-
-  it('ignores a drop of another type, one with no uuid and text that is not JSON', async () => {
-    const { calls, zone } = mountLink();
-    await settle();
-    drop(zone(), { type: 'Item', uuid: 'Item.abc' });
-    drop(zone(), { type: 'Actor' });
-    const event = new Event('drop', { bubbles: true, cancelable: true });
-    Object.defineProperty(event, 'dataTransfer', { value: { getData: () => 'not json' } });
-    zone().dispatchEvent(event);
-    assert.deepEqual(calls.drop.calls, []);
-  });
-
-  it('draws Relink in the missing face, calling onRelink with no argument', async () => {
-    const relink = recorder();
-    const { target } = mountLink({
-      value: { uuid: 'Actor.gone', name: 'Old patron' },
-      state: 'missing',
-      onRelink: relink.record,
-      relinkLabel: 'Relink',
-    });
-    await settle();
-    const button = target.querySelector('[data-item-drop-zone-relink]');
-    assert.equal(button.textContent.trim(), 'Relink');
-    button.click();
-    assert.deepEqual(relink.calls, [[]]);
-    const linked = mountLink({
-      value: { uuid: 'Actor.ok', name: 'Patron' },
-      onRelink: relink.record,
-    });
-    await settle();
-    assert.ok(
-      !linked.target.querySelector('[data-item-drop-zone-relink]'),
-      'no Relink while linked'
-    );
-  });
-
-  it('refuses the withheld kind, hookAttrs and unlinkDataAttr, and a companion shell', () => {
-    for (const key of ['kind', 'hookAttrs', 'unlinkDataAttr']) {
-      const target = fabricateTarget(targets);
-      assert.throws(() => ui().mount('LinkField', { target, props: { [key]: 'x' } }), {
-        name: 'TypeError',
-        message: `${REFUSAL}"${key}" is not a prop of LinkField`,
-      });
-    }
-    assert.throws(() => ui().mount('LinkField', { target: companionTarget(targets), props: {} }), {
-      name: 'TypeError',
-      message: `${REFUSAL}LinkField needs a Fabricate window ancestor`,
-    });
   });
 });

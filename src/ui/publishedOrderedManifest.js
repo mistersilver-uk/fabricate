@@ -23,7 +23,11 @@ export const ORDERED_AND_LINK_ENTRIES = Object.freeze([
       alwaysOpen: Object.freeze({ kind: 'data' }),
       expandedId: Object.freeze({ kind: 'data' }),
       onToggle: Object.freeze({ kind: 'callback', args: 1 }),
-      body: Object.freeze({ kind: 'itemSlot', items: 'items' }),
+      body: Object.freeze({
+        kind: 'itemSlot',
+        items: 'items',
+        drawnWhen: Object.freeze(['expandable', 'alwaysOpen']),
+      }),
     }),
     rest: true,
     root: 'fabricate',

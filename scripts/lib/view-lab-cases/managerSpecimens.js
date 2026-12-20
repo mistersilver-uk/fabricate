@@ -996,6 +996,13 @@ const DATA_TABLE_TARGET = (key) => `${DATA_TABLES_GROUND} > [data-lab-data-table
 /** The 640px ground: the three-row table over the picker's token run. */
 const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 520 });
 
+/** The published ordered fields fixture's ground and a target by its key. */
+const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
+const ORDERED_FIELD = (key) => `${ORDERED_FIELDS_GROUND} > [data-lab-ordered-field="${key}"]`;
+const ORDERED_FIELD_KEYS = Object.freeze(['sortable', 'link', 'table', 'stepper']);
+/** Two 380px columns: the open list and the missing link over the empty table and the stepper. */
+const ORDERED_FIELDS_WINDOW = Object.freeze({ width: 920, height: 640 });
+
 /**
  * The published typeahead fixture's ground, a section by its key, alone and in the ground, its field shell and
  * input, the list the ground hosts, and its row by its position.
@@ -3732,6 +3739,28 @@ export const CASES = Object.freeze([
       { container: '.window-content', target: DATA_TABLES_GROUND },
     ],
     position: DATA_TABLES_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-ordered-fields-specimen',
+    label:
+      "Specimen, mounted through the published seam — four published components in two 380px columns on the window's --fab-bg-1 ground. Top left, a numbered sortable list named Forging stages of three rows, each with its grip, rocker, chevron and delete: Draw the billet over its muted 2 hours at the forge detail, open, its body holding the companion's own paragraph about heating the bar, which wraps inside the row; Fold and quench over Oil, then brine; and Temper the blade, both closed. Top right, a link field in its missing face, on the danger ground with its alert glyph, naming Lost ingot over its uuid and the hint The linked item no longer exists, with Relink the ingot and its unlink action. Bottom left, a table captioned Claims with no rows, drawing the empty panel's glyph, No claims match. and its hint over a centred neutral Clear the search button. Bottom right, a signed stepper reading −3 with the true minus. The frame cannot show the names, the press each hands back or the drop each field takes, which the mounted suites read",
+    // Beyond the smoke: a companion mounts each through `api.ui`, in states no one screen draws together.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-ordered-fields' },
+    steps: [],
+    // Every target the fixture's effect filled: the open body's note, the missing field, the empty action and the stepper.
+    expectSelector: `${ORDERED_FIELDS_GROUND}:has(> [data-lab-ordered-field="sortable"] [data-lab-ordered-note="draw"]):has(> [data-lab-ordered-field="link"] [data-item-drop-zone-relink]):has(> [data-lab-ordered-field="table"] .manager-empty button) > [data-lab-ordered-field="stepper"] input[role="spinbutton"]`,
+    expectContained: [
+      ...ORDERED_FIELD_KEYS.map((key) => ({
+        container: ORDERED_FIELDS_GROUND,
+        target: ORDERED_FIELD(key),
+      })),
+      { container: '.window-content', target: ORDERED_FIELDS_GROUND },
+    ],
+    position: ORDERED_FIELDS_WINDOW,
     kinds: ['manager', 'specimen'],
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),

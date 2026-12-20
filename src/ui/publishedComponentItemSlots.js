@@ -1,25 +1,37 @@
 /**
  * The published component seam's `itemSlot` kind: one host element per item of a keyed `data` key,
  * which a companion fills through `handle.slot(key, itemId)`. An element is made when its id first
- * appears with the key holding `true`, kept across every later update that still lists the id, and
- * released, detached and forgotten, once the id leaves the list. Plain JS with no Svelte import.
+ * appears while the slot is drawn, kept across every later update that still lists the id while it
+ * is, and released, detached and forgotten once the id leaves the list or the slot stops being
+ * drawn: the key holds `true` and, where the key states `drawnWhen`, one of those `data` keys is
+ * truthy. Plain JS with no Svelte import.
  * The contract is `openspec/specs/ui-extension-points/spec.md` § Published UI Components.
  */
 
+const isDataKey = (entry, name) =>
+  typeof name === 'string' && Object.hasOwn(entry.props, name) && entry.props[name].kind === 'data';
+
 /**
  * Registration's refusal of an `itemSlot` key, as a message tail, or `null`: its `items` must name
- * another `data` key of the entry that states `keyedBy`, and only an `itemSlot` key states `items`.
+ * another `data` key of the entry that states `keyedBy`, its `drawnWhen`, when stated, a non-empty
+ * array of `data` keys, and only an `itemSlot` key states either.
  */
 export function itemSlotFault(entry, key, spec) {
   if (spec.kind !== 'itemSlot') {
-    return spec.items === undefined
-      ? null
-      : `${entry.name} "${key}" states items on a ${spec.kind}`;
+    const stated = ['items', 'drawnWhen'].find((member) => spec[member] !== undefined);
+    return stated ? `${entry.name} "${key}" states ${stated} on a ${spec.kind}` : null;
   }
   const name = spec.items;
-  const list = typeof name === 'string' && Object.hasOwn(entry.props, name) && entry.props[name];
-  if (list && list.kind === 'data' && list.keyedBy !== undefined) return null;
-  return `${entry.name} "${key}" has an unknown items "${String(name)}"`;
+  if (!isDataKey(entry, name) || entry.props[name].keyedBy === undefined) {
+    return `${entry.name} "${key}" has an unknown items "${String(name)}"`;
+  }
+  const flags = spec.drawnWhen;
+  const sound =
+    flags === undefined ||
+    (Array.isArray(flags) && flags.length > 0 && flags.every((flag) => isDataKey(entry, flag)));
+  return sound
+    ? null
+    : `${entry.name} "${key}" has an unknown drawnWhen "${JSON.stringify(flags)}"`;
 }
 
 const itemSlotKeys = (entry) =>
@@ -32,18 +44,23 @@ function listedIds(entry, spec, props) {
   return Array.isArray(items) ? items.map((item) => item[member]) : [];
 }
 
+/** Whether `props` draw the `itemSlot` key: it holds `true`, and one `drawnWhen` key is truthy. */
+const isDrawn = (spec, key, props) =>
+  props[key] === true && (spec.drawnWhen ?? [key]).some((flag) => props[flag]);
+
 /**
- * Gives each listed id of every `itemSlot` key its element, once the key has held `true`, and
- * releases each element whose id is no longer listed; `release(element)` runs before it detaches.
+ * Gives each listed id of every drawn `itemSlot` key its element, and releases each element whose
+ * id is no longer listed, or every element once the key is not drawn; `release(element)` runs
+ * before it detaches.
  */
 export function requestItemSlots(entry, record, props, release) {
   for (const key of itemSlotKeys(entry)) {
     const spec = entry.props[key];
-    const held = record.itemSlots.get(key);
-    if (!held && props[key] !== true) continue;
-    const hosts = held ?? new Map();
-    record.itemSlots.set(key, hosts);
-    const ids = new Set(listedIds(entry, spec, props));
+    const drawn = isDrawn(spec, key, props);
+    const hosts = record.itemSlots.get(key) ?? new Map();
+    if (drawn) record.itemSlots.set(key, hosts);
+    else record.itemSlots.delete(key);
+    const ids = new Set(drawn ? listedIds(entry, spec, props) : []);
     for (const [id, element] of hosts) {
       if (ids.has(id)) continue;
       release(element);

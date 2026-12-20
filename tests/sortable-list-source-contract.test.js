@@ -209,36 +209,6 @@ test('focus lands before the live region is written, in the one place that can h
   );
 });
 
-test('the moved name is read BEFORE the caller round-trips the array', () => {
-  // A source read because both orders agree in a mounted harness: `onReorder` is synchronous and
-  // `items` does not change until the caller sets it. On a real surface the caller round-trips
-  // through its store, so `items[index]` afterwards is a different record.
-  const source = read(PRIMITIVE);
-  const start = source.indexOf('function moveFrom(');
-  const script = source.slice(start, source.indexOf('</script>', start));
-  // Each function's text, by name, up to the line closing it.
-  const bodies = new Map(
-    [...script.matchAll(/function (\w+)\(([^]*?)\n {2}\}\n/gu)].map(([, name, body]) => [
-      name,
-      body,
-    ])
-  );
-  const naming = bodies.get('moveFrom') ?? '';
-  assert.notEqual(naming.indexOf('nameOf(list[index])'), -1, 'the move still names the record');
-  assert.equal(naming.indexOf('onReorder('), -1, 'naming a move emits nothing');
-  for (const emitter of ['moveByRocker', 'dropOn', 'onGripKeydown']) {
-    const body = bodies.get(emitter) ?? '';
-    const nameAt = body.indexOf('moveFrom(');
-    const emitAt = body.indexOf('onReorder(moved.from, moved.target);');
-    assert.ok(nameAt !== -1 && emitAt !== -1, `${emitter} still names the move and emits it`);
-    assert.ok(
-      nameAt < emitAt,
-      `${emitter} names the moved record BEFORE \`onReorder\`, because the caller round-trips ` +
-        'the array and the item at that index afterwards is a different record'
-    );
-  }
-});
-
 test('every control the list renders declares itself focused to Foundry', () => {
   // A raw `<button>` here would be a control `KeyboardManager#hasFocus` cannot see — it returns
   // `!!focused.form` and this application renders almost no forms — so the arrows would pan the

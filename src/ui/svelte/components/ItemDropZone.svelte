@@ -18,7 +18,7 @@
   | `kind` | string | `''` | A per-site id on `data-item-drop-zone`, never a branch inside this file. |
   | `hookAttrs` | bag keyed by region | `{}` | Test and styling hooks over the closed region set `root`, `hint`, `copy`, `unlink`, each an object of attribute name to value. |
   | `unlinkDataAttr` | attribute name | `''` | One unlink attribute, kept out of the bag, so a caller passing both gets both. |
-  | `onDrop(data)` | function | no-op | Receives the raw drag payload after the guard; the call site resolves it with `resolveDropUuid` or `resolveDropData`. |
+  | `onDrop(data)` | function | no-op | Receives the drag payload after the guard, with its `uuid` filled from a legacy `{ pack, id }` one; the call site resolves it with `resolveDropUuid` or `resolveDropData`. A drop it receives stops there; one the guard refuses bubbles to the host. |
 
   Invariants:
   - The region set is closed and guarded at the source, because a bag keyed by name is silent
@@ -57,8 +57,9 @@
 -->
 <script>
   import { getContext } from 'svelte';
-  import { dragDrop } from '../actions/dragDrop.js';
-  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { dropListener } from '../actions/dropListener.js';
+  import { APP_DRAG_READER, APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { readDragPayload } from '../util/dragPayload.js';
   import { resolveDropUuid } from '../util/dropUtils.js';
   import { labelOr, localizeOrWith } from '../util/localizeOrWith.js';
   import Button from './Button.svelte';
@@ -87,6 +88,9 @@
     onRelink = null,
     relinkLabel = '',
   } = $props();
+
+  // A Fabricate root's own drag reader, the host bridge's; a published mount reads the JSON itself.
+  const readDrop = getContext(APP_DRAG_READER) ?? readDragPayload;
 
   // A blank label draws Fabricate's own word, through the root's localizer when it has one.
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
@@ -130,11 +134,13 @@
       : undefined
   );
 
+  // `true` for a drop the zone consumed, which the action then keeps from the host's own handler.
   function handleDrop(data) {
-    if (data?.type !== documentType) return;
+    if (data?.type !== documentType) return false;
     const uuid = resolveDropUuid(data);
-    if (typeof uuid !== 'string' || !uuid.trim()) return;
-    emitDrop(data);
+    if (typeof uuid !== 'string' || !uuid.trim()) return false;
+    emitDrop(data.uuid === uuid ? data : { ...data, uuid });
+    return true;
   }
 
   function emitDrop(data) {
@@ -167,7 +173,13 @@
   aria-labelledby={nameId}
   aria-describedby={describedBy}
   {...rootHooks}
-  use:dragDrop={{ onDrop: handleDrop, activeClass: 'is-drop-active', disabled }}
+  use:dropListener={{
+    onDrop: handleDrop,
+    parse: readDrop,
+    stopPropagation: true,
+    activeClass: 'is-drop-active',
+    disabled,
+  }}
 >
   {#if isLinked}
     <Medallion

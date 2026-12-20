@@ -413,8 +413,9 @@ function assertKeyedItems(key, value, member) {
 
 /**
  * M24 over a validated copy: a `data` key stating `listMember` or `onlyMembers`, passed, whose value
- * is not a plain object, whose `listMember` is not an array, or which holds a member its
- * `onlyMembers` does not list, and a `keyedBy` key as `assertKeyedItems` refuses it.
+ * is not a plain object, whose `listMember` is not an array, which holds a member its
+ * `onlyMembers` does not list, or which holds a member `ALLOWED_ITEM_MEMBERS` reduces that is not a
+ * plain object, and a `keyedBy` key as `assertKeyedItems` refuses it.
  */
 function assertShape(entry, copy) {
   for (const [key, { keyedBy }] of Object.entries(entry.props)) {
@@ -434,6 +435,16 @@ function assertShape(entry, copy) {
     }
     const stray = Object.keys(value).find((name) => onlyMembers && !onlyMembers.includes(name));
     if (stray !== undefined) throw refuse(`"${key}.${stray}" is not a member of "${key}"`);
+    assertReducedMembers(entry, key, value);
+  }
+}
+
+/** M24 over a plain-object key's members that `ALLOWED_ITEM_MEMBERS` reduces: each a plain object. */
+function assertReducedMembers(entry, key, value) {
+  for (const { path } of ALLOWED_PATHS.get(`${entry.name}.${key}`) ?? []) {
+    const member = value[path[0]];
+    if (path.length !== 1 || member === undefined || hasPlainPrototype(member)) continue;
+    throw refuse(`"${key}.${path[0]}" must be a plain object`);
   }
 }
 

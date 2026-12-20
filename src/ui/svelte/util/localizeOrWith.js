@@ -20,16 +20,19 @@ export function localizeOrWith(localize) {
 
 /**
  * `localizeOrWith` that hands `data` to `localize(key, data)` as well, as the root's localizer
- * formats it, and fills the `{name}` placeholders of what comes back, so a localizer that reads
- * `data` and one that does not both draw the filled sentence.
+ * formats it, so a localizer that reads `data` and one that does not both draw the filled sentence.
+ * The sentence is filled once: what a localizer formatted is drawn as it is, and only an unformatted
+ * template is filled, so a value holding `{position}` text is never filled again.
  *
  * @param {((key: string, data?: Record<string, unknown>) => string) | undefined} localize
  * @returns {(key: string, fallback?: string, data?: Record<string, unknown> | null) => string}
  */
 export function formatOrWith(localize) {
   return (key, fallback, data = null) => {
-    const template = localizeWith(localize, key, data ?? undefined, fallback ?? key);
-    return data == null ? template : fill(template, data);
+    const template = localizeWith(localize, key, undefined, fallback ?? key);
+    if (data == null) return template;
+    const formatted = localizeWith(localize, key, data, fallback ?? key);
+    return formatted === template ? fill(template, data) : formatted;
   };
 }
 

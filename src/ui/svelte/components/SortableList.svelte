@@ -7,7 +7,7 @@
 
   Snippets: `row(item, index)` between the badge and the trailing cluster, `body(item, index)`
   below the row's line, and `footer` as the list's own last child. With no `row`, the line draws
-  `item.label` then its muted `item.detail`, the published form; `itemLabel` defaults to the label.
+  `item.label` over its muted `item.detail`, the published form; `itemLabel` defaults to the label.
 
   Copy: `gripLabel` and `removeLabel` are a caller's `{name}` templates for the grip and the delete,
   and `announcementTemplate` its `{name}`, `{position}`, `{total}` move sentence; a blank one keeps
@@ -65,8 +65,8 @@
     footer = undefined,
     rowClass = () => '',
     rowData = () => ({}),
-    // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each surface
-    // addresses its delete by a hook of its own. No `title` is set, as the delete's tooltip is its name.
+    // Spread last onto the delete, less any `title`, so a caller's own `data-*` hook or `disabled`
+    // wins: each surface addresses its delete by a hook of its own.
     removeData = () => ({}),
     ariaLabel = '',
     announcement = '',
@@ -336,10 +336,11 @@
         {/if}
 
         <div class="fabricate-sortable-list-content">
-          {#if row}{@render row(item, index)}{:else}<span class="fabricate-sortable-list-label"
-              >{item?.label ?? ''}</span
-            >{#if item?.detail}<span class="fabricate-sortable-list-detail">{item.detail}</span
-              >{/if}{/if}
+          {#if row}{@render row(item, index)}{:else}<span class="fabricate-sortable-list-text"
+              ><span class="fabricate-sortable-list-label">{item?.label ?? ''}</span
+              >{#if item?.detail}<span class="fabricate-sortable-list-detail">{item.detail}</span
+                >{/if}</span
+            >{/if}
         </div>
 
         {#if ordered}
@@ -366,6 +367,8 @@
         {/if}
 
         {#if removable}
+          <!-- A caller's `title` is dropped: the delete's tooltip is its name. -->
+          {@const { title: _title, ...removeHooks } = removeData(item)}
           <IconButton
             role="danger"
             class="fabricate-sortable-list-remove"
@@ -374,8 +377,7 @@
             ariaLabel={named(REMOVE_KEY, 'Remove {name}', item, 'remove')}
             icon="fas fa-xmark"
             onclick={() => removeItem(item)}
-            {...removeData(item)}
-            title={undefined}
+            {...removeHooks}
           />
         {/if}
       </div>

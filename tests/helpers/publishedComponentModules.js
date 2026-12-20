@@ -74,7 +74,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/localizeOrWith.js',
   'src/ui/svelte/util/dataTableCells.js',
   'src/ui/svelte/util/listReorderSentence.js',
-  'src/ui/svelte/actions/dragDrop.js',
+  'src/ui/svelte/actions/dropListener.js',
   'src/ui/svelte/util/dragPayload.js',
   'src/ui/svelte/util/dropUtils.js',
 ]);

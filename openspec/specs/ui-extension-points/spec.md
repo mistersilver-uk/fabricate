@@ -357,7 +357,7 @@ It exists once Fabricate's own `init` listener has run, so a companion reads it 
 
 ### The manifest and versioning
 
-- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'itemSlot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, keyedBy?, onlyMembers?, element?, items?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
+- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'itemSlot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, keyedBy?, onlyMembers?, element?, items?, drawnWhen?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
 `requiredWhen` names another `data` key of the same entry; the key is required while that key is truthy.
 Giving an existing key `requiredWhen` is a narrowing.
 `waivedBy` lists other `data` keys of the same entry, none `required`, on a `required` `text` or `data` key, which may then be absent or `''` while every key it lists holds a non-blank string (M9), as `Chip`'s `children` lists `icon` and `ariaLabel`; `describe` does not state it and still reports the key `required`, and giving an existing key `waivedBy` is a widening.
@@ -503,6 +503,10 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `IconPicker`'s `iconOnly` was added to its entry at `version` 1 as a `data` key, and its captioned trigger's name took the caption it draws: an added optional key and a name that only gains the visible label are additive, so the entry's `version` did not change, and a Fabricate that predates them refuses `iconOnly` with `"iconOnly" is not a prop of IconPicker`, which `describe` shows by leaving the key out of `props`, and names a captioned trigger by `ariaLabel` alone.
 - `Select`'s `fill` was added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"fill" is not a prop of Select`, which `describe` shows by leaving the key out of `props`.
 - `Select`'s `showSearch`, `searchLabel`, `searchPlaceholder`, `noMatchesHint`, `filteredCountTemplate`, `matchHint`, `createTemplate` and `onCreate`, and the `hint`, `icon` and `level` members of its `options`, were added at `version` 1: each key is optional, the two required while `showSearch` is truthy included, so the entry's `version` did not change, and a Fabricate that predates them refuses each key with `"<key>" is not a prop of Select` and draws no glyph and no indent.
+- `Button`'s `aria-haspopup` and `aria-controls` were added to its entry at `version` 1 as `aria` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `DataTable`'s `onEmptyAction` and the `action` member of its `empty` were added at `version` 1, `onEmptyAction` as a `callback` key: an added optional key or member is additive, so the entry's `version` did not change.
+  A Fabricate that predates them refuses `onEmptyAction` with `"onEmptyAction" is not a data attribute` and `empty.action` with `"empty.action" is not a member of "empty"`, so a companion detects both through `describe('DataTable').props.onEmptyAction`.
+- `Stepper`'s `signed` format draws a negative number with the true minus sign, U+2212, at `version` 1: the drawn character changed and the value reported did not, so the entry's `version` did not change, and a Fabricate that predates it draws a hyphen-minus, which `describe` cannot show.
 - An ARIA attribute is published only as an `aria` key an entry's group names.
 A state the component shows (`aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`, `aria-disabled`), `aria-hidden`, a live-region attribute (`aria-live`, `aria-atomic`, `aria-relevant`) and a reference that re-parents content (`aria-owns`, `aria-activedescendant`, `aria-flowto`) are never published as one.
 A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `aria-controls`, `aria-haspopup` and `aria-busy` among them, are not published at version 1 unless an entry's group names the key (`StatusToggle`'s group names `aria-labelledby`); publishing one later is additive.
@@ -514,7 +518,7 @@ A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `ar
 - `Rail` is lazy: only the Manager's own chunk and `load` fetch its code, and `mount` and `mountMany` refuse it with M19 until `load` has fetched its code.
 A lazy entry mounts, draws and behaves, its focus and keyboard behaviour included, exactly as it would if it were eager.
 - Registration refuses a prop `kind` outside the shipped set, `'data'`, `'text'`, `'slot'`, `'itemSlot'`, `'callback'`, `'aria'` and `'value'`, with an `Error` ending `<name> "<key>" has an unknown kind "<kind>"`, and a `root` outside `'any'`, `'fabricate'` and `'manager'` with one ending `<name> has an unknown root "<root>"`.
-It refuses an `itemSlot` key whose `items` names no other `data` key of the entry stating `keyedBy`, with an `Error` ending `<name> "<key>" has an unknown items "<other>"`, and `items` on any other kind with one ending `<name> "<key>" states items on a <kind>`.
+It refuses an `itemSlot` key whose `items` names no other `data` key of the entry stating `keyedBy`, with an `Error` ending `<name> "<key>" has an unknown items "<other>"`, one whose `drawnWhen` is not a non-empty array of the entry's `data` keys, with one ending `<name> "<key>" has an unknown drawnWhen "<json>"`, and `items` or `drawnWhen` on any other kind with one ending `<name> "<key>" states <member> on a <kind>`.
 It refuses a `standaloneRoot` that is neither absent nor `true` with an `Error` ending `<name> has an unknown standaloneRoot "<value>"`, and one on a `root` other than `'any'` with one ending `<name> states standaloneRoot on the root "<root>"`.
 It refuses a `requiredWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, that sits on a `slot`, `aria` or `value` key, or that sits beside `required`, with an `Error` ending `<name> "<key>" has an unknown requiredWhen "<other>"`.
 It refuses a `waivedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is not `required` or not `text`, `data` or `callback`, with an `Error` ending `<name> "<key>" has an unknown waivedWhen "<other>"`.
@@ -551,8 +555,9 @@ It is created by `target.ownerDocument`, carries `display: contents` and no othe
 The element Fabricate holds it in is private.
 - An `itemSlot` key is an item slot: one content slot for each item of the keyed `data` key its `items` names, which the component draws in that item's place.
 It takes `true` and `false` as a `slot` key does, anything else is M15, and it is never `required`.
-Once it has held `true`, `handle.slot(key, id)` returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and `null` for an id the items do not hold and for a `key` never requested.
-An `update` that drops an item releases its element: Fabricate ends every mount inside it, detaches it and never answers it again.
+It is drawn while it holds `true` and, where it states `drawnWhen`, a `data` key that list names is truthy, as `SortableList`'s `body` is drawn while `expandable` or `alwaysOpen` is.
+While it is drawn, `handle.slot(key, id)` returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and it returns `null` for an id the items do not hold and while the `key` is not drawn.
+An `update` that drops an item, or stops drawing the `key`, releases its element: Fabricate ends every mount inside it, detaches it and never answers it again, so an item that returns gets a new element.
 The element is a `<div>` carrying `display: contents`, created by `target.ownerDocument`, and is attached and detached as a content slot's is.
 - A child of a content slot that draws nothing still takes the host's gap.
 A host spaces a content slot's children by `gap`, except where its group states it draws them in normal flow, as `Well` and `ListRow`'s `aside` do; the companion then fills that slot with one element of its own that lays out its content.
@@ -2956,7 +2961,7 @@ Each group states the accepted values of every key that entry publishes.
   - `loading` `true` draws a status line in place of the rows.
     `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
     `empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search.
-    Any other member of `empty` is refused (M24), and any member of `action` but `label` is dropped from the copy.
+    Any other member of `empty`, or an `action` that is not a plain object, is refused (M24), as `"empty.action" must be a plain object`, and any member of `action` but `label` is dropped from the copy.
   - `onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
   - `selectedKey` is the key of the row drawn as selected, compared with `===`.
     `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
@@ -3098,11 +3103,11 @@ Each group states the accepted values of every key that entry publishes.
   - It is the design system's ordered list (`<SortableList>` in the library): rows whose order is the meaning, each a line drawing its item's label and muted detail, which a GM reorders by the row's grip or its rocker chevrons, removes by its delete, and opens in place to a body the companion draws.
     It is one `<ul>` element, the only element Fabricate draws directly in `target` beside a visually hidden live region that speaks each move.
   - Its rows come from Fabricate's module sheet, rooted at `.fabricate-sortable-list`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
-  - `items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line after it.
+  - `items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line under it.
     A `mount` or `update` whose `items` is not an array, or holds an item that is not a plain object, whose `id` is absent, `''` or not a string, or whose `id` an earlier item holds, is refused (M24), as `"items[1].id" repeats "prep"`; an item's other members are private.
   - `ariaLabel` is final display text naming the list; `''` writes no name.
   - `numbered` draws each row's position before its line, from `1`.
-  - `reorderable` draws each row's grip and rocker chevrons: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
+  - `reorderable`, `true` by default, draws each row's grip and rocker chevrons, and `false` draws neither: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
   - `onReorder` is a callback, called with two arguments, the moved row's index and the index it moves to, on each such move; the list does not reorder `items` itself, so the companion passes the reordered `items` back by `update`.
     A move past either end calls nothing, and it is not called by `mount`, `update` or `destroy`.
   - `removable` draws each row's delete.
@@ -3112,11 +3117,11 @@ Each group states the accepted values of every key that entry publishes.
   - `announcementTemplate` is the final display text template the live region speaks after a move, filled at `{name}`, `{position}` and `{total}`, as "{name} is now {position} of {total}"; `''` keeps Fabricate's own sentence.
   - `expandable` draws each row's chevron, which opens its row's body and closes any other.
   - `alwaysOpen` opens every body and draws no chevron.
-  - `expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, so the companion that keeps the open row passes back the `id` `onToggle` reports.
+  - `expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, and each `update` sets it again, so one that leaves it out closes the open row: the companion that keeps the open row passes back the `id` `onToggle` reports on every `update`.
   - `onToggle` is a callback, called with one argument, the `id` of the row a chevron's press opens, or `''` when it closes the open row; it is not called by `mount`, `update` or `destroy`.
-  - `body` is an item slot: `true` requests a host element for each item, `false`, `undefined` or absence draws no body, and it is never required.
-    `handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or before `body` is requested.
-    An item's host is the same element across a close, a reopen and a reorder, so what the companion drew in it is kept; it is released when its item leaves `items`, and a published mount inside it ends with it.
+  - `body` is an item slot: `true` requests a host element for each item while a body is drawn, which is while `expandable` or `alwaysOpen` is truthy; with neither, or with `false`, `undefined` or absence, no body is drawn and no host exists, and it is never required.
+    `handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or while no body is drawn.
+    An item's host is the same element across a close, a reopen and a reorder, so what the companion drew in it is kept; it is released when its item leaves `items` or no body is drawn, a published mount inside it ends with it, and an item that returns, or a body drawn again, gets a new host.
   - Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
     - the grip, "Reorder {name} — use the up and down arrow keys";
     - the rocker, "Move {name} up" and "Move {name} down";
@@ -3137,7 +3142,8 @@ Each group states the accepted values of every key that entry publishes.
   - `compact` draws the prompt alone, never the card.
   - `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
   - `disabled` dims the field, disables its actions and refuses drops.
-  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, its `uuid` filled from a legacy `{ pack, id }` payload, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+    A drop `onDrop` receives stops at the field, so a drop handler of the companion's host, such as a sheet's own, does not see it; any other drop goes on to that handler.
   - `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
   - `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
   - `onRelink` is a callback, called with no argument on a press of Relink, drawn only in `'missing'` and only while it is passed.
@@ -3150,7 +3156,7 @@ Each group states the accepted values of every key that entry publishes.
     - Relink, "Relink".
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LinkField" is not published` (M3), so the companion draws its own drop field there.
-- **Private:** `SortableList`'s classes, its row, badge and chevron figures beyond what its group states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData` and `removeData` and its `row` and `footer` snippets, which a mount refuses (M8).
+- **Private:** `SortableList`'s classes, its row, badge and chevron figures beyond what its group states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData`, `removeData`, `announcement`, `onReorderSettled` and `class` and its `row` and `footer` snippets, which a mount refuses (M8).
   `LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr`, which a mount refuses (M8).
 
 ### The publishable subset

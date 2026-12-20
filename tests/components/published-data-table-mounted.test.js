@@ -488,7 +488,7 @@ describe('the published DataTable rows and states', () => {
     const status = target.querySelector('.fabricate-data-table-status');
     const button = status.querySelector(':scope .manager-empty button');
     assert.ok(Boolean(button), 'the action is drawn inside the Empty panel');
-    assert.equal(button.textContent.trim(), 'Clear the search');
+    assert.equal(button.textContent.trim(), empty.action.label);
     button.click();
     assert.deepEqual(pressed.calls, [[]], 'one press, no argument');
   });
@@ -543,6 +543,11 @@ describe('the published DataTable root and refusals', () => {
       'an empty state’s other member',
       { empty: { title: 'None', onAction: 'x' } },
       '"empty.onAction" is not a member of "empty"',
+    ],
+    [
+      'an empty action that is no object',
+      { empty: { title: 'None', action: 'Clear' } },
+      '"empty.action" must be a plain object',
     ],
     ['a cell snippet', { cell: true }, '"cell" is not a data attribute'],
     ['a row tone function', { rowTone: 'danger' }, '"rowTone" is not a data attribute'],

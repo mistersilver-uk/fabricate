@@ -256,15 +256,20 @@ function slotFaults(key, spec, ast, local) {
 
 /**
  * What an `itemSlot` key breaks: a stated `required`, an `items` that names no `keyedBy` `data` key
- * of the entry, and a render that does not hand the snippet its item.
+ * of the entry, a `drawnWhen` naming any other key, and a render that does not hand the snippet
+ * its item.
  */
 function itemSlotFaults(key, spec, entry, calls) {
   const list = entry.props[spec.items];
+  const flags = spec.drawnWhen ?? [];
   return [
     ...(spec.required === undefined ? [] : [`${key} is an item slot key that states required`]),
     ...(list?.kind === 'data' && list.keyedBy !== undefined
       ? []
       : [`${key} is an item slot key whose items names no keyed data key`]),
+    ...(flags.every((flag) => entry.props[flag]?.kind === 'data')
+      ? []
+      : [`${key} is an item slot key whose drawnWhen names a key that is no data key`]),
     ...(calls.length > 0 && calls.every(({ args }) => args >= 1)
       ? []
       : [`${key} is an item slot key not rendered with its item`]),
