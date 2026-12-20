@@ -114,12 +114,12 @@ const bodyOf = (row) => row.querySelector(':scope > .fabricate-sortable-list-bod
 describe('the published SortableList', () => {
   it('draws each item’s label and detail, names the list, and drops any other item member', async () => {
     const items = [{ id: 'prep', label: 'Prepare', detail: '2 hours', rowClass: 'x' }];
-    const { target, rows } = mountList({ items });
+    const { target, rows, given } = mountList({ items });
     await settle();
-    assert.equal(target.querySelector('ul').getAttribute('aria-label'), 'Stages');
+    assert.equal(target.querySelector('ul').getAttribute('aria-label'), given.ariaLabel);
     const [row] = rows();
-    assert.equal(row.querySelector('.fabricate-sortable-list-label').textContent, 'Prepare');
-    assert.equal(row.querySelector('.fabricate-sortable-list-detail').textContent, '2 hours');
+    assert.equal(row.querySelector('.fabricate-sortable-list-label').textContent, items[0].label);
+    assert.equal(row.querySelector('.fabricate-sortable-list-detail').textContent, items[0].detail);
     assert.ok(!row.classList.contains('x'), 'no stray member reaches the row');
     assert.equal(items[0].rowClass, 'x', 'the caller’s item is untouched');
   });
