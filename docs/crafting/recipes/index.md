@@ -165,7 +165,7 @@ A requirement that offers a tag or an essence option, or only one option, keeps 
 You build an **All of** option on the **Ingredients** tab, under the resolution modes that accept one.
 Those are simple, routed by ingredients and routed by check.
 Other modes do not offer it, and **Validation** reports an **All of** option that a mode cannot use.
-Result-side **All of** options are not authored in the editor yet.
+Rewards can be **All of** options too, as set out under [Rewards the Player Chooses](#rewards-the-player-chooses).
 
 1. On a requirement row, open the **and** menu, which is headed **Needed with** and the row's name.
 2. Pick the kind of the second part, and the row and a new empty part become one box with the **All of** label and the hint "needed together".
@@ -269,7 +269,6 @@ Remove alternatives until one is left and the group is a plain row again.
 An alternative can also be an **All of** reward, which awards several results together, such as 1 Iron Ingot and 5 gold.
 Every award strategy counts it as one alternative, and a player who picks it receives every row.
 It is valid in simple, routed-by-ingredients and routed-by-check recipes, and other recipe kinds refuse it.
-The recipe editor lists an imported **All of** reward read-only and does not yet create or edit one.
 
 The group's header sets how it awards.
 
@@ -286,6 +285,28 @@ An **Up to N of** group that is rolled also has a switch between **Unique**, whe
 
 A progressive recipe's stages offer no choice groups.
 The **Validation** tab reports a group that is incomplete, cannot be rolled, or has ranges that are missing, backwards, fractional or overlapping.
+
+### Build an All of reward
+
+You build an **All of** reward from a result row that is already one alternative of a group.
+A rolled group's alternatives offer no **and** menu, so build the box while **Who chooses** is **Player chooses**, then switch the group to **Rolled**.
+
+1. On an alternative of a group the player chooses, open the **and** menu, which is headed **Awarded with** and the row's name.
+2. Pick the kind of the second result.
+   The row and a new empty result become one box with the **All of** label and the hint "awarded together".
+3. Choose what the new result is, then use the dashed **Result** button to add more.
+4. Choose **Ungroup** to turn the box back into separate alternatives, one per result.
+5. Remove a result with its own remove button.
+   Removing results until one is left turns the box into a plain alternative.
+
+The editor announces each change, such as "Option 2 is now all of 3 results."
+In a rolled group the box carries one range on its header, and a roll that selects it awards every result in it.
+Ungroup gives the separate alternatives no range.
+In a rolled group, **Validation** then reports missing ranges until you set one on each.
+
+A box with an empty result or fewer than two results shows a red edge and a line under its header, such as "Choose every result" or "Needs two or more results".
+The **Validation** tab reports the same two problems as blocking issues, and the **View** button on the row takes you to the box.
+A box emptied of its last result stays as an empty box until you add results or remove the alternative.
 
 ## Tools
 
