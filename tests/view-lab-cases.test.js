@@ -1518,7 +1518,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     {
       selector: `${FAILED_RUN} .fab-log-list-when`,
       styles:
-        'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-muted)',
+        'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-secondary)',
     },
     {
       selector: `.fab-log-list-entry:has(${FAILED_RUN})`,
