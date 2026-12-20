@@ -463,8 +463,7 @@
         kinds={andMenu ? partKinds : kinds}
         {disabled}
         heading={andMenu?.heading ?? menuHeading}
-        hint={andMenu?.ariaLabel ?? menuHint}
-        ariaLabel={andMenu?.ariaLabel ?? ''}
+        hint={andMenu?.hint ?? menuHint}
         word={andMenu?.word ?? labels?.or ?? ''}
         {kindLabels}
         onSelect={selectKind}

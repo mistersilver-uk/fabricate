@@ -51,8 +51,20 @@ const menuHeading = () => {
 };
 const iron = { ...unnamed('component'), id: 'c-iron' };
 
+/** The trigger's name is its visible word then the menu heading; the add sentence is its tooltip. */
+function assertNamed(trigger, heading, add, data) {
+  assert.equal(
+    trigger.getAttribute('aria-label'),
+    rendered('FABRICATE.Admin.Manager.Recipe.OrTriggerName', {
+      word: localized(`${ALL_OF}.Trigger`),
+      heading: rendered(`${ALL_OF}.${heading}`, data),
+    })
+  );
+  assert.equal(trigger.getAttribute('title'), rendered(`${ALL_OF}.${add}`, data));
+}
+
 describe('PickerRow: allowAllOf draws the and control', () => {
-  it('names the trigger from the row and opens the part kinds under its heading', async () => {
+  it('names the trigger word first, titles it from the row, and opens the part kinds under its heading', async () => {
     const chosen = [];
     const { target } = await mountRow(MEMBER, iron, {
       allowAllOf: true,
@@ -65,7 +77,7 @@ describe('PickerRow: allowAllOf draws the and control', () => {
     assert.ok(trigger, 'the and control is drawn');
     assert.equal(trigger.tagName, 'BUTTON');
     assert.equal(trigger.textContent.trim(), localized(`${ALL_OF}.Trigger`));
-    assert.equal(trigger.getAttribute('aria-label'), rendered(`${ALL_OF}.AddNamed`, { name }));
+    assertNamed(trigger, 'Heading', 'AddNamed', { name });
 
     await click(trigger);
     assert.equal(menuHeading(), rendered(`${ALL_OF}.Heading`, { name }));
@@ -83,7 +95,7 @@ describe('PickerRow: allowAllOf draws the and control', () => {
     const { target } = await mountRow(MEMBER, unnamed('tags'), { allowAllOf: true });
     const kind = localized('FABRICATE.Admin.Manager.Recipe.TagTypeLabel').toLocaleLowerCase();
     const trigger = target.querySelector(CONVERT);
-    assert.equal(trigger.getAttribute('aria-label'), rendered(`${ALL_OF}.AddThis`, { kind }));
+    assertNamed(trigger, 'HeadingThis', 'AddThis', { kind });
     await click(trigger);
     assert.equal(menuHeading(), rendered(`${ALL_OF}.HeadingThis`, { kind }));
   });
@@ -93,7 +105,7 @@ describe('PickerRow: allowAllOf draws the and control', () => {
     const { target } = await mountRow(MEMBER, tagged, { allowAllOf: true });
     const name = 'hardwood, seasoned';
     const trigger = target.querySelector(CONVERT);
-    assert.equal(trigger.getAttribute('aria-label'), rendered(`${ALL_OF}.AddNamed`, { name }));
+    assertNamed(trigger, 'Heading', 'AddNamed', { name });
     await click(trigger);
     assert.equal(menuHeading(), rendered(`${ALL_OF}.Heading`, { name }));
   });

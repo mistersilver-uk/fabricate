@@ -9,7 +9,6 @@
   | --- | --- | --- | --- |
   | `heading` / `hint` | localized strings | `''` | The panel's eyebrow, which the trigger's name holds after its visible word, and the trigger's tooltip; empty reads the ingredient side's "Accept instead" and its hint, and a result row passes "Add an alternative". |
   | `word` / `kindLabels` | localized string / `{ [kind]: string }` | `''` / `{}` | The trigger's visible word, empty reading "or…", and the caller's word per kind. |
-  | `ariaLabel` | localized string | `''` | The trigger's accessible name, empty reading the visible word and the eyebrow; the `and` form names the row it adds to. |
 -->
 <script>
   import ActionMenu from './ActionMenu.svelte';
@@ -25,7 +24,6 @@
     heading = '',
     hint = '',
     word = '',
-    ariaLabel = '',
     kindLabels = {},
     onSelect = () => {},
   } = $props();
@@ -52,7 +50,7 @@
     type="button"
     class="manager-recipe-or-trigger"
     data-keyboard-focus="true"
-    aria-label={ariaLabel || name}
+    aria-label={name}
     title={hint ||
       text(
         'FABRICATE.Admin.Manager.Recipe.OrTriggerHint',

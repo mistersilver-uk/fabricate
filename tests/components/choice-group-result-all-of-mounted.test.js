@@ -99,14 +99,20 @@ const pair = () => ({ id: 'loot', alternatives: [row('a', 'ore'), row('b', 'coal
 const kit = (extra = {}) => ({ id: 'kit', allOf: [row('k1', 'ore'), row('k2', 'gem')], ...extra });
 
 describe('ChoiceGroup result side: and on a player-chooses member', () => {
-  it('names and heads its menu in a result’s words, from the row’s subject', async () => {
+  it('names its word first, titles and heads its menu in a result’s words, from the row’s subject', async () => {
     const { members } = await open(pair());
     const and = members()[0].querySelector(AND);
     assert.equal(and.textContent.trim(), localized(`${ALL_OF}.Trigger`));
+    const name = COMPONENTS[0].name;
     assert.equal(
       and.getAttribute('aria-label'),
-      rendered(`${ALL_OF}.ResultAddNamed`, { name: COMPONENTS[0].name })
+      rendered('FABRICATE.Admin.Manager.Recipe.OrTriggerName', {
+        word: localized(`${ALL_OF}.Trigger`),
+        heading: rendered(`${ALL_OF}.ResultHeading`, { name }),
+      }),
+      'its visible word first, then its heading'
     );
+    assert.equal(and.getAttribute('title'), rendered(`${ALL_OF}.ResultAddNamed`, { name }));
     await press(and);
     const heading = globalThis.document.querySelector(
       '.manager-recipe-or-menu .manager-action-menu-heading'
@@ -223,7 +229,7 @@ describe('ChoiceGroup result side: the All-of box', () => {
     }
   });
 
-  it('reads a chosen currency or recipe as named, and edges and captions an empty row', async () => {
+  it('reads a chosen currency or recipe as named, and edges and captions an empty row, describing its search', async () => {
     const coin = { id: 'k3', kind: 'currency', unit: 'gp', quantity: 2 };
     const lesson = { id: 'k4', kind: 'knowledge', recipeId: 'r1', quantity: 1 };
     const { members } = await open({
@@ -244,10 +250,9 @@ describe('ChoiceGroup result side: the All-of box', () => {
     const caption = box.querySelector('[data-recipe-all-of-invalid]');
     assert.equal(caption.textContent.trim(), rendered(`${ALL_OF}.ResultInvalidEmpty`));
     assert.equal(box.getAttribute('aria-describedby'), caption.id);
-    assert.equal(
-      box.querySelectorAll(PARTS)[1].querySelector(SEARCH).getAttribute('aria-invalid'),
-      'true'
-    );
+    const search = box.querySelectorAll(PARTS)[1].querySelector(SEARCH);
+    assert.equal(search.getAttribute('aria-invalid'), 'true');
+    assert.equal(search.getAttribute('aria-describedby'), caption.id, 'the caption says why');
   });
 
   it('appends a row from its adder, focusing it and saying how many it holds', async () => {
