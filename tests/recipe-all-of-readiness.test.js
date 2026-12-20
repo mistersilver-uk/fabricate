@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
+  ALL_OF_ISSUE_LABELS,
   ALL_OF_ISSUES,
   RESULT_ALL_OF_ISSUES,
 } from '../src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js';
@@ -320,15 +321,48 @@ describe('a result All-of’s readiness issue', () => {
     }
     const rows = ['b', 'c', 'd', 'e'].map((id) => row(id, `c-${id}`));
     assert.deepEqual(advice(named([{ id: 'kit', allOf: rows }, row('a')])), []);
-    assert.deepEqual(
-      advice(named([{ id: 'kit', allOf: [...rows, row('f', 'c-f')] }, row('a')])).map(
-        ({ id }) => id
-      ),
-      ['resultAllOfTooLong']
-    );
+    assert.deepEqual(advice(named([{ id: 'kit', allOf: [...rows, row('f', 'c-f')] }, row('a')])), [
+      {
+        id: 'resultAllOfTooLong',
+        severity: 'warning',
+        blocks: undefined,
+        params: { option: 1, set: 1 },
+      },
+    ]);
     for (const id of ['resultAllOfPartRepeated', 'resultAllOfTooLong']) {
       assert.ok(CHECK_TO_ISSUES.choiceGroupsValid.includes(id), `${id} under the choice check`);
     }
+  });
+
+  it('one coin unit at two amounts is one row listed twice, and a third listing adds nothing', () => {
+    const coin = (id, quantity) => ({ id, kind: 'currency', unit: 'gp', quantity });
+    const repeats = (parts) =>
+      resultsOf([{ id: 'kit', allOf: parts }, row('a')]).issues.filter(
+        ({ id }) => id === 'resultAllOfPartRepeated'
+      );
+    assert.deepEqual(
+      repeats([coin('c1', 2), coin('c2', 5)]).map(({ params }) => params.part),
+      ['gp']
+    );
+    assert.equal(repeats([row('k1'), row('k2'), row('k3')]).length, 1, 'one issue for three rows');
+  });
+
+  it('words a repeated taught recipe by its own keys, as nothing can be combined', () => {
+    const lesson = (id) => ({ id, kind: 'knowledge', recipeId: 'r9', quantity: 1 });
+    const [taught] = resultsOf([
+      { id: 'kit', allOf: [lesson('l1'), lesson('l2')] },
+      row('a'),
+    ]).issues.filter(({ id }) => id === 'resultAllOfPartRepeated');
+    assert.equal(taught.copy, 'resultAllOfKnowledgeRepeated');
+    assert.deepEqual(
+      ALL_OF_ISSUE_LABELS[taught.copy].filter((_, index) => index % 2 === 0),
+      ['IssueResultAllOfKnowledgeRepeated', 'IssueResultAllOfKnowledgeRepeatedAt']
+    );
+    const [component] = resultsOf([
+      { id: 'kit', allOf: [row('k1'), row('k2')] },
+      row('a'),
+    ]).issues.filter(({ id }) => id === 'resultAllOfPartRepeated');
+    assert.ok(!('copy' in component), 'a repeated component keeps the combine advice');
   });
 
   it('a chosen currency or taught recipe names its subject, so nothing is raised', () => {
@@ -338,6 +372,46 @@ describe('a result All-of’s readiness issue', () => {
       raised(resultsOf([{ id: 'kit', allOf: [row('k1'), coin, lesson] }, row('a')])),
       []
     );
+  });
+});
+
+describe('a failing check row’s owner', () => {
+  const resultSet = (id, alternatives) => ({ id, results: [{ id: `${id}-loot`, alternatives }] });
+  const item = (id, componentId = 'axe') => ({ id, componentId, quantity: 1 });
+  const checkRow = (resultGroups) =>
+    recipeValidationRowStates(
+      readinessOf([{ id: 'g1', options: [component('bone')] }], { resultGroups })
+    ).find(({ checkId }) => checkId === 'choiceGroupsValid');
+
+  it('blocks on a later set’s too-few option over an earlier set’s repeated row', () => {
+    const row = checkRow([
+      resultSet('r1', [{ id: 'kit', allOf: [item('k1'), item('k2')] }, item('a')]),
+      resultSet('r2', [{ id: 'kit2', allOf: [item('k3')] }, item('b')]),
+    ]);
+    assert.equal(row.status, 'block');
+    assert.equal(row.issue.id, 'resultAllOfTooFew');
+  });
+
+  it('blocks on a later option’s too-few rows over an earlier option’s repeat', () => {
+    const row = checkRow([
+      resultSet('r1', [
+        { id: 'kit', allOf: [item('k1'), item('k2')] },
+        { id: 'kit2', allOf: [item('k3', 'hoe')] },
+      ]),
+    ]);
+    assert.equal(row.status, 'block');
+    assert.equal(row.issue.id, 'resultAllOfTooFew');
+  });
+
+  it('warns on a complete recipe’s repeated result, under a check worded for advice too', () => {
+    const row = checkRow([
+      resultSet('r1', [{ id: 'kit', allOf: [item('k1'), item('k2')] }, item('a')]),
+    ]);
+    assert.equal(row.status, 'warn');
+    assert.equal(row.issue.id, 'resultAllOfPartRepeated');
+    const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    const checks = lang.FABRICATE.Admin.Manager.Recipe.Validation;
+    assert.match(checks.CheckChoiceGroupsValid, /complete and clear$/);
   });
 });
 
@@ -370,6 +444,12 @@ describe('the All-of readiness copy', () => {
     }
     assert.match(validation.IssueResultAllOfPartRepeated, /\{part\}/);
     assert.match(validation.IssueResultAllOfPartRepeatedAt, /\{part\}/);
+    for (const key of [
+      'IssueResultAllOfKnowledgeRepeated',
+      'IssueResultAllOfKnowledgeRepeatedAt',
+    ]) {
+      assert.match(validation[key], /teaches \{part\} twice, so remove one row\.$/, key);
+    }
     assert.match(validation.OptionInChoice, /\{option\}.*\{group\}|\{group\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfPartEmpty, /\{name\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfPartEmptyAt, /\{set\}.*\{option\}/);

@@ -268,7 +268,7 @@
         localize
       );
     }
-    const labels = ISSUE_LABELS[issue.id] || [issue.id, issue.id];
+    const labels = ISSUE_LABELS[issue.copy ?? issue.id] || [issue.id, issue.id];
     const at = issue.params?.requirement != null || issue.params?.set != null;
     const meta = at && labels[2] ? labels.slice(2) : labels;
     const worded = text(`FABRICATE.Admin.Manager.Recipe.Validation.${meta[0]}`, meta[1]);

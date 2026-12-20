@@ -756,6 +756,12 @@ function issueStatus(issue) {
   return issue.blocks === 'enable' || issue.severity === 'critical' ? 'block' : 'warn';
 }
 
+/** A failing check's owner: its first blocking issue, else its first issue of any kind. */
+function ownerIssue(issues, owners) {
+  const owned = issues.filter((entry) => owners.includes(entry.id));
+  return owned.find((entry) => issueStatus(entry) === 'block') || owned[0] || null;
+}
+
 /**
  * EVERY ROW THE VALIDATION SURFACE DRAWS, in render order. ONE DERIVATION, TWO READERS: the tab
  * maps these onto copy and takes each status VERBATIM, and the editor shell counts them for its tab
@@ -768,9 +774,7 @@ export function recipeValidationRowStates(readiness = {}) {
   const claimed = new Set();
   const rows = checks.map((check) => {
     const owners = check.owners ?? CHECK_TO_ISSUES[check.id] ?? [];
-    const issue = check.satisfied
-      ? null
-      : issues.find((entry) => owners.includes(entry.id)) || null;
+    const issue = check.satisfied ? null : ownerIssue(issues, owners);
     if (issue) claimed.add(issue);
     return { checkId: check.id, issue, status: check.satisfied ? 'pass' : issueStatus(issue) };
   });

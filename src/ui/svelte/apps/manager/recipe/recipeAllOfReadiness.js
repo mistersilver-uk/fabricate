@@ -4,7 +4,8 @@
  * four parts is advice. Each issue addresses the option's own box and names the option, numbered
  * from 1, beside its owner: an ingredient requirement by `name`, else `requirement`, its position,
  * and `setName` in a step of several sets; a result set by `name`, else `set`, and `group`, its
- * choice group's position, in a set of several. A repeated part is named as `part`.
+ * choice group's position, in a set of several. A repeated part is named as `part`, and a repeated
+ * taught recipe carries `copy`, the label it is worded by, since it has no amount to combine.
  */
 
 import { normalizeMatch } from '../../../../../models/match/matchTypes.js';
@@ -82,7 +83,8 @@ const SIDES = Object.freeze({
 
 /**
  * The issues one All-of raises on `side`, blocking first: fewer than two parts, else a part naming
- * nothing; then the first part listed twice, and more than four parts. Each is `[id, params]`.
+ * nothing; then the first part listed twice, and more than four parts. Each is `[id, params]`, plus
+ * the issue's `copy` field for a repeated taught recipe.
  */
 function allOfProblems(parts, side, names) {
   const { prefix, incomplete, subject } = SIDES[side];
@@ -92,7 +94,8 @@ function allOfProblems(parts, side, names) {
   for (const part of parts) {
     const [key, shown] = subject(part, names) ?? [];
     if (key && seen.has(key)) {
-      found.push([`${prefix}PartRepeated`, { part: shown }]);
+      const taught = key.startsWith('knowledge:') ? { copy: `${prefix}KnowledgeRepeated` } : {};
+      found.push([`${prefix}PartRepeated`, { part: shown }, taught]);
       break;
     }
     if (key) seen.add(key);
@@ -131,8 +134,9 @@ export function resultAllOfIssues(groups, set, setIndex, step = {}, names = {}) 
       if (!Array.isArray(alternative?.allOf)) return [];
       const focusTarget = resultAllOfTarget(group, index);
       const place = listed.length > 1 ? { group: groupIndex + 1 } : {};
-      return allOfProblems(alternative.allOf, 'result', named).map(([id, extra]) => ({
+      return allOfProblems(alternative.allOf, 'result', named).map(([id, extra, copy]) => ({
         id,
+        ...copy,
         ...SEVERITY[id],
         target: 'results',
         params: { option: index + 1, ...owner, ...place, ...extra },
@@ -192,7 +196,7 @@ export function collectAllOfReadiness(steps, tag, components = []) {
 /** An option's place within its choice group, filled from the issue's `option` and `group`. */
 export const OPTION_IN_CHOICE = Object.freeze([
   'FABRICATE.Admin.Manager.Recipe.Validation.OptionInChoice',
-  '{option} of choice {group}',
+  '{option} in reward choice {group}',
 ]);
 
 /**
@@ -241,6 +245,12 @@ export const ALL_OF_ISSUE_LABELS = Object.freeze({
     '{name}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
     'IssueResultAllOfPartRepeatedAt',
     'Result set {set}, option {option}, lists {part} twice, so combine them into one row with the total amount.',
+  ],
+  resultAllOfKnowledgeRepeated: [
+    'IssueResultAllOfKnowledgeRepeated',
+    '{name}, option {option}, teaches {part} twice, so remove one row.',
+    'IssueResultAllOfKnowledgeRepeatedAt',
+    'Result set {set}, option {option}, teaches {part} twice, so remove one row.',
   ],
   resultAllOfTooLong: [
     'IssueResultAllOfTooLong',

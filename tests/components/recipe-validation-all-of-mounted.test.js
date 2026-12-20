@@ -2,7 +2,7 @@
  * The recipe Validation tab's All-of rows, mounted: an empty part's or too few parts' issue is
  * worded with its option and its requirement filled in, by name or by place, and its set in a step
  * of several, under its check row, which blocks enabling; a result All-of's option is placed in its
- * choice group in a set of several, and its advice is worded; and a rolled result group's All-of,
+ * choice group in a set of several, and its advice is worded, a taught recipe's apart; and a rolled result group's All-of,
  * which takes its own range and counts as one alternative.
  */
 import assert from 'node:assert/strict';
@@ -303,9 +303,29 @@ describe('RecipeValidationTab: a result All-of with an empty row (mounted)', () 
     const long = await harness.mount({
       recipe: offerOf([{ id: 'kit', allOf: rows }, result('a')]),
     });
+    const longRow = long.querySelector('[data-issue="resultAllOfTooLong"]');
+    assert.ok(longRow.classList.contains('is-warn'), 'too long is a warning');
+    assert.ok(!longRow.classList.contains('is-block'), 'too long does not block');
     assert.equal(
-      detailOf(long.querySelector('[data-issue="resultAllOfTooLong"]')),
+      detailOf(longRow),
       recipeText('Validation.IssueResultAllOfTooLongAt', { option: 1, set: 1 })
+    );
+    harness.remount();
+  });
+
+  it('tells a repeated taught recipe to drop a row, by its own key', async () => {
+    const lesson = (id) => ({ id, kind: 'knowledge', recipeId: 'r9', quantity: 1 });
+    const target = await harness.mount({
+      recipe: offerOf([{ id: 'kit', allOf: [lesson('l1'), lesson('l2')] }, result('a')]),
+      systemRecipes: [{ id: 'r9', name: 'Tanning' }],
+    });
+    assert.equal(
+      detailOf(target.querySelector('[data-issue="resultAllOfPartRepeated"]')),
+      recipeText('Validation.IssueResultAllOfKnowledgeRepeatedAt', {
+        option: 1,
+        set: 1,
+        part: 'Tanning',
+      })
     );
     harness.remount();
   });
