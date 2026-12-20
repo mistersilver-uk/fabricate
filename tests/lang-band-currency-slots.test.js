@@ -11,7 +11,9 @@ const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.js
 const BAND = LANG.FABRICATE.App.Crafting.Band;
 
 const slotsOf = (template) =>
-  [...new Set([...template.matchAll(/\{(\w+)\}/gu)].map((match) => match[1]))].sort();
+  [...new Set([...template.matchAll(/\{(\w+)\}/gu)].map((match) => match[1]))].sort((a, b) =>
+    a.localeCompare(b)
+  );
 
 for (const [key, slots] of [
   ['NeedMoreCurrency', ['count', 'unit']],

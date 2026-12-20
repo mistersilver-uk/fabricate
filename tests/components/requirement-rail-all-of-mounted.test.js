@@ -104,7 +104,9 @@ describe('RequirementRail over a band group', () => {
     assert.deepEqual(headings[0], [localized(`${BAND}.Fixed`), true]);
     assert.ok(target.querySelector('[data-requirement-rail-region].fab-region-heading'));
     assert.ok(
-      target.querySelector('[data-requirement-band="g-grip"] .fab-region-heading .fab-kicker'),
+      target.querySelector(
+        ':scope [data-requirement-band="g-grip"] .fab-region-heading .fab-kicker'
+      ),
       'the band heads itself through KickerHeading'
     );
   });

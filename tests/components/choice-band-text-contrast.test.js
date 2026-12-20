@@ -41,6 +41,6 @@ for (const [label, selector] of [
 
 test('the subtle ink falls short on those grounds, which is why it is not used', () => {
   for (const stack of HINT_GROUNDS) {
-    assert.notDeepEqual(shortfalls(themes, '--fab-text-subtle', stack), [], stack.join());
+    assert.notDeepEqual(shortfalls(themes, '--fab-text-subtle', stack), [], stack.join(' over '));
   }
 });
