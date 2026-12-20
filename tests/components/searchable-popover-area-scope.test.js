@@ -906,7 +906,8 @@ const PRIMITIVES = Object.freeze([
     familyFloor: 0,
     ownedFloor: 0,
     mirrored: Object.freeze([]),
-  }),  Object.freeze({
+  }),
+  Object.freeze({
     // The Choose one band, painted by its own scoped block, so no sheet selector names its family.
     name: 'ChoiceBand',
     components: Object.freeze(['src/ui/svelte/components/ChoiceBand.svelte']),
@@ -938,7 +939,11 @@ const PRIMITIVES = Object.freeze([
     components: Object.freeze(['src/ui/svelte/components/ChoiceOptionList.svelte']),
     roots: Object.freeze(['fab-choice-option-list']),
     family: String.raw`fab-choice-option[\w-]*`,
-    anchors: Object.freeze(['fab-choice-option-list', 'fab-choice-option', 'fab-choice-option-name']),
+    anchors: Object.freeze([
+      'fab-choice-option-list',
+      'fab-choice-option',
+      'fab-choice-option-name',
+    ]),
     // Measured: 9 written, 0 family selectors, 0 owned.
     writtenFloor: 9,
     familyFloor: 0,
@@ -951,7 +956,11 @@ const PRIMITIVES = Object.freeze([
     components: Object.freeze(['src/ui/svelte/components/RequirementChooser.svelte']),
     roots: Object.freeze(['fab-requirement-chooser']),
     family: String.raw`fab-requirement-[\w-]+`,
-    anchors: Object.freeze(['fab-requirement-chooser', 'fab-requirement-slots', 'fab-requirement-slot']),
+    anchors: Object.freeze([
+      'fab-requirement-chooser',
+      'fab-requirement-slots',
+      'fab-requirement-slot',
+    ]),
     composesClasses: true,
     // Measured: 10 written, 0 family selectors, 0 owned.
     writtenFloor: 10,
