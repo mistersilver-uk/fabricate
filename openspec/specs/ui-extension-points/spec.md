@@ -321,9 +321,9 @@ This section is the other direction of extension: a companion renders a Fabricat
 
 - **`game.fabricate.api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.**
 - `components` is a frozen list of the published names in manifest order; a name is appended, never interleaved.
-- `describe(name)` returns a frozen `{ version, props, rest, root, overlays }`, where `props` is `{ <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required: boolean, requiredWhen?: string } }`, `rest` says whether the component takes data attributes, `root` is its required ancestor root, and `overlays` says whether it opens an overlay; it returns `null` for a name that is not published.
+- `describe(name)` returns a frozen `{ version, props, rest, root, overlays }`, where `props` is `{ <key>: { kind: 'data' | 'text' | 'slot' | 'itemSlot' | 'callback' | 'aria' | 'value', required: boolean, requiredWhen?: string } }`, `rest` says whether the component takes data attributes, `root` is its required ancestor root, and `overlays` says whether it opens an overlay; it returns `null` for a name that is not published.
 `requiredWhen` is present only where the manifest states it, and `required` is then `false`.
-- `mount(name, { target, props = {}, onFault, overlayHost })` renders a published component into `target` and returns a frozen `{ update(props), destroy(), slot(key), value(key) }`.
+- `mount(name, { target, props = {}, onFault, overlayHost })` renders a published component into `target` and returns a frozen `{ update(props), destroy(), slot(key, id), value(key) }`.
 A companion detects `value` with `typeof handle.value === 'function'`.
 Fabricate draws a published component's elements inside `target` and attaches no shadow root of its own, so they share `target`'s root node and an id reference resolves across the mount in either direction.
 The one exception is an open overlay's panel, which is drawn in its host while it is open, as Overlays states.
@@ -357,7 +357,7 @@ It exists once Fabricate's own `init` listener has run, so a companion reads it 
 
 ### The manifest and versioning
 
-- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, keyedBy?, onlyMembers?, element?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
+- **The published set is a frozen data manifest**, each entry `{ name, path, version, props: { <key>: { kind: 'data' | 'text' | 'slot' | 'itemSlot' | 'callback' | 'aria' | 'value', required?, requiredWhen?, waivedBy?, waivedWhen?, refusedWhen?, contains?, itemContains?, listMember?, keyedBy?, onlyMembers?, element?, items?, args?, initial? } }, rest, root, restOn?, tooltip?, overlays?, lazy?, standaloneRoot? }`, and Fabricate's runtime adapter binds each `path` to its component, or a lazy entry's to a loader that fetches it.
 `requiredWhen` names another `data` key of the same entry; the key is required while that key is truthy.
 Giving an existing key `requiredWhen` is a narrowing.
 `waivedBy` lists other `data` keys of the same entry, none `required`, on a `required` `text` or `data` key, which may then be absent or `''` while every key it lists holds a non-blank string (M9), as `Chip`'s `children` lists `icon` and `ariaLabel`; `describe` does not state it and still reports the key `required`, and giving an existing key `waivedBy` is a widening.
@@ -509,11 +509,12 @@ A name source (`aria-label`, `aria-labelledby`) and any other `aria-*` name, `ar
 - Fabricate drops a stripped member from every item of a published `data` value and never writes it: an `InfoStrip` fact's `props` is not an attribute channel, and the publishable subset states which members are stripped.
 - Fabricate passes only the members it allows from every item of a published `data` value where the publishable subset names a list: an `ActionMenu` item keeps `id`, `label`, `icon`, `disabled`, `danger` and `tone`, so its `hook` and `title` are never written.
 - `TierTrack`, `Avatar`, `Medallion`, `FillBar`, `Meter`, `BandedBar`, `StatBox` and `InfoStrip` are eager for the life of `schemaVersion: 1`.
-  `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState` and `Caption` were published with `load`.
+  `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState`, `Notice`, `Button`, `StatusToggle`, `Stepper`, `SearchField`, `Select`, `StageBars`, `Field`, `Well`, `Callout`, `IconButton`, `EditorTabs`, `RadioCardGroup`, `SegmentedControl`, `Pagination`, `IconPicker`, `ActionMenu`, `Modal`, `ListRow`, `ToggleCard`, `SelectionCheckbox`, `Disclosure`, `Typeahead`, `Popover`, `TintSwatches`, `PickerRow`, `KindAdder`, `RollDataExpressionInput`, `ChoiceGroup`, `DurationField`, `EditorValidationSurface`, `DataTable`, `SetPicker`, `ArmedDangerButton`, `LogList`, `WorldClockChip`, `FilterBar`, `ListState`, `Caption`, `SortableList` and `LinkField` were published with `load`.
   A companion calls it for each before mounting.
 - `Rail` is lazy: only the Manager's own chunk and `load` fetch its code, and `mount` and `mountMany` refuse it with M19 until `load` has fetched its code.
 A lazy entry mounts, draws and behaves, its focus and keyboard behaviour included, exactly as it would if it were eager.
-- Registration refuses a prop `kind` outside the shipped set, `'data'`, `'text'`, `'slot'`, `'callback'`, `'aria'` and `'value'`, with an `Error` ending `<name> "<key>" has an unknown kind "<kind>"`, and a `root` outside `'any'`, `'fabricate'` and `'manager'` with one ending `<name> has an unknown root "<root>"`.
+- Registration refuses a prop `kind` outside the shipped set, `'data'`, `'text'`, `'slot'`, `'itemSlot'`, `'callback'`, `'aria'` and `'value'`, with an `Error` ending `<name> "<key>" has an unknown kind "<kind>"`, and a `root` outside `'any'`, `'fabricate'` and `'manager'` with one ending `<name> has an unknown root "<root>"`.
+It refuses an `itemSlot` key whose `items` names no other `data` key of the entry stating `keyedBy`, with an `Error` ending `<name> "<key>" has an unknown items "<other>"`, and `items` on any other kind with one ending `<name> "<key>" states items on a <kind>`.
 It refuses a `standaloneRoot` that is neither absent nor `true` with an `Error` ending `<name> has an unknown standaloneRoot "<value>"`, and one on a `root` other than `'any'` with one ending `<name> states standaloneRoot on the root "<root>"`.
 It refuses a `requiredWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, that sits on a `slot`, `aria` or `value` key, or that sits beside `required`, with an `Error` ending `<name> "<key>" has an unknown requiredWhen "<other>"`.
 It refuses a `waivedWhen` that is not a string, that names no other `data` key of the entry or a key that is itself `required` or `requiredWhen`, or that sits on a key that is not `required` or not `text`, `data` or `callback`, with an `Error` ending `<name> "<key>" has an unknown waivedWhen "<other>"`.
@@ -548,6 +549,11 @@ It returns `null` for an unknown key, for a content slot never requested, and af
 - The element is a `<div>`, or a `<span>` where the component draws the content slot inside phrasing content; the entry's group says which.
 It is created by `target.ownerDocument`, carries `display: contents` and no other attribute, so its children lay out as the component's own would.
 The element Fabricate holds it in is private.
+- An `itemSlot` key is an item slot: one content slot for each item of the keyed `data` key its `items` names, which the component draws in that item's place.
+It takes `true` and `false` as a `slot` key does, anything else is M15, and it is never `required`.
+Once it has held `true`, `handle.slot(key, id)` returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and `null` for an id the items do not hold and for a `key` never requested.
+An `update` that drops an item releases its element: Fabricate ends every mount inside it, detaches it and never answers it again.
+The element is a `<div>` carrying `display: contents`, created by `target.ownerDocument`, and is attached and detached as a content slot's is.
 - A child of a content slot that draws nothing still takes the host's gap.
 A host spaces a content slot's children by `gap`, except where its group states it draws them in normal flow, as `Well` and `ListRow`'s `aside` do; the companion then fills that slot with one element of its own that lays out its content.
 - Fabricate attaches the element wherever the component draws that content slot, and detaches it with its contents intact while it does not; a detached element is disconnected, and a companion's components, effects, listeners and bound values inside it keep running, though an overlay entry mounted in it closes its open panel, as Overlays states.
@@ -1280,6 +1286,10 @@ Each group states the accepted values of every key that entry publishes.
     In Foundry 13 and 14 Foundry reads the attribute nowhere and gives the region no keyboard handling.
     While the button holds focus Escape reaches no Foundry keybinding, though a dialog still closes on it as stated above; in Foundry 13 and 14, with focus in the region on an element Foundry does not count as taking keys (a link, a button outside a form, a `tabindex` container), Escape runs Foundry's dismiss, which, when no drag, menu, context menu or Tour is open, asks every Foundry window to close.
     The button draws no chevron and opens nothing itself.
+  - `aria-haspopup` is `true`, `menu`, `listbox`, `tree`, `grid` or `dialog`, and is an `aria` key: Fabricate writes it on the button.
+    It is for a button whose press opens a popup the companion draws, as a published `Popover`, and names that popup's kind, as Fabricate's own popover triggers do.
+  - `aria-controls` is an `aria` key: Fabricate writes it on the button.
+    It is the id of the region or popup the button opens, which exists in the tree that holds `target` while it is shown.
   - `aria-describedby` is an `aria` key: Fabricate writes it on the button.
     It is the id of one element of the companion's, or several ids separated by spaces, holding a hint that is visible text beside the button and that adds to the label without repeating it.
     Each id exists in the tree that holds `target` while the button is shown, and the element it names, which may be beside `target` and need not be inside it, is not `hidden`, which would still be read to a screen-reader user though a sighted user never sees it; an id that does not exist is skipped and the others are still read.
@@ -1400,7 +1410,7 @@ Each group states the accepted values of every key that entry publishes.
     Fabricate draws it in the muted ink, which clears the contrast floor, and a `placeholder` that is not text is outside the contract.
   - `format` is `signed` or `unlimited`, and absent for the plain number field.
     Either value draws a text field with the spinbutton role in place of the number field, and the field reports a number only when the user presses Enter or it loses focus, where the number field reports on every keystroke.
-    A `signed` field draws a positive number with a leading plus, as `+5`, zero as `0` and a negative number with a hyphen-minus, as `-5`, and reads an optional plus, hyphen-minus or true minus sign followed by digits with an optional decimal point, as `1.5`, `.5` or `5.`; any other text, such as `1e3` or `5%`, is not a number.
+    A `signed` field draws a positive number with a leading plus, as `+5`, zero as `0` and a negative number with the true minus sign, U+2212, as `−5`, as every other signed figure Fabricate draws, and reads an optional plus, hyphen-minus or true minus sign followed by digits with an optional decimal point, as `1.5`, `.5` or `5.`; any other text, such as `1e3` or `5%`, is not a number.
     The `signed` field asks the browser for its text keypad, `inputmode="text"`, because a decimal keypad shows no minus key on some touch devices, and an `unlimited` field asks for the decimal keypad, `inputmode="decimal"`.
     An `unlimited` field draws every number but zero as itself, with no plus, and draws `0` as the `nullLabel` words, as "No limit", for a quantity whose zero means there is none; it takes those words in any case, or `0`, as that endpoint, and reports the endpoint as `0`, never `null`.
     Without `nullLabel`, an `unlimited` field draws `0` as the number, and `allowUnset` is outside the contract.
@@ -2945,8 +2955,9 @@ Each group states the accepted values of every key that entry publishes.
     `pagerDensity` is `'default'` or `'compact'`, the pager's `density`, and any other value draws `'default'`; a compact pager closes the table's frame.
   - `loading` `true` draws a status line in place of the rows.
     `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
-    `empty` is `{ icon, title, hint }`, the empty state's glyph, its final display title and its final display hint.
-    Any other member, `action` included, is refused (M24).
+    `empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search.
+    Any other member of `empty` is refused (M24), and any member of `action` but `label` is dropped from the copy.
+  - `onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
   - `selectedKey` is the key of the row drawn as selected, compared with `===`.
     `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
     A press on a row-header button can call it twice, once on focus and once on the press, so treat each call as idempotent.
@@ -3081,6 +3092,67 @@ Each group states the accepted values of every key that entry publishes.
   `ListState`'s skeleton figures beyond what its group states, its classes, and its `loadingProps` and `errorProps`, which a mount refuses (M8).
   `Caption`'s class.
 
+### SortableList and LinkField
+
+- **`SortableList`.**
+  - It is the design system's ordered list (`<SortableList>` in the library): rows whose order is the meaning, each a line drawing its item's label and muted detail, which a GM reorders by the row's grip or its rocker chevrons, removes by its delete, and opens in place to a body the companion draws.
+    It is one `<ul>` element, the only element Fabricate draws directly in `target` beside a visually hidden live region that speaks each move.
+  - Its rows come from Fabricate's module sheet, rooted at `.fabricate-sortable-list`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line after it.
+    A `mount` or `update` whose `items` is not an array, or holds an item that is not a plain object, whose `id` is absent, `''` or not a string, or whose `id` an earlier item holds, is refused (M24), as `"items[1].id" repeats "prep"`; an item's other members are private.
+  - `ariaLabel` is final display text naming the list; `''` writes no name.
+  - `numbered` draws each row's position before its line, from `1`.
+  - `reorderable` draws each row's grip and rocker chevrons: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
+  - `onReorder` is a callback, called with two arguments, the moved row's index and the index it moves to, on each such move; the list does not reorder `items` itself, so the companion passes the reordered `items` back by `update`.
+    A move past either end calls nothing, and it is not called by `mount`, `update` or `destroy`.
+  - `removable` draws each row's delete.
+  - `onRemove` is a callback, called with one argument, the item as the companion passed it, on a press of its row's delete; it is required while `removable` is truthy, and a `mount` without it is refused with `SortableList requires a non-empty "onRemove" when "removable" is truthy`.
+  - `gripLabel` is a final display text template naming each grip, `{name}` filled with the row's `label`, as "Drag {name}"; `''` keeps Fabricate's own words.
+  - `removeLabel` is a final display text template naming each delete, `{name}` filled with the row's `label`, as "Drop {name}"; `''` keeps Fabricate's own words.
+  - `announcementTemplate` is the final display text template the live region speaks after a move, filled at `{name}`, `{position}` and `{total}`, as "{name} is now {position} of {total}"; `''` keeps Fabricate's own sentence.
+  - `expandable` draws each row's chevron, which opens its row's body and closes any other.
+  - `alwaysOpen` opens every body and draws no chevron.
+  - `expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, so the companion that keeps the open row passes back the `id` `onToggle` reports.
+  - `onToggle` is a callback, called with one argument, the `id` of the row a chevron's press opens, or `''` when it closes the open row; it is not called by `mount`, `update` or `destroy`.
+  - `body` is an item slot: `true` requests a host element for each item, `false`, `undefined` or absence draws no body, and it is never required.
+    `handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or before `body` is requested.
+    An item's host is the same element across a close, a reopen and a reorder, so what the companion drew in it is kept; it is released when its item leaves `items`, and a published mount inside it ends with it.
+  - Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
+    - the grip, "Reorder {name} — use the up and down arrow keys";
+    - the rocker, "Move {name} up" and "Move {name} down";
+    - the delete, "Remove {name}".
+  - Its rest keys land on the `<ul>`, so the companion hooks the list with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"SortableList" is not published` (M3), so the companion draws its own list there.
+- **`LinkField`.**
+  - It is the design system's link field (`<LinkField>` in the library): a dashed prompt a GM drops a Foundry document on, which becomes a linked card naming the document once the companion passes it as `value`, with optional copy and unlink actions and, on a link whose document is gone, Relink.
+    It is one group element, the only element Fabricate draws directly in `target`.
+  - Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `value` is `{ uuid, name, img }` or `null`, the linked document as the companion resolved it; `null`, or a value with neither `uuid` nor `name`, draws the empty prompt.
+  - `state` is `'linked'`, `'missing'` or `'empty'`: `'missing'` paints a link whose document no longer resolves, in the danger ink with an alert glyph, and unset draws `'linked'` when there is a value.
+  - `documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default.
+  - `title` is final display text naming the empty prompt.
+  - `hint` is final display text, a line under the name.
+  - `subline` is final display text, drawn under `hint`.
+  - `emptyIcon` is the prompt's Font Awesome glyph, `fas fa-download` by default.
+  - `compact` draws the prompt alone, never the card.
+  - `showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
+  - `disabled` dims the field, disables its actions and refuses drops.
+  - `onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+  - `onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
+  - `onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
+  - `onRelink` is a callback, called with no argument on a press of Relink, drawn only in `'missing'` and only while it is passed.
+  - `copyLabel` is final display text naming the copy action; `''` keeps Fabricate's own words.
+  - `unlinkLabel` is final display text naming the unlink action; `''` keeps Fabricate's own words.
+  - `relinkLabel` is final display text, the words of Relink; `''` keeps Fabricate's own words.
+  - Fabricate's own words for those actions are:
+    - copy, "Copy UUID";
+    - unlink, "Unlink";
+    - Relink, "Relink".
+  - It takes no rest keys, so a `data-*` key is refused (M8).
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LinkField" is not published` (M3), so the companion draws its own drop field there.
+- **Private:** `SortableList`'s classes, its row, badge and chevron figures beyond what its group states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData` and `removeData` and its `row` and `footer` snippets, which a mount refuses (M8).
+  `LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr`, which a mount refuses (M8).
+
 ### The publishable subset
 
 Each term is defined here and used in this sense throughout.
@@ -3198,7 +3270,7 @@ Effects and the scoped stylesheet apply on Fabricate's next microtask flush, and
 | M12 | A cycle | `"<key>" holds a cycle` |
 | M13 | A rest key not matching `/^data-[a-z0-9-]+$/`, or not holding a string, number or boolean. Or, on an entry whose group says its rest lands on a control, `data-keyboard-focus`, `data-action`, `data-cursor`, `data-tooltip`, a name that starts `data-tooltip-`, or a name Fabricate's own stylesheet reads off its buttons, `data-validation-focused` or `data-essence-sort-direction`. Or, on such an entry whose group also says that control carries Foundry's tooltip, `data-locked`. Or an `aria` key not holding a string, number or boolean (a function is M10) | `"<key>" is not a data attribute`, `"<key>" is reserved on <name>`, or `"<key>" must be a string, number or boolean` |
 | M14 | A `text` key holding a value that is not a string (a function is M10) | `"<key>" must be a string` |
-| M15 | A `slot` key holding a value that is not a boolean (a function is M10) | `"<key>" is a slot and takes true or false` |
+| M15 | A `slot` or `itemSlot` key holding a value that is not a boolean (a function is M10) | `"<key>" is a slot and takes true or false` |
 | M16 | `target` is outside the entry's required ancestor root, where a standalone style root is no Fabricate root. Or the entry is drawn under the standalone style root, `target` has no Fabricate root and its root node is a shadow root. Checked directly after M4 | `<name> needs a Fabricate window ancestor`, or `<name> needs a Fabricate manager ancestor`, or `<name> cannot be drawn in a shadow root` |
 | M17 | A `callback` key holding a value that is not a function | `"<key>" must be a function` |
 | M18 | `overlayHost` is not `undefined`, and is not an element of `target.ownerDocument`, by `nodeType` and never `instanceof`; checked on every entry, directly after M16 | `overlayHost must be an element in the target's document` |

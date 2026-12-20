@@ -198,6 +198,14 @@ const ENTRY_EVENTS = Object.freeze({
         'tests/components/published-selection-checkbox-mounted.test.js: a press on the published SelectionCheckbox',
     },
   },
+  // A row's drop moves the dragged row to it.
+  SortableList: {
+    ondrop: {
+      tag: 'li',
+      heldBy:
+        'tests/components/published-sortable-list-mounted.test.js: the published SortableList',
+    },
+  },
   // Each entry's open control is a `role="button"` element its group names.
   LogList: {
     onclick: {
@@ -927,6 +935,17 @@ const SCOPED_RINGS = Object.freeze({
         declarations: [
           ['outline', '2px solid var(--fab-accent)'],
           ['outline-offset', '2px'],
+        ],
+      },
+    ],
+  },
+  'src/ui/svelte/components/RowDisclosure.svelte': {
+    rules: [
+      {
+        selector: '.fab-row-disclosure:focus-visible',
+        declarations: [
+          ['outline', '2px solid var(--fab-accent)'],
+          ['outline-offset', '1px'],
         ],
       },
     ],

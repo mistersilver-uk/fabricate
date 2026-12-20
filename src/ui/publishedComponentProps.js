@@ -186,8 +186,11 @@ export const ALLOWED_ITEM_MEMBERS = Object.freeze({
     'text',
     'viewLabel',
   ]),
+  // An empty table's published action is its label alone; the press is `onEmptyAction`.
+  'DataTable.empty.action': Object.freeze(['label']),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
   'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level']),
+  'SortableList.items': Object.freeze(['id', 'label', 'detail']),
   // An option's `data` is spread on its row inside the panel's snippet, which no stripped row traces.
   'SetPicker.options': Object.freeze(['id', 'label', 'meta', 'img']),
   'StageBars.stages.shares': Object.freeze(['weight', 'tone']),
@@ -274,6 +277,7 @@ export const SHIPPED_KINDS = Object.freeze({
   data: (value, key) => copyData(value, key, new Set()),
   text: copyText,
   slot: copySlot,
+  itemSlot: copySlot,
   callback: copyCallback,
   aria: copyAria,
   value: copyValue,

@@ -603,4 +603,22 @@ export const LEAVES = Object.freeze([
     read: (root) => root.textContent,
     drawn: (given) => given.text,
   },
+  {
+    name: 'SortableList',
+    under: 'fabricate',
+    root: 'ul.fabricate-sortable-list',
+    props: { items: [{ id: 'draw', label: 'Draw the billet' }], ariaLabel: 'Stages' },
+    next: { items: [{ id: 'draw', label: 'Fold and quench' }], ariaLabel: 'Stages' },
+    read: (root) => root.querySelector('.fabricate-sortable-list-label').textContent,
+    drawn: (given) => given.items[0].label,
+  },
+  {
+    name: 'LinkField',
+    under: 'fabricate',
+    root: '.fabricate-link-field',
+    props: { title: 'Drop a patron', documentType: 'Actor' },
+    next: { title: 'Drop a guild master', documentType: 'Actor' },
+    read: (root) => root.querySelector('strong').textContent,
+    drawn: (given) => given.title,
+  },
 ]);

@@ -2228,6 +2228,24 @@
   min-width: 0;
 }
 
+/* The published form's line, drawn when a caller passes no `row`: the record's name, then its muted detail. */
+.fabricate-sortable-list-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fab-text);
+  overflow-wrap: anywhere;
+}
+
+.fabricate-sortable-list-detail {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--fab-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 /* The ordinal badge, after the grip: what makes order legible once the list scrolls, which a bare mono pip beside a handle never was. */
 .fabricate-sortable-list-ordinal {
   display: grid;

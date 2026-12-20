@@ -2398,7 +2398,7 @@ The published components, in publication order:
 | `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot) | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
-| `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
+| `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
 | `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required) | yes |
 | `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
 | `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text) | yes |
@@ -2428,7 +2428,7 @@ The published components, in publication order:
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
-| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `count`, `total`, `hint`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `loading`, `error`, `empty`, `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
+| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `count`, `total`, `hint`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
 | `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
 | `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback) | yes |
@@ -2436,6 +2436,8 @@ The published components, in publication order:
 | `FilterBar` | 1 | `any` | `ariaLabel` (required), `children` (slot) | yes |
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
 | `Caption` | 1 | `any` | `text` (required), `id` | yes |
+| `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot) | yes |
+| `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback) | no |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -3103,6 +3105,10 @@ Focus stays on the button when the region opens or closes, and before you hide a
 In Foundry 13 and 14 Foundry reads the attribute nowhere and gives the region no keyboard handling.
 While the button holds focus Escape reaches no Foundry keybinding, though a dialog still closes on it, as [Ownership and theme](#ownership-and-theme) states; in Foundry 13 and 14, with focus in the region on an element of yours that Foundry does not count as taking keys (a link, a button outside a form, a `tabindex` container), Escape runs Foundry's dismiss, which, when no drag, menu, context menu or Tour is open, asks every Foundry window to close.
 The button draws no chevron and opens nothing itself.
+`aria-haspopup` is `true`, `menu`, `listbox`, `tree`, `grid` or `dialog`, and is an `aria` prop: Fabricate writes it on the button.
+It is for a button whose press opens a popup you draw, as a published `Popover`, and names that popup's kind, as Fabricate's own popover triggers do.
+`aria-controls` is an `aria` prop: Fabricate writes it on the button.
+It is the id of the region or popup the button opens, which exists in the tree that holds `target` while it is shown.
 `aria-describedby` is an `aria` prop: Fabricate writes it on the button.
 It is the id of one element of your own, or several ids separated by spaces, holding a hint that is visible text beside the button and that adds to the label without repeating it.
 Each id must exist in the tree that holds `target` while the button is shown, and the element it names, which may sit beside `target` and need not be inside it, must not be `hidden`, which would still be read to a screen-reader user though a sighted user never sees it; an id that does not exist is skipped and the others are still read.
@@ -5685,8 +5691,9 @@ The table draws the `rows` you pass, so pass one page's rows.
 
 `loading` `true` draws a status line in place of the rows.
 `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
-`empty` is `{ icon, title, hint }`, the empty state's glyph, its final display title and its final display hint.
-Any other member, `action` included, is refused with `"empty.action" is not a member of "empty"`.
+`empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search.
+Any other member of `empty` is refused (M24), and any member of `action` but `label` is dropped from the copy.
+`onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
 `selectedKey` is the key of the row drawn as selected, compared with `===`.
 `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
 A press on a row-header button can call it twice, once on focus and once on the press, so treat each call as idempotent.
@@ -5857,12 +5864,78 @@ Its rest keys land on the `<p>`, so hook the caption with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so draw your own line there.
 `Caption`'s class is private.
 
+### SortableList
+
+`SortableList` draws the design system's ordered list (`<SortableList>` in the design-system library): rows whose order is the meaning, each a line drawing its item's label and muted detail, which a GM reorders by the row's grip or its rocker chevrons, removes by its delete, and opens in place to a body you draw.
+It is one `<ul>` element, the only element Fabricate draws directly in `target` beside a visually hidden live region that speaks each move.
+Its rows come from Fabricate's module sheet, rooted at `.fabricate-sortable-list`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+`items` is a required array of `{ id, label, detail? }`, one row per item in its order: `id` is a required non-empty string unique in the list, `label` the row's words and its controls' subject, and `detail` a muted line after it.
+A `mount` or `update` whose `items` is not an array, or holds an item that is not a plain object, whose `id` is absent, `''` or not a string, or whose `id` an earlier item holds, is refused (M24), as `"items[1].id" repeats "prep"`; an item's other members are private.
+`ariaLabel` is final display text naming the list; `''` writes no name.
+`numbered` draws each row's position before its line, from `1`.
+`reorderable` draws each row's grip and rocker chevrons: ArrowUp or ArrowDown on a focused grip, or a press of a chevron, moves its row one place, and dropping a row dragged by its grip on another moves it there.
+`onReorder` is a callback, called with two arguments, the moved row's index and the index it moves to, on each such move; the list does not reorder `items` itself, so pass the reordered `items` back by `update`.
+A move past either end calls nothing, and it is not called by `mount`, `update` or `destroy`.
+`removable` draws each row's delete.
+`onRemove` is a callback, called with one argument, the item as you passed it, on a press of its row's delete; it is required while `removable` is truthy, and a `mount` without it is refused with `SortableList requires a non-empty "onRemove" when "removable" is truthy`.
+`gripLabel` is a final display text template naming each grip, `{name}` filled with the row's `label`, as "Drag {name}"; `''` keeps Fabricate's own words.
+`removeLabel` is a final display text template naming each delete, `{name}` filled with the row's `label`, as "Drop {name}"; `''` keeps Fabricate's own words.
+`announcementTemplate` is the final display text template the live region speaks after a move, filled at `{name}`, `{position}` and `{total}`, as "{name} is now {position} of {total}"; `''` keeps Fabricate's own sentence.
+`expandable` draws each row's chevron, which opens its row's body and closes any other.
+`alwaysOpen` opens every body and draws no chevron.
+`expandedId` is the open row's `id`, `''` by default, and a key no item holds opens none; the list opens a pressed row itself, so if you keep the open row, pass back the `id` `onToggle` reports.
+`onToggle` is a callback, called with one argument, the `id` of the row a chevron's press opens, or `''` when it closes the open row; it is not called by `mount`, `update` or `destroy`.
+`body` is an item slot: `true` requests a host element for each item, `false`, `undefined` or absence draws no body, and it is never required.
+`handle.slot('body', id)` returns the host for the item whose `id` it names, in that row's body, which is hidden and inert while the row is closed, and `null` for an `id` no item holds or before `body` is requested.
+An item's host is the same element across a close, a reopen and a reorder, so what you drew in it is kept; it is released when its item leaves `items`, and a published mount inside it ends with it.
+Each control's name is Fabricate's own words, or `gripLabel` or `removeLabel`, with the row's `label`, and each chevron is named by its row's `label`:
+
+- the grip, "Reorder {name} — use the up and down arrow keys";
+- the rocker, "Move {name} up" and "Move {name} down";
+- the delete, "Remove {name}".
+
+Its rest keys land on the `<ul>`, so hook the list with a `data-*` key.
+A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"SortableList" is not published` (M3), so draw your own list there.
+`SortableList`'s classes, its row, badge and chevron figures beyond what this section states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData` and `removeData` and its `row` and `footer` snippets are private, and a mount refuses them (M8).
+
+### LinkField
+
+`LinkField` draws the design system's link field (`<LinkField>` in the design-system library): a dashed prompt a GM drops a Foundry document on, which becomes a linked card naming the document once you pass it as `value`, with optional copy and unlink actions and, on a link whose document is gone, Relink.
+It is one group element, the only element Fabricate draws directly in `target`.
+Its card comes from Fabricate's module sheet, rooted at `.fabricate-link-field`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+`value` is `{ uuid, name, img }` or `null`, the linked document as you resolved it; `null`, or a value with neither `uuid` nor `name`, draws the empty prompt.
+`state` is `'linked'`, `'missing'` or `'empty'`: `'missing'` paints a link whose document no longer resolves, in the danger ink with an alert glyph, and unset draws `'linked'` when there is a value.
+`documentType` is the Foundry document name a drop must carry as its `type`, `'Item'` by default.
+`title` is final display text naming the empty prompt.
+`hint` is final display text, a line under the name.
+`subline` is final display text, drawn under `hint`.
+`emptyIcon` is the prompt's Font Awesome glyph, `fas fa-download` by default.
+`compact` draws the prompt alone, never the card.
+`showUuid` draws the uuid line under a linked name, which `'missing'` and a value with no name draw whatever is passed.
+`disabled` dims the field, disables its actions and refuses drops.
+`onDrop` is a callback, called with one argument, the dropped payload parsed from the drag's `text/plain` JSON, on a drop whose `type` is `documentType` and whose `uuid` is a non-blank string; any other drop calls nothing, and Fabricate reads no Foundry document to judge it.
+`onCopy` is a callback, called with one argument, the current `value`, on a press of the copy action, drawn on a linked card only while it is passed.
+`onUnlink` is a callback, called with no argument on a press of the unlink action, drawn on a linked card only while it is passed.
+`onRelink` is a callback, called with no argument on a press of Relink, drawn only in `'missing'` and only while it is passed.
+`copyLabel` is final display text naming the copy action; `''` keeps Fabricate's own words.
+`unlinkLabel` is final display text naming the unlink action; `''` keeps Fabricate's own words.
+`relinkLabel` is final display text, the words of Relink; `''` keeps Fabricate's own words.
+Fabricate's own words for those actions are:
+
+- copy, "Copy UUID";
+- unlink, "Unlink";
+- Relink, "Relink".
+
+It takes no rest keys, so a `data-*` key is refused (M8).
+A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LinkField" is not published` (M3), so draw your own drop field there.
+`LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr` are private, and a mount refuses them (M8).
+
 ### The descriptor
 
 `api.ui` is a frozen `{ schemaVersion: 1, components, describe, mount, load, mountMany }`.
 `components` lists the published names in publication order, and a new name is appended, never interleaved.
 `describe(name)` returns a frozen `{ version, props, rest, root, overlays }`, where each prop is `{ kind, required, requiredWhen? }`, `rest` says whether the component takes `data-*` attributes, `root` is the Fabricate ancestor its `target` needs (it does not say whether Fabricate draws the component under the standalone style root) and `overlays` says whether it opens an overlay, described under [Overlays](#overlays); it returns `null` for a name that is not published.
-A prop's `kind` is `data`, `text`, `slot`, `callback`, `aria` or `value`.
+A prop's `kind` is `data`, `text`, `slot`, `itemSlot`, `callback`, `aria` or `value`.
 `requiredWhen` is present only where a prop is required while another is truthy, and names that other prop; `required` is then `false`.
 A prop `describe` reports `required` may still be empty where its component's section says so, as `Chip`'s `children` in its icon-only form; `describe` does not state that.
 A `data` prop takes plain data, and the component receives a copy.
@@ -5870,6 +5943,8 @@ A `text` prop takes a string, which Fabricate draws as plain text inside the com
 A `text` prop that is `undefined`, absent or `''` is omitted, so the component's own fallback applies; a required one refuses `''`.
 A `slot` prop is a content slot, a place where the component draws your own content.
 It takes `true` to request the content slot and `false`, `undefined` or absence to omit it, and it is never required.
+An `itemSlot` prop is an item slot: one content slot for each item of the list it draws, which the component draws in that item's place, as [`SortableList`](#sortablelist)'s `body`.
+It takes `true` and `false` as a `slot` prop does, and it is never required.
 A `callback` prop takes a function, and `undefined` or absence omits it, so the component's own default applies.
 A required `callback` prop refuses absence and `undefined` with `<name> requires a non-empty "<key>"`, and one whose `requiredWhen` names a prop that is truthy refuses them with `<name> requires a non-empty "<key>" when "<other>" is truthy`; either refuses any value that is not a function, `''` included, with `"<key>" must be a function`.
 The component holds one stable stand-in for your function for the life of the mount, so an `update` that passes another function re-renders nothing and the next call reaches the newest function.
@@ -5924,7 +5999,7 @@ A breaking change to one component bumps that component's `version`, keeps the o
 
 `mount(name, { target, props = {}, onFault, overlayHost })` is synchronous and returns with the DOM in place; effects and the component's scoped stylesheet apply on Fabricate's next microtask flush.
 It renders on Fabricate's own Svelte runtime, so a companion's own Svelte version does not have to match it; Fabricate's premium companion builds against Svelte 5.56 or later.
-It returns a frozen `{ update(props), destroy(), slot(key), value(key) }`.
+It returns a frozen `{ update(props), destroy(), slot(key, id), value(key) }`.
 Fabricate draws the component's elements inside `target` and attaches no shadow root of its own, so they share `target`'s root node and an id reference resolves across the mount in either direction; the one exception is an open overlay's panel, which is drawn in its host.
 
 - `target` must be an element (checked by `nodeType`, so an element in a Foundry 14 detached window is accepted), must be empty, and must not hold a live mount.
@@ -5959,6 +6034,9 @@ Fabricate draws the component's elements inside `target` and attaches no shadow 
   The element is a `<div>`, or a `<span>` where the component draws the content slot inside phrasing content; each component's section says which.
   It is created by `target.ownerDocument` and carries `display: contents` and no other attribute, so its children lay out as the component's own would.
   The element Fabricate holds it in is private.
+- `slot(key, id)` on an item slot returns the element of the item whose key member is `id`, the same one across every `update` that keeps the item, and `null` for an id the items do not hold and for an item slot never requested.
+  An `update` that drops an item releases its element: Fabricate ends every mount inside it, detaches it and never answers it again.
+  The element is a `<div>` carrying `display: contents`, created by `target.ownerDocument`, and is attached and detached as a content slot's is.
 - `value(key)` returns a value prop's current value, and `undefined` for any other prop and after `destroy` or a fault.
 
 `mount` and `update` throw a `TypeError` whose message starts with `Fabricate | published components:` for a malformed request, and `mount` throws a plain `Error` ending `not registered` if Fabricate's runtime has not loaded.

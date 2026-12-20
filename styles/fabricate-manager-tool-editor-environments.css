@@ -885,6 +885,7 @@
 }
 
 .fabricate-link-field.manager-item-drop-zone.is-linked .manager-item-drop-zone-copy strong {
+  color: var(--fab-text);
   font-family: var(--fab-font-serif);
   font-size: 14px;
   font-weight: 600;

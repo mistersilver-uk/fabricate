@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the tier list case mounts with the manager root's localizer, through which the ordered list now draws its words, and the mount and visit helpers it passes it through live in this file
 /**
  * Checks › Crafting for an iterative system, mounted over the real Checks route model
  * and iterative library section, and the routed, simple and progressive screens' regions, roles,
@@ -26,7 +27,12 @@ import {
   assertPreviewRecordCaptions,
 } from '../helpers/select-control.js';
 
-import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
+import {
+  disposeManagerSuite,
+  managerComponent,
+  managerLocalizer,
+  managerModule,
+} from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/checks/ChecksView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
@@ -42,11 +48,12 @@ const settle = async () => {
   flushSync();
 };
 
-async function mountView(props) {
+/** `context` is the mount context, such as the localizer one the manager root hands its tree. */
+async function mountView(props, { context } = {}) {
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(View, { target, props });
+  mounted = mount(View, { target, props, context });
   await settle();
   return target;
 }
@@ -323,11 +330,11 @@ const OFF_SCREENS = Object.keys(PRESENT).filter((key) => PRESENT[key].includes('
 const activityOf = (key) => /^(salvage|gathering)/.exec(key)?.[1] ?? 'crafting';
 
 /** Mounts each listed screen once and hands every listed `<screen>:<section>` to `check`. */
-async function visit(keys, check) {
+async function visit(keys, check, { context } = {}) {
   for (const [name, { props, sections }] of Object.entries(NON_ITERATIVE)) {
     const wanted = sections.filter((section) => keys.includes(`${name}:${section}`));
     if (wanted.length === 0) continue;
-    await mountView({ activity: 'crafting', ...props });
+    await mountView({ activity: 'crafting', ...props }, { context });
     for (const section of sections) {
       if (section !== 'roll') await openSection(section);
       if (wanted.includes(section)) await check(`${name}:${section}`, section);
@@ -710,62 +717,67 @@ describe('Checks › Crafting, iterative', () => {
   });
 
   it('lists the recipe difficulty tiers as named, stepped and reorderable rows', async () => {
-    await visit(['routed:roll'], () => {
-      const tiers = $(REGIONS.tiers);
-      assert.equal(text(tiers.querySelector('h3')), copyOf('Crafting.TiersTitle'));
-      assert.equal(text(tiers.querySelector(':scope h3 + p')), copyOf('Crafting.TiersLeadBands'));
-      const list = tiers.querySelector('[role="list"]');
-      assert.equal(list.getAttribute('aria-label'), copyOf('Crafting.TiersTitle'));
-      const rows = [...list.querySelectorAll('[data-tier-row]')];
-      assert.deepEqual(
-        rows.map((row) => [
-          row.dataset.tierRow,
-          text(row.querySelector('[data-sortable-ordinal]')),
-        ]),
-        [
-          ['delicate', '1'],
-          ['rough', '2'],
-        ]
-      );
-      for (const [index, row] of rows.entries()) {
-        const tier = [DELICATE, ROUGH][index];
-        assert.equal(
-          row.querySelector('[data-tier-name]').getAttribute('aria-label'),
-          copyOf('Crafting.TierName')
+    await visit(
+      ['routed:roll'],
+      () => {
+        const tiers = $(REGIONS.tiers);
+        assert.equal(text(tiers.querySelector('h3')), copyOf('Crafting.TiersTitle'));
+        assert.equal(text(tiers.querySelector(':scope h3 + p')), copyOf('Crafting.TiersLeadBands'));
+        const list = tiers.querySelector('[role="list"]');
+        assert.equal(list.getAttribute('aria-label'), copyOf('Crafting.TiersTitle'));
+        const rows = [...list.querySelectorAll('[data-tier-row]')];
+        assert.deepEqual(
+          rows.map((row) => [
+            row.dataset.tierRow,
+            text(row.querySelector('[data-sortable-ordinal]')),
+          ]),
+          [
+            ['delicate', '1'],
+            ['rough', '2'],
+          ]
         );
-        const dc = row.querySelector('[data-tier-dc]');
-        assert.equal(dc.getAttribute('aria-label'), copyOf('Crafting.TierDc'));
-        assert.equal(dc.type, 'number');
-        assert.equal(dc.getAttribute('min'), '0', 'a tier DC never steps below zero');
-        assert.deepEqual(stepperNames(dc), stepper(copyOf('Crafting.TierDc')));
-        const unit = [...row.querySelectorAll('span')].find(
-          (span) => text(span) === copyOf('Crafting.TierDc')
-        );
-        assert.equal(unit.getAttribute('aria-hidden'), 'true', 'the DC unit is silent');
-        assert.equal(
-          row.querySelector('[data-sortable-grip]').getAttribute('aria-label'),
-          rendered('FABRICATE.Common.SortableList.Reorder', { name: tier })
-        );
-        const up = row.querySelector('[data-sortable-move="up"]');
-        const down = row.querySelector('[data-sortable-move="down"]');
-        assert.equal(
-          up.getAttribute('aria-label'),
-          rendered('FABRICATE.Common.SortableList.MoveUp', { name: tier })
-        );
-        assert.equal(
-          down.getAttribute('aria-label'),
-          rendered('FABRICATE.Common.SortableList.MoveDown', { name: tier })
-        );
-        assert.equal(
-          row.querySelector('[data-remove-tier]').getAttribute('aria-label'),
-          rendered('FABRICATE.Common.SortableList.Remove', { name: tier })
-        );
-        assert.equal(up.disabled, index === 0, `${tier} up`);
-        assert.equal(down.disabled, index === rows.length - 1, `${tier} down`);
-      }
-      assert.equal(text(tiers.querySelector('[data-add-tier]')), copyOf('Crafting.AddTier'));
-      assert.ok(Boolean(tiers.querySelector('[aria-live="polite"]')), 'a polite status');
-    });
+        for (const [index, row] of rows.entries()) {
+          const tier = [DELICATE, ROUGH][index];
+          assert.equal(
+            row.querySelector('[data-tier-name]').getAttribute('aria-label'),
+            copyOf('Crafting.TierName')
+          );
+          const dc = row.querySelector('[data-tier-dc]');
+          assert.equal(dc.getAttribute('aria-label'), copyOf('Crafting.TierDc'));
+          assert.equal(dc.type, 'number');
+          assert.equal(dc.getAttribute('min'), '0', 'a tier DC never steps below zero');
+          assert.deepEqual(stepperNames(dc), stepper(copyOf('Crafting.TierDc')));
+          const unit = [...row.querySelectorAll('span')].find(
+            (span) => text(span) === copyOf('Crafting.TierDc')
+          );
+          assert.equal(unit.getAttribute('aria-hidden'), 'true', 'the DC unit is silent');
+          assert.equal(
+            row.querySelector('[data-sortable-grip]').getAttribute('aria-label'),
+            rendered('FABRICATE.Common.SortableList.Reorder', { name: tier })
+          );
+          const up = row.querySelector('[data-sortable-move="up"]');
+          const down = row.querySelector('[data-sortable-move="down"]');
+          assert.equal(
+            up.getAttribute('aria-label'),
+            rendered('FABRICATE.Common.SortableList.MoveUp', { name: tier })
+          );
+          assert.equal(
+            down.getAttribute('aria-label'),
+            rendered('FABRICATE.Common.SortableList.MoveDown', { name: tier })
+          );
+          assert.equal(
+            row.querySelector('[data-remove-tier]').getAttribute('aria-label'),
+            rendered('FABRICATE.Common.SortableList.Remove', { name: tier })
+          );
+          assert.equal(up.disabled, index === 0, `${tier} up`);
+          assert.equal(down.disabled, index === rows.length - 1, `${tier} down`);
+        }
+        assert.equal(text(tiers.querySelector('[data-add-tier]')), copyOf('Crafting.AddTier'));
+        assert.ok(Boolean(tiers.querySelector('[aria-live="polite"]')), 'a polite status');
+      },
+      // The manager root's localizer, through which the ordered list draws its words.
+      { context: managerLocalizer() }
+    );
   });
 
   it('sets the difficulty in radio-card fieldsets, a Base DC stepper and a Comparison radiogroup', async () => {

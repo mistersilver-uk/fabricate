@@ -46,6 +46,9 @@ const DECLARED_PROPS = Object.freeze([
   'announcement',
   'onReorderSettled',
   'itemKey',
+  'gripLabel',
+  'removeLabel',
+  'announcementTemplate',
 ]);
 
 /** The component's `$props()` destructuring, comments stripped, in source order. */
@@ -212,15 +215,28 @@ test('the moved name is read BEFORE the caller round-trips the array', () => {
   // through its store, so `items[index]` afterwards is a different record.
   const source = read(PRIMITIVE);
   const start = source.indexOf('function moveFrom(');
-  const move = source.slice(start, source.indexOf('function moveAndFollow(', start));
-  const nameAt = move.indexOf('reorderAnnouncementText(nameOf(list[index])');
-  const emitAt = move.indexOf('onReorder(index, target);');
-  assert.ok(nameAt !== -1 && emitAt !== -1, 'the move still names the record and still emits');
-  assert.ok(
-    nameAt < emitAt,
-    'the moved record`s name is composed BEFORE `onReorder`, because the caller round-trips the ' +
-      'array and the item at that index afterwards is a different record'
+  const script = source.slice(start, source.indexOf('</script>', start));
+  // Each function's text, by name, up to the line closing it.
+  const bodies = new Map(
+    [...script.matchAll(/function (\w+)\(([^]*?)\n {2}\}\n/gu)].map(([, name, body]) => [
+      name,
+      body,
+    ])
   );
+  const naming = bodies.get('moveFrom') ?? '';
+  assert.notEqual(naming.indexOf('nameOf(list[index])'), -1, 'the move still names the record');
+  assert.equal(naming.indexOf('onReorder('), -1, 'naming a move emits nothing');
+  for (const emitter of ['moveByRocker', 'dropOn', 'onGripKeydown']) {
+    const body = bodies.get(emitter) ?? '';
+    const nameAt = body.indexOf('moveFrom(');
+    const emitAt = body.indexOf('onReorder(moved.from, moved.target);');
+    assert.ok(nameAt !== -1 && emitAt !== -1, `${emitter} still names the move and emits it`);
+    assert.ok(
+      nameAt < emitAt,
+      `${emitter} names the moved record BEFORE \`onReorder\`, because the caller round-trips ` +
+        'the array and the item at that index afterwards is a different record'
+    );
+  }
 });
 
 test('every control the list renders declares itself focused to Foundry', () => {

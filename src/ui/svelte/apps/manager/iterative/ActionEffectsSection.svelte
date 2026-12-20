@@ -183,7 +183,8 @@
       removable
       expandable
       reorderable
-      bind:expandedId={openId}
+      expandedId={openId}
+      onToggle={(id) => (openId = id)}
       onReorder={reorder}
       onRemove={removeEffect}
       data-iterative-effect-list

@@ -28,6 +28,8 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/publishedRequirementEditorManifest.js',
   'src/ui/publishedTableManifest.js',
   'src/ui/publishedListManifest.js',
+  'src/ui/publishedOrderedManifest.js',
+  'src/ui/publishedComponentItemSlots.js',
   'src/ui/publishedComponentOverlays.js',
   'src/ui/publishedComponentStandaloneRoot.js',
   'src/ui/svelte/util/overlayHost.js',
@@ -71,6 +73,10 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/components/durationFieldValue.js',
   'src/ui/svelte/util/localizeOrWith.js',
   'src/ui/svelte/util/dataTableCells.js',
+  'src/ui/svelte/util/listReorderSentence.js',
+  'src/ui/svelte/actions/dragDrop.js',
+  'src/ui/svelte/util/dragPayload.js',
+  'src/ui/svelte/util/dropUtils.js',
 ]);
 
 export const PUBLISHED_RUNE_MODULES = Object.freeze([
@@ -142,6 +148,9 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/FilterBar.svelte',
   'src/ui/svelte/components/ListState.svelte',
   'src/ui/svelte/components/Caption.svelte',
+  'src/ui/svelte/components/RowDisclosure.svelte',
+  'src/ui/svelte/components/SortableList.svelte',
+  'src/ui/svelte/components/ItemDropZone.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

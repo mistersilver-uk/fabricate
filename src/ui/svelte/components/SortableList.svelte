@@ -6,7 +6,13 @@
   `design-system/spec.md`'s "An ordered row opens in place to its editing body".
 
   Snippets: `row(item, index)` between the badge and the trailing cluster, `body(item, index)`
-  below the row's line, and `footer` as the list's own last child.
+  below the row's line, and `footer` as the list's own last child. With no `row`, the line draws
+  `item.label` then its muted `item.detail`, the published form; `itemLabel` defaults to the label.
+
+  Copy: `gripLabel` and `removeLabel` are a caller's `{name}` templates for the grip and the delete,
+  and `announcementTemplate` its `{name}`, `{position}`, `{total}` move sentence; a blank one keeps
+  the localized default. Every word localizes through the `APP_LOCALIZER` context, and a mount with
+  none draws the English.
 
   Rest spread:
   - `{...rest}` lands on the list root, written after `class`, and carries a caller's `data-*`
@@ -31,11 +37,12 @@
     block.
 -->
 <script>
-  import { untrack } from 'svelte';
+  import { getContext, untrack } from 'svelte';
   import IconButton from './IconButton.svelte';
   import RowDisclosure from './RowDisclosure.svelte';
-  import { localize } from '../util/foundryBridge.js';
-  import { reorderAnnouncementText } from '../util/listReorderAnnouncement.js';
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { reorderSentence } from '../util/listReorderSentence.js';
+  import { formatOrWith, labelOr } from '../util/localizeOrWith.js';
 
   // One switch, no prop: a choice offered per call site lets two defensible behaviours become
   // accidental.
@@ -44,13 +51,13 @@
   let {
     items = [],
     onReorder = () => {},
-    itemLabel = () => '',
+    itemLabel = (item) => item?.label ?? '',
     numbered = false,
     removable = false,
     onRemove = () => {},
     reorderable = true,
     expandable = false,
-    expandedId = $bindable(''),
+    expandedId = '',
     onToggle = () => {},
     alwaysOpen = false,
     row = undefined,
@@ -58,16 +65,24 @@
     footer = undefined,
     rowClass = () => '',
     rowData = () => ({}),
+    // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each surface
+    // addresses its delete by a hook of its own. No `title` is set, as the delete's tooltip is its name.
     removeData = () => ({}),
     ariaLabel = '',
     announcement = '',
     onReorderSettled = () => {},
     itemKey = undefined,
+    gripLabel = '',
+    removeLabel = '',
+    announcementTemplate = '',
     class: extraClass = '',
     ...rest
   } = $props();
 
   const extraClasses = $derived(extraClass ? ` ${extraClass}` : '');
+  const localizeApp = getContext(APP_LOCALIZER);
+  const localizeOr = formatOrWith(localizeApp);
+  const labels = $derived({ grip: gripLabel, remove: removeLabel });
 
   const MOVE_UP_KEY = 'FABRICATE.Common.SortableList.MoveUp';
   const MOVE_DOWN_KEY = 'FABRICATE.Common.SortableList.MoveDown';
@@ -107,10 +122,8 @@
   }
 
   /** One composer for every name this list writes, so a control's name is the record's in one place. */
-  function named(key, fallback, item) {
-    const name = nameOf(item);
-    const translated = localize(key, { name });
-    return translated && translated !== key ? translated : fallback.replace('{name}', name);
+  function named(key, fallback, item, member = '') {
+    return labelOr(labels, localizeOr, member, key, fallback, { name: nameOf(item) });
   }
 
   function isOpen(item) {
@@ -139,58 +152,48 @@
       .join(' ');
   }
 
-  function rowAttributes(item) {
-    const map = rowData(item);
-    return map && typeof map === 'object' ? map : {};
-  }
-
-  // Spread last onto the delete, so a caller's own `data-*` hook or `disabled` wins: each
-  // surface addresses its delete by a hook of its own. A `title` is not set, because the
-  // delete's tooltip is its name.
-  function removeAttributes(item) {
-    const map = removeData(item);
-    const attributes = map && typeof map === 'object' ? { ...map } : {};
-    delete attributes.title;
-    return attributes;
-  }
-
   function toggle(item) {
     const id = idOf(item);
     expandedId = expandedId === id ? '' : id;
     onToggle(expandedId);
   }
 
+  function removeItem(item) {
+    onRemove(item);
+  }
+
   /**
-   * Emit one move, naming the record before the caller round-trips the array. Null when the move
-   * would change nothing.
+   * Name one move before its caller emits it, because the caller round-trips the array and the
+   * record at that index afterwards is another. Null when the move would change nothing.
    */
   function moveFrom(index, target) {
     if (!ordered) return null;
     if (index < 0 || index >= list.length) return null;
     if (target < 0 || target >= list.length || target === index) return null;
-    const sentence = reorderAnnouncementText(nameOf(list[index]), target + 1, list.length);
+    const sentence = reorderSentence(
+      localizeApp,
+      nameOf(list[index]),
+      target + 1,
+      list.length,
+      announcementTemplate
+    );
     const item = list[index];
-    onReorder(index, target);
     return { id: idOf(item), item, from: index, target, sentence };
   }
 
-  /** Move, follow the row with `selector`'s control, announce once that focus has landed. */
-  function moveAndFollow(index, delta, selector) {
-    const moved = moveFrom(index, index + delta);
-    if (!moved) return;
+  /** Follow the moved row with `selector`'s control, announcing once that focus has landed. */
+  function follow(moved, selector) {
     pendingMove = moved;
     pendingSentence = moved.sentence;
     pendingFocusSelector = selector;
   }
 
-  /** The grip's arrow keys: focus stays on the grip, which is the control that has it. */
-  function moveByKeyboard(index, delta) {
-    moveAndFollow(index, delta, GRIP_SELECTOR);
-  }
-
   /** The rocker: focus returns to the chevron the GM pressed rather than jumping to the grip. */
   function moveByRocker(index, delta) {
-    moveAndFollow(index, delta, `[data-sortable-move="${delta < 0 ? 'up' : 'down'}"]`);
+    const moved = moveFrom(index, index + delta);
+    if (!moved) return;
+    onReorder(moved.from, moved.target);
+    follow(moved, `[data-sortable-move="${delta < 0 ? 'up' : 'down'}"]`);
   }
 
   /** Arm a drag only when it began on this row's own grip; a Text node origin reads its parent. */
@@ -211,15 +214,20 @@
     dragIndex = -1;
     const moved = moveFrom(from, targetIndex);
     if (!moved) return;
+    onReorder(moved.from, moved.target);
     spoken = moved.sentence;
     onReorderSettled();
   }
 
+  /** The grip's arrow keys: focus stays on the grip, which is the control that has it. */
   function onGripKeydown(event, index) {
     const delta = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
     if (delta === 0) return;
     event.preventDefault();
-    moveByKeyboard(index, delta);
+    const moved = moveFrom(index, index + delta);
+    if (!moved) return;
+    onReorder(moved.from, moved.target);
+    follow(moved, GRIP_SELECTOR);
   }
 
   // Ids may repeat, so the moved row is found by the record, then by the position the move asked
@@ -274,7 +282,7 @@
   {#each list as item, index (keyOf(item, index))}
     <li
       class={`fabricate-sortable-list-row ${rowStateClasses(item, index)}`}
-      {...rowAttributes(item)}
+      {...rowData(item)}
       ondragstart={ordered ? (event) => armDrag(event, index) : undefined}
       ondragend={ordered
         ? () => {
@@ -282,12 +290,11 @@
           }
         : undefined}
       ondragover={ordered ? (event) => event.preventDefault() : undefined}
-      ondrop={ordered
-        ? (event) => {
-            event.preventDefault();
-            dropOn(index);
-          }
-        : undefined}
+      ondrop={(event) => {
+        if (!ordered) return;
+        event.preventDefault();
+        dropOn(index);
+      }}
     >
       <!-- The row's own line carries the row's padding, so a body drawing an edge-to-edge strip can
            run to the row's border. -->
@@ -300,7 +307,12 @@
             size={CONTROL_SIZE}
             draggable={true}
             data-sortable-grip={idOf(item)}
-            ariaLabel={named(REORDER_KEY, 'Reorder {name} — use the up and down arrow keys', item)}
+            ariaLabel={named(
+              REORDER_KEY,
+              'Reorder {name} — use the up and down arrow keys',
+              item,
+              'grip'
+            )}
             icon="fas fa-grip-vertical"
             onkeydown={(event) => onGripKeydown(event, index)}
           />
@@ -323,7 +335,12 @@
           />
         {/if}
 
-        <div class="fabricate-sortable-list-content">{@render row?.(item, index)}</div>
+        <div class="fabricate-sortable-list-content">
+          {#if row}{@render row(item, index)}{:else}<span class="fabricate-sortable-list-label"
+              >{item?.label ?? ''}</span
+            >{#if item?.detail}<span class="fabricate-sortable-list-detail">{item.detail}</span
+              >{/if}{/if}
+        </div>
 
         {#if ordered}
           <span class="fabricate-sortable-list-rocker">
@@ -354,10 +371,11 @@
             class="fabricate-sortable-list-remove"
             size={CONTROL_SIZE}
             data-sortable-remove={idOf(item)}
-            ariaLabel={named(REMOVE_KEY, 'Remove {name}', item)}
+            ariaLabel={named(REMOVE_KEY, 'Remove {name}', item, 'remove')}
             icon="fas fa-xmark"
-            onclick={() => onRemove(item)}
-            {...removeAttributes(item)}
+            onclick={() => removeItem(item)}
+            {...removeData(item)}
+            title={undefined}
           />
         {/if}
       </div>

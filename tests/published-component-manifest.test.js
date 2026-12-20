@@ -215,7 +215,7 @@ function renderedLocals(ast) {
   return called;
 }
 
-const SHIPPED_KINDS = new Set(['data', 'text', 'slot', 'callback', 'aria', 'value']);
+const SHIPPED_KINDS = new Set(['data', 'text', 'slot', 'itemSlot', 'callback', 'aria', 'value']);
 const VALUE_KEY = /^[a-z][A-Za-z0-9]*$/;
 const VALUE_TYPES = new Set(['string', 'number', 'boolean']);
 const SLOT_ELEMENTS = new Set(['div', 'span']);
@@ -252,6 +252,23 @@ function slotFaults(key, spec, ast, local) {
   }
   faults.push(...slotSiteFaults(ast, key, spec, local));
   return faults;
+}
+
+/**
+ * What an `itemSlot` key breaks: a stated `required`, an `items` that names no `keyedBy` `data` key
+ * of the entry, and a render that does not hand the snippet its item.
+ */
+function itemSlotFaults(key, spec, entry, calls) {
+  const list = entry.props[spec.items];
+  return [
+    ...(spec.required === undefined ? [] : [`${key} is an item slot key that states required`]),
+    ...(list?.kind === 'data' && list.keyedBy !== undefined
+      ? []
+      : [`${key} is an item slot key whose items names no keyed data key`]),
+    ...(calls.length > 0 && calls.every(({ args }) => args >= 1)
+      ? []
+      : [`${key} is an item slot key not rendered with its item`]),
+  ];
 }
 
 /** What a key's `args` breaks: stated on a `callback` key only, as a non-negative integer. */
@@ -353,6 +370,7 @@ function declarationFaults(entry, ast) {
     const calls = rendered.get(prop.local) ?? [];
     if (spec.kind === 'text') faults.push(...textRenderFaults(key, spec, calls));
     if (spec.kind === 'slot') faults.push(...slotFaults(key, spec, ast, prop.local));
+    if (spec.kind === 'itemSlot') faults.push(...itemSlotFaults(key, spec, entry, calls));
     faults.push(...elementFaults(key, spec));
     if ((spec.kind === 'data' || spec.kind === 'value') && calls.length > 0) {
       faults.push(`${key} is a ${spec.kind} key rendered as a snippet`);
@@ -1020,6 +1038,12 @@ function drawnByAny(entries, reader = SHIPPED) {
   return (file, node) => closures.some((closure) => drawsNode(closure, file, node));
 }
 
+/** The library name a `designSystemPrimitives.json` row gives `path`, as `<LinkField>` reads `LinkField`. */
+const libraryNameOf = (path) =>
+  DESIGN_SYSTEM.designSystemPrimitives
+    ?.find((row) => row.path === path)
+    ?.library?.replace(/^<(.+)>$/, '$1') ?? null;
+
 describe('each entry matches its component declaration', () => {
   it('lets a component declare and write an aria key only where it composes it, pinned and held', () => {
     assert.deepEqual(Object.keys(COMPOSED_ARIA), [
@@ -1080,7 +1104,10 @@ describe('each entry matches its component declaration', () => {
       );
       assert.ok(['any', 'fabricate', 'manager'].includes(entry.root), 'a shipped root');
       assert.ok(Number.isInteger(entry.version) && entry.version > 0, 'a positive version');
-      assert.equal(entry.name, declaration.component);
+      assert.ok(
+        [declaration.component, libraryNameOf(entry.path)].includes(entry.name),
+        'named by its file, or by the library entry its primitive row names'
+      );
       const restPublished =
         declaration.rest !== null && !Object.hasOwn(UNPUBLISHED_REST, entry.path);
       assert.equal(entry.rest, restPublished, 'rest matches the rest declaration, or its pin');
@@ -1100,7 +1127,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-three focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button and row-header button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-four focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button and row-header button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1141,6 +1168,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/Popover.svelte: div',
       'src/ui/svelte/components/RadioCardGroup.svelte: input',
       'src/ui/svelte/components/RollDataExpressionInput.svelte: input',
+      'src/ui/svelte/components/RowDisclosure.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: button',
       'src/ui/svelte/components/SearchablePopover.svelte: input',
@@ -1235,6 +1263,7 @@ describe('each entry matches its component declaration', () => {
         'DataTable.onSort: 1',
         'DataTable.onPageChange: 1',
         'DataTable.onPerPageChange: 1',
+        'DataTable.onEmptyAction: 0',
         'DataTable.onSelectRow: 1',
         'DataTable.onCellAction: 2',
         'SetPicker.onChange: 1',
@@ -1243,6 +1272,13 @@ describe('each entry matches its component declaration', () => {
         'ArmedDangerButton.onConfirm: 0',
         'LogList.onOpen: 1',
         'ListState.onRetry: 0',
+        'SortableList.onReorder: 2',
+        'SortableList.onRemove: 1',
+        'SortableList.onToggle: 1',
+        'LinkField.onDrop: 1',
+        'LinkField.onCopy: 1',
+        'LinkField.onUnlink: 0',
+        'LinkField.onRelink: 0',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -1254,6 +1290,8 @@ describe('each entry matches its component declaration', () => {
       [
         'Button.aria-expanded',
         'Button.aria-describedby',
+        'Button.aria-haspopup',
+        'Button.aria-controls',
         'StatusToggle.aria-labelledby',
         'StatusToggle.aria-describedby',
         'IconButton.aria-expanded',
@@ -3228,6 +3266,8 @@ describe('the module sheet and every component style against the published Inspe
         'LogList',
         'WorldClockChip',
         'FilterBar',
+        'SortableList',
+        'LinkField',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
@@ -3510,6 +3550,8 @@ describe('the module sheet and every component style against the published Butto
           'onclick',
           'aria-expanded',
           'aria-describedby',
+          'aria-haspopup',
+          'aria-controls',
           'ariaLabel',
           'tooltip',
           'pressed',
@@ -3527,7 +3569,14 @@ describe('the module sheet and every component style against the published Butto
     const names = [...new Set(keys)];
     assert.deepEqual(
       names,
-      ['aria-expanded', 'aria-describedby', 'aria-labelledby', 'aria-invalid'],
+      [
+        'aria-expanded',
+        'aria-describedby',
+        'aria-haspopup',
+        'aria-controls',
+        'aria-labelledby',
+        'aria-invalid',
+      ],
       'the aria keys the census reads'
     );
     const reading = [...names, ...DRIVEN_ARIA].flatMap((name) =>

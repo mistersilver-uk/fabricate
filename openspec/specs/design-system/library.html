@@ -1649,7 +1649,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Any other value draws the default.
             No in-app caller passes either.</li>
           <li><b>fill · placeholder · inputProps · disabled</b></li>
-          <li><b>format</b> signed | unlimited — the built-in formatters that open the formatted mode below without a function: <code>signed</code> draws a leading plus on a positive number, <code>unlimited</code> draws <code>0</code> as <code>nullLabel</code> and reports <code>0</code>, never <code>null</code>; any other value leaves the number field</li>
+          <li><b>format</b> signed | unlimited — the built-in formatters that open the formatted mode below without a function: <code>signed</code> draws a leading plus on a positive number and a true minus (U+2212) on a negative one, and still reads a typed ASCII hyphen as a minus, <code>unlimited</code> draws <code>0</code> as <code>nullLabel</code> and reports <code>0</code>, never <code>null</code>; any other value leaves the number field</li>
           <li><b>formatValue · parseValue · stops · nullLabel</b> — the opt-in formatted mode: a <code>role="spinbutton"</code> text input that commits on Enter or blur, restores its display for invalid text or on Escape, and steps to the nearest stop above or below, so an off-list value stays exact until stepped, with <code>inputmode</code> <code>text</code> for <code>signed</code> so a touch keypad offers a minus key, and <code>decimal</code> otherwise.
             <code>nullLabel</code> names an endpoint one step below the lowest stop, which carries no <code>aria-valuenow</code>; without one, <code>null</code> is unset and renders the placeholder.
             <code>format</code>, <code>stops</code>, <code>nullLabel</code> and <code>placeholder</code> are published through <code>game.fabricate.api.ui</code>, the two functions are not</li>
@@ -10270,7 +10270,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>itemLabel</b> (item) <span class="req">required</span> — the announcement and every control&rsquo;s name need one</li>
           <li><b>numbered · removable · onRemove</b></li>
           <li><b>reorderable</b> boolean, default true — false draws neither grip nor rocker and never calls <code>onReorder</code></li>
-          <li><b>expandable</b> boolean · <b>expandedId</b> <span class="req">bindable</span> · <b>onToggle</b> — the key is the item&rsquo;s own <code>id</code> field, read by the list, because a bindable id the caller derives a second way is two derivations of one identity</li>
+          <li><b>expandable</b> boolean · <b>expandedId</b> <span class="req">controlled</span> · <b>onToggle</b> (the open id, or <code>''</code>) — the list opens a pressed row itself, and a caller keeping the id passes it back from <code>onToggle</code>; the key is the item&rsquo;s own <code>id</code> field, read by the list, because a bindable id the caller derives a second way is two derivations of one identity</li>
           <li><b>alwaysOpen</b> boolean — renders every row open and drops the disclosure</li>
           <li><b>row</b> (item, index) snippet · <b>body</b> (item, index) snippet · <b>footer</b> snippet — the adder belongs to the list</li>
           <li><b>rowClass</b> (item, index) · <b>rowData</b> (item) — the caller&rsquo;s per-record state classes and <code>data-*</code> hooks, on the row element the list owns</li>
@@ -10280,6 +10280,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>announcement</b> string, default <code>''</code> — a caller&rsquo;s sentence for an outcome the list cannot see (a rejected write reverting the order, a reset), spoken through the list&rsquo;s one live region on each new non-empty value after mount; the mount value is never spoken and an empty value never clears the region</li>
           <li><b>onReorderSettled</b> () — called after a pointer drop has moved a row; never for a drop that moves nothing, nor for a grip key or rocker move, which arrive in bursts a caller may coalesce</li>
           <li><b>itemKey</b> (item, index), default the item&rsquo;s <code>id</code>, else its index — each row&rsquo;s render key only, for a caller whose records may share an id, and the keys it returns MUST be unique; disclosure state stays keyed by <code>id</code></li>
+          <li><b>gripLabel</b> · <b>removeLabel</b> — a caller&rsquo;s <code>{name}</code> template naming each grip and delete; <b>announcementTemplate</b> — its <code>{name}</code>, <code>{position}</code>, <code>{total}</code> move sentence; blank keeps the localized default, and every word localizes through the <code>APP_LOCALIZER</code> context</li>
+          <li class="k-hint">Published on <code>game.fabricate.api.ui</code> as <code>SortableList</code>: with no <code>row</code> the line draws <code>item.label</code> then its muted <code>item.detail</code>, <code>itemLabel</code> defaulting to the label, and the <code>body</code> item slot gives each item one host, kept across collapse, reopen and reorder and released with its item.</li>
         </ul>
       </div>
     </div>

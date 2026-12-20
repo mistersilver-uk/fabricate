@@ -432,6 +432,20 @@ describe('an aria key on the published Button', () => {
     });
   }
 
+  it('writes aria-haspopup and aria-controls on the button, naming the popover it opens, and drops them on an update that omits them', async () => {
+    const popover = { 'aria-haspopup': 'dialog', 'aria-controls': 'acme-filter-popover' };
+    const { handle, button } = mountButton({ 'aria-expanded': false, ...popover });
+    await settle();
+    const node = button();
+    assert.equal(node.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(node.getAttribute('aria-controls'), 'acme-filter-popover');
+    assert.equal(handle.update(base({ 'aria-haspopup': 'menu' })), true);
+    await settle();
+    assert.equal(node.getAttribute('aria-haspopup'), 'menu');
+    assert.ok(!node.hasAttribute('aria-controls'), 'an omitted aria-controls is removed');
+    handle.destroy();
+  });
+
   it('draws neither attribute for a mount that omits its key, or passes undefined', async () => {
     const omitted = mountButton();
     const absent = mountButton({ 'aria-expanded': undefined, 'aria-describedby': undefined });
@@ -599,8 +613,6 @@ describe('an aria key on the published Button', () => {
     'aria-checked',
     'aria-disabled',
     'aria-hidden',
-    'aria-controls',
-    'aria-haspopup',
     'aria-busy',
     'ARIA-EXPANDED',
   ]) {
