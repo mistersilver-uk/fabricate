@@ -9,7 +9,9 @@ import {
   allOfChoices,
   choiceSpends,
   contentionParts,
+  partSpends,
   rankedOptions,
+  ranksWithCurrency,
   resolveAllOfGreedy,
 } from './ingredientAllOfPlan.js';
 import {
@@ -33,6 +35,12 @@ import {
   seedRemaining as seedRemainingDefault,
   undoLedger,
 } from './ingredientLedger.js';
+import {
+  chargeGreedySpend,
+  createPurse,
+  createPurseNogood,
+  reserveFixedSpends,
+} from './ingredientPurse.js';
 
 /**
  * A solver for one ingredient set's groups. `seedRemaining` and `buildPassIndex` are injectable so
@@ -46,9 +54,11 @@ export function createIngredientSolver({
 }) {
   return {
     resolve(availableItems, matcher = null, options = {}) {
-      const { affordCurrency, optionOverrides, resolveItemEssences } = options;
+      const { affordCurrency, affordSpendsTogether, optionOverrides, resolveItemEssences } =
+        options;
       const ctx = {
         affordCurrency,
+        affordSpendsTogether,
         optionOverrides,
         resolveEssences: essenceResolverFor(resolveItemEssences),
         essenceAllocation: options.essenceAllocation ?? null,
@@ -102,6 +112,7 @@ export function buildPassIndexDefault(
     groupCandidateKeys,
     blockGroups: groupsCarryingTheBlock(ingredientGroups, essence),
     essence,
+    purseGroups: groupsDrawingOnThePurse(ingredientGroups, ctx),
   };
 }
 
@@ -137,6 +148,14 @@ function groupsCarryingTheBlock(ingredientGroups, essence) {
   return carrying;
 }
 
+/** With a purse, the groups with an option that ranks with currency, which share it. */
+function groupsDrawingOnThePurse(ingredientGroups, ctx) {
+  if (typeof ctx?.affordSpendsTogether !== 'function') return [];
+  return [...ingredientGroups.entries()]
+    .filter(([, group]) => (group.options || []).some(ranksWithCurrency))
+    .map(([groupIndex]) => groupIndex);
+}
+
 /**
  * Union-find with path compression. A union keeps the lower vertex as root, so ascending roots
  * yield the components in author order.
@@ -161,13 +180,18 @@ function unionFind(size) {
   return { find, union };
 }
 
-/** Connected components over groups plus the essence block, joined where they share a stack. */
+/**
+ * Connected components over groups plus the essence block, joined where they share a stack, and
+ * with a purse every group drawing on it joined through one purse vertex.
+ */
 function contentionComponents(index, ingredientGroups) {
   const groupCount = ingredientGroups.length;
   const blockVertex = groupCount;
-  const { find, union } = unionFind(groupCount + 1);
+  const purseVertex = groupCount + 1;
+  const { find, union } = unionFind(groupCount + 2);
 
   const claimedBy = joinGroupContention(index, groupCount, union);
+  for (const groupIndex of index.purseGroups ?? []) union(groupIndex, purseVertex);
   const blockLive = index.blockGroups.size > 0;
   if (blockLive) joinBlockContention(index, blockVertex, claimedBy, union);
 
@@ -228,6 +252,9 @@ function searchAssignment(
     remaining: seedRemaining(availableItems),
     // `[key, previousValue, ...]` in write order.
     journal: [],
+    purse: createPurse(ctx.affordSpendsTogether),
+    // Set when a candidate below was dropped for lack of items; the purse nogood reads it.
+    itemShort: false,
   };
 
   const chosenByGroup = Array.from({ length: ingredientGroups.length }, () => null);
@@ -278,6 +305,7 @@ function resolveContentionComponent(component, frame) {
     const choice = firstGroupChoice(group, frame);
     if (!choice) return null;
     if (!choice.member) commitItemPlan(choice.plan, [], frame.remaining);
+    frame.purse?.push(choiceSpends(choice));
     return { chosen: [choice], block: null };
   }
 
@@ -293,8 +321,11 @@ function resolveContentionComponent(component, frame) {
 /** Null when the group cannot be satisfied at all. A currency choice's plan is empty, and an All-of
  * choice's plan holds its item parts' entries. */
 function firstGroupChoice(group, frame) {
-  const { done, value } = groupChoices(group, frame).next();
-  return done ? null : value;
+  const nogood = createPurseNogood(frame.purse);
+  for (const choice of groupChoices(group, frame)) {
+    if (!nogood.skips(choiceSpends(choice))) return choice;
+  }
+  return null;
 }
 
 function searchComponentGroup(position, component, state, frame) {
@@ -306,14 +337,21 @@ function searchComponentGroup(position, component, state, frame) {
   if (chargeNode(budget)) return false;
 
   const group = frame.groups[component.groups[position]];
+  const nogood = createPurseNogood(frame.purse);
   for (const choice of groupChoices(group, frame)) {
     if (budget.capHit) return false;
-    const mark = frame.journal.length;
+    const spends = choiceSpends(choice);
+    if (nogood.skips(spends)) continue;
+    const mark = { journal: frame.journal.length, purse: frame.purse?.mark() };
+    const itemShortAbove = frame.itemShort;
+    frame.itemShort = false;
     state.chosen[position] = choice;
-    applyChoice(choice, state, frame);
+    applyChoice(choice, state, frame, spends);
 
     if (searchComponentGroup(position + 1, component, state, frame)) return true;
 
+    if (!frame.itemShort && !budget.capHit) nogood.condemn(spends);
+    frame.itemShort ||= itemShortAbove;
     state.chosen[position] = null;
     revertChoice(choice, state, frame, mark);
   }
@@ -322,25 +360,29 @@ function searchComponentGroup(position, component, state, frame) {
 
 function searchComponentTerminal(component, state, frame) {
   if (chargeNode(frame.budget)) return false;
-  return component.ownsBlock ? settleEssenceBlock(state, frame) : true;
+  if (!component.ownsBlock || settleEssenceBlock(state, frame)) return true;
+  frame.itemShort = true;
+  return false;
 }
 
-function applyChoice(choice, state, frame) {
+function applyChoice(choice, state, frame, spends) {
   if (choice.member) {
     state.essenceMembers.push(choice.member);
   } else {
     commitItemPlan(choice.plan, state.plan, frame.remaining, frame.journal);
   }
+  frame.purse?.push(spends);
 }
 
-/** Revert the ledger to the caller's `mark`. */
+/** Revert the ledger and the purse to the caller's `mark`. */
 function revertChoice(choice, state, frame, mark) {
   if (choice.member) {
     state.essenceMembers.pop();
   } else {
     state.plan.length -= choice.plan.length;
   }
-  undoLedger(frame.remaining, frame.journal, mark);
+  undoLedger(frame.remaining, frame.journal, mark.journal);
+  frame.purse?.popTo(mark.purse);
 }
 
 /** Settle the essence block against what the component and tag groups left. */
@@ -367,16 +409,25 @@ function* groupChoices(group, frame) {
   for (const option of rankedOptions(options)) yield* optionChoices(option, group, null, frame);
 }
 
-/** An All-of ignores `restrictItemId`, since no held-item pick names one of its parts. */
+/**
+ * An All-of ignores `restrictItemId`, since no held-item pick names one of its parts. An option
+ * drawing on stock that yields nothing marks the scan `itemShort`.
+ */
 function* optionChoices(option, group, restrictItemId, scan) {
-  if (isAllOfOption(option)) {
-    yield* allOfChoices(option, scan);
-  } else if (option?.match?.type === 'currency') {
+  if (option?.match?.type === 'currency') {
     const spend = currencySpendFor(option, scan.ctx.affordCurrency);
     if (spend) yield { option, plan: [], currency: spend };
-  } else {
-    yield* optionItemChoices(option, group, restrictItemId, scan);
+    return;
   }
+  let yielded = false;
+  const choices = isAllOfOption(option)
+    ? allOfChoices(option, scan)
+    : optionItemChoices(option, group, restrictItemId, scan);
+  for (const choice of choices) {
+    yielded = true;
+    yield choice;
+  }
+  if (!yielded) scan.itemShort = true;
 }
 
 /** The plan builder's greedy subset first, then alternatives that free contended items. */
@@ -401,7 +452,11 @@ function resolveGreedy(availableItems, matcher, ctx, { ingredientGroups, seedRem
     remaining: seedRemaining(availableItems),
     plan: [],
     currencySpends: [],
+    purse: createPurse(ctx.affordSpendsTogether),
   };
+  pass.reserved = reserveFixedSpends(ingredientGroups, pass.purse, (option) =>
+    optionSpends(option, ctx.affordCurrency)
+  );
 
   const outcomes = ingredientGroups.map((group) => resolveGroupGreedy(group, pass));
 
@@ -438,7 +493,14 @@ function resolveOptionGreedy(group, option, heldItemId, pass) {
   if (option?.match?.type === 'currency') {
     const spend = currencySpendFor(option, pass.ctx.affordCurrency);
     if (!spend) return { missing: { group, ingredient: option, have: 0, need: option.quantity } };
-    pass.currencySpends.push({ unit: spend.unit, amount: spend.amount, ingredient: option });
+    const record = { unit: spend.unit, amount: spend.amount, ingredient: option };
+    const claimedSpends = chargeGreedySpend(pass, record);
+    if (claimedSpends) {
+      return {
+        missing: { group, ingredient: option, have: 0, need: option.quantity, claimedSpends },
+      };
+    }
+    pass.currencySpends.push(record);
     return { option };
   }
   if (option?.match?.type === 'essence') {
@@ -452,6 +514,13 @@ function resolveOptionGreedy(group, option, heldItemId, pass) {
   }
   commitItemPlan(candidate.plan, pass.plan, pass.remaining);
   return { option };
+}
+
+/** An option's spends, each affordable alone, as the greedy pass charges them; null otherwise. */
+function optionSpends(option, affordCurrency) {
+  if (isAllOfOption(option)) return partSpends(option, affordCurrency);
+  const spend = currencySpendFor(option, affordCurrency);
+  return spend && [{ unit: spend.unit, amount: spend.amount, ingredient: option }];
 }
 
 /** In `rankedOptions` order; the reported shortfall is the one holding the most. */

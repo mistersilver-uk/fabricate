@@ -157,3 +157,51 @@ export function labAllOfRecipes({ recipe, systemId }) {
     ),
   ];
 }
+
+/**
+ * The coin band's fixture, on the world's currency system: a fixed 30 gp fee above a band of 30 gp
+ * or 10 gp. The lab purse pays either beside the fee alone, but only the 10 gp together with it, so
+ * the band opens on 10 gp, met, and the 30 gp frame reads short with 30 gp used above. Appended
+ * after every other recipe, so the positional picks over the recipe list stay where they were.
+ */
+export function labCoinBandRecipes({ recipe, systemId }) {
+  const gp = (amount) => ({ match: { type: 'currency', unit: 'gp', amount } });
+  return [
+    recipe(
+      'rw-r-coin-claimed',
+      'Ward a Guild Seal',
+      systemId,
+      'sundries/scrolls/scroll-bound-leather-tan.webp',
+      {
+        description: 'The guild takes its fee first; the warding is dear, or merely costly.',
+        categories: ['Inscription'],
+        ingredientSets: [
+          {
+            id: 'rw-set-coin-claimed',
+            name: 'Fees',
+            ingredientGroups: [
+              { id: 'rw-set-coin-claimed-g1', name: 'Guild fee', options: [gp(30)] },
+              { id: 'rw-set-coin-claimed-g2', name: 'Warding', options: [gp(30), gp(10)] },
+            ],
+          },
+        ],
+        // Graded by the system's routed check, as `rw-r-blade` is.
+        complex: true,
+        resultGroups: [
+          {
+            id: 'rw-coin-grp-master',
+            name: 'Masterwork Seal',
+            checkOutcomeIds: ['rw-masterwork'],
+            results: [{ componentId: 'rw-blade-master', quantity: 1 }],
+          },
+          {
+            id: 'rw-coin-grp-standard',
+            name: 'Standard Seal',
+            checkOutcomeIds: ['rw-standard'],
+            results: [{ componentId: 'rw-blade-standard', quantity: 1 }],
+          },
+        ],
+      }
+    ),
+  ];
+}

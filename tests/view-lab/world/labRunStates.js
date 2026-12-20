@@ -50,6 +50,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'waiting-auto-eligible': 'lab-v1-waiting-auto-eligible',
   'waiting-auto-completes': 'lab-v1-waiting-auto-completes',
   'waiting-open-choice': 'lab-v1-waiting-open-choice',
+  'waiting-coin-claimed-above': 'lab-v1-waiting-coin-claimed-above',
   'stale-choice': 'lab-v1-stale-choice',
   'stage-not-started': 'lab-v1-stage-not-started',
   'stage-paid': 'lab-v1-stage-paid',
@@ -263,12 +264,7 @@ function step(index, status, extra = {}) {
   };
 }
 
-/**
- * One crafting run.
- *
- * @param {object} config Run configuration.
- * @returns {object} A persisted-shape crafting run.
- */
+/** One persisted-shape crafting run, from its run `config`. */
 function craftingRun({
   id,
   actorUuid,
@@ -630,6 +626,7 @@ function buildJournalCaseContainers({
 function journalCaseFactories(context) {
   const single = () => requireRecipe(context.recipes, 'sm-r-horseshoe');
   const choice = () => requireRecipe(context.recipes, 'sm-r-quenchoil');
+  const coinBand = () => requireRecipe(context.recipes, 'rw-r-coin-claimed');
   const shortage = () => requireRecipe(context.recipes, 'sm-r-chainmail');
   const ingredientRoute = () => requireRecipe(context.recipes, 'jw-r-cast');
   const checkRoute = () => requireRecipe(context.recipes, 'rw-r-blade');
@@ -673,6 +670,9 @@ function journalCaseFactories(context) {
     'waiting-auto-eligible': () => active(waiting('lab-v1-waiting-auto-eligible')),
     'waiting-open-choice': () =>
       active(unbegun('lab-v1-waiting-open-choice', choice(), { completionMode: 'manual' })),
+    // A coin band whose 30 gp frame the purse cannot pay beside the 30 gp fee above it.
+    'waiting-coin-claimed-above': () =>
+      active(unbegun('lab-v1-waiting-coin-claimed-above', coinBand())),
     // Each group's pick points past its options, so its slot shows the open face.
     'stale-choice': () => {
       const run = unbegun('lab-v1-stale-choice', choice(), { completionMode: 'manual' });

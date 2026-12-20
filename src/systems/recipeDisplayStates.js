@@ -475,7 +475,7 @@ function heldStacksForTagOption(recipe, deps, option, availableItems) {
  * Build the player-facing per-group option/stack choices. An insufficient option is included —
  * selectable but `satisfied: false` — matching the resolver. A band group's choice carries
  * `band: true` and its options the band report. `context` holds `affordCurrency`, `currencyUnits`,
- * `currencyBalance` (its coin tiles), `matchesItem` (the resolver's own matcher) and
+ * `currencyBalance` and `affordsTogether` (its coin tiles), `matchesItem` (the resolver's matcher) and
  * `probe(groupId, override)`, the set resolved with that override, judging unchosen band options.
  */
 export function buildIngredientChoices(
@@ -491,6 +491,7 @@ export function buildIngredientChoices(
     affordCurrency,
     currencyUnits = [],
     currencyBalance = null,
+    affordsTogether = null,
     probe = null,
   } = context ?? {};
   const groups = Array.isArray(ingredientSet?.ingredientGroups)
@@ -507,7 +508,7 @@ export function buildIngredientChoices(
     groups,
     selection,
     availableItems,
-    currency: { currencyBalance, affordCurrency },
+    currency: { currencyBalance, affordCurrency, affordsTogether },
     heldOf: (item) => readStackQuantity(item),
   });
   const missingByGroup = missingEntriesByGroupId(selection);
@@ -673,6 +674,8 @@ export function buildShoppingRequirement(
   const availableItems = sourceActors.flatMap((actor) => [...actor.items]);
   const features = deps.features(recipe);
   const affordCurrency = deps.affordCurrency(recipe, craftingActor);
+  // Optional: absent, each currency spend is judged on its own.
+  const affordSpendsTogether = deps.affordSpendsTogether?.(recipe, craftingActor);
   // Once per evaluation, shared by every set below — the reason is a
   // property of the world's currency configuration, not of a set or a group.
   const currencyIssue = deps.currencyIssue(recipe);
@@ -688,7 +691,7 @@ export function buildShoppingRequirement(
         ? set.resolveIngredientSelection(
             availableItems,
             (ingredient, item) => deps.matchesItem(recipe, ingredient, item),
-            { affordCurrency, resolveItemEssences }
+            { affordCurrency, affordSpendsTogether, resolveItemEssences }
           )
         : {
             success: true,

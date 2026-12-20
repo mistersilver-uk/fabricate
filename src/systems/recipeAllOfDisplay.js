@@ -39,8 +39,9 @@ export function chosenAllOfParts(option, missingEntry, cardOf) {
 }
 
 /**
- * One missing group as the `{ ingredient, have, need }` the craft refusal names. An All-of reports
- * its first short part, which is what the resolver's top-level `have` and `need` describe.
+ * One missing group as the `{ ingredient, have, need, groupName }` the craft refusal names, with
+ * the `claimedSpends` a joint currency shortfall carries. An All-of reports its first short part, which
+ * is what the resolver's top-level `have` and `need` describe.
  */
 export function missingIngredientEntry(groupMissing) {
   const ingredient = groupMissing?.ingredient || groupMissing?.group?.options?.[0] || null;
@@ -52,5 +53,7 @@ export function missingIngredientEntry(groupMissing) {
     ingredient: named,
     have: Number(groupMissing.have || 0),
     need: Number(groupMissing.need || named?.quantity || 1),
+    ...(groupMissing.group?.name && { groupName: String(groupMissing.group.name) }),
+    ...(Array.isArray(groupMissing.claimedSpends) && { claimedSpends: groupMissing.claimedSpends }),
   };
 }

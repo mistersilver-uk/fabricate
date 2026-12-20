@@ -1010,13 +1010,15 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   Three disconnected surfaces cannot tell a player which requirement still needs attention, which is the whole job of this area.
 - Every slot carries one of three states — **met**, **partial**, **short** — because a two-state surface renders an untouched choice and a genuinely unaffordable one identically, and marks a half-filled essence as an error.
   A fixed requirement is met at or above its need and short below it; an unchosen choice slot of a group that keeps its slot is **partial** (a to-do, never an error); a chosen choice slot is met or short on its own numbers; an essence requirement is short at zero delivered, partial while partly delivered, and met when fully delivered.
-  A fixed CURRENCY requirement is the one exception to the ratio rule: it is binary by construction, so its state comes from its affordability verdict rather than from comparing a have against a need.
+  A fixed CURRENCY requirement is the one exception to the ratio rule: it is binary by construction, so its state comes from the resolver's verdict for its group.
+  Fixed currency requirements are charged before any chosen currency spend, so a joint shortfall reads on the chosen option, not on the fixed slot.
 - A currency requirement tile renders its cost in place of a have/need pip.
 - A choice group of two or more component, currency or All-of options renders as a Choose one band beneath an "Every craft uses" row of the other slots, never as a slot (`design-system` §Choose one band).
   A band is never unchosen: it opens on the solver's default frame.
   An All-of option is one frame with one tile per part, each tile reading the stock spare after every claim above the band over the part's need.
   Each frame's foot states in words whether it is chosen, ready, not used, needs more of a part or uses stock claimed above.
   A short frame stays choosable; once chosen it blocks the craft, and the refusal names its first short part with that part's own have and need.
+  A frame whose currency the purse cannot pay beside the currency claimed above it is short, and the craft refuses naming that currency part and the currency already claimed.
   A read-only rail draws the band locked.
   A one-option All-of group renders its parts as fixed slots.
 - A currency configuration reason renders once per rail, not per tile: the reason belongs to the world's configuration rather than to any one requirement, so repeating it per tile would assert it as a property of each.

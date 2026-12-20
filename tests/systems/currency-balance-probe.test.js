@@ -108,8 +108,52 @@ describe('a band coin tile through the manager evaluation', () => {
       const band = result.ingredientChoices.find((choice) => choice.groupId === 'band');
       assert.equal(band.band, true);
       const [part] = band.options[1].parts;
-      assert.deepEqual([part.have, part.need, part.satisfied], [30, 15, true]);
-      assert.equal(band.options[1].satisfied, true);
+      // The fee's 20 sp is claimed above, so the 15 sp frame cannot be paid beside it.
+      assert.deepEqual(
+        [part.have, part.claimedAbove, part.need, part.satisfied],
+        [30, 20, 15, false]
+      );
+      assert.equal(band.options[1].satisfied, false);
+      assert.equal(result.canCraft, false);
+    } finally {
+      Object.assign(globalThis, { game: previous });
+    }
+  });
+});
+
+describe('the shopping list through the manager', () => {
+  it('lists a coin row the purse cannot pay beside the fixed coin cost', () => {
+    const previous = globalThis.game;
+    const seams = seamsFor();
+    Object.assign(globalThis, {
+      game: {
+        user: { isGM: true },
+        fabricate: {
+          getCraftingSystemManager: seams.getCraftingSystemManager,
+          getCurrencyConfigStore: () => ({ get: seams.getCurrencyConfig }),
+          getActorPropertyCoinSpender: () => seams.actorPropertyCoinSpender,
+        },
+      },
+    });
+    try {
+      const coins = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'gp', amount } });
+      const ingredientSet = new IngredientSet({
+        id: 'set',
+        ingredientGroups: [
+          { id: 'fee', name: 'Fee', options: [coins(6)] },
+          { id: 'band', name: 'Payment', options: [coins(7), coins(8)] },
+        ],
+      });
+      const purse = actor({ gp: 10 });
+      const shopping = new RecipeManager().evaluateShoppingRequirement(
+        [purse],
+        { ...RECIPE, ingredientSets: [ingredientSet] },
+        { craftingActor: purse }
+      );
+      const short = shopping.ingredientStates.filter(
+        (state) => state.isCurrency && !state.satisfied
+      );
+      assert.equal(short.length, 1, 'each coin row fits alone; only the band overruns the purse');
     } finally {
       Object.assign(globalThis, { game: previous });
     }

@@ -189,43 +189,45 @@ export function resolveCurrencyContext(recipe, seams = {}) {
   };
 }
 
+/** The synchronous coin probe for a usable context. */
+const coinProbeOf = (craftingActor, { profile, config, spender }) =>
+  buildAffordCurrencyProbe({
+    actor: craftingActor || null,
+    profile,
+    spendStrategy: config.spendStrategy,
+    spender,
+  });
+
 /**
- * The synchronous `affordCurrency(match)` probe, always `false` when currency is disabled,
- * misconfigured, unspendable or has no actor. It stays boolean: `matchTypes.js` does
- * `!!affordCurrency(match)`, so a refusal object would coerce to affordable. Reasons travel on
- * the context.
+ * The synchronous `affordCurrency(match)` probe, `false` when currency is disabled, misconfigured,
+ * unspendable or has no actor. Boolean, since `matchTypes.js` does `!!affordCurrency(match)`.
  */
 export function buildCurrencyAffordProbe(craftingActor, recipe, seams = {}) {
   const context = resolveCurrencyContext(recipe, seams);
   if (!context.enabled || context.error || context.spenderUnavailableReason) return () => false;
-  return buildAffordCurrencyProbe({
-    actor: craftingActor || null,
-    profile: context.profile,
-    spendStrategy: context.config.spendStrategy,
-    spender: context.spender,
-  });
+  return coinProbeOf(craftingActor, context);
 }
 
 /**
- * Whether a set of spends is affordable together, aggregated as `checkCurrencySpends` does.
- * A `macro` strategy answers `true` here; the engine's async gate is authoritative.
+ * `(spends) => boolean`: whether spends are affordable together, aggregated as
+ * `checkCurrencySpends` does. Empty, disabled and `macro` answer `true` (the async gate is
+ * authoritative for `macro`); an invalid profile or unavailable spender answers `false`.
  */
-export function affordsCurrencySpends(craftingActor, recipe, currencySpends, seams = {}) {
-  if (!currencySpends?.length) return true;
+export function buildCurrencySpendsAffordProbe(craftingActor, recipe, seams = {}) {
   const context = resolveCurrencyContext(recipe, seams);
-  if (!context.enabled) return true;
-  if (context.error || context.spenderUnavailableReason) return false;
-  if (context.config.spendStrategy === 'macro') return true;
-  const probe = buildAffordCurrencyProbe({
-    actor: craftingActor || null,
-    profile: context.profile,
-    spendStrategy: context.config.spendStrategy,
-    spender: context.spender,
-  });
-  return aggregateCurrencySpends(currencySpends, context.profile).every((group) =>
-    probe({ unit: group.unit.id, amount: group.amount })
-  );
+  if (!context.enabled) return () => true;
+  if (context.error || context.spenderUnavailableReason) return (spends) => !spends?.length;
+  if (context.config.spendStrategy === 'macro') return () => true;
+  const probe = coinProbeOf(craftingActor, context);
+  return (spends) =>
+    aggregateCurrencySpends(spends, context.profile).every((group) =>
+      probe({ unit: group.unit.id, amount: group.amount })
+    );
 }
+
+export const affordsCurrencySpends = (craftingActor, recipe, currencySpends, seams = {}) =>
+  !currencySpends?.length ||
+  buildCurrencySpendsAffordProbe(craftingActor, recipe, seams)(currencySpends);
 
 /**
  * One spend's unit, terminal base unit, base value and amount, or `null` when unspendable; the
@@ -324,10 +326,8 @@ export async function checkCurrencySpends(craftingActor, recipe, currencySpends,
   if (!currencySpends?.length) return { valid: true };
   const context = resolveCurrencyContext(recipe, seams);
   if (!context.enabled) return { valid: true };
-  // Both branches return straight into `CraftingEngine.craft`'s result, the crafting player's
-  // read. An invalid profile makes the probe constant-`false`, so selection never reaches here
-  // with spends (it fails in `_formatMissingItems`); the guard is defensive and renders the same
-  // constant sentence.
+  // Both branches return into `CraftingEngine.craft`'s result. An invalid profile makes the probe
+  // constant-`false`, so selection never reaches here with spends; the guard is defensive.
   if (context.error) {
     console.warn('Fabricate | Currency requirement could not be priced:', context.error);
     return { valid: false, message: CURRENCY_SETUP_INCOMPLETE_MESSAGE };

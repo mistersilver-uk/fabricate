@@ -691,6 +691,42 @@ test('the shopping requirement unions every set, keeping the worst-case need', (
   });
 });
 
+test('the shopping list lists a coin row the purse cannot pay beside the fixed coin cost', async () => {
+  const { IngredientSet } = await import('../../src/models/IngredientSet.js');
+  const coin = (amount) => ({ quantity: 1, match: { type: 'currency', unit: 'gp', amount } });
+  const recipe = {
+    ...RECIPE,
+    ingredientSets: [
+      IngredientSet.fromJSON({
+        id: 'set-1',
+        ingredientGroups: [
+          { id: 'g-fee', options: [coin(6)] },
+          { id: 'g-band', options: [coin(7), coin(8)] },
+        ],
+      }),
+    ],
+  };
+  const base = {
+    ...makeDeps({ currencyUnits: [{ id: 'gp', label: 'Gold', abbreviation: 'gp' }] }),
+    features: () => ({ enableEssences: false, enableTags: true }),
+    affordCurrency: () => (match) => match.amount <= 10,
+    currencyIssue: () => '',
+    essenceOptionResolver: () => () => ({}),
+    toolStates: () => [],
+  };
+  const goldOf = (spends) => spends.reduce((sum, spend) => sum + spend.amount, 0);
+  const shortRows = (deps) =>
+    buildShoppingRequirement(recipe, deps, { items: [] }).ingredientStates.filter(
+      (state) => state.isCurrency && !state.satisfied
+    ).length;
+
+  assert.equal(
+    shortRows({ ...base, affordSpendsTogether: () => (spends) => goldOf(spends) <= 10 }),
+    1
+  );
+  assert.equal(shortRows(base), 0, 'without the predicate each coin cost is judged alone');
+});
+
 test('the shopping merge key separates a price from a quantity', () => {
   assert.equal(shoppingIngredientKey({ componentId: 'c-1', description: 'x' }), 'cid:c-1');
   assert.equal(shoppingIngredientKey({ isCurrency: true, description: '100 gp' }), 'currency:100 gp');

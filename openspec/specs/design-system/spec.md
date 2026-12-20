@@ -3118,6 +3118,11 @@ A locked band is a named group of inert frames, the chosen one drawn and the oth
 - **THEN** that frame becomes the chosen frame
 - **AND** the craft refuses with a reason naming its first short part with that part's have and need
 
+#### Scenario: A currency frame the purse cannot pay beside the currency above it
+
+- **WHEN** a recipe's fixed requirements already claim currency and a band frame costs more than the purse has left
+- **THEN** that frame's currency tile reads its spare over its need, its foot reads the currency still needed in its unit, and its detail reads the currency used above
+
 ### Requirement: A multi-step flow inside the manager uses the shared modal
 
 A flow that must finish before anything else continues, and that carries its own state across more than one step, renders in the manager’s shared modal chrome rather than in a bespoke overlay.

@@ -137,6 +137,7 @@ Choose what the requirement matches.
 - **Currency** is a cost paid from the crafting character's coins.
   In a requirement that also accepts items, the coins are paid only when the crafter cannot supply an item option.
   A craft is refused, with nothing spent, when the crafter cannot afford it.
+  Every coin cost in a craft is judged together against the crafter's purse before the craft is offered, so a 6 gp requirement and a 6 gp option the craft also uses need 12 gp, not 6.
   It is offered when currency is turned on for the system and the world has a currency unit.
   See [Currency]({% link world/rules/currency.md %}).
 
@@ -155,6 +156,9 @@ The other requirements sit above the band under **Every craft uses**.
 Each frame's foot says whether it is **Chosen**, **Ready**, **Not used** or short, such as "Need 2 more Oak Wood", and a part another requirement already uses reads "1 used above".
 Choose a frame with a click, or move between frames with the arrow keys and choose with Space or Enter, and **Pick for me** leaves the band on your pick.
 A short frame stays choosable, and once chosen it blocks the craft and names the first part that is short.
+A coin part reads against the purse after the coin the craft already spends above it, so a frame that fits alone can show "used above" and read short when the coin is already claimed.
+The same joint check shows in the journal's band, which reads the character's coins as the crafting window does.
+When the coin falls short, the craft is refused with nothing spent, and the message names the short requirement, such as "Insufficient currency for Seal: requires 6 gp on top of the 6 gp the craft already spends."
 A craft spends every part, so the consumption plan and the shopping list show the parts as separate rows.
 The run journal shows the same band for a stage that has not begun, and it is locked when you cannot edit the stage.
 A stage that has begun, and the run history, still show the option as one requirement with no quantity of its own.

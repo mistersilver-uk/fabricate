@@ -107,7 +107,9 @@ An ingredient-route comparison MUST use visible RadioCardGroup choices showing e
 A route label MUST be human-readable: an unnamed authored set takes its ordinal position, never its raw id.
 A choice group of two or more component, currency or All-of options draws as a Choose one band (`design-system` §Choose one band).
 The unstarted, editable stage draws a Choose one band that writes the option override; a stage that is not editable draws it locked, a started stage shows its receipt in its place, and browsed stages draw it inert.
-A band's coin part reads its own affordability, and an override naming a removed option keeps the fallback frame chosen and short until it is replaced.
+A band's currency part reads the actor's balance in its unit against the currency claimed above it, as the crafting window does, so both surfaces show the same count.
+When no balance is readable, it counts the part as its whole need, and reads it used above when the purse cannot pay it beside the currency above it.
+An override naming a removed option keeps the fallback frame chosen and short until it is replaced.
 A supplied material MUST NOT be painted short solely because another requirement blocks the whole plan; execution and candidate feasibility still respect the canonical shared-stock ledger.
 Known physical shortage MUST disable execution — including the begin control at an unstarted stage's own start boundary — while keeping permitted selection repair available.
 Automatic blockers MUST spend nothing and retain the completion preference.
