@@ -1429,15 +1429,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     );
     const consumed = mounted.target.querySelector('[data-journal-stage-consumed]');
     assert.ok(consumed, 'the stage shows its consumption record instead');
-    assert.ok(consumed.textContent.includes(jcopy('Stage.Consumed')), 'says it was consumed, not will be');
-    assert.ok(consumed.textContent.includes(jcopy('Stage.SpentAtStart')));
+    const heading = [...consumed.querySelectorAll(':scope > .fab-region-heading > *')].map((n) => n.textContent);
+    assert.deepEqual(heading, [jcopy('Stage.Consumed'), jcopy('Stage.SpentAtStart')], 'consumed, not will be: KickerHeading');
     assert.ok(!consumed.textContent.includes(jcopy('Stage.Requirements')), 'never the pre-start heading');
-    const heading = consumed.querySelector(':scope > .fab-region-heading');
-    assert.deepEqual(
-      [heading?.querySelector('.fab-kicker')?.textContent, heading?.querySelector('.fab-region-heading-hint')?.textContent],
-      [jcopy('Stage.Consumed'), jcopy('Stage.SpentAtStart')],
-      'the receipt heads itself through KickerHeading'
-    );
     const rows = [...consumed.querySelectorAll('[data-list-row]')].map((row) => row.textContent);
     assert.equal(rows.length, 2, 'one row per recorded item');
     assert.ok(rows[0].includes('Star Iron'), `the recorded item, not the authored one: ${rows[0]}`);

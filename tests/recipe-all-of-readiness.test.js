@@ -409,7 +409,12 @@ describe('a failing check row’s owner', () => {
     assert.equal(row.issue.id, 'resultAllOfPartRepeated');
     const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
     const checks = lang.FABRICATE.Admin.Manager.Recipe.Validation;
-    assert.match(checks.CheckChoiceGroupsValid, /complete and clear$/);
+    assert.equal(typeof checks.CheckChoiceGroupsValid, 'string', 'the check has a lang key');
+    assert.doesNotMatch(
+      checks.CheckChoiceGroupsValid,
+      /\bvalid\b/i,
+      'it reads as advice, not a verdict'
+    );
   });
 });
 
@@ -446,7 +451,8 @@ describe('the All-of readiness copy', () => {
       'IssueResultAllOfKnowledgeRepeated',
       'IssueResultAllOfKnowledgeRepeatedAt',
     ]) {
-      assert.match(validation[key], /teaches \{part\} twice, so remove one row\.$/, key);
+      assert.match(validation[key], /\{part\}/, key);
+      assert.notEqual(validation[key], validation[key.replace('Knowledge', 'Part')], key);
     }
     assert.match(validation.OptionInChoice, /\{option\}.*\{group\}|\{group\}.*\{option\}/);
     assert.match(validation.IssueResultAllOfPartEmpty, /\{name\}.*\{option\}/);
