@@ -79,11 +79,11 @@ describe('ChoiceBand', () => {
 
   it('heads the band through KickerHeading: its kicker and its hint on one row', async () => {
     const { target } = await mountBand();
-    const heading = target.querySelector('[data-choice-band] > .fab-kicker-heading');
+    const heading = target.querySelector('[data-choice-band] > .fab-region-heading');
     assert.deepEqual(
       [
         heading.querySelector('.fab-kicker').textContent,
-        heading.querySelector('.fab-kicker-heading-hint').textContent,
+        heading.querySelector('.fab-region-heading-hint').textContent,
       ],
       ['band', 'hint']
     );

@@ -23,20 +23,20 @@
   let { label = '', hint = '', tone = 'default', ...rest } = $props();
 </script>
 
-<div class="fab-kicker-heading" {...rest}>
+<div class="fab-region-heading" {...rest}>
   {#if label}<Kicker as="span" {tone}>{label}</Kicker>{/if}
-  {#if hint}<span class="fab-kicker-heading-hint">{hint}</span>{/if}
+  {#if hint}<span class="fab-region-heading-hint">{hint}</span>{/if}
 </div>
 
 <style>
-  .fab-kicker-heading {
+  .fab-region-heading {
     display: flex;
     align-items: baseline;
     gap: var(--fab-space-2);
     min-height: 20px;
   }
 
-  .fab-kicker-heading-hint {
+  .fab-region-heading-hint {
     color: var(--fab-text-muted);
     font-size: 10.5px;
     line-height: 1.5;

@@ -272,13 +272,13 @@ describe('SlotTile faces, rendered', () => {
   });
 
   it('names the row through KickerHeading: the shared Kicker beside a 1.5 hint line', async () => {
-    const style = await computed('.fab-kicker-heading .fab-kicker', ['font-size', 'color']);
+    const style = await computed('.fab-region-heading .fab-kicker', ['font-size', 'color']);
     assert.deepEqual(style, {
       'font-size': '8.5px',
-      color: await expected('.fab-kicker-heading', 'color', 'var(--fab-text-muted)'),
+      color: await expected('.fab-region-heading', 'color', 'var(--fab-text-muted)'),
     });
     assert.deepEqual(
-      await computed('.fab-kicker-heading .fab-kicker-heading-hint', ['line-height']),
+      await computed('.fab-region-heading .fab-region-heading-hint', ['line-height']),
       {
         'line-height': '15.75px',
       }

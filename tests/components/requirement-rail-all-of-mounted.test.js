@@ -97,14 +97,14 @@ describe('RequirementRail over a band group', () => {
 
   it('heads the fixed region and the band alike, each through KickerHeading', async () => {
     const target = await mountRail();
-    const headings = [...target.querySelectorAll('.fab-kicker-heading')].map((heading) => [
+    const headings = [...target.querySelectorAll('.fab-region-heading')].map((heading) => [
       heading.querySelector('.fab-kicker')?.textContent.trim(),
-      Boolean(heading.querySelector('.fab-kicker-heading-hint')),
+      Boolean(heading.querySelector('.fab-region-heading-hint')),
     ]);
     assert.deepEqual(headings[0], [localized(`${BAND}.Fixed`), true]);
-    assert.ok(target.querySelector('[data-requirement-rail-region].fab-kicker-heading'));
+    assert.ok(target.querySelector('[data-requirement-rail-region].fab-region-heading'));
     assert.ok(
-      target.querySelector('[data-requirement-band="g-grip"] .fab-kicker-heading .fab-kicker'),
+      target.querySelector('[data-requirement-band="g-grip"] .fab-region-heading .fab-kicker'),
       'the band heads itself through KickerHeading'
     );
   });

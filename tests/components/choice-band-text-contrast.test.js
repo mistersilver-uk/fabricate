@@ -25,7 +25,7 @@ function firstClearing(stacks) {
 }
 
 test('the KickerHeading hint inks the first ink that clears every pane ground', () => {
-  assert.equal(token(HEADING, '.fab-kicker-heading-hint', 'color'), firstClearing(HINT_GROUNDS));
+  assert.equal(token(HEADING, '.fab-region-heading-hint', 'color'), firstClearing(HINT_GROUNDS));
 });
 
 for (const [label, selector] of [

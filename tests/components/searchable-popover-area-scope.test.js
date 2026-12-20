@@ -963,9 +963,9 @@ const PRIMITIVES = Object.freeze([
     // A kicker and its hint on one row, painted by its own scoped block.
     name: 'KickerHeading',
     components: Object.freeze(['src/ui/svelte/components/KickerHeading.svelte']),
-    roots: Object.freeze(['fab-kicker-heading']),
-    family: String.raw`fab-kicker-heading[\w-]*`,
-    anchors: Object.freeze(['fab-kicker-heading', 'fab-kicker-heading-hint']),
+    roots: Object.freeze(['fab-region-heading']),
+    family: String.raw`fab-region-heading[\w-]*`,
+    anchors: Object.freeze(['fab-region-heading', 'fab-region-heading-hint']),
     // Measured: 2 written, 0 family selectors, 0 owned.
     writtenFloor: 2,
     familyFloor: 0,

@@ -19,9 +19,9 @@ const harness = createMountedComponentHarness({
 /** The heading's root, its kicker and its hint, as their text or `null` when not drawn. */
 async function headingOf(props) {
   const target = await harness.mount(props);
-  const root = target.querySelector('.fab-kicker-heading');
+  const root = target.querySelector('.fab-region-heading');
   const kicker = root.querySelector('.fab-kicker');
-  const hint = root.querySelector('.fab-kicker-heading-hint');
+  const hint = root.querySelector('.fab-region-heading-hint');
   return {
     root,
     kicker: kicker ? kicker.textContent : null,
