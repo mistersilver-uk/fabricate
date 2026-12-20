@@ -29,6 +29,7 @@ player-journal-routed-bands-count-unordered
 player-journal-roll-line-count
 player-journal-roll-line-routed-count
 fabricate-journal-lifecycle-stale-choice
+fabricate-journal-lifecycle-waiting-coin-claimed-above
 fabricate-journal-blind-run
 fabricate-journal-blind-run-gm
 fabricate-journal-lifecycle-ready-single

@@ -9,7 +9,12 @@ import {
   resolveToolDisplayImage,
   resolveToolDisplayName,
 } from '../models/toolDisplay.js';
-import { affordsCurrencySpends, buildCurrencyAffordProbe } from '../systems/currencyAffordance.js';
+import {
+  affordsCurrencySpends,
+  buildCurrencyAffordProbe,
+  buildCurrencySpendsAffordProbe,
+} from '../systems/currencyAffordance.js';
+import { buildCurrencyBalanceProbe } from '../systems/currencyBalanceProbe.js';
 import {
   daysPerYearFromCalendar,
   hoursPerDayFromCalendar,
@@ -98,6 +103,15 @@ function createRunJournalBuilder(facade, recipeManager, presentTools = null) {
         currencySpends,
         facade.craftingEngine?._currencySeams?.() ?? {}
       ),
+    // The resolver's joint purse predicate, and the balance a band's currency part reads.
+    currencySpendsProbe: ({ actor, recipe }) =>
+      buildCurrencySpendsAffordProbe(
+        actor,
+        recipe,
+        facade.craftingEngine?._currencySeams?.() ?? {}
+      ),
+    currencyBalance: ({ actor, recipe }) =>
+      buildCurrencyBalanceProbe(actor, recipe, facade.craftingEngine?._currencySeams?.() ?? {}),
     getDismissedRunKeys: ({ actorUuid, viewerId }) =>
       facade.getDismissedJournalRunKeys({ actorUuid, viewerId }),
     getJournalActionAvailability: () => facade.getJournalRunAuthorityAvailability(),

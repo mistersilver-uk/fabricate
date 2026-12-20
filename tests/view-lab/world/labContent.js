@@ -3,7 +3,7 @@
  * harvested cache.
  */
 
-import { labAllOfRecipes } from './labAllOfRecipes.js';
+import { labAllOfRecipes, labCoinBandRecipes } from './labAllOfRecipes.js';
 import { seedJournalPrototype } from './labJournalPrototype.js';
 
 /** Foundry serves `public/` at the web root; the lab mounts the harvested cache here. */
@@ -3033,10 +3033,9 @@ export function buildLabContent({ journalCaseState = null } = {}) {
         currency: { enabled: true },
       },
     },
-    // LAST in the array on purpose. `RecipeManager.getRecipes()` returns recipes in persisted
-    // order, and the lab's journal runs are pinned to positional picks over the player-visible
-    // slice of that list — so a system inserted mid-array would re-point which recipes the
-    // already-captured journal frames describe, for no reason beyond where it was written.
+    // LAST in the array on purpose. `RecipeManager.getRecipes()` keeps persisted order, and the
+    // lab's journal runs pin positional picks over its player-visible slice, so a system inserted
+    // mid-array would re-point which recipes the captured journal frames describe.
     {
       id: LAB_SYSTEM_IDS.TIDEWRACK,
       name: 'Tidewrack Distillation',
@@ -3170,6 +3169,7 @@ export function buildLabContent({ journalCaseState = null } = {}) {
       ...RUNEWORK_RECIPES,
       ...TIDEWRACK_RECIPES,
       ...GLASSWORK_RECIPES,
+      ...labCoinBandRecipes({ recipe, systemId: LAB_SYSTEM_IDS.RUNEWORK }),
     ],
     environments: ENVIRONMENTS,
     gatheringConfig,

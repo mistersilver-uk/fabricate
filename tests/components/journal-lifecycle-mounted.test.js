@@ -16,6 +16,7 @@ import { getItemSourceReferences } from '../../src/utils/sourceUuid.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { createKeyedHarness } from '../helpers/keyedLocalizerHarness.js';
+import { labCurrencyReads } from '../helpers/labCurrencyReads.js';
 import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { hms, mentions, rendered } from '../helpers/localizedCopy.js';
 import { RUN_KICKER_CONTAINERS } from '../helpers/runKickerGround.js';
@@ -399,6 +400,7 @@ function makeBuilder(
     getDismissedRunKeys: () => dismissed,
     getJournalActionAvailability: () => authority,
     isActiveGM,
+    ...(content && labCurrencyReads(content, getSystem)),
   });
 }
 
@@ -1007,7 +1009,7 @@ function craftingPreviewFixture(mode, checkMode = 'none') {
 }
 
 /** The states whose fixture names an authored task or recipe of the seeded world, not the suite's stand-ins. */
-const LAB_SEEDED_WORLD_STATES = ['gathering-needs-tools'];
+const LAB_SEEDED_WORLD_STATES = ['gathering-needs-tools', 'waiting-coin-claimed-above'];
 
 describe('Journal versioned lifecycle (mounted)', () => {
   before(async () => {
@@ -2198,11 +2200,9 @@ describe('Journal versioned lifecycle (mounted)', () => {
     assert.equal(typeof buildLabRunStates, 'function');
     for (const [state, runId] of Object.entries(LAB_JOURNAL_CASE_STATE_RUN_IDS)) {
       if (!runId || ['legacy', 'redacted-owner'].includes(state)) continue;
-      // The history-data states need the seeded world for the same reason the prototype states
-      // do: their records name a real mining task and real recipes, and a substitute would
-      // resolve a different account's evidence under this state's name. So does the needs-tools
-      // state, which names the seeded world's `hb-task-icecap`. The workbench's states read the
-      // `workpiece` Ironworks and throw in any other world.
+      // The history-data states need the seeded world as the prototype states do: a substitute
+      // would resolve another account's evidence. So do the needs-tools state (`hb-task-icecap`)
+      // and the coin band (`rw-r-coin-claimed`); the workbench's states throw outside `workpiece`.
       const iterativeState = isIterativeState(state);
       const fixtureContent =
         Object.hasOwn(JOURNAL_PROTOTYPE_BINDINGS, state) ||

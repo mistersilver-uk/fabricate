@@ -220,27 +220,22 @@ export class RunJournalBuilder {
    * @param {Function} [deps.getSystem] `(systemId) => system|null`.
    * @param {Function} [deps.getTool] `(systemId, toolId) => { name, img }|null`.
    * @param {Function} [deps.getGatheringBlindSecret] `(runId) => { taskId, snapshot }|null`
-   *   — the GM-owned blind-run store, read for a GM viewer's preview and
-   *   ignored for every other viewer.
+   *   — the GM-owned blind-run store, read only for a GM viewer's preview.
    * @param {Function} [deps.isGatheringIdentityHidden] `({actor, viewer, environmentId, taskId})
-   *   => boolean` — whether run history must still name a blind gathering task
-   *   generically. Answered from the environment's reveal policy and the persisted reveal
-   *   state, never from actor ownership; unwired it discloses, because a builder with no
-   *   reveal source cannot tell a blind environment from a plain one.
+   *   => boolean` — whether history still names a blind gathering task generically, from the
+   *   reveal policy and persisted reveal state, never ownership; unwired it discloses, as a
+   *   builder with no reveal source cannot tell a blind environment from a plain one.
    * @param {Function} [deps.getGatheringTask] `(environmentId, taskId) => { name, img }|null`
    *   — the task's authored name/image, from the COMPOSED environment.
-   * @param {Function} [deps.getResultItem] `(itemUuid) => { name, img }|null` — labels a
-   *   produced item from a record that predates name/img capture.
+   * @param {Function} [deps.getResultItem] `(itemUuid) => { name, img }|null` for old records.
    * @param {Function} [deps.getComponent] `(systemId, componentId) => { name, img }|null` —
    *   powers a salvage run's title and the name/img fallback for a capture-less record.
    * @param {Function} [deps.getViewer] `() => viewer` (current Foundry user) for redaction.
    * @param {Function} [deps.localize] `(key, data?) => string`.
    * @param {Function} [deps.nowWorldTime] `() => number` current world time.
    * @param {Function} [deps.resolveComponentForItem] `(item, components, systemId) =>
-   *   component|null`. A SNAPSHOT collaborator, not a builder one: this builder never calls
-   *   it. It is supplied so the per-pass snapshot built here is the same complete value the
-   *   crafting and visibility passes build rather than a half of one — see
-   *   `passInventorySnapshot`'s header for what a half-snapshot does to each consumer.
+   *   component|null`. A SNAPSHOT collaborator this builder never calls, supplied so its per-pass
+   *   snapshot is the whole value the other passes build (see `passInventorySnapshot`).
    * @param {Function} [deps.gatheringToolsMissing] `({actor, run}) => boolean`: execute would refuse the run for a Tool.
    * @param {Function} [deps.getDismissedRunKeys] `({actorUuid, viewerId}) => Iterable<string>`.
    * @param {Function} [deps.getJournalActionAvailability] `() => {available, reason}`.
@@ -248,6 +243,8 @@ export class RunJournalBuilder {
    * @param {Function} [deps.resolveItemEssences] `({item, recipe}) => Record<string, number>`.
    * @param {Function} [deps.affordCurrency] `({actor, recipe, match}) => boolean`.
    * @param {Function} [deps.affordCurrencySpends] `({actor, recipe, currencySpends}) => boolean`.
+   * @param {Function} [deps.currencySpendsProbe] `({actor, recipe}) => (spends) => boolean`.
+   * @param {Function} [deps.currencyBalance] `({actor, recipe}) => {worth, balanceIn}`.
    */
   constructor({
     craftingRunManager = null,
@@ -273,6 +270,8 @@ export class RunJournalBuilder {
     resolveItemEssences = null,
     affordCurrency = null,
     affordCurrencySpends = null,
+    currencySpendsProbe = null,
+    currencyBalance = null,
     getAwardChoiceClaimability = null,
     gatheringToolsMissing = null,
     isActiveGM = null,
@@ -310,6 +309,8 @@ export class RunJournalBuilder {
     this._affordCurrency = typeof affordCurrency === 'function' ? affordCurrency : undefined;
     this._affordCurrencySpends =
       typeof affordCurrencySpends === 'function' ? affordCurrencySpends : null;
+    this._currencySpendsProbe = currencySpendsProbe;
+    this._currencyBalance = currencyBalance;
     this._awardChoiceClaimability = getAwardChoiceClaimability ?? (() => () => null);
     this._gatheringToolsMissing =
       typeof gatheringToolsMissing === 'function' ? gatheringToolsMissing : () => false;
@@ -1522,13 +1523,7 @@ export class RunJournalBuilder {
     }
   }
 
-  /**
-   * Whether the actor can afford the selection's currency as a set. The resolver's own probe is
-   * per option, so two currency ingredients each affordable alone but not together would resolve
-   * as success and then be refused by the engine's aggregate gate. `true` when
-   * nothing can answer, which is the predicate's stated meaning for an unanswerable input.
-   * @private
-   */
+  /** Whether the actor can afford the selection's currency as a set; `true` when nothing can answer. */
   _affordsCurrencySpends({ actor, recipe, selection }) {
     const currencySpends = iterableToArray(selection?.currencySpends);
     if (currencySpends.length === 0 || !this._affordCurrencySpends) return true;
@@ -1560,9 +1555,8 @@ export class RunJournalBuilder {
         missingGroups: invalidGroups.map((group) => ({ group })),
       };
     }
-    // An unresolvable option has no physical claim to test. Omit it ONLY from a
-    // candidate-edit probe: every resolvable group still shares the canonical stock
-    // ledger, and the persisted plan/full-stage readiness above remain untouched.
+    // An unresolvable option has no physical claim: omit it ONLY from a candidate-edit probe, so
+    // every resolvable group still shares the stock ledger and persisted readiness is untouched.
     const resolvableSet =
       invalidGroups.length === 0
         ? ingredientSet
@@ -1596,6 +1590,7 @@ export class RunJournalBuilder {
         typeof this._affordCurrency === 'function'
           ? (match) => this._affordCurrency({ actor, recipe, match }) === true
           : undefined,
+      affordSpendsTogether: this._currencySpendsProbe?.({ actor, recipe }) ?? undefined,
     });
   }
 
@@ -1615,6 +1610,10 @@ export class RunJournalBuilder {
       ingredientSet,
       optionOverrides,
       selection,
+      currency: {
+        currencyBalance: this._currencyBalance?.({ actor, recipe }) ?? null,
+        affordsTogether: this._currencySpendsProbe?.({ actor, recipe }) ?? undefined,
+      },
       resolve: (set, overrides) =>
         this._resolveIngredientSelection({
           ingredientSet: set,
@@ -1676,6 +1675,7 @@ export class RunJournalBuilder {
             item,
             this._resolveComponentForItem
           ),
+        currencyUnits: (recipe) => this._recipeManager?._resolveNormalizedCurrencyUnits?.(recipe),
       },
       args
     );

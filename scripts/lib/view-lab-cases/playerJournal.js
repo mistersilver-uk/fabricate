@@ -694,6 +694,28 @@ export const CASES = Object.freeze([
     kinds: ['player', 'journal'],
     sourceMatches: [JOURNAL_SOURCES, /^src\/ui\/svelte\/stores\/journalStore/],
   }),
+  // A coin band opened on 10 gp, met, its 30 gp frame short beside the 30 gp fee above it.
+  playerCase({
+    id: 'fabricate-journal-lifecycle-waiting-coin-claimed-above',
+    label: 'Player Journal — waiting coin claimed above',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'journal', journalCaseState: 'waiting-coin-claimed-above' },
+    steps: [{ selector: '[data-run-id="lab-v1-waiting-coin-claimed-above"]', scroll: true }],
+    expectTab: 'journal',
+    expectSelector: `[data-journal-detail][data-run-key*="lab-v1-waiting-coin-claimed-above"]${[
+      '[data-choice-band-frame="0"][data-frame-state="short"][aria-checked="false"]',
+      '[data-choice-band-frame="1"][data-frame-state="ready"][aria-checked="true"]',
+    ]
+      .map((frame) => `:has([data-journal-stage-band="rw-set-coin-claimed-g2"] ${frame})`)
+      .join('')}`,
+    kinds: ['player', 'journal'],
+    sourceMatches: [
+      JOURNAL_SOURCES,
+      /^src\/ui\/svelte\/stores\/journalStore/,
+      /^src\/ui\/presenters\/(?:RunJournalBuilder|runJournalChoiceAvailability|choiceBandFrames)\.js$/,
+    ],
+  }),
   ...journalBlindRunCases(),
   ...journalLifecycleCases(),
   ...journalHistoryBatchCases(),

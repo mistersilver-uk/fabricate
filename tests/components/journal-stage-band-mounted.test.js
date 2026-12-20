@@ -90,7 +90,32 @@ function availability({ selectedOptionIndex = 0, chosen = QUENCH } = {}) {
   };
 }
 
-function mountStage({ editable = true, busy = false, ...shape } = {}) {
+/** A currency frame the 10 gp purse cannot pay beside the 6 gp the stage claims above it. */
+const COIN = {
+  ...option(1, '6 gp', false, 0),
+  kind: 'currency',
+  need: 6,
+  held: 0,
+  unitLabel: 'Gold',
+};
+const coinAvailability = () => ({
+  routes: [],
+  choices: [
+    {
+      groupId: 'g-quench',
+      selectedOptionIndex: 1,
+      options: [QUENCH, COIN],
+      band: true,
+      report: [
+        [{ have: 2, need: 1, claimedAbove: 0, satisfied: true }],
+        [{ have: 10, need: 6, claimedAbove: 6 }],
+      ],
+    },
+  ],
+  requirements: [{ groupId: 'g-quench', name: 'Quench', selectedOptionIndex: 1, option: COIN }],
+});
+
+function mountStage({ editable = true, busy = false, selectionAvailability, ...shape } = {}) {
   const writes = [];
   const journal = {
     busyRunId: busy ? 'run-1' : null,
@@ -98,7 +123,11 @@ function mountStage({ editable = true, busy = false, ...shape } = {}) {
       writes.push(plan.ingredientOptionOverrides);
     },
   };
-  const step = { stepId: 's1', selectionAvailability: availability(shape), selectionPlan: {} };
+  const step = {
+    stepId: 's1',
+    selectionAvailability: selectionAvailability ?? availability(shape),
+    selectionPlan: {},
+  };
   return harness
     .mount({ step, run: { id: 'run-1' }, journal, editable })
     .then((target) => ({ target, writes }));
@@ -133,6 +162,28 @@ describe('StepDetails with a Choose one band', () => {
       frame(target, '1').textContent.includes(
         localized('FABRICATE.App.Crafting.Band.NeedMore', { count: 1, name: 'Brine' })
       )
+    );
+  });
+
+  it('reads a currency frame short in its unit beside the currency used above it', async () => {
+    const { target } = await mountStage({ selectionAvailability: coinAvailability() });
+
+    assert.equal(frame(target, '1').getAttribute('aria-checked'), 'true');
+    assert.equal(frame(target, '1').dataset.frameState, 'short');
+    const text = frame(target, '1').textContent;
+    assert.ok(
+      text.includes(
+        localized('FABRICATE.App.Crafting.Band.NeedMoreCurrency', {
+          count: 2,
+          unit: 'Gold',
+          name: '6 gp',
+        })
+      ),
+      text
+    );
+    assert.ok(
+      text.includes(localized('FABRICATE.App.Crafting.Band.UsedAbove', { count: 6 })),
+      text
     );
   });
 

@@ -156,6 +156,8 @@ export function stageBands(availability) {
           img: part?.img ?? null,
           icon: part?.icon ?? null,
           colorToken: part?.colorToken ?? null,
+          isCurrency: part?.kind === 'currency',
+          unitLabel: part?.unitLabel ?? '',
           ...arrayOrEmpty(choice.report)[at]?.[partIndex],
         })),
       };

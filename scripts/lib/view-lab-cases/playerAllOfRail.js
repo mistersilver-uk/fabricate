@@ -4,12 +4,14 @@
  * its coal, and pressing the short All-of frame chooses it and refuses the craft with its reason;
  * `sm-r-allof-none` funds neither option, so its default frame opens short; `sm-r-allof-claimed`
  * draws its fixed row above two bands, the first's All-of short through the steel ingot claimed above.
+ * `rw-r-coin-claimed` opens its coin band on 10 gp, met, with the 30 gp frame short beside the 30 gp
+ * fee claimed above it, its foot and detail in the wording before #3587.
  * Each runs at the default size and at 1024x640, where every frame stays inside its band.
  * Under `reward-group-all-of` the crafting outputs draw a result All-of, Bend Horseshoe's smith's
  * kit of two ingots and the guild bounty, as one entry in its group's Well.
  */
 
-import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
+import { CRAFTING_ROUTED_CHECK, CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
 const SOURCES = Object.freeze([
@@ -82,6 +84,20 @@ const CLAIMED = {
     `${claimedBand('g3')} [data-choice-band-frame="0"][aria-checked="true"]`,
   ],
 };
+const coinBand = '[data-requirement-band="rw-set-coin-claimed-g2"]';
+const COIN = {
+  recipeId: 'rw-r-coin-claimed',
+  recipeName: 'Ward a Guild Seal',
+  // A Runework recipe, the world's currency system, so it renders the routed-by-check body.
+  sourceMatches: [
+    CRAFTING_ROUTED_CHECK,
+    ...SOURCES.filter((pattern) => pattern !== CRAFTING_SIMPLE),
+  ],
+  expectHas: [
+    `${coinBand} [data-choice-band-frame="0"][data-frame-state="short"][aria-checked="false"]`,
+    `${coinBand} [data-choice-band-frame="1"][data-frame-state="ready"][aria-checked="true"]`,
+  ],
+};
 const NARROW = { position: { width: 1024, height: 640 }, kinds: ['responsive'] };
 
 export const CASES = Object.freeze([
@@ -135,5 +151,10 @@ export const CASES = Object.freeze([
     id: 'player-crafting-all-of-none',
     label: 'Player app — Crafting band with no option it can fund',
     ...NONE,
+  }),
+  allOfCase({
+    id: 'player-crafting-band-coin-claimed-above',
+    label: 'Player app — Crafting coin band short beside the fee claimed above it',
+    ...COIN,
   }),
 ]);

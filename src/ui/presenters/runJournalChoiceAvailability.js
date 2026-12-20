@@ -12,6 +12,7 @@ import {
   stringOrEmpty,
   stringOrNull,
 } from '../../systems/gatheringEngineInternals.js';
+import { currencyStock } from '../../systems/recipeBandDisplay.js';
 import {
   STAGE_BLOCKERS,
   missingGroupBlocker,
@@ -55,9 +56,10 @@ function unitsOf(plan, itemId) {
 /**
  * Per option, per part, `{ have, need, claimedAbove }` against the stage's selection, read off the
  * presentations' held candidates; an option the probe funds reads every part met. A currency part
- * is judged on its own affordability, `affords(row)`.
+ * reads the balance in its unit against the currency above it, as the crafting window does; with
+ * no readable balance, its own affordability `affords(row)` and `currency.affordsTogether`.
  */
-function bandReport(group, ingredientSet, selection, options, affords) {
+function bandReport(group, ingredientSet, selection, options, { affords, currency }) {
   const groups = iterableToArray(ingredientSet.ingredientGroups);
   const presentationOf = new Map();
   for (const [index, option] of iterableToArray(group?.options).entries()) {
@@ -77,10 +79,8 @@ function bandReport(group, ingredientSet, selection, options, affords) {
         key: item.itemId,
         held: item.held,
       })),
-    currencyOf: (row) => ({
-      have: affords(row) ? Number(row?.match?.amount) || 0 : 0,
-      claimedAbove: 0,
-    }),
+    currencyOf: (row, prior) =>
+      currencyStock(row, prior, { ...currency, affordCurrency: () => affords(row) }),
   }).reportBand(groups.indexOf(group));
   return report.map((parts, index) => (options[index].available ? parts.map(metPart) : parts));
 }
@@ -98,7 +98,7 @@ function heldOf(presentation) {
 
 /**
  * `resolve(set, overrides)` is the edit-feasibility probe and `present(option, index, available)`
- * the option's presentation.
+ * the option's presentation. `currency` is `{ currencyBalance, affordsTogether }`, both optional.
  */
 export function choiceAvailability({
   group,
@@ -107,6 +107,7 @@ export function choiceAvailability({
   selection,
   resolve,
   present,
+  currency = {},
 }) {
   const groupId = stringOrNull(group?.id);
   const remainder = satisfiableRemainder(ingredientSet, group, (set) =>
@@ -143,7 +144,7 @@ export function choiceAvailability({
     options,
     ...(routesToBand(group) && {
       band: true,
-      report: bandReport(group, ingredientSet, selection, options, affords),
+      report: bandReport(group, ingredientSet, selection, options, { affords, currency }),
     }),
   };
 }
