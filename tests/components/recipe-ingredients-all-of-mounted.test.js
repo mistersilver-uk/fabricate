@@ -2,8 +2,9 @@
  * The All-of Alternative on the real Ingredients tab and the Tool repair set: the mode gate on `and`,
  * a multi-step recipe's step included, a split All-of spliced into the set as requirements with
  * ids and the group's name, focus on the first of them, and the tab's polite region saying so
- * after focus has moved (again for the same sentence, and never when focus did not land). Each
- * All-of readiness issue's address resolves onto the drawn All-of box, where Go to lands.
+ * after focus has moved (again for the same sentence, and never when focus did not land), as it
+ * does after an and or an append makes an All-of, and an Any one of box heads with its accent Chip.
+ * Each All-of readiness issue's address resolves onto the drawn All-of box, where Go to lands.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -19,6 +20,7 @@ import { createKeyedI18n, rendered } from '../helpers/localizedCopy.js';
 import {
   disposeManagerSuite,
   managerComponent,
+  managerLocalizer,
   useKeyedLocalization,
 } from './manager-mounted-shared.js';
 
@@ -49,7 +51,12 @@ async function render(path, props) {
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = createClassComponent({ component: await managerComponent(path), target, props });
+  mounted = createClassComponent({
+    component: await managerComponent(path),
+    target,
+    props,
+    context: managerLocalizer(),
+  });
   await settle();
 }
 
@@ -486,7 +493,29 @@ describe('the Any one of box', () => {
     const box = pill.closest('[data-recipe-group]');
     const name = target.querySelector(`[id="${box.getAttribute('aria-labelledby')}"]`);
     assert.ok(pill.contains(name), 'the box is named by the pill');
-    assert.ok(name.textContent.trim(), 'the name is not blank');
-    assert.equal(name.textContent.trim(), pill.textContent.trim(), 'the name is the pill’s text');
+    assert.equal(name.textContent.trim(), rendered('FABRICATE.Admin.Manager.Recipe.AnyOneOf'));
+  });
+});
+
+describe('the Ingredients tab says what an and or an append made', () => {
+  const NOW = 'FABRICATE.Admin.Manager.Recipe.AllOf.Now';
+  /** Opens the trigger at `selector` and picks its component item once its menu is drawn. */
+  async function pick(selector) {
+    target.querySelector(selector).click();
+    await settle();
+    document.querySelector('[data-menu-item$="-component"]').click();
+    await settle();
+    await wait(ANNOUNCE_AFTER_FOCUS_MS + 30);
+  }
+
+  it('says the option is all of two after and, then of three after an append', async () => {
+    const changes = await openTab([member]);
+    await pick(AND);
+    const [converted] = changes.at(-1)[0].ingredientGroups[0].options;
+    assert.equal(converted.allOf.length, 2, 'the member became an All-of of two');
+    assert.equal(announced(), rendered(NOW, { n: 1, count: 2 }));
+    await pick('[data-recipe-add="all-of-part"]');
+    assert.equal(changes.at(-1)[0].ingredientGroups[0].options[0].allOf.length, 3);
+    assert.equal(announced(), rendered(NOW, { n: 1, count: 3 }));
   });
 });

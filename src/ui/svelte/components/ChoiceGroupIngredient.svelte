@@ -178,9 +178,24 @@
     onChange(withEntries(rest));
   }
 
+  // Converting or appending focuses the new part and says how many the option now holds.
+  const now = (index, count) =>
+    localizeOr(
+      'FABRICATE.Admin.Manager.Recipe.AllOf.Now',
+      'Option {n} is now all of {count} requirements.',
+      { n: index + 1, count }
+    );
+
   function convert(index, kind) {
-    pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD });
+    pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD, message: now(index, 2) });
     onChange(convertToAllOf(group, index, kind));
+  }
+
+  function append(index, kind) {
+    const count = options[index].allOf.length + 1;
+    const message = now(index, count);
+    pendingFocus.arm({ at: index, part: count - 1, selector: NAME_FIELD, message });
+    onChange(withPart(group, index, kind));
   }
 
   const nameOf = (entry) =>
@@ -327,7 +342,7 @@
     )}
     validationTarget={group?.id ? `ingredient-group-${group.id}-option-${index + 1}` : undefined}
     row={partRow}
-    onAppend={(kind) => onChange(withPart(group, index, kind))}
+    onAppend={(kind) => append(index, kind)}
     onUngroup={() => ungroup(index)}
     onRemove={() => removeOption(index, true)}
   />
