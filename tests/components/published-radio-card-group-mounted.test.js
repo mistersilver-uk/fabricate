@@ -145,7 +145,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published RadioCardGroup', () => {
-  it('describes the thirteen keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the fifteen keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('RadioCardGroup');
     assert.deepEqual(Object.keys(described.props), [
       'options',
@@ -161,6 +161,8 @@ describe('the published RadioCardGroup', () => {
       'max',
       'capReason',
       'countTemplate',
+      'legendVisible',
+      'hint',
     ]);
     assert.deepEqual(described.props.onChange, { kind: 'callback', required: true });
     assert.equal(described.root, 'any');
@@ -540,15 +542,7 @@ describe('an option’s example and badge on the published RadioCardGroup', () =
 });
 
 describe('what the published RadioCardGroup refuses', () => {
-  for (const key of [
-    'groupName',
-    'cardId',
-    'hint',
-    'legendVisible',
-    'optionDataAttr',
-    'class',
-    'optionBody',
-  ]) {
+  for (const key of ['groupName', 'cardId', 'optionDataAttr', 'class', 'optionBody']) {
     it(`refuses ${key}, which it does not publish (M13)`, () => {
       assertRefused({ [key]: 'x' }, `"${key}" is not a data attribute`);
     });

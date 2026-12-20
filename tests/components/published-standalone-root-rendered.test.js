@@ -70,6 +70,10 @@ const UNREACHED = Object.freeze([
   'icon-button-disabled',
   'cards-disabled',
   'pagination-persistent-single',
+  'armed-danger-disabled',
+  'log-list-inert',
+  'world-clock-info',
+  'world-clock-warning',
 ]);
 /** The specimens no pointer is moved over, and those whose hover target need not change. */
 const UNHOVERED = Object.freeze([
@@ -79,10 +83,14 @@ const UNHOVERED = Object.freeze([
   'well-unlabelled',
   'well-titled',
   ...TONED_WELLS,
+  'log-list-inert',
+  'world-clock-info',
+  'world-clock-warning',
 ]);
 const INERT = Object.freeze([
   'button-disabled',
   'button-busy',
+  'button-unavailable',
   'stepper-disabled',
   'search-empty',
   'search-holding',
@@ -108,6 +116,10 @@ const INERT = Object.freeze([
   'pagination-persistent-single',
   'icon-picker-chosen',
   'icon-picker-no-match',
+  'armed-danger-armed',
+  'armed-danger-disabled',
+  'armed-danger-busy',
+  'filter-bar-search',
 ]);
 
 /** The keys whose every value the specimens draw, and the values no literal in a component names. */
@@ -132,6 +144,8 @@ const VOCABULARY_KEYS = Object.freeze([
   'as',
   'footerLayout',
   'activation',
+  'unavailable',
+  'legendVisible',
 ]);
 const DECLARED_VOCABULARIES = Object.freeze({
   columns: Object.freeze(['1', '2', '3']),
@@ -199,7 +213,8 @@ function comparedLiterals(ast, local) {
 
 /**
  * A published key's vocabulary, read from its component: its default, unless the key is required,
- * and each value it maps or compares.
+ * and each value it maps or compares; a text key's is empty and set, or only set where it is
+ * required and nothing waives it.
  */
 function vocabularyOf(entry, key, declaredBy = DECLARED_VOCABULARIES) {
   const ast = componentAstOf(entry.path);
@@ -218,7 +233,9 @@ function vocabularyOf(entry, key, declaredBy = DECLARED_VOCABULARIES) {
     const defaulted = entry.props[key].required === true ? [] : [String(fallback)];
     return { kind: 'listed', fallback, values: [...new Set([...defaulted, ...read])] };
   }
-  return { kind: 'text', fallback, values: ['', 'text'] };
+  const { required, waivedBy = [] } = entry.props[key];
+  const empty = required === true && waivedBy.length === 0 ? [] : [''];
+  return { kind: 'text', fallback, values: [...empty, 'text'] };
 }
 
 function valueOf(vocabulary, props, key) {
@@ -294,7 +311,8 @@ describe('the standalone specimen table', () => {
         if (!Object.hasOwn(entry.props, key)) continue;
         const vocabulary = vocabularyOf(entry, key);
         read.add(`${name} ${key}`);
-        assert.ok(vocabulary.values.length > 1, `${name} ${key} reads a vocabulary`);
+        const least = vocabulary.kind === 'text' ? 1 : 2;
+        assert.ok(vocabulary.values.length >= least, `${name} ${key} reads a vocabulary`);
         const drawn = new Set(
           Object.values(specimens).map(({ props }) => valueOf(vocabulary, props, key))
         );

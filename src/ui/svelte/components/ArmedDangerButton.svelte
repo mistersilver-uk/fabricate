@@ -7,12 +7,12 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `token` | `<action>:<documentId>` | `''` | The arm token, keyed on the target document id and never a row index, because a surface that re-projects its rows turns an index into a misfire on another record. |
-  | `armed` | boolean | `false` | Whether this control holds the owner's single armed token; mutual exclusion is the owner's invariant. |
+  | `armed` | boolean | `false` | Whether this control holds the owner's single armed token; mutual exclusion is the owner's invariant. Only `true` arms it. |
   | `idleLabel` / `armedLabel` / `busyLabel` / `idleIcon` / `armedIcon` / `busyIcon` | localized strings / Font Awesome classes | `''` / trash, triangle-exclamation, spinner | Copy and glyph per face; `idleIcon=""` drops the idle glyph only, and no caller may suppress the armed glyph. |
   | `idleAriaLabel` / `armedAriaLabel` / `ariaDescribedBy` | consequence sentences / element id | `''` | Each sentence contains its face's visible label (WCAG 2.5.3 Label in Name), and the busy face's name is `busyLabel`; `ariaDescribedBy` is omitted rather than emitted empty. |
   | `disabled` | boolean | `false` | Native, and refuses arming and confirming. Disabling a focused button fires blur in Chromium and Firefox, which disarms an armed control and leaves the keyboard on `document.body`; happy-dom fires no such blur. |
   | `busy` | boolean | `false` | The caller's own in-flight flag, never derived from `armed`. It is `Button`'s `busy`: `aria-busy` and `aria-disabled` and never `disabled`, so the control keeps focus and refuses the press. |
-  | `showTitle` | boolean | `true` | Whether the accessible name is also a hover `title`. |
+  | `showTitle` | boolean | `true` | Whether the face's consequence sentence, or its visible label when it has none, is also a hover `title`. |
   | `size` | `''` \| `'38'` | `''` | `Button`'s rung: `'38'` stands it among the page header's 38px actions, and anything else draws 34. |
 
   Callbacks:
@@ -34,13 +34,15 @@
 <script>
   import Button from './Button.svelte';
 
+  const ARMED_ICON = 'fas fa-triangle-exclamation';
+
   let {
     token = '',
     armed = false,
     idleLabel = '',
     armedLabel = '',
     idleIcon = 'fas fa-trash',
-    armedIcon = 'fas fa-triangle-exclamation',
+    armedIcon = ARMED_ICON,
     idleAriaLabel = '',
     armedAriaLabel = '',
     ariaDescribedBy = '',
@@ -58,22 +60,23 @@
   let element = $state(null);
 
   const inFlight = $derived(busy === true);
+  const isArmed = $derived(armed === true);
 
   function faceOf(busyFace, armedFace, idleFace) {
     if (busy === true) return busyFace;
-    if (armed) return armedFace;
+    if (isArmed) return armedFace;
     return idleFace;
   }
 
   const label = $derived(faceOf(busyLabel, armedLabel, idleLabel));
-  const icon = $derived(faceOf(busyIcon, armedIcon, idleIcon));
+  const icon = $derived(faceOf(busyIcon, armedIcon || ARMED_ICON, idleIcon));
   const consequence = $derived(faceOf(busyLabel, armedAriaLabel, idleAriaLabel));
   const isInert = $derived(disabled === true || inFlight);
   const atRung38 = $derived(String(size ?? '') === '38');
 
   function handleClick() {
     if (isInert) return;
-    if (armed) {
+    if (isArmed) {
       onConfirm(token);
       return;
     }
@@ -81,7 +84,7 @@
   }
 
   function handleKeydown(event) {
-    if (event.key !== 'Escape' || !armed || inFlight) return;
+    if (event.key !== 'Escape' || !isArmed || inFlight) return;
     event.preventDefault();
     event.stopPropagation();
     onDisarm(token);
@@ -89,7 +92,7 @@
 
   function handleBlur() {
     if (inFlight) return;
-    if (armed) onDisarm(token);
+    if (isArmed) onDisarm(token);
   }
 
   export function focus() {
@@ -103,14 +106,14 @@
   {icon}
   busy={inFlight}
   disabled={disabled === true}
-  class={armed && !inFlight ? 'is-armed' : ''}
+  class={isArmed && !inFlight ? 'is-armed' : ''}
   bind:element
-  data-armed={armed ? 'true' : 'false'}
+  data-armed={isArmed ? 'true' : 'false'}
   data-busy={inFlight ? 'true' : 'false'}
   data-arm-token={token}
   ariaLabel={consequence}
   aria-describedby={ariaDescribedBy || undefined}
-  title={showTitle ? consequence : undefined}
+  title={showTitle ? consequence || label : undefined}
   onclick={handleClick}
   onkeydown={handleKeydown}
   onblur={handleBlur}><span>{label}</span></Button

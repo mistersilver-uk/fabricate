@@ -11,10 +11,12 @@ import { flushSync, mount, unmount, untrack } from 'svelte';
 import { reportPublishedLoadFailure } from './deferredChunkFailureReport.js';
 import { publishedComponentSeam } from './publishedComponentSeam.js';
 import ActionMenu from './svelte/components/ActionMenu.svelte';
+import ArmedDangerButton from './svelte/components/ArmedDangerButton.svelte';
 import Avatar from './svelte/components/Avatar.svelte';
 import BandedBar from './svelte/components/BandedBar.svelte';
 import Button from './svelte/components/Button.svelte';
 import Callout from './svelte/components/Callout.svelte';
+import Caption from './svelte/components/Caption.svelte';
 import Chip from './svelte/components/Chip.svelte';
 import ChoiceGroup from './svelte/components/ChoiceGroup.svelte';
 import DataTable from './svelte/components/DataTable.svelte';
@@ -25,6 +27,7 @@ import EditorValidationSurface from './svelte/components/EditorValidationSurface
 import EmptyState from './svelte/components/EmptyState.svelte';
 import Field from './svelte/components/Field.svelte';
 import FillBar from './svelte/components/FillBar.svelte';
+import FilterBar from './svelte/components/FilterBar.svelte';
 import IconButton from './svelte/components/IconButton.svelte';
 import IconPicker from './svelte/components/IconPicker.svelte';
 import InfoStrip from './svelte/components/InfoStrip.svelte';
@@ -32,6 +35,8 @@ import InspectorCard from './svelte/components/InspectorCard.svelte';
 import Kicker from './svelte/components/Kicker.svelte';
 import KindAdder from './svelte/components/KindAdder.svelte';
 import ListRow from './svelte/components/ListRow.svelte';
+import ListState from './svelte/components/ListState.svelte';
+import LogList from './svelte/components/LogList.svelte';
 import Medallion from './svelte/components/Medallion.svelte';
 import Meter from './svelte/components/Meter.svelte';
 import Modal from './svelte/components/Modal.svelte';
@@ -55,6 +60,7 @@ import TintSwatches from './svelte/components/TintSwatches.svelte';
 import ToggleCard from './svelte/components/ToggleCard.svelte';
 import Typeahead from './svelte/components/Typeahead.svelte';
 import Well from './svelte/components/Well.svelte';
+import WorldClockChip from './svelte/components/WorldClockChip.svelte';
 import PublishedComponentHost from './svelte/published/PublishedComponentHost.svelte';
 import { APP_TOOLTIPS } from './svelte/util/appLocalizer.js';
 import { foundryTooltips } from './svelte/util/foundryTooltip.js';
@@ -106,6 +112,12 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/EditorValidationSurface.svelte': EditorValidationSurface,
   'src/ui/svelte/components/DataTable.svelte': DataTable,
   'src/ui/svelte/components/SetPicker.svelte': SetPicker,
+  'src/ui/svelte/components/ArmedDangerButton.svelte': ArmedDangerButton,
+  'src/ui/svelte/components/LogList.svelte': LogList,
+  'src/ui/svelte/components/WorldClockChip.svelte': WorldClockChip,
+  'src/ui/svelte/components/FilterBar.svelte': FilterBar,
+  'src/ui/svelte/components/ListState.svelte': ListState,
+  'src/ui/svelte/components/Caption.svelte': Caption,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

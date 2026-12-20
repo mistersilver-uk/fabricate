@@ -3,7 +3,7 @@
   journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, art, tone, outcome:
   { icon, label, tone, props }, props }[]`), `ariaLabel` (required), `selectedKey`, `onOpen(entry)`
   (absent, entries are inert). An outcome is a `Chip` saying its `label`, in the secondary ink for a
-  tone it does not map. `action` (a snippet drawn beside each open control) and `class`.
+  tone it does not map, and with no glyph for a blank `icon`. `action` (a snippet drawn beside each open control) and `class`.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
@@ -11,6 +11,10 @@
   import Medallion from './Medallion.svelte';
 
   const OUTCOME_TONES = { success: 'positive', danger: 'danger', warning: 'warning', info: 'info' };
+
+  /** The outcome's glyph class, or none for an icon that is not a non-blank string. */
+  const glyphOf = (icon) =>
+    typeof icon === 'string' && icon.trim() !== '' ? `fas ${icon.trim()}` : undefined;
 
   let {
     entries = [],
@@ -45,7 +49,7 @@
       class="fab-log-list-outcome"
       density="list"
       tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
-      icon={`fas ${entry.outcome.icon}`}>{entry.outcome.label}</Chip
+      icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
     >
   {/if}
 {/snippet}
@@ -181,6 +185,12 @@
 
   /* Hovered entries take secondary ink; each ink clears 4.5:1 on its ground (`log-list-time-contrast.test.js`). */
   .fab-log-list-entry.is-open:not(.is-selected):hover .fab-log-list-when {
+    color: var(--fab-text-secondary);
+  }
+
+  /* A failed entry's time takes secondary too: a companion may draw the list over any ground, and
+     the muted ink falls short on the danger fill over the deepest one. */
+  .fab-log-list-entry.is-danger .fab-log-list-when {
     color: var(--fab-text-secondary);
   }
 </style>

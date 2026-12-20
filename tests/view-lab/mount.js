@@ -854,7 +854,7 @@ const LAB_SPECIMENS = Object.freeze({
   'published-modal-scrim': () => import('./fixtures/PublishedModalScrim.svelte'),
   // Three open dialogs, one per width rung, each with its icon and a subtitle.
   'published-modal-sizes': () => import('./fixtures/PublishedModalSizes.svelte'),
-  // The twenty-three entries that state a standalone style root, in targets with no Fabricate root
+  // The twenty-seven entries that state a standalone style root, in targets with no Fabricate root
   // and under one.
   'published-standalone': () => import('./fixtures/PublishedStandalone.svelte'),
 });

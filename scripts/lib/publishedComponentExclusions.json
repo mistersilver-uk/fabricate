@@ -5,10 +5,6 @@
       "reason": "domain-coupled: its severity, visibility, trigger sentence and activities are Fabricate complication records, and its three variants are the complication screens' own."
     },
     {
-      "path": "src/ui/svelte/components/ArmedDangerButton.svelte",
-      "reason": "no-consumer: a companion confirms a destructive press in its own dialog, so Fabricate's arm-then-confirm state is not offered."
-    },
-    {
       "path": "src/ui/svelte/components/ChanceSlider.svelte",
       "reason": "no-consumer: resolveColor is a function prop Fabricate calls while it renders, which no shipped kind carries; a companion sets a number through Stepper."
     },
@@ -19,18 +15,6 @@
     {
       "path": "src/ui/svelte/components/EssencePool.svelte",
       "reason": "domain-coupled: its thresholds, allocation and sources are Fabricate essence records, and its readings run while Fabricate renders."
-    },
-    {
-      "path": "src/ui/svelte/components/FilterBar.svelte",
-      "reason": "no-consumer: a toolbar section around the manager's filter controls; a companion arranges its own published controls."
-    },
-    {
-      "path": "src/ui/svelte/components/ListState.svelte",
-      "reason": "no-consumer: the loading and error forms of a Fabricate manager list, whose state the companion's own list does not share; publishing it later is additive."
-    },
-    {
-      "path": "src/ui/svelte/components/LogList.svelte",
-      "reason": "item-spread: each entry spreads entry.props and entry.outcome.props as attributes."
     },
     {
       "path": "src/ui/svelte/components/OutcomeLadder.svelte",
@@ -67,10 +51,6 @@
     {
       "path": "src/ui/svelte/components/TintPicker.svelte",
       "reason": "no-consumer: the manager's tint popover and free-hex entry, whose onChange SearchablePopover calls as onSelect; a companion draws its swatch strip through the published TintSwatches."
-    },
-    {
-      "path": "src/ui/svelte/components/WorldClockChip.svelte",
-      "reason": "no-consumer: data props over Chip's private clock presentation, with no companion caller; publishing it later is additive."
     },
     {
       "path": "src/ui/svelte/components/XrefList.svelte",

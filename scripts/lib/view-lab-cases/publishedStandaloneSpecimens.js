@@ -23,6 +23,7 @@ export const PUBLISHED_SEAM_SOURCES = Object.freeze([
   /^src\/ui\/publishedComponentManifest\.js$/,
   /^src\/ui\/publishedRequirementEditorManifest\.js$/,
   /^src\/ui\/publishedTableManifest\.js$/,
+  /^src\/ui\/publishedListManifest\.js$/,
   /^src\/ui\/publishedComponents\.svelte\.js$/,
   /^src\/ui\/svelte\/published\/PublishedComponentHost\.svelte$/,
 ]);
@@ -39,12 +40,12 @@ export const OPEN_PANEL_SOURCES = Object.freeze([
 ]);
 
 /**
- * The standalone fixture's ground, its three columns, one target by key, the style root the seam
+ * The standalone fixture's ground, its four columns, one target by key, the style root the seam
  * writes in it, and the player window's root.
  */
 const STANDALONE_GROUND = '[data-lab-standalone-ground]';
 const STANDALONE_COLUMNS = Object.freeze(
-  [1, 2, 3].map((column) => `${STANDALONE_GROUND} > [data-lab-standalone-column="${column}"]`)
+  [1, 2, 3, 4].map((column) => `${STANDALONE_GROUND} > [data-lab-standalone-column="${column}"]`)
 );
 const STANDALONE_TARGET = (key) => `[data-lab-standalone-target="${key}"]`;
 const STANDALONE_ROOT = '.fabricate.fabricate-standalone-root';
@@ -58,7 +59,8 @@ const FABRICATE_WINDOW = '.fabricate.fabricate-app';
  * control, a card's switch, a ticked checkbox's box, an open disclosure's head and the typeahead's
  * input; then the select's, the icon picker's and the action menu's triggers, the opener, the
  * closed dialog's `null`, which draws nothing in its target, two more cards' switches, the
- * closed popover's hidden element and the swatch strip's checked swatch.
+ * closed popover's hidden element and the swatch strip's checked swatch; then the danger press,
+ * the selected log entry's open control, the clock's label and the filter bar's search box.
  */
 const STANDALONE_DRAWN = Object.freeze([
   Object.freeze({
@@ -94,6 +96,12 @@ const STANDALONE_DRAWN = Object.freeze([
     popover: '.fabricate-popover-origin[hidden]',
     swatches: '.fabricate-tint-swatches [role="radio"][aria-checked="true"]',
   }),
+  Object.freeze({
+    danger: 'button[data-armed="false"]',
+    log: '.fab-log-list .fab-log-list-open[aria-pressed="true"]',
+    clock: '.fab-world-clock-chip .fab-world-clock-label',
+    filter: '.fabricate-filter-bar input[type="search"]',
+  }),
 ]);
 /** Each drawing `within` its target, and each target that draws nothing `closed`. */
 const holdingDrawn = (within, closed) =>
@@ -119,11 +127,12 @@ const STANDALONE_BARE = `${STANDALONE_GROUND}:not(.fabricate, .fabricate *)${hol
 const STANDALONE_IN_WINDOW = `${FABRICATE_WINDOW} ${STANDALONE_GROUND}:not(:has(${STANDALONE_ROOT}))${holdingDrawn(' ', ':empty')}`;
 
 /**
- * Wide enough for the three columns, and tall enough for the longest: the second column's nine
- * targets measured 629px against a 602px content area at 640, so 760 leaves its content
- * about 90px of headroom, under the viewport's 1002px ceiling.
+ * Wide enough for the four columns, 380px a column beside the three that fitted at 1200, and tall
+ * enough for the longest: the second column's nine targets measured 629px against a 602px content
+ * area at 640, so 760 leaves its content about 90px of headroom, under the viewport's 1002px
+ * ceiling.
  */
-const STANDALONE_WINDOW = Object.freeze({ width: 1200, height: 760 });
+const STANDALONE_WINDOW = Object.freeze({ width: 1580, height: 760 });
 
 /** The standalone layer's panel, in the container the seam mounts there, of the class `panel`. */
 const STANDALONE_LAYER_PANEL = (panel) =>
@@ -157,21 +166,21 @@ export const CASES = Object.freeze([
   standaloneCase({
     id: 'published-standalone',
     label:
-      'Specimen, mounted through the published seam — the twenty-three entries that state a standalone style root, each in a target of its own under a classless window frame with no Fabricate root above it, in three 360px columns on a --fab-bg-1 ground the companion paints, because the style root paints none: in the first column, top to bottom, a primary Button, an IconButton, a StatusToggle on, a StatusToggle off that announces as a switch, a ToggleCard titled Spend when this stage begins with its second line and a hammer glyph, its switch on, an InspectorCard holding a Well labelled Chosen reagents and a line of the companion’s own text, a Field holding the companion’s caption Batch name over an empty text input with a placeholder and a hint, and an empty SearchField with a placeholder, then the Steeping time DurationField’s chip trigger reading 6 hours with its clock glyph; in the second, a Stepper at 3 between 0 and 10, a SegmentedControl of three options with the first selected, a RadioCardGroup of two cards with icons and descriptions with the first chosen, an EditorTabs strip of three tabs with an icon on the first and the second active, and a Pagination on the first page of 42 at 10 a page with the sizes 10, 25 and 50, its bar wrapped to the column, a ToggleCard with its switch off, a SelectionCheckbox labelled Award the recipe’s ingredients first, ticked, a Disclosure titled Ironwrights’ Guild, open on its line Holds the forges on the east quay, and an empty Typeahead with a placeholder; in the third, the Method Select showing Forge, the Tonic icon IconPicker showing the flask, the Tonic actions ActionMenu trigger, the companion’s Rename the tonic opener, a published Button, and the Rename the tonic Modal, drawn closed, which draws nothing in its target, then a ToggleCard with no glyph, a ToggleCard whose long title wraps, with one unspaced run of it breaking at the card’s edge, the Adjust the batch Popover, drawn closed, which draws only a hidden element in its target, and the Activity colour TintSwatches, its ten swatches in two rows with Rose checked in its inset ring. The seam wrote one style root in each of the twenty-seven targets, the closed dialog’s empty, and none for the well in the card or the field’s content; the ink is the root’s and the typeface is the window’s own. The frame is the evidence for the dark page; the measured equality with the in-window frame is the rendered suite’s',
+      'Specimen, mounted through the published seam — the twenty-seven entries that state a standalone style root, each in a target of its own under a classless window frame with no Fabricate root above it, in four 360px columns on a --fab-bg-1 ground the companion paints, because the style root paints none: in the first column, top to bottom, a primary Button, an IconButton, a StatusToggle on, a StatusToggle off that announces as a switch, a ToggleCard titled Spend when this stage begins with its second line and a hammer glyph, its switch on, an InspectorCard holding a Well labelled Chosen reagents and a line of the companion’s own text, a Field holding the companion’s caption Batch name over an empty text input with a placeholder and a hint, and an empty SearchField with a placeholder, then the Steeping time DurationField’s chip trigger reading 6 hours with its clock glyph; in the second, a Stepper at 3 between 0 and 10, a SegmentedControl of three options with the first selected, a RadioCardGroup of two cards with icons and descriptions with the first chosen, an EditorTabs strip of three tabs with an icon on the first and the second active, and a Pagination on the first page of 42 at 10 a page with the sizes 10, 25 and 50, its bar wrapped to the column, a ToggleCard with its switch off, a SelectionCheckbox labelled Award the recipe’s ingredients first, ticked, a Disclosure titled Ironwrights’ Guild, open on its line Holds the forges on the east quay, and an empty Typeahead with a placeholder; in the third, the Method Select showing Forge, the Tonic icon IconPicker showing the flask, the Tonic actions ActionMenu trigger, the companion’s Rename the tonic opener, a published Button, and the Rename the tonic Modal, drawn closed, which draws nothing in its target, then a ToggleCard with no glyph, a ToggleCard whose long title wraps, with one unspaced run of it breaking at the card’s edge, the Adjust the batch Popover, drawn closed, which draws only a hidden element in its target, and the Activity colour TintSwatches, its ten swatches in two rows with Rose checked in its inset ring; in the fourth, the Clear the log ArmedDangerButton at rest, the Downtime log LogList of two entries, Brewed a moonpetal tonic selected with its Success outcome over Rested at the east quay, the Day 4 WorldClockChip reading Dusk and the Filter the log FilterBar holding a published SearchField, empty, with its placeholder Find an entry. The seam wrote one style root in each of the thirty-one targets, the closed dialog’s empty, and none for the well in the card, the field’s content or the search field in the filter bar; the ink is the root’s and the typeface is the window’s own. The frame is the evidence for the dark page; the measured equality with the in-window frame is the rendered suite’s',
     // Beyond the smoke: a companion mounts them through `api.ui` into a target with no Fabricate root.
     query: { specimen: 'published-standalone' },
   }),
   standaloneCase({
     id: 'published-standalone-light',
     label:
-      'Specimen, mounted through the published seam — the same twenty-three entries and three columns, in Foundry’s light application theme, so the window is light around the --fab-bg-1 ground: the style root states the dark scheme and the Fabricate ink for the content, and the companion’s line of text in the well’s slot, its caption and hint in the field’s slot read in that ink on the dark ground, and the card descriptions and the pager’s summary on their own fills',
+      'Specimen, mounted through the published seam — the same twenty-seven entries and four columns, in Foundry’s light application theme, so the window is light around the --fab-bg-1 ground: the style root states the dark scheme and the Fabricate ink for the content, and the companion’s line of text in the well’s slot, its caption and hint in the field’s slot read in that ink on the dark ground, and the card descriptions and the pager’s summary on their own fills',
     // Beyond the smoke: Foundry’s light theme is a condition the smoke never walks.
     query: { specimen: 'published-standalone', colorScheme: 'light' },
   }),
   standaloneCase({
     id: 'published-standalone-select-open',
     label:
-      'Specimen, mounted through the published seam — the same twenty-three entries in the classless companion frame, after one step: a press on the Method select at the top of the third column, whose target has no Fabricate root, so its trigger is drawn under the style root and its list opened on the standalone layer over the window. The list reads Forge, ticked and filled as the chosen row, then Brew and By hand, below the trigger; the frame is the evidence that the layer draws it, and the measured equality with the player window’s list is the rendered suite’s',
+      'Specimen, mounted through the published seam — the same twenty-seven entries in the classless companion frame, after one step: a press on the Method select at the top of the third column, whose target has no Fabricate root, so its trigger is drawn under the style root and its list opened on the standalone layer over the window. The list reads Forge, ticked and filled as the chosen row, then Brew and By hand, below the trigger; the frame is the evidence that the layer draws it, and the measured equality with the player window’s list is the rendered suite’s',
     // Beyond the smoke: a companion opens a select it mounted through `api.ui`.
     query: { specimen: 'published-standalone' },
     steps: [{ selector: `${STANDALONE_TARGET('select')} .fabricate-select-trigger` }],
@@ -182,7 +191,7 @@ export const CASES = Object.freeze([
   standaloneCase({
     id: 'published-standalone-icon-picker-open',
     label:
-      'Specimen, mounted through the published seam — the same twenty-three entries in the classless companion frame, after one step: Enter pressed on the Tonic icon picker in the third column, whose target has no Fabricate root, so its list opened on the standalone layer over the window with focus in its query field, which shows the accent border and the placeholder hidden while it holds focus. The flask row is pinned first and selected, above the vocabulary’s first glyphs; the frame is the evidence that the layer draws it, and the measured equality with the player window’s list is the rendered suite’s',
+      'Specimen, mounted through the published seam — the same twenty-seven entries in the classless companion frame, after one step: Enter pressed on the Tonic icon picker in the third column, whose target has no Fabricate root, so its list opened on the standalone layer over the window with focus in its query field, which shows the accent border and the placeholder hidden while it holds focus. The flask row is pinned first and selected, above the vocabulary’s first glyphs; the frame is the evidence that the layer draws it, and the measured equality with the player window’s list is the rendered suite’s',
     // Beyond the smoke: a companion opens an icon picker it mounted through `api.ui`.
     query: { specimen: 'published-standalone' },
     steps: [
@@ -198,7 +207,7 @@ export const CASES = Object.freeze([
   standaloneCase({
     id: 'published-standalone-action-menu-open',
     label:
-      'Specimen, mounted through the published seam — the same twenty-three entries in the classless companion frame, after one step: Enter pressed on the Tonic actions trigger in the third column, whose target has no Fabricate root, so its menu opened on the standalone layer over the window, lined up with the trigger’s start edge, with focus on Duplicate tonic, which takes the raised fill and the 1px accent ring inside its edge. Archive tonic is dimmed and Delete tonic is in the danger ink; the frame is the evidence that the layer draws the menu where it was measured, and the measured equality with the player window’s menu is the rendered suite’s',
+      'Specimen, mounted through the published seam — the same twenty-seven entries in the classless companion frame, after one step: Enter pressed on the Tonic actions trigger in the third column, whose target has no Fabricate root, so its menu opened on the standalone layer over the window, lined up with the trigger’s start edge, with focus on Duplicate tonic, which takes the raised fill and the 1px accent ring inside its edge. Archive tonic is dimmed and Delete tonic is in the danger ink; the frame is the evidence that the layer draws the menu where it was measured, and the measured equality with the player window’s menu is the rendered suite’s',
     // Beyond the smoke: a companion opens an action menu it mounted through `api.ui`.
     query: { specimen: 'published-standalone' },
     steps: [{ selector: `${STANDALONE_TARGET('menu')} .fabricate-icon-button`, press: 'Enter' }],
@@ -209,7 +218,7 @@ export const CASES = Object.freeze([
   standaloneCase({
     id: 'published-standalone-modal-open',
     label:
-      'Specimen, mounted through the published seam — the same twenty-three entries in the classless companion frame, after one step: a press on the companion’s Rename the tonic opener, a published Button whose callback passed open true to the Modal mounted closed below it, whose target has no Fabricate root, so its dialog opened on the standalone layer, centred in the viewport above the window. The dialog’s header band reads Rename the tonic over Shown to every player beside its close glyph, and its body the companion’s line Choose the name the whole table will read; the frame is the evidence that the layer draws it, and the measured equality with the player window’s dialog is the rendered suite’s',
+      'Specimen, mounted through the published seam — the same twenty-seven entries in the classless companion frame, after one step: a press on the companion’s Rename the tonic opener, a published Button whose callback passed open true to the Modal mounted closed below it, whose target has no Fabricate root, so its dialog opened on the standalone layer, centred in the viewport above the window. The dialog’s header band reads Rename the tonic over Shown to every player beside its close glyph, and its body the companion’s line Choose the name the whole table will read; the frame is the evidence that the layer draws it, and the measured equality with the player window’s dialog is the rendered suite’s',
     // Beyond the smoke: a companion opens a dialog it mounted through `api.ui`.
     query: { specimen: 'published-standalone' },
     steps: [{ selector: `${STANDALONE_TARGET('opener')} .fabricate-button` }],
@@ -220,7 +229,7 @@ export const CASES = Object.freeze([
   standaloneCase({
     id: 'published-standalone-duration-field-open',
     label:
-      'Specimen, mounted through the published seam — the same twenty-three entries in the classless companion frame, after one step: a press on the Steeping time duration field’s chip trigger at the foot of the first column, whose target has no Fabricate root, so its panel opened on the standalone layer under the trigger. The panel is the shared popover’s surface holding five unit cards, Year, Month, Day, Hour and Minute, each a vertical stepper, the Hour card reading 6 and the rest 0; the frame is the evidence that the layer draws the panel at its trigger, and the measured equality with the player window’s panel is the rendered suite’s',
+      'Specimen, mounted through the published seam — the same twenty-seven entries in the classless companion frame, after one step: a press on the Steeping time duration field’s chip trigger at the foot of the first column, whose target has no Fabricate root, so its panel opened on the standalone layer under the trigger. The panel is the shared popover’s surface holding five unit cards, Year, Month, Day, Hour and Minute, each a vertical stepper, the Hour card reading 6 and the rest 0; the frame is the evidence that the layer draws the panel at its trigger, and the measured equality with the player window’s panel is the rendered suite’s',
     // Beyond the smoke: a companion opens a duration field it mounted through `api.ui`.
     query: { specimen: 'published-standalone' },
     steps: [{ selector: `${STANDALONE_TARGET('duration')} .fabricate-duration-field-trigger` }],
@@ -231,7 +240,7 @@ export const CASES = Object.freeze([
   playerCase({
     id: 'published-standalone-in-window',
     label:
-      'Specimen, mounted through the published seam — the twenty-three entries that state a standalone style root, each in a target of its own under the player window’s Fabricate root, as the reference for the two frames beside it, in three 360px columns on a --fab-bg-1 ground: in the first column, top to bottom, a primary Button, an IconButton, a StatusToggle on, a StatusToggle off that announces as a switch, a ToggleCard titled Spend when this stage begins with its second line and a hammer glyph, its switch on, an InspectorCard holding a Well labelled Chosen reagents and a line of the companion’s own text, a Field holding the companion’s caption Batch name over an empty text input with a placeholder and a hint, and an empty SearchField with a placeholder, then the Steeping time DurationField’s chip trigger reading 6 hours with its clock glyph; in the second, a Stepper at 3 between 0 and 10, a SegmentedControl of three options with the first selected, a RadioCardGroup of two cards with icons and descriptions with the first chosen, an EditorTabs strip of three tabs with an icon on the first and the second active, and a Pagination on the first page of 42 at 10 a page with the sizes 10, 25 and 50, its bar wrapped to the column, a ToggleCard with its switch off, a SelectionCheckbox labelled Award the recipe’s ingredients first, ticked, a Disclosure titled Ironwrights’ Guild, open on its line Holds the forges on the east quay, and an empty Typeahead with a placeholder; in the third, the Method Select showing Forge, the Tonic icon IconPicker showing the flask, the Tonic actions ActionMenu trigger, the companion’s Rename the tonic opener, a published Button, and the Rename the tonic Modal, drawn closed, which draws nothing in its target, then a ToggleCard with no glyph, a ToggleCard whose long title wraps, with one unspaced run of it breaking at the card’s edge, the Adjust the batch Popover, drawn closed, which draws only a hidden element in its target, and the Activity colour TintSwatches, its ten swatches in two rows with Rose checked in its inset ring. The seam wrote no style root, because the window is one; the frame shows what each draws in the window',
+      'Specimen, mounted through the published seam — the twenty-seven entries that state a standalone style root, each in a target of its own under the player window’s Fabricate root, as the reference for the two frames beside it, in four 360px columns on a --fab-bg-1 ground: in the first column, top to bottom, a primary Button, an IconButton, a StatusToggle on, a StatusToggle off that announces as a switch, a ToggleCard titled Spend when this stage begins with its second line and a hammer glyph, its switch on, an InspectorCard holding a Well labelled Chosen reagents and a line of the companion’s own text, a Field holding the companion’s caption Batch name over an empty text input with a placeholder and a hint, and an empty SearchField with a placeholder, then the Steeping time DurationField’s chip trigger reading 6 hours with its clock glyph; in the second, a Stepper at 3 between 0 and 10, a SegmentedControl of three options with the first selected, a RadioCardGroup of two cards with icons and descriptions with the first chosen, an EditorTabs strip of three tabs with an icon on the first and the second active, and a Pagination on the first page of 42 at 10 a page with the sizes 10, 25 and 50, its bar wrapped to the column, a ToggleCard with its switch off, a SelectionCheckbox labelled Award the recipe’s ingredients first, ticked, a Disclosure titled Ironwrights’ Guild, open on its line Holds the forges on the east quay, and an empty Typeahead with a placeholder; in the third, the Method Select showing Forge, the Tonic icon IconPicker showing the flask, the Tonic actions ActionMenu trigger, the companion’s Rename the tonic opener, a published Button, and the Rename the tonic Modal, drawn closed, which draws nothing in its target, then a ToggleCard with no glyph, a ToggleCard whose long title wraps, with one unspaced run of it breaking at the card’s edge, the Adjust the batch Popover, drawn closed, which draws only a hidden element in its target, and the Activity colour TintSwatches, its ten swatches in two rows with Rose checked in its inset ring; in the fourth, the Clear the log ArmedDangerButton at rest, the Downtime log LogList of two entries, Brewed a moonpetal tonic selected with its Success outcome over Rested at the east quay, the Day 4 WorldClockChip reading Dusk and the Filter the log FilterBar holding a published SearchField, empty, with its placeholder Find an entry. The seam wrote no style root, because the window is one; the frame shows what each draws in the window',
     // Beyond the smoke: a companion mounts them through `api.ui` into a target with a Fabricate root.
     reaches: 'beyond',
     smokeLabels: [],

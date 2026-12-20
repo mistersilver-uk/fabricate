@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the shards deal every widened entry from this one table, so it must hold each specimen
 /**
  * The specimens the standalone style root's rendered admission test draws: each widened entry's
  * props, covering every value of the vocabularies that test reads from the components, with the
@@ -206,6 +207,30 @@ const modal = (props, slots) => ({
   reach: reach(CLOSE),
 });
 
+/** A two-step danger press's required faces and callbacks. */
+const armedDanger = (props) => ({
+  idleLabel: 'Clear log',
+  armedLabel: 'Confirm clear',
+  onArm: press,
+  onDisarm: press,
+  onConfirm: press,
+  ...props,
+});
+
+/** Two log entries, the first with an outcome. */
+const LOG_LIST = Object.freeze({
+  ariaLabel: 'Downtime log',
+  entries: [
+    {
+      key: 'brew',
+      text: 'Brewed a tonic',
+      when: 'Day 3',
+      outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
+    },
+    { key: 'rest', text: 'Rested a day', when: 'Day 4' },
+  ],
+});
+
 /** Each widened entry's specimens, by id. */
 export const STANDALONE_SPECIMENS = Object.freeze({
   InspectorCard: Object.freeze({
@@ -249,6 +274,11 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       reach: reach('button', 'button', { inert: true }),
     },
     'button-icon': button({ icon: 'fas fa-plus', children: 'Add step', onclick: press }),
+    // An unavailable button keeps its Tab stop and draws the disabled face under the pointer.
+    'button-unavailable': {
+      props: { unavailable: true, description: 'Needs a forge', children: 'Craft', onclick: press },
+      reach: reach('button', 'button', { inert: true }),
+    },
   }),
   StatusToggle: Object.freeze({
     'toggle-off': button({ on: false, ariaLabel: 'Group by category', onclick: press }),
@@ -546,6 +576,8 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       columns: 3,
     }),
     'cards-one-column': chosenCard({ columns: 1 }),
+    'cards-legend-visible': chosenCard({ legendVisible: true }),
+    'cards-hint': chosenCard({ legendVisible: true, hint: 'Changing the method resets each step' }),
     'cards-manual': chosenCard({ activation: 'manual' }),
     'cards-example-badge': chosenCard({
       options: CARDS.map((card) =>
@@ -723,6 +755,42 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       },
       '[aria-checked="true"]'
     ),
+  }),
+  // Each face of the two-step danger press, its rung and its refused states.
+  ArmedDangerButton: Object.freeze({
+    'armed-danger-idle': button(armedDanger({})),
+    // The armed face holds the filled danger ground, which the pointer does not change.
+    'armed-danger-armed': {
+      props: armedDanger({ armed: true }),
+      reach: reach('button', 'button', { inert: true }),
+    },
+    'armed-danger-size-38': button(armedDanger({ size: '38' })),
+    'armed-danger-disabled': disabledButton(armedDanger({ disabled: true })),
+    'armed-danger-busy': {
+      props: armedDanger({ busy: true, busyLabel: 'Clearing…' }),
+      reach: reach('button', 'button', { inert: true }),
+    },
+  }),
+  // A selected entry and an outcome among openable entries, and the same entries inert.
+  LogList: Object.freeze({
+    'log-list-open': {
+      props: { ...LOG_LIST, selectedKey: 'brew', onOpen: press },
+      reach: reach('.fab-log-list-open', '.fab-log-list-open[aria-pressed="false"]'),
+    },
+    'log-list-inert': { props: LOG_LIST, reach: UNREACHABLE },
+  }),
+  // Each tone the clock reads, the second with no value.
+  WorldClockChip: Object.freeze({
+    'world-clock-info': { props: { label: 'Day 3', value: 'Dawn' }, reach: UNREACHABLE },
+    'world-clock-warning': { props: { label: 'Day 9', tone: 'warning' }, reach: UNREACHABLE },
+  }),
+  // A filter row holding one companion search box.
+  FilterBar: Object.freeze({
+    'filter-bar-search': {
+      props: { ariaLabel: 'Filter the log', children: true },
+      slot: '<input type="search" aria-label="Find an entry">',
+      reach: reach('input', 'input', { inert: true }),
+    },
   }),
 });
 

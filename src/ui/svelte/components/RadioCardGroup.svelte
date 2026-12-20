@@ -12,8 +12,8 @@
   | `capReason` | string | `''` | Final display text joining the group description while the cap disables a card that has no reason of its own; a card's own `disabledOptions` reason is drawn on it instead. A card the cap disables is described by the note too. |
   | `countTemplate` | string | `''` | Under `multiple` with a cap, a visible note in the group description over `{picked}` and `{max}`, announced politely and whole when it changes; with no cap it draws nothing. An empty note stays in the accessibility tree, hidden from view. |
   | `groupName` | string | `''` | The radios' shared `name`, unique per rendered group; empty falls back to a name unique to the mount. |
-  | `legend` | string | `''` | The fieldset's name, final display text, visually hidden unless `legendVisible`; required by contract. |
-  | `hint` | string | `''` | Final display text drawn as a warning note under the legend; none when empty. |
+  | `legend` | string | `''` | The fieldset's name, final display text, visually hidden unless `legendVisible` is `true`; required by contract. |
+  | `hint` | string | `''` | Final display text drawn as a warning note under the legend, and the first of the group's descriptions; none when empty. |
   | `options` | `{ value, label, description?, example?, badge?, icon? }[]` | `[]` | One card per entry, keyed by a unique `value`; `label`, `description`, `example` and `badge.label` are final display text (`localizeOptions` resolves a keyed list). A label is required by contract, the rest are optional, and an option carries no disabled flag or reason: `disabledOptions` owns those. `example` is a third text line under the description. `badge` is `{ label, tone? }`, a chip beside the title whose `tone` is one of `BADGE_TONES` (any other draws `secondary`), and an empty or non-string `label` draws none. |
   | `disabled` | boolean | `false` | Disables the whole group, which dims every card and fires no `onChange`. |
   | `disabledOptions` | `{ value, reason }[]` | `[]` | Each entry disables the option it names and draws its already-localized `reason` beneath the description; `reason` is required by contract and an empty one draws nothing. An entry naming no option is ignored. One entry per value: the first non-empty reason wins, and a later empty one does not erase an earlier one. |
@@ -124,9 +124,11 @@
     capped && !disabled && options.some((option) => !isChosen(option) && !reasons.has(option.value))
   );
   const groupNote = $derived([countNote, capBites ? capReason : ''].filter(Boolean).join(' '));
-  // The note joins the group's description, and a caller's own ids are kept beside it.
+  // The hint, then the note, join the group's description, and a caller's own ids are kept beside them.
   const groupDescribedBy = $derived(
-    [notes ? `${uid}-count` : '', describedByCaller].filter(Boolean).join(' ') || undefined
+    [hint ? `${uid}-hint` : '', notes ? `${uid}-count` : '', describedByCaller]
+      .filter(Boolean)
+      .join(' ') || undefined
   );
   const badgeOf = (option) =>
     typeof option.badge?.label === 'string' && option.badge.label.trim()
@@ -171,14 +173,14 @@
 <Field
   as="fieldset"
   id={cardId}
-  class={`fabricate-option-cards is-wide manager-resolution-mode-card manager-radio-card-group${legendVisible ? ' is-legend-visible' : ''}${layout === 'stacked' ? ' is-stacked' : ''}${extraClasses}`}
+  class={`fabricate-option-cards is-wide manager-resolution-mode-card manager-radio-card-group${legendVisible === true ? ' is-legend-visible' : ''}${layout === 'stacked' ? ' is-stacked' : ''}${extraClasses}`}
   {disabled}
   aria-describedby={groupDescribedBy}
   {...rest}
 >
   <legend class="manager-resolution-mode-legend">{legend}</legend>
   {#if hint}
-    <p class="manager-resolution-mode-note" role="note">
+    <p class="manager-resolution-mode-note" id={`${uid}-hint`} role="note">
       <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
       <span>{hint}</span>
     </p>

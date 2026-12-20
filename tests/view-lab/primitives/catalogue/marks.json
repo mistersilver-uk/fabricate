@@ -1090,5 +1090,15 @@
         "more": 985
       }
     }
+  },
+  {
+    "spec": "<Caption>",
+    "cap": "the caption under its control",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "A set is offered to players once its activity is published.",
+      "id": "lab-caption-reward-set"
+    }
   }
 ]

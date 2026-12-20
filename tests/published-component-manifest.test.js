@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the published EditorValidationSurface adds its callback, two stripped rows and census row to the lists this file pins by name
+// ratchet-exempt(file-size): this file pins every published entry's stripped rows, census rows and callbacks by name in one place
 /**
  * The published component manifest against each component's parsed declaration: its
  * props, rest, root and each key's kind, then its import closure of `.svelte` and `.js` files: a
@@ -76,7 +76,9 @@ import { valueEntryFault } from '../src/ui/publishedComponentValues.js';
 
 import {
   ARIA_KEY_SELECTORS,
+  BUTTON,
   BUTTON_DATA_HOOK_RULES,
+  CHIP_LAYOUT_ANCESTORS,
   BUTTON_FACE,
   BUTTON_FAMILY_RULES,
   BUTTON_UNMATCHED_RULES,
@@ -469,14 +471,6 @@ const PUBLISHED_CHIP_CLASSES = new Set([
   'is-truncated',
   'is-icon-only',
 ]);
-/** The manager layout classes a sheet rule reaches a chip under; no extension target sits in one. */
-const CHIP_LAYOUT_ANCESTORS = new Set([
-  'manager-tools-authority-heading',
-  'manager-recipe-steps-requirements',
-  'manager-recipe-name-row',
-  'manager-vocabulary-row',
-  'manager-component-tag-run',
-]);
 
 /**
  * What a census needs of a published root class: the classes its published keys can write beside
@@ -513,71 +507,6 @@ const NOTICE = Object.freeze({
   writable: new Set(['is-danger', 'is-warning', 'is-info', 'is-success', 'is-accent']),
   ancestors: new Set(),
   drawsChildren: 'caller',
-});
-
-/**
- * The published `Button`: the classes `role`, `fullWidth`, `size` and `pressed` write beside its
- * root, which `Button.svelte` is held to, and the classes under which a sheet rule redraws a button,
- * no extension target sitting in one. `disables` says a published key writes `disabled`, so
- * `:disabled` keeps no selector off the button.
- */
-const BUTTON = Object.freeze({
-  root: 'fabricate-button',
-  writable: new Set([
-    'is-primary',
-    'is-ghost',
-    'is-danger',
-    'is-dashed',
-    'is-warning-action',
-    'is-info-action',
-    'is-accent-action',
-    'is-urgent-action',
-    'is-confirm-action',
-    'is-pressed',
-    'is-unavailable',
-    'is-full-width',
-    'is-size-24',
-    'is-size-26',
-    'is-size-28',
-    'is-size-30',
-    'is-size-38',
-  ]),
-  ancestors: new Set([
-    'manager-tool-inspector-foot',
-    'manager-knowledge-reset-actions',
-    'manager-knowledge-row-actions',
-    'manager-component-entry-row-actions',
-    'manager-component-entry-danger-body',
-    'manager-drop-inspector-stack',
-    'fab-bulk-edit-dock',
-    'manager-tool-edit-actions',
-    'manager-environment-drop-adjustment-row',
-    'manager-checks-tier-add',
-    'manager-salvage-stage-add',
-    'fabricate-filter-bar',
-    'manager-vocabulary-confirm',
-    'manager-vocabulary-form-fields',
-    'manager-checks-trigger-presets',
-    'manager-task-drop-controls',
-    'manager-drop-editor-actions',
-    'manager-setup-links',
-    'fab-ic-actions',
-    'fab-ic-identity-head',
-    'fab-bulk-delete-card',
-    'fab-im-toolbar',
-    'fab-im-promote-actions',
-    'manager-import-mapping-row',
-    'manager-scoped-copy-head',
-    'manager-scoped-shared-head',
-    'manager-scoped-roster-system',
-  ]),
-  drawsChildren: 'caller',
-  disables: true,
-  // The pressed face opts out of forced colours, so its ring names CanvasText there.
-  forcedRings: Object.freeze([
-    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
-    'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
-  ]),
 });
 
 /** Every selector in one sheet that names the chip root, as `{ selector, safe }`. */
@@ -909,7 +838,7 @@ describe('the manifest', () => {
 });
 
 describe('the per-item members the seam strips', () => {
-  it('are InfoStrip facts props, PickerRow amount inputProps, the validation surface dataAttrs and DataTable rows data, each a published data key member', () => {
+  it('are InfoStrip facts props, PickerRow amount inputProps, the validation surface dataAttrs, DataTable rows data and LogList entries props and outcome props, each a published data key member', () => {
     assert.ok(Object.isFrozen(STRIPPED_ITEM_MEMBERS));
     assert.deepEqual(
       [...STRIPPED_ITEM_MEMBERS],
@@ -919,6 +848,8 @@ describe('the per-item members the seam strips', () => {
         'EditorValidationSurface.groups.dataAttrs',
         'EditorValidationSurface.groups.rows.dataAttrs',
         'DataTable.rows.data',
+        'LogList.entries.props',
+        'LogList.entries.outcome.props',
       ]
     );
     for (const spec of STRIPPED_ITEM_MEMBERS) {
@@ -926,6 +857,17 @@ describe('the per-item members the seam strips', () => {
       const entry = PUBLISHED_COMPONENT_MANIFEST.find((published) => published.name === name);
       assert.equal(entry?.props[key]?.kind, 'data', spec);
     }
+  });
+
+  it('are the members the spec names, in its order', () => {
+    const spec = readFileSync(
+      resolve(import.meta.dirname, '../openspec/specs/ui-extension-points/spec.md'),
+      'utf8'
+    ).split('\n');
+    const sentence = spec.find((line) => line.startsWith('The stripped members are '));
+    assert.ok(sentence, 'the spec names the stripped members');
+    const named = [...sentence.matchAll(/`([\w.]+)`/gu)].map(([, member]) => member);
+    assert.deepEqual(named, [...STRIPPED_ITEM_MEMBERS]);
   });
 });
 
@@ -1158,7 +1100,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-two focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button and row-header button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-three focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button and row-header button, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1181,6 +1123,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/IconButton.svelte: button',
       'src/ui/svelte/components/IconPicker.svelte: button',
       'src/ui/svelte/components/ListRow.svelte: button',
+      'src/ui/svelte/components/LogList.svelte: div',
       'src/ui/svelte/components/Modal.svelte: div',
       'src/ui/svelte/components/Notice.svelte: button',
       'src/ui/svelte/components/Notice.svelte: button',
@@ -1295,6 +1238,11 @@ describe('each entry matches its component declaration', () => {
         'DataTable.onSelectRow: 1',
         'DataTable.onCellAction: 2',
         'SetPicker.onChange: 1',
+        'ArmedDangerButton.onArm: 0',
+        'ArmedDangerButton.onDisarm: 0',
+        'ArmedDangerButton.onConfirm: 0',
+        'LogList.onOpen: 1',
+        'ListState.onRetry: 0',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );
@@ -3276,6 +3224,10 @@ describe('the module sheet and every component style against the published Inspe
         'EditorValidationSurface',
         'DataTable',
         'SetPicker',
+        'ArmedDangerButton',
+        'LogList',
+        'WorldClockChip',
+        'FilterBar',
       ],
       'an entry with a required root, or drawn under the standalone style root, needs a census of its own'
     );
@@ -3562,6 +3514,7 @@ describe('the module sheet and every component style against the published Butto
           'tooltip',
           'pressed',
           'description',
+          'unavailable',
         ],
         'fabricate',
       ],

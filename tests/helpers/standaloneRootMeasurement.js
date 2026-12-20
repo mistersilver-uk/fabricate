@@ -85,6 +85,8 @@ export const MOVERS = Object.freeze([
   'IconPicker',
   'ActionMenu',
   'ToggleCard',
+  'ArmedDangerButton',
+  'FilterBar',
 ]);
 /**
  * What the harness writes on both targets; ink is left to each host. The width is the companion's
@@ -513,9 +515,12 @@ function equalFooter({ id, host }) {
 
 /**
  * Past the fonts and every running animation and transition on an element in `scopes`, selectors,
- * or in the whole page; transitions stay on, so a read never lands mid-transition.
+ * or in the whole page; transitions stay on, so a read never lands mid-transition. Font Awesome's
+ * `fa-spin` glyph alone is not waited for, because it never finishes: it is held at its first
+ * frame, because it turns between the two hosts' reads. Any other endless animation holds the
+ * read, so a component that starts one fails its shard.
  */
-async function settled(tab, scopes = null) {
+export async function settled(tab, scopes = null) {
   await tab.evaluate(async (selectors) => {
     const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
     await frame();
@@ -529,7 +534,16 @@ async function settled(tab, scopes = null) {
       .filter((animation) =>
         within.some((node) => node.contains(animation.effect?.target ?? null))
       );
-    await Promise.all(running.map((animation) => animation.finished.catch(() => {})));
+    const waited = [];
+    for (const animation of running) {
+      if (!animation.effect.target.closest('.fa-spin')) {
+        waited.push(animation);
+        continue;
+      }
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    await Promise.all(waited.map((animation) => animation.finished.catch(() => {})));
     await frame();
   }, scopes);
 }

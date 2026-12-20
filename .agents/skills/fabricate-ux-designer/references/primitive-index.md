@@ -13,7 +13,7 @@ A primitive marked target is specified in the library but not yet shipped.
 |---|---|---|---|---|
 | A labelled verb | `<Button>` | `src/ui/svelte/components/Button.svelte` | `role` neutral/primary/ghost/danger/dashed/warning/info/accent/urgent/confirm, `size` rung 24/26/28/30/38, default 34, `icon`, `busy`, `unavailable`, `pressed` | Every interactive primitive declares its full state set |
 | An icon-only verb | `<IconButton>` | `src/ui/svelte/components/IconButton.svelte` | `role` neutral/primary/ghost/danger/ghost-danger, `size` rung 20/22/24/26/28, default 34, `ariaLabel`, `tooltip`, `unavailable` | An icon button shows its name under pointer and keyboard focus alike |
-| A destructive verb that arms, then confirms | `<ArmedDangerButton>` | `src/ui/svelte/components/ArmedDangerButton.svelte` | `armed`, idle/armed/busy label and icon, `size` default or 38, `onArm`/`onConfirm` | Every interactive primitive declares its full state set |
+| A destructive verb that arms, then confirms | `<ArmedDangerButton>` | `src/ui/svelte/components/ArmedDangerButton.svelte` | `armed`, idle/armed/busy label and icon, `size` default or 38, `onArm`/`onDisarm`/`onConfirm`; published through `api.ui` | Every interactive primitive declares its full state set |
 | The overflow verbs of a row or card | `<Menu>` | `src/ui/svelte/components/ActionMenu.svelte` | `items`, `align` end/start, `trigger` snippet, `heading`, `onSelect` | The overflow action menu is a primitive of its own, and never a mode of the picker |
 
 ## Inputs and pickers
@@ -45,12 +45,13 @@ A primitive marked target is specified in the library but not yet shipped.
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
 | A record's read-only state or a tag | `<Chip>` | `src/ui/svelte/components/Chip.svelte` | thirteen `tone`s, `emphasis` outlined/lit/bare/solid/dashed, `density` default/row/list/action/tag-run/inspector/header, `tint`/`swatch` tag keys | Near-neighbour primitives are routed by a stated rule |
+| A one-line caption under a control | `<Caption>` | `src/ui/svelte/components/Caption.svelte` | `text`, `id` for the control's `aria-describedby`, 10.5px muted ink, no tone; published through `api.ui` | A control caption is one muted line the control describes itself by |
 | An uppercase micro-label | `<Kicker>` | `src/ui/svelte/components/Kicker.svelte` | `size` default/8/9, `tone` default/accent, `as` p/span/h3, muted ink | A kicker's size is a closed axis whose ink never changes |
 | A record's art or glyph tile | `<IconChip>` | `src/ui/svelte/components/Medallion.svelte` | `size` rung, `tone`, `ink`, `tint` recolours the glyph only, bg-3 ground, glyph fallback | Geometry comes from the published ladders |
 | An actor's portrait | `<Avatar>` | `src/ui/svelte/components/Avatar.svelte` | `shape` round/square from the caller, `size`, `tint`, initials fallback | Geometry comes from the published ladders |
 | A labelled figure | `<StatBox>` | `src/ui/svelte/components/StatBox.svelte` | `layout` default/start, `tone` default/info/success/danger, one-line `note`, bg-1 ground, serif value | A stat box's layout is a closed axis and its note is one optional line |
 | An essence and its quantity | `<EssenceChip>` | `src/ui/svelte/apps/manager/components/EssenceChip.svelte` | `essence`, `quantity`, `showName`, `density`, mono numerals | The primitive set is a closed, versioned vocabulary |
-| The world clock reading | `<WorldClockChip>` | `src/ui/svelte/components/WorldClockChip.svelte` | `value`, `label`, `icon`, info-text ink, mono value | Compact Journal geometry is owned by the existing primitives |
+| The world clock reading | `<WorldClockChip>` | `src/ui/svelte/components/WorldClockChip.svelte` | `value`, `label`, `icon`, `tone` info/warning, info-text ink, mono value; published through `api.ui` | Compact Journal geometry is owned by the existing primitives |
 | A value against a maximum | `<Meter>` | `src/ui/svelte/components/Meter.svelte` | `value`/`max`, toned `segments`, `marks`, `valueText`, accent fill | Naming, announcement and hit targets are component obligations |
 | Ordered bands of a distribution | `<BandedBar>` | `src/ui/svelte/components/BandedBar.svelte` | `rows`, `direction` ascending/descending, `density` default/compact | Naming, announcement and hit targets are component obligations |
 | Progress through stages as bars | `<StageBars>` | `src/ui/svelte/components/StageBars.svelte` | `stages`, `currentIndex`, `gap` default/tight, `track` default/thin, `numbered` | Naming, announcement and hit targets are component obligations |
@@ -82,7 +83,7 @@ A primitive marked target is specified in the library but not yet shipped.
 | An editor's tab strip | `<TabBar>` | `src/ui/svelte/components/EditorTabs.svelte` | `tabs`, `activeTab`, `badges` (a mark with no readable text needs `name`), `annotated`, `danger`, id stems; published through `api.ui` with its marks, descriptions and danger tone | A tab strip always keeps a tab stop, and names and describes a tab from its own entry |
 | A labelled side-panel section | `<Rail>` | `src/ui/svelte/components/Rail.svelte` | `label` in muted ink, `children` | Near-neighbour primitives are routed by a stated rule |
 | An inspector's frame and foot | `<InspectorPanel>` | `src/ui/svelte/apps/manager/InspectorPanel.svelte` | `children`, `foot` snippet, `footClass`, border edge | Screens are composed from published recipes |
-| A browse screen's filter row | `<FilterBar>` | `src/ui/svelte/components/FilterBar.svelte` | `children`, `ariaLabel`, one bordered box the host insets | The filter bar is a bordered box that every host insets |
+| A browse screen's filter row | `<FilterBar>` | `src/ui/svelte/components/FilterBar.svelte` | `children`, `ariaLabel`, one bordered box the host insets; published through `api.ui` | The filter bar is a bordered box that every host insets |
 | Paging a list | `<Pagination>` | `src/ui/svelte/components/Pagination.svelte` | `totalCount`/`pageSize`/`pageIndex`, `pageSizeOptions`, `density` default/compact, `persistent`, `multiPageOnly` | Dense result rows and compact rail pagination retain their meaning |
 
 ## Lists and tables
@@ -92,9 +93,9 @@ A primitive marked target is specified in the library but not yet shipped.
 | A record in a list | `<ListRow>` | `src/ui/svelte/components/ListRow.svelte` | `density` dense/default, `layout` row/card, `tone` neutral/positive/danger/accent, `markSize` 22 to 38, `onOpen`, `trailing` | A player-facing selectable list item renders through ListRow |
 | A list's list-or-grid arrangement | `<ViewToggle>` | `src/ui/svelte/components/ViewToggle.svelte` | `view` list/grid, `listLabel`/`gridLabel` | A list's arrangement switch renders through ViewToggle |
 | Cross-references to other records | `<XrefList>` | `src/ui/svelte/components/XrefList.svelte` | `label`, `items`, `onOpen`, 22px record mark | A player-facing cross-reference list renders through XrefList |
-| A list's own loading and error | `<ListState>` | `src/ui/svelte/components/ListState.svelte` | `loading`, `skeletonRows`, `density` default/dense, `error`, bg-1 ground | A browse list that loads separately from its view draws its loading and error through ListState |
+| A list's own loading and error | `<ListState>` | `src/ui/svelte/components/ListState.svelte` | `loading`, `skeletonRows`, `density` default/dense, `error`, `retryLabel`/`onRetry`, bg-1 ground; published through `api.ui` | A browse list that loads separately from its view draws its loading and error through ListState |
 | Columns compared across rows | `<DataTable>` | `src/ui/svelte/components/DataTable.svelte` | `columns` with `cell` text/chip/figure/actions, `rows` with `data` and `tone`, `sort`/`sortLabels`, `page`/`perPage`, `selectedKey` (a row-header button with `aria-current`), `idStem`/`onCellAction`, `loading`/`error`/`empty`; published | A table is used only where columns are compared |
-| An outcome log | `<LogList>` | `src/ui/svelte/components/LogList.svelte` | required `ariaLabel`, `entries`, `selectedKey`, `onOpen`, bg-2 ground, danger edge on a failed entry | Naming, announcement and hit targets are component obligations |
+| An outcome log | `<LogList>` | `src/ui/svelte/components/LogList.svelte` | required `ariaLabel`, `entries`, `selectedKey`, `onOpen`, bg-2 ground, danger edge on a failed entry; published through `api.ui` | Naming, announcement and hit targets are component obligations |
 | A reorderable or expandable list | `<SortableList>` | `src/ui/svelte/components/SortableList.svelte` | `items`, `onReorder`, `numbered`, `removable`, `expandable`, `row`/`body` snippets | An ordered row opens in place to its editing body |
 
 ## Selection and bulk

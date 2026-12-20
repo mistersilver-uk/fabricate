@@ -931,6 +931,30 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/LogList.svelte",
+      "library": "<LogList>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The log list: a `list` named by its required `ariaLabel`, each entry a `listitem` whose open control is a pressed-while-selected button, an 11px line over a caller-formatted time and an optional 26px tile.",
+        "Its callers are the Journal's Finished list `src/ui/svelte/apps/journal/HistoryList.svelte` and the published seam's adapter `src/ui/publishedComponents.svelte.js`, which offers it to a companion's downtime log, so it is shared.",
+        "Its styles are its own scoped block rooted at `fab-log-list`, so it draws alike under any root, and its broad-signal override names the Finished frames and the standalone specimen that mounts it through the seam."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/WorldClockChip.svelte",
+      "library": "<WorldClockChip>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value, and the Journal's Crafting Sessions chips are drawn in it too.",
+        "Its callers are `src/ui/svelte/apps/journal/JournalTopBarChips.svelte` and the published seam's adapter `src/ui/publishedComponents.svelte.js`, which offers it to a companion's world time, so it is shared.",
+        "Its broad-signal override names a Journal frame and the standalone specimen that mounts it through the seam."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/PickerRowAmount.svelte",
       "library": "<PickerRowAmount>",
       "status": "shipped",
@@ -1293,7 +1317,7 @@
       "callers": ["src/ui/svelte/apps/manager/ManagerTitleBar.svelte"],
       "why": [
         "The manager's title band: the PREMIUM mark while a companion is installed, then a caller's status caption.",
-        "Its importer, `src/ui/svelte/apps/manager/ManagerTitleBar.svelte`, which formats the summary, so it is a non-member on the `LogList` and `XrefList` precedent."
+        "Its importer, `src/ui/svelte/apps/manager/ManagerTitleBar.svelte`, which formats the summary, so it is a non-member on the `XrefList` precedent."
       ]
     },
     {
@@ -1408,16 +1432,6 @@
       ]
     },
     {
-      "path": "src/ui/svelte/components/WorldClockChip.svelte",
-      "library": "<WorldClockChip>",
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/journal/JournalTopBarChips.svelte"],
-      "why": [
-        "The world clock chip, drawn through Chip's opt-in clock presentation, which owns the 28px/r7 box; the chip centres one baseline-aligned line of glyph, label and value, and the Journal's Crafting Sessions chips are drawn in it too.",
-        "Its independent importer, `src/ui/svelte/apps/journal/JournalTopBarChips.svelte`, is below the two-importer membership bar."
-      ]
-    },
-    {
       "path": "src/ui/svelte/components/SlotRow.svelte",
       "library": "<SlotRow>",
       "evidence": "broad",
@@ -1425,16 +1439,6 @@
       "why": [
         "The Journal's slot row, implementing the specified library component, for every choice group that keeps its slot; a Choose one band draws through `ChoiceBand` instead.",
         "Its independent importer, `src/ui/svelte/apps/journal/StepDetails.svelte`, is below the two-importer membership bar, and crafting draws `RequirementChooser` instead."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/LogList.svelte",
-      "library": "<LogList>",
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/journal/HistoryList.svelte"],
-      "why": [
-        "The log list: a `list` named by its required `ariaLabel`, each entry a `listitem` whose open control is a pressed-while-selected button, an 11px line over a caller-formatted time and an optional 26px tile.",
-        "Its importer, `src/ui/svelte/apps/journal/HistoryList.svelte`, is below the two-importer membership bar."
       ]
     },
     {
@@ -1455,6 +1459,16 @@
       "why": [
         "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip` or as a `column` ladder, with the current tier marked by `aria-current`.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/Caption.svelte",
+      "library": "<Caption>",
+      "evidence": "broad",
+      "callers": ["src/ui/publishedComponents.svelte.js"],
+      "why": [
+        "The control caption: one line of muted 10.5px text under the control it documents, saying what a player sees or why a press is refused, and nothing about the world, which is a callout's standing statement.",
+        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`, through which the premium companion's Rewards tab draws it; Fabricate's own captions are still bare lines."
       ]
     },
     {

@@ -1518,7 +1518,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     {
       selector: `${FAILED_RUN} .fab-log-list-when`,
       styles:
-        'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-muted)',
+        'font-family: var(--fab-font-mono); font-size: 9.5px; text-overflow: ellipsis; color: var(--fab-text-secondary)',
     },
     {
       selector: `.fab-log-list-entry:has(${FAILED_RUN})`,
@@ -1650,9 +1650,22 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
       selector: '.manager-empty.is-filtered .fabricate-button',
       styles: 'color: var(--fab-text); background-color: var(--fab-surface-soft)',
     },
-    { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
-    { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
+    {
+      selector: '.fab-notice.is-warning',
+      styles: 'display: flex; background-color: var(--fab-warning-soft)',
+    },
+    {
+      selector: '.fab-notice.is-warning .fab-notice-title',
+      styles: 'color: var(--fab-warning-text)',
+    },
+    {
+      selector: '.fab-notice.is-warning .fab-notice-detail',
+      styles: 'color: var(--fab-text-secondary)',
+    },
+    {
+      selector: '.fab-notice:not(.is-warning) .fab-notice-title',
+      styles: 'color: var(--fab-danger-text)',
+    },
     // The selected published list row's accent edge and active fill.
     {
       selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
@@ -10783,7 +10796,7 @@ test('the standalone specimen cases draw the entries that state a standalone roo
       (node) => node.type === 'VariableDeclarator' && node.id.name === 'COLUMNS'
     ).init
   ).elements.map((column) => frozen(column).elements.map((key) => key.value));
-  assert.equal(columns.flat().length, 27, 'the fixture lays twenty-seven targets in its columns');
+  assert.equal(columns.flat().length, 31, 'the fixture lays thirty-one targets in its columns');
   for (const id of [
     'published-standalone',
     'published-standalone-light',

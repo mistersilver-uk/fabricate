@@ -27,6 +27,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/publishedComponentManifest.js',
   'src/ui/publishedRequirementEditorManifest.js',
   'src/ui/publishedTableManifest.js',
+  'src/ui/publishedListManifest.js',
   'src/ui/publishedComponentOverlays.js',
   'src/ui/publishedComponentStandaloneRoot.js',
   'src/ui/svelte/util/overlayHost.js',
@@ -135,6 +136,12 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/EditorValidationSurface.svelte',
   'src/ui/svelte/components/DataTable.svelte',
   'src/ui/svelte/components/SetPicker.svelte',
+  'src/ui/svelte/components/ArmedDangerButton.svelte',
+  'src/ui/svelte/components/LogList.svelte',
+  'src/ui/svelte/components/WorldClockChip.svelte',
+  'src/ui/svelte/components/FilterBar.svelte',
+  'src/ui/svelte/components/ListState.svelte',
+  'src/ui/svelte/components/Caption.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

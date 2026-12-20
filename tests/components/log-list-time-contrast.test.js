@@ -1,6 +1,6 @@
 /**
  * A log entry's time clears 4.5:1 on every ground the journal's Finished list draws
- * it on, in all seven themes: muted at rest, secondary on the raised hover ground.
+ * it on, in all seven themes: muted at rest, secondary on the raised hover ground and on a failed entry.
  * A hovered failed entry keeps its danger ground, deepened toward the solid danger, and its time
  * clears 4.5:1 there.
  */
@@ -51,11 +51,13 @@ function under(ink, entryGround) {
   );
 }
 
-test('the time is muted, and clears 4.5:1 on a resting, selected and failed entry', () => {
+test('the time is muted, and clears 4.5:1 on a resting and selected entry, and secondary on a failed one', () => {
   const ink = paint(LOG_LIST, '.fab-log-list-when', 'color');
   assert.equal(ink, '--fab-text-muted');
   assert.deepEqual(under(ink, paint(LOG_LIST, ENTRY, 'background')), []);
-  assert.deepEqual(under(ink, paint(LOG_LIST, `${ENTRY}.is-danger`, 'background')), []);
+  const failed = paint(LOG_LIST, `${ENTRY}.is-danger .fab-log-list-when`, 'color');
+  assert.equal(failed, '--fab-text-secondary');
+  assert.deepEqual(under(failed, paint(LOG_LIST, `${ENTRY}.is-danger`, 'background')), []);
   const selectedGrounds = rulesIn(corpus[LOG_LIST]).filter(
     (rule) =>
       splitSelectorList(rule.selector).some((selector) =>

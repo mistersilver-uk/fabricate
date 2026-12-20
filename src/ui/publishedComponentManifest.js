@@ -4,6 +4,7 @@
  * of an entry and of its props is stated, and checked, at `assertKnownEntry` in
  * `publishedComponentSeam.js`.
  */
+import { LIST_ENTRIES } from './publishedListManifest.js';
 import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
 import { TABLE_AND_SET_ENTRIES } from './publishedTableManifest.js';
 
@@ -251,6 +252,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       tooltip: Object.freeze({ kind: 'data' }),
       pressed: Object.freeze({ kind: 'data' }),
       description: Object.freeze({ kind: 'data' }),
+      unavailable: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -469,6 +471,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       max: Object.freeze({ kind: 'data' }),
       capReason: Object.freeze({ kind: 'data' }),
       countTemplate: Object.freeze({ kind: 'data' }),
+      legendVisible: Object.freeze({ kind: 'data' }),
+      hint: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',
@@ -785,4 +789,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
     root: 'fabricate',
   }),
   ...TABLE_AND_SET_ENTRIES,
+  ...LIST_ENTRIES,
 ]);

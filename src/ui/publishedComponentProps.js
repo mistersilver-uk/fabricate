@@ -135,6 +135,8 @@ export const STRIPPED_ITEM_MEMBERS = Object.freeze([
   'EditorValidationSurface.groups.dataAttrs',
   'EditorValidationSurface.groups.rows.dataAttrs',
   'DataTable.rows.data',
+  'LogList.entries.props',
+  'LogList.entries.outcome.props',
 ]);
 
 const STRIPPED_PATHS = Map.groupBy(
@@ -343,9 +345,18 @@ const isBareNameKey = (key, spec, named) =>
   spec.waivedBy === undefined &&
   spec.waivedWhen === undefined;
 
+/** The final display text keys, outside `NAME_KEYS`, that refuse a string of whitespace alone. */
+const BLANK_REFUSING_TEXT = new Set([
+  'Caption.text',
+  'ListState.loadingLabel',
+  'ListState.retryLabel',
+]);
+
 /** M9's refusal of a bare name key holding a blank string or a non-string. */
 function assertBareName(entry, key, spec, named, value) {
-  if (value === undefined || value === '' || !isBareNameKey(key, spec, named)) return;
+  if (value === undefined || value === '') return;
+  const blankText = BLANK_REFUSING_TEXT.has(`${entry.name}.${key}`) && typeof value === 'string';
+  if (!blankText && !isBareNameKey(key, spec, named)) return;
   if (!isNonBlank(value)) throw refuse(`${entry.name} requires a non-blank string "${key}"`);
 }
 
@@ -353,7 +364,8 @@ function assertBareName(entry, key, spec, named, value) {
  * M9 over a validated copy, in manifest order: a `required` key absent, `''` or, where a `contains`
  * key names it, whitespace alone, unless waived, or a `requiredWhen` one so while the data key it
  * names is truthy. A bare `required` name key (`ariaLabel`, `label`, `title`,
- * `legend`) also refuses a blank string and any non-string. A waived key holding a
+ * `legend`) also refuses a blank string and any non-string, and a `BLANK_REFUSING_TEXT` key a
+ * string of whitespace alone. A waived key holding a
  * blank string is dropped from the copy, so the component draws its waived form. A
  * key whose `waivedWhen` names a key holding `true` is never refused as empty.
  */
@@ -377,11 +389,35 @@ function assertRequired(entry, copy) {
 }
 
 /**
+ * M24 over a `keyedBy` key's passed value: not an array, or holding an item that is not a plain
+ * object, whose `member` is not a non-empty string, or whose `member` an earlier item holds.
+ */
+function assertKeyedItems(key, value, member) {
+  if (!Array.isArray(value)) throw refuse(`"${key}" must be an array`);
+  const seen = new Set();
+  for (const [index, item] of value.entries()) {
+    const at = `${key}[${index}]`;
+    if (!hasPlainPrototype(item)) throw refuse(`"${at}" must be a plain object`);
+    const id = item[member];
+    if (typeof id !== 'string' || id === '') {
+      throw refuse(`"${at}.${member}" must be a non-empty string`);
+    }
+    if (seen.has(id)) throw refuse(`"${at}.${member}" repeats ${JSON.stringify(id)}`);
+    seen.add(id);
+  }
+}
+
+/**
  * M24 over a validated copy: a `data` key stating `listMember` or `onlyMembers`, passed, whose value
  * is not a plain object, whose `listMember` is not an array, or which holds a member its
- * `onlyMembers` does not list.
+ * `onlyMembers` does not list, and a `keyedBy` key as `assertKeyedItems` refuses it.
  */
 function assertShape(entry, copy) {
+  for (const [key, { keyedBy }] of Object.entries(entry.props)) {
+    if (keyedBy !== undefined && copy[key] !== undefined) {
+      assertKeyedItems(key, copy[key], keyedBy);
+    }
+  }
   for (const [key, { listMember, onlyMembers }] of Object.entries(entry.props)) {
     if ((listMember === undefined && onlyMembers === undefined) || copy[key] === undefined)
       continue;

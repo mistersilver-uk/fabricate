@@ -107,6 +107,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/Button.svelte',
   // The widened standing statement, which earned its frames by re-authoring, not by a new state.
   'src/ui/svelte/components/Callout.svelte',
+  // The control caption, on the leaves specimen that mounts it through the published seam.
+  'src/ui/svelte/components/Caption.svelte',
   // The percentage slider.
   'src/ui/svelte/components/ChanceSlider.svelte',
   // The chip, on the player frame whose recipe header and rows draw it.
@@ -1200,12 +1202,13 @@ test('(a) a ListRow change publishes a frame for every converted selectable site
   }
 });
 
-test('(a) a ListState change publishes the three list-state frames', () => {
+test('(a) a ListState change publishes the three list-state frames and the seam-mounted specimen', () => {
   const file = 'src/ui/svelte/components/ListState.svelte';
   const frames = [
     'manager-systems-loading',
     'manager-environments-load-error',
     'manager-knowledge-loading',
+    'manager-published-leaves-specimen',
   ];
   assertBroadSignalFrames(file, frames);
 });

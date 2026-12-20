@@ -1,7 +1,9 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts the seven data-only leaves,
   then `Kicker`, `Chip`, `Rail`, `InspectorCard`, `EmptyState` and `Notice`, a
-  `Button` in each empty panel, a read-only and a selected `ListRow`, and
+  `Button` in each empty panel, a read-only and a selected `ListRow`, an unavailable `Button` over
+  the `Caption` that describes it, a loading and
+  a failed `ListState`, and
   a truncated `Chip` in a one-track cell, through the page-session seam
   `game.fabricate.api.ui` binds, as a companion does: one mount per section, each into an element
   it owns. A mount's third member lists the mounts made inside its `children`
@@ -17,7 +19,7 @@
   and every other mount a whole cell. An inline mark's target is `display: flex`, as the spec asks
   of a companion, stated inline on a nested target, which this file's scoped rule does not reach.
   It sets the danger ink, so an ink a leaf fails to state shows in the frame, and the card's, the
-  panels' and the notice's cells take the downtime target's `--fab-bg-1` ground, so a card that
+  panels', the notice's and the list states' cells take the downtime target's `--fab-bg-1` ground, so a card that
   drew no fill shows too. The case's `expectContained` addresses each section by its position in
   `MOUNTS`, and each nested mount by its host and its `data-nested` name. Each empty panel's
   content slot holds its way out, a published button that hugs its label in a `display: flex`
@@ -154,6 +156,32 @@
     ['ListRow', { name: 'Iron ingot', detail: 'Metal', quantity: 3, art: artOf('sm-iron-ingot') }],
     ['ListRow', { name: 'Silver ore', detail: 'Ore', quantity: 1, selected: true, onOpen: ignore }],
     [
+      'Button',
+      {
+        unavailable: true,
+        'aria-describedby': 'published-leaves-caption',
+        children: 'Offer the set',
+        onclick: ignore,
+      },
+    ],
+    [
+      'Caption',
+      {
+        id: 'published-leaves-caption',
+        text: 'A set is offered to players once its activity is published.',
+      },
+    ],
+    ['ListState', { loading: true, loadingLabel: 'Loading the projects', skeletonRows: 2 }],
+    [
+      'ListState',
+      {
+        error: 'The projects could not load',
+        errorDetail: 'The caravan ledger did not answer.',
+        retryLabel: 'Try again',
+        onRetry: ignore,
+      },
+    ],
+    [
       'Chip',
       {
         tone: 'info',
@@ -207,7 +235,7 @@
   .published-leaves-ground {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: repeat(9, 88px);
+    grid-template-columns: repeat(12, 88px);
     gap: var(--fab-space-2);
     align-items: start;
     width: max-content;
@@ -225,13 +253,20 @@
     grid-column: span 1;
   }
 
+  /* The unavailable button stands over the caption that describes it, both in the first cell. */
+  section[data-published='Caption'],
+  section[data-published='Button'] {
+    grid-column: 1 / span 3;
+  }
+
   section.is-inline > div {
     display: flex;
   }
 
   section[data-published='InspectorCard'],
   section[data-published='EmptyState'],
-  section[data-published='Notice'] {
+  section[data-published='Notice'],
+  section[data-published='ListState'] {
     padding: var(--fab-space-2);
     background: var(--fab-bg-1);
   }

@@ -1,7 +1,8 @@
 /**
- * A manifest key's `listMember` and `onlyMembers` on the published seam: M24 refuses a value that is
- * not a plain object, one holding no array at its `listMember` and one holding a member its
- * `onlyMembers` does not list, on mount, on update and in `mountMany` before any item is drawn,
+ * A manifest key's `listMember`, `keyedBy` and `onlyMembers` on the published seam: M24 refuses a
+ * value that is not a plain object, one holding no array at its `listMember`, one holding a member
+ * its `onlyMembers` does not list, and a `keyedBy` list that is not an array of plain objects each
+ * holding a distinct non-empty string at that member, on mount, on update and in `mountMany` before any item is drawn,
  * `describe` states neither, and registration refuses one that is not sound.
  */
 import assert from 'node:assert/strict';
@@ -25,6 +26,7 @@ const SHAPED = Object.freeze({
   props: {
     group: { kind: 'data', required: true, listMember: 'members' },
     offer: { kind: 'data', onlyMembers: ['kinds', 'catalogue'] },
+    rows: { kind: 'data', required: true, keyedBy: 'id' },
     onChange: { kind: 'callback', required: true, args: 1 },
   },
   rest: false,
@@ -35,6 +37,7 @@ const SHAPED = Object.freeze({
 const props = (overrides = {}) => ({
   group: { members: [] },
   offer: { kinds: [], catalogue: {} },
+  rows: [{ id: 'a' }, { id: 'b' }],
   onChange: () => {},
   ...overrides,
 });
@@ -61,6 +64,19 @@ describe('a listMember or onlyMembers key', () => {
       { offer: { kinds: [], readonlyKinds: [] } },
       '"offer.readonlyKinds" is not a member of "offer"',
     ],
+    ['rows that are not an array', { rows: { id: 'a' } }, '"rows" must be an array'],
+    [
+      'a row that is not a plain object',
+      { rows: [{ id: 'a' }, 'b'] },
+      '"rows[1]" must be a plain object',
+    ],
+    ['a row with no id', { rows: [{}] }, '"rows[0].id" must be a non-empty string'],
+    [
+      'a row whose id is a number',
+      { rows: [{ id: 1 }] },
+      '"rows[0].id" must be a non-empty string',
+    ],
+    ['a repeated id', { rows: [{ id: 'a' }, { id: 'a' }] }, '"rows[1].id" repeats "a"'],
   ]) {
     it(`M24: refuses ${claim}, on mount and on update`, () => {
       const { ui } = seamWith({ table: [SHAPED] });
@@ -92,6 +108,7 @@ describe('a listMember or onlyMembers key', () => {
     const described = ui.describe('Shaped').props;
     assert.deepEqual(described.group, { kind: 'data', required: true });
     assert.deepEqual(described.offer, { kind: 'data', required: false });
+    assert.deepEqual(described.rows, { kind: 'data', required: true });
   });
 
   const with_ = (key, spec) => ({ ...SHAPED, props: { ...SHAPED.props, [key]: spec } });
@@ -116,6 +133,20 @@ describe('a listMember or onlyMembers key', () => {
       'group',
       'listMember',
       'members',
+    ],
+    [
+      'an empty keyedBy name',
+      with_('rows', { kind: 'data', required: true, keyedBy: '' }),
+      'rows',
+      'keyedBy',
+      '',
+    ],
+    [
+      'a keyedBy key not required',
+      with_('rows', { kind: 'data', keyedBy: 'id' }),
+      'rows',
+      'keyedBy',
+      'id',
     ],
     [
       'an empty list',

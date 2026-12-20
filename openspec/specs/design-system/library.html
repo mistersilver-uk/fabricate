@@ -1803,7 +1803,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>icon</b> a Font Awesome class drawn before the label, hidden from assistive technology; the icon-only form is <code>IconButton</code>, so no <code>iconOnly</code></li>
           <li><b>size</b> &lsquo;&rsquo; | 24 | 26 | 28 | 30 | 38 = &lsquo;&rsquo; — &lsquo;&rsquo; draws 34 at radius 9, 38 at radius 9 (the page header&rsquo;s actions), 30 at radius 7 (a trigger sharing a row with inline selects), 28 at radius 7 (a choice group&rsquo;s Alternative adder), 26 at radius 7 and 24 at radius 6 (a dense row&rsquo;s adders and step buttons), each keeping the 12px inline padding; an unrecognised value draws 34</li>
           <li><b>busy</b> — <code>aria-disabled</code> + <code>aria-busy</code>, never <code>disabled</code>, so focus and arm state survive and the press is swallowed; the caller changes the label, because the primitive draws none</li>
-          <li><b>unavailable</b> — the readable disabled form: <code>aria-disabled</code> + <code>is-unavailable</code>, never <code>disabled</code>, so the control keeps focus and its tab stop, draws the disabled face and swallows the press as <b>busy</b> does; the caller states why through <b>description</b></li>
+          <li><b>unavailable</b> — the readable disabled form: <code>aria-disabled</code> + <code>is-unavailable</code>, never <code>disabled</code>, so the control keeps focus and its tab stop, draws the disabled face and swallows the press as <b>busy</b> does; the caller states why through <b>description</b>; published through <code>game.fabricate.api.ui</code>, where only <code>true</code> draws it</li>
           <li><b>pressed</b> true | false | absent — a toggle: writes <code>aria-pressed</code>, and true draws a solid accent tile in the ink drawn on the accent, kept beside <code>disabled</code> and drawn in Highlight under forced colours; a toggle is neutral or ghost</li>
           <li><b>ariaLabel</b> — a name that replaces the label and must contain its words as one whole run, which the published seam refuses otherwise · <b>tooltip</b> — hint text written as <code>data-tooltip-text</code> and opened on keyboard focus as <code>IconButton</code>&rsquo;s is; a blank string writes neither</li>
           <li><b>description</b> — the accessible description, drawn hidden inside the button and named after the caller&rsquo;s own <code>aria-describedby</code>, kept after <code>tooltip</code> while Foundry&rsquo;s tooltip is open and written back alone once it closes; it is the screen-reader hint and <b>tooltip</b> the sighted one, which Foundry also names while open, and a blank string writes none</li>
@@ -1909,7 +1909,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>token</b> &mdash; <code>&lt;action&gt;:&lt;documentId&gt;</code>, never a row index</li>
           <li><b>armed</b> = false &mdash; whether this control holds the owner&rsquo;s single armed token</li>
           <li><b>idleLabel · armedLabel · busyLabel</b></li>
-          <li><b>idleIcon · armedIcon · busyIcon</b> = trash · triangle-exclamation · spinner &mdash; <code>idleIcon=""</code> drops the idle glyph only</li>
+          <li><b>idleIcon · armedIcon · busyIcon</b> = trash · triangle-exclamation · spinner &mdash; <code>idleIcon=""</code> drops the idle glyph only, and an empty <code>armedIcon</code> draws the triangle, so the armed face keeps its warning glyph</li>
           <li><b>idleAriaLabel · armedAriaLabel</b> &mdash; each contains its face&rsquo;s visible label, and the busy face&rsquo;s name is <code>busyLabel</code></li>
           <li><b>ariaDescribedBy</b> &mdash; omitted rather than emitted empty</li>
           <li><b>disabled · busy</b> &mdash; <code>busy</code> is the caller&rsquo;s own in-flight flag, never derived from <code>armed</code></li>
@@ -1922,6 +1922,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
     </div>
     <div class="delta ok"><b>Shipped:</b> it renders <code>Button</code>, so its busy face is <code>aria-disabled</code> and keeps focus, and the family is written by the primitive alone.</div>
+    <div class="delta ok"><code>ArmedDangerButton</code> is published through <code>game.fabricate.api.ui</code>, its three callbacks required and each called with no argument; <code>token</code>, <code>showTitle</code> and <code>busyIcon</code> stay Fabricate&rsquo;s own.</div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-Toggle="shipped">
@@ -2456,7 +2457,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             <code>badge</code> is <code>{label, tone?}</code>, a chip beside the title in <code>positive</code>, <code>warning</code>, <code>info</code>, <code>danger</code>, <code>accent</code> or <code>secondary</code> (any other tone draws <code>secondary</code>)</li>
           <li><b>layout</b> <code>row</code> | <code>stacked</code>, default <code>row</code> &mdash; an explicit prop, not derived; the canonical rule above (<code>stacked</code> where <code>columns</code> is three or more, <code>row</code> otherwise) is the guidance a caller follows.
             On reflow the prop stays: a collapsed <code>stacked</code> card keeps chip-over-text and a one-track <code>row</code> stays <code>row</code> &middot; <b>columns</b> the track count, default 2</li>
-          <li><b>legend</b> <span class="req">required</span> &middot; <b>legendVisible</b> &middot; <b>hint</b>, a note above the set</li>
+          <li><b>legend</b> <span class="req">required</span> &middot; <b>legendVisible</b> &middot; <b>hint</b>, a warning-toned note with a warning glyph, drawn under the legend and above the set at the <code>.manager-resolution-mode-note</code> geometry</li>
           <li><b>groupName</b> &mdash; the radios&rsquo; shared name; optional, falling back to a name unique to the mount</li>
           <li><b>disabled</b> the whole group &middot; <b>disabledOptions</b> {value, reason}[], default <code>[]</code> &mdash; each entry disables the option it names and draws its <code>reason</code> beneath the description; <code>reason</code> is an already-localized string with no <code>reasonKey</code>, required by contract and drawn when non-empty; an entry naming no option is ignored; one entry per value, and where a value is named twice the first non-empty reason wins, so a later empty one does not erase it</li>
           <li><b>activation</b> <code>automatic</code> | <code>manual</code>, default <code>automatic</code> &mdash; <code>manual</code> holds the arrow keys, Home and End to moving focus over the native radios, so only Space, Enter or a press chooses; any other value draws <code>automatic</code></li>
@@ -4896,6 +4897,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>tone</b> <code>info</code> (default) or <code>warning</code>: the chip&rsquo;s family, whose ink the glyph, label and value take; the Journal&rsquo;s Crafting Sessions chip reads <code>warning</code> at none left</li>
           <li>No events and no rest spread.
             A surface that needs to advance the clock is a GM surface and uses its own control.</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with all four props.</li>
         </ul>
       </div>
     </div>
@@ -5100,6 +5102,48 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       The component, the model and the chat renderer ship, the Checks Studio simulator draws it, and the entry reads <b>shipped</b> against its specimen.
       The family sits once in <code>styles/fabricate-chat-dialogs.css</code>, which chat cards need because they render outside every Fabricate window, and is drawn by the result box, the salvage roll summary and both chat cards.
       The chat cards mix their tile tones against the chat message&rsquo;s own ink (<code>color-mix</code> with <code>currentcolor</code> under <code>.fabricate-craft-chat</code>) where the app draws app tokens, so the chat unit here is drawn in app tokens as a stand-in.</div>
+  </div>
+
+  <div class="spec" data-status="shipped" data-status-Caption="shipped">
+    <div class="spec-head">
+      <h4>&lt;Caption&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">One line documenting the control directly above it: what a player sees, or why a press is refused.
+        It captions a <b>control</b> and says nothing about the world, which is a callout&rsquo;s standing statement, and it is not a mark.</p>
+    </div>
+    <div class="stage">
+      <div class="unit">
+        <span class="cap">the caption under its control</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:var(--fab-space-1)">
+          <button class="k-btn" type="button" aria-describedby="k-caption-reward-set">Add a reward set</button>
+          <p class="k-hint k-caption" id="k-caption-reward-set" style="margin:0;color:var(--fab-text-muted)">A set is offered to players once its activity is published.</p>
+        </div>
+        <span class="k-hint">The <b>.k-hint</b> face, 10.5px on a 1.5 line, in <code>--fab-text-muted</code>, 4px under the control it documents, which points <code>aria-describedby</code> at it.</span>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>type</b> 10.5px, weight 400, line height 1.5, the body face</li>
+          <li><b>ink</b> <code>--fab-text-muted</code>, not the specimen hint&rsquo;s <code>--fab-text-subtle</code>, which falls under 4.5:1 for small text in six of the seven palettes</li>
+          <li><b>box</b> no margin, so the host&rsquo;s stack gap alone spaces it from its control; it wraps rather than truncating</li>
+          <li>No tone: a caption that warns is a <code>&lt;Callout&gt;</code> or a <code>&lt;Notice&gt;</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li class="k-hint"><b>Read from <code>Caption.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
+          <li><b>text</b> <span class="req">required</span> &mdash; already localized, drawn as text and never as markup</li>
+          <li><b>id</b> &mdash; the caption&rsquo;s own id, so the control can name it in <code>aria-describedby</code>; a blank or non-string value writes none</li>
+          <li><b>class</b> an extra class, appended &middot; <b>...rest</b> on the <code>&lt;p&gt;</code>, written after the class, for a <code>data-*</code> hook</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>text</b>, <b>id</b> and the rest spread for <code>data-*</code> hooks; <b>class</b> is not published.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Shipped.</b>
+      The shape was recorded as a bare line until a second independent caller named it, and the premium companion&rsquo;s Rewards tab is that caller, drawing it through the published seam; Fabricate&rsquo;s own captions are still bare lines in this face.</div>
   </div>
 </section>
 
@@ -6355,7 +6399,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/ListState.svelte</code> and read here from its <code>$props()</code>, to the two browse list units above: a list&rsquo;s loading and error forms, which replace the list&rsquo;s body and leave its header in place.
           Its importers are <code>SystemsBrowserView.svelte</code>, <code>EnvironmentsBrowserView.svelte</code> and <code>KnowledgeRoster.svelte</code>; a list that loads together with its view takes <code>PlayerViewState</code> instead.</li>
         <li><b>Props:</b> <b>loading</b>, default false, which masks the error and the body &middot; <b>loadingLabel</b>, already localized and required while loading, because the status line states what is loading &middot; <b>skeletonRows</b>, a whole number from 1 to 6, default 3, any other value drawing 3 &middot; <b>density</b> <code>default</code> | <code>dense</code>, the selectable ListRow density the rows preview, any other value reading <code>default</code> &middot; <b>error</b>, the already-localized notice title, where <code>''</code> is no error; <code>DataTable</code>&rsquo;s <code>error</code> is the message, and this one is the title
-          &middot; <b>errorDetail</b>, optional plain text beneath the title, rendered escaped and never as markup &middot; <b>children</b>, the ready body.</li>
+          &middot; <b>errorDetail</b>, optional plain text beneath the title, rendered escaped and never as markup &middot; <b>retryLabel</b>, already localized, the error notice&rsquo;s one action, drawn only beside <b>onRetry</b> &middot; <b>children</b>, the ready body.</li>
+        <li><b>Event contract:</b> <b>onRetry</b>, optional, called with no argument on each press of the error notice&rsquo;s action; with no <b>retryLabel</b> the notice draws no action.</li>
         <li><b>Passthrough:</b> no <b>class</b> and no rest spread, because the component has no single root.
           <b>loadingProps</b> and <b>errorProps</b> carry <code>data-*</code> hooks only, onto the loading region and onto the notice: any other key is dropped, as is an error key starting <code>data-notice-</code>, which <code>Notice</code> reserves for its own hooks, so a caller cannot override the region&rsquo;s class or busy state or the notice&rsquo;s role or tone, and a <code>true</code> value writes an empty one, so a presence selector matches it.</li>
         <li><b>Rendering:</b> loading masks error, and error masks the body.
@@ -6363,6 +6408,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The error is a danger <code>Notice</code> carrying the title and detail, non-blocking as the view-state composition&rsquo;s error branch is, because a list failing beside a usable header is not an interruption.
           Ready renders the body with no element around it, so a caller&rsquo;s child rules still reach its markup.</li>
         <li><b>Accessible naming:</b> the visible status line states what is loading and carries <code>role="status"</code>, and the region carries only <code>aria-busy</code>; the skeleton rows are <code>aria-hidden</code> and hold nothing focusable, and the error notice is announced by its role on insertion, as every <code>Notice</code> is.</li>
+        <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with its loading, error and retry props and its <b>children</b> as a content slot; <b>loadingProps</b> and <b>errorProps</b> are not published.</li>
       </ul>
     </div>
     <div>
@@ -7426,6 +7472,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li class="k-hint"><b>DECLINED</b> &mdash; the sketch&rsquo;s data props <code>query</code>, <code>onQueryChange</code>, <code>toggles</code>, <code>selects</code>, <code>segments</code>, <code>sort</code>, <code>layout</code>, <code>result</code> and <code>onClear</code>: the bar owns its box and takes its controls as children</li>
           <li>The box is 1px <code>--fab-border</code>, radius 9, <code>--fab-bg-1</code>, <code>--fab-space-3</code> padding and <code>--fab-space-2</code> gap, one wrapping flex row; a host that does not pad its content insets it by <code>--fab-space-3</code></li>
           <li>The search inside it is the 38px field and a select takes the 34px toolbar rung unless the caller lifts it to the form rung (the Component Rules filters do)</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with its required <b>ariaLabel</b>, its <b>children</b> as a content slot and its rest spread for <code>data-*</code> hooks; <b>class</b> is not published.</li>
         </ul>
       </div>
     </div>
@@ -7748,6 +7795,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>Passthrough:</b> a rest spread on the root, written after the class &mdash; the spread carries the <code>data-*</code> hook a harness or a capture step selects on, so the attribute is genuinely absent when unset.</li>
           <li><b>Event contract:</b> <b>onOpen</b>, optional, receives the entry on a click, Enter or Space &mdash; the journal opens a run from its line, and a list without it renders inert entries with no control and nothing in the tab order.</li>
           <li><b>Accessible naming:</b> a <code>list</code> named by its required <b>ariaLabel</b>, each entry a <code>listitem</code>; an openable entry is a button, pressed while it is the selected one, and an outcome is a <code>Chip</code> saying its label as a visible word with its glyph, so a success and a failure are told apart without colour.</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>ariaLabel</b>, <b>entries</b>, <b>selectedKey</b> and <b>onOpen</b>, which the seam calls with the entry less its <b>props</b>; an entry&rsquo;s <b>props</b>, <b>action</b> and <b>class</b> are not published.</li>
         </ul>
       </div>
       <div>

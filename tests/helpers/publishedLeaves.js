@@ -58,6 +58,14 @@ const REAGENT_ACTIONS = Object.freeze([
   { id: 'archive', label: 'Archive reagent', icon: 'fas fa-box-archive', disabled: true },
   { id: 'delete', label: 'Delete reagent', icon: 'fas fa-trash', danger: true },
 ]);
+/** A two-step danger press with its two required faces and three callbacks. */
+const ARMED_DANGER_PROPS = Object.freeze({
+  idleLabel: 'Clear log',
+  armedLabel: 'Confirm clear',
+  onArm() {},
+  onDisarm() {},
+  onConfirm() {},
+});
 /** An open dialog with its required `title`, `closeLabel` and `onClose`. */
 const MODAL_PROPS = Object.freeze({
   open: true,
@@ -540,5 +548,59 @@ export const LEAVES = Object.freeze([
     },
     read: (root) => root.querySelector(':scope .fabricate-picker > button').textContent.trim(),
     drawn: (given) => given.addLabel,
+  },
+  {
+    name: 'ArmedDangerButton',
+    under: 'fabricate',
+    root: 'button[data-armed]',
+    props: { ...ARMED_DANGER_PROPS, armed: false },
+    next: { ...ARMED_DANGER_PROPS, armed: true },
+    read: (root) => root.textContent.trim(),
+    drawn: (given) => (given.armed ? given.armedLabel : given.idleLabel),
+  },
+  {
+    name: 'LogList',
+    under: 'fabricate',
+    root: '.fab-log-list',
+    props: { ariaLabel: 'Downtime log', entries: [{ key: 'brew', text: 'Brewed a tonic' }] },
+    next: { ariaLabel: 'Downtime log', entries: [{ key: 'rest', text: 'Rested a day' }] },
+    read: (root) => root.querySelector('.fab-log-list-text').textContent.trim(),
+    drawn: (given) => given.entries[0].text,
+  },
+  {
+    name: 'WorldClockChip',
+    under: 'fabricate',
+    root: '.fab-world-clock-chip',
+    props: { label: 'Day 3', value: 'Dawn' },
+    next: { label: 'Day 4', value: 'Dusk' },
+    read: (root) => root.querySelector('.fab-world-clock-label').textContent.trim(),
+    drawn: (given) => given.label,
+  },
+  {
+    name: 'FilterBar',
+    under: 'fabricate',
+    root: '.fabricate-filter-bar',
+    props: { ariaLabel: 'Filter the log' },
+    next: { ariaLabel: 'Filter the rewards' },
+    read: (root) => root.getAttribute('aria-label'),
+    drawn: (given) => given.ariaLabel,
+  },
+  {
+    name: 'ListState',
+    under: 'fabricate',
+    root: '.fabricate-list-state',
+    props: { loading: true, loadingLabel: 'Loading the log' },
+    next: { loading: true, loadingLabel: 'Loading the rewards' },
+    read: (root) => root.querySelector('[role="status"]').textContent.trim(),
+    drawn: (given) => given.loadingLabel,
+  },
+  {
+    name: 'Caption',
+    under: 'fabricate',
+    root: 'p.fabricate-caption',
+    props: { text: 'Shown to players once published.', id: 'leaf-caption' },
+    next: { text: 'Hidden until the activity is published.', id: 'leaf-caption' },
+    read: (root) => root.textContent,
+    drawn: (given) => given.text,
   },
 ]);

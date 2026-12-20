@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the DurationField signal names every frame that draws the field, which this list pins by name
+// ratchet-exempt(file-size): the published list leaves name the standalone and leaves specimens that mount them, which these lists pin by name
 /**
  * Signals too broad to attribute to one window, and the frames they select instead: the shared
  * primitives, the representative pair, and the per-file overrides that name a visible state.
@@ -64,9 +64,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-journal-iterative-cancel',
   ]),
   // The journal tab's clock, drawn by `FabricateAppRoot` on every journal frame. This compact-
-  // history frame is one that `FabricateAppRoot` selects.
+  // history frame is one that `FabricateAppRoot` selects; then the three frames that mount it
+  // through the published seam with and without a Fabricate root above its target.
   'src/ui/svelte/components/WorldClockChip.svelte': Object.freeze([
     'fabricate-journal-history-batch-full-1240',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The read-only row, and every frame that paints a partly delivered essence.
   'src/ui/svelte/components/SlotRow.svelte': Object.freeze([
@@ -145,10 +149,16 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/TierTrack.svelte': Object.freeze([
     'manager-published-tier-track-specimen',
   ]),
-  // The log list: the Finished list with a failed entry open, and a cancelled one open.
+  // The control caption, mounted through the published seam in the leaves specimen.
+  'src/ui/svelte/components/Caption.svelte': Object.freeze(['manager-published-leaves-specimen']),
+  // The log list: the Finished list with a failed entry open, and a cancelled one open; then the
+  // three frames that mount it through the published seam with and without a Fabricate root.
   'src/ui/svelte/components/LogList.svelte': Object.freeze([
     'fabricate-journal-lifecycle-finished-failure',
     'fabricate-journal-lifecycle-finished-cancelled',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The instruments over the fill leaf: the run detail's stage track and a run card's,
   // then its specimens mounted through the published seam, and the failed
@@ -243,11 +253,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-published-list-row-tones-specimen',
   ]),
   // A browse list's loading and error forms: the systems library loading, the
-  // environment browser's failed load and the Knowledge roster loading.
+  // environment browser's failed load and the Knowledge roster loading, then both forms mounted
+  // through the published seam, the error's Try again action among them.
   'src/ui/svelte/components/ListState.svelte': Object.freeze([
     'manager-systems-loading',
     'manager-environments-load-error',
     'manager-knowledge-loading',
+    'manager-published-leaves-specimen',
   ]),
   // The preview scale, the two historical branches no other frame draws, and the gathering
   // preview's authored-order scale, closed and with its breakdown open; then the
@@ -395,7 +407,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-in-window',
   ]),
   // The manager's filter bar, extracted from 11 hand-written toolbar sections: the
-  // pane host, the gathering panel, and the three hosts that pad their own content.
+  // pane host, the gathering panel, and the three hosts that pad their own content; then the three
+  // frames that mount it through the published seam with and without a Fabricate root.
   'src/ui/svelte/components/FilterBar.svelte': Object.freeze([
     'world-component-catalogue',
     'manager-environments-browse-normal',
@@ -403,6 +416,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'world-tool-catalogue',
     'interactables-browser-tools',
     'world-vocabulary',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The search field: the default 38px shell in each browse toolbar, the roster and the
   // Tools library card, the compact form in the task editor and the entry systems card, the
@@ -928,7 +944,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-in-window',
   ]),
   // The arm-then-confirm control: the three bulk-delete cards and a knowledge row,
-  // armed, then the world component entry and bulk panel beside a refused delete note.
+  // armed, then the world component entry and bulk panel beside a refused delete note; then the
+  // three frames that mount it at rest through the published seam.
   'src/ui/svelte/components/ArmedDangerButton.svelte': Object.freeze([
     'manager-recipes-bulk-delete-armed',
     'manager-components-bulk-delete-armed',
@@ -936,6 +953,9 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-knowledge-delete-armed',
     'world-component-entry-delete-held',
     'world-component-catalogue-bulk-delete-held',
+    'published-standalone',
+    'published-standalone-light',
+    'published-standalone-in-window',
   ]),
   // The pager's two player forms (the inventory's persistent bar and the recipe browser's threshold
   // one), its manager footer on a second page, and the journal's compact pager.

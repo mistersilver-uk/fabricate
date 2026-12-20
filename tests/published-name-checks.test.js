@@ -29,6 +29,10 @@ function required(entry) {
   const props = {};
   for (const [key, spec] of Object.entries(entry.props)) {
     if (spec.required !== true) continue;
+    if (spec.keyedBy !== undefined) {
+      props[key] = [];
+      continue;
+    }
     props[key] = spec.kind === 'callback' ? () => {} : spec.kind === 'text' ? 'Shown' : 'x';
   }
   return props;
