@@ -100,7 +100,7 @@ Flag a test that pins a pure predicate while the path consuming it (an event han
 Open the frames and the canvas pages the driver hands you as prototype-directory paths, and cite both in the verdict: the frame URL or artifact name, and the canvas page link with its version.
 A missing output, frame or page makes the visual verdict `NEEDS_CHANGES` naming what is missing, and a parity claim resting on the computed-style pass alone is a finding, because that pass cannot see absence.
 Authority follows the split in `.agents/skills/fabricate-ux-designer/references/design-canvas.md`; a divergence recorded after implementation rather than escalated before it is a finding.
-A prototype capability that the diff omits, draws with a primitive of another interaction model, or defers as a "core gap" or follow-up is a HIGH finding.
+A prototype capability that the diff omits or defers as a "core gap" or follow-up is graded per the gate in `prototype-parity-measurement.md`.
 - Compact rails, headers, cards, buttons, and fact components are tested with long names or localized strings where overflow could move controls or break layout.
 - Card, overlay, menu, disabled-state, and icon-button workflows have live pointer hit-test coverage when rendered hit targets could differ from DOM structure.
 - Foundry/Playwright infrastructure failures are separated from app regressions in the residual risk notes.

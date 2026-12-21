@@ -58,7 +58,7 @@ The reviewer stays read-only: the Artifact tool can also publish and delete, whi
 The binding validator counts the Artifact tool among the mutation tools, so a read-only binding that lists it fails `npm run validate:agents`.
 Codex bindings have no Artifact tool at all.
 For every such binding the driver reads the pages into the prototype directory and puts their paths and the canvas version in the brief.
-A binding handed no pages records the prototype as unavailable and keeps visual approval pending.
+A binding handed no pages records the prototype as unavailable and returns `NEEDS_CHANGES` naming the missing pages.
 
 ## Measuring against a page
 
