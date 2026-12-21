@@ -194,7 +194,7 @@ export const IMPLIED_MODULES = Object.freeze(
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
     ],
-    // The table's declarative cells: their model, the chip, the progress bar and both action buttons.
+    // The table's declarative cells: their model, the chip, the progress cell with its bar and both action buttons.
     [
       `${COMPONENTS}/DataTable.svelte`,
       [
@@ -203,6 +203,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/utils/scalars.js',
         `${COMPONENTS}/Button.svelte`,
         `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/DataTableProgress.svelte`,
         `${COMPONENTS}/FillBar.svelte`,
         `${COMPONENTS}/IconButton.svelte`,
       ],

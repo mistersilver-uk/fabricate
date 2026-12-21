@@ -95,10 +95,13 @@ before(async () => {
   }
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 900, height: 700 } });
-  const head = renderedPageHead(['Chip', 'ChipFrame', 'EmptyState', 'FillBar']).replace(
-    '</head>',
-    `<style>${tableCss()}</style></head>`
-  );
+  const head = renderedPageHead([
+    'Chip',
+    'ChipFrame',
+    'DataTableProgress',
+    'EmptyState',
+    'FillBar',
+  ]).replace('</head>', `<style>${tableCss()}</style></head>`);
   const hosts = PLACES.map(([place, width]) =>
     place === 'grid'
       ? `<div data-place="grid" style="display:grid;grid-template-columns:minmax(0,1fr);width:${width}">${markup}</div>`

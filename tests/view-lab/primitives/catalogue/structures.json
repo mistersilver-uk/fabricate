@@ -1613,6 +1613,10 @@
     "cap": "progress cell — up to three labelled bars and a count of the rest",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/DataTable.svelte",
+    "undrawn": {
+      "Mend the mill wheel": "a fourth bar, which the cell leaves to its +2 more line",
+      "Brew winter ale": "a fifth bar, which the cell leaves to its +2 more line"
+    },
     "note": "Each task is a compact `FillBar` named by its label: Wren holds five, so three are drawn and the other two are the `+2 more` line, and Idrin holds one. A value is 0 to 1, drawn as its percentage.",
     "props": {
       "heading": "Tracking",

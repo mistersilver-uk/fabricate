@@ -43,7 +43,7 @@ const props = (extra = {}) => ({
   ...extra,
 });
 const tabsOf = (root) => [...root.querySelectorAll('[role="tab"]')];
-const labelOf = (tab) => tab.querySelector('.fabricate-tabs-label');
+const labelOf = (tab) => tab.querySelector(':scope > span');
 const strip = (root) => root.querySelector('[role="tablist"]');
 const press = (node, key) =>
   node.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true }));

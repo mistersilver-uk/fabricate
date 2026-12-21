@@ -124,6 +124,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The data table, on the drop rules card and the crafting IO table.
   'src/ui/svelte/components/DataTable.svelte',
+  // The data table's progress cell, on the published specimen's Tracking table.
+  'src/ui/svelte/components/DataTableProgress.svelte',
   // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
   // The disclosure card, on its published specimen and the standalone frames.

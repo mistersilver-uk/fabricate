@@ -414,7 +414,7 @@
       onblur={() => untrack('focus', tab.id)}
     >
       {#if tab.icon}<i class={tab.icon} aria-hidden="true"></i>{/if}
-      <span class="fabricate-tabs-label" title={fill ? tab.label : undefined}>{tab.label}</span
+      <span class:fabricate-tabs-label={fill} title={fill ? tab.label : undefined}>{tab.label}</span
       >{#if annotated && tab.tierGated}<i
           class="fas fa-lock manager-editor-tab-lock"
           aria-hidden="true"

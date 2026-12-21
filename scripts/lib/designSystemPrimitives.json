@@ -1393,6 +1393,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/DataTableProgress.svelte",
+      "library": null,
+      "evidence": "broad",
+      "callers": ["src/ui/svelte/components/DataTable.svelte"],
+      "why": [
+        "`DataTable`'s `progress` cell: up to three compact `FillBar`s, each a `progressbar` named by its label with its percentage drawn after the track, then a muted \"+N more\" line, split out so `DataTable` stays under the file-size limit.",
+        "ONE caller, `src/ui/svelte/components/DataTable.svelte`, and it carries the `<DataTable>` entry that specifies its parent, whose progress cell specimen draws it."
+      ]
+    },
+    {
       "path": "src/ui/svelte/apps/manager/recipe-item/RecipeItemLimitsTab.svelte",
       "library": null,
       "evidence": "targeted",

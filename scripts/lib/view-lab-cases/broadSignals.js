@@ -125,6 +125,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-iterative',
     'player-journal-iterative-sessions',
   ]),
+  // The progress cell of the table above, on the published specimen's Tracking table.
+  'src/ui/svelte/components/DataTableProgress.svelte': Object.freeze([
+    'manager-published-data-table-specimen',
+  ]),
   // The typeahead: the limits tab's two 38px fields, and each site's open list; then
   // the specimens that mount it through the published seam.
   'src/ui/svelte/components/Typeahead.svelte': Object.freeze([

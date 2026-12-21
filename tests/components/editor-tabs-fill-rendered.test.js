@@ -60,7 +60,7 @@ function readStrips() {
       width: Number(mount.dataset.width),
       strip: box(strip),
       tabs: [...strip.querySelectorAll('[role="tab"]')].map((button) => {
-        const label = button.querySelector('.fabricate-tabs-label');
+        const label = button.querySelector(':scope > span');
         return {
           id: button.id.replace(/^.*-tab-/u, ''),
           box: box(button),

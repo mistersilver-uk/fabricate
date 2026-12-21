@@ -7,9 +7,10 @@
   The ground is a 640px column on `--fab-bg-1`: a table of three claims whose columns are a row
   header, a chip, a figure and the row's actions, the second row selected and the third toned
   danger, each row's actions a 28px icon button, a 28px worded button and an unavailable 28px icon
-  button; then a picker holding five members, three tokens and the count of the rest. A case
-  addresses the ground by `data-lab-data-tables-ground` and a target by its `data-lab-data-table`
-  key.
+  button; then a Tracking table whose second column is a `progress` cell, one row holding five
+  bars, of which three are drawn and the rest are the "+2 more" line, and one holding a single bar;
+  then a picker holding five members, three tokens and the count of the rest. A case addresses the
+  ground by `data-lab-data-tables-ground` and a target by its `data-lab-data-table` key.
 -->
 <script>
   import { publishedComponentSeam } from '../../../src/ui/publishedComponentSeam.js';
@@ -55,6 +56,31 @@
       },
     ],
   });
+  const TRACKING = Object.freeze({
+    heading: 'Tracking',
+    idStem: 'lab-tracking',
+    rowKey: 'id',
+    columns: [
+      { key: 'name', label: 'Character', rowHeader: true },
+      { key: 'work', label: 'Work', cell: 'progress' },
+    ],
+    rows: [
+      {
+        id: 'wren',
+        name: 'Wren',
+        work: {
+          bars: [
+            { label: 'Tend the Herb Garden', value: 0.25, tone: 'accent' },
+            { label: 'Forge blades for the guild caravan', value: 0.5, tone: 'info' },
+            { label: 'Map the valley', value: 1, tone: 'success' },
+            { label: 'Mend the mill wheel', value: 0.1, tone: 'info' },
+            { label: 'Brew winter ale', value: 0.7, tone: 'info' },
+          ],
+        },
+      },
+      { id: 'idrin', name: 'Idrin', work: { bars: [{ label: 'Rest', value: 0.8, tone: 'info' }] } },
+    ],
+  });
   const OPTIONS = Object.freeze(
     ['Ashfall', 'Brinemoor', 'Cinderreach', 'Dunmarch', 'Emberfen', 'Frostwell'].map((label) => ({
       id: label.toLowerCase(),
@@ -80,6 +106,11 @@
     return handle;
   }
 
+  /** Mounts the progress table into `target`, with no state to hold. */
+  function mountTracking(mount, target) {
+    return mount('DataTable', { target, props: TRACKING });
+  }
+
   /** Mounts the picker into `target`, keeping its membership and redrawing it through `update`. */
   function mountPicker(mount, target) {
     let value = ['ashfall', 'brinemoor', 'cinderreach', 'dunmarch', 'emberfen'];
@@ -98,9 +129,13 @@
   }
 
   $effect(() => {
-    if (!targets.table || !targets.picker) return undefined;
+    if (!targets.table || !targets.tracking || !targets.picker) return undefined;
     const { mount } = publishedComponentSeam.publicApi;
-    const handles = [mountTable(mount, targets.table), mountPicker(mount, targets.picker)];
+    const handles = [
+      mountTable(mount, targets.table),
+      mountTracking(mount, targets.tracking),
+      mountPicker(mount, targets.picker),
+    ];
     return () => {
       for (const handle of handles) handle.destroy();
     };
@@ -109,6 +144,7 @@
 
 <div class="published-data-tables-ground" data-lab-data-tables-ground>
   <div data-lab-data-table="table" bind:this={targets.table}></div>
+  <div data-lab-data-table="tracking" bind:this={targets.tracking}></div>
   <div data-lab-data-table="picker" bind:this={targets.picker}></div>
 </div>
 
