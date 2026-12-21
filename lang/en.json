@@ -7113,40 +7113,40 @@
                 "Subtitle": "One board for every character, group project and job in your campaign.",
                 "Headline": "All of your players' quests, jobs, and group projects.",
                 "Description": "Every character's job and every group project sits on one board. See at a glance what needs action from you, or your players. Players ask for work, hand in items or pay bills, and report objectives done for you to validate. Progress follows your world calendar, or moves only when you say so.",
-                "Clock": "25 Flamerule 1495, day 14",
+                "Clock": "Day 14 of Zima",
                 "PreviewTitle": "Party board",
-                "PreviewSubtitle": "The Blackfeather Company, live campaign view",
+                "PreviewSubtitle": "The Forgotten Seekers, live campaign view",
                 "Rows": {
                   "1": {
-                    "Primary": "Ilyra Vance",
-                    "Secondary": "The Blackfeather Company",
+                    "Primary": "Tralan Salvand",
+                    "Secondary": "The Forgotten Seekers",
                     "Value": "REPORTED DONE",
                     "Bars": {
                       "1": {
-                        "Label": "Raven quills"
+                        "Label": "Walk the Cleardawn road"
                       },
                       "2": {
-                        "Label": "Rebuild the Tavern"
+                        "Label": "Hold Understone's walls"
                       }
                     }
                   },
                   "2": {
-                    "Primary": "Dorn Halloway",
-                    "Secondary": "The Blackfeather Company",
+                    "Primary": "Kol Durgon",
+                    "Secondary": "The Forgotten Seekers",
                     "Value": "READY TO RESOLVE",
                     "Bars": {
                       "1": {
-                        "Label": "Survey the Ashen Barrows"
+                        "Label": "Survey the Hexacrypt approaches"
                       }
                     }
                   },
                   "3": {
-                    "Primary": "Tamsin Reed",
-                    "Secondary": "No party",
+                    "Primary": "Grezhul, the Darkheart",
+                    "Secondary": "The Forgotten Seekers",
                     "Value": "AT LIMIT",
                     "Bars": {
                       "1": {
-                        "Label": "Winter Stores"
+                        "Label": "Question the river dead"
                       }
                     }
                   }
@@ -7179,19 +7179,19 @@
                 "PreviewSubtitle": "Published contracts, drafts and offers",
                 "Rows": {
                   "1": {
-                    "Primary": "Train a Skill",
+                    "Primary": "Train with the Lightsworn",
                     "Secondary": "1 objective, 1 reward, 1 running",
                     "Value": "Published",
                     "Badge": "Training"
                   },
                   "2": {
-                    "Primary": "Research the Ashen Rite",
+                    "Primary": "Trace the Shard-Marked",
                     "Secondary": "2 stages, 3 objectives, 2 rewards",
                     "Value": "Published",
                     "Badge": "Research"
                   },
                   "3": {
-                    "Primary": "Rebuild the Blackfeather Tavern",
+                    "Primary": "Hold Understone's Walls",
                     "Secondary": "4 objectives, 2 rewards, not offered yet",
                     "Value": "Draft",
                     "Badge": "Commission"
@@ -7222,23 +7222,23 @@
                 "Headline": "Post work for your players to find.",
                 "Description": "Create noticeboards and NPC patrons, link a patron to a Foundry actor and place each one on your scenes. Post contracts at each, then decide who sees them: everyone, anyone at a faction rank or above, the players you choose or no one - yet. A patron's name can even stay hidden! Mysterious.",
                 "PreviewTitle": "Where to find work",
-                "PreviewSubtitle": "Millbrook Vale, boards and patrons",
+                "PreviewSubtitle": "Tassunholm and Understone, boards and patrons",
                 "Rows": {
                   "1": {
-                    "Primary": "Blackfeather Commons board",
-                    "Secondary": "Millbrook Vale, 4 contracts",
+                    "Primary": "Tassunholm gate notice board",
+                    "Secondary": "Tassunholm, 4 contracts",
                     "Value": "Everyone",
                     "Badge": "Board"
                   },
                   "2": {
-                    "Primary": "Mother Corvina",
-                    "Secondary": "The Rookery, 2 contracts",
+                    "Primary": "Marshal Torell",
+                    "Secondary": "Understone, 2 contracts",
                     "Value": "Trusted or above",
                     "Badge": "Person"
                   },
                   "3": {
-                    "Primary": "An undisclosed patron",
-                    "Secondary": "Millbrook Vale, 1 contract",
+                    "Primary": "A Vânatül hunter",
+                    "Secondary": "The Tassun Gorge, 1 contract",
                     "Value": "Chosen players",
                     "Badge": "Person",
                     "Badge2": "Name hidden"
@@ -7272,19 +7272,19 @@
                 "PreviewSubtitle": "Party standing, ranks and rewards to claim",
                 "Rows": {
                   "1": {
-                    "Primary": "The Rookery",
-                    "Secondary": "26 more to reach Inner Circle",
+                    "Primary": "The Order Lumineous",
+                    "Secondary": "26 more to reach Lightsworn",
                     "Badge": "Trusted"
                   },
                   "2": {
-                    "Primary": "Blackfeather Commons",
-                    "Secondary": "18 more to reach Regular",
-                    "Badge": "A face",
+                    "Primary": "The Vânatül",
+                    "Secondary": "18 more to reach Kindred",
+                    "Badge": "Known",
                     "Claim": "1 reward to claim"
                   },
                   "3": {
-                    "Primary": "Ashen Circle",
-                    "Secondary": "Lost 5 for a failed contract",
+                    "Primary": "The Sisters of the Weald",
+                    "Secondary": "Lost 5 for felling a Rûnskala tree",
                     "Badge": "Watched"
                   }
                 },
