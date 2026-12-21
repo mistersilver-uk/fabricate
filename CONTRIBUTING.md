@@ -1020,7 +1020,8 @@ An image in a Screenshots section that is NOT inside that managed block satisfie
 A push that changes nothing a frame can depict renders nothing again.
 Each capture writes `<prefix>/<pr>/<head-sha>/published.json` beside its frames, after every frame has uploaded, recording the commit they rendered from, the cases it published and the run that rendered each one.
 On the next push `select` reads the head the managed block's frames carry, fetches that record over the public bucket URL, fetches the rendered commit and diffs it against the new merge commit.
-When every changed path is documentation (`docs/**`, `**/*.md`), a specification (`openspec/**`), agent guidance (`.agents/**`, `.claude/**`) or a test outside `tests/view-lab/` that the lab does not import, the selected cases that were published before carry forward and only the rest render.
+When every changed path is markdown (`**/*.md`), a specification (`openspec/**`), agent guidance (`.agents/**`, `.claude/**`) or a test outside `tests/view-lab/` that the lab does not import, the selected cases that were published before carry forward and only the rest render.
+Other files under `docs/` render again, because the lab draws its images.
 The `capture` job downloads the carried frames, fails if any is missing, and publishes them under the new head with a note linking the run that rendered them, so the check matches them exactly as it matches a rendered frame.
 Any other changed path, a missing or unreadable record, a failed fetch of the rendered commit, or a carried frame no longer in the bucket renders every selected case.
 Only the `capture` job writes the record, so a local `screenshots:ui:publish` never seeds a carry.

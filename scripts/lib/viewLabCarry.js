@@ -12,8 +12,11 @@ export const PUBLICATION_RECORD = 'published.json';
 const COMMIT_SHA = /^[0-9a-f]{40}$/;
 const CASE_ID = /^[a-z0-9-]+$/;
 
-/** Top-level directories no frame is drawn from. */
-const NON_RENDER_DIRECTORY = /^(?:docs|openspec|\.agents|\.claude)\//;
+/**
+ * Top-level directories no frame is drawn from. `docs/` is absent because the lab draws its images;
+ * its markdown carries as markdown anywhere does.
+ */
+const NON_RENDER_DIRECTORY = /^(?:openspec|\.agents|\.claude)\//;
 
 /** The producer's own tests directory, whose files the lab renders from. */
 const LAB_TESTS_DIRECTORY = 'tests/view-lab/';

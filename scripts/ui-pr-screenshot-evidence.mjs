@@ -1871,8 +1871,7 @@ function buildLibrarySection(prNumber, { uploaded = [], notCaptured = [] } = {})
   return parts.join('\n\n');
 }
 
-/** Puts `<prScope>/index.html` listing every frame; a failed put throws, as a frame's does. */
-/** Puts `<prScope>/published.json`, each case mapped to the run that rendered its frame. */
+/** Puts `<prScope>/published.json` mapping each case to the run that rendered it; a failed put throws. */
 async function putPublicationRecord({ cfg, put, prScope }, { headSha, renderedSha, uploaded, carried, runUrl }) {
   const cases = uploaded.map(frame => frame.viewId);
   const runs = Object.fromEntries(cases.map(id => [id, carried?.cases?.includes(id) ? carried.runs?.[id] : runUrl]));
@@ -1880,6 +1879,7 @@ async function putPublicationRecord({ cfg, put, prScope }, { headSha, renderedSh
   await put({ bucket: cfg.bucket, key: `${prScope}/${PUBLICATION_RECORD}`, body, contentType: 'application/json' });
 }
 
+/** Puts `<prScope>/index.html` listing every frame; a failed put throws, as a frame's does. */
 async function putScreenshotIndex({ cfg, put, prScope }, prNumber, uploaded) {
   const body = buildScreenshotIndexHtml({ title: `PR #${prNumber} screenshots`, baseUrl: cfg.baseUrl, frames: uploaded });
   await put({ bucket: cfg.bucket, key: `${prScope}/index.html`, body, contentType: 'text/html' });

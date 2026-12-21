@@ -42,6 +42,8 @@ const NON_RENDER = [
   'tests/helpers/sourceScan.js',
 ];
 const RENDER = [
+  'docs/img/fabricate-logo.jpg',
+  'docs/_config.yml',
   'src/ui/svelte/apps/manager/RecipeEditView.svelte',
   'src/systems/recipeEngine.js',
   'styles/fabricate-core.css',
@@ -59,7 +61,7 @@ const subset = (random, list) => list.filter(() => random() < 0.5);
 const IDS = Array.from({ length: 12 }, (_, index) => `case-${index}`);
 
 describe('which changed paths permit a carry', () => {
-  it('admits documentation, specifications, guidance and non-lab tests, and nothing else', () => {
+  it('admits markdown, specifications, guidance and non-lab tests, and nothing else', () => {
     for (const path of NON_RENDER) assert.equal(isNonRenderPath(path), true, path);
     for (const path of RENDER) assert.equal(isNonRenderPath(path), false, path);
   });
@@ -85,6 +87,31 @@ describe('which changed paths permit a carry', () => {
     assert.ok(imported.size > 50, 'the lab import scan found too little to be real');
     for (const file of imported) assert.equal(isNonRenderPath(file), false, file);
     for (const file of LAB_TEST_IMPORTS) assert.ok(imported.has(file), `${file} is not imported`);
+  });
+
+  it('names no path the lab or its cases read as one that cannot change a frame', () => {
+    const labTests = [...labImportTargets()].filter(
+      (file) => file.startsWith('tests/') && /\.(?:m?js|svelte)$/.test(file)
+    );
+    const sources = [
+      ...listFiles('tests/view-lab'),
+      ...listFiles('scripts/lib/view-lab-cases'),
+      ...labTests,
+    ].filter((file) => /\.(?:m?js|svelte|html)$/.test(file) && existsSync(join(ROOT, file)));
+    const topLevel = new Set(
+      readdirSync(ROOT, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && !['.git', 'node_modules'].includes(entry.name))
+        .map((entry) => entry.name)
+    );
+    const named = new Set();
+    for (const file of sources) {
+      const source = readFileSync(join(ROOT, file), 'utf8');
+      for (const [, path] of source.matchAll(/['"](?:\.?\/)?([\w.-]+\/[^'"\s]*)['"]/g)) {
+        if (topLevel.has(path.split('/', 1)[0])) named.add(path);
+      }
+    }
+    assert.ok(named.size >= 3, 'the path-literal scan found too little to be real');
+    for (const path of named) assert.equal(isNonRenderPath(path), false, path);
   });
 });
 
