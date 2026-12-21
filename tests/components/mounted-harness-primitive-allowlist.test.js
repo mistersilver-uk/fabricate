@@ -40,6 +40,8 @@ const SHARED_PRIMITIVES = [
   'src/ui/svelte/apps/manager/IconFactRow.svelte',
   // The manager's one chip. This is the sharpest case yet.
   'src/ui/svelte/components/Chip.svelte',
+  // The world date chip: the Downtime preview's board and the player journal both draw it.
+  'src/ui/svelte/components/WorldClockChip.svelte',
   // The manager's one multi-select toolbar and one bulk-edit chrome.
   'src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte',
   'src/ui/svelte/apps/manager/BulkEditPanelShell.svelte',

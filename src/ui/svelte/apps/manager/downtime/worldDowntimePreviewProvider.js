@@ -20,18 +20,40 @@ export const CORE_DOWNTIME_PREVIEW_TAB_IDS = Object.freeze([
  * glyph takes different tints per tab. It lands on the tile WRAPPER rather than the `<i>`, so each
  * glyph keeps following its row instead of being frozen by a self-colouring rule.
  */
-function slot(icon, tint) {
-  return Object.freeze({ icon, tint });
+function slot(icon, tint, extras = {}) {
+  return Object.freeze({ icon, tint, ...extras });
 }
+
+/**
+ * The non-text parts of a preview row: numbers, tones and glyphs that draw the prototype's
+ * landmarks (a status pill, progress bars, a standing meter, a switch). Every word a row shows
+ * stays in `lang/`, under `Preview.<Tab>.Rows.<n>`, so a row carries no English.
+ */
+const pill = (tone, icon = '') => Object.freeze({ tone, icon });
+const bar = (percent, group = false) => Object.freeze({ percent, group });
 
 const TAB_DEFINITIONS = Object.freeze({
   tracking: Object.freeze({
     icon: 'fas fa-chart-simple',
     key: 'Tracking',
+    kind: 'tracking',
+    clock: true,
     rows: Object.freeze([
-      slot('fas fa-hat-wizard', 'tag'),
-      slot('fas fa-house-chimney', 'ember'),
-      slot('fas fa-hand-pointer', 'warning'),
+      slot('fas fa-hat-wizard', 'tag', {
+        underway: 3,
+        pill: pill('info', 'fas fa-flag'),
+        bars: Object.freeze([bar(67), bar(40, true)]),
+      }),
+      slot('fas fa-house-chimney', 'ember', {
+        underway: 2,
+        pill: pill('positive', 'fas fa-flag-checkered'),
+        bars: Object.freeze([bar(100)]),
+      }),
+      slot('fas fa-hand-pointer', 'warning', {
+        underway: 3,
+        pill: pill('warning'),
+        bars: Object.freeze([bar(50, true)]),
+      }),
     ]),
     features: Object.freeze([
       slot('fas fa-bell', 'accent'),
@@ -43,10 +65,14 @@ const TAB_DEFINITIONS = Object.freeze({
   activities: Object.freeze({
     icon: 'fas fa-list-check',
     key: 'Activities',
+    kind: 'activities',
     rows: Object.freeze([
-      slot('fas fa-dumbbell', 'ember'),
-      slot('fas fa-book-open', 'tag'),
-      slot('fas fa-house-chimney', 'vitality'),
+      slot('fas fa-dumbbell', 'ember', { status: pill('positive', 'fas fa-check') }),
+      slot('fas fa-book-open', 'tag', { status: pill('positive', 'fas fa-check') }),
+      slot('fas fa-house-chimney', 'vitality', {
+        status: pill('muted', 'fas fa-pencil'),
+        group: true,
+      }),
     ]),
     features: Object.freeze([
       slot('fas fa-bullseye', 'accent'),
@@ -58,10 +84,14 @@ const TAB_DEFINITIONS = Object.freeze({
   boards: Object.freeze({
     icon: 'fas fa-thumbtack',
     key: 'Boards',
+    kind: 'boards',
     rows: Object.freeze([
-      slot('fas fa-clipboard-list', 'ember'),
-      slot('fas fa-user-tie', 'tag'),
-      slot('fas fa-user-secret', 'warning'),
+      slot('fas fa-clipboard-list', 'ember', { shown: pill('positive', 'fas fa-eye') }),
+      slot('fas fa-user-tie', 'tag', { shown: pill('accent', 'fas fa-lock') }),
+      slot('fas fa-user-secret', 'warning', {
+        shown: pill('warning', 'fas fa-user-lock'),
+        hidden: true,
+      }),
     ]),
     features: Object.freeze([
       slot('fas fa-magnifying-glass', 'accent'),
@@ -73,10 +103,18 @@ const TAB_DEFINITIONS = Object.freeze({
   factions: Object.freeze({
     icon: 'fas fa-flag',
     key: 'Factions',
+    kind: 'factions',
     rows: Object.freeze([
-      slot('fas fa-crow', 'tag'),
-      slot('fas fa-house-chimney', 'ember'),
-      slot('fas fa-fire-flame-curved', 'warning'),
+      slot('fas fa-crow', 'tag', {
+        standing: 34,
+        ladder: Object.freeze({ value: 34, max: 60, marks: Object.freeze([20, 60]) }),
+      }),
+      slot('fas fa-house-chimney', 'ember', {
+        standing: 12,
+        claim: true,
+        ladder: Object.freeze({ value: 12, max: 30, marks: Object.freeze([10, 30]) }),
+      }),
+      slot('fas fa-fire-flame-curved', 'warning', { standing: -28, ladder: null }),
     ]),
     features: Object.freeze([
       slot('fas fa-users-viewfinder', 'accent'),
@@ -88,10 +126,11 @@ const TAB_DEFINITIONS = Object.freeze({
   settings: Object.freeze({
     icon: 'fas fa-sliders',
     key: 'Settings',
+    kind: 'settings',
     rows: Object.freeze([
-      slot('fas fa-calendar-days', 'accent'),
-      slot('fas fa-coins', 'info'),
-      slot('fas fa-sitemap', 'warning'),
+      slot('fas fa-calendar-days', 'accent', { switch: true }),
+      slot('fas fa-coins', 'info', { switch: true }),
+      slot('fas fa-sitemap', 'warning', { switch: false }),
     ]),
     features: Object.freeze([
       slot('fas fa-clock', 'accent'),

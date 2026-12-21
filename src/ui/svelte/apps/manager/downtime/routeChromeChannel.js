@@ -174,7 +174,7 @@ export function createRouteChromeChannel({
     confirmNavigation(reason) {
       // `undefined`, deliberately NOT `true`, when there is nothing to ask: it is what lets a caller
       // run its pre-channel path with no extra `await` or microtask.
-      if (!navigateHandler) return undefined;
+      if (!navigateHandler) return;
       // RE-ENTRANCY. A second navigation can arrive while the guard's dialog is open. Calling the
       // handler again would stack a second dialog; refusing outright would be a dead click. So the
       // pending answer is SHARED — one GM decision resolves both — as `confirmDiscardDirtyToolsDraft`
@@ -191,7 +191,7 @@ export function createRouteChromeChannel({
         // would let one defect trap the GM in a Manager they cannot close; allowing degrades to the
         // behaviour that shipped before this seam existed.
         reportGuardFailure(error);
-        return undefined;
+        return;
       } finally {
         askingGuard = false;
       }

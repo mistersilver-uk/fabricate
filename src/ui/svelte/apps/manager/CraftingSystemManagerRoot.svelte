@@ -1611,8 +1611,7 @@
       worldRules: isWorldRulesRoute,
       worldDowntime: isWorldDowntimeRoute,
     }),
-    // The whole rail locks open over the Downtime surface, Core's preview and a companion's alike:
-    // the rail's Downtime sub-items are the only switcher, so a collapsed rail would strand the GM.
+    // The whole rail locks open over the Downtime surface in both modes: its sub-items are the only switcher.
     railLocked: () => isWorldDowntimeRoute,
   });
   $effect(() => navRail.syncLocks());

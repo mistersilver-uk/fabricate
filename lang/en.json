@@ -7073,12 +7073,13 @@
             "Brand": "FABRICATE PREMIUM",
             "PreviewBadge": "PREVIEW",
             "Subscribe": "Subscribe on Patreon and download Fabricate Premium",
-            "SubscribeNote": "Subscribe on Patreon to get Downtime Studio and run downtime for your whole party.",
-            "PreviewNote": "This preview uses sample data and changes nothing in your world. Subscribe to run it in your campaign.",
+            "SubscribeNote": "The version you download is yours forver, and doesn't require a Patreon subscription to keep working. Subsequent updates require an active Patreon subscription.",
+            "PreviewNote": "Explore this preview of the Downtime Studio to see what you can do with Fabricate Premium.",
             "BoardNote": "With Premium, this board updates as your players take work, hand it in and report it done, moves with world time and pays out rewards.",
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
             "BenefitsTitle": "Your players do the downtime. You approve the parts that matter.",
             "BenefitsNote": "Subscribe on Patreon to unlock it",
+            "GroupLabel": "Group",
             "Tabs": {
               "Tracking": {
                 "Label": "Tracking",
@@ -7110,25 +7111,44 @@
               "Tracking": {
                 "Title": "Downtime tracking",
                 "Subtitle": "One board for every character, group project and job in your campaign.",
-                "Headline": "Open one board and see what needs you.",
-                "Description": "Every character's job and every group project sits on one party board. Players ask for work, hand in items and report objectives done, and you see a single count of what is waiting. Progress follows your world calendar, or moves only when you say so.",
+                "Headline": "All of your players' quests, jobs, and group projects.",
+                "Description": "Every character's job and every group project sits on one board. See at a glance what needs action from you, or your players. Players ask for work, hand in items or pay bills, and report objectives done for you to validate. Progress follows your world calendar, or moves only when you say so.",
+                "Clock": "25 Flamerule 1495, day 14",
                 "PreviewTitle": "Party board",
                 "PreviewSubtitle": "The Blackfeather Company, live campaign view",
                 "Rows": {
                   "1": {
                     "Primary": "Ilyra Vance",
-                    "Secondary": "Hand-in waiting for approval, raven quills",
-                    "Value": "4 / 6"
+                    "Secondary": "The Blackfeather Company",
+                    "Value": "REPORTED DONE",
+                    "Bars": {
+                      "1": {
+                        "Label": "Raven quills"
+                      },
+                      "2": {
+                        "Label": "Rebuild the Tavern"
+                      }
+                    }
                   },
                   "2": {
-                    "Primary": "Rebuild the Blackfeather Tavern",
-                    "Secondary": "Group project, 3 members",
-                    "Value": "17 / 42 days"
+                    "Primary": "Dorn Halloway",
+                    "Secondary": "The Blackfeather Company",
+                    "Value": "READY TO RESOLVE",
+                    "Bars": {
+                      "1": {
+                        "Label": "Survey the Ashen Barrows"
+                      }
+                    }
                   },
                   "3": {
-                    "Primary": "Survey the Ashen Barrows",
-                    "Secondary": "Asked for by Dorn Halloway",
-                    "Value": "NEEDS YOU"
+                    "Primary": "Tamsin Reed",
+                    "Secondary": "No party",
+                    "Value": "AT LIMIT",
+                    "Bars": {
+                      "1": {
+                        "Label": "Winter Stores"
+                      }
+                    }
                   }
                 },
                 "Features": {
@@ -7160,18 +7180,21 @@
                 "Rows": {
                   "1": {
                     "Primary": "Train a Skill",
-                    "Secondary": "Training, solo, offered at 2 boards",
-                    "Value": "30 days"
+                    "Secondary": "1 objective, 1 reward, 1 running",
+                    "Value": "Published",
+                    "Badge": "Training"
                   },
                   "2": {
                     "Primary": "Research the Ashen Rite",
-                    "Secondary": "Check, bonus for beating it by 5",
-                    "Value": "2 stages"
+                    "Secondary": "2 stages, 3 objectives, 2 rewards",
+                    "Value": "Published",
+                    "Badge": "Research"
                   },
                   "3": {
                     "Primary": "Rebuild the Blackfeather Tavern",
-                    "Secondary": "Group project, draft, not offered yet",
-                    "Value": "42 days"
+                    "Secondary": "4 objectives, 2 rewards, not offered yet",
+                    "Value": "Draft",
+                    "Badge": "Commission"
                   }
                 },
                 "Features": {
@@ -7203,18 +7226,22 @@
                 "Rows": {
                   "1": {
                     "Primary": "Blackfeather Commons board",
-                    "Secondary": "Board, Millbrook Vale, everyone",
-                    "Value": "4 contracts"
+                    "Secondary": "Millbrook Vale, 4 contracts",
+                    "Value": "Everyone",
+                    "Badge": "Board"
                   },
                   "2": {
                     "Primary": "Mother Corvina",
-                    "Secondary": "Person, The Rookery, Trusted or above",
-                    "Value": "2 contracts"
+                    "Secondary": "The Rookery, 2 contracts",
+                    "Value": "Trusted or above",
+                    "Badge": "Person"
                   },
                   "3": {
                     "Primary": "An undisclosed patron",
-                    "Secondary": "Person, name hidden, chosen players",
-                    "Value": "1 contract"
+                    "Secondary": "Millbrook Vale, 1 contract",
+                    "Value": "Chosen players",
+                    "Badge": "Person",
+                    "Badge2": "Name hidden"
                   }
                 },
                 "Features": {
@@ -7246,18 +7273,19 @@
                 "Rows": {
                   "1": {
                     "Primary": "The Rookery",
-                    "Secondary": "Trusted, 26 more to reach Inner Circle",
-                    "Value": "+34"
+                    "Secondary": "26 more to reach Inner Circle",
+                    "Badge": "Trusted"
                   },
                   "2": {
                     "Primary": "Blackfeather Commons",
-                    "Secondary": "A face, 1 reward to claim",
-                    "Value": "+12"
+                    "Secondary": "18 more to reach Regular",
+                    "Badge": "A face",
+                    "Claim": "1 reward to claim"
                   },
                   "3": {
                     "Primary": "Ashen Circle",
-                    "Secondary": "Watched, lost 5 for a failed contract",
-                    "Value": "-28"
+                    "Secondary": "Lost 5 for a failed contract",
+                    "Badge": "Watched"
                   }
                 },
                 "Features": {
@@ -7289,18 +7317,16 @@
                 "Rows": {
                   "1": {
                     "Primary": "World time drives progress",
-                    "Secondary": "Calendar advances credit active work",
-                    "Value": "ON"
+                    "Secondary": "Calendar advances credit active work"
                   },
                   "2": {
-                    "Primary": "Party reward split",
-                    "Secondary": "Default for new party contracts",
-                    "Value": "By hand-ins"
+                    "Primary": "Players can start pending work",
+                    "Secondary": "Assigned work waits until the player begins it"
                   },
                   "3": {
-                    "Primary": "Your categories",
-                    "Secondary": "Built-ins plus your own, two levels deep",
-                    "Value": "14"
+                    "Primary": "Activity limits",
+                    "Secondary": "Solo and group work are counted separately",
+                    "Value": "3 solo, 4 group"
                   }
                 },
                 "Features": {

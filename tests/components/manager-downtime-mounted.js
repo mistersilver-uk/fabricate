@@ -388,17 +388,41 @@ export function registerDowntimeCases() {
       Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map((row) => [
         row.querySelector('.fabricate-list-row-name').textContent.trim(),
         row.querySelector('.downtime-board-row-secondary').textContent.trim(),
-        row.querySelector('.fabricate-list-row-quantity').textContent.trim(),
       ]);
 
     const preview = (tab) => `${DOWNTIME}.Preview.${tab}`;
     const boardRows = (tab) =>
       [1, 2, 3].map((row) =>
-        ['Primary', 'Secondary', 'Value'].map((field) =>
-          rendered(`${preview(tab)}.Rows.${row}.${field}`)
-        )
+        ['Primary', 'Secondary'].map((field) => rendered(`${preview(tab)}.Rows.${row}.${field}`))
       );
     for (const tab of TAB_KEYS) assert.deepEqual(rowsOf(tab.toLowerCase()), boardRows(tab), tab);
+
+    // The reading is each tab's own landmark: a status pill for the boards that have one, a
+    // standing figure for Factions, and a switch or a limit for Settings.
+    const readings = (tabId) =>
+      Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map(
+        (row) =>
+          row
+            .querySelector(
+              tabId === 'tracking' ? '.fabricate-list-row-badges' : '.fabricate-list-row-trailing'
+            )
+            ?.textContent.trim() ?? null
+      );
+    const valueOf = (tab, row) => rendered(`${preview(tab)}.Rows.${row}.Value`);
+    for (const tab of ['Tracking', 'Activities', 'Boards']) {
+      assert.deepEqual(
+        readings(tab.toLowerCase()),
+        [1, 2, 3].map((row) => valueOf(tab, row)),
+        tab
+      );
+    }
+    assert.deepEqual(readings('settings'), ['', '', valueOf('Settings', 3)]);
+    assert.deepEqual(
+      Array.from(panel('factions').querySelectorAll('.fabricate-list-row-quantity')).map((node) =>
+        node.textContent.trim()
+      ),
+      ['+34', '+12', '-28']
+    );
 
     assert.ok(
       !panel('tracking').querySelector('[data-downtime-board-row] .fa-lock'),

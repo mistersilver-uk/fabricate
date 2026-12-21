@@ -3,37 +3,16 @@
   import { localize } from '../../../util/foundryBridge.js';
   import Button from '../../../components/Button.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
-  import ListRow from '../../../components/ListRow.svelte';
   import Well from '../../../components/Well.svelte';
+  import WorldDowntimeBoardRows from './WorldDowntimeBoardRows.svelte';
+  import WorldClockChip from '../../../components/WorldClockChip.svelte';
   import { PREMIUM_PATREON_URL as cta } from '../premiumIconsAdModel.js';
-
-  // A slot's tint name as the `--fab-tag-*` key the row's mark takes; `accent` is the mark's own ink.
-  const ROW_MARK_TINTS = {
-    accent: '',
-    info: 'azure',
-    vitality: 'verdant',
-    warning: 'butter',
-    tag: 'lavender',
-    ember: 'ember',
-  };
 
   // `labelledBy` names the element that labels this panel: the visible label of the rail's Downtime
   // sub-item, whose id the host receives from the shell.
   let { tabId = 'tracking', hidden = false, labelledBy = undefined } = $props();
   const preview = $derived(downtimePreviewDefinition(tabId));
   const copyBase = $derived(`FABRICATE.Admin.Manager.World.Downtime.Preview.${preview.key}`);
-  // A board row carries THREE fields — the thing, what it is, where it stands — so it reads as a
-  // record rather than a bare label.
-  const previewRows = $derived(
-    preview.rows.map((row, index) => ({
-      icon: row.icon,
-      tint: row.tint,
-      markTint: ROW_MARK_TINTS[row.tint] ?? '',
-      primary: localize(`${copyBase}.Rows.${index + 1}.Primary`),
-      secondary: localize(`${copyBase}.Rows.${index + 1}.Secondary`),
-      value: localize(`${copyBase}.Rows.${index + 1}.Value`),
-    }))
-  );
 </script>
 
 <div
@@ -93,22 +72,12 @@
       </header>
       <!-- A STACK, not three siblings with margins: one `gap` plus one margin under the header,
            which is also what keeps the first row's box identical to the other two. -->
-      <div class="downtime-board-rows">
-        {#each previewRows as row, index (index)}
-          <ListRow
-            name={row.primary}
-            icon={row.icon}
-            tint={row.markTint}
-            markSize={28}
-            inset="row"
-            bodyBasis="fill"
-            quantity={row.value}
-            data-downtime-board-row={row.tint}
-          >
-            <span class="downtime-board-row-secondary">{row.secondary}</span>
-          </ListRow>
-        {/each}
-      </div>
+      {#if preview.clock}
+        <div class="downtime-board-clock">
+          <WorldClockChip label={localize(`${copyBase}.Clock`)} icon="fas fa-calendar-day" />
+        </div>
+      {/if}
+      <WorldDowntimeBoardRows {preview} {copyBase} />
       <!-- The design leads this footnote with a Font Awesome PRO glyph that renders 0x0 in Free,
            which Foundry ships; `fa-wand-magic-sparkles` is the closest Free glyph. -->
       <p class="downtime-board-note" data-downtime-board-note>
@@ -262,13 +231,6 @@
     padding-bottom: var(--fab-space-3);
   }
 
-  .downtime-board-rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    margin-top: var(--fab-space-3);
-  }
-
   .downtime-board-heading {
     display: flex;
     min-width: 0;
@@ -347,11 +309,8 @@
     letter-spacing: 0.08em;
   }
 
-  .downtime-board-row-secondary {
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
+  .downtime-board-clock {
+    margin-top: var(--fab-space-3);
   }
 
   .downtime-board-note {

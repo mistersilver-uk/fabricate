@@ -3,6 +3,7 @@
  * hero card, with its board rows as list rows, and every hook the panel and its strip publish stays.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -15,6 +16,7 @@ import { createMountedComponentHarness } from '../helpers/svelte-component-harne
 const repoRoot = resolve(import.meta.dirname, '../..');
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const PREVIEW = 'src/ui/svelte/apps/manager/downtime/WorldDowntimePreview.svelte';
+const BOARD_ROWS = 'src/ui/svelte/apps/manager/downtime/WorldDowntimeBoardRows.svelte';
 const CONTAINER = '.fabricate-card, .fab-well';
 
 const harness = createMountedComponentHarness({
@@ -32,7 +34,21 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/appLocalizer.js',
   ],
   compiledModules: [
-    ...['Button', 'InspectorCard', 'ListRow', 'Medallion', 'Well', 'Kicker'].map(component),
+    ...[
+      'Button',
+      'Chip',
+      'ChipFrame',
+      'FillBar',
+      'InspectorCard',
+      'Kicker',
+      'ListRow',
+      'Medallion',
+      'Meter',
+      'StatusToggle',
+      'Well',
+      'WorldClockChip',
+    ].map(component),
+    BOARD_ROWS,
     PREVIEW,
   ],
   componentPath: PREVIEW,
@@ -41,6 +57,24 @@ const harness = createMountedComponentHarness({
 before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
+
+const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
+
+/** One shipped row string, so a test names the slot and never the sentence. */
+const copy = (tab, row, field) =>
+  lang.FABRICATE.Admin.Manager.World.Downtime.Preview[tab].Rows[row][field];
+
+/** Mount a tab with the shipped English, so a landmark's words are the words the GM reads. */
+async function mountShipped(props) {
+  const localize = globalThis.game.i18n.localize;
+  globalThis.game.i18n.localize = (key) =>
+    key.split('.').reduce((node, part) => node?.[part], lang) ?? key;
+  try {
+    return await harness.mount(props);
+  } finally {
+    globalThis.game.i18n.localize = localize;
+  }
+}
 
 /** Every slot of every tab as [glyph, tint], rows then benefits, the design's own assignment. */
 const SLOTS = {
@@ -131,16 +165,8 @@ describe('the Core Downtime preview draws two container levels', () => {
       'every board row is a list row'
     );
     assert.ok(
-      rows.every((row) => {
-        const value = row.querySelector('.fabricate-list-row-quantity');
-        const body = row.querySelector('.fabricate-list-row-body');
-        return (
-          row.classList.contains('is-body-fill') &&
-          value.parentElement === row &&
-          !body.contains(value)
-        );
-      }),
-      'each reading holds the trailing position beside the filled body'
+      rows.every((row) => row.classList.contains('is-body-fill')),
+      'each row fills its body, so trailing figures keep the first flex line'
     );
     assert.deepEqual(
       rows.map((row) => row.getAttribute('data-downtime-board-row')),
@@ -149,8 +175,108 @@ describe('the Core Downtime preview draws two container levels', () => {
     );
   });
 
+  it('draws the Tracking board as the prototype does: underway counts, status pills and progress bars', async () => {
+    const root = await mountShipped({ tabId: 'tracking' });
+    const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.fabricate-list-row-quantity').textContent.trim()),
+      ['3', '2', '3'],
+      'each character row reads its underway count'
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll('[role="meter"]').length),
+      [2, 1, 1],
+      'each character row draws one progress bar per piece of work'
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.fabricate-list-row-badges').textContent.trim()),
+      [1, 2, 3].map((row) => copy('Tracking', row, 'Value')),
+      'each row names its status beside the name'
+    );
+    assert.equal(
+      rows[0].querySelectorAll(':scope .downtime-bar .manager-chip').length,
+      1,
+      "a group project carries the GROUP chip and a character's own work does not"
+    );
+    assert.ok(Boolean(root.querySelector('[data-world-clock]')), 'the board shows the world clock');
+    assert.ok(
+      !root.querySelector(':scope .downtime-board [role="meter"]:not(.fab-meter)'),
+      'every bar is the shared meter'
+    );
+  });
+
+  it('draws the Activities board as library rows with a category, a summary and a status', async () => {
+    const root = await mountShipped({ tabId: 'activities' });
+    const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.fabricate-list-row-trailing').textContent.trim()),
+      [1, 2, 3].map((row) => copy('Activities', row, 'Value'))
+    );
+    assert.ok(
+      rows.every((row) => row.querySelector('.fabricate-list-row-badges')),
+      'each row names its category beside the title'
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll(':scope .fabricate-list-row-badges > *').length),
+      [1, 1, 2],
+      'only the group project carries the second chip'
+    );
+  });
+
+  it('draws the Boards board as boards and people with their visibility', async () => {
+    const root = await mountShipped({ tabId: 'boards' });
+    const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.fabricate-list-row-trailing').textContent.trim()),
+      [1, 2, 3].map((row) => copy('Boards', row, 'Value'))
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll(':scope .fabricate-list-row-badges > *').length),
+      [1, 1, 2],
+      'the undisclosed patron also carries its hidden-name chip'
+    );
+  });
+
+  it('draws the Factions board as standing figures on a tier ladder with claims', async () => {
+    const root = await mountShipped({ tabId: 'factions' });
+    const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.fabricate-list-row-quantity').textContent.trim()),
+      ['+34', '+12', '-28']
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll('[role="meter"]').length),
+      [1, 1, 0],
+      'a standing below zero draws no ladder'
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll(':scope .fabricate-list-row-badges > *').length),
+      [1, 2, 1],
+      'only the faction with a reward waiting carries the claim chip'
+    );
+    assert.ok(rows[2].classList.contains('is-danger'), 'a negative standing reads as danger');
+  });
+
+  it('draws the Settings board as switches and a limit, not as a list of facts', async () => {
+    const root = await mountShipped({ tabId: 'settings' });
+    const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
+    assert.deepEqual(
+      rows.map((row) => row.querySelectorAll('.fabricate-toggle.is-on[role="img"]').length),
+      [1, 1, 0],
+      'the two rules that are on draw an on switch'
+    );
+    assert.equal(
+      rows[2].querySelector('.fabricate-list-row-trailing').textContent.trim(),
+      copy('Settings', 3, 'Value')
+    );
+    assert.ok(
+      rows.every((row) => !row.querySelector('button, input, a')),
+      'the preview offers no control that does nothing'
+    );
+  });
+
   it('lays each benefit as a card on the page', async () => {
-    const root = await harness.mount({ tabId: 'tracking' });
+    const root = await mountShipped({ tabId: 'tracking' });
     const cards = [...root.querySelector('.downtime-feature-grid').children];
     assert.equal(cards.length, 4);
     assert.ok(cards.every((card) => card.classList.contains('fabricate-card')));
@@ -165,7 +291,7 @@ describe('the Core Downtime preview draws two container levels', () => {
   });
 
   it('draws the boards tab as three rows and four benefits behind its own panel hook', async () => {
-    const root = await harness.mount({ tabId: 'boards', labelledBy: 'rail-label-boards' });
+    const root = await mountShipped({ tabId: 'boards', labelledBy: 'rail-label-boards' });
     const panel = root.querySelector('.downtime-preview');
     assert.equal(panel.getAttribute('data-downtime-panel'), 'boards');
     assert.equal(panel.getAttribute('aria-labelledby'), 'rail-label-boards');
