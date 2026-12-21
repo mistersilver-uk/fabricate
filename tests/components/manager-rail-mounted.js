@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the rail census literal gains the Downtime chip's crown icon and its visually hidden word
 /** The manager shell: its three regions, its nav rail groups, and the browse state it lifts. */
 
 import { afterEach, before, describe, it } from 'node:test';
