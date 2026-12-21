@@ -466,7 +466,7 @@ They are stated here rather than left to `## Scoped entity editor patterns` beca
 12. **A component is a member of a system only where that system holds its in-system row.**
     The world-scope projection reads a membership record whose system holds no row (`data-models/spec.md` `## Scoped Entity Definitions`, component removal) as no membership: that system's row reports `member: false`, and the entry's `membershipCount` and per-section inherit counts leave it out.
     The read union draws nothing for such a record, so counting it would list a member that crafting and the companion reads cannot find.
-    The GM sees the system as one the component can be added to, and the add seeds the row over the existing record.
+    The GM sees the system as one the component can be added to, and the add reuses the existing record and seeds the row.
     The essence and tool legs are unchanged.
 
 ### Scenario: a membership whose system lost its row

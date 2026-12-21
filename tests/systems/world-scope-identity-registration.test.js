@@ -1,7 +1,7 @@
 /**
  * Every Essence and Tool row a crafting system holds gains one world entity and one
  * membership at the `CraftingSystemManager.save` chokepoint, asserted on the PERSISTED settings.
- * The world is at `migrationVersion` `1.36.0`, the first version that registers.
+ * The world is at the current `migrationVersion`; registration runs from `1.36.0` on.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

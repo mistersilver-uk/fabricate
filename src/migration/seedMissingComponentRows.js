@@ -13,7 +13,7 @@ import { isPlainObject } from './migrationHelpers.js';
 function memberEntitiesBySystem(componentScope) {
   const scope = isPlainObject(componentScope) ? componentScope : {};
   const entities = new Map();
-  for (const entity of Array.isArray(scope.entities) ? scope.entities : []) {
+  for (const entity of subKeyEntries(scope.entities)) {
     const id = trimString(entity?.id);
     if (isPlainObject(entity) && id && !entities.has(id)) entities.set(id, entity);
   }

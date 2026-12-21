@@ -269,6 +269,43 @@ test('a component row says whether its system holds a row, and a membership with
   }
 });
 
+test('the first in-system row of a repeated id answers, and only the component leg needs one', () => {
+  const roster = [
+    {
+      id: 'sys-forge',
+      name: 'Forge',
+      components: [
+        { id: 'ash-salt', essences: { fire: 3 } },
+        { id: 'ash-salt', essences: { fire: 1 } },
+      ],
+    },
+  ];
+  const component = projectWorldScopeEntity({
+    entityType: 'component',
+    corpus: {
+      entities: [{ id: 'ash-salt' }],
+      defaults: [],
+      membership: [{ entityId: 'ash-salt', systemId: 'sys-forge', inherit: { essences: false } }],
+    },
+    systems: roster,
+  }).entries[0];
+  assert.deepEqual(component.systems[0].resolvedEssences, roster[0].components[0].essences);
+
+  for (const entityType of ['essence', 'tool']) {
+    const entry = projectWorldScopeEntity({
+      entityType,
+      corpus: {
+        entities: [{ id: 'ember' }],
+        defaults: [],
+        membership: [{ entityId: 'ember', systemId: 'sys-forge', enabled: true }],
+      },
+      systems: roster,
+    }).entries[0];
+    assert.equal(entry.membershipCount, 1, `${entityType} membership needs no component row`);
+    assert.equal(entry.systems[0].member, true);
+  }
+});
+
 test('a non-member system still produces a row, so membership is the gate', () => {
   const state = projectWorldScopeEntity({
     entityType: 'tool',

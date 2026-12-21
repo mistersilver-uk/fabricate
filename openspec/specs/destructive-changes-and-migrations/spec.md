@@ -1177,7 +1177,9 @@ The pass (`src/migration/reconcileOrphanedScopedIdentities.js`) registers the ro
 
 ### Component Row Reconciliation (`1.37.0`, `downgradeTo: '1.36.0'`, pure, non-mutating, idempotent)
 
-A world component could hold a membership record in a system that holds no in-system row for it, because a join before the in-system seed wrote the membership alone.
+A world component could hold a membership record in a system that holds no in-system row for it, for two reasons: a join before the in-system seed wrote the membership alone, and a removal that tore between its two writes (`data-models/spec.md` `## Scoped Entity Definitions`, component removal) left the inert half.
+The stored data cannot tell the two apart, so the pass seeds both, and a removal torn before the upgrade is undone by it; the GM removes the component again.
+A removal torn after the upgrade stays inert.
 The read union iterates the in-system rows, so such a component answered `componentNotFound` to the companion reads and the take while the world catalogue listed it as a member.
 The pass (`src/migration/seedMissingComponentRows.js`) seeds each missing row.
 
@@ -1187,7 +1189,8 @@ The pass (`src/migration/seedMissingComponentRows.js`) seeds each missing row.
    A membership naming no current system or no world entity is left as it is.
 3. **A SOURCE ANOTHER ROW CLAIMS IS DECLINED.** A seed whose source references a row of the same system already claims is not written, because the manager's per-system source uniqueness would refuse that system's next save; the membership stays, and the world catalogue does not count it (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 12).
 4. **AN UNCHANGED ROSTER IS RETURNED BY REFERENCE**, so a rerun or a world with nothing to seed writes no setting.
-   The pass runs once, on the active GM, as every startup migration does; it reports nothing.
+   The pass runs once, on the active GM, as every startup migration does; it reports nothing: a seed declined under item 3 is reported to no one, and the GM meets it as an add the join refuses.
+   It is not mirrored on import: an imported row-less record stays inert, uncounted, and is healed by adding the component.
 5. **Lossless downgrade.** `downgradeLosesData: false`, because `1.36.0` reads the added rows as ordinary in-system rows.
 
 #### Scenario: a component joined before the in-system seed

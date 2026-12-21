@@ -101,6 +101,65 @@ test('a seed whose source another row of the system claims is declined', () => {
   );
 });
 
+/** The rows the pass seeds into one empty system, for these entities and membership records. */
+function seededRows(entities, membership, systemId = 'loom') {
+  const data = {
+    systems: [{ id: systemId, components: [] }],
+    componentScope: { entities, membership },
+  };
+  return seedMissingComponentRows(data).systems[0].components;
+}
+
+const record = (entityId, systemId) => ({ entityId, systemId, inherit: {} });
+
+test('the first of two entities sharing an id is the one seeded', () => {
+  const second = { ...RESIN, name: 'Spruce Resin', originItemUuid: 'Item.spruce' };
+  const rows = seededRows([RESIN, second], [record(RESIN.id, 'loom')]);
+  assert.deepEqual(rows, [worldComponentAdoptionSeed(RESIN)]);
+});
+
+test('ids are matched and seeded trimmed: entity, membership and roster system alike', () => {
+  const padded = { ...RESIN, id: ` ${RESIN.id} ` };
+  assert.deepEqual(
+    seededRows([padded], [record(RESIN.id, 'loom')]).map((row) => row.id),
+    [RESIN.id]
+  );
+  assert.deepEqual(
+    seededRows([RESIN], [record(` ${RESIN.id} `, ' loom ')]).map((row) => row.id),
+    [RESIN.id]
+  );
+  assert.deepEqual(
+    seededRows([RESIN], [record(RESIN.id, 'loom')], ' loom ').map((row) => row.id),
+    [RESIN.id]
+  );
+});
+
+test('one pair named by two records is seeded once, even with no source to collide on', () => {
+  const bare = { id: 'bare', name: 'Bare' };
+  const rows = seededRows([bare], { first: record('bare', 'loom'), again: record('bare', 'loom') });
+  assert.deepEqual(rows, [worldComponentAdoptionSeed(bare)]);
+});
+
+test('of two new members sharing a source, only the first is seeded', () => {
+  const twin = { id: 'twin', name: 'Twin', originItemUuid: RESIN.originItemUuid };
+  const rows = seededRows([RESIN, twin], [record(RESIN.id, 'loom'), record('twin', 'loom')]);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    [RESIN.id]
+  );
+});
+
+test('a registered-only entity is seeded with that uuid as its origin too', () => {
+  const [row] = seededRows([IRON], [record(IRON.id, 'loom')]);
+  assert.equal(row.originItemUuid, IRON.registeredItemUuid);
+  assert.equal(row.registeredItemUuid, IRON.registeredItemUuid);
+});
+
+test('a keyed-object entity roster is read like a keyed membership map', () => {
+  const rows = seededRows({ [RESIN.id]: RESIN }, [record(RESIN.id, 'loom')]);
+  assert.deepEqual(rows, [worldComponentAdoptionSeed(RESIN)]);
+});
+
 test('the registry runs the pass at 1.37.0, once, and a rerun writes no setting', async () => {
   const entry = MIGRATIONS.find((migration) => migration.version === '1.37.0');
   assert.equal(entry.downgradeTo, '1.36.0');

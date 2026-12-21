@@ -199,7 +199,7 @@ export function indexInSystemComponents(systems) {
     const systemId = typeof system?.id === 'string' ? system.id : String(system?.id ?? '');
     if (!systemId) continue;
     const rows = new Map();
-    // ratchet-exempt(world-scope): parameter, the raw roster whose in-system rows are the fact read
+    // ratchet-exempt(world-scope): parameter, the projection's raw roster; kept beside the seed rule
     for (const component of Array.isArray(system?.components) ? system.components : []) {
       const id = typeof component?.id === 'string' ? component.id.trim() : '';
       if (id && !rows.has(id)) rows.set(id, component);
