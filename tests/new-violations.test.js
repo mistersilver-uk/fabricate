@@ -15,6 +15,7 @@ import {
   compareFileFindings,
   formatAgainstBase,
   lintAgainstBase,
+  listUnformatted,
   prettierGateArgs,
   reportGate,
   runFormatCli,
@@ -511,4 +512,9 @@ test('the narrowed gates fail exactly what a full run fails, linting each file o
       assert.deepEqual(format, await settle(() => repo.format({ narrow: false })), label);
     });
   }
+});
+
+test('a Prettier run that names no file yet exits 1 fails rather than passing as clean', () => {
+  const missing = path.join(path.dirname(fileURLToPath(import.meta.url)), 'no-such-prettier.cjs');
+  assert.throws(() => listUnformatted({ bin: missing }), /exited 1/);
 });
