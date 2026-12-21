@@ -4,7 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test, { describe, it } from 'node:test';
 
 import {
@@ -17,7 +17,6 @@ import {
   POLL_INTERVAL_MS,
   SLACK_MS,
   classifyPublishedFrameUrl,
-  decideScreenshotGate,
   parseScreenshotEvidenceImages,
 } from '../scripts/lib/screenshotEvidenceMatching.js';
 import {
@@ -30,14 +29,10 @@ import {
 import {
   VIEW_RECIPES,
   buildCappedScreenshotBlock,
-  explainScreenshotEvidenceFailure,
   hasScreenshotEvidence,
   hasUiChanges,
-  isExemptByLabel,
-  main,
   mapChangedFilesToViews,
   upsertScreenshotsBlock,
-  validateChangedFilesForCheck,
 } from '../scripts/ui-pr-screenshot-evidence.mjs';
 import { byCodePoint } from './helpers/codePointOrder.js';
 import {
@@ -47,9 +42,28 @@ import {
   uploadedFrames,
 } from './helpers/screenshot-capped-frames.js';
 import {
+  CAPTURE_WORKFLOW,
+  CHANGED_FILES,
+  EXPECTED_CASE_IDS,
+  FAST_BOUNDS,
+  HEAD,
+  HEAD_BRANCH,
+  HUMAN_PASTED_BODY,
+  NEXT_HEAD,
+  PR,
+  PREVIOUS_HEAD,
+  REPO,
+  assertAnnotated,
+  assertFailedWith,
+  bodyWithBlock,
+  cliInputs,
+  decide,
+  runCheck,
+  runsQueries,
+} from './helpers/screenshot-gate-decision.js';
+import {
   BLOCK_END,
   BLOCK_START,
-  DEFAULT_HEAD_BRANCH,
   atClock,
   captureConsole,
   gateCheckArgv,
@@ -57,24 +71,10 @@ import {
   makeGhFake,
   managedScreenshotBlock,
   publishedFrameMarkdown,
-  runPreservingExitCode,
   workflowRun,
-  writeGateCliInputs,
 } from './helpers/screenshot-gate-fakes.js';
 
-const PR = 1133;
-const REPO = 'misterpotts/fabricate';
-/** The same branch {@link workflowRun} reports, so the `head_branch` fallback is reachable. */
-const HEAD_BRANCH = DEFAULT_HEAD_BRANCH;
-const HEAD = 'a'.repeat(40);
-const PREVIOUS_HEAD = 'b'.repeat(40);
-const NEXT_HEAD = 'c'.repeat(40);
-const CAPTURE_WORKFLOW = 'pr-screenshots.yml';
 const MS_PER_MINUTE = 60_000;
-
-/** A render change that selects a small, stable case set — small enough to name a proper subset. */
-const CHANGED_FILES = ['src/ui/svelte/apps/manager/ToolsBrowserView.svelte'];
-const EXPECTED_CASE_IDS = mapChangedFilesToCases(CHANGED_FILES).map((viewCase) => viewCase.id);
 
 /** The case file declaring the fallback case: both a lab input and a patch-attributable one. */
 const REGISTRY_PATH = VIEW_LAB_CASE_FILES.map(({ path }) => path).find((path) =>
@@ -113,24 +113,6 @@ function registryPatchAddingLine(line) {
   return [`@@ -${from},${body.length - 1} +${from},${body.length} @@`, ...body].join('\n');
 }
 
-/** The REAL predicates. This is a cycle-avoidance seam, not a test double — see the file header. */
-const REAL_EVALUATE = Object.freeze({
-  isExempt: isExemptByLabel,
-  validateChangedFiles: validateChangedFilesForCheck,
-  isArmed: hasUiChanges,
-  explainMissingEvidence: explainScreenshotEvidenceFailure,
-});
-
-/** Small bounds so a poll loop is a handful of iterations rather than an hour of fake clock. */
-const FAST_BOUNDS = Object.freeze({
-  captureTimeoutMs: 60_000,
-  graceMs: 10_000,
-  slackMs: 5_000,
-  maxWaitMs: 100_000,
-  maxPolls: 240,
-  pollIntervalMs: 1_000,
-});
-
 /** The module's own exported defaults, for the cases whose point is the production arithmetic. */
 const PRODUCTION_BOUNDS = Object.freeze({
   captureTimeoutMs: CAPTURE_TIMEOUT_MS,
@@ -140,47 +122,6 @@ const PRODUCTION_BOUNDS = Object.freeze({
   maxPolls: MAX_POLLS,
   pollIntervalMs: POLL_INTERVAL_MS,
 });
-
-/**
- * One `decideScreenshotGate` call with this suite's standing pull request, its collaborators, and
- * whatever the case overrides.
- *
- * @param {object} options The case's fakes and overrides.
- * @returns {Promise<object>} The verdict.
- */
-function decide({ gh, clock, bounds = FAST_BOUNDS, ...overrides }) {
-  return decideScreenshotGate({
-    runGh: gh.runGh,
-    sleep: clock.sleep,
-    now: clock.now,
-    evaluate: REAL_EVALUATE,
-    changedFiles: CHANGED_FILES,
-    changedFilesRequired: true,
-    body: '',
-    headSha: HEAD,
-    prNumber: PR,
-    repo: REPO,
-    headBranch: HEAD_BRANCH,
-    headRepository: REPO,
-    captureWorkflow: CAPTURE_WORKFLOW,
-    awaitCapture: true,
-    captureEligible: true,
-    exemptLabel: 'screenshots-exempt',
-    labels: [],
-    ...bounds,
-    ...overrides,
-  });
-}
-
-/**
- * A body carrying only the managed block, for a head and a case set.
- *
- * @param {object} options The block's shape.
- * @returns {string} The body.
- */
-function bodyWithBlock({ headSha = HEAD, caseIds = EXPECTED_CASE_IDS } = {}) {
-  return `Some description.\n\n${managedScreenshotBlock({ prNumber: PR, caseIds, headSha })}\n`;
-}
 
 /**
  * A `gh` fake whose producer run stays `queued` for the first N polls and then runs forever.
@@ -199,21 +140,6 @@ function neverConcludingRun(queuedPolls) {
     ],
     body: '',
   });
-}
-
-/** A body whose Screenshots section holds a drag-and-dropped GitHub attachment. */
-const HUMAN_PASTED_BODY =
-  '## Screenshots\n\n![a screenshot](https://github.test/attachments/9f3a)\n';
-
-/**
- * Assert a verdict failed with a given code, quoting the message when it did not.
- *
- * @param {object} decision The verdict.
- * @param {string} code The expected code.
- */
-function assertFailedWith(decision, code) {
-  assert.equal(decision.exitCode, 1, `expected a failing gate, got: ${decision.message}`);
-  assert.equal(decision.code, code, `expected ${code}, got ${decision.code}: ${decision.message}`);
 }
 
 describe('decideScreenshotGate', () => {
@@ -590,7 +516,7 @@ describe('decideScreenshotGate', () => {
   });
 
   it('(x2) still finds the run when the head repository is unknown, as a deleted fork makes it', async () => {
-    // `ci.yml` renders `--head-repository ''` when a contributor deletes their fork while the pull
+    // `pr-screenshots-edit.yml` renders `--head-repository ''` when a contributor deletes their fork while the pull
     // request is open (`head.repo` is then null).
     const gh = makeGhFake({
       runs: [workflowRun({ prNumber: null, headRepository: 'deleted-fork/fabricate' })],
@@ -992,61 +918,6 @@ describe('the check command adapter', () => {
     CAPTURE_WORKFLOW,
   ]);
 
-  /**
-   * The CLI's file inputs, removed when the case ends.
-   *
-   * @param {object} t The running test, whose `after` hook owns the cleanup.
-   * @param {object} [inputs] Overrides for the written files.
-   * @returns {Record<string, string>} Their absolute paths.
-   */
-  function cliInputs(t, inputs = {}) {
-    const paths = writeGateCliInputs({ changedFiles: CHANGED_FILES, ...inputs });
-    t.after(() => rmSync(paths.root, { recursive: true, force: true }));
-    return paths;
-  }
-
-  /**
-   * Drive the real `main(['check', …])` with faked collaborators and captured output.
-   *
-   * @param {string[]} argv The argument vector.
-   * @param {object} collaborators The `gh` fake and the fake clock.
-   * @returns {Promise<{exitCode: number, captured: object}>} The exit code and console output.
-   */
-  async function runCheck(argv, { gh, clock }) {
-    let exitCode;
-    const captured = await captureConsole(async () => {
-      exitCode = await runPreservingExitCode(() =>
-        main(argv, { runGh: gh.runGh, sleep: clock.sleep, now: clock.now })
-      );
-    });
-    return { exitCode, captured };
-  }
-
-  /**
-   * The runs-list queries a case's `gh` fake was asked for.
-   *
-   * @param {object} gh The `gh` fake.
-   * @returns {string[]} The query paths.
-   */
-  function runsQueries(gh) {
-    return gh.calls.filter((args) => args[0] === 'api').map((args) => args[1]);
-  }
-
-  /**
-   * Assert the adapter annotated its verdict with one gate code, rather than printing prose or
-   * nothing at all — the annotation being what puts the diagnosis on the pull request.
-   *
-   * @param {object} captured The captured console output.
-   * @param {string} code The expected gate code.
-   * @param {string} [names] Text the diagnostic must also carry.
-   */
-  function assertAnnotated(captured, code, names = '') {
-    assert.ok(
-      captured.error.some((line) => line.startsWith(`::error::${code}: `) && line.includes(names)),
-      `expected a ::error::${code} line${names ? ` naming ${names}` : ''}, got ${JSON.stringify(captured.error)}`
-    );
-  }
-
   it('(p) forwards the head SHA, the repo, the workflow, the await flag and the module’s own bounds, and applies the exit code', async (t) => {
     const paths = cliInputs(t);
     const gh = makeGhFake({
@@ -1201,7 +1072,7 @@ describe('the check command adapter', () => {
   });
 
   it('(p5) reaches a coded verdict on an EMPTY --head-repository, and the exempt label still clears it', async (t) => {
-    // `ci.yml` passes `--head-repository "$PR_HEAD_REPO"`, and that variable renders EMPTY when a
+    // `pr-screenshots-edit.yml` passes `--head-repository "$PR_HEAD_REPO"`, and that variable renders EMPTY when a
     // contributor deletes their fork while the pull request is open (`head.repo` is then null).
     const paths = cliInputs(t, { body: 'No evidence here.' });
     const emptyHeadRepository = ['--repo', REPO, '--head-sha', HEAD, '--head-repository', ''];

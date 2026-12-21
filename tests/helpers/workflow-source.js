@@ -240,6 +240,14 @@ export function unwrap(expression) {
   return (match ? match[1] : expression).trim();
 }
 
+/** The expression tokens, tried in order: whitespace, operators, quoted literals and context paths. */
+const TOKEN_PATTERNS = [
+  ['space', /^\s+/],
+  ['operator', /^(?:&&|\|\||==|!=|!|\(|\)|,)/],
+  ['literal', /^'(?:[^'\\]|\\.)*'/],
+  ['path', /^[A-Za-z_][A-Za-z0-9_.*-]*/],
+];
+
 /**
  * Tokenize a GitHub Actions expression.
  *
@@ -250,29 +258,76 @@ export function tokenize(expression) {
   const result = [];
   let source = expression.trim();
   while (source) {
-    const match = source.match(
-      /^(?:\s+|(&&|\|\||==|!=|!|\(|\))|('(?:[^'\\]|\\.)*')|([A-Za-z_][A-Za-z0-9_.-]*))/
-    );
+    const [kind, match] =
+      TOKEN_PATTERNS.map(([name, pattern]) => [name, source.match(pattern)]).find(
+        ([, found]) => found
+      ) ?? [];
     assert.ok(match, `unsupported workflow expression near: ${source}`);
     source = source.slice(match[0].length);
-    if (match[1]) result.push({ type: match[1], value: match[1] });
-    if (match[2]) result.push({ type: 'literal', value: match[2].slice(1, -1) });
-    if (match[3]) result.push({ type: 'path', value: match[3] });
+    if (kind === 'operator') result.push({ type: match[0], value: match[0] });
+    if (kind === 'literal') result.push({ type: 'literal', value: match[0].slice(1, -1) });
+    if (kind === 'path') result.push({ type: 'path', value: match[0] });
   }
   return result;
 }
+
+/** A context path, where a `*` segment is an object filter over every value at that level. */
+function resolvePath(path, context) {
+  let current = context;
+  let filtered = false;
+  for (const segment of path.split('.')) {
+    if (segment === '*') {
+      const sources = filtered ? current : [current];
+      current = sources.flatMap((item) => Object.values(item ?? {}));
+      filtered = true;
+    } else {
+      current = filtered ? current.map((item) => item?.[segment]) : current?.[segment];
+    }
+  }
+  return current;
+}
+
+/**
+ * The job-level status functions, judged from `context.needs` results and `context.cancelled`
+ * (whether the workflow run was cancelled); `contains` takes a string or an object filter.
+ */
+const FUNCTIONS = Object.freeze({
+  always: () => true,
+  cancelled: (context) => context.cancelled === true,
+  success: (context) =>
+    context.cancelled !== true &&
+    Object.values(context.needs ?? {}).every((need) => need?.result === 'success'),
+  failure: (context) =>
+    Object.values(context.needs ?? {}).some((need) => need?.result === 'failure'),
+  contains: (_context, haystack, needle) =>
+    Array.isArray(haystack)
+      ? haystack.some((item) => String(item).toLowerCase() === String(needle).toLowerCase())
+      : String(haystack ?? '')
+          .toLowerCase()
+          .includes(String(needle).toLowerCase()),
+});
 
 /**
  * Evaluate a GitHub Actions expression against a context object.
  *
  * @param {string} expression The bare expression.
- * @param {object} context The evaluation context (`inputs`, `steps`, `github`, ...).
+ * @param {object} context The evaluation context (`inputs`, `steps`, `github`, `needs`, ...), plus
+ *   `cancelled: true` when the run the job belongs to was cancelled.
  * @returns {unknown} The result.
  */
 export function evaluate(expression, context) {
   const tokens = tokenize(expression);
   let position = 0;
   const take = (type) => tokens[position]?.type === type && tokens[position++];
+  const call = (name) => {
+    assert.ok(Object.hasOwn(FUNCTIONS, name), `unsupported workflow function: ${name}()`);
+    const args = [];
+    while (!take(')')) {
+      if (args.length > 0) assert.ok(take(','), `missing comma in ${name}()`);
+      args.push(or());
+    }
+    return FUNCTIONS[name](context, ...args);
+  };
   const primary = () => {
     if (take('(')) {
       const nested = or();
@@ -283,7 +338,8 @@ export function evaluate(expression, context) {
     assert.ok(token, 'missing expression value');
     if (token.type === 'literal') return token.value;
     assert.equal(token.type, 'path');
-    return token.value.split('.').reduce((current, segment) => current?.[segment], context);
+    if (take('(')) return call(token.value);
+    return resolvePath(token.value, context);
   };
   const unary = () => (take('!') ? !unary() : primary());
   const equality = () => {
@@ -315,3 +371,47 @@ export function evaluate(expression, context) {
   assert.equal(position, tokens.length, 'unexpected trailing workflow expression tokens');
   return result;
 }
+
+const unquote = (item) => item.trim().replaceAll(/^['"]|['"]$/g, '');
+
+/** The `on.push.branches` block-sequence items, or `[]` when the workflow has no push trigger. */
+function pushBranches(on) {
+  const branches = nestedEntries(nestedEntries(on, 'push'), 'branches');
+  return branches
+    .filter((entry) => entry.text.startsWith('- '))
+    .map((entry) => unquote(entry.text.slice(2)));
+}
+
+/**
+ * A workflow's `pull_request` types, push branches, top-level concurrency and jobs.
+ *
+ * @param {string} source The workflow file's contents.
+ * @returns {{types: string[], pushBranches: string[], group: string, concurrency: object, jobs: object}} The workflow.
+ */
+export function parseWorkflow(source) {
+  const all = entries(source);
+  const on = section(all, 'on');
+  const pullRequest = nestedEntries(on, 'pull_request');
+  const typesEntry = pullRequest.find((entry) => key(entry.text) === 'types');
+  const types = typesEntry ? value(typesEntry.text).slice(1, -1).split(',').map(unquote) : [];
+  const declaresConcurrency = all.some(
+    (entry) => entry.indent === 0 && key(entry.text) === 'concurrency'
+  );
+  const concurrency = declaresConcurrency ? scalars(section(all, 'concurrency')) : {};
+
+  return {
+    types,
+    pushBranches: pushBranches(on),
+    group: concurrency.group,
+    concurrency,
+    jobs: parseJobs(source),
+  };
+}
+
+/** A job's `needs:` as a list, whether written as a scalar or as a flow sequence. */
+export const needsOf = (job) =>
+  job.needs
+    .replaceAll(/^\[|\]$/g, '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);

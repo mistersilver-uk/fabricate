@@ -20,7 +20,7 @@ import {
 // The `check` gate's composed decision — await the capture run for this head, then match what it
 // published — lives in the lib for the same two reasons, plus a third: it is a leaf that imports
 // nothing from this file.
-import { COLLECT_ERROR_CODES, decideScreenshotGate, withCollectCode } from './lib/screenshotEvidenceMatching.js';
+import { CAPTURE_RESULTS, COLLECT_ERROR_CODES, decideScreenshotGate, withCollectCode } from './lib/screenshotEvidenceMatching.js';
 import { logicalStylesheetPath } from './lib/stylesheetSource.js';
 // The render-module patterns the View Lab cases also name, declared once.
 import {
@@ -30,6 +30,8 @@ import {
   BULK_SELECTION_MATCH,
   ENVIRONMENT_EDITOR_STATE_MATCHES,
 } from './lib/view-lab-cases/caseConstants.js';
+import { omittedCasesNote } from './lib/viewLabBudget.js';
+import { PUBLICATION_RECORD, carriedFramesNote, serializePublicationRecord } from './lib/viewLabCarry.js';
 // The View Lab's own case registry, for the two things a published frame needs and this file cannot
 // derive: what to call it, whether it needs a caption, and where the Primitive Lab's boundary lies.
 import { evidenceNoteForCaseId, isPrimitiveLabPath, labelForCaseId } from './lib/viewLabCases.js';
@@ -1549,11 +1551,11 @@ function frameMarkdown(prNumber, alt, caption, url) {
  * compact list of the rest, the list dropped only when one frame and it cannot fit together.
  */
 // ratchet-exempt(lint): the publisher's tested API, beside the other exports this script carries.
-export function buildCappedScreenshotBlock({ prNumber, uploaded = [], currentBody = '', librarySection = '', primaryCases = [], indexUrl, runUrl } = {}) {
+export function buildCappedScreenshotBlock({ prNumber, uploaded = [], currentBody = '', librarySection = '', primaryCases = [], indexUrl, runUrl, notes = '' } = {}) {
   const total = uploaded.length;
   const bodyOf = (head, frames, tail) => upsertScreenshotsBlock(
     currentBody,
-    [head, buildScreenshotMarkdown(prNumber, frames), tail, librarySection].filter(Boolean).join('\n\n'),
+    [notes, head, buildScreenshotMarkdown(prNumber, frames), tail, librarySection].filter(Boolean).join('\n\n'),
   );
   const full = bodyOf('', uploaded, '');
   if (full.length <= SCREENSHOT_BODY_MAX || total < 2) return { body: full, embedded: total, total, listDropped: false };
@@ -1869,6 +1871,14 @@ function buildLibrarySection(prNumber, { uploaded = [], notCaptured = [] } = {})
   return parts.join('\n\n');
 }
 
+/** Puts `<prScope>/published.json` mapping each case to the run that rendered it; a failed put throws. */
+async function putPublicationRecord({ cfg, put, prScope }, { headSha, renderedSha, uploaded, carried, runUrl }) {
+  const cases = uploaded.map(frame => frame.viewId);
+  const runs = Object.fromEntries(cases.map(id => [id, carried?.cases?.includes(id) ? carried.runs?.[id] : runUrl]));
+  const body = serializePublicationRecord({ head: headSha, rendered: renderedSha, cases, runs });
+  await put({ bucket: cfg.bucket, key: `${prScope}/${PUBLICATION_RECORD}`, body, contentType: 'application/json' });
+}
+
 /** Puts `<prScope>/index.html` listing every frame; a failed put throws, as a frame's does. */
 async function putScreenshotIndex({ cfg, put, prScope }, prNumber, uploaded) {
   const body = buildScreenshotIndexHtml({ title: `PR #${prNumber} screenshots`, baseUrl: cfg.baseUrl, frames: uploaded });
@@ -1906,6 +1916,9 @@ export async function publishScreenshotEvidence({
   libraryTargets = '',
   primaryCases = [],
   runUrl,
+  renderedSha,
+  carried,
+  omitted = 0,
 } = {}) {
   const normalizedPrNumber = requirePrNumber(prNumber, 'publish');
   const destinationRoot = resolve(root, dir || `tmp/pr-screenshots/${normalizedPrNumber}`);
@@ -1933,6 +1946,11 @@ export async function publishScreenshotEvidence({
     ? await uploadScreenshotObjects({ prNumber: normalizedPrNumber, files, root, config, putObject, headSha, labelForId })
     : [];
   const libraryResult = await publishLibraryFrames(library, { prNumber: normalizedPrNumber, headSha, root, config, putObject });
+  // Written only once every frame is uploaded, and only by the capture, which alone passes `renderedSha`.
+  if (uploaded.length > 0 && headSha && renderedSha) {
+    const destination = await s3Destination({ prNumber: normalizedPrNumber, headSha, root, config, putObject });
+    await putPublicationRecord(destination, { headSha, renderedSha, uploaded, carried, runUrl });
+  }
 
   const repoArgs = repo ? ['--repo', repo] : [];
   const view = runGh(['pr', 'view', String(normalizedPrNumber), ...repoArgs, '--json', 'body', '--jq', '.body']);
@@ -1951,6 +1969,7 @@ export async function publishScreenshotEvidence({
     primaryCases,
     indexUrl: scope && `${scope.cfg.baseUrl}/${scope.prScope}/index.html`,
     runUrl,
+    notes: [omittedCasesNote(omitted), carriedFramesNote(carried)].filter(Boolean).join('\n\n'),
   });
   if (embedded < total) {
     await putScreenshotIndex(await s3Destination({ ...destinationOptions, putObject }), normalizedPrNumber, uploaded);
@@ -2118,13 +2137,20 @@ export function loadChangedFiles(args, { resolveBase = resolveDefaultBase, readC
   return readChangedFiles(base);
 }
 
-// The `--capture-eligible` flag carries a GitHub expression's result, and a GitHub expression
-// renders as the literal string `true` / `false`.
-function parseCaptureEligible(value) {
+// `--capture-eligible` and `--capture-selected` carry a GitHub expression's result, which renders
+// as the literal string `true` / `false`; empty reads as false.
+function parseExpressionFlag(flag, value, code) {
   if (value === undefined || value === '') return false;
   if (value === 'true') return true;
   if (value === 'false') return false;
-  throw withCollectCode(`--capture-eligible must be the literal 'true' or 'false', not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID);
+  throw withCollectCode(`--${flag} must be the literal 'true' or 'false', not '${value}'`, code);
+}
+
+// `--capture-result` carries a `needs.<job>.result`; empty reads as absent.
+function parseCaptureResult(value) {
+  if (value === undefined || value === '') return '';
+  if (CAPTURE_RESULTS.includes(value)) return value;
+  throw withCollectCode(`--capture-result must be one of ${CAPTURE_RESULTS.join(', ')}, not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_RESULT_INVALID);
 }
 
 // `--capture-timeout-minutes` pins the gate's capture deadline to the summed stage
@@ -2253,7 +2279,10 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       // applies, rather than `''` reaching the runs query as `workflows//runs`.
       captureWorkflow: args.captureWorkflow || undefined,
       awaitCapture: args.awaitCapture === true,
-      captureEligible: parseCaptureEligible(args.captureEligible),
+      captureEligible: parseExpressionFlag('capture-eligible', args.captureEligible, COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID),
+      captureResult: parseCaptureResult(args.captureResult),
+      captureSelected: parseExpressionFlag('capture-selected', args.captureSelected, COLLECT_ERROR_CODES.CAPTURE_SELECTED_INVALID),
+      runUrl: args.runUrl || undefined,
       captureTimeoutMs: parseCaptureTimeoutMs(args.captureTimeoutMinutes),
       exemptLabel: args.exemptLabel || DEFAULT_EXEMPT_LABEL,
       labels: readLabelList(args.labels),
@@ -2317,6 +2346,9 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       libraryTargets: args.libraryTargets,
       primaryCases: String(args.primaryCases ?? '').split(',').map(id => id.trim()).filter(Boolean),
       runUrl: args.runUrl || undefined,
+      renderedSha: args.renderedSha || undefined,
+      omitted: /^\d+$/.test(String(args.omittedCases ?? '')) ? Number(args.omittedCases) : 0,
+      carried: args.carriedFile && existsSync(args.carriedFile) ? JSON.parse(readFileSync(args.carriedFile, 'utf8')) : undefined,
     });
     reportPublished(result, args.pr);
     return;

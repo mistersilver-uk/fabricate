@@ -2,10 +2,13 @@
  * The lint and format gates, compared with the base commit the merge-base ratchets use. A changed
  * file fails on a `(file, rule)` count above its base content's, linted with the same config;
  * `no-undef` and parse errors fail at any count. A file Prettier-clean at base, or new, stays clean.
+ * With a base, each gate runs only the work that can change its verdict (`lintNarrowed`,
+ * `prettierTargets`).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { ESLint } from 'eslint';
 // The Node build: under `--conditions=browser` the bare specifier resolves to the standalone
@@ -40,13 +43,48 @@ export const ABSOLUTE_RULES = Object.freeze([
   'import-x/no-cycle',
 ]);
 
-/** What the format gate asks Prettier's CLI, so it expands `.` exactly as `prettier --check .`. */
-export const PRETTIER_GATE_ARGS = Object.freeze(['--list-different', '.']);
+/**
+ * What the format gate asks Prettier's CLI: `['.']` expands exactly as `prettier --check .`, and a
+ * list of files skips any Prettier cannot parse.
+ */
+export function prettierGateArgs(targets) {
+  const whole = targets.length === 1 && targets[0] === '.';
+  return ['--list-different', ...(whole ? [] : ['--ignore-unknown']), ...targets];
+}
 
-const PRETTIER_BIN = path.join(REPO_ROOT, 'node_modules/prettier/bin/prettier.cjs');
+const PRETTIER_BIN = fileURLToPath(import.meta.resolve('prettier/bin/prettier.cjs'));
 const CLI_BUFFER = 64 * 1024 * 1024;
+/** Above this many files the format gate lists `.`, keeping its argv within Windows' limit. */
+const PRETTIER_FILE_LIMIT = 200;
+
+/** Paths whose change can move a verdict outside the changed files, so each gate runs in full. */
+const LINT_WIDENING = new Set([
+  'eslint.config.js',
+  'eslint.config.mjs',
+  'eslint.config.cjs',
+  'svelte.config.js',
+  'package.json',
+  'package-lock.json',
+  'scripts/lib/newViolations.js',
+  'scripts/lint.mjs',
+  'scripts/format-check.mjs',
+  'tests/helpers/mergeBaseRatchet.js',
+  'tests/helpers/siteMarkers.js',
+]);
+const FORMAT_WIDENING = new Set([
+  '.editorconfig',
+  '.prettierignore',
+  'package.json',
+  'package-lock.json',
+]);
+const widensLint = (file) => LINT_WIDENING.has(file);
+const widensFormat = (file) =>
+  FORMAT_WIDENING.has(file) || path.posix.basename(file).startsWith('.prettierrc');
 
 const GLOB = /[*?[{]/u;
+const GLOB_SPECIAL = /[\\*?[\]{}()!+@]/gu;
+const isFile = (file) => statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+const byFilePath = (a, b) => (a.filePath < b.filePath ? -1 : Number(a.filePath > b.filePath));
 const posix = (file) => file.split(path.sep).join('/');
 const ruleOf = (message) =>
   message.ruleId ?? (message.fatal ? 'parse-error' : 'unused-disable-directive');
@@ -202,6 +240,52 @@ async function compareResults({ eslintOptions, results, scope, cwd }) {
   return tally;
 }
 
+/** Every path the change touched, on either side of it. */
+const touchedPaths = (changes) => [
+  ...changes.changed,
+  ...changes.removed,
+  ...changes.renames.values(),
+];
+
+/** Whether a whole-tree run against `scope` may be narrowed: a base, and no change in `widens`. */
+const narrowable = (scope, widens) =>
+  !scope.skipped && touchedPaths(scope.changes).every((file) => !widens(file));
+
+/** The changed files ESLint lints from `.`: present, not ignored and matched by a config. */
+async function lintableChanges(eslint, cwd, changed) {
+  const lintable = [];
+  for (const file of changed) {
+    const absolute = path.resolve(cwd, file);
+    if (!isFile(absolute) || (await eslint.isPathIgnored(absolute))) continue;
+    if ((await eslint.calculateConfigForFile(absolute)) !== undefined) lintable.push(file);
+  }
+  return lintable;
+}
+
+/**
+ * The results of `.` that can fail the gate: every rule on each changed file, and only
+ * `ABSOLUTE_RULES` on the rest, since an unchanged file fails on nothing else. Each file is linted
+ * once, and the cross-file rules still read the whole tree.
+ */
+async function lintNarrowed({ cwd, eslintOptions, changed }) {
+  const full = new ESLint({ cwd, ...eslintOptions, warnIgnored: false });
+  const lintable = await lintableChanges(full, cwd, changed);
+  const ignored = [
+    ...(eslintOptions.ignorePatterns ?? []),
+    ...lintable.map((file) => file.replaceAll(GLOB_SPECIAL, String.raw`\$&`)),
+  ];
+  const absolute = new ESLint({
+    cwd,
+    ...eslintOptions,
+    errorOnUnmatchedPattern: false,
+    ignorePatterns: ignored.length > 0 ? ignored : null,
+    ruleFilter: ({ ruleId }) => ABSOLUTE_RULES.includes(ruleId),
+  });
+  const rest = await absolute.lintFiles(['.']);
+  const touched = lintable.length > 0 ? await full.lintFiles(lintable) : [];
+  return [...touched, ...rest].sort(byFilePath);
+}
+
 /** Apply ESLint's fixes for the regressed rules only, so a fix never rewrites untouched debt. */
 async function fixRegressions({ cwd, eslintOptions, regressed, results }) {
   const byPath = new Map(results.map((result) => [result.filePath, result]));
@@ -216,7 +300,8 @@ async function fixRegressions({ cwd, eslintOptions, regressed, results }) {
 
 /**
  * `npm run lint`: ESLint over `patterns` with the repository's own config, compared with the base.
- * `fix` applies ESLint's fixes to the rules that regressed, then compares again.
+ * `fix` applies ESLint's fixes to the rules that regressed, then compares again. A whole-tree run
+ * with a base is narrowed by `lintNarrowed`; `narrow: false` runs every rule on every file.
  *
  * @returns {Promise<{base: string|null, skipped?: string, reason?: string, failures: string[],
  *   exempted: string[], shrank: string[], findings: number, files: number, linted: number}>}
@@ -228,16 +313,14 @@ export async function lintAgainstBase({
   eslintOptions = {},
   fix = false,
   base,
+  narrow = true,
 } = {}) {
   const scope = comparisonScope(cwd, env, base);
-  const eslint = new ESLint({ cwd, ...eslintOptions });
-  // A path from a diff can name a file the change deleted or renamed away, and ESLint throws on
-  // it. Drop those while another path or glob remains; only missing paths is a typo and throws.
-  const existing = patterns.filter(
-    (pattern) => GLOB.test(pattern) || existsSync(path.resolve(cwd, pattern))
-  );
-  const present = existing.length > 0 ? existing : patterns;
-  let results = await eslint.lintFiles(present);
+  const whole = patterns.length === 1 && patterns[0] === '.';
+  let results =
+    narrow && whole && narrowable(scope, widensLint)
+      ? await lintNarrowed({ cwd, eslintOptions, changed: scope.changes.changed })
+      : await new ESLint({ cwd, ...eslintOptions }).lintFiles(presentPatterns(cwd, patterns));
   if (results.length === 0) throw new Error(`ESLint linted no file for ${patterns.join(' ')}`);
   let tally = await compareResults({ eslintOptions, results, scope, cwd });
   if (fix && tally.regressed.size > 0) {
@@ -248,12 +331,23 @@ export async function lintAgainstBase({
   return { ...counts, base: scope.base?.sha ?? null, ...skipOf(scope), linted: results.length };
 }
 
+/**
+ * A path from a diff can name a file the change deleted or renamed away, and ESLint throws on it.
+ * Drop those while another path or glob remains; only missing paths is a typo and throws.
+ */
+function presentPatterns(cwd, patterns) {
+  const existing = patterns.filter(
+    (pattern) => GLOB.test(pattern) || existsSync(path.resolve(cwd, pattern))
+  );
+  return existing.length > 0 ? existing : patterns;
+}
+
 function skipOf(scope) {
   return scope.skipped ? { skipped: scope.skipped, reason: scope.reason } : {};
 }
 
 /** The files Prettier's CLI lists as unformatted under `args`; an operational error throws. */
-export function listUnformatted({ cwd = REPO_ROOT, args = PRETTIER_GATE_ARGS } = {}) {
+export function listUnformatted({ cwd = REPO_ROOT, args = prettierGateArgs(['.']) } = {}) {
   const result = spawnSync(process.execPath, [PRETTIER_BIN, ...args], {
     cwd,
     encoding: 'utf8',
@@ -274,9 +368,17 @@ async function isFormatted(text, filepath) {
   return prettier.check(text, { ...options, filepath });
 }
 
+/** What Prettier lists for `scope`: with a base only the changed files, since no other can fail. */
+function prettierTargets(scope, cwd) {
+  if (!narrowable(scope, widensFormat)) return ['.'];
+  const present = scope.changes.changed.filter((file) => isFile(path.resolve(cwd, file)));
+  return present.length > PRETTIER_FILE_LIMIT ? ['.'] : present;
+}
+
 /**
  * `npm run format:check`: of the files Prettier lists as unformatted, those new or changed from a
- * base that was formatted fail; the rest are debt the change did not add.
+ * base that was formatted fail; the rest are debt the change did not add. `narrow: false` lists `.`
+ * whatever the scope.
  *
  * @returns {Promise<{base: string|null, skipped?: string, reason?: string, failures: string[],
  *   offenders: string[], unformatted: number}>}
@@ -286,9 +388,13 @@ export async function formatAgainstBase({
   env = process.env,
   base,
   unformatted: listed,
+  narrow = true,
 } = {}) {
   const scope = comparisonScope(cwd, env, base);
-  const unformatted = listed ?? listUnformatted({ cwd });
+  const targets = narrow ? prettierTargets(scope, cwd) : ['.'];
+  const unformatted =
+    listed ??
+    (targets.length === 0 ? [] : listUnformatted({ cwd, args: prettierGateArgs(targets) }));
   const outcome = {
     base: scope.base?.sha ?? null,
     ...skipOf(scope),

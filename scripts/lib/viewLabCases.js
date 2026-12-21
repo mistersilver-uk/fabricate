@@ -331,7 +331,7 @@ const SINGLE_SCREEN_SURFACE = 'window';
  * Which of two cases is the better photograph of its surface, rather than of a state that surface
  * can be driven into. Lower sorts first.
  */
-function compareSurfaceRepresentative(a, b) {
+export function compareSurfaceRepresentative(a, b) {
   const offDefault = (viewCase) => {
     const position = DEFAULT_POSITION[viewCase.app];
     return position &&

@@ -1,0 +1,99 @@
+name: "PR Screenshots (body edit)"
+
+# The body-edit path of the required `check-screenshots` gate. A code event is decided by the
+# job of the same name in `pr-screenshots.yml` once its capture concludes. This workflow listens
+# for `edited` alone, so a code push never posts a skipped, and therefore passing,
+# `check-screenshots` beside the one still awaiting its capture.
+on:
+  pull_request:
+    types: [edited]
+
+concurrency:
+  # A newer body edit supersedes an older one; a code run lives in another workflow and group.
+  group: pr-screenshots-edit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  check-screenshots:
+    runs-on: ubuntu-latest
+    # This job awaits the `pr-screenshots.yml` run for the same head before deciding, within its
+    # `--capture-timeout-minutes`: the producer's summed stage ceiling. The script's `maxWaitMs`
+    # sits between that budget and this ceiling, so a wait that runs long reports
+    # `capture-did-not-conclude` rather than being killed here; `tests/ci-workflow-semantics.test.js`
+    # pins the ordering.
+    timeout-minutes: 110
+    # Job-level permissions replace the workflow-level block (SonarCloud S8264), so all three are
+    # restated; `actions: read` lists the producer's workflow runs.
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Check for screenshots in UI/UX PRs
+        # Every value reaches the shell through `env:` (SonarCloud S7630).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          # Empty once a fork is deleted; the CLI accepts the empty value and narrows by PR number
+          # and head branch instead, so "$PR_HEAD_REPO" stays quoted below.
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          # The fork condition `capture`'s `if:` requires: a fork has no producer to await and
+          # decides on the body alone. `tests/ci-workflow-semantics.test.js` compares the two.
+          CAPTURE_ELIGIBLE: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        # The script re-reads the body itself after the capture run concludes; this copy only feeds
+        # the fast path, which passes without waiting when the body already satisfies the gate.
+        run: |
+          # The live body, changed files and labels, not the event payload, so a re-run reads the
+          # pull request as it stands.
+          PR_BODY=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json body --jq .body)
+          printf '%s\n' "$PR_BODY" > pr-body.md
+
+          # The files endpoint, not `gh pr diff`, whose diff is refused past 20,000 lines. Each
+          # entry's patch narrows the case selection exactly as the producer's `select` narrows it,
+          # and one paginated call keeps the file list and the patches one snapshot.
+          gh api "repos/$PR_REPO/pulls/$PR_NUMBER/files" \
+            --paginate \
+            --jq '.[] | {filename: .filename, patch: (.patch // "")} | @json' > changed-files.jsonl
+          node -e '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const entries = readFileSync("changed-files.jsonl", "utf8")
+              .split("\n")
+              .filter(Boolean)
+              .map((line) => JSON.parse(line));
+            writeFileSync("changed-files.txt", entries.map((entry) => entry.filename).join("\n"));
+          '
+
+          # Only a maintainer can apply the exempt label, so the body cannot no-op this check.
+          PR_LABELS=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json labels --jq '.labels[].name')
+          printf '%s\n' "$PR_LABELS" > labels.txt
+
+          node scripts/ui-pr-screenshot-evidence.mjs check \
+            --changed-files changed-files.txt \
+            --patches-file changed-files.jsonl \
+            --body-file pr-body.md \
+            --labels labels.txt \
+            --exempt-label screenshots-exempt \
+            --pr "$PR_NUMBER" \
+            --repo "$PR_REPO" \
+            --head-sha "$HEAD_SHA" \
+            --head-branch "$PR_HEAD_BRANCH" \
+            --head-repository "$PR_HEAD_REPO" \
+            --await-capture \
+            --capture-eligible "$CAPTURE_ELIGIBLE" \
+            --capture-workflow pr-screenshots.yml \
+            --capture-timeout-minutes 80

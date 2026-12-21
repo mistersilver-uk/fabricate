@@ -132,6 +132,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/structureContract.js': 'ast',
   'tests/helpers/styleBlockScan.js': 'corpus',
   'tests/helpers/svelte-component-harness.js': 'fixture',
+  'tests/helpers/svelteCompileCache.js': 'fixture',
   'tests/helpers/svelteTemplateScan.js': 'ast',
   'tests/helpers/validationAddressContracts.js': 'legacy-scan',
 });

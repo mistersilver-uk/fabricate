@@ -17,17 +17,16 @@ import { fileURLToPath } from 'node:url';
 // The workflow-source walkers and the `if:` tokenizer/evaluator this file used to inline now live
 // in tests/helpers/workflow-source.js, shared with tests/forward-port-workflow.test.js.
 import {
-  children,
   entries,
   evaluate,
-  key,
+  needsOf,
   nestedEntries,
   parseActionSteps,
   parseJobs,
+  parseWorkflow,
   scalars,
   section,
   unwrap,
-  value,
 } from './helpers/workflow-source.js';
 import { createTempGitRepo, envWithoutGitLocation } from './helpers/temp-git-repo.js';
 import { OUTPUT_DIRECTORY } from '../scripts/lib/primitiveLabCapture.js';
@@ -45,23 +44,12 @@ import { renderMatrix } from '../scripts/lib/viewLabShards.js';
 // back-compat shape is not invisible to this file's second reading of the same config.
 import { resolveChannelConfig } from '../scripts/release-s3.js';
 
-function parseWorkflow(source) {
-  const all = entries(source);
-  const on = section(all, 'on');
-  const pullRequestIndex = on.findIndex(
-    (entry) => entry.indent === 2 && key(entry.text) === 'pull_request'
-  );
-  const pullRequest = children(on, pullRequestIndex);
-  const types = value(pullRequest.find((entry) => key(entry.text) === 'types').text)
-    .slice(1, -1)
-    .split(',')
-    .map((item) => item.trim().replace(/^['"]|['"]$/g, ''));
-
-  const concurrency = section(all, 'concurrency');
-  const group = value(concurrency.find((entry) => key(entry.text) === 'group').text);
-
-  return { types, group, jobs: parseJobs(source) };
-}
+import {
+  EDIT_WORKFLOW,
+  SCREENSHOTS_WORKFLOW,
+  flagValue,
+  forkContext,
+} from './helpers/screenshot-gate-workflow.js';
 
 function contextFor(action, draft = false) {
   return {
@@ -90,17 +78,16 @@ function renderGroup(template, action) {
 
 test('CI runs full gates for source events in either draft state and isolates metadata edits', () => {
   const workflow = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  // A code event's screenshot gate runs in pr-screenshots.yml, once its capture concludes.
   const fullGateJobs = [
-    'check-screenshots',
     'lint',
     'lint-commits',
     'unit-test-shards',
     'unit-tests',
-    'validate-bindings',
   ];
 
   assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened', 'edited']);
-  assert.deepEqual(jobsFor(workflow, 'edited'), ['check-screenshots', 'lint-commits']);
+  assert.deepEqual(jobsFor(workflow, 'edited'), ['lint-commits']);
   for (const action of ['opened', 'synchronize', 'reopened']) {
     for (const draft of [true, false]) {
       assert.deepEqual(
@@ -116,6 +103,16 @@ test('CI runs full gates for source events in either draft state and isolates me
   assert.notEqual(edited, source);
   assert.match(edited, /metadata/);
   assert.match(source, /code/);
+});
+
+test('a push to main runs only Beta, and a merge never cancels a running beta', () => {
+  const ci = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  assert.deepEqual(ci.pushBranches, ['release', '[0-9]+.[0-9]+.x']);
+
+  const beta = parseWorkflow(readFileSync('.github/workflows/beta.yml', 'utf8'));
+  assert.deepEqual(beta.pushBranches, ['main']);
+  assert.equal(beta.concurrency.group, 'beta-${{ github.ref }}');
+  assert.equal(beta.concurrency['cancel-in-progress'], 'false');
 });
 
 test('a red unit-tests job re-prints its failing tests at the END of the job log', () => {
@@ -187,41 +184,9 @@ test('the required unit-tests check is green only when every shard of the suite 
 
 const MS_PER_MINUTE = 60_000;
 
-/**
- * The value a long-form CLI flag carries in a shell body, or null when the flag is absent.
- *
- * @param {string} body The shell body.
- * @param {string} flag The flag, `--like-this`.
- * @returns {string|null} The value.
- */
-function flagValue(body, flag) {
-  const match = new RegExp(`${flag}\\s+"?([^"\\s\\\\]+)"?`).exec(body);
-  return match ? match[1] : null;
-}
-
-/**
- * A context in which the fork-eligibility question has a known answer.
- *
- * @param {boolean} sameRepo Whether the head branch lives in this repository.
- * @returns {object} The evaluation context.
- */
-function forkContext(sameRepo) {
-  return {
-    github: {
-      repository: 'misterpotts/fabricate',
-      event: {
-        pull_request: {
-          head: { repo: { full_name: sameRepo ? 'misterpotts/fabricate' : 'forker/fabricate' } },
-        },
-      },
-    },
-  };
-}
-
-test('the screenshot gate awaits the capture run for its own head, within pinned bounds', () => {
-  const ciSource = readFileSync('.github/workflows/ci.yml', 'utf8');
+test('the body-edit screenshot gate awaits the capture run for its own head, within pinned bounds', () => {
   const captureSource = readFileSync('.github/workflows/pr-screenshots.yml', 'utf8');
-  const gate = parseJobs(ciSource)['check-screenshots'];
+  const gate = parseJobs(readFileSync(EDIT_WORKFLOW, 'utf8'))['check-screenshots'];
   const capture = parseJobs(captureSource).capture;
   const gateStep = gate.steps.find((step) =>
     step.run.includes('ui-pr-screenshot-evidence.mjs check')
@@ -276,7 +241,13 @@ test('the screenshot gate awaits the capture run for its own head, within pinned
   // then capture — so its budget is the sum over stages of each stage's longest job.
   const declaredCaptureMinutes = Number(flagValue(gateStep.run, '--capture-timeout-minutes'));
   const producerJobs = parseJobs(captureSource);
-  const stages = [['select'], ['warm-foundry'], ['render', 'verify-chrome'], ['capture']];
+  const stages = [
+    ['select'],
+    ['warm-foundry'],
+    ['render', 'verify-chrome'],
+    ['capture'],
+    ['check-screenshots'],
+  ];
   const minutesOf = (name) => {
     const minutes = Number(producerJobs[name]?.['timeout-minutes']);
     assert.ok(minutes > 0, `pr-screenshots.yml's ${name} job declares no timeout-minutes`);
@@ -330,15 +301,6 @@ test('the screenshot gate awaits the capture run for its own head, within pinned
   assert.equal(publishStep.env.HEAD_SHA, '${{ github.event.pull_request.head.sha }}');
 });
 
-/** A job's `needs:` as a list, whether written as a scalar or as a flow sequence. */
-const needsOf = (job) =>
-  job.needs
-    .replace(/^\[|\]$/g, '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
-
-const SCREENSHOTS_WORKFLOW = '.github/workflows/pr-screenshots.yml';
 const FETCH_STEP = 'Fetch the changed files';
 const screenshotJobs = () => parseJobs(readFileSync(SCREENSHOTS_WORKFLOW, 'utf8'));
 
@@ -355,53 +317,40 @@ const stepRuns = (step, context) => !step.if || Boolean(evaluate(unwrap(step.if)
 const continuesOnError = (raw = '', context = {}) =>
   raw === 'true' || (/^\$\{\{/.test(raw) && evaluate(unwrap(raw), context) === true);
 
-const selectOutputs = (outputs) => ({ needs: { select: { outputs } } });
+const selectOutputs = (outputs) => ({
+  needs: { select: { result: 'success', outputs }, 'warm-foundry': { result: 'success' } },
+});
 
 test('the capture workflow publishes only after every shard and the chrome verification pass', () => {
   const source = readFileSync(SCREENSHOTS_WORKFLOW, 'utf8');
   const jobs = parseJobs(source);
 
   assert.deepEqual(needsOf(jobs.capture).sort(), ['render', 'select', 'verify-chrome']);
-  assert.equal(
-    unwrap(jobs.capture.if),
-    'github.event.pull_request.head.repo.full_name == github.repository'
-  );
-  // A status function would let capture publish past a failed or skipped dependency.
-  assert.doesNotMatch(unwrap(jobs.capture.if), /\b(?:always|failure|cancelled|success)\(/);
-  // capture only runs after render ran, so its steps key on what select chose, never on render.
+  // Its steps key on what select chose, never on render; its `if:` is judged by a truth table.
   const keyed = jobs.capture.steps.filter((step) => step.if);
   assert.ok(keyed.length >= 3, 'capture no longer gates its downloads on the selection');
   for (const step of keyed) {
     const paths = unwrap(step.if).match(/[a-z_]+(?:\.[\w-]+)+/gi) ?? [];
     assert.ok(
       paths.length > 0 &&
-        paths.every((name) => /^needs\.select\.outputs\.(?:apps|library)$/.test(name)),
+        paths.every((name) => /^needs\.select\.outputs\.(?:apps|carry|library)$/.test(name)),
       `capture's "${labelOf(step)}" keys on ${paths.join(', ') || 'nothing'}`
     );
   }
   assert.doesNotMatch(source, /has_ui/, 'the capture keys rendering on `render`, not on the gate');
-  // The harvest is warmed and verified for any selection, rendered or not, app or library.
-  for (const name of ['warm-foundry', 'verify-chrome']) {
-    assert.equal(
-      unwrap(jobs[name].if),
-      "needs.select.outputs.ids != '' || needs.select.outputs.library != ''",
-      `${name} must key on ids or library`
-    );
-  }
 });
 
 test('the render job runs exactly when the shard plan holds a leg', () => {
   // App shards key on `render`, never on the gate; library units add a leg of their own.
+  // `apps` is what renders: empty when nothing does, or when every required frame carries.
   const renderIf = unwrap(screenshotJobs().render.if);
-  for (const ids of ['', 'case-a']) {
-    for (const render of ['false', 'true']) {
-      for (const library of ['', 'coverage']) {
-        const row = JSON.stringify({ ids, render, library });
-        const runs = Boolean(evaluate(renderIf, selectOutputs({ ids, render, library })));
-        assert.equal(runs, (ids !== '' && render === 'true') || library !== '', row);
-        const cases = ids === '' ? [] : [{ id: ids }];
-        assert.equal(renderMatrix(cases, render === 'true', library).length > 0, runs, row);
-      }
+  for (const apps of ['', 'case-a']) {
+    for (const library of ['', 'coverage']) {
+      const row = JSON.stringify({ apps, library });
+      const runs = Boolean(evaluate(renderIf, selectOutputs({ apps, library })));
+      assert.equal(runs, apps !== '' || library !== '', row);
+      const cases = apps === '' ? [] : [{ id: apps }];
+      assert.equal(renderMatrix(cases, true, library).length > 0, runs, row);
     }
   }
 });
@@ -502,10 +451,12 @@ test('select fetches the changed files once, then picks the library units ahead 
     'one fetch of the changed files, ahead of both selections'
   );
   assert.equal(cases.env.LIBRARY, '${{ steps.library.outputs.library }}');
-  assert.match(cases.run, /view-lab-shards\.mjs plan "\$IDS" "\$RENDER" "\$LIBRARY"\)/);
+  const shards = stepNamed(select, 'Plan the render shards');
+  assert.match(shards.run, /view-lab-shards\.mjs plan "\$APPS" "\$RENDER" "\$LIBRARY"\)/);
+  assert.equal(shards.env.APPS, '${{ steps.carry.outputs.apps }}');
   const outputs = jobOutputs(source, 'select');
   assert.equal(outputs.library, '${{ steps.library.outputs.library }}');
-  assert.equal(outputs.apps, '${{ steps.select.outputs.apps }}');
+  assert.equal(outputs.apps, '${{ steps.carry.outputs.apps }}');
   assert.equal(outputs.primary, '${{ steps.select.outputs.primary }}');
   assert.match(cases.run, /primaryCaseIds\(files, \{ patches \}\)/);
   assert.match(cases.run, /echo "primary=\$PRIMARY" >> "\$GITHUB_OUTPUT"/);
@@ -535,31 +486,6 @@ function runStepBody(run, { cwd, env = {} }) {
   });
   return { ...result, outputs: readStepOutputs(outputFile) };
 }
-
-test("select's apps output is the case ids when they render, and empty when they do not", () => {
-  const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');
-  const start = run.indexOf('APPS=');
-  const end = run.indexOf('\n', run.indexOf('echo "apps='));
-  assert.ok(start !== -1 && end > start, 'the case step no longer computes APPS');
-  const dir = mkdtempSync(path.join(tmpdir(), 'select-apps-'));
-  try {
-    mkdirSync(path.join(dir, 'work'));
-    for (const [ids, render, apps] of [
-      ['a,b', 'true', 'a,b'],
-      ['a,b', 'false', ''],
-      ['', 'true', ''],
-    ]) {
-      const result = runStepBody(run.slice(start, end), {
-        cwd: path.join(dir, 'work'),
-        env: { IDS: ids, RENDER: render },
-      });
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.outputs.apps, apps, JSON.stringify({ ids, render }));
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 test("select splits the selection's three lines into render, ids and primary", () => {
   const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');
@@ -665,12 +591,6 @@ test('a cold Foundry cache is filled once, and select never holds the Foundry cr
   assert.deepEqual(needsOf(jobs['warm-foundry']), ['select']);
   for (const name of ['render', 'verify-chrome']) {
     assert.ok(needsOf(jobs[name]).includes('warm-foundry'), `${name} must wait for warm-foundry`);
-  }
-  // Skipped at STEP level on a hit, so the jobs after it keep a plain success() chain.
-  const warmSteps = jobs['warm-foundry'].steps;
-  assert.ok(warmSteps.length > 0);
-  for (const step of warmSteps) {
-    assert.equal(unwrap(step.if), "needs.select.outputs.foundry_cache_hit != 'true'");
   }
   assert.match(selectSource, /foundry_cache_hit: \$\{\{ steps\.foundry-cache\.outputs\.cache-hit }}/);
 });
