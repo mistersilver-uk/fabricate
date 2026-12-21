@@ -288,6 +288,12 @@ Before asking the maintainer to review a PR, the workflow driver completes a fin
 Follow the detailed final-delivery procedure in `.agents/skills/fabricate-orchestrator/references/worktree-lifecycle.md`.
 It preserves ready state through rebases and fixes, reuses the authoritative check attempt for the exact head regardless of draft state, and retains the authoritative gates, review evidence, explicit lease, current-main ancestry, both SonarCloud checks, and ready handoff state.
 
+### Prototype-backed work
+
+When the maintainer supplies a prototype, its capabilities are requirements per `.agents/skills/fabricate-ux-designer/references/design-canvas.md`.
+The driver owes each UX and quality reviewer the canvas pages and frames of both sides, at the matrix's states; a brief that narrows a review to reading code is a protocol error.
+A PR is never marked ready while a reviewer's visual sign-off is pending, or while a recorded deviation, decision to review or follow-up drops or defers a prototype capability; the driver builds the capability or escalates it to the maintainer.
+
 ### Stop conditions
 
 - Any reviewer returning `BLOCKED` halts the loop and surfaces to the user.

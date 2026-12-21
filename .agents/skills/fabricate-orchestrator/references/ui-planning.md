@@ -7,6 +7,7 @@ The orchestrator skill points here for the items a UI delta carries and the coor
 For UI work, the delta carries:
 
 - a `Reference surfaces / reuse inventory` naming every supplied prototype, screenshot, defect matrix, named shipped sibling or CSS record, the per-control/state authority and expected deviations, analogous shipped surfaces, selected primitives/contracts, and justified non-reuse
+- for a screen with a design prototype, a `Capability trace`: one row per capability the prototype shows a user (what they can do and the interaction model that does it, read from the rendered page and not only its control list), naming the task that ships it and the primitive that draws it, with the primitive marked `existing`, `extend`, `new core` or `composite`
 - screenshot acceptance criteria
 - representative coverage
 - pointer hit-test needs
@@ -29,6 +30,10 @@ For UI work, the delta carries:
 Define what screenshots must prove: first visible state, image/content fidelity, clipping, spacing, alignment, scroll containment, visible controls, and relevant window sizes.
 - For a screen with a design prototype, the delta carries the reachable-state matrix of `.agents/skills/fabricate-ux-designer/references/prototype-parity-measurement.md` — every reachable state paired with the View Lab case that reaches it, the mounted test that acts on it, and its parity-spec screen — and names the harness run and the before, after and control captures as post-implementation steps the driver performs from the integrated coordinator checkout before the review round.
 A state with no case is closed in the plan by registering one; a divergence from the prototype that the design-system library does not require is escalated before implementation, never recorded after it.
+- Fill the capability trace from the rendered prototype, screen by screen, not from an inventory of its controls: a composite surface such as a manager, an inspector or a table with in-row bars is one capability row and needs its own primitive decision.
+An `existing` primitive qualifies only when it offers the same interaction model; otherwise the row is `extend`, `new core` or `composite` with a build task, per the authority split in `.agents/skills/fabricate-ux-designer/references/design-canvas.md`.
+Plan review renders the prototype and checks every capability it shows against the trace; a missing row or a substitute primitive is a `NEEDS_CHANGES` finding.
+- The matrix and the trace apply to a companion module's screens too; there the subject is that module's own render lab and parity tooling, and the core View Lab and capture columns name them instead.
 - Require the UX reference comparison and reuse inventory before approving a non-trivial UI plan; authority is per control and state, not per whole artifact.
 - Keep screen-specific UI behavior in canonical specs (or, while still being planned, the issue's `openspec-delta` block).
 Skills and agents should point to those documents instead of carrying detailed product contracts.
