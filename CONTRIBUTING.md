@@ -999,7 +999,7 @@ On a push (`opened`, `synchronize` or `reopened`) it is the final job of `pr-scr
 It reads the live PR body, the changed files, and the labels at that point, after the capture has published into the body.
 When the body carries no satisfying evidence, it names what the producer did: a failed stage is `capture-run-failed`, a cancelled one is `capture-cancelled` unless a newer head has superseded it, and a capture that concluded or was skipped without publishing is `capture-published-nothing`.
 A fork PR has no producer — `pr-screenshots.yml` never runs its capture on untrusted head code — and neither has a PR whose changed files select no View Lab case, so the check decides on whatever the body already carries, which is also the only path open to a fork's author.
-On a body edit (`edited`) the job runs in `ci.yml` instead.
+On a body edit (`edited`) the job runs in `pr-screenshots-edit.yml` instead, a workflow no code push triggers, so a push never posts a skipped and therefore passing `check-screenshots`.
 It awaits the `pr-screenshots.yml` run for this PR's own head SHA, unless the body already carries evidence sufficient to satisfy the gate for this head, then re-reads the live PR body, the changed files, and the labels.
 Either way it passes when the body has a **Screenshots** heading whose section contains at least one image that satisfies the rules below.
 

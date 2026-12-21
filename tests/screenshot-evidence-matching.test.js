@@ -516,7 +516,7 @@ describe('decideScreenshotGate', () => {
   });
 
   it('(x2) still finds the run when the head repository is unknown, as a deleted fork makes it', async () => {
-    // `ci.yml` renders `--head-repository ''` when a contributor deletes their fork while the pull
+    // `pr-screenshots-edit.yml` renders `--head-repository ''` when a contributor deletes their fork while the pull
     // request is open (`head.repo` is then null).
     const gh = makeGhFake({
       runs: [workflowRun({ prNumber: null, headRepository: 'deleted-fork/fabricate' })],
@@ -1072,7 +1072,7 @@ describe('the check command adapter', () => {
   });
 
   it('(p5) reaches a coded verdict on an EMPTY --head-repository, and the exempt label still clears it', async (t) => {
-    // `ci.yml` passes `--head-repository "$PR_HEAD_REPO"`, and that variable renders EMPTY when a
+    // `pr-screenshots-edit.yml` passes `--head-repository "$PR_HEAD_REPO"`, and that variable renders EMPTY when a
     // contributor deletes their fork while the pull request is open (`head.repo` is then null).
     const paths = cliInputs(t, { body: 'No evidence here.' });
     const emptyHeadRepository = ['--repo', REPO, '--head-sha', HEAD, '--head-repository', ''];

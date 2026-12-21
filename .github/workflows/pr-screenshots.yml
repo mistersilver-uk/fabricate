@@ -44,8 +44,8 @@ on:
     # branch".
     #
     # The contract: this workflow's own `check-screenshots` job decides once the capture has
-    # concluded, on the body the capture wrote, and `check-screenshots` in `ci.yml` re-checks a body
-    # edit after awaiting this workflow's run for the same head. Both match what was published —
+    # concluded, on the body the capture wrote, and `check-screenshots` in `pr-screenshots-edit.yml`
+    # re-checks a body edit after awaiting this workflow's run for the same head. Both match what was published —
     # each frame's head SHA and View Lab case id come from its published S3 key — so neither can be
     # satisfied by a frame left over from the previous head.
     types: [opened, synchronize, reopened]
@@ -64,8 +64,8 @@ jobs:
   # selection took 40 minutes and more on one runner; the maintainer's ruling is that no change may
   # wait that long. `render` is the matrix of shards and `capture` merges and publishes once.
   #
-  # THE TIMEOUTS ARE ONE BUDGET. `check-screenshots` in `ci.yml` waits on this workflow's whole
-  # run, and its `--capture-timeout-minutes` must equal select + warm-foundry + the longer of
+  # THE TIMEOUTS ARE ONE BUDGET. `check-screenshots` in `pr-screenshots-edit.yml` waits on this
+  # workflow's whole run, and its `--capture-timeout-minutes` must equal select + warm-foundry + the longer of
   # render and verify-chrome (which run side by side) + capture + check-screenshots;
   # `tests/ci-workflow-semantics.test.js` asserts that sum. The full registry, split twelve ways,
   # is about fifty-five frames a runner.
@@ -335,7 +335,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # Its 15 minutes sit inside the job's, so the capture-timeout sum in `ci.yml` is unchanged.
+      # Its 15 minutes sit inside the job's, so the capture-timeout sum in
+      # `pr-screenshots-edit.yml` is unchanged.
       - name: Capture the selected library units
         if: matrix.kind == 'library'
         continue-on-error: true
@@ -592,7 +593,8 @@ jobs:
   # `capture` skipped, and it runs for every PR, forks included, deciding on the body alone where no
   # capture was selected. It runs in a cancelled run too, so a cancellation whose head has not moved
   # fails as one rather than leaving a skipped, and therefore passing, required check; a superseded
-  # head is excused by the decision itself. A body edit is re-checked by `check-screenshots` in `ci.yml`.
+  # head is excused by the decision itself. A body edit is re-checked by
+  # `check-screenshots` in `pr-screenshots-edit.yml`.
   check-screenshots:
     needs: [select, warm-foundry, render, verify-chrome, capture]
     if: ${{ always() }}

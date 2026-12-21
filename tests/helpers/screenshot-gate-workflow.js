@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 
 export const SCREENSHOTS_WORKFLOW = '.github/workflows/pr-screenshots.yml';
+/** The workflow that re-checks the gate on a body edit, awaiting the capture workflow's run. */
+export const EDIT_WORKFLOW = '.github/workflows/pr-screenshots-edit.yml';
 export const GATE_COMMAND = 'node scripts/ui-pr-screenshot-evidence.mjs check';
 
 /** The capture workflow's producer jobs, every job but the gate. */

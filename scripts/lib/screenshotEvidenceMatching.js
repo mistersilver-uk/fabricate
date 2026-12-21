@@ -4,6 +4,7 @@
  * for this head and these views.
  */
 
+import { withProducerConclusion } from './captureProducerConclusion.js';
 import { locateManagedBlocks, maskSpans, screenshotSections } from './screenshotBlock.js';
 import { mapChangedFilesToCases } from './viewLabCases.js';
 
@@ -731,7 +732,7 @@ async function awaitProducerAndDecide(context, preflight) {
     );
   }
 
-  return decideFromConcludedRun(context, tracker, run);
+  return decideFromConcludedRun(context, tracker, withProducerConclusion(run, context));
 }
 
 /** The `check-screenshots` gate's whole decision, in order. */

@@ -19,6 +19,7 @@ import {
 import {
   DEFAULT_HEAD_BRANCH,
   captureConsole,
+  isJobsQuery,
   managedScreenshotBlock,
   runPreservingExitCode,
   writeGateCliInputs,
@@ -150,7 +151,7 @@ export async function runCheck(argv, { gh, clock }) {
  * @returns {string[]} The query paths.
  */
 export function runsQueries(gh) {
-  return gh.calls.filter((args) => args[0] === 'api').map((args) => args[1]);
+  return gh.calls.filter((args) => args[0] === 'api' && !isJobsQuery(args)).map((args) => args[1]);
 }
 
 /**

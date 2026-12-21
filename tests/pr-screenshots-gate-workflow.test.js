@@ -3,13 +3,14 @@
  * from the result the producer's own jobs report, and never waits.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 import { carryOutputs, planCarry } from '../scripts/lib/viewLabCarry.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import {
+  EDIT_WORKFLOW,
   GATE_COMMAND,
   SCREENSHOTS_WORKFLOW,
   flagValue,
@@ -17,7 +18,16 @@ import {
   gateStepOf,
   producerNeeds,
 } from './helpers/screenshot-gate-workflow.js';
-import { evaluate, needsOf, parseJobs, parseWorkflow, unwrap } from './helpers/workflow-source.js';
+import {
+  entries,
+  evaluate,
+  key,
+  needsOf,
+  parseJobs,
+  parseWorkflow,
+  section,
+  unwrap,
+} from './helpers/workflow-source.js';
 
 test('the expression evaluator judges the status functions from the needs results', () => {
   const needs = (...results) =>
@@ -122,10 +132,78 @@ test('a code event decides the screenshot gate where the capture finishes, witho
   assert.equal(evaluate(unwrap(step.env.CAPTURE_ELIGIBLE), forkContext(false)), false);
 
   // Both gates read the pull request the same way before they decide.
-  const ciGate = gateStepOf(
-    parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'))['check-screenshots']
-  );
+  const editGate = gateStepOf(parseJobs(readFileSync(EDIT_WORKFLOW, 'utf8'))['check-screenshots']);
   const readsOf = (run) => run.slice(0, run.indexOf(GATE_COMMAND));
   assert.match(readsOf(step.run), /> changed-files\.jsonl/);
-  assert.equal(readsOf(step.run), readsOf(ciGate.run));
+  assert.equal(readsOf(step.run), readsOf(editGate.run));
+});
+
+const WORKFLOWS = '.github/workflows';
+const GATE = 'check-screenshots';
+
+/** Every workflow a `pull_request` of `action` triggers, with its jobs; unlisted types default. */
+function triggeredBy(action) {
+  return readdirSync(WORKFLOWS)
+    .filter((file) => /\.ya?ml$/.test(file))
+    .flatMap((file) => {
+      const source = readFileSync(`${WORKFLOWS}/${file}`, 'utf8');
+      const on = section(entries(source), 'on');
+      assert.ok(on.length > 0, `${file} declares its triggers inline`);
+      const topLevel = on
+        .filter((entry) => entry.indent === on[0].indent)
+        .map(({ text }) => key(text));
+      if (!topLevel.includes('pull_request')) return [];
+      const { types, jobs } = parseWorkflow(source);
+      const triggered = types.length > 0 ? types : ['opened', 'synchronize', 'reopened'];
+      return triggered.includes(action) ? [{ file: `${WORKFLOWS}/${file}`, jobs }] : [];
+    });
+}
+
+/** Whether a job's `if:` holds for this event whatever its needs ended as, forks included. */
+function runsUnconditionally(job, action) {
+  if (!job.if) return true;
+  return [true, false].every((sameRepo) =>
+    ['success', 'failure', 'cancelled', 'skipped'].every((result) =>
+      [true, false].every((cancelled) => {
+        const fork = forkContext(sameRepo);
+        const github = { ...fork.github, event_name: 'pull_request' };
+        github.event = { ...github.event, action };
+        return (
+          evaluate(unwrap(job.if), { github, needs: producerNeeds(result), cancelled }) === true
+        );
+      })
+    )
+  );
+}
+
+test('every event posts the screenshot gate only from a job that runs, so none reads as a skipped pass', () => {
+  for (const action of ['opened', 'synchronize', 'reopened']) {
+    const posting = triggeredBy(action).filter(({ jobs }) => jobs[GATE]);
+    assert.deepEqual(
+      posting.map(({ file }) => file),
+      [SCREENSHOTS_WORKFLOW],
+      action
+    );
+    for (const { file, jobs } of posting) {
+      assert.ok(runsUnconditionally(jobs[GATE], action), `${file} may skip ${GATE} on ${action}`);
+    }
+  }
+
+  const edited = triggeredBy('edited').filter(({ jobs }) => jobs[GATE]);
+  assert.deepEqual(
+    edited.map(({ file }) => file),
+    [EDIT_WORKFLOW]
+  );
+  assert.ok(runsUnconditionally(edited[0].jobs[GATE], 'edited'));
+
+  const edit = parseWorkflow(readFileSync(EDIT_WORKFLOW, 'utf8'));
+  assert.deepEqual(edit.types, ['edited']);
+  assert.deepEqual(Object.keys(edit.jobs), [GATE]);
+  assert.equal(edit.concurrency['cancel-in-progress'], 'true');
+  assert.notEqual(
+    edit.concurrency.group,
+    parseWorkflow(readFileSync(SCREENSHOTS_WORKFLOW, 'utf8')).concurrency.group,
+    'a body edit must not cancel the capture'
+  );
+  assert.match(gateStepOf(edit.jobs[GATE]).run, /--await-capture/);
 });

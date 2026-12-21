@@ -385,7 +385,10 @@ export function parseWorkflow(source) {
   const pullRequest = nestedEntries(on, 'pull_request');
   const typesEntry = pullRequest.find((entry) => key(entry.text) === 'types');
   const types = typesEntry ? value(typesEntry.text).slice(1, -1).split(',').map(unquote) : [];
-  const concurrency = scalars(section(all, 'concurrency'));
+  const declaresConcurrency = all.some(
+    (entry) => entry.indent === 0 && key(entry.text) === 'concurrency'
+  );
+  const concurrency = declaresConcurrency ? scalars(section(all, 'concurrency')) : {};
 
   return {
     types,

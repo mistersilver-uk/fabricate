@@ -366,13 +366,14 @@ For the same reason, **do not delete the 179 existing `v*-rc.*` prereleases**: e
 Job: `check-screenshots`, one required check that runs in one of two workflows.
 
 - On `opened`, `synchronize` and `reopened` it is the final job of `.github/workflows/pr-screenshots.yml`.
-It needs every producer stage and runs unless the run was cancelled, so it decides once the capture has concluded and no runner waits while frames render.
+It needs every producer stage and runs whatever they concluded, in a cancelled run too, so it decides once the capture has concluded and no runner waits while frames render.
 The producer's `warm-foundry` stage runs only when the Foundry archive cache is cold.
 The render shards and the chrome verification run after a warm-up that succeeded or was skipped, never after one that failed or was cancelled, and a skipped warm-up does not count against the producer's result.
 It runs for every pull request, forks included, and decides on the body alone where the capture could not run or selected nothing.
-- On `edited` it runs in `.github/workflows/ci.yml`, which awaits the `pr-screenshots.yml` run for the same head with `--await-capture`, so a body edit during a capture neither cancels the capture nor decides on a body the capture has yet to write.
+- On `edited` it runs in `.github/workflows/pr-screenshots-edit.yml`, a workflow that listens for `edited` alone, so a code push never posts a skipped, and therefore passing, `check-screenshots` beside the one awaiting its capture.
+That job awaits the `pr-screenshots.yml` run for the same head with `--await-capture`, so a body edit during a capture neither cancels the capture nor decides on a body the capture has yet to write.
 Its 110-minute ceiling stays above the gate's own wait, which covers the producer's summed stage timeouts; `tests/ci-workflow-semantics.test.js` pins both.
-A `pr-screenshots.yml` run whose own gate failed concludes as failed, so an edit that still carries no evidence reports `capture-run-failed`.
+It diagnoses a failed or cancelled `pr-screenshots.yml` run from that run's jobs, leaving out its own `check-screenshots` job, so a run that is red only because its gate failed is judged on what it published rather than reported as `capture-run-failed`.
 
 [CI behavior](../../CONTRIBUTING.md#ci-behavior) in `CONTRIBUTING.md` describes what evidence passes and the code each failure names.
 

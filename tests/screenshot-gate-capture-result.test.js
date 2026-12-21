@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { CAPTURE_GATE_JOB, producerConclusion } from '../scripts/lib/captureProducerConclusion.js';
 import { COLLECT_ERROR_CODES, GATE_CODES } from '../scripts/lib/screenshotEvidenceMatching.js';
 
 import {
@@ -24,7 +25,13 @@ import {
   runCheck,
   runsQueries,
 } from './helpers/screenshot-gate-decision.js';
-import { gateCheckArgv, makeGateClock, makeGhFake } from './helpers/screenshot-gate-fakes.js';
+import {
+  captureConsole,
+  gateCheckArgv,
+  makeGateClock,
+  makeGhFake,
+  workflowRun,
+} from './helpers/screenshot-gate-fakes.js';
 
 describe('decideScreenshotGate on a producer result its own workflow reports', () => {
   const RUN_URL = 'https://github.test/runs/7';
@@ -200,5 +207,65 @@ describe('the check command adapter given a reported producer result', () => {
       );
     }
     assert.equal(gh.calls.length, 0);
+  });
+});
+
+describe('an awaited producer run is diagnosed from its stages, not its gate job', () => {
+  const job = (name, conclusion) => ({ name, conclusion });
+  const stages = (overrides = {}) =>
+    ['select', 'warm-foundry', 'render (1)', 'verify-chrome', 'capture'].map((name) =>
+      job(name, overrides[name] ?? 'success')
+    );
+
+  /** An awaited decision on a concluded run whose jobs ended as given. */
+  function decideAwaited({ conclusion, jobs, body = '' }) {
+    const gh = makeGhFake({ runs: [workflowRun({ conclusion })], jobs, body, headOid: HEAD });
+    return decide({ gh, clock: makeGateClock({ step: 1000 }), awaitCapture: true, body });
+  }
+
+  it('reads the producer conclusion from every job but the gate', () => {
+    for (const [jobs, expected] of [
+      [[...stages(), job(CAPTURE_GATE_JOB, 'failure')], 'success'],
+      [[...stages({ 'warm-foundry': 'skipped' }), job(CAPTURE_GATE_JOB, 'cancelled')], 'success'],
+      [stages({ 'render (1)': 'failure', capture: 'skipped' }), 'failure'],
+      [stages({ 'verify-chrome': 'timed_out', capture: 'skipped' }), 'failure'],
+      [stages({ 'render (1)': 'cancelled', capture: 'skipped' }), 'cancelled'],
+      [stages({ select: 'failure', 'render (1)': 'cancelled' }), 'failure'],
+    ]) {
+      assert.equal(producerConclusion(jobs), expected, JSON.stringify(jobs));
+    }
+  });
+
+  it('decides a run red only from its gate job on what it published', async () => {
+    const jobs = [...stages(), job(CAPTURE_GATE_JOB, 'failure')];
+    const nothing = await decideAwaited({ conclusion: 'failure', jobs });
+    assertFailedWith(nothing, GATE_CODES.CAPTURE_PUBLISHED_NOTHING);
+    assert.equal(nothing.runConclusion, 'success');
+
+    const published = await decideAwaited({ conclusion: 'failure', jobs, body: bodyWithBlock() });
+    assert.equal(published.exitCode, 0, published.message);
+  });
+
+  it('still blames a failed or cancelled stage, and the run when its jobs cannot be read', async () => {
+    const failed = await decideAwaited({
+      conclusion: 'failure',
+      jobs: [
+        ...stages({ 'render (1)': 'failure', capture: 'skipped' }),
+        job(CAPTURE_GATE_JOB, 'failure'),
+      ],
+    });
+    assertFailedWith(failed, GATE_CODES.CAPTURE_RUN_FAILED);
+    const cancelled = await decideAwaited({
+      conclusion: 'cancelled',
+      jobs: stages({ capture: 'cancelled' }),
+    });
+    assertFailedWith(cancelled, GATE_CODES.CAPTURE_CANCELLED);
+    const unreadable = await captureConsole(async () => {
+      assertFailedWith(
+        await decideAwaited({ conclusion: 'failure' }),
+        GATE_CODES.CAPTURE_RUN_FAILED
+      );
+    });
+    assert.ok(unreadable.warn.some((line) => line.startsWith('::warning::')));
   });
 });

@@ -44,7 +44,12 @@ import { renderMatrix } from '../scripts/lib/viewLabShards.js';
 // back-compat shape is not invisible to this file's second reading of the same config.
 import { resolveChannelConfig } from '../scripts/release-s3.js';
 
-import { SCREENSHOTS_WORKFLOW, flagValue, forkContext } from './helpers/screenshot-gate-workflow.js';
+import {
+  EDIT_WORKFLOW,
+  SCREENSHOTS_WORKFLOW,
+  flagValue,
+  forkContext,
+} from './helpers/screenshot-gate-workflow.js';
 
 function contextFor(action, draft = false) {
   return {
@@ -82,7 +87,7 @@ test('CI runs full gates for source events in either draft state and isolates me
   ];
 
   assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened', 'edited']);
-  assert.deepEqual(jobsFor(workflow, 'edited'), ['check-screenshots', 'lint-commits']);
+  assert.deepEqual(jobsFor(workflow, 'edited'), ['lint-commits']);
   for (const action of ['opened', 'synchronize', 'reopened']) {
     for (const draft of [true, false]) {
       assert.deepEqual(
@@ -180,9 +185,8 @@ test('the required unit-tests check is green only when every shard of the suite 
 const MS_PER_MINUTE = 60_000;
 
 test('the body-edit screenshot gate awaits the capture run for its own head, within pinned bounds', () => {
-  const ciSource = readFileSync('.github/workflows/ci.yml', 'utf8');
   const captureSource = readFileSync('.github/workflows/pr-screenshots.yml', 'utf8');
-  const gate = parseJobs(ciSource)['check-screenshots'];
+  const gate = parseJobs(readFileSync(EDIT_WORKFLOW, 'utf8'))['check-screenshots'];
   const capture = parseJobs(captureSource).capture;
   const gateStep = gate.steps.find((step) =>
     step.run.includes('ui-pr-screenshot-evidence.mjs check')
