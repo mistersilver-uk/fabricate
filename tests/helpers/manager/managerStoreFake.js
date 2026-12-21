@@ -38,7 +38,7 @@ function taskValidation(result) {
   return { valid, errors, nameErrors, resultErrors };
 }
 
-// The provider declares its OWN tab set, so `ids` is a parameter rather than a copy of Core's four.
+// The provider declares its OWN tab set, so `ids` is a parameter rather than a copy of Core's tab list.
 function downtimeProvider({
   prefix = 'Companion',
   ids = ['tracking', 'activities', 'factions', 'settings'],

@@ -1,5 +1,5 @@
 /**
- * The View Lab's long downtime labels: the four downtime tabs' names, accessible names and tooltips
+ * The View Lab's long downtime labels: the five downtime tabs' names, accessible names and tooltips
  * at their longest, which a case asks for with `longDowntimeLabels`, so a frame proves the tab
  * strip under copy longer than English ships.
  */
@@ -15,6 +15,11 @@ const LONG_DOWNTIME_LOCALIZATION = Object.freeze({
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.AccessibleName': 'Open {label}',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Activities.Tooltip':
     'Preview reusable individual and collaborative activities in Fabricate Premium',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Boards.Label':
+    'Noticeboards, patrons and where your players find work',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Boards.AccessibleName': 'Open {label}',
+  'FABRICATE.Admin.Manager.World.Downtime.Tabs.Boards.Tooltip':
+    'Preview noticeboards, patrons and where your players find work in Fabricate Premium',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.Label':
     'Faction relationships, obligations and consequences',
   'FABRICATE.Admin.Manager.World.Downtime.Tabs.Factions.AccessibleName': 'Open {label}',

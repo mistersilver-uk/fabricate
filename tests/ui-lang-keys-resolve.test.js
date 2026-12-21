@@ -119,8 +119,9 @@ test('assertion A: every FABRICATE key literal in src resolves to something in e
       'Categories screen composes every per-vocabulary string under: that page renders ONE panel ' +
       'block for three vocabularies, so the middle segment is data and the base is the literal. ' +
       'Two more are the Preview and Tabs bases in `src/ui/svelte/apps/manager/downtime/`; each ' +
-      'composes one of the four fixed Downtime tab suffixes from provider data, so the complete ' +
-      'leaf key is only known at render time. One more is `KEY` in ' +
+      'composes one of the fixed Downtime tab suffixes from provider data, so the complete ' +
+      'leaf key is only known at render time and `tests/downtime-preview-copy.test.js` resolves ' +
+      'every one. One more is `KEY` in ' +
       '`src/ui/svelte/apps/manager/components/ComponentBulkEditPanel.svelte`, the ' +
       '`Component.BulkEdit` base the system bulk panel composes its forty-odd inset, foot and ' +
       'remove-leg strings under — the same pure-string-table shape, kept as a base so the ' +

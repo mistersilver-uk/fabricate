@@ -1936,7 +1936,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
       "+ 2 h1 class=\"manager-title\" | Downtime tracking",
-      "+ 2 p class=\"manager-subtitle\" title=\"Fabricate Premium · Your party-wide command board for every activity and shared project.\" | Fabricate Premium · Your party-wide command board for every activity and shared project.",
+      "+ 2 p class=\"manager-subtitle\" title=\"Fabricate Premium · One board for every character, group project and job that needs you.\" | Fabricate Premium · One board for every character, group project and job that needs you.",
       "+ 1 div aria-label=\"Downtime actions\" class=\"manager-header-actions\" role=\"group\"",
       "+ 2 a class=\"fabricate-button is-size-38 manager-downtime-unlock\" data-downtime-unlock=\"true\" data-keyboard-focus=\"true\" href=\"https://www.patreon.com/checkout/mistersilver?rid=8460018\" rel=\"noopener noreferrer\" target=\"_blank\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-crown\"",

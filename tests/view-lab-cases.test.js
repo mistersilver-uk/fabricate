@@ -70,6 +70,7 @@ import {
 import { MODIFIER_POLICIES } from '../src/systems/checkModifierResolver.js';
 import { ACTION_TONES, managerHeaderActionClass } from '../src/ui/managerExtensions.js';
 import { PUBLISHED_COMPONENT_MANIFEST } from '../src/ui/publishedComponentManifest.js';
+import { CORE_DOWNTIME_PREVIEW_TAB_IDS } from '../src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js';
 import { CRAFTING_DEFAULT_PAGE_SIZE } from '../src/ui/svelte/stores/craftingPaging.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
@@ -4210,13 +4211,15 @@ test('the World Tools Catalogue search terms match exactly the rows their frames
   );
 });
 
-test('World Downtime publishes four tabs plus narrow/collapsed frames with generic browser assertions', () => {
+test('World Downtime publishes five tabs plus narrow/collapsed frames with generic browser assertions', () => {
   const allCases = VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('manager-world-downtime-'));
+  const CORE_TAB_IDS = CORE_DOWNTIME_PREVIEW_TAB_IDS;
   assert.deepEqual(
     allCases.map((entry) => entry.id),
     [
       'manager-world-downtime-tracking',
       'manager-world-downtime-activities',
+      'manager-world-downtime-boards',
       'manager-world-downtime-factions',
       'manager-world-downtime-settings',
       'manager-world-downtime-narrow',
@@ -4224,8 +4227,8 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
       'manager-world-downtime-test-companion-installed',
       // The companion driving Core's own route header.
       'manager-world-downtime-test-companion-chrome',
-      // The parent rollup, appended after the four tab cases (never inserted among them): the
-      // manifest above is order-sensitive and `cases.slice(0, 4)` below is index-based, so a new
+      // The parent rollup, appended after the tab cases (never inserted among them): the
+      // manifest above is order-sensitive and `cases.slice(0, 5)` below is index-based, so a new
       // case has to land after both without disturbing either.
       'manager-world-downtime-test-companion-rollup',
       // The companion navigating, appended for the same reason.
@@ -4274,7 +4277,11 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     assert.ok(viewCase.expectNoHorizontalOverflow);
     assert.ok(viewCase.expectOverflowY);
     assert.ok(viewCase.expectVisible, `${viewCase.id} proves its keyboard tooltip is visible`);
-    assert.equal(viewCase.expectContained.length, 2, `${viewCase.id} checks both World rail icons`);
+    assert.equal(
+      viewCase.expectContained.length,
+      viewCase.id.endsWith('-narrow') ? 2 + CORE_TAB_IDS.length : 2,
+      `${viewCase.id} checks both World rail icons, plus one tablist pair per tab on the narrow frame`
+    );
     if (Object.hasOwn(STRIP_HIT_TABS, viewCase.id)) continue;
     assert.equal(
       viewCase.expectCenterHit,
@@ -4301,10 +4308,17 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     getCaseById('manager-world-downtime-narrow').expectScrollable,
     '.downtime-preview-scroll'
   );
-  const normal = cases.slice(0, 4);
+  assert.deepEqual(
+    cases
+      .slice(0, CORE_TAB_IDS.length)
+      .map((entry) => entry.id.replace('manager-world-downtime-', '')),
+    CORE_TAB_IDS,
+    'one frame per Core preview tab, in strip order'
+  );
+  const normal = cases.slice(0, CORE_TAB_IDS.length);
   for (const viewCase of normal) {
     assert.ok(
-      ['tracking', 'activities', 'factions', 'settings'].every((tabId) =>
+      CORE_TAB_IDS.every((tabId) =>
         viewCase.expectAttributes.some(
           (entry) =>
             entry.selector === `[data-downtime-tab="${tabId}"]` &&
@@ -4312,7 +4326,7 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
             entry.value === `world-downtime-panel-${tabId}`
         )
       ),
-      `${viewCase.id} proves all four tab/panel IDREFs`
+      `${viewCase.id} proves every tab/panel IDREF`
     );
   }
   const narrow = cases.find((entry) => entry.id.endsWith('-narrow'));
@@ -4322,6 +4336,14 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     '.manager-body',
     '.fabricate-manager',
   ]);
+  assert.deepEqual(
+    narrow.expectContained.slice(2),
+    CORE_TAB_IDS.map((tabId) => ({
+      container: '[data-downtime-tablist]',
+      target: `[data-downtime-tab="${tabId}"]`,
+    })),
+    'the narrow frame holds every strip tab inside the tablist, so a label too long for it fails'
+  );
   assert.deepEqual(narrow.position, { width: 960, height: 900 });
   assert.match(
     narrow.expectAttributes.find((entry) => entry.name === 'aria-label').value,
@@ -4348,13 +4370,13 @@ test('World Downtime publishes four tabs plus narrow/collapsed frames with gener
     'expectClick does not fall back to a synthetic DOM click'
   );
 
-  // The four tab cases hand-copy `Tabs.<Tab>.Tooltip` into an `expectVisible` text match, so
+  // The tab cases hand-copy `Tabs.<Tab>.Tooltip` into an `expectVisible` text match, so
   // the registry is a MIRROR of `lang/en.json` and mirrors rot silently: a lang edit would
   // leave these frames waiting for a caption that no longer exists, and the failure would
   // surface in the capture run rather than here. Pin the mirror instead.
   const lang = JSON.parse(readFileSync(resolve(ROOT, 'lang/en.json'), 'utf8'));
   const downtimeTabs = lang.FABRICATE.Admin.Manager.World.Downtime.Tabs;
-  for (const viewCase of cases.slice(0, 4)) {
+  for (const viewCase of cases.slice(0, CORE_TAB_IDS.length)) {
     const tabId = viewCase.id.replace('manager-world-downtime-', '');
     const tabKey = tabId[0].toUpperCase() + tabId.slice(1);
     assert.ok(
@@ -4868,6 +4890,7 @@ test('changed files map to the windows they affect', () => {
     'manager-recipe-edit-results-narrow',
     'manager-recipe-edit-results-routed-shared',
     'manager-tool-parity-06-breakage-900x700',
+    'manager-world-downtime-boards',
     'manager-world-downtime-collapsed',
     'manager-world-downtime-narrow-settings',
     'manager-world-downtime-tracking',

@@ -9,6 +9,7 @@ import { WORLD_DOWNTIME_SURFACE_ID } from '../../../../managerExtensions.js';
 export const CORE_DOWNTIME_PREVIEW_TAB_IDS = Object.freeze([
   'tracking',
   'activities',
+  'boards',
   'factions',
   'settings',
 ]);
@@ -33,10 +34,10 @@ const TAB_DEFINITIONS = Object.freeze({
       slot('fas fa-hand-pointer', 'warning'),
     ]),
     features: Object.freeze([
-      slot('fas fa-table-list', 'accent'),
+      slot('fas fa-bell', 'accent'),
       slot('fas fa-calendar-check', 'info'),
       slot('fas fa-people-group', 'vitality'),
-      slot('fas fa-wand-sparkles', 'warning'),
+      slot('fas fa-hand-holding', 'warning'),
     ]),
   }),
   activities: Object.freeze({
@@ -48,10 +49,25 @@ const TAB_DEFINITIONS = Object.freeze({
       slot('fas fa-house-chimney', 'vitality'),
     ]),
     features: Object.freeze([
-      slot('fas fa-stairs', 'accent'),
-      slot('fas fa-user-group', 'info'),
+      slot('fas fa-bullseye', 'accent'),
+      slot('fas fa-file-signature', 'info'),
       slot('fas fa-dice-d20', 'warning'),
       slot('fas fa-gift', 'vitality'),
+    ]),
+  }),
+  boards: Object.freeze({
+    icon: 'fas fa-thumbtack',
+    key: 'Boards',
+    rows: Object.freeze([
+      slot('fas fa-clipboard-list', 'ember'),
+      slot('fas fa-user-tie', 'tag'),
+      slot('fas fa-user-secret', 'warning'),
+    ]),
+    features: Object.freeze([
+      slot('fas fa-magnifying-glass', 'accent'),
+      slot('fas fa-map-location-dot', 'info'),
+      slot('fas fa-user-lock', 'warning'),
+      slot('fas fa-mask', 'vitality'),
     ]),
   }),
   factions: Object.freeze({
@@ -66,7 +82,7 @@ const TAB_DEFINITIONS = Object.freeze({
       slot('fas fa-users-viewfinder', 'accent'),
       slot('fas fa-ranking-star', 'info'),
       slot('fas fa-arrow-trend-up', 'vitality'),
-      slot('fas fa-award', 'warning'),
+      slot('fas fa-inbox', 'warning'),
     ]),
   }),
   settings: Object.freeze({
@@ -74,14 +90,14 @@ const TAB_DEFINITIONS = Object.freeze({
     key: 'Settings',
     rows: Object.freeze([
       slot('fas fa-calendar-days', 'accent'),
-      slot('fas fa-user-check', 'info'),
-      slot('fas fa-scale-balanced', 'warning'),
+      slot('fas fa-coins', 'info'),
+      slot('fas fa-sitemap', 'warning'),
     ]),
     features: Object.freeze([
       slot('fas fa-clock', 'accent'),
       slot('fas fa-hand-pointer', 'info'),
-      slot('fas fa-layer-group', 'warning'),
-      slot('fas fa-code-branch', 'vitality'),
+      slot('fas fa-scale-balanced', 'warning'),
+      slot('fas fa-folder-tree', 'vitality'),
     ]),
   }),
 });

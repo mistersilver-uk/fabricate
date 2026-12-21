@@ -42,6 +42,75 @@ before(() => harness.setup());
 after(() => harness.teardown());
 afterEach(() => harness.remount());
 
+/** Every slot of every tab as [glyph, tint], rows then benefits, the design's own assignment. */
+const SLOTS = {
+  tracking: {
+    rows: [
+      ['fa-hat-wizard', 'tag'],
+      ['fa-house-chimney', 'ember'],
+      ['fa-hand-pointer', 'warning'],
+    ],
+    features: [
+      ['fa-bell', 'accent'],
+      ['fa-calendar-check', 'info'],
+      ['fa-people-group', 'vitality'],
+      ['fa-hand-holding', 'warning'],
+    ],
+  },
+  activities: {
+    rows: [
+      ['fa-dumbbell', 'ember'],
+      ['fa-book-open', 'tag'],
+      ['fa-house-chimney', 'vitality'],
+    ],
+    features: [
+      ['fa-bullseye', 'accent'],
+      ['fa-file-signature', 'info'],
+      ['fa-dice-d20', 'warning'],
+      ['fa-gift', 'vitality'],
+    ],
+  },
+  boards: {
+    rows: [
+      ['fa-clipboard-list', 'ember'],
+      ['fa-user-tie', 'tag'],
+      ['fa-user-secret', 'warning'],
+    ],
+    features: [
+      ['fa-magnifying-glass', 'accent'],
+      ['fa-map-location-dot', 'info'],
+      ['fa-user-lock', 'warning'],
+      ['fa-mask', 'vitality'],
+    ],
+  },
+  factions: {
+    rows: [
+      ['fa-crow', 'tag'],
+      ['fa-house-chimney', 'ember'],
+      ['fa-fire-flame-curved', 'warning'],
+    ],
+    features: [
+      ['fa-users-viewfinder', 'accent'],
+      ['fa-ranking-star', 'info'],
+      ['fa-arrow-trend-up', 'vitality'],
+      ['fa-inbox', 'warning'],
+    ],
+  },
+  settings: {
+    rows: [
+      ['fa-calendar-days', 'accent'],
+      ['fa-coins', 'info'],
+      ['fa-sitemap', 'warning'],
+    ],
+    features: [
+      ['fa-clock', 'accent'],
+      ['fa-hand-pointer', 'info'],
+      ['fa-scale-balanced', 'warning'],
+      ['fa-folder-tree', 'vitality'],
+    ],
+  },
+};
+
 describe('the Core Downtime preview draws two container levels', () => {
   it('lays the hero as a card, its board as a well and each row as a list row', async () => {
     const root = await harness.mount({ tabId: 'tracking' });
@@ -93,6 +162,48 @@ describe('the Core Downtime preview draws two container levels', () => {
       cards.every((card) => !card.querySelector(CONTAINER)),
       'no benefit card holds another container'
     );
+  });
+
+  it('draws the boards tab as three rows and four benefits behind its own panel hook', async () => {
+    const root = await harness.mount({ tabId: 'boards' });
+    const panel = root.querySelector('.downtime-preview');
+    assert.equal(panel.getAttribute('data-downtime-panel'), 'boards');
+    assert.equal(panel.getAttribute('aria-labelledby'), 'world-downtime-tab-boards');
+    assert.equal(panel.querySelectorAll('[data-downtime-board-row]').length, 3);
+    assert.equal(root.querySelector('.downtime-feature-grid').children.length, 4);
+    assert.ok(
+      Boolean(root.querySelector('.downtime-board-icon').querySelector('.fa-thumbtack')),
+      'the board header carries the boards tab glyph'
+    );
+  });
+
+  it('draws every slot of every tab with its glyph and tint', async () => {
+    for (const [tabId, expected] of Object.entries(SLOTS)) {
+      const root = await harness.mount({ tabId });
+      const rows = [...root.querySelectorAll('[data-downtime-board-row]')].map((row) => [
+        row.querySelector('.fab-medallion').querySelector('i').classList.item(1),
+        row.getAttribute('data-downtime-board-row'),
+      ]);
+      assert.deepEqual(rows, expected.rows, `${tabId} rows`);
+      const features = [...root.querySelectorAll('.downtime-feature-icon')].map((tile) => [
+        tile.querySelector('i').classList.item(1),
+        [...tile.classList].find((name) => name.startsWith('is-tint-')).slice('is-tint-'.length),
+      ]);
+      assert.deepEqual(features, expected.features, `${tabId} benefits`);
+      harness.remount();
+    }
+  });
+
+  it('keys each row on its slot, so identical copy never collapses a row', async () => {
+    const localize = globalThis.game.i18n.localize;
+    globalThis.game.i18n.localize = () => 'Same words';
+    try {
+      const root = await harness.mount({ tabId: 'boards' });
+      assert.equal(root.querySelectorAll('[data-downtime-board-row]').length, 3);
+      assert.equal(root.querySelector('.downtime-feature-grid').children.length, 4);
+    } finally {
+      globalThis.game.i18n.localize = localize;
+    }
   });
 
   it('draws the call to action as the shared button, keeping its class and link', async () => {
