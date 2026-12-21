@@ -464,8 +464,20 @@ test('a settle after an earlier committed settle still answers a pre-write stale
   const outcome = await runWithForgedSystem({
     forge: false,
     prepare: ({ steps }) => {
-      withReward(steps, pickGroup({ id: 'pick', alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] }));
-      withReward(steps, pickGroup({ id: 'pick2', alternatives: [{ ...choiceCoin, id: 'c3' }, { ...choiceCoin, id: 'c4' }] }));
+      withReward(
+        steps,
+        pickGroup({ id: 'pick', alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] })
+      );
+      withReward(
+        steps,
+        pickGroup({
+          id: 'pick2',
+          alternatives: [
+            { ...choiceCoin, id: 'c3' },
+            { ...choiceCoin, id: 'c4' },
+          ],
+        })
+      );
     },
     around: async ({ execute, engine, actor, runId, manager }) => {
       await execute();
@@ -485,7 +497,9 @@ test('a settle after an earlier committed settle still answers a pre-write stale
       live.updateExecutionJournal = (actorArg, id, transition, options) => {
         const transitions = Array.isArray(transition) ? transition : [transition];
         if (transitions.some((entry) => entry?.type === 'plan')) {
-          throw Object.assign(new Error('The run revision is stale'), { code: 'STALE_RUN_REVISION' });
+          throw Object.assign(new Error('The run revision is stale'), {
+            code: 'STALE_RUN_REVISION',
+          });
         }
         return updateExecutionJournal(actorArg, id, transition, options);
       };
