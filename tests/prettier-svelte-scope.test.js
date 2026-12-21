@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 // `standalone.mjs` — a bundle with no filesystem access, so no `getFileInfo`/`resolveConfig`.
 import * as prettier from 'prettier/index.mjs';
 // The same walker `scripts/compare-svelte-render.mjs` uses, so "every component" means one thing.
-import { PRETTIER_GATE_ARGS } from '../scripts/lib/newViolations.js';
+import { prettierGateArgs } from '../scripts/lib/newViolations.js';
 import { listSvelteComponents } from '../scripts/lib/svelteComponentFiles.js';
 import { assertGateArgv, runPrettierCheck } from './helpers/gateScope.js';
 
@@ -34,7 +34,7 @@ const components = listSvelteComponents(path.join(repoRoot, 'src'));
 const packageJson = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
 
 // `format` and `format:check` run the base-comparing gate, which hands Prettier's CLI
-// `PRETTIER_GATE_ARGS`: the file scope both share.
+// `prettierGateArgs(['.'])` for a full run: the file scope both share.
 const GATE_SCRIPT = 'scripts/format-check.mjs';
 const GATE_TARGETS = ['.'];
 const FORMAT_ARGV = ['node', GATE_SCRIPT, '--write'];
@@ -97,7 +97,7 @@ function formatCheckReport(result, before, after) {
         ' deleted or renamed long ago and never taken out of the format:check argv — and this' +
         ' gate pins every one of those targets by equality, so a stale entry produces this' +
         ' message on every run, forever. Re-running tells you which: if it passes, it was the' +
-        ' tree; if it names the same path again, drop it from GATE_TARGETS and from PRETTIER_GATE_ARGS' +
+        ' tree; if it names the same path again, drop it from GATE_TARGETS and from prettierGateArgs' +
         ' together. Exit 2 also outranks exit 1, so this run may ALSO have found genuinely' +
         ' unformatted files; the output below is worth reading in full.'
     );
@@ -189,7 +189,7 @@ describe('Prettier covers Svelte components', () => {
   it('pins the format and format:check scripts by argv equality', () => {
     assertGateArgv(packageJson, 'format', FORMAT_ARGV);
     assertGateArgv(packageJson, 'format:check', FORMAT_CHECK_ARGV);
-    assert.deepEqual([...PRETTIER_GATE_ARGS], ['--list-different', ...GATE_TARGETS]);
+    assert.deepEqual(prettierGateArgs(GATE_TARGETS), ['--list-different', ...GATE_TARGETS]);
   });
 });
 
@@ -250,7 +250,7 @@ describe('format:check actually reaches the component corpus when executed', () 
     // five async tests which each call `getFileInfo` over all 267 components, so comparing against
     // it would widen the window being described by seconds for no gain.
     const before = listSvelteComponents(path.join(repoRoot, 'src'));
-    const result = runPrettierCheck([...PRETTIER_GATE_ARGS, '--log-level', 'debug']);
+    const result = runPrettierCheck([...prettierGateArgs(GATE_TARGETS), '--log-level', 'debug']);
     const after = listSvelteComponents(path.join(repoRoot, 'src'));
     const report = formatCheckReport(result, before, after);
     // The bracketing is asserted, not just taken: `before`/`after` are what the listing diff is
