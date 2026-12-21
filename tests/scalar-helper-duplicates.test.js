@@ -64,10 +64,17 @@ const SINGLE_HOMES = {
 
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+const walked = new WeakMap();
+/** Every node of `ast` in `walkNodes` order, walked once per parse. */
+function nodesOf(ast) {
+  if (!walked.has(ast)) walked.set(ast, [...walkNodes(ast)]);
+  return walked.get(ast);
+}
+
 /** Every function declaration in `ast`, the parse of `file`, as `{ name, site: 'file:line' }`. */
 function declarationsIn(ast, file) {
   const found = [];
-  for (const node of walkNodes(ast)) {
+  for (const node of nodesOf(ast)) {
     let name = null;
     if (node.type === 'FunctionDeclaration' && node.id?.name) name = node.id.name;
     if (
@@ -120,7 +127,9 @@ function declarationsOf(names) {
 
 /** The `file:line` of every node in `ast`, the parse of `file`, that `matches`. */
 const sitesIn = (ast, file, matches) =>
-  [...walkNodes(ast)].filter(matches).map((node) => `${file}:${node.loc?.start?.line ?? 0}`);
+  nodesOf(ast)
+    .filter(matches)
+    .map((node) => `${file}:${node.loc?.start?.line ?? 0}`);
 
 /** The `file:line` of every node under `src/` that `matches`, outside the `allowed` files. */
 function sitesWhere(matches, allowed, within = 'src/') {

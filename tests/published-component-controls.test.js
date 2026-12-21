@@ -370,7 +370,7 @@ function valueWriteFaults(entry, ast, events = ENTRY_EVENTS, through = WRITTEN_T
  * the entry's own file carries its published keys by local name, one in another file the props the
  * entry passes it straight through (`forwardedProps`) and the keys a child relays (`relayedProps`).
  */
-function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
+function drawnControls(entry, reader, dynamic) {
   const drawerAst = reader.component(entry.path);
   const own = publishedLocals(entry, drawerAst);
   const { files } = drawnClosure(entry, reader);
@@ -388,6 +388,16 @@ function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
       forwarded,
     }));
   });
+}
+
+const shippedControls = new Map();
+/** `drawnControls`, read once per entry over the shipped tree and fresh over any other reader. */
+function controlsOf(entry, reader = SHIPPED, dynamic = DYNAMIC_ELEMENTS) {
+  if (reader !== SHIPPED || dynamic !== DYNAMIC_ELEMENTS)
+    return drawnControls(entry, reader, dynamic);
+  if (!shippedControls.has(entry))
+    shippedControls.set(entry, drawnControls(entry, reader, dynamic));
+  return shippedControls.get(entry);
 }
 
 /**

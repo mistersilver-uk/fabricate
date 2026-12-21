@@ -268,8 +268,10 @@ const SHIPPED_PINS = Object.freeze({
   hooks: SELECT_UNDRAWN_HOOKS,
 });
 
-const shippedRows = (pins = SHIPPED_PINS) =>
-  everyStylesheet().flatMap(([file, css]) => censusRows(file, css, ownFilesOf('Select'), pins));
+const shippedRows = (pins = SHIPPED_PINS) => {
+  const own = ownFilesOf('Select');
+  return everyStylesheet().flatMap(([file, css]) => censusRows(file, css, own, pins));
+};
 
 const reachingOf = (rows) => rows.filter(({ kept }) => kept.length === 0);
 const writtenOf = (rows) => rows.map(({ written }) => written.replaceAll(/\s+/g, ' ')).sort(byName);
