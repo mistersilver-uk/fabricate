@@ -1030,7 +1030,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
       "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
       "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/checkout/mistersilver?rid=8460018\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
       "+ 4 span | Get Premium",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
       "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
@@ -1936,9 +1936,9 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
       "+ 2 h1 class=\"manager-title\" | Downtime tracking",
-      "+ 2 p class=\"manager-subtitle\" title=\"Fabricate Premium · One board for every character, group project and job that needs you.\" | Fabricate Premium · One board for every character, group project and job that needs you.",
+      "+ 2 p class=\"manager-subtitle\" title=\"One board for every character, group project and job in your campaign.\" | One board for every character, group project and job in your campaign.",
       "+ 1 div aria-label=\"Downtime actions\" class=\"manager-header-actions\" role=\"group\"",
-      "+ 2 a class=\"fabricate-button is-size-38 manager-downtime-unlock\" data-downtime-unlock=\"true\" data-keyboard-focus=\"true\" href=\"https://www.patreon.com/checkout/mistersilver?rid=8460018\" rel=\"noopener noreferrer\" target=\"_blank\"",
+      "+ 2 a class=\"fabricate-button is-size-38 manager-downtime-unlock\" data-downtime-unlock=\"true\" data-keyboard-focus=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-crown\"",
       "+ 3 span | Unlock with Premium",
     ],
@@ -2018,7 +2018,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
       "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
       "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/checkout/mistersilver?rid=8460018\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
       "+ 4 span | Get Premium",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
       "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
@@ -2062,7 +2062,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
       "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
       "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
-      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/checkout/mistersilver?rid=8460018\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
       "+ 4 span | Get Premium",
       "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
       "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
@@ -2454,7 +2454,7 @@ function registerPremiumIconsAdCases() {
     await mountComponentRulesAdvert();
     const link = advert().querySelector('[data-premium-icons-ad-link]');
     assert.equal(link.tagName, 'A');
-    assert.equal(link.getAttribute('href'), 'https://www.patreon.com/checkout/mistersilver?rid=8460018');
+    assert.equal(link.getAttribute('href'), 'https://www.patreon.com/8134956/join');
     assert.equal(link.getAttribute('target'), '_blank');
     assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
     assert.equal(link.getAttribute('title'), ad('GetPremiumHint'));

@@ -40,8 +40,8 @@ test('the downtime preview keeps a two-column hero and a four-across grid in an 
     `the four benefit cards stay four-across at a real window width (got ${real.gridTracks})`
   );
   assert.ok(
-    real.boardWidth < 400,
-    `and the board is still the narrow column, not a half-width block (${real.boardWidth}px)`
+    real.boardWidth >= 340 && real.boardWidth <= real.containerWidth / 2,
+    `and the board takes up to half the hero, never under its 340px floor (${real.boardWidth}px)`
   );
 
   // The fallbacks are half the claim.
@@ -512,7 +512,6 @@ test('the Downtime parent rollup keeps the row’s label on one line, and surviv
       )
       .join('')}</section></nav>`;
 
-
     await page.setContent(railPage(nav));
     const expanded = await page.evaluate(() => {
       const of = (id, markSelector) => {
@@ -776,16 +775,14 @@ test('Core keeps the Downtime panel scroller for a visibly overflowing companion
   );
 });
 
-test("Core's preview keeps its own two-track host, with the tab strip on the bottom edge", async () => {
-  // This rung states what a free user actually gets: the strip on the bottom edge and the
-  // preview scroller taking everything above it.
+test("Core's preview host is one track: the preview scroller takes the whole host", async () => {
+  // This rung states what a free user actually gets: no tab strip, so the preview scroller fills
+  // the host and the rail's Downtime sub-items are the only switcher.
   const read = await readCoreFallbackHostRows(1400);
-  assert.equal(read.strip, 44, 'the strip takes its own content height in the `auto` track');
-  assert.equal(read.stripBottomGap, 0, 'and sits on the bottom edge of the host');
   assert.equal(
     read.scroll,
-    read.host - read.strip,
-    `the preview scroller takes the rest (${read.scroll} of ${read.host} beside a ${read.strip} strip)`
+    read.host,
+    `the preview scroller fills the host (${read.scroll} of ${read.host})`
   );
   assert.ok(read.scrollScrolls, 'and it still scrolls its own overflowing preview content');
 });

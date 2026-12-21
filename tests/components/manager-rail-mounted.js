@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the rail census literal gains the Downtime chip's crown icon and its visually hidden word
 /** The manager shell: its three regions, its nav rail groups, and the browse state it lifts. */
 
 import { afterEach, before, describe, it } from 'node:test';
@@ -185,7 +186,9 @@ const RAIL_CENSUS = Object.freeze({
     "4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-labelledby=\"manager-world-nav-downtime-label manager-world-nav-downtime-mark\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"⟦FABRICATE.Admin.Manager.World.Downtime.PremiumTooltip⟧\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-hourglass-half\"",
     "5 span class=\"manager-nav-label\" id=\"manager-world-nav-downtime-label\" | ⟦FABRICATE.Admin.Manager.World.Downtime.Nav⟧",
-    "5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" id=\"manager-world-nav-downtime-mark\" | ⟦FABRICATE.Admin.Manager.World.Downtime.Premium⟧",
+    "5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" id=\"manager-world-nav-downtime-mark\"",
+    "6 i aria-hidden=\"true\" class=\"fas fa-crown\"",
+    "6 span class=\"manager-nav-premium-text\" | ⟦FABRICATE.Admin.Manager.World.Downtime.Premium⟧",
     "4 button aria-controls=\"manager-downtime-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"⟦FABRICATE.Admin.Manager.World.Downtime.ExpandNav⟧\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-downtime-toggle=\"\" id=\"manager-downtime-toggle\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
   ],

@@ -66,7 +66,7 @@ function faults(list) {
 }
 
 test('reads the in-app EditorTabs callers', () => {
-  assert.ok(callers().length >= 17, 'every shipped strip is a caller here');
+  assert.ok(callers().length >= 16, 'every shipped strip is a caller here');
 });
 
 test('every in-app EditorTabs caller passes its tabs as final text', () => {

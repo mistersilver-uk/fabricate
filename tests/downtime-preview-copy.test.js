@@ -21,7 +21,15 @@ const PREVIEW_FIELDS = [
   'PreviewTitle',
   'PreviewSubtitle',
 ];
-const ROW_FIELDS = ['Primary', 'Secondary', 'Value'];
+const ROW_FIELDS = ['Primary', 'Secondary'];
+/** The words each tab's rows add beyond a name and a line: a status, a category or a standing note. */
+const KIND_ROW_FIELDS = {
+  tracking: ['Value'],
+  activities: ['Value', 'Badge'],
+  boards: ['Value', 'Badge'],
+  factions: ['Badge'],
+  settings: [],
+};
 const FEATURE_FIELDS = ['Title', 'Description'];
 
 const filled = (value) => typeof value === 'string' && value.trim() !== '';
@@ -45,7 +53,7 @@ test('the preview has one tab per core id, each with its own definition', () => 
 
 for (const id of CORE_DOWNTIME_PREVIEW_TAB_IDS) {
   test(`the ${id} tab resolves every composed copy key, and no key beyond its slots`, () => {
-    const { key, rows, features } = downtimePreviewDefinition(id);
+    const { key, kind, rows, features } = downtimePreviewDefinition(id);
     const tab = downtime.Tabs[key];
     const preview = downtime.Preview[key];
     assert.ok(Boolean(tab && preview), `${key} has its Tabs and Preview groups`);
@@ -55,7 +63,45 @@ for (const id of CORE_DOWNTIME_PREVIEW_TAB_IDS) {
       ...PREVIEW_FIELDS.filter((field) => !filled(preview[field])).map(
         (field) => `Preview.${key}.${field}`
       ),
-      ...unresolved(preview.Rows, rows.length, ROW_FIELDS, `Preview.${key}.Rows`),
+      ...unresolved(
+        preview.Rows,
+        rows.length,
+        [...ROW_FIELDS, ...KIND_ROW_FIELDS[kind]],
+        `Preview.${key}.Rows`
+      ),
+      ...(kind === 'settings' && !filled(preview.Rows[3]?.Value)
+        ? ['Preview.Settings.Rows.3.Value']
+        : []),
+      ...rows.flatMap((row, index) =>
+        (row.bars ?? []).flatMap((_, bar) =>
+          filled(preview.Rows[index + 1]?.Bars?.[bar + 1]?.Label)
+            ? []
+            : [`Preview.${key}.Rows.${index + 1}.Bars.${bar + 1}.Label`]
+        )
+      ),
+      ...rows.flatMap((row, index) =>
+        (row.rewards ?? []).flatMap((_, reward) =>
+          filled(preview.Rows[index + 1]?.Rewards?.[reward + 1]?.Label)
+            ? []
+            : [`Preview.${key}.Rows.${index + 1}.Rewards.${reward + 1}.Label`]
+        )
+      ),
+      ...rows.flatMap((row, index) =>
+        row.rewards && !filled(preview.Rows[index + 1]?.NextRank)
+          ? [`Preview.${key}.Rows.${index + 1}.NextRank`]
+          : []
+      ),
+      ...rows.flatMap((row, index) =>
+        row.claim && !filled(preview.Rows[index + 1]?.Claim)
+          ? [`Preview.${key}.Rows.${index + 1}.Claim`]
+          : []
+      ),
+      ...rows.flatMap((row, index) =>
+        row.hidden && !filled(preview.Rows[index + 1]?.Badge2)
+          ? [`Preview.${key}.Rows.${index + 1}.Badge2`]
+          : []
+      ),
+      ...(kind === 'tracking' && !filled(preview.Clock) ? [`Preview.${key}.Clock`] : []),
       ...unresolved(preview.Features, features.length, FEATURE_FIELDS, `Preview.${key}.Features`),
     ];
     assert.deepEqual(missing, []);

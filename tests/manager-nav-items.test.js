@@ -593,6 +593,7 @@ describe('the Downtime group', () => {
     assert.deepEqual(group.parent.markers, [
       {
         kind: 'premium',
+        icon: 'fas fa-crown',
         text: localized(`${NAV}.World.Downtime.Premium`),
         installed: false,
         domId: 'manager-world-nav-downtime-mark',
@@ -624,6 +625,7 @@ describe('the Downtime group', () => {
     assert.deepEqual(markerKinds(group.parent), ['premium']);
     assert.deepEqual(group.parent.markers[0], {
       kind: 'premium',
+      icon: 'fas fa-crown',
       text: localized(`${NAV}.World.Downtime.Premium`),
       installed: true,
       domId: 'manager-world-nav-downtime-mark',

@@ -480,9 +480,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-environment-edit-events',
     'manager-knowledge-learned-lost-copy',
     'interactables-browser-tasks',
-    // The padlocked strip with its first tab's description, wide (`-tracking-described`) and wrapped with its last tab's (`-narrow-settings`).
-    'manager-world-downtime-tracking-described',
-    'manager-world-downtime-narrow-settings',
     // One frame per remaining render site, and the tool strip's 832 to 900px rung.
     'manager-tool-parity-05-validation-1280x720',
     'manager-tool-parity-06-breakage-900x700',
@@ -517,12 +514,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-selected-stacked',
     'manager-world-downtime-test-companion-installed',
   ]),
-  // The app navigation: the manager sidebar expanded and collapsed, the collapsed
-  // Downtime rail, and the player rail, its icon variant.
+  // The app navigation: the manager sidebar expanded and collapsed, and the player rail, its icon variant.
   'src/ui/svelte/components/NavSidebar.svelte': Object.freeze([
     'manager-rail-expanded',
     'manager-rail-collapsed',
-    'manager-world-downtime-collapsed',
     'fabricate-app-shell',
   ]),
   // Its labelled rows and groups, which only the manager sidebar draws, and the two
@@ -530,7 +525,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/NavSidebarRows.svelte': Object.freeze([
     'manager-rail-expanded',
     'manager-rail-collapsed',
-    'manager-world-downtime-collapsed',
     'manager-recipes-normal',
     'manager-world-travel-with-gathering-expanded',
   ]),
@@ -1240,7 +1234,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-gathering-task-editor-normal',
     'manager-world-downtime-tracking',
     'manager-world-downtime-boards',
-    'manager-world-downtime-collapsed',
     'manager-recipe-edit-results-routed-shared',
     'manager-recipe-edit-ingredients-sets',
     'manager-recipe-edit-ingredients',
@@ -1253,7 +1246,6 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-recipe-edit-results-narrow',
     'manager-knowledge-narrow',
     'manager-tool-parity-06-breakage-900x700',
-    'manager-world-downtime-narrow-settings',
   ]),
 });
 

@@ -2010,7 +2010,7 @@ And asking for the tab already on screen runs your `onRouteReselect` handler **s
 ### The Panel's Layout Contract
 
 Everything in this subsection describes **provider mode only**.
-Fabricate's own read-only preview keeps its inset, its scroller, its tab strip and its collapsible rail; none of it changes.
+Fabricate's own read-only preview keeps its inset and its scroller; like a provider's surface, it draws no tab strip and its rail stays open.
 
 **The panel is a bare box.**
 The element handed to `mount` is a `div` at the full height of the Manager's content pane, with no padding, background, scroller or containment of its own.

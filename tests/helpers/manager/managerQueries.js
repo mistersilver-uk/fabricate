@@ -46,7 +46,6 @@ async function waitForQueuedAnnouncement() {
   flushSync();
 }
 
-
 // The header's one primary-role button is its Save, on every editor route that has one.
 function headerSaveButton(target) {
   return target.querySelector('.manager-header-actions .fabricate-button.is-primary');
@@ -155,7 +154,9 @@ export function createManagerQueries(getTarget) {
 
   /** Open one browse row's overflow menu and return its panel. */
   async function openRowMenu(rowSelector) {
-    const trigger = getTarget().querySelector(`${rowSelector} .fabricate-icon-button[aria-haspopup="menu"]`);
+    const trigger = getTarget().querySelector(
+      `${rowSelector} .fabricate-icon-button[aria-haspopup="menu"]`
+    );
     assert.ok(Boolean(trigger), `${rowSelector} renders no overflow menu trigger`);
     await act(trigger);
 
@@ -170,7 +171,9 @@ export function createManagerQueries(getTarget) {
     const labels = Array.from(panel.querySelectorAll('[role="menuitem"]')).map((item) =>
       item.textContent.trim()
     );
-    getTarget().querySelector(`${rowSelector} .fabricate-icon-button[aria-haspopup="menu"]`).click();
+    getTarget()
+      .querySelector(`${rowSelector} .fabricate-icon-button[aria-haspopup="menu"]`)
+      .click();
     await tick();
     flushSync();
     return labels;
@@ -193,11 +196,11 @@ export function createManagerQueries(getTarget) {
     await act(item);
   }
 
-  // The three reads every Downtime seam case makes, named once. `downtimeTabIds` is core-fallback
-  // only.
+  // The three reads every Downtime seam case makes, named once. `downtimeTabIds` reads Core's
+  // preview panels, so it is core-fallback only.
   function downtimeTabIds() {
-    return Array.from(getTarget().querySelectorAll('[data-downtime-tab]')).map(
-      (tab) => tab.dataset.downtimeTab
+    return Array.from(getTarget().querySelectorAll('[data-downtime-panel]')).map(
+      (panel) => panel.dataset.downtimePanel
     );
   }
 
@@ -271,7 +274,6 @@ export function createManagerQueries(getTarget) {
     assert.deepEqual(railWrites(), [], 'neither press writes the stored collapse preference');
   }
 
-
   function managerTitle() {
     return getTarget().querySelector('.manager-header .manager-title').textContent.trim();
   }
@@ -295,14 +297,16 @@ export function createManagerQueries(getTarget) {
   }
 
   function craftingSubitem(labelText) {
-    return Array.from(getTarget().querySelectorAll('#manager-crafting-submenu .manager-nav-subitem')).find(
-      (button) => button.textContent.includes(labelText)
-    );
+    return Array.from(
+      getTarget().querySelectorAll('#manager-crafting-submenu .manager-nav-subitem')
+    ).find((button) => button.textContent.includes(labelText));
   }
 
   // The Crafting sub-entries currently carrying both halves of the active treatment.
   function activeCraftingSubitemIds() {
-    return Array.from(getTarget().querySelectorAll('#manager-crafting-submenu .manager-nav-subitem'))
+    return Array.from(
+      getTarget().querySelectorAll('#manager-crafting-submenu .manager-nav-subitem')
+    )
       .filter(
         (button) =>
           button.classList.contains('is-active') && button.getAttribute('aria-current') === 'page'
@@ -332,7 +336,9 @@ export function createManagerQueries(getTarget) {
     const panel = getTarget().querySelector(`[data-vocabulary-panel="${kind}"]`);
     assert.ok(Boolean(panel), `the ${kind} panel is not mounted, so its counters read nothing`);
     return {
-      railBadge: getTarget().querySelector('#manager-nav-tags .manager-nav-count').textContent.trim(),
+      railBadge: getTarget()
+        .querySelector('#manager-nav-tags .manager-nav-count')
+        .textContent.trim(),
       entryChip: panel.querySelector('[data-vocabulary-shown-count] span').textContent.trim(),
       rowCount: panel.querySelectorAll(`[${rowAttr}]`).length,
     };
@@ -358,33 +364,33 @@ export function createManagerQueries(getTarget) {
   }
 
   return {
-      activeCompanionPanel,
-      activeCraftingSubitemIds,
-      assertHeaderBackIsGhost,
-      assertRailLockSurvivesPresses,
-      assertRailLockedOpen,
-      craftingParent,
-      craftingSubitem,
-      downtimeRailIds,
-      downtimeTabIds,
-      gatheringSubitem,
-      gatheringToggle,
-      managerSubtitle,
-      managerTitle,
-      navButton,
-      openChecksActivity,
-      openChecksSection,
-      openRowMenu,
-      railBodyCollapsed,
-      railButton,
-      railToggleControl,
-      rowMenuCommands,
-      runRowMenuCommand,
-      runRowMenuIcon,
-      switchScopeSystemTo,
-      vocabularyCounters,
-      worldNavButton,
-      worldNavItem,
-      worldTravelItem,
+    activeCompanionPanel,
+    activeCraftingSubitemIds,
+    assertHeaderBackIsGhost,
+    assertRailLockSurvivesPresses,
+    assertRailLockedOpen,
+    craftingParent,
+    craftingSubitem,
+    downtimeRailIds,
+    downtimeTabIds,
+    gatheringSubitem,
+    gatheringToggle,
+    managerSubtitle,
+    managerTitle,
+    navButton,
+    openChecksActivity,
+    openChecksSection,
+    openRowMenu,
+    railBodyCollapsed,
+    railButton,
+    railToggleControl,
+    rowMenuCommands,
+    runRowMenuCommand,
+    runRowMenuIcon,
+    switchScopeSystemTo,
+    vocabularyCounters,
+    worldNavButton,
+    worldNavItem,
+    worldTravelItem,
   };
 }

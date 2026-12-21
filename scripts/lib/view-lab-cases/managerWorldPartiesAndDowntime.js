@@ -10,51 +10,6 @@ import {
 } from './caseConstants.js';
 import { managerCase } from './caseFactories.js';
 
-/** The Core preview's tab ids in strip order, which the frames below read the strip's IDREFs from. */
-const DOWNTIME_PREVIEW_TAB_IDS = ['tracking', 'activities', 'boards', 'factions', 'settings'];
-
-/** One strip tab inside its tablist, so a label too long for the strip fails on the tab's own box. */
-const downtimeTabContained = (tabId) => ({
-  container: '[data-downtime-tablist]',
-  target: `[data-downtime-tab="${tabId}"]`,
-});
-
-/** A Core Downtime frame whose last step clicks one strip tab, so the pointer leaves that tab's description showing. */
-function downtimeStripPointerCase({ tabId, tooltip, attributes = [], ...entry }) {
-  const tab = `[data-downtime-tab="${tabId}"]`;
-  return managerCase({
-    smokeLabels: [],
-    reaches: 'beyond',
-    steps: [{ selector: '#manager-world-nav-downtime', press: 'Enter' }, { selector: tab }],
-    expectView: 'world-downtime',
-    expectSelector: `[data-downtime-panel="${tabId}"]`,
-    expectAttributes: [
-      { selector: tab, name: 'aria-selected', value: 'true' },
-      ...attributes,
-      { selector: tab, name: 'aria-describedby', value: `world-downtime-tooltip-${tabId}` },
-      ...DOWNTIME_PREVIEW_TAB_IDS.map((id) => ({
-        selector: `[data-downtime-tab="${id}"]`,
-        name: 'aria-controls',
-        value: `world-downtime-panel-${id}`,
-      })),
-    ],
-    expectVisible: `[data-downtime-tooltip="${tabId}"]:has-text("${tooltip}")`,
-    expectContained: [
-      { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
-      { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
-    ],
-    expectCenterHit: tab,
-    expectOverflowY: '.downtime-preview-scroll',
-    sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
-      /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
-      /^src\/ui\/svelte\/apps\/manager\/downtime\//,
-    ],
-    ...entry,
-  });
-}
-
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-world-travel-default-collapsed',
@@ -70,8 +25,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
       /^styles\/fabricate\.css$/,
-      // The collapsed rail draws the Downtime parent, so the group that renders it selects this case
-      // (NavSidebar and its rows are broad signals, which name `manager-world-downtime-collapsed`).
+      // The group that renders the Downtime parent selects this case.
       /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
     ],
   }),
@@ -348,39 +302,13 @@ export const CASES = Object.freeze([
       ...ANCHORED_POPOVER_SOURCES,
     ],
   }),
-  // The tooltip column is the shipped `Tabs.<Tab>.Tooltip` string verbatim, so a lang edit fails the case.
   ...[
-    [
-      'tracking',
-      'Tracking',
-      'Open the Tracking preview',
-      'Preview Downtime Tracking · Fabricate Premium',
-    ],
-    [
-      'activities',
-      'Activities',
-      'Open the Activities preview',
-      'Preview Downtime Activities · Fabricate Premium',
-    ],
-    [
-      'boards',
-      'Boards & people',
-      'Open the Boards & people preview',
-      'Preview Boards & People · Fabricate Premium',
-    ],
-    [
-      'factions',
-      'Factions',
-      'Open the Factions preview',
-      'Preview Factions & Reputation · Fabricate Premium',
-    ],
-    [
-      'settings',
-      'Settings',
-      'Open the Settings preview',
-      'Preview Downtime Settings · Fabricate Premium',
-    ],
-  ].map(([tabId, tabLabel, accessibleName, tooltip]) =>
+    ['tracking', 'Tracking'],
+    ['activities', 'Activities'],
+    ['boards', 'Boards & people'],
+    ['factions', 'Factions'],
+    ['settings', 'Settings'],
+  ].map(([tabId, tabLabel]) =>
     managerCase({
       id: `manager-world-downtime-${tabId}`,
       label: `Manager — World Downtime ${tabLabel}`,
@@ -389,27 +317,16 @@ export const CASES = Object.freeze([
       query: { system: 'lab-smithing' },
       steps: [
         { selector: '#manager-world-nav-downtime', press: 'Enter' },
-        { selector: `[data-downtime-tab="${tabId}"]`, press: 'Enter' },
+        { selector: `[data-world-downtime-item="${tabId}"]`, press: 'Enter' },
         { selector: '.downtime-preview:not([hidden]) .downtime-cta', scroll: true },
       ],
       expectView: 'world-downtime',
       expectSelector: `[data-downtime-panel="${tabId}"]`,
       expectAttributes: [
-        { selector: `[data-downtime-tab="${tabId}"]`, name: 'aria-selected', value: 'true' },
-        {
-          selector: `[data-downtime-tab="${tabId}"]`,
-          name: 'aria-label',
-          value: accessibleName,
-        },
-        {
-          selector: `[data-downtime-tab="${tabId}"]`,
-          name: 'aria-describedby',
-          value: `world-downtime-tooltip-${tabId}`,
-        },
         {
           selector: '.downtime-preview:not([hidden]) .downtime-cta',
           name: 'href',
-          value: 'https://www.patreon.com/checkout/mistersilver?rid=8460018',
+          value: 'https://www.patreon.com/8134956/join',
         },
         {
           selector: '.downtime-preview:not([hidden]) .downtime-cta',
@@ -421,19 +338,13 @@ export const CASES = Object.freeze([
           name: 'rel',
           value: 'noopener noreferrer',
         },
-        ...DOWNTIME_PREVIEW_TAB_IDS.map((id) => ({
-          selector: `[data-downtime-tab="${id}"]`,
-          name: 'aria-controls',
-          value: `world-downtime-panel-${id}`,
-        })),
-        // The rail child and the studio-card button are two triggers for one navigation, so the rail followed the card.
+        // The rail child is the navigation, so it is the current one.
         {
           selector: `[data-world-downtime-item="${tabId}"]`,
           name: 'aria-current',
           value: 'true',
         },
       ],
-      expectVisible: `[data-downtime-tooltip="${tabId}"]:has-text("${tooltip}")`,
       expectContained: [
         { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
         { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
@@ -461,26 +372,16 @@ export const CASES = Object.freeze([
     query: { system: 'lab-smithing', longDowntimeLabels: '1' },
     steps: [
       { selector: '#manager-world-nav-downtime', press: 'Enter' },
-      { selector: '[data-downtime-tab="tracking"]', press: 'Enter' },
+      { selector: '[data-world-downtime-item="tracking"]', press: 'Enter' },
       { selector: '.downtime-preview:not([hidden]) .downtime-cta', scroll: true },
     ],
     expectView: 'world-downtime',
     expectSelector: '[data-downtime-panel="tracking"]',
     expectAttributes: [
       {
-        selector: '[data-downtime-tab="tracking"]',
-        name: 'aria-label',
-        value: 'Open Campaign-wide tracking and pending decisions',
-      },
-      {
-        selector: '[data-downtime-tab="tracking"]',
-        name: 'aria-describedby',
-        value: 'world-downtime-tooltip-tracking',
-      },
-      {
         selector: '.downtime-preview:not([hidden]) .downtime-cta',
         name: 'href',
-        value: 'https://www.patreon.com/checkout/mistersilver?rid=8460018',
+        value: 'https://www.patreon.com/8134956/join',
       },
       {
         selector: '.downtime-preview:not([hidden]) .downtime-cta',
@@ -493,12 +394,9 @@ export const CASES = Object.freeze([
         value: 'noopener noreferrer',
       },
     ],
-    expectVisible:
-      '[data-downtime-tooltip="tracking"]:has-text("Preview campaign-wide tracking and pending decisions in Fabricate Premium")',
     expectContained: [
       { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
       { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
-      ...DOWNTIME_PREVIEW_TAB_IDS.map(downtimeTabContained),
     ],
     expectNoHorizontalOverflow: [
       '[data-world-downtime-host]',
@@ -517,56 +415,6 @@ export const CASES = Object.freeze([
       fillSelector: '.manager-rail',
     },
     position: { width: 960, height: 900 },
-    kinds: ['manager', 'world', 'downtime', 'responsive'],
-    sourceMatches: [
-      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
-      /^src\/ui\/svelte\/apps\/manager\/ManagerWorldDowntimeNavGroup\.svelte$/,
-      /^src\/ui\/svelte\/apps\/manager\/managerNavItems\.js$/,
-      /^src\/ui\/svelte\/apps\/manager\/downtime\//,
-    ],
-  }),
-  managerCase({
-    id: 'manager-world-downtime-collapsed',
-    label: 'Manager — World Downtime collapsed rail',
-    smokeLabels: [],
-    reaches: 'beyond',
-    query: { system: 'lab-smithing' },
-    steps: [
-      { selector: '#manager-world-nav-downtime', press: 'Enter' },
-      { selector: '[data-manager-rail-toggle]', press: 'Enter' },
-      { selector: '[data-downtime-tab="tracking"]', press: 'Enter' },
-      { selector: '.downtime-preview:not([hidden]) .downtime-cta', scroll: true },
-    ],
-    expectView: 'world-downtime',
-    expectSelector: '.manager-body.is-rail-collapsed [data-downtime-panel="tracking"]',
-    expectAttributes: [
-      {
-        selector: '.downtime-preview:not([hidden]) .downtime-cta',
-        name: 'href',
-        value: 'https://www.patreon.com/checkout/mistersilver?rid=8460018',
-      },
-      {
-        selector: '.downtime-preview:not([hidden]) .downtime-cta',
-        name: 'target',
-        value: '_blank',
-      },
-      {
-        selector: '.downtime-preview:not([hidden]) .downtime-cta',
-        name: 'rel',
-        value: 'noopener noreferrer',
-      },
-    ],
-    expectVisible: '[data-downtime-tooltip="tracking"]',
-    expectContained: [
-      { container: '#manager-world-nav-parties', target: '#manager-world-nav-parties > i' },
-      { container: '#manager-world-nav-downtime', target: '#manager-world-nav-downtime > i' },
-    ],
-    expectNoHorizontalOverflow: ['[data-world-downtime-host]', '.manager-main', '.manager-body'],
-    // Collapsing the rail widens the pane, so this frame overflows even less than the tab frames above.
-    expectOverflowY: '.downtime-preview-scroll',
-    expectCenterHit: '.downtime-preview:not([hidden]) .downtime-cta',
-    expectClick: '.downtime-preview:not([hidden]) .downtime-cta',
-    position: { width: 1330, height: 900 },
     kinds: ['manager', 'world', 'downtime', 'responsive'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
@@ -823,39 +671,5 @@ export const CASES = Object.freeze([
       /^src\/ui\/managerExtensions\.js$/,
       /^styles\/fabricate\.css$/,
     ],
-  }),
-  // The wrapped strip's last tab, reached by a pointer, so the frame shows its description at the card's end.
-  downtimeStripPointerCase({
-    id: 'manager-world-downtime-narrow-settings',
-    label: 'Manager — World Downtime narrow strip, Settings by pointer',
-    tabId: 'settings',
-    tooltip: 'Preview campaign calendar, permissions and resolution settings in Fabricate Premium',
-    attributes: [
-      {
-        selector: '[data-downtime-tab="settings"]',
-        name: 'aria-label',
-        value: 'Open Campaign calendar, permissions and resolution settings',
-      },
-    ],
-    query: { system: 'lab-smithing', longDowntimeLabels: '1' },
-    expectNoHorizontalOverflow: [
-      '[data-world-downtime-host]',
-      '.manager-main',
-      '.manager-body',
-      '.fabricate-manager',
-    ],
-    position: { width: 960, height: 900 },
-    kinds: ['manager', 'world', 'downtime', 'responsive'],
-  }),
-  // The wide strip's first tab under the pointer, with no CTA step to take focus, so the frame shows its description.
-  downtimeStripPointerCase({
-    id: 'manager-world-downtime-tracking-described',
-    label: 'Manager — World Downtime Tracking described by pointer',
-    tabId: 'tracking',
-    tooltip: 'Preview Downtime Tracking · Fabricate Premium',
-    query: { system: 'lab-smithing' },
-    expectNoHorizontalOverflow: ['[data-world-downtime-host]', '.manager-main', '.manager-body'],
-    position: { width: 1330, height: 900 },
-    kinds: ['manager', 'world', 'downtime'],
   }),
 ]);

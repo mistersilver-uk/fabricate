@@ -132,11 +132,10 @@ export function registerDowntimeCases() {
     assertNoTitledIconButton(titled);
   });
 
-  it('opens the read-only World Downtime preview with accessible tabs and a secure CTA', async () => {
+  it('opens the read-only World Downtime preview with a secure CTA', async () => {
     const calls = [];
     const registry = createManagerExtensionsRegistry();
     const localized = new Map([
-      ['FABRICATE.Admin.Manager.World.Downtime.Tablist', 'Localized downtime sections'],
       [`${DOWNTIME}.Preview.Tracking.Subtitle`, 'Localized tracking subtitle'],
       ['FABRICATE.Admin.Manager.World.Downtime.Brand', 'Localized Fabricate Premium'],
       ['FABRICATE.Admin.Manager.World.Downtime.Tabs.Tracking.Label', 'Localized tracking'],
@@ -168,76 +167,29 @@ export function registerDowntimeCases() {
     );
     assert.equal(worldNavItem('parties').getAttribute('aria-current'), null);
     assert.equal(worldNavItem('downtime').getAttribute('aria-current'), 'page');
-    const tabs = Array.from(target.querySelectorAll('[data-downtime-tab]'));
-    assert.deepEqual(
-      tabs.map((tab) => tab.dataset.downtimeTab),
-      CORE_TAB_IDS
+    assert.ok(
+      !target.querySelector('[data-downtime-tab], [data-downtime-tablist]'),
+      "the preview draws no tab strip: the rail's Downtime sub-items are the navigation"
     );
-    assert.deepEqual(
-      tabs.map((tab) => tab.getAttribute('tabindex')),
-      ['0', '-1', '-1', '-1', '-1']
-    );
-    assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
-    assert.equal(tabs[0].getAttribute('aria-controls'), 'world-downtime-panel-tracking');
-    assert.equal(tabs[0].getAttribute('aria-label'), 'Open Localized tracking preview');
-    assert.equal(
-      target.querySelector('[data-downtime-tablist]').getAttribute('aria-label'),
-      'Localized downtime sections'
-    );
+    assert.ok(!target.querySelector('[data-downtime-connected-studio]'), 'and no studio card');
+    assert.deepEqual(downtimeRailIds(), CORE_TAB_IDS);
     assert.match(
       target.querySelector('.downtime-premium').textContent,
       /Localized Fabricate Premium/
     );
-    assert.equal(tabs[0].getAttribute('aria-describedby'), 'world-downtime-tooltip-tracking');
     assert.equal(
-      target.querySelector('#world-downtime-tooltip-tracking').textContent.trim(),
-      'Localized tracking tooltip'
-    );
-    assert.equal(
-      target.querySelectorAll('[role="tabpanel"][id^="world-downtime-panel-"]').length,
+      target.querySelectorAll('[data-downtime-panel][id^="world-downtime-panel-"]').length,
       5,
       'every tab owns a stable panel IDREF even while inactive'
     );
-    assert.equal(
-      target.querySelector('[data-downtime-connected-studio]')?.nextElementSibling,
-      target.querySelector('[data-downtime-tablist]'),
-      'the fallback keeps the prototype connected-studio card immediately above its tabs'
+    const panel = target.querySelector('[data-downtime-panel="tracking"]');
+    assert.equal(panel.getAttribute('role'), 'region');
+    assert.ok(
+      target.querySelector(`#${panel.getAttribute('aria-labelledby')}`),
+      'the panel is named by its rail sub-item label'
     );
-
-    tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    await tick();
-    flushSync();
-    const activitiesTab = target.querySelector('[data-downtime-tab="activities"]');
-    assert.ok(document.activeElement === activitiesTab, 'focus is on the Activities tab');
-    assert.equal(activitiesTab.getAttribute('aria-selected'), 'true');
-
-    activitiesTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    await tick();
-    flushSync();
-    assert.ok(document.activeElement === tabs[0], 'focus is on the first tab');
-    assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
-
-    tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    await tick();
-    flushSync();
-    const settingsTab = target.querySelector('[data-downtime-tab="settings"]');
-    assert.ok(document.activeElement === settingsTab, 'focus is on the Settings tab');
-    assert.equal(settingsTab.getAttribute('aria-selected'), 'true');
-
-    settingsTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
-    await tick();
-    flushSync();
-    assert.ok(document.activeElement === tabs[0], 'focus is on the first tab');
-    assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
-
-    tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-    await tick();
-    flushSync();
-    assert.ok(document.activeElement === settingsTab, 'focus is on the Settings tab');
-    assert.equal(settingsTab.getAttribute('aria-selected'), 'true');
-    assert.ok(target.querySelector('[data-downtime-panel="settings"]'));
     const cta = target.querySelector('.downtime-cta');
-    assert.equal(cta.href, 'https://www.patreon.com/checkout/mistersilver?rid=8460018');
+    assert.equal(cta.href, 'https://www.patreon.com/8134956/join');
     assert.equal(cta.target, '_blank');
     assert.equal(cta.rel, 'noopener noreferrer');
     assert.deepEqual(
@@ -249,7 +201,7 @@ export function registerDowntimeCases() {
   });
 
   // The maintainer's own report was "all of the sub-tabs are missing".
-  it('nests five locked Downtime previews in the rail and drives one navigation from either trigger', async () => {
+  it('nests five locked Downtime previews in the rail and drives navigation from the rail', async () => {
     useKeyedCopy();
     const calls = [];
     mountDowntimeManager(calls, {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
@@ -358,7 +310,7 @@ export function registerDowntimeCases() {
 
     const unlock = target.querySelector('[data-downtime-unlock]');
     assert.equal(unlock.textContent.trim(), rendered(`${DOWNTIME}.Unlock`));
-    assert.equal(unlock.href, 'https://www.patreon.com/checkout/mistersilver?rid=8460018');
+    assert.equal(unlock.href, 'https://www.patreon.com/8134956/join');
     assert.equal(unlock.target, '_blank');
     assert.equal(unlock.rel, 'noopener noreferrer');
     assert.equal(
@@ -371,23 +323,16 @@ export function registerDowntimeCases() {
     target.querySelector('[data-world-downtime-item="factions"]').click();
     await settleRouteExit();
     assert.equal(
-      target.querySelector('[data-downtime-tab="factions"]').getAttribute('aria-selected'),
-      'true',
-      'the panel strip follows the rail'
-    );
-    assert.equal(
       target.querySelector('[data-world-downtime-item="factions"]').getAttribute('aria-current'),
       'true'
     );
     assert.ok(Boolean(target.querySelector('[data-downtime-panel="factions"]:not([hidden])')));
 
-    // Trigger two: the studio-card button, which must reach the same state.
-    target.querySelector('[data-downtime-tab="settings"]').click();
+    target.querySelector('[data-world-downtime-item="settings"]').click();
     await settleRouteExit();
     assert.equal(
       target.querySelector('[data-world-downtime-item="settings"]').getAttribute('aria-current'),
-      'true',
-      'the rail follows the card — two triggers, one navigation'
+      'true'
     );
     assert.deepEqual(
       Array.from(target.querySelectorAll('[data-world-downtime-item]')).map((item) =>
@@ -440,20 +385,39 @@ export function registerDowntimeCases() {
 
     const panel = (tabId) => target.querySelector(`[data-downtime-panel="${tabId}"]`);
     const rowsOf = (tabId) =>
-      Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map((row) => [
+      [...panel(tabId).querySelectorAll('[data-downtime-board-row]')].map((row) => [
         row.querySelector('.fabricate-list-row-name').textContent.trim(),
         row.querySelector('.downtime-board-row-secondary').textContent.trim(),
-        row.querySelector('.fabricate-list-row-quantity').textContent.trim(),
       ]);
 
     const preview = (tab) => `${DOWNTIME}.Preview.${tab}`;
     const boardRows = (tab) =>
       [1, 2, 3].map((row) =>
-        ['Primary', 'Secondary', 'Value'].map((field) =>
-          rendered(`${preview(tab)}.Rows.${row}.${field}`)
-        )
+        ['Primary', 'Secondary'].map((field) => rendered(`${preview(tab)}.Rows.${row}.${field}`))
       );
     for (const tab of TAB_KEYS) assert.deepEqual(rowsOf(tab.toLowerCase()), boardRows(tab), tab);
+
+    // The reading is each tab's own landmark: a status pill for the boards that have one, a
+    // standing figure for Factions, and a switch or a limit for Settings.
+    const readings = (tabId) =>
+      [...panel(tabId).querySelectorAll('[data-downtime-board-row]')].map(
+        (row) => row.querySelector('.fabricate-list-row-trailing')?.textContent.trim() ?? null
+      );
+    const valueOf = (tab, row) => rendered(`${preview(tab)}.Rows.${row}.Value`);
+    for (const tab of ['Tracking', 'Activities', 'Boards']) {
+      assert.deepEqual(
+        readings(tab.toLowerCase()),
+        [1, 2, 3].map((row) => valueOf(tab, row)),
+        tab
+      );
+    }
+    assert.deepEqual(readings('settings'), ['', '', valueOf('Settings', 3)]);
+    assert.deepEqual(
+      [...panel('factions').querySelectorAll('.fabricate-list-row-quantity')].map((node) =>
+        node.textContent.trim()
+      ),
+      ['+34', '+12', '-28']
+    );
 
     assert.ok(
       !panel('tracking').querySelector('[data-downtime-board-row] .fa-lock'),
@@ -476,15 +440,10 @@ export function registerDowntimeCases() {
     );
     const copy = (selector) => panel('tracking').querySelector(selector).textContent.trim();
     assert.deepEqual(
-      [
-        '[data-downtime-board-note]',
-        '[data-downtime-cta-note]',
-        '[data-downtime-benefits-note]',
-        '.downtime-preview-note',
-      ].map(copy),
-      ['BoardNote', 'SubscribeNote', 'BenefitsNote', 'PreviewNote'].map((key) =>
-        rendered(`${DOWNTIME}.${key}`)
+      ['[data-downtime-cta-note]', '[data-downtime-benefits-note]', '.downtime-preview-note'].map(
+        copy
       ),
+      ['SubscribeNote', 'BenefitsNote', 'PreviewNote'].map((key) => rendered(`${DOWNTIME}.${key}`)),
       'the closing notes, the preview note saying what unlocking gets you'
     );
     assert.equal(
@@ -572,8 +531,8 @@ export function registerDowntimeCases() {
     assert.deepEqual(cleanups, ['tracking', 'activities']);
     assert.ok(target.querySelector('[data-downtime-panel="activities"]'));
     assert.ok(
-      document.activeElement === target.querySelector('[data-downtime-tab="activities"]'),
-      'provider removal returns a focused companion panel to its active Core tab'
+      document.activeElement === target.querySelector('[data-downtime-panel="activities"]'),
+      'provider removal returns a focused companion panel to its active Core panel'
     );
   });
 
@@ -585,11 +544,11 @@ export function registerDowntimeCases() {
     worldNavItem('downtime').click();
     await settleRouteExit();
 
-    const coreTab = target.querySelector('[data-downtime-tab="tracking"]');
-    coreTab.focus();
+    const corePanel = target.querySelector('#world-downtime-panel-tracking');
+    corePanel.focus();
     assert.ok(
-      document.activeElement === coreTab,
-      'pre-condition: focus is inside the host, on the Core tab the swap is about to remove'
+      document.activeElement === corePanel,
+      'pre-condition: focus is inside the host, on the Core panel the swap is about to remove'
     );
 
     registry.publicApi.registerWorldNavProvider(downtimeProvider());
@@ -604,8 +563,8 @@ export function registerDowntimeCases() {
     );
   });
 
-  // Without the tab strip a GM would be stranded at a 56px rail.
-  it('locks the rail open in provider mode only, and never writes the stored collapse preference', async () => {
+  // The rail's sub-items are the only switcher, so a GM would be stranded at a 56px rail.
+  it('locks the rail open on the Downtime route in both modes, and never writes the stored collapse preference', async () => {
     useShippedLocalization();
     const registry = createManagerExtensionsRegistry();
     const settingWrites = [];
@@ -614,7 +573,9 @@ export function registerDowntimeCases() {
       {},
       {
         getSetting: (key) => key === 'managerRailCollapsed',
-        setSetting: (key, value) => settingWrites.push([key, value]),
+        setSetting: (key, value) => {
+          settingWrites.push([key, value]);
+        },
       },
       { managerExtensions: registry }
     );
@@ -635,11 +596,38 @@ export function registerDowntimeCases() {
     assertRailLockedOpen(railWrites);
     await assertRailLockSurvivesPresses(railWrites);
 
-    // MODE-scoped, half two: Core's fallback keeps its strip.
     unregister();
     await settleDowntimeProvider();
-    assert.ok(railBodyCollapsed(), 'losing the companion returns the route to the stored collapse');
-    assert.equal(railToggleControl().disabled, false);
+
+    worldNavItem('parties').click();
+    await settleRouteExit();
+    assert.ok(railBodyCollapsed(), 'and the stored preference survived the whole visit');
+    assert.deepEqual(railWrites(), []);
+  });
+
+  // Core's preview has no tab strip either: the rail's sub-items are its only switcher, so the rail
+  // locks open there too, and a stored collapse is restored on leaving.
+  it('locks the rail open over the Core preview route, and restores the stored collapse on leaving', async () => {
+    useShippedLocalization();
+    const settingWrites = [];
+    mountDowntimeManager(
+      [],
+      {},
+      {
+        getSetting: (key) => key === 'managerRailCollapsed',
+        setSetting: (key, value) => {
+          settingWrites.push([key, value]);
+        },
+      }
+    );
+    const railWrites = () => settingWrites.filter(([key]) => key === 'managerRailCollapsed');
+    assert.ok(railBodyCollapsed(), 'pre-condition: this GM stored a collapsed rail');
+
+    worldNavItem('downtime').click();
+    await settleRouteExit();
+
+    assertRailLockedOpen(railWrites);
+    await assertRailLockSurvivesPresses(railWrites);
 
     worldNavItem('parties').click();
     await settleRouteExit();
@@ -662,7 +650,9 @@ export function registerDowntimeCases() {
       { noSystems: true },
       {
         getSetting: (key) => key === 'managerRailCollapsed',
-        setSetting: (key, value) => settingWrites.push([key, value]),
+        setSetting: (key, value) => {
+          settingWrites.push([key, value]);
+        },
       },
       { managerExtensions: registry }
     );
@@ -728,7 +718,7 @@ export function registerDowntimeCases() {
       assert.equal(
         target.querySelector('.manager-nav').scrollTop,
         0,
-        'core-fallback keeps its strip at the top of the panel'
+        'the active row of the Core preview is already in view'
       );
     } finally {
       restore();
@@ -1015,7 +1005,7 @@ export function registerDowntimeCases() {
     assert.deepEqual(
       downtimeTabIds(),
       [],
-      'a companion navigates from the rail alone: no second rendering of its own tab list'
+      'a companion navigates from the rail alone: Core renders no preview panels'
     );
     assert.ok(
       !target.querySelector('[data-downtime-tablist]'),
@@ -1963,7 +1953,7 @@ export function registerDowntimeCases() {
     );
     await settleDowntimeProvider();
     assert.deepEqual(downtimeRailIds(), ['gamma', 'delta', 'epsilon']);
-    assert.deepEqual(downtimeTabIds(), [], 'and still no second rendering of the new set');
+    assert.deepEqual(downtimeTabIds(), [], 'and still no Core preview panels');
     assert.equal(
       activeCompanionPanel().dataset.downtimeExtensionPanel,
       'gamma',
@@ -1994,7 +1984,7 @@ export function registerDowntimeCases() {
     assert.deepEqual(
       downtimeTabIds(),
       [],
-      'the companion holds the surface, so Core draws no strip'
+      'the companion holds the surface, so Core draws no preview panels'
     );
 
     unregisterProvider();
@@ -2134,7 +2124,7 @@ export function registerDowntimeCases() {
       coreFallback: true,
     });
 
-    target.querySelector('[data-downtime-tab="factions"]').click();
+    target.querySelector('[data-world-downtime-item="factions"]').click();
     await settleDowntimeProvider();
     assert.equal(hooks[1][0], MANAGER_HOOKS.SURFACE_TAB_CHANGED);
     assert.equal(hooks[1][1].previousTabId, 'tracking');
@@ -2682,7 +2672,7 @@ export function registerDowntimeCases() {
       assert.deepEqual(
         downtimeTabIds(),
         CORE_TAB_IDS,
-        'and Core is rendering its OWN five preview tabs, which is the collision'
+        'and Core is rendering its OWN five preview panels, which is the collision'
       );
 
       assert.equal(

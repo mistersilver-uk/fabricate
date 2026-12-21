@@ -129,7 +129,10 @@
         <span
           class={`manager-nav-premium ${marker.installed ? 'is-installed' : ''}`}
           id={marker.domId}
-          {...marker.hooks}>{marker.text}</span
+          {...marker.hooks}
+          >{#if marker.icon}<i class={marker.icon} aria-hidden="true"></i><span
+              class="manager-nav-premium-text">{marker.text}</span
+            >{:else}{marker.text}{/if}</span
         >
       {/if}
     {/each}

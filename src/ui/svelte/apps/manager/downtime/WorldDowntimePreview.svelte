@@ -3,43 +3,27 @@
   import { localize } from '../../../util/foundryBridge.js';
   import Button from '../../../components/Button.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
-  import ListRow from '../../../components/ListRow.svelte';
   import Well from '../../../components/Well.svelte';
+  import { releasePointerFocus } from './releasePointerFocus.js';
+  import WorldDowntimeBoardRows from './WorldDowntimeBoardRows.svelte';
+  import WorldClockChip from '../../../components/WorldClockChip.svelte';
   import { PREMIUM_PATREON_URL as cta } from '../premiumIconsAdModel.js';
 
-  // A slot's tint name as the `--fab-tag-*` key the row's mark takes; `accent` is the mark's own ink.
-  const ROW_MARK_TINTS = {
-    accent: '',
-    info: 'azure',
-    vitality: 'verdant',
-    warning: 'butter',
-    tag: 'lavender',
-    ember: 'ember',
-  };
-
-  let { tabId = 'tracking', hidden = false } = $props();
+  // `labelledBy` names the element that labels this panel: the visible label of the rail's Downtime
+  // sub-item, whose id the host receives from the shell.
+  let { tabId = 'tracking', hidden = false, labelledBy = undefined } = $props();
   const preview = $derived(downtimePreviewDefinition(tabId));
   const copyBase = $derived(`FABRICATE.Admin.Manager.World.Downtime.Preview.${preview.key}`);
-  // A board row carries THREE fields — the thing, what it is, where it stands — so it reads as a
-  // record rather than a bare label.
-  const previewRows = $derived(
-    preview.rows.map((row, index) => ({
-      icon: row.icon,
-      tint: row.tint,
-      markTint: ROW_MARK_TINTS[row.tint] ?? '',
-      primary: localize(`${copyBase}.Rows.${index + 1}.Primary`),
-      secondary: localize(`${copyBase}.Rows.${index + 1}.Secondary`),
-      value: localize(`${copyBase}.Rows.${index + 1}.Value`),
-    }))
-  );
 </script>
 
 <div
   class="downtime-preview"
   id={`world-downtime-panel-${tabId}`}
-  role="tabpanel"
-  tabindex="0"
-  aria-labelledby={`world-downtime-tab-${tabId}`}
+  role="region"
+  tabindex="-1"
+  data-keyboard-focus="true"
+  use:releasePointerFocus
+  aria-labelledby={labelledBy}
   {hidden}
   data-downtime-panel={tabId}
 >
@@ -90,28 +74,12 @@
       </header>
       <!-- A STACK, not three siblings with margins: one `gap` plus one margin under the header,
            which is also what keeps the first row's box identical to the other two. -->
-      <div class="downtime-board-rows">
-        {#each previewRows as row, index (index)}
-          <ListRow
-            name={row.primary}
-            icon={row.icon}
-            tint={row.markTint}
-            markSize={28}
-            inset="row"
-            bodyBasis="fill"
-            quantity={row.value}
-            data-downtime-board-row={row.tint}
-          >
-            <span class="downtime-board-row-secondary">{row.secondary}</span>
-          </ListRow>
-        {/each}
-      </div>
-      <!-- The design leads this footnote with a Font Awesome PRO glyph that renders 0x0 in Free,
-           which Foundry ships; `fa-wand-magic-sparkles` is the closest Free glyph. -->
-      <p class="downtime-board-note" data-downtime-board-note>
-        <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
-        {localize('FABRICATE.Admin.Manager.World.Downtime.BoardNote')}
-      </p>
+      {#if preview.clock}
+        <div class="downtime-board-clock">
+          <WorldClockChip label={localize(`${copyBase}.Clock`)} icon="fas fa-calendar-day" />
+        </div>
+      {/if}
+      <WorldDowntimeBoardRows {preview} {copyBase} />
     </Well>
   </InspectorCard>
 
@@ -157,7 +125,7 @@
   /* The card draws the box; the hero only lays it out as copy beside the board. */
   :global(.fabricate-card.fabricate-card.downtime-hero) {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr);
     gap: var(--fab-space-5);
   }
 
@@ -191,7 +159,7 @@
     gap: var(--fab-space-chip);
     height: 20px;
     padding: var(--fab-space-1) var(--fab-space-2);
-    font-size: 8.5px;
+    font-size: 9.5px;
     letter-spacing: 0.12em;
   }
 
@@ -237,14 +205,14 @@
     gap: var(--fab-space-chip);
     margin: var(--fab-space-4) 0 0;
     color: var(--fab-text-subtle);
-    font-size: 9.5px;
+    font-size: 10px;
     font-weight: 500;
   }
 
   /* Coloured on the `<i>` itself: the preview note's eye is informational, not brand accent. */
   .downtime-preview-note i {
     color: var(--fab-info);
-    font-size: 9px;
+    font-size: 10px;
   }
 
   /* The board is the hero's well; the well draws the box, so the board only sits centred. */
@@ -257,13 +225,6 @@
     align-items: center;
     gap: var(--fab-space-2);
     padding-bottom: var(--fab-space-3);
-  }
-
-  .downtime-board-rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-2);
-    margin-top: var(--fab-space-3);
   }
 
   .downtime-board-heading {
@@ -281,7 +242,7 @@
 
   .downtime-board-subtitle {
     color: var(--fab-text-subtle);
-    font-size: 9.5px;
+    font-size: 10px;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
@@ -340,28 +301,12 @@
     height: 17px;
     margin-left: auto;
     padding: var(--fab-space-1) var(--fab-space-chip);
-    font-size: 7.5px;
+    font-size: 8.5px;
     letter-spacing: 0.08em;
   }
 
-  .downtime-board-row-secondary {
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-
-  .downtime-board-note {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
+  .downtime-board-clock {
     margin-top: var(--fab-space-3);
-    padding: var(--fab-space-2);
-    border: 1px dashed var(--fab-border);
-    border-radius: 9px;
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    line-height: 1.4;
   }
 
   .downtime-benefits {
@@ -385,7 +330,7 @@
   .downtime-benefits-note {
     min-width: 0;
     color: var(--fab-text-subtle);
-    font-size: 9.5px;
+    font-size: 10px;
     text-align: right;
   }
 
@@ -393,7 +338,7 @@
   .downtime-kicker {
     margin: 0;
     color: var(--fab-text-subtle);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.12em;
   }
@@ -443,8 +388,9 @@
 
       - 940px is the feature grid's: four cards plus three 9px gutters need 4x228px, and 228px is
         the narrowest a card reads at with a 32px tile above 10px copy.
-      - 720px is the hero's: the board column is pinned at its 260px minimum from 864px down, so
-        below 720px the copy column is under 420px and the headline outgrows the board's height.
+      - 860px is the hero's: the board takes half the row, with a 340px floor so its rows keep room
+        for a name, a status pill and a progress bar, and below 860px the copy column would be
+        under 420px and the headline would outgrow the board's height.
   */
   @container fabricate-downtime-preview (max-width: 940px) {
     .downtime-feature-grid {
@@ -452,7 +398,7 @@
     }
   }
 
-  @container fabricate-downtime-preview (max-width: 720px) {
+  @container fabricate-downtime-preview (max-width: 860px) {
     :global(.fabricate-card.fabricate-card.downtime-hero) {
       grid-template-columns: minmax(0, 1fr);
     }
