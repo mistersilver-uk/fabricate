@@ -255,7 +255,7 @@ describe('the Core Downtime preview draws two container levels', () => {
       'every faction draws its ladder, a standing below zero included'
     );
     assert.deepEqual(
-      rows.map((row) => row.querySelectorAll(':scope .fabricate-list-row-badges > *').length),
+      rows.map((row) => row.querySelectorAll(':scope .downtime-faction-chips > *').length),
       [1, 2, 1],
       'only the faction with a reward waiting carries the claim chip'
     );

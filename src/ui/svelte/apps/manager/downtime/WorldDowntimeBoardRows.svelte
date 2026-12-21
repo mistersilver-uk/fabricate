@@ -137,25 +137,27 @@
         quantity={row.figure}
         tone={row.standing < 0 ? 'danger' : 'neutral'}
         data-downtime-board-row={row.tint}
+        data-downtime-faction-row=""
       >
-        {#snippet badges()}
-          <Chip density="row" tone={row.standing < 0 ? 'danger' : 'accent'}>{row.badge}</Chip>
-          {#if row.claim}<Chip density="row" tone="info" icon="fas fa-gift">{row.claim}</Chip>{/if}
-        {/snippet}
-        <span class="downtime-faction">
-          <span class="downtime-faction-standing">
-            <span class="downtime-board-row-secondary">{row.secondary}</span>
-            {#if row.ladder}
-              <Meter
-                value={row.ladder.value}
-                max={row.ladder.max}
-                marks={row.ladder.marks}
-                segments={row.standing < 0 ? [{ tone: 'danger' }] : []}
-                label={row.primary}
-                valueText={row.figure}
-              />
-            {/if}
+        <span class="downtime-faction-standing">
+          <span class="downtime-faction-chips">
+            <Chip density="row" tone={row.standing < 0 ? 'danger' : 'accent'}>{row.badge}</Chip>
+            {#if row.claim}<Chip density="row" tone="info" icon="fas fa-gift">{row.claim}</Chip
+              >{/if}
           </span>
+          <span class="downtime-board-row-secondary">{row.secondary}</span>
+          {#if row.ladder}
+            <Meter
+              value={row.ladder.value}
+              max={row.ladder.max}
+              marks={row.ladder.marks}
+              segments={row.standing < 0 ? [{ tone: 'danger' }] : []}
+              label={row.primary}
+              valueText={row.figure}
+            />
+          {/if}
+        </span>
+        {#snippet trailing()}
           {#if row.rewards.length}
             <span class="downtime-faction-rewards">
               <span class="downtime-next-rank">{row.nextRank}</span>
@@ -169,7 +171,7 @@
               </ul>
             </span>
           {/if}
-        </span>
+        {/snippet}
       </ListRow>
     {:else}
       <ListRow
@@ -215,11 +217,21 @@
 
   /* A faction row reads in two columns: where the standing is on the left, what its next rank
      grants on the right, so the board stays short enough to leave the sales cards in view. */
-  .downtime-faction {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: var(--fab-space-4);
-    align-items: start;
+  .downtime-board-rows :global([data-downtime-faction-row]) {
+    align-items: flex-start;
+  }
+
+  .downtime-board-rows :global([data-downtime-faction-row] > .fabricate-list-row-trailing) {
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .downtime-faction-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fab-space-chip);
+    margin-bottom: var(--fab-space-1);
   }
 
   .downtime-faction-standing {
