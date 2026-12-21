@@ -276,7 +276,7 @@ Each emits `APPROVED / NEEDS_CHANGES / BLOCKED` against the delta, returning its
 The driver rewrites the delta block in place, applying findings and confirmation rounds as above; when every remaining finding is applied or dispositioned, the plan is accepted and implementation starts.
 2. **Implementation review loop.** The driver spawns the implementer to ship changes — including the canonical spec changes under `openspec/specs/` that the delta requires — then spawns `fabricate_reviewer` plus any post-implementation reviewers from the routing table to emit verdicts.
 Reviewers compare the actual `openspec/specs/` diff against the proposed delta in the issue and confirm a faithful realization (or flag a justified deviation to reconcile).
-The implementer addresses `NEEDS_CHANGES` in one fix lane for every reviewer's findings; the driver then spawns the confirmation round for the roles the rule above retains, confirms the rest from evidence, and proceeds when every finding is resolved or recorded as a Deviation.
+The implementer addresses `NEEDS_CHANGES` in one fix lane for every reviewer's findings; the driver then spawns the confirmation round for the roles the rule above retains, confirms the rest from evidence, and proceeds when every finding is resolved or recorded as a Deviation, except a deviation that drops a prototype capability (see [Prototype-backed work](#prototype-backed-work)).
 3. **Documentation iteration loop.** Triggered whenever the change touches behaviour or any documented API surface.
 The driver spawns the paired `fabricate_domain_expert` (updates `DOMAIN.md` and canonical specs against the diff, and reconciles the issue delta — updating it and its `Deviations` note when implementation justifiably diverged) and `fabricate_docs_writer` (updates JSDoc and the Jekyll site to match the shipped canonical spec).
 Each then reviews the other's output and emits `DOCS APPROVED / DOCS NEEDS_CHANGES`.
@@ -287,6 +287,12 @@ The loop is accepted when every finding is applied or dispositioned, as for the 
 Before asking the maintainer to review a PR, the workflow driver completes a final delivery loop from the coordinator checkout.
 Follow the detailed final-delivery procedure in `.agents/skills/fabricate-orchestrator/references/worktree-lifecycle.md`.
 It preserves ready state through rebases and fixes, reuses the authoritative check attempt for the exact head regardless of draft state, and retains the authoritative gates, review evidence, explicit lease, current-main ancestry, both SonarCloud checks, and ready handoff state.
+
+### Prototype-backed work
+
+When the maintainer supplies a prototype, its capabilities are requirements per `.agents/skills/fabricate-ux-designer/references/design-canvas.md`.
+The driver owes each UX and quality reviewer the canvas pages and frames of both sides, at the matrix's states; a brief that narrows a review to reading code is a protocol error.
+A PR is not marked ready while a recorded deviation, decision to review or follow-up drops or defers a prototype capability, or while a reviewer returned `NEEDS_CHANGES` for a missing capability or for want of the frames or pages to compare; the driver routes the build to the implementer or escalates the capability to the maintainer.
 
 ### Stop conditions
 

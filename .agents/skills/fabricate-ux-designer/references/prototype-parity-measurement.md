@@ -156,6 +156,9 @@ A guard that has never been seen red has proved nothing.
 ### 6. The gate
 
 The UX reviewer approves a screen with a prototype only with the matrix, both harness outputs, the canvas version and the frames in hand, and disbelieves a parity claim that arrives without the inventory pass.
+It renders the prototype and the subject at the same states itself, or opens frames of both that the driver supplies, and compares them side by side against the capability trace.
+A missing capability or a replaced interaction model is a HIGH finding, whatever the design-system spec says about its visuals.
+A reviewer that compared no frames of both sides returns `NEEDS_CHANGES` naming the states it could not see, never an approval with visual sign-off left open.
 It opens the frames and the canvas page it compares and cites both: the frame URL or artifact name, and the page link with its canvas version.
 The quality reviewer approves only with the matrix's mounted column filled and the mutation proofs pasted.
 The driver runs the harness against the integrated branch's Foundry capture before the review round, so reviewers measure the thing that will ship.
