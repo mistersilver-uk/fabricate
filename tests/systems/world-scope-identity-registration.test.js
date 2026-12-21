@@ -388,7 +388,7 @@ describe('the save chokepoint', () => {
   it('registers a row reached through applyBulkEditToEssences', async () => {
     const w = world({ version: '1.35.0' });
     await w.manager.createSystem({ id: 'sysA', name: 'A', essenceDefinitions: [essence('fire')] });
-    w.env.settings.set('migrationVersion', '1.36.0');
+    w.env.settings.set('migrationVersion', '1.37.0');
     await w.manager.applyBulkEditToEssences('sysA', ['fire'], { enabled: false });
     assert.equal(membershipOf(w.persisted('essenceScope'), 'fire', 'sysA').enabled, false);
   });
@@ -545,7 +545,7 @@ describe('the save chokepoint, pinned further', () => {
     const w = world({ version: '1.35.0' });
     await w.manager.createSystem({ id: 'sysA', name: 'A', essenceDefinitions: [essence('fire')] });
     await w.manager.createSystem({ id: 'sysB', name: 'B', essenceDefinitions: [essence('ash')] });
-    w.env.settings.set('migrationVersion', '1.36.0');
+    w.env.settings.set('migrationVersion', '1.37.0');
     await w.manager.save({ batch: [w.manager.getSystem('sysA'), w.manager.getSystem('sysB')] });
     assert.deepEqual(entityIds(w.persisted('essenceScope')), ['fire', 'ash']);
     assert.deepEqual(unregisteredRows(w), []);

@@ -114,7 +114,7 @@ test('the projection publishes the WORLD corpus, per-system rows and inherit cou
     entityType: 'component',
     corpus,
     seeded: { entities: true, defaults: true, membership: false },
-    systems: SYSTEMS,
+    systems: SYSTEMS.map((system) => ({ ...system, components: [{ id: 'ash-salt' }] })),
   });
 
   assert.equal(state.available, true);
@@ -199,7 +199,8 @@ test('a component row states the essence map THIS system resolves, and which lay
     .entries[0];
 
   assert.deepEqual(entry.defaults.essences, { fire: 2 }, 'the WORLD map is on the defaults record');
-  assert.deepEqual(entry.inheritCounts, { category: 3, essences: 2 });
+  // `sys-empty` holds no row, so its membership counts nowhere.
+  assert.deepEqual(entry.inheritCounts, { category: 2, essences: 1 });
   assert.deepEqual(
     entry.systems.map((row) => [row.systemId, row.inherited.essences, row.resolvedEssences]),
     [
@@ -234,7 +235,7 @@ test('a component row states the essence map THIS system resolves, and which lay
   assert.equal('resolvedEssences' in toolRow, false);
 });
 
-test('a component row says whether this system holds an in-system row, and no other type does', () => {
+test('a component row says whether its system holds a row, and a membership without one is no member', () => {
   const roster = [
     { id: 'sys-forge', name: 'Forge', components: [{ id: ' ash-salt ' }] },
     { id: 'sys-empty', name: 'Empty', components: [] },
@@ -253,10 +254,11 @@ test('a component row says whether this system holds an in-system row, and no ot
     entry.systems.map((row) => [row.systemId, row.member, row.holdsRow]),
     [
       ['sys-forge', true, true],
-      ['sys-empty', true, false],
-    ],
-    'the empty system holds an inert membership'
+      ['sys-empty', false, false],
+    ]
   );
+  assert.equal(entry.membershipCount, 1);
+  assert.deepEqual(entry.inheritCounts, { category: 1, essences: 1 });
   for (const entityType of ['essence', 'tool']) {
     const row = projectWorldScopeEntity({
       entityType,

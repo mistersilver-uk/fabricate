@@ -1880,7 +1880,7 @@ function parseUuid(uuid) {
 /** A destination world that registers at the chokepoint. */
 async function registeringWorld(options) {
   const world = await destinationWorld(options);
-  world.settings.set('migrationVersion', '1.36.0');
+  world.settings.set('migrationVersion', '1.37.0');
   globalThis.foundry.utils.parseUuid = parseUuid;
   return world;
 }

@@ -1175,6 +1175,28 @@ The pass (`src/migration/reconcileOrphanedScopedIdentities.js`) registers the ro
    A link to a deleted system needs no GM action, so it never raises the warning.
 6. **Lossless downgrade.** `downgradeLosesData: false`, because `1.35.0` reads the added entities and memberships under unchanged rules.
 
+### Component Row Reconciliation (`1.37.0`, `downgradeTo: '1.36.0'`, pure, non-mutating, idempotent)
+
+A world component could hold a membership record in a system that holds no in-system row for it, because a join before the in-system seed wrote the membership alone.
+The read union iterates the in-system rows, so such a component answered `componentNotFound` to the companion reads and the take while the world catalogue listed it as a member.
+The pass (`src/migration/seedMissingComponentRows.js`) seeds each missing row.
+
+1. **THE JOIN'S OWN SEED.** For each membership record whose entity is in `componentScope.entities` and whose system exists and holds no row with that id, the pass appends the row the join writes (`worldComponentAdoptionSeed` in `src/systems/componentScope.js`): the entity's id, name, image, description and its three source-link fields.
+   Rows are appended in stored membership order after the system's existing rows.
+2. **IT SEEDS, AND NOTHING ELSE.** A row the system already holds is never rewritten, and no membership, entity or row is deleted.
+   A membership naming no current system or no world entity is left as it is.
+3. **A SOURCE ANOTHER ROW CLAIMS IS DECLINED.** A seed whose source references a row of the same system already claims is not written, because the manager's per-system source uniqueness would refuse that system's next save; the membership stays, and the world catalogue does not count it (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 12).
+4. **AN UNCHANGED ROSTER IS RETURNED BY REFERENCE**, so a rerun or a world with nothing to seed writes no setting.
+   The pass runs once, on the active GM, as every startup migration does; it reports nothing.
+5. **Lossless downgrade.** `downgradeLosesData: false`, because `1.36.0` reads the added rows as ordinary in-system rows.
+
+#### Scenario: a component joined before the in-system seed
+
+- **WHEN** a world at `1.36.0` holds a component membership in a system that has no row for it, beside healthy memberships
+- **THEN** the active GM's startup pass appends that system's row from the world entity and leaves every other row untouched
+- **AND** `readPooledHoldings` resolves the component by name in that system
+- **AND** a second pass writes no setting, and a client that is not the active GM runs no pass
+
 ### Subject Modifier Mark Seed (`1.33.0`, `downgradeTo: '1.32.0'`, pure, clone-first, idempotent)
 
 Records the mark that keeps every existing subject check-modifier pick rolling, now that under `bySubject` an activity check's `defaultModifierIds` BOUNDS the subject's pick rather than merely defaulting it (`resolution-modes/spec.md`).

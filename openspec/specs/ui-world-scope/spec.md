@@ -463,6 +463,17 @@ They are stated here rather than left to `## Scoped entity editor patterns` beca
    The essence tile's radius, the stepper's typeable input, the row corners and the segment's type are ladder and scale snaps recorded in the register, and the panel's parity coverage is a rendered-browser suite rather than a parity screen.
    **THE INSET IS A REGISTERED, SHIPPED DESIGN-SYSTEM PRIMITIVE**: it carries a manifest row and a library specimen drawn from the shipped anatomy — the 28px well, the five-row window at the kind's rung, the pager in its check, tri and stepper kinds — and the well's INPUT fills the well, because a real-browser hit-test found a 263×11 input inside a 28px well that a click in the well's upper or lower third could not reach; every inset pager and search well on both panels is proven to act through one view factory per panel, over a seven-row corpus so the paged branch is entered.
 11. **The world Component catalogue's and the system Component Rules list's header action group can hold the Premium crafting-icons advert** (`ui-extension-points/spec.md` §Premium Crafting Icons Advert).
+12. **A component is a member of a system only where that system holds its in-system row.**
+    The world-scope projection reads a membership record whose system holds no row (`data-models/spec.md` `## Scoped Entity Definitions`, component removal) as no membership: that system's row reports `member: false`, and the entry's `membershipCount` and per-section inherit counts leave it out.
+    The read union draws nothing for such a record, so counting it would list a member that crafting and the companion reads cannot find.
+    The GM sees the system as one the component can be added to, and the add seeds the row over the existing record.
+    The essence and tool legs are unchanged.
+
+### Scenario: a membership whose system lost its row
+
+- **WHEN** a world component holds membership records in two systems and only one of them holds its in-system row
+- **THEN** the catalogue entry reports one member, and the other system's row reports `member: false` and `holdsRow: false`
+- **AND** adding the component to that system seeds the row and the entry reports two members
 
 ## GM World Essence Screens
 
