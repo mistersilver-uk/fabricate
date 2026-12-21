@@ -377,19 +377,25 @@ test('the format CLI returns its exit code, writes only what regressed and rejec
 });
 
 test('a change to the lint configuration or the gate itself lints every file with every rule', () =>
-  withFixture({ 'debted.js': EACH, 'untouched.js': EACH }, async (repo) => {
-    repo.write({ 'debted.js': TWICE });
-    assert.equal((await repo.lint()).findings, 2, 'narrowed while no widening path changed');
-    for (const file of ['eslint.config.js', 'package-lock.json', 'scripts/lib/newViolations.js']) {
-      repo.write({ [file]: file.endsWith('.json') ? '{}\n' : CLEAN });
-      const outcome = await repo.lint();
-      assert.equal(outcome.findings, 3, `${file} widens the run to the untouched debt`);
-      assert.equal(outcome.failures.length, 1, outcome.failures.join('\n'));
-      rmSync(path.join(repo.dir, file));
+  withFixture(
+    { 'debted.js': EACH, 'untouched.js': EACH, 'eslint.config.js': CLEAN },
+    async (repo) => {
+      repo.write({ 'debted.js': TWICE });
+      assert.equal((await repo.lint()).findings, 2, 'narrowed while no widening path changed');
+      rmSync(path.join(repo.dir, 'eslint.config.js'));
+      assert.equal((await repo.lint()).findings, 3, 'a deleted config widens the run');
+      repo.git('checkout', '--', 'eslint.config.js');
+      for (const file of ['package.json', 'package-lock.json', 'scripts/lib/newViolations.js']) {
+        repo.write({ [file]: file.endsWith('.json') ? '{}\n' : CLEAN });
+        const outcome = await repo.lint();
+        assert.equal(outcome.findings, 3, `${file} widens the run to the untouched debt`);
+        assert.equal(outcome.failures.length, 1, outcome.failures.join('\n'));
+        rmSync(path.join(repo.dir, file));
+      }
+      const skipped = await repo.lint({ env: { RATCHET_BASE: 'none' } });
+      assert.equal(skipped.findings, 3, 'with no base every rule runs on every file');
     }
-    const skipped = await repo.lint({ env: { RATCHET_BASE: 'none' } });
-    assert.equal(skipped.findings, 3, 'with no base every rule runs on every file');
-  }));
+  ));
 
 test('a diff of Markdown, JSON, an ignored path and a deleted file fails neither gate', () =>
   withFixture(
@@ -419,15 +425,33 @@ test('a deletion alone starts no Prettier and lists nothing', () =>
   }));
 
 test('a Prettier config change, or more files than the argv holds, lists the whole tree', () =>
-  withFixture({ 'held.js': 'let  b\n', '.prettierignore': 'vendor/\n' }, async (repo) => {
-    repo.write({ 'fresh.js': CLEAN });
-    assert.equal((await repo.format()).unformatted, 0, 'narrowed to the one changed file');
-    repo.write({ '.prettierignore': 'build/\n' });
-    assert.equal((await repo.format()).unformatted, 1, 'a .prettierignore change widens');
-    repo.git('checkout', '--', '.prettierignore');
-    repo.write(Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`many/f${i}.js`, CLEAN])));
-    assert.equal((await repo.format()).unformatted, 1, 'past the file limit the run widens');
-  }));
+  withFixture(
+    {
+      'held.js': 'let  b\n',
+      '.prettierignore': 'vendor/\n',
+      '.prettierrc.json': '{}\n',
+      '.editorconfig': '',
+    },
+    async (repo) => {
+      repo.write({ 'fresh.js': CLEAN });
+      assert.equal((await repo.format()).unformatted, 0, 'narrowed to the one changed file');
+      repo.write({ '.prettierignore': 'build/\n' });
+      assert.equal((await repo.format()).unformatted, 1, 'a .prettierignore change widens');
+      repo.git('checkout', '--', '.prettierignore');
+      for (const [file, text] of [
+        ['.prettierrc.json', '{ "semi": true }\n'],
+        ['.editorconfig', 'root = true\n'],
+      ]) {
+        repo.write({ [file]: text });
+        assert.equal((await repo.format()).unformatted, 1, `${file} widens`);
+        repo.git('checkout', '--', file);
+      }
+      repo.write(
+        Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`many/f${i}.js`, CLEAN]))
+      );
+      assert.equal((await repo.format()).unformatted, 1, 'past the file limit the run widens');
+    }
+  ));
 
 const SVELTE_PLUGIN = fileURLToPath(import.meta.resolve('prettier-plugin-svelte'));
 

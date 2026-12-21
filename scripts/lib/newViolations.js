@@ -71,7 +71,12 @@ const LINT_WIDENING = new Set([
   'tests/helpers/mergeBaseRatchet.js',
   'tests/helpers/siteMarkers.js',
 ]);
-const FORMAT_WIDENING = new Set(['.prettierignore', 'package.json', 'package-lock.json']);
+const FORMAT_WIDENING = new Set([
+  '.editorconfig',
+  '.prettierignore',
+  'package.json',
+  'package-lock.json',
+]);
 const widensLint = (file) => LINT_WIDENING.has(file);
 const widensFormat = (file) =>
   FORMAT_WIDENING.has(file) || path.posix.basename(file).startsWith('.prettierrc');
