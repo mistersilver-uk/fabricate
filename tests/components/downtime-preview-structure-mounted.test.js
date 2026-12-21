@@ -27,6 +27,7 @@ const harness = createMountedComponentHarness({
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/apps/manager/premiumIconsAdModel.js',
     'src/ui/svelte/apps/manager/downtime/worldDowntimePreviewProvider.js',
+    'src/ui/svelte/apps/manager/downtime/releasePointerFocus.js',
     'src/ui/managerExtensions.js',
     'src/ui/extensionRegistry.js',
     'src/ui/navTabBadgeStore.js',
@@ -62,7 +63,12 @@ const lang = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'))
 
 /** One shipped row string, so a test names the slot and never the sentence. */
 const copy = (tab, row, field) =>
-  lang.FABRICATE.Admin.Manager.World.Downtime.Preview[tab].Rows[row][field];
+  field
+    .split('.')
+    .reduce(
+      (node, key) => node[key],
+      lang.FABRICATE.Admin.Manager.World.Downtime.Preview[tab].Rows[row]
+    );
 
 /** Mount a tab with the shipped English, so a landmark's words are the words the GM reads. */
 async function mountShipped(props) {
@@ -119,9 +125,9 @@ const SLOTS = {
   },
   factions: {
     rows: [
-      ['fa-crow', 'tag'],
-      ['fa-house-chimney', 'ember'],
-      ['fa-fire-flame-curved', 'warning'],
+      ['fa-sun', 'tag'],
+      ['fa-paw', 'ember'],
+      ['fa-leaf', 'vitality'],
     ],
     features: [
       ['fa-users-viewfinder', 'accent'],
@@ -254,6 +260,44 @@ describe('the Core Downtime preview draws two container levels', () => {
       'only the faction with a reward waiting carries the claim chip'
     );
     assert.ok(rows[2].classList.contains('is-danger'), 'a negative standing reads as danger');
+  });
+
+  it('does not park focus on the panel when plain copy is clicked, so Escape still closes the app', async () => {
+    const root = await mountShipped({ tabId: 'tracking' });
+    const panel = root.querySelector('[data-downtime-panel="tracking"]');
+    panel.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    panel.focus();
+    assert.ok(document.activeElement !== panel, 'a press on the copy leaves the panel unfocused');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    panel.focus();
+    assert.ok(document.activeElement === panel, 'recovery can still focus the panel in code');
+  });
+
+  it('sells the rewards at each reputation tier, narrative and material alike', async () => {
+    const root = await mountShipped({ tabId: 'factions' });
+    const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
+    const kinds = (row) =>
+      [...row.querySelectorAll('[data-downtime-reward]')].map(
+        (chip) => chip.dataset.downtimeReward
+      );
+    assert.deepEqual(kinds(rows[0]), ['story', 'recipe', 'coin']);
+    assert.deepEqual(kinds(rows[1]), ['item', 'recipe', 'story']);
+    assert.deepEqual(
+      kinds(rows[2]),
+      ['story', 'item'],
+      'a standing lost still shows what it forfeits'
+    );
+    const all = rows.flatMap(kinds);
+    for (const kind of ['story', 'recipe', 'item', 'coin']) {
+      assert.ok(all.includes(kind), `the board shows a ${kind} reward`);
+    }
+    assert.deepEqual(
+      [...rows[0].querySelectorAll('[data-downtime-reward]')].map((chip) =>
+        chip.textContent.trim()
+      ),
+      [1, 2, 3].map((reward) => copy('Factions', 1, `Rewards.${reward}.Label`)),
+      'each reward names the tier that grants it'
+    );
   });
 
   it('draws the Settings board as switches and a limit, not as a list of facts', async () => {

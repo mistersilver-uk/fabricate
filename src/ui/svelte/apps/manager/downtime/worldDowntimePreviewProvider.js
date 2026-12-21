@@ -31,6 +31,14 @@ function slot(icon, tint, extras = {}) {
  */
 const pill = (tone, icon = '') => Object.freeze({ tone, icon });
 const bar = (percent, group = false) => Object.freeze({ percent, group });
+/** A tier reward: its kind picks the glyph and tone (narrative or material), its words are in `lang/`. */
+const REWARD_KINDS = Object.freeze({
+  story: Object.freeze({ icon: 'fas fa-scroll', tone: 'info' }),
+  recipe: Object.freeze({ icon: 'fas fa-book-open', tone: 'tag' }),
+  item: Object.freeze({ icon: 'fas fa-gem', tone: 'accent' }),
+  coin: Object.freeze({ icon: 'fas fa-coins', tone: 'positive' }),
+});
+const reward = (kind) => Object.freeze({ kind, ...REWARD_KINDS[kind] });
 
 const TAB_DEFINITIONS = Object.freeze({
   tracking: Object.freeze({
@@ -102,16 +110,22 @@ const TAB_DEFINITIONS = Object.freeze({
     key: 'Factions',
     kind: 'factions',
     rows: Object.freeze([
-      slot('fas fa-crow', 'tag', {
+      slot('fas fa-sun', 'tag', {
         standing: 34,
         ladder: Object.freeze({ value: 34, max: 60, marks: Object.freeze([20, 60]) }),
+        rewards: Object.freeze([reward('story'), reward('recipe'), reward('coin')]),
       }),
-      slot('fas fa-house-chimney', 'ember', {
+      slot('fas fa-paw', 'ember', {
         standing: 12,
         claim: true,
         ladder: Object.freeze({ value: 12, max: 30, marks: Object.freeze([10, 30]) }),
+        rewards: Object.freeze([reward('item'), reward('recipe'), reward('story')]),
       }),
-      slot('fas fa-fire-flame-curved', 'warning', { standing: -28, ladder: null }),
+      slot('fas fa-leaf', 'vitality', {
+        standing: -28,
+        ladder: null,
+        rewards: Object.freeze([reward('story'), reward('item')]),
+      }),
     ]),
     features: Object.freeze([
       slot('fas fa-users-viewfinder', 'accent'),

@@ -4,6 +4,7 @@
   import Button from '../../../components/Button.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Well from '../../../components/Well.svelte';
+  import { releasePointerFocus } from './releasePointerFocus.js';
   import WorldDowntimeBoardRows from './WorldDowntimeBoardRows.svelte';
   import WorldClockChip from '../../../components/WorldClockChip.svelte';
   import { PREMIUM_PATREON_URL as cta } from '../premiumIconsAdModel.js';
@@ -21,6 +22,7 @@
   role="region"
   tabindex="-1"
   data-keyboard-focus="true"
+  use:releasePointerFocus
   aria-labelledby={labelledBy}
   {hidden}
   data-downtime-panel={tabId}
@@ -163,7 +165,7 @@
     gap: var(--fab-space-chip);
     height: 20px;
     padding: var(--fab-space-1) var(--fab-space-2);
-    font-size: 8.5px;
+    font-size: 9.5px;
     letter-spacing: 0.12em;
   }
 
@@ -209,14 +211,14 @@
     gap: var(--fab-space-chip);
     margin: var(--fab-space-4) 0 0;
     color: var(--fab-text-subtle);
-    font-size: 9.5px;
+    font-size: 10px;
     font-weight: 500;
   }
 
   /* Coloured on the `<i>` itself: the preview note's eye is informational, not brand accent. */
   .downtime-preview-note i {
     color: var(--fab-info);
-    font-size: 9px;
+    font-size: 10px;
   }
 
   /* The board is the hero's well; the well draws the box, so the board only sits centred. */
@@ -246,7 +248,7 @@
 
   .downtime-board-subtitle {
     color: var(--fab-text-subtle);
-    font-size: 9.5px;
+    font-size: 10px;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
@@ -305,7 +307,7 @@
     height: 17px;
     margin-left: auto;
     padding: var(--fab-space-1) var(--fab-space-chip);
-    font-size: 7.5px;
+    font-size: 8.5px;
     letter-spacing: 0.08em;
   }
 
@@ -322,7 +324,7 @@
     border: 1px dashed var(--fab-border);
     border-radius: 9px;
     color: var(--fab-text-subtle);
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.4;
   }
 
@@ -347,7 +349,7 @@
   .downtime-benefits-note {
     min-width: 0;
     color: var(--fab-text-subtle);
-    font-size: 9.5px;
+    font-size: 10px;
     text-align: right;
   }
 
@@ -355,7 +357,7 @@
   .downtime-kicker {
     margin: 0;
     color: var(--fab-text-subtle);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.12em;
   }

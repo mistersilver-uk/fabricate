@@ -37,6 +37,10 @@
         rowText(index, `Bars.${barIndex + 1}.Label`)
       ),
       figure: row.standing === undefined ? null : signed(row.standing),
+      rewards: row.rewards ?? [],
+      rewardLabels: (row.rewards ?? []).map((_, rewardIndex) =>
+        rowText(index, `Rewards.${rewardIndex + 1}.Label`)
+      ),
     }))
   );
 </script>
@@ -147,6 +151,18 @@
             valueText={row.figure}
           />
         {/if}
+        {#if row.rewards.length}
+          <span class="downtime-rewards">
+            {#each row.rewards as entry, rewardIndex (rewardIndex)}
+              <Chip
+                density="row"
+                tone={row.standing < 0 ? 'muted' : entry.tone}
+                icon={entry.icon}
+                data-downtime-reward={entry.kind}>{row.rewardLabels[rewardIndex]}</Chip
+              >
+            {/each}
+          </span>
+        {/if}
       </ListRow>
     {:else}
       <ListRow
@@ -190,6 +206,13 @@
     margin-inline-start: auto;
   }
 
+  .downtime-rewards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fab-space-chip);
+    margin-top: var(--fab-space-2);
+  }
+
   .downtime-bars {
     display: flex;
     flex-direction: column;
@@ -209,7 +232,7 @@
     min-width: 0;
     overflow: hidden;
     color: var(--fab-text-muted);
-    font-size: 9px;
+    font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -223,12 +246,12 @@
     flex: 0 0 auto;
     color: var(--fab-text-subtle);
     font-family: var(--fab-font-mono);
-    font-size: 8.5px;
+    font-size: 9.5px;
   }
 
   .downtime-board-row-secondary {
     color: var(--fab-text-subtle);
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }

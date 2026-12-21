@@ -7123,10 +7123,10 @@
                     "Value": "REPORTED DONE",
                     "Bars": {
                       "1": {
-                        "Label": "Walk the Cleardawn road"
+                        "Label": "Travel to Cleardawn"
                       },
                       "2": {
-                        "Label": "Hold Understone's walls"
+                        "Label": "Hold the walls of Understone"
                       }
                     }
                   },
@@ -7136,7 +7136,7 @@
                     "Value": "READY TO RESOLVE",
                     "Bars": {
                       "1": {
-                        "Label": "Survey the Hexacrypt approaches"
+                        "Label": "Survey the ruins for an entrance to the Hexacrypt"
                       }
                     }
                   },
@@ -7179,19 +7179,19 @@
                 "PreviewSubtitle": "Published contracts, drafts and offers",
                 "Rows": {
                   "1": {
-                    "Primary": "Train with the Lightsworn",
+                    "Primary": "Train with a Luminary Knight",
                     "Secondary": "1 objective, 1 reward, 1 running",
                     "Value": "Published",
                     "Badge": "Training"
                   },
                   "2": {
-                    "Primary": "Trace the Shard-Marked",
+                    "Primary": "Locate a hideout of the Shard-Marked",
                     "Secondary": "2 stages, 3 objectives, 2 rewards",
                     "Value": "Published",
                     "Badge": "Research"
                   },
                   "3": {
-                    "Primary": "Hold Understone's Walls",
+                    "Primary": "Hold the walls of Understone",
                     "Secondary": "4 objectives, 2 rewards, not offered yet",
                     "Value": "Draft",
                     "Badge": "Commission"
@@ -7274,18 +7274,48 @@
                   "1": {
                     "Primary": "The Order Lumineous",
                     "Secondary": "26 more to reach Lightsworn",
-                    "Badge": "Trusted"
+                    "Badge": "Trusted",
+                    "Rewards": {
+                      "1": {
+                        "Label": "Trusted: shelter at Order outposts"
+                      },
+                      "2": {
+                        "Label": "Lightsworn: warding oil recipe"
+                      },
+                      "3": {
+                        "Label": "Lightsworn: 50 gp a month"
+                      }
+                    }
                   },
                   "2": {
                     "Primary": "The Vânatül",
                     "Secondary": "18 more to reach Kindred",
                     "Badge": "Known",
-                    "Claim": "1 reward to claim"
+                    "Claim": "1 reward to claim",
+                    "Rewards": {
+                      "1": {
+                        "Label": "Known: silvered ammunition"
+                      },
+                      "2": {
+                        "Label": "Kindred: bane oil recipe"
+                      },
+                      "3": {
+                        "Label": "Kindred: frontier contacts"
+                      }
+                    }
                   },
                   "3": {
                     "Primary": "The Sisters of the Weald",
                     "Secondary": "Lost 5 for felling a Rûnskala tree",
-                    "Badge": "Watched"
+                    "Badge": "Watched",
+                    "Rewards": {
+                      "1": {
+                        "Label": "Favoured: safe passage"
+                      },
+                      "2": {
+                        "Label": "Favoured: Rûnskala heartwood"
+                      }
+                    }
                   }
                 },
                 "Features": {

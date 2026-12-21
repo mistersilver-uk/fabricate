@@ -80,6 +80,13 @@ for (const id of CORE_DOWNTIME_PREVIEW_TAB_IDS) {
         )
       ),
       ...rows.flatMap((row, index) =>
+        (row.rewards ?? []).flatMap((_, reward) =>
+          filled(preview.Rows[index + 1]?.Rewards?.[reward + 1]?.Label)
+            ? []
+            : [`Preview.${key}.Rows.${index + 1}.Rewards.${reward + 1}.Label`]
+        )
+      ),
+      ...rows.flatMap((row, index) =>
         row.claim && !filled(preview.Rows[index + 1]?.Claim)
           ? [`Preview.${key}.Rows.${index + 1}.Claim`]
           : []

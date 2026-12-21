@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import WorldDowntimePreview from './WorldDowntimePreview.svelte';
   import { WORLD_DOWNTIME_PREVIEW_PROVIDER } from './worldDowntimePreviewProvider.js';
+  import { releasePointerFocus } from './releasePointerFocus.js';
   import { MANAGER_HOOKS } from '../../../../../config/hooks.js';
   import { emitManagerHook, WORLD_DOWNTIME_SURFACE_ID } from '../../../../managerExtensions.js';
 
@@ -181,6 +182,7 @@
           role="region"
           tabindex="-1"
           data-keyboard-focus="true"
+          use:releasePointerFocus
           aria-labelledby={navLabelId(tab.id)}
           hidden={tab.id !== activeTabId}
         >
