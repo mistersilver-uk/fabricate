@@ -281,7 +281,7 @@ describe('the Core Downtime preview draws two container levels', () => {
         (chip) => chip.dataset.downtimeReward
       );
     assert.deepEqual(kinds(rows[0]), ['story', 'recipe', 'coin']);
-    assert.deepEqual(kinds(rows[1]), ['item', 'recipe', 'story']);
+    assert.deepEqual(kinds(rows[1]), ['recipe', 'item', 'story']);
     assert.deepEqual(
       kinds(rows[2]),
       ['story', 'item'],
@@ -292,11 +292,20 @@ describe('the Core Downtime preview draws two container levels', () => {
       assert.ok(all.includes(kind), `the board shows a ${kind} reward`);
     }
     assert.deepEqual(
-      [...rows[0].querySelectorAll('[data-downtime-reward]')].map((chip) =>
-        chip.textContent.trim()
+      [...rows[0].querySelectorAll('[data-downtime-reward]')].map((item) =>
+        item.textContent.trim()
       ),
       [1, 2, 3].map((reward) => copy('Factions', 1, `Rewards.${reward}.Label`)),
-      'each reward names the tier that grants it'
+      'each reward is a line under the next rank'
+    );
+    assert.deepEqual(
+      rows.map((row) => row.querySelector('.downtime-next-rank').textContent.trim()),
+      [1, 2, 3].map((row) => copy('Factions', row, 'NextRank')),
+      'the next rank is the subheading over its rewards'
+    );
+    assert.ok(
+      rows.every((row) => !row.querySelector(':scope .downtime-rewards .manager-chip')),
+      'rewards are plain lines, not chips'
     );
   });
 

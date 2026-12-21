@@ -119,7 +119,7 @@ const TAB_DEFINITIONS = Object.freeze({
         standing: 12,
         claim: true,
         ladder: Object.freeze({ value: 12, max: 30, marks: Object.freeze([10, 30]) }),
-        rewards: Object.freeze([reward('item'), reward('recipe'), reward('story')]),
+        rewards: Object.freeze([reward('recipe'), reward('item'), reward('story')]),
       }),
       slot('fas fa-leaf', 'vitality', {
         standing: -28,

@@ -7277,15 +7277,16 @@
                     "Badge": "Trusted",
                     "Rewards": {
                       "1": {
-                        "Label": "Trusted: shelter at Order outposts"
+                        "Label": "A Lightsworn escort between settlements"
                       },
                       "2": {
-                        "Label": "Lightsworn: warding oil recipe"
+                        "Label": "Recipe knowledge: warding oil"
                       },
                       "3": {
-                        "Label": "Lightsworn: 50 gp a month"
+                        "Label": "50 gp a month"
                       }
-                    }
+                    },
+                    "NextRank": "Next rank: Lightsworn"
                   },
                   "2": {
                     "Primary": "The Vânatül",
@@ -7294,28 +7295,30 @@
                     "Claim": "1 reward to claim",
                     "Rewards": {
                       "1": {
-                        "Label": "Known: silvered ammunition"
+                        "Label": "Recipe knowledge: bane oil"
                       },
                       "2": {
-                        "Label": "Kindred: bane oil recipe"
+                        "Label": "Cache of silvered ammunition"
                       },
                       "3": {
-                        "Label": "Kindred: frontier contacts"
+                        "Label": "Contacts in every frontier town"
                       }
-                    }
+                    },
+                    "NextRank": "Next rank: Kindred"
                   },
                   "3": {
                     "Primary": "The Sisters of the Weald",
-                    "Secondary": "Lost 5 for felling a Rûnskala tree",
+                    "Secondary": "Lost 5 for damaging a Rûnskala boundary stone",
                     "Badge": "Watched",
                     "Rewards": {
                       "1": {
-                        "Label": "Favoured: safe passage"
+                        "Label": "Safe passage through the Weald"
                       },
                       "2": {
-                        "Label": "Favoured: Rûnskala heartwood"
+                        "Label": "Rûnskala heartwood"
                       }
-                    }
+                    },
+                    "NextRank": "Next rank: Tolerated"
                   }
                 },
                 "Features": {

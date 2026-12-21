@@ -87,6 +87,11 @@ for (const id of CORE_DOWNTIME_PREVIEW_TAB_IDS) {
         )
       ),
       ...rows.flatMap((row, index) =>
+        row.rewards && !filled(preview.Rows[index + 1]?.NextRank)
+          ? [`Preview.${key}.Rows.${index + 1}.NextRank`]
+          : []
+      ),
+      ...rows.flatMap((row, index) =>
         row.claim && !filled(preview.Rows[index + 1]?.Claim)
           ? [`Preview.${key}.Rows.${index + 1}.Claim`]
           : []
