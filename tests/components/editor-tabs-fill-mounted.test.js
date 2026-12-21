@@ -43,7 +43,10 @@ const props = (extra = {}) => ({
   ...extra,
 });
 const tabsOf = (root) => [...root.querySelectorAll('[role="tab"]')];
-const labelOf = (tab) => tab.querySelector(':scope > span');
+/** A tab's label span: the hooked one under `fill`, else the one span that is not the count mark. */
+const labelOf = (tab) =>
+  tab.querySelector('.fabricate-tabs-label') ??
+  tab.querySelector(':scope > span:not(.manager-editor-tab-count)');
 const strip = (root) => root.querySelector('[role="tablist"]');
 const press = (node, key) =>
   node.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true }));
@@ -68,6 +71,14 @@ describe('EditorTabs fill', () => {
     assert.ok(tabsOf(root).every((tab) => !labelOf(tab).hasAttribute('title')));
   });
 
+  it('leaves the label span with no class and no title attribute at all without fill', async () => {
+    const root = await harness.mount(props());
+    for (const tab of tabsOf(root)) {
+      const label = labelOf(tab);
+      assert.deepEqual(label.getAttributeNames(), []);
+    }
+  });
+
   it('marks the strip and gives each label its full text as a title when true', async () => {
     const root = await harness.mount(props({ fill: true }));
     assert.ok(strip(root).classList.contains('is-fill'));
@@ -84,7 +95,13 @@ describe('EditorTabs fill', () => {
     flushSync();
     await tick();
     assert.ok(!strip(root).classList.contains('is-fill'));
-    assert.ok(tabsOf(root).every((tab) => !labelOf(tab).hasAttribute('title')));
+    assert.ok(
+      tabsOf(root).every(
+        (tab) =>
+          !labelOf(tab).hasAttribute('title') &&
+          !labelOf(tab).classList.contains('fabricate-tabs-label')
+      )
+    );
   });
 
   it('changes no role, id, name, tab stop, mark or aria relationship', async () => {

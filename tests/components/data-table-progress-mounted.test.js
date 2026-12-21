@@ -1,8 +1,9 @@
 /**
  * The library's `<DataTable>` progress cell on Fabricate's real Svelte runtime: up to three compact
  * `FillBar`s, each a `progressbar` named by its label and carrying its value, the fill's width and
- * tone, the "+N more" line and its count, an empty value, the column's own `moreTemplate`, and a
- * sortable column ordered by `progressMean`. Everything is asserted by a hook, attribute or key.
+ * tone, the "+N more" line and its count, an empty value, the column's own `moreTemplate` and the
+ * localized default, and a sortable column's header. Asserted by a hook, attribute or key, but the
+ * wording of the more line, which is the thing the template and the localizer decide.
  * Limit: happy-dom lays out nothing, so the bar's drawn width is the rendered suite's.
  */
 import assert from 'node:assert/strict';
@@ -48,6 +49,7 @@ before(async () => {
 after(() => harness.teardown());
 afterEach(() => harness.remount());
 
+const MORE_KEY = 'FABRICATE.Common.DataTable.ProgressMore';
 const bar = (label, value, tone = '') => (tone ? { label, value, tone } : { label, value });
 
 const COLUMNS = Object.freeze([
@@ -112,15 +114,18 @@ describe('the progress cell model', () => {
     }
   });
 
-  it('sorts by the mean of every bar, the undrawn ones too, and 0 for none', () => {
-    assert.equal(cells.progressMean({ bars: [bar('a', 1), bar('b', 0.5)] }), 0.75);
-    assert.equal(
-      cells.progressMean({ bars: [bar('a', 1), bar('b', 1), bar('c', 1), bar('d', 0)] }),
-      0.75
+  it('rounds a percent to the nearest whole number, not down', () => {
+    const { bars } = cells.progressCell({
+      bars: [bar('half up', 0.625), bar('almost full', 0.996), bar('just over', 0.004)],
+    });
+    assert.deepEqual(
+      bars.map(({ percent }) => percent),
+      [63, 100, 0]
     );
-    assert.equal(cells.progressMean({ bars: [bar('a', 3)] }), 1);
-    assert.equal(cells.progressMean({ bars: [] }), 0);
-    assert.equal(cells.progressMean(undefined), 0);
+  });
+
+  it('does not export a sort key: the mean of the bars is the caller’s to compute', () => {
+    assert.equal(cells.progressMean, undefined);
   });
 
   it('names progress among the cell kinds', () => {
@@ -137,8 +142,24 @@ describe('the DataTable progress cell', () => {
     const bars = barsIn(target);
     assert.equal(bars.length, 2);
     const [first, second] = bars.map(trackOf);
-    assert.equal(first.getAttribute('aria-label'), 'Tend the Herb Garden');
-    assert.equal(second.getAttribute('aria-label'), 'Forge blades');
+    assert.equal(first.hasAttribute('aria-label'), false, 'named by its label, not a copy of it');
+    for (const [node, track] of [
+      [bars[0], first],
+      [bars[1], second],
+    ]) {
+      const label = node.querySelector('.fabricate-data-table-progress-label');
+      assert.ok(label.id, 'the label span carries an id');
+      assert.equal(track.getAttribute('aria-labelledby'), label.id);
+    }
+    assert.equal(
+      new Set(bars.map((node) => trackOf(node).getAttribute('aria-labelledby'))).size,
+      bars.length,
+      'each bar names its own label'
+    );
+    assert.equal(
+      bars[0].querySelector('.fabricate-data-table-progress-label').getAttribute('title'),
+      'Tend the Herb Garden'
+    );
     assert.deepEqual(
       [first, second].map((track) => [
         track.getAttribute('aria-valuemin'),
@@ -201,6 +222,15 @@ describe('the DataTable progress cell', () => {
     ]);
   });
 
+  it('draws no bar for a bar with a blank label, nor counts it as more', async () => {
+    const target = await mountTable([
+      row('a', { bars: [bar('', 0.5), bar(' '.repeat(3), 0.5), bar('Kept', 0.5)] }),
+    ]);
+    const bars = barsIn(target);
+    assert.equal(bars.length, 1);
+    assert.equal(target.querySelectorAll('[data-data-table-progress-more]').length, 0);
+  });
+
   it('draws no bar and no more line for a row with nothing underway', async () => {
     const target = await mountTable([row('a', { bars: [] }), row('b', undefined)]);
     assert.equal(barsIn(target).length, 0);
@@ -216,6 +246,49 @@ describe('the DataTable progress cell', () => {
     assert.ok(more.textContent.startsWith('7'), 'the template places the count');
   });
 
+  it('words the more line from the localized default key when the column gives no template', async () => {
+    const asked = [];
+    const { localize } = globalThis.game.i18n;
+    globalThis.game.i18n.localize = (key) => {
+      asked.push(key);
+      return key === MORE_KEY ? '{count} further' : key;
+    };
+    try {
+      const target = await mountTable([row('a', { bars: [bar('a', 0.1)], more: 3 })]);
+      assert.ok(asked.includes(MORE_KEY), 'the default is looked up under its key');
+      const more = target.querySelector('[data-data-table-progress-more]');
+      assert.equal(more.textContent, '3 further');
+    } finally {
+      globalThis.game.i18n.localize = localize;
+    }
+  });
+
+  it('falls back to the localized default for a blank moreTemplate', async () => {
+    const asked = [];
+    const { localize } = globalThis.game.i18n;
+    globalThis.game.i18n.localize = (key) => {
+      asked.push(key);
+      return key === MORE_KEY ? '{count} further' : key;
+    };
+    try {
+      for (const moreTemplate of ['', ' '.repeat(3), 4, null]) {
+        asked.length = 0;
+        const columns = [COLUMNS[0], { ...COLUMNS[1], moreTemplate }];
+        const target = await mountTable([row('a', { bars: [bar('a', 0.1)], more: 2 })], {
+          columns,
+        });
+        assert.ok(asked.includes(MORE_KEY), `${JSON.stringify(moreTemplate)} falls back`);
+        assert.equal(
+          target.querySelector('[data-data-table-progress-more]').textContent,
+          '2 further'
+        );
+        harness.remount();
+      }
+    } finally {
+      globalThis.game.i18n.localize = localize;
+    }
+  });
+
   it('keeps the row’s own selection and actions behaviour', async () => {
     const picked = [];
     const target = await mountTable([row('a', { bars: [bar('a', 0.1)] })], {
@@ -229,37 +302,21 @@ describe('the DataTable progress cell', () => {
 });
 
 describe('a sortable progress column', () => {
-  const ROWS = [
-    row('low', { bars: [bar('a', 0.1), bar('b', 0.2)] }),
-    row('high', { bars: [bar('a', 1), bar('b', 0.8)] }),
-    row('none', { bars: [] }),
-    row('mid', { bars: [bar('a', 0.5), bar('b', 0.5), bar('c', 0.5), bar('d', 0.5)] }),
-  ];
-  const ordered = (dir) =>
-    ROWS.toSorted(
-      (left, right) =>
-        (cells.progressMean(left.work) - cells.progressMean(right.work)) * (dir === 'asc' ? 1 : -1)
-    );
-
   it('writes aria-sort and a sort button on the column while onSort is passed', async () => {
     const calls = [];
-    const target = await mountTable(ordered('desc'), {
-      sort: { key: 'work', dir: 'desc' },
-      onSort: (next) => {
-        calls.push(next);
-      },
-    });
+    const target = await mountTable(
+      [row('a', { bars: [bar('a', 1)] }), row('b', { bars: [bar('a', 0.1)] })],
+      {
+        sort: { key: 'work', dir: 'desc' },
+        onSort: (next) => {
+          calls.push(next);
+        },
+      }
+    );
     const head = target.querySelectorAll(':scope thead th')[1];
     assert.equal(head.getAttribute('aria-sort'), 'descending');
     head.querySelector('button').click();
     assert.deepEqual(calls, [{ key: 'work', dir: 'asc' }]);
-  });
-
-  it('lists the rows in the order of their mean, either way', async () => {
-    const down = await mountTable(ordered('desc'), { sort: { key: 'work', dir: 'desc' } });
-    assert.deepEqual(rowKeys(down), ['high', 'mid', 'low', 'none']);
-    harness.remount();
-    const up = await mountTable(ordered('asc'), { sort: { key: 'work', dir: 'asc' } });
-    assert.deepEqual(rowKeys(up), ['none', 'low', 'mid', 'high']);
+    assert.deepEqual(rowKeys(target), ['a', 'b'], 'the table lists the rows as it is given them');
   });
 });

@@ -5662,8 +5662,9 @@ Each bar is a compact 6px [`FillBar`](#fillbar) with `role="progressbar"`, named
 The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar you list past the third; with N of 0 there is no line.
 The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so word it in the world's language.
 A `'progress'` column is not end-aligned; a value that is not an object draws nothing, and so does one with no bar.
-Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of the mean of every bar's clamped `value`, bars past the third included, a row with no bar counting 0, and the header's `aria-sort` and `onSort` are as for any column.
-A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `version` 1, draws a `'progress'` column as text and refuses neither, so put the share in the row's text too where a reader must have it.
+Fabricate sorts nothing, so where the column is `sortable` you compute each row's mean of every bar's clamped `value`, bars past the third included and a row with no bar counting 0, and pass `rows` in that order, and the header's `aria-sort` and `onSort` are as for any column.
+A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `version` 1, refuses neither and draws a `'progress'` column as a `'text'` cell, which reads "[object Object]" for a bar object.
+`describe('DataTable')` lists only the `columns` key, not the kinds it takes, so check `describe('EditorTabs').props` for `fill`, which shipped with the progress cell, before you rely on the column, and draw the share in text where it is absent.
 An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.

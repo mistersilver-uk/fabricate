@@ -1050,6 +1050,7 @@ test('(a) an EditorTabs change publishes its twenty frames, then the specimen th
     'player-salvage',
     'player-gathering-events',
     'manager-published-tabs-specimen',
+    'manager-published-tabs-fill-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

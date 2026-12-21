@@ -499,6 +499,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The strip mounted through the published seam, keyboard-selected, and the three
     // that mount it with and without a Fabricate root above its target.
     'manager-published-tabs-specimen',
+    'manager-published-tabs-fill-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

@@ -1005,7 +1005,10 @@ const FORCED_COLOUR_EDGES = Object.freeze({
   ],
 });
 
-/** The rules of one file's `<style>` its forced-colours edge pins exempt, and each pin no rule meets. */
+/**
+ * The `outline*` declarations of the rules of one file's `<style>` its forced-colours edge pins
+ * exempt, nothing else of those rules, and each pin no rule meets.
+ */
 function forcedEdgeFaults(file, css, pinned = []) {
   const exempt = new Set();
   const forced = [];
@@ -1025,7 +1028,11 @@ function forcedEdgeFaults(file, css, pinned = []) {
   }
   const faults = pinned.flatMap((selector) => {
     const matched = forced.filter((rule) => writtenPrelude(css, rule) === selector);
-    for (const rule of matched) exempt.add(rule);
+    for (const rule of matched) {
+      for (const node of walkNodes(rule.block)) {
+        if (node.type === 'Declaration' && node.property.startsWith('outline')) exempt.add(node);
+      }
+    }
     return matched.length > 0
       ? []
       : [`${file} pins the forced-colours edge ${selector}, which no such rule writes`];
@@ -1376,7 +1383,13 @@ describe('each published entry that draws a control', () => {
     );
     for (const [file, selectors] of Object.entries(FORCED_COLOUR_EDGES)) {
       assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
-      assert.deepEqual(forcedEdgeFaults(file, SHIPPED.component(file).css, selectors).faults, []);
+      const { exempt, faults } = forcedEdgeFaults(file, SHIPPED.component(file).css, selectors);
+      assert.deepEqual(faults, []);
+      assert.ok(exempt.size >= selectors.length, 'each pinned rule exempts its outline');
+      for (const node of exempt) {
+        assert.equal(node.type, 'Declaration', 'a pin exempts declarations, never a rule');
+        assert.ok(node.property.startsWith('outline'), `${node.property} is not an outline`);
+      }
       assert.deepEqual(forcedEdgeFaults(file, SHIPPED.component(file).css, ['.nothing']).faults, [
         `${file} pins the forced-colours edge .nothing, which no such rule writes`,
       ]);

@@ -108,12 +108,6 @@ export function progressCell(value) {
   };
 }
 
-/** A progress cell's sort key: the mean of every bar's `value`, 0..1, and 0 when it holds none. */
-export function progressMean(value) {
-  const bars = barsOf(value);
-  return bars.length === 0 ? 0 : bars.reduce((sum, bar) => sum + bar.value, 0) / bars.length;
-}
-
 const SAFE = /[A-Za-z0-9]/;
 const encoder = new TextEncoder();
 

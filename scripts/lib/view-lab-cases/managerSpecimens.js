@@ -515,6 +515,12 @@ const TABS_PANEL = `${TABS_GROUND} > [data-lab-tabs-panel]`;
 /** Sized to the fixture's 360px ground, its strip and its one panel. */
 const TABS_WINDOW = Object.freeze({ width: 480, height: 240 });
 
+/** The filled tabs fixture's ground and a strip's target by its key, wide and narrow. */
+const TABS_FILL_GROUND = '[data-lab-tabs-fill]';
+const TABS_FILL_TARGET = (key) => `${TABS_FILL_GROUND} > [data-lab-tabs-fill-target="${key}"]`;
+/** Sized to the fixture's 480px ground and its two strips. */
+const TABS_FILL_WINDOW = Object.freeze({ width: 560, height: 260 });
+
 /** The segmented fixture's filter ground and target, and a filter segment and its radio, by value. */
 const SEGMENTED_GROUND = '[data-lab-segmented-ground="filter"]';
 const SEGMENTED_TARGET = `${SEGMENTED_GROUND} > [data-lab-segmented="filter"]`;
@@ -2454,6 +2460,29 @@ export const CASES = Object.freeze([
       ],
     },
     position: TABS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `EditorTabs.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-tabs-fill-specimen',
+    label:
+      'Specimen, mounted through the published seam — two tab strips mounted with fill on a 480px column of the window’s --fab-bg-1 ground, each tab taking an equal share of its strip. The wide strip, the whole column, holds Characters with a count of 4, Group projects, selected, with a count of 2, and History, each a third of the strip with its label centred and read in full. The narrow strip, 240px of the column, holds Party, Group projects, selected, and Log, again a third each, and Group projects is wider than its share, so its label is cut with an ellipsis and carries its full words as a title while Party and Log read in full. Every tab is 46px tall over the strip’s 1px rule, and the selected one is in the accent ink over its 2px accent underline. The frame cannot show the title text, which the mounted suites read',
+    // Beyond the smoke: a companion mounts it through `api.ui` with `fill`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-tabs-fill' },
+    steps: [],
+    // The narrow strip's cut label, which only a filled strip writes: its title.
+    expectSelector: `${TABS_FILL_TARGET('narrow')} > [role="tablist"].is-fill > [role="tab"] > span[title]`,
+    expectContained: [
+      ...['wide', 'narrow'].map((key) => ({
+        container: TABS_FILL_GROUND,
+        target: TABS_FILL_TARGET(key),
+      })),
+      { container: '.window-content', target: TABS_FILL_GROUND },
+    ],
+    position: TABS_FILL_WINDOW,
     kinds: ['manager', 'specimen'],
     // `EditorTabs.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,

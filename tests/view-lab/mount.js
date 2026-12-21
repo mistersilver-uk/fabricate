@@ -798,6 +798,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-button-forms': () => import('./fixtures/PublishedButtonForms.svelte'),
   // A three-tab strip whose selection the companion's own update draws.
   'published-tabs': () => import('./fixtures/PublishedTabs.svelte'),
+  // Two filled tab strips, a wide one and a narrow one whose long label truncates.
+  'published-tabs-fill': () => import('./fixtures/PublishedTabsFill.svelte'),
   // A breakage choice of three cards whose choice the companion's own update draws.
   'published-option-cards': () => import('./fixtures/PublishedOptionCards.svelte'),
   // Four activity cards capped at two, whose picks the companion's own update draws.

@@ -47,7 +47,7 @@ const ROWS = Object.freeze([
     name: 'Wren',
     work: {
       bars: [
-        bar('Tend the Herb Garden', 0.25, 'accent'),
+        bar('Herb garden', 0.25, 'accent'),
         bar('Forge blades for the guild caravan and its long road north', 0.5),
         bar('Map the valley', 1, 'success'),
       ],
@@ -141,6 +141,10 @@ const barsIn = (place) =>
           label: box(label),
           labelCut: label.scrollWidth > label.clientWidth,
           figure: box(node.querySelector('.fabricate-data-table-progress-figure')),
+          figureCut: (() => {
+            const figure = node.querySelector('.fabricate-data-table-progress-figure');
+            return figure.scrollWidth > figure.clientWidth;
+          })(),
         };
       }),
       more: box(
@@ -184,6 +188,16 @@ describe('the DataTable progress cell, rendered', () => {
         }
         assert.equal(bars[1].labelCut, true, 'the long label is cut');
         assert.equal(bars[0].labelCut, false, 'a short label is not');
+      });
+
+      it('holds a 100% figure inside its own column, in its mono face', async () => {
+        const { bars } = await barsIn(place);
+        assert.equal(bars[2].figureCut, false, 'the 100% figure spills past its column');
+        assert.ok(
+          bars.every(({ figureCut }) => !figureCut),
+          'no figure spills'
+        );
+        assert.ok(bars[2].figure.right <= bars[2].row.right + 0.01);
       });
 
       it('lines the figures up on one right edge and puts the more line below the last bar', async () => {

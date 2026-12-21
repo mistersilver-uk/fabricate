@@ -13,7 +13,7 @@
   - `{...rest}` lands on the cell's root, written after `class`.
 
   Invariants:
-  - Each track is a `role="progressbar"` named by its label, with `aria-valuemin`, `aria-valuemax` and
+  - Each track is a `role="progressbar"` named by `aria-labelledby` its label's own span, with `aria-valuemin`, `aria-valuemax` and
     `aria-valuenow` as the whole-number percentage; the drawn percentage is `aria-hidden`, so the
     value is read once.
   - Every part may shrink, so the cell holds in a narrow column and wherever its row is laid out.
@@ -24,19 +24,24 @@
 
   let { value = null, moreTemplate = '+{count} more', class: extraClass = '', ...rest } = $props();
 
+  const stem = $props.id();
   const progress = $derived(progressCell(value));
 </script>
 
 <span class={['fabricate-data-table-progress', extraClass]} data-data-table-progress="" {...rest}>
   {#each progress.bars as bar, index (index)}
     <span class="fabricate-data-table-progress-bar" data-data-table-progress-bar="">
-      <span class="fabricate-data-table-progress-label" title={bar.label}>{bar.label}</span>
+      <span
+        class="fabricate-data-table-progress-label"
+        id={`${stem}-label-${index}`}
+        title={bar.label}>{bar.label}</span
+      >
       <FillBar
         density="compact"
         tone={bar.tone || undefined}
         value={bar.percent}
         role="progressbar"
-        aria-label={bar.label}
+        aria-labelledby={`${stem}-label-${index}`}
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow={bar.percent}
@@ -60,7 +65,7 @@
 
   .fabricate-data-table-progress-bar {
     display: grid;
-    grid-template-columns: minmax(0, 9rem) minmax(3.75rem, 1fr) 3ch;
+    grid-template-columns: minmax(0, 9rem) minmax(3.75rem, 1fr) 2rem;
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
