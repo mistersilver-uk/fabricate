@@ -39,6 +39,7 @@ import {
   POLL_INTERVAL_MS,
   SLACK_MS,
 } from '../scripts/lib/screenshotEvidenceMatching.js';
+import { carryOutputs, planCarry } from '../scripts/lib/viewLabCarry.js';
 import { renderMatrix } from '../scripts/lib/viewLabShards.js';
 // The channel resolver the publishers themselves import, so a channel declared by the scalar
 // back-compat shape is not invisible to this file's second reading of the same config.
@@ -235,6 +236,8 @@ function forkContext(sameRepo) {
         },
       },
     },
+    // Every producer stage succeeded with frames to publish, so only the fork condition decides.
+    needs: producerNeeds('success', {}, { apps: 'case-a', verify: 'true', carry: '', library: '' }),
   };
 }
 
@@ -442,14 +445,16 @@ test('a code event decides the screenshot gate where the capture finishes, witho
     assert.equal(resultOf(producerNeeds(result, overrides)), expected, row);
   }
 
-  // Selected exactly when the producer's stages run, and eligible exactly when capture can run.
+  // Selected exactly when the producer verifies or carries, so a carry-only run still reports.
   const selected = unwrap(step.env.CAPTURE_SELECTED);
-  const stagesIf = unwrap(workflow.jobs['warm-foundry'].if);
   for (const ids of ['', 'case-a']) {
-    for (const library of ['', 'coverage']) {
-      const context = { needs: producerNeeds('success', {}, { ids, library }) };
-      const row = JSON.stringify({ ids, library });
-      assert.equal(evaluate(selected, context), evaluate(stagesIf, context), row);
+    for (const [library, publication] of [['', null], ['coverage', null], ['', { cases: [ids] }]]) {
+      const cases = ids ? [ids] : [];
+      const plan = { selected: cases, required: cases, render: true, library, delta: [] };
+      const outputs = { ids, library, ...carryOutputs(planCarry({ ...plan, publication })) };
+      const row = JSON.stringify(outputs);
+      const due = outputs.verify === 'true' || outputs.carry !== '';
+      assert.equal(evaluate(selected, { needs: producerNeeds('success', {}, outputs) }), due, row);
     }
   }
   assert.equal(evaluate(selected, { needs: producerNeeds('success', {}, { ids: 'a' }) }), true);
@@ -502,46 +507,35 @@ test('the capture workflow publishes only after every shard and the chrome verif
   const jobs = parseJobs(source);
 
   assert.deepEqual(needsOf(jobs.capture).sort(), ['render', 'select', 'verify-chrome']);
-  assert.equal(
-    unwrap(jobs.capture.if),
-    'github.event.pull_request.head.repo.full_name == github.repository'
-  );
-  // A status function would let capture publish past a failed or skipped dependency.
-  assert.doesNotMatch(unwrap(jobs.capture.if), /\b(?:always|failure|cancelled|success)\(/);
-  // capture only runs after render ran, so its steps key on what select chose, never on render.
+  // Its steps key on what select chose, never on render; its `if:` is judged by a truth table.
   const keyed = jobs.capture.steps.filter((step) => step.if);
   assert.ok(keyed.length >= 3, 'capture no longer gates its downloads on the selection');
   for (const step of keyed) {
     const paths = unwrap(step.if).match(/[a-z_]+(?:\.[\w-]+)+/gi) ?? [];
     assert.ok(
       paths.length > 0 &&
-        paths.every((name) => /^needs\.select\.outputs\.(?:apps|library)$/.test(name)),
+        paths.every((name) => /^needs\.select\.outputs\.(?:apps|carry|library)$/.test(name)),
       `capture's "${labelOf(step)}" keys on ${paths.join(', ') || 'nothing'}`
     );
   }
   assert.doesNotMatch(source, /has_ui/, 'the capture keys rendering on `render`, not on the gate');
-  // The harvest is warmed and verified for any selection, rendered or not, app or library.
+  // The harvest is warmed and verified whenever the plan says so: anything renders, or no carry.
   for (const name of ['warm-foundry', 'verify-chrome']) {
-    assert.equal(
-      unwrap(jobs[name].if),
-      "needs.select.outputs.ids != '' || needs.select.outputs.library != ''",
-      `${name} must key on ids or library`
-    );
+    assert.equal(unwrap(jobs[name].if), "needs.select.outputs.verify == 'true'", name);
   }
 });
 
 test('the render job runs exactly when the shard plan holds a leg', () => {
   // App shards key on `render`, never on the gate; library units add a leg of their own.
+  // `apps` is what renders: empty when nothing does, or when every required frame carries.
   const renderIf = unwrap(screenshotJobs().render.if);
-  for (const ids of ['', 'case-a']) {
-    for (const render of ['false', 'true']) {
-      for (const library of ['', 'coverage']) {
-        const row = JSON.stringify({ ids, render, library });
-        const runs = Boolean(evaluate(renderIf, selectOutputs({ ids, render, library })));
-        assert.equal(runs, (ids !== '' && render === 'true') || library !== '', row);
-        const cases = ids === '' ? [] : [{ id: ids }];
-        assert.equal(renderMatrix(cases, render === 'true', library).length > 0, runs, row);
-      }
+  for (const apps of ['', 'case-a']) {
+    for (const library of ['', 'coverage']) {
+      const row = JSON.stringify({ apps, library });
+      const runs = Boolean(evaluate(renderIf, selectOutputs({ apps, library })));
+      assert.equal(runs, apps !== '' || library !== '', row);
+      const cases = apps === '' ? [] : [{ id: apps }];
+      assert.equal(renderMatrix(cases, true, library).length > 0, runs, row);
     }
   }
 });
@@ -642,10 +636,12 @@ test('select fetches the changed files once, then picks the library units ahead 
     'one fetch of the changed files, ahead of both selections'
   );
   assert.equal(cases.env.LIBRARY, '${{ steps.library.outputs.library }}');
-  assert.match(cases.run, /view-lab-shards\.mjs plan "\$IDS" "\$RENDER" "\$LIBRARY"\)/);
+  const shards = stepNamed(select, 'Plan the render shards');
+  assert.match(shards.run, /view-lab-shards\.mjs plan "\$APPS" "\$RENDER" "\$LIBRARY"\)/);
+  assert.equal(shards.env.APPS, '${{ steps.carry.outputs.apps }}');
   const outputs = jobOutputs(source, 'select');
   assert.equal(outputs.library, '${{ steps.library.outputs.library }}');
-  assert.equal(outputs.apps, '${{ steps.select.outputs.apps }}');
+  assert.equal(outputs.apps, '${{ steps.carry.outputs.apps }}');
   assert.equal(outputs.primary, '${{ steps.select.outputs.primary }}');
   assert.match(cases.run, /primaryCaseIds\(files, \{ patches \}\)/);
   assert.match(cases.run, /echo "primary=\$PRIMARY" >> "\$GITHUB_OUTPUT"/);
@@ -675,31 +671,6 @@ function runStepBody(run, { cwd, env = {} }) {
   });
   return { ...result, outputs: readStepOutputs(outputFile) };
 }
-
-test("select's apps output is the case ids when they render, and empty when they do not", () => {
-  const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');
-  const start = run.indexOf('APPS=');
-  const end = run.indexOf('\n', run.indexOf('echo "apps='));
-  assert.ok(start !== -1 && end > start, 'the case step no longer computes APPS');
-  const dir = mkdtempSync(path.join(tmpdir(), 'select-apps-'));
-  try {
-    mkdirSync(path.join(dir, 'work'));
-    for (const [ids, render, apps] of [
-      ['a,b', 'true', 'a,b'],
-      ['a,b', 'false', ''],
-      ['', 'true', ''],
-    ]) {
-      const result = runStepBody(run.slice(start, end), {
-        cwd: path.join(dir, 'work'),
-        env: { IDS: ids, RENDER: render },
-      });
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.outputs.apps, apps, JSON.stringify({ ids, render }));
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 test("select splits the selection's three lines into render, ids and primary", () => {
   const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');

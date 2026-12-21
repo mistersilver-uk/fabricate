@@ -1011,6 +1011,14 @@ A block with no end marker runs to the next start marker or to the next `#` or `
 The publisher replaces the first block and deletes every later one, keeping any text between them, and the check masks every block, so no frame in a block counts as hand-supplied.
 An image in a Screenshots section that is NOT inside that managed block satisfies the check outright, with no matching applied — that is what keeps the maintainer-pasted path and the fork path working, since a drag-and-dropped GitHub attachment carries no case id and no head SHA.
 
+A push that changes nothing a frame can depict renders nothing again.
+Each capture writes `<prefix>/<pr>/<head-sha>/published.json` beside its frames, after every frame has uploaded, recording the commit they rendered from, the cases it published and the run that rendered each one.
+On the next push `select` reads the head the managed block's frames carry, fetches that record over the public bucket URL, fetches the rendered commit and diffs it against the new merge commit.
+When every changed path is documentation (`docs/**`, `**/*.md`), a specification (`openspec/**`), agent guidance (`.agents/**`, `.claude/**`) or a test outside `tests/view-lab/` that the lab does not import, the selected cases that were published before carry forward and only the rest render.
+The `capture` job downloads the carried frames, fails if any is missing, and publishes them under the new head with a note linking the run that rendered them, so the check matches them exactly as it matches a rendered frame.
+Any other changed path, a missing or unreadable record, a failed fetch of the rendered commit, or a carried frame no longer in the bucket renders every selected case.
+Only the `capture` job writes the record, so a local `screenshots:ui:publish` never seeds a carry.
+
 A failing check names which problem it is, via a distinct `::error::<code>` prefix: `no-screenshots-section`, `capture-run-not-found`, `capture-run-failed`, `capture-published-nothing`, `no-frames-for-this-head`, `no-frames-for-changed-views`, `capture-cancelled`, `capture-did-not-conclude`, or `pull-request-read-failed`.
 The last of these fires when the check cannot re-read the live PR body after the producer concludes, for example on a rate limit or a transient error from the API.
 It is deliberately distinct from `capture-published-nothing`, because an unread body is not evidence that the producer published nothing.

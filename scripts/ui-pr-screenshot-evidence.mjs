@@ -30,6 +30,7 @@ import {
   BULK_SELECTION_MATCH,
   ENVIRONMENT_EDITOR_STATE_MATCHES,
 } from './lib/view-lab-cases/caseConstants.js';
+import { PUBLICATION_RECORD, carriedFramesNote, serializePublicationRecord } from './lib/viewLabCarry.js';
 // The View Lab's own case registry, for the two things a published frame needs and this file cannot
 // derive: what to call it, whether it needs a caption, and where the Primitive Lab's boundary lies.
 import { evidenceNoteForCaseId, isPrimitiveLabPath, labelForCaseId } from './lib/viewLabCases.js';
@@ -1549,11 +1550,11 @@ function frameMarkdown(prNumber, alt, caption, url) {
  * compact list of the rest, the list dropped only when one frame and it cannot fit together.
  */
 // ratchet-exempt(lint): the publisher's tested API, beside the other exports this script carries.
-export function buildCappedScreenshotBlock({ prNumber, uploaded = [], currentBody = '', librarySection = '', primaryCases = [], indexUrl, runUrl } = {}) {
+export function buildCappedScreenshotBlock({ prNumber, uploaded = [], currentBody = '', librarySection = '', primaryCases = [], indexUrl, runUrl, notes = '' } = {}) {
   const total = uploaded.length;
   const bodyOf = (head, frames, tail) => upsertScreenshotsBlock(
     currentBody,
-    [head, buildScreenshotMarkdown(prNumber, frames), tail, librarySection].filter(Boolean).join('\n\n'),
+    [notes, head, buildScreenshotMarkdown(prNumber, frames), tail, librarySection].filter(Boolean).join('\n\n'),
   );
   const full = bodyOf('', uploaded, '');
   if (full.length <= SCREENSHOT_BODY_MAX || total < 2) return { body: full, embedded: total, total, listDropped: false };
@@ -1870,6 +1871,14 @@ function buildLibrarySection(prNumber, { uploaded = [], notCaptured = [] } = {})
 }
 
 /** Puts `<prScope>/index.html` listing every frame; a failed put throws, as a frame's does. */
+/** Puts `<prScope>/published.json`, each case mapped to the run that rendered its frame. */
+async function putPublicationRecord({ cfg, put, prScope }, { headSha, renderedSha, uploaded, carried, runUrl }) {
+  const cases = uploaded.map(frame => frame.viewId);
+  const runs = Object.fromEntries(cases.map(id => [id, carried?.cases?.includes(id) ? carried.runs?.[id] : runUrl]));
+  const body = serializePublicationRecord({ head: headSha, rendered: renderedSha, cases, runs });
+  await put({ bucket: cfg.bucket, key: `${prScope}/${PUBLICATION_RECORD}`, body, contentType: 'application/json' });
+}
+
 async function putScreenshotIndex({ cfg, put, prScope }, prNumber, uploaded) {
   const body = buildScreenshotIndexHtml({ title: `PR #${prNumber} screenshots`, baseUrl: cfg.baseUrl, frames: uploaded });
   await put({ bucket: cfg.bucket, key: `${prScope}/index.html`, body, contentType: 'text/html' });
@@ -1906,6 +1915,8 @@ export async function publishScreenshotEvidence({
   libraryTargets = '',
   primaryCases = [],
   runUrl,
+  renderedSha,
+  carried,
 } = {}) {
   const normalizedPrNumber = requirePrNumber(prNumber, 'publish');
   const destinationRoot = resolve(root, dir || `tmp/pr-screenshots/${normalizedPrNumber}`);
@@ -1933,6 +1944,11 @@ export async function publishScreenshotEvidence({
     ? await uploadScreenshotObjects({ prNumber: normalizedPrNumber, files, root, config, putObject, headSha, labelForId })
     : [];
   const libraryResult = await publishLibraryFrames(library, { prNumber: normalizedPrNumber, headSha, root, config, putObject });
+  // Written only once every frame is uploaded, and only by the capture, which alone passes `renderedSha`.
+  if (uploaded.length > 0 && headSha && renderedSha) {
+    const destination = await s3Destination({ prNumber: normalizedPrNumber, headSha, root, config, putObject });
+    await putPublicationRecord(destination, { headSha, renderedSha, uploaded, carried, runUrl });
+  }
 
   const repoArgs = repo ? ['--repo', repo] : [];
   const view = runGh(['pr', 'view', String(normalizedPrNumber), ...repoArgs, '--json', 'body', '--jq', '.body']);
@@ -1951,6 +1967,7 @@ export async function publishScreenshotEvidence({
     primaryCases,
     indexUrl: scope && `${scope.cfg.baseUrl}/${scope.prScope}/index.html`,
     runUrl,
+    notes: carriedFramesNote(carried),
   });
   if (embedded < total) {
     await putScreenshotIndex(await s3Destination({ ...destinationOptions, putObject }), normalizedPrNumber, uploaded);
@@ -2327,6 +2344,8 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       libraryTargets: args.libraryTargets,
       primaryCases: String(args.primaryCases ?? '').split(',').map(id => id.trim()).filter(Boolean),
       runUrl: args.runUrl || undefined,
+      renderedSha: args.renderedSha || undefined,
+      carried: args.carriedFile && existsSync(args.carriedFile) ? JSON.parse(readFileSync(args.carriedFile, 'utf8')) : undefined,
     });
     reportPublished(result, args.pr);
     return;
