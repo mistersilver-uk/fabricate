@@ -39,6 +39,9 @@ const GATE_SCRIPT = 'scripts/format-check.mjs';
 const GATE_TARGETS = ['.'];
 const FORMAT_ARGV = ['node', GATE_SCRIPT, '--write'];
 const FORMAT_CHECK_ARGV = ['node', GATE_SCRIPT];
+// The real run below hands Prettier the gate's arguments with `src`, which holds every component,
+// in place of `.`: the reach is proved without a second whole-repository format pass.
+const REACH_TARGETS = ['src'];
 
 /** A throwaway directory holding one `Component.svelte`, and a disposer. */
 function withFixtureComponent(source, run) {
@@ -250,7 +253,7 @@ describe('format:check actually reaches the component corpus when executed', () 
     // five async tests which each call `getFileInfo` over all 267 components, so comparing against
     // it would widen the window being described by seconds for no gain.
     const before = listSvelteComponents(path.join(repoRoot, 'src'));
-    const result = runPrettierCheck([...prettierGateArgs(GATE_TARGETS), '--log-level', 'debug']);
+    const result = runPrettierCheck([...prettierGateArgs(REACH_TARGETS), '--log-level', 'debug']);
     const after = listSvelteComponents(path.join(repoRoot, 'src'));
     const report = formatCheckReport(result, before, after);
     // The bracketing is asserted, not just taken: `before`/`after` are what the listing diff is

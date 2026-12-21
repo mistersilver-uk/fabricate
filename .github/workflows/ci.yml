@@ -60,6 +60,16 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      # The mounted harness's Svelte compile cache (tests/helpers/svelteCompileCache.js). Restored
+      # after the install, which empties node_modules. A key is immutable, so each run saves its own
+      # and restores the newest of its lockfile and shard.
+      - name: Cache Svelte test compiles
+        uses: actions/cache@v5
+        with:
+          path: node_modules/.cache/fabricate-svelte-tests
+          key: svelte-compile-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: svelte-compile-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ matrix.shard }}-
+
       # Chromium is a real dependency of this job: the computed-style parity guards in
       # tests/components/** launch it, because happy-dom cannot compute a cascade. It is
       # cached rather than installed every run, which is the idiom foundry-integration.yml
@@ -99,7 +109,8 @@ jobs:
       # TEE'd to RUNNER_TEMP rather than the workspace: several suites scan the repository tree, and
       # a stray file appearing there mid-run is a test input. `pipefail` keeps the step's status the
       # runner's rather than `tee`'s, which always succeeds.
-      # `test:shard` is `npm test` plus `--test-shard`, which node only honours BEFORE the glob, so
+      # `test:shard` is `npm test` plus `--test-shard` and the reporters (TAP on stdout, per-file
+      # timings to the job summary), which node only honours BEFORE the glob, so
       # `npm test -- --test-shard=…` would silently run the whole suite in every shard.
       - name: Run unit tests
         run: |

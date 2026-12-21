@@ -12,7 +12,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compile, compileModule } from 'svelte/compiler';
 import { createClassComponent } from 'svelte/legacy';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from './svelte-dom.js';
@@ -23,6 +22,7 @@ import {
   CONTEXT_LOCALIZED_COMPONENTS,
   IMPLIED_MODULES,
 } from './impliedComponentModules.js';
+import { sharedSvelteCompileCache } from './svelteCompileCache.js';
 
 const STATIC_IMPORT_PATTERN =
   /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
@@ -180,9 +180,14 @@ export function installComponentTestGlobals({ i18n } = {}) {
 
 /**
  * Build the compile/write helpers bound to a repo root and a (lazily read) temp dir. `getTempRoot`
- * is a thunk so callers can declare the temp dir up front and assign it inside `before()`.
+ * is a thunk so callers can declare the temp dir up front and assign it inside `before()`. Compiles
+ * go through `cache`; the import rewrite runs on every write, so it is never cached.
  */
-export function createSvelteCompiler(repoRoot, getTempRoot) {
+export function createSvelteCompiler(
+  repoRoot,
+  getTempRoot,
+  { cache = sharedSvelteCompileCache() } = {}
+) {
   function writeCompiledSvelte(sourcePath) {
     // A suite compiling a component gets the modules it implies beside it.
     for (const implied of impliedModules([sourcePath], [], () => true)) {
@@ -191,7 +196,7 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
       else writeCompiledSvelte(implied);
     }
     const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
-    const compiled = compile(source, {
+    const compiled = cache.compile('compile', sourcePath, source, {
       filename: sourcePath,
       generate: 'client',
       dev: true,
@@ -199,7 +204,7 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
     });
     const destination = join(getTempRoot(), `${sourcePath}.js`);
     mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, rewriteClientImports(compiled.js.code));
+    writeFileSync(destination, rewriteClientImports(compiled.js));
   }
 
   function writeRawModule(modulePath) {
@@ -212,10 +217,14 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
   // tree as the mounted component, so a real store instance shares its Svelte signal runtime.
   function writeCompiledModule(modulePath) {
     const source = readFileSync(resolve(repoRoot, modulePath), 'utf8');
-    const compiled = compileModule(source, { filename: modulePath, generate: 'client', dev: true });
+    const compiled = cache.compile('compileModule', modulePath, source, {
+      filename: modulePath,
+      generate: 'client',
+      dev: true,
+    });
     const destination = join(getTempRoot(), `${modulePath}.js`);
     mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, rewriteClientImports(compiled.js.code));
+    writeFileSync(destination, rewriteClientImports(compiled.js));
   }
 
   return { writeCompiledSvelte, writeRawModule, writeCompiledModule };
