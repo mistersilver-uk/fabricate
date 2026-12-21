@@ -822,7 +822,9 @@ A registration that ADOPTS an existing entity writes a record that overrides onl
 A record whose `systemId` names no current system is a membership of a deleted system, reported by the `1.36.0` pass and never deleted by it.
 `deleteSystem` removes the records naming the system it deletes, so only records that predate it remain.
 The sanctioned component delete removes the system's record for each removed id once the persisted `craftingSystems` setting no longer holds the row, and a failed write is logged rather than thrown, leaving only an inert membership.
-An inert membership, a record whose system holds no row, is the `1.36.0` report's `unresolvedMemberships`, and it never refuses a world component delete.
+An inert membership, a record whose system holds no row, draws nothing from the read union, is no membership to the world catalogue (`ui-world-scope/spec.md` `## GM World Component Screens` requirement 12) and never refuses a world component delete.
+The `1.36.0` report names such a record (`unresolvedMemberships`) for an Essence or a Tool only; a component's is not reported.
+The `1.37.0` pass seeded the row of every component record a world held at upgrade, a torn removal's included, and a record that appears afterwards stays inert until the component is added again, which seeds the row over the existing record.
 
 Canonical mapping: `normalizeMemberships` / `resolveScopedDefinition` (`src/systems/scopedDefinitions.js`).
 `unionScopedDefinitions` (`src/systems/scopedDefinitionStore.js`) versus `CraftingSystemManager._scopeEntityBasis`.
