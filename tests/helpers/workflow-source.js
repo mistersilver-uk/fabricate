@@ -362,3 +362,44 @@ export function evaluate(expression, context) {
   assert.equal(position, tokens.length, 'unexpected trailing workflow expression tokens');
   return result;
 }
+
+const unquote = (item) => item.trim().replaceAll(/^['"]|['"]$/g, '');
+
+/** The `on.push.branches` block-sequence items, or `[]` when the workflow has no push trigger. */
+function pushBranches(on) {
+  const branches = nestedEntries(nestedEntries(on, 'push'), 'branches');
+  return branches
+    .filter((entry) => entry.text.startsWith('- '))
+    .map((entry) => unquote(entry.text.slice(2)));
+}
+
+/**
+ * A workflow's `pull_request` types, push branches, top-level concurrency and jobs.
+ *
+ * @param {string} source The workflow file's contents.
+ * @returns {{types: string[], pushBranches: string[], group: string, concurrency: object, jobs: object}} The workflow.
+ */
+export function parseWorkflow(source) {
+  const all = entries(source);
+  const on = section(all, 'on');
+  const pullRequest = nestedEntries(on, 'pull_request');
+  const typesEntry = pullRequest.find((entry) => key(entry.text) === 'types');
+  const types = typesEntry ? value(typesEntry.text).slice(1, -1).split(',').map(unquote) : [];
+  const concurrency = scalars(section(all, 'concurrency'));
+
+  return {
+    types,
+    pushBranches: pushBranches(on),
+    group: concurrency.group,
+    concurrency,
+    jobs: parseJobs(source),
+  };
+}
+
+/** A job's `needs:` as a list, whether written as a scalar or as a flow sequence. */
+export const needsOf = (job) =>
+  job.needs
+    .replaceAll(/^\[|\]$/g, '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
