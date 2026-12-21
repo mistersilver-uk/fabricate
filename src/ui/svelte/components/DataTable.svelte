@@ -19,7 +19,7 @@
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
 
-  A progress cell is `{ bars: [{ label, value, tone }], more }`, drawn by `DataTableProgress`: up to
+  A progress cell is `{ bars: [{ label, value, tone, tag }], more }`, drawn by `DataTableProgress`: up to
   three compact `FillBar`s, then "+N more". The column's `moreTemplate` words that line (`{count}`
   is N), else the localized English. A sortable progress column's order is the caller's: the mean of every bar's `value`.
 

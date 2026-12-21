@@ -49,7 +49,10 @@ const ROWS = Object.freeze([
       bars: [
         bar('Herb garden', 0.25, 'accent'),
         bar('Forge blades for the guild caravan and its long road north', 0.5),
-        bar('Map the valley', 1, 'success'),
+        {
+          ...bar('Map the valley', 1, 'success'),
+          tag: { label: 'Group', title: 'Group activity' },
+        },
       ],
       more: 2,
     },
@@ -141,6 +144,9 @@ const barsIn = (place) =>
           label: box(label),
           labelCut: label.scrollWidth > label.clientWidth,
           figure: box(node.querySelector('.fabricate-data-table-progress-figure')),
+          tagBox: node.querySelector('[data-data-table-progress-tag]')
+            ? box(node.querySelector('[data-data-table-progress-tag]'))
+            : null,
           figureCut: (() => {
             const figure = node.querySelector('.fabricate-data-table-progress-figure');
             return figure.scrollWidth > figure.clientWidth;
@@ -188,6 +194,22 @@ describe('the DataTable progress cell, rendered', () => {
         }
         assert.equal(bars[1].labelCut, true, 'the long label is cut');
         assert.equal(bars[0].labelCut, false, 'a short label is not');
+      });
+
+      it('draws a tag chip after its label, in the bar’s own row, the label cut only in the 300px table', async () => {
+        const { bars } = await barsIn(place);
+        const tagged = bars[2];
+        assert.ok(tagged.tagBox, 'the tagged bar draws its chip');
+        assert.equal(bars[0].tagBox, null);
+        assert.ok(tagged.tagBox.left >= tagged.label.right - 0.01, 'the chip follows the label');
+        assert.ok(tagged.tagBox.right <= tagged.track.left + 0.01, 'the chip clears the track');
+        if (place === 'narrow') {
+          // 300px leaves the label what the track, figure and chip leave it; it keeps its start.
+          assert.ok(tagged.label.width >= 48, `the label keeps ${tagged.label.width}px`);
+          assert.ok(tagged.tagBox.width >= 40, 'the chip is never squeezed');
+        } else {
+          assert.equal(tagged.labelCut, false, 'a short label is not cut by its tag');
+        }
       });
 
       it('holds a 100% figure inside its own column, in its mono face', async () => {

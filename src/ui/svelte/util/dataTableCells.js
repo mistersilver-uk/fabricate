@@ -82,6 +82,12 @@ export function actionsCell(value) {
 
 const unit = (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
 
+/** A bar's `tag`, `{ label, title }`: null when its `label` is blank, and a blank `title` is ''. */
+const tagOf = (tag) =>
+  isPlainObject(tag) && filled(tag.label)
+    ? { label: written(tag.label), title: filled(tag.title) ? written(tag.title) : '' }
+    : null;
+
 const barsOf = (value) =>
   (Array.isArray(value?.bars) ? value.bars : [])
     .filter((bar) => isPlainObject(bar) && filled(bar.label))
@@ -89,12 +95,14 @@ const barsOf = (value) =>
       label: written(bar.label),
       value: unit(bar.value),
       tone: PROGRESS_CELL_TONES.includes(bar.tone) ? bar.tone : '',
+      tag: tagOf(bar.tag),
     }));
 
 /**
- * A progress cell's value, `{ bars: [{ label, value, tone }], more }`, as the bars it draws and the
+ * A progress cell's value, `{ bars: [{ label, value, tone, tag }], more }`, as the bars it draws and the
  * count it leaves to "+N more". Each bar's `value` is clamped to 0..1 and drawn as `percent`, 0..100,
- * a bar with a blank `label` is dropped because it would name nothing, and only the first three are
+ * a bar with a blank `label` is dropped because it would name nothing, a `tag` is `{ label, title }`
+ * or null, and only the first three are
  * drawn, so `more` is the caller's own `more` (a whole number, else 0) plus the bars left undrawn.
  */
 export function progressCell(value) {

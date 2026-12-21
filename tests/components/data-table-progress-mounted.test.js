@@ -124,6 +124,22 @@ describe('the progress cell model', () => {
     );
   });
 
+  it('reads a bar’s tag as a label and an optional title, and drops one with no label', () => {
+    const tags = (...tagged) =>
+      cells
+        .progressCell({ bars: tagged.map((tag) => ({ ...bar('a', 0.1), tag })) })
+        .bars.map(({ tag }) => tag);
+    assert.deepEqual(
+      tags(
+        { label: 'Group', title: 'Group activity' },
+        { label: 'Party' },
+        { label: '  ', title: 'x' }
+      ),
+      [{ label: 'Group', title: 'Group activity' }, { label: 'Party', title: '' }, null]
+    );
+    assert.deepEqual(tags('Group', undefined, null), [null, null, null]);
+  });
+
   it('does not export a sort key: the mean of the bars is the caller’s to compute', () => {
     assert.equal(cells.progressMean, undefined);
   });
@@ -220,6 +236,50 @@ describe('the DataTable progress cell', () => {
       { bars: 3, more: '1' },
       { bars: 2, more: undefined },
     ]);
+  });
+
+  it('draws a bar’s tag as a neutral list chip after its label, its title the tooltip', async () => {
+    const target = await mountTable([
+      row('a', {
+        bars: [
+          { ...bar('Brew winter ale', 0.4), tag: { label: 'Group', title: 'Group activity' } },
+          { ...bar('Rest', 0.8), tag: { label: 'Party' } },
+          bar('Solo', 0.2),
+        ],
+      }),
+    ]);
+    const [grouped, untitled, plain] = barsIn(target);
+    const chip = grouped.querySelector('[data-data-table-progress-tag]');
+    assert.ok(chip.classList.contains('is-list'), 'the list density');
+    assert.ok(chip.classList.contains('is-neutral'), 'the neutral tone');
+    assert.equal(chip.getAttribute('title'), 'Group activity');
+    const label = grouped.querySelector('.fabricate-data-table-progress-label');
+    assert.ok(chip.parentElement.previousElementSibling === label, 'the chip follows the label');
+    assert.equal(
+      untitled.querySelector('[data-data-table-progress-tag]').hasAttribute('title'),
+      false
+    );
+    assert.equal(plain.querySelectorAll('[data-data-table-progress-tag]').length, 0);
+  });
+
+  it('describes a tagged bar by its tag and title, and an untagged one by nothing', async () => {
+    const target = await mountTable([
+      row('a', {
+        bars: [
+          { ...bar('Brew winter ale', 0.4), tag: { label: 'Group', title: 'Group activity' } },
+          { ...bar('Rest', 0.8), tag: { label: 'Party' } },
+          bar('Solo', 0.2),
+        ],
+      }),
+    ]);
+    const [grouped, untitled, plain] = barsIn(target).map(trackOf);
+    const describedBy = (track) => {
+      const node = target.querySelector(`[id="${track.getAttribute('aria-describedby')}"]`);
+      return node?.textContent.trim();
+    };
+    assert.equal(describedBy(grouped), 'Group: Group activity');
+    assert.equal(describedBy(untitled), 'Party');
+    assert.equal(plain.hasAttribute('aria-describedby'), false);
   });
 
   it('draws no bar for a bar with a blank label, nor counts it as more', async () => {
