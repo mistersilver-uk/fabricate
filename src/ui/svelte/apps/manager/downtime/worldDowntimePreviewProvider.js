@@ -117,7 +117,7 @@ const TAB_DEFINITIONS = Object.freeze({
           max: 60,
           marks: Object.freeze([Object.freeze({ value: 20 }), Object.freeze({ value: 60 })]),
         }),
-        rewards: Object.freeze([reward('story'), reward('recipe'), reward('coin')]),
+        rewards: Object.freeze([reward('recipe'), reward('coin')]),
       }),
       slot('fas fa-paw', 'ember', {
         standing: 12,
@@ -127,7 +127,7 @@ const TAB_DEFINITIONS = Object.freeze({
           max: 30,
           marks: Object.freeze([Object.freeze({ value: 10 }), Object.freeze({ value: 30 })]),
         }),
-        rewards: Object.freeze([reward('recipe'), reward('item'), reward('story')]),
+        rewards: Object.freeze([reward('recipe'), reward('story')]),
       }),
       slot('fas fa-leaf', 'vitality', {
         standing: -28,

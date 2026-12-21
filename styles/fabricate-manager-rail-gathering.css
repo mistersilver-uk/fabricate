@@ -414,6 +414,20 @@
 }
 
 /* The same chip, muted — the rail's Downtime marker once a companion holds the surface. */
+.fabricate-nav .manager-nav-premium .manager-nav-premium-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fabricate-nav .manager-nav-premium:has(.manager-nav-premium-text) {
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
 .fabricate-nav .manager-nav-premium.is-installed {
   color: var(--fab-accent);
   background: var(--fab-accent-soft);

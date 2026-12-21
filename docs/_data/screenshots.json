@@ -458,12 +458,12 @@
     {
       "case": "manager-world-downtime-tracking",
       "alt": "The Tracking tab of the Downtime preview, with the sales panel beside an example party board that shows the world date, each character's status and progress bars.",
-      "sha256": "b38b205cc59044a4a66bf87a65c2e81ff9c518b99da171e0285a59f428f19789"
+      "sha256": "c838e4d43697ec49233c343e92f614dcf192ed64b57b6b2aab55a0c2e702435e"
     },
     {
       "case": "manager-world-downtime-boards",
       "alt": "The Boards & people tab of the Downtime preview, with the sales panel beside an example list of a noticeboard and two patrons, each marked with who can see it.",
-      "sha256": "36f308e3926cbf3592a115c3b0f4d7f29a0ea1241bdcfc552f0bbbc48296a451"
+      "sha256": "715565d7fe59a92044a456688525d166cd56cb4ffe3439f3aec931d5164405fe"
     },
     {
       "case": "manager-checks-salvage-modifiers",

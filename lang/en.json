@@ -7075,7 +7075,6 @@
             "Subscribe": "Subscribe on Patreon and download Fabricate Premium",
             "SubscribeNote": "The version you download is yours forver, and doesn't require a Patreon subscription to keep working. Subsequent updates require an active Patreon subscription.",
             "PreviewNote": "Explore this preview of the Downtime Studio to see what you can do with Fabricate Premium.",
-            "BoardNote": "With Premium, this board updates as your players take work, hand it in and report it done, moves with world time and pays out rewards.",
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
             "BenefitsTitle": "Empower your players and bring your world to life, without giving up control.",
             "BenefitsNote": "Subscribe on Patreon to unlock it",
@@ -7273,24 +7272,21 @@
                 "Rows": {
                   "1": {
                     "Primary": "The Order Lumineous",
-                    "Secondary": "Gained 8 for recovering a relic at Understone",
+                    "Secondary": "Gained 8: recovered a relic",
                     "Badge": "Trusted",
                     "Rewards": {
                       "1": {
-                        "Label": "A Lightsworn escort between settlements"
-                      },
-                      "2": {
                         "Label": "Recipe knowledge: warding oil"
                       },
-                      "3": {
+                      "2": {
                         "Label": "50 gp a month"
                       }
                     },
-                    "NextRank": "Next rank: Lightsworn, 26 more to go"
+                    "NextRank": "Next rank: Lightsworn, 26 more"
                   },
                   "2": {
                     "Primary": "The Vânatül",
-                    "Secondary": "Gained 6 for hunting down a balehound",
+                    "Secondary": "Gained 6: hunted a balehound",
                     "Badge": "Known",
                     "Claim": "1 reward to claim",
                     "Rewards": {
@@ -7298,17 +7294,14 @@
                         "Label": "Recipe knowledge: bane oil"
                       },
                       "2": {
-                        "Label": "Cache of silvered ammunition"
-                      },
-                      "3": {
                         "Label": "Contacts in every frontier town"
                       }
                     },
-                    "NextRank": "Next rank: Kindred, 18 more to go"
+                    "NextRank": "Next rank: Kindred, 18 more"
                   },
                   "3": {
                     "Primary": "The Sisters of the Weald",
-                    "Secondary": "Lost 5 for damaging a Rûnskala boundary stone",
+                    "Secondary": "Lost 5: damaged a boundary stone",
                     "Badge": "Watched",
                     "Rewards": {
                       "1": {

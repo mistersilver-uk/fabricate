@@ -80,12 +80,6 @@
         </div>
       {/if}
       <WorldDowntimeBoardRows {preview} {copyBase} />
-      <!-- The design leads this footnote with a Font Awesome PRO glyph that renders 0x0 in Free,
-           which Foundry ships; `fa-wand-magic-sparkles` is the closest Free glyph. -->
-      <p class="downtime-board-note" data-downtime-board-note>
-        <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
-        {localize('FABRICATE.Admin.Manager.World.Downtime.BoardNote')}
-      </p>
     </Well>
   </InspectorCard>
 
@@ -313,19 +307,6 @@
 
   .downtime-board-clock {
     margin-top: var(--fab-space-3);
-  }
-
-  .downtime-board-note {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-chip);
-    margin-top: var(--fab-space-3);
-    padding: var(--fab-space-2);
-    border: 1px dashed var(--fab-border);
-    border-radius: 9px;
-    color: var(--fab-text-subtle);
-    font-size: 10px;
-    line-height: 1.4;
   }
 
   .downtime-benefits {

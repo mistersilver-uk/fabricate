@@ -280,8 +280,8 @@ describe('the Core Downtime preview draws two container levels', () => {
       [...row.querySelectorAll('[data-downtime-reward]')].map(
         (chip) => chip.dataset.downtimeReward
       );
-    assert.deepEqual(kinds(rows[0]), ['story', 'recipe', 'coin']);
-    assert.deepEqual(kinds(rows[1]), ['recipe', 'item', 'story']);
+    assert.deepEqual(kinds(rows[0]), ['recipe', 'coin']);
+    assert.deepEqual(kinds(rows[1]), ['recipe', 'story']);
     assert.deepEqual(
       kinds(rows[2]),
       ['story', 'item'],
@@ -295,7 +295,7 @@ describe('the Core Downtime preview draws two container levels', () => {
       [...rows[0].querySelectorAll('[data-downtime-reward]')].map((item) =>
         item.textContent.trim()
       ),
-      [1, 2, 3].map((reward) => copy('Factions', 1, `Rewards.${reward}.Label`)),
+      [1, 2].map((reward) => copy('Factions', 1, `Rewards.${reward}.Label`)),
       'each reward is a line under the next rank'
     );
     assert.deepEqual(
@@ -409,7 +409,6 @@ describe('the Core Downtime preview draws two container levels', () => {
     for (const hook of [
       '[data-downtime-cta-note]',
       '[data-downtime-board-subtitle]',
-      '[data-downtime-board-note]',
       '[data-downtime-benefits-note]',
       '.downtime-hero-copy h2',
       '.downtime-preview-note',

@@ -40,8 +40,8 @@ test('the downtime preview keeps a two-column hero and a four-across grid in an 
     `the four benefit cards stay four-across at a real window width (got ${real.gridTracks})`
   );
   assert.ok(
-    real.boardWidth < 400,
-    `and the board is still the narrow column, not a half-width block (${real.boardWidth}px)`
+    real.boardWidth >= 340 && real.boardWidth <= real.containerWidth / 2,
+    `and the board takes up to half the hero, never under its 340px floor (${real.boardWidth}px)`
   );
 
   // The fallbacks are half the claim.

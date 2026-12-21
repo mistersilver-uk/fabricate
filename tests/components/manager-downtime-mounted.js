@@ -440,15 +440,10 @@ export function registerDowntimeCases() {
     );
     const copy = (selector) => panel('tracking').querySelector(selector).textContent.trim();
     assert.deepEqual(
-      [
-        '[data-downtime-board-note]',
-        '[data-downtime-cta-note]',
-        '[data-downtime-benefits-note]',
-        '.downtime-preview-note',
-      ].map(copy),
-      ['BoardNote', 'SubscribeNote', 'BenefitsNote', 'PreviewNote'].map((key) =>
-        rendered(`${DOWNTIME}.${key}`)
+      ['[data-downtime-cta-note]', '[data-downtime-benefits-note]', '.downtime-preview-note'].map(
+        copy
       ),
+      ['SubscribeNote', 'BenefitsNote', 'PreviewNote'].map((key) => rendered(`${DOWNTIME}.${key}`)),
       'the closing notes, the preview note saying what unlocking gets you'
     );
     assert.equal(

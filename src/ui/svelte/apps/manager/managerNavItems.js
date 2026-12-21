@@ -645,6 +645,9 @@ function downtimeParentMarker({ downtimeCoreFallback: coreFallback }, rollup, te
   }
   return {
     kind: 'premium',
+    // A crown with the word kept for assistive technology: the 220px rail has no room for both
+    // the word and the full "Downtime" label beside the expand button.
+    icon: 'fas fa-crown',
     text: text('FABRICATE.Admin.Manager.World.Downtime.Premium', 'PREMIUM'),
     installed: !coreFallback,
     domId: DOWNTIME_MARKER_ID,
