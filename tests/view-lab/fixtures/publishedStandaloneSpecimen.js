@@ -6,7 +6,8 @@
  * `InspectorCard`'s slot, the `Field`'s slot holding a caption, input and hint, a closed `Modal`
  * that a published `Button`, the opener, opens through `update`, a closed `Popover` and a
  * `TintSwatches` strip with Rose checked, a `DurationField` trigger reading 6 hours, and a column
- * of an idle `ArmedDangerButton`, a `LogList` with its first entry selected, a `WorldClockChip` and
+ * of an idle `ArmedDangerButton`, a `LogList` with its first entry selected, row actions (one
+ * unavailable), an entry's own action, a sub, chips and a glyph in its ink, a `WorldClockChip` and
  * a `FilterBar` holding a published `SearchField`. Every word is a companion's final text, so none
  * is localized.
  */
@@ -44,6 +45,19 @@ const CARDS = Object.freeze({
       'Spend MoonpetalSilverleafEmberSaltVerdigrisAlloyCatalystResidueInfusion when this stage begins',
   },
 });
+
+/** The log's row actions: a Hide, and a Delete held unavailable with its reason. */
+const LOG_ACTIONS = Object.freeze([
+  { id: 'hide', label: 'Hide entry', icon: 'fa-eye-slash', role: 'ghost' },
+  {
+    id: 'delete',
+    label: 'Delete entry',
+    icon: 'fa-trash',
+    role: 'ghost-danger',
+    disabled: true,
+    disabledReason: 'Kept while the party shares it',
+  },
+]);
 
 /** An element named `tag` in `slot`'s document, carrying `text` and `attributes`. */
 function drawn(slot, tag, text, attributes = {}) {
@@ -123,14 +137,29 @@ export function mountStandaloneSpecimen({ mount, targets }) {
         ariaLabel: 'Downtime log',
         selectedKey: 'brew',
         onOpen: noop,
+        idStem: 'lab-standalone-log',
+        rowActions: LOG_ACTIONS,
+        onRowAction: noop,
         entries: [
           {
             key: 'brew',
             text: 'Brewed a moonpetal tonic',
+            sub: 'Aldric Vane',
             when: 'Day 3',
+            icon: 'fa-flask',
+            ink: 'success',
             outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
+            chips: [
+              { label: '50 gp', icon: 'fa-coins', tone: 'positive' },
+              { label: 'Brewing +1', tone: 'info' },
+            ],
           },
-          { key: 'rest', text: 'Rested at the east quay', when: 'Day 4' },
+          {
+            key: 'rest',
+            text: 'Rested at the east quay',
+            when: 'Day 4',
+            actions: [{ id: 'reopen', label: 'Reopen' }],
+          },
         ],
       },
     }),
