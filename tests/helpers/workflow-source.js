@@ -259,7 +259,7 @@ export function tokenize(expression) {
   let source = expression.trim();
   while (source) {
     const [kind, match] =
-      TOKEN_PATTERNS.map(([name, pattern]) => [name, source.match(pattern)]).find(
+      TOKEN_PATTERNS.map(([name, pattern]) => [name, pattern.exec(source)]).find(
         ([, found]) => found
       ) ?? [];
     assert.ok(match, `unsupported workflow expression near: ${source}`);
