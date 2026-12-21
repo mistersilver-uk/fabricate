@@ -44,6 +44,7 @@ Beta is the only workflow that runs the unit suite after a merge to `main`.
 Lint and the merge-base ratchets therefore do not run on `main`: every pull request merges up to date, and a regression a forward-port merge brings in surfaces on the next pull request's `lint`.
 No Playwright browser cache is lost with that trigger: Beta's smoke test, through `foundry-integration.yml`, and `release.yml` save it under the same key `ci.yml` restores.
 Beta's unit shards restore the Chromium cache with the step `ci.yml`'s shards use, under the same key and path, and install Chromium only on a miss.
+They also save the Svelte compile cache under the key shape `ci.yml`'s shards restore, so a pull request starts from the entries the last merge to `main` compiled.
 Its concurrency group never cancels a run in progress.
 GitHub keeps the running beta and one pending run, replacing an older pending run with the newest, so merges that land mid-run collapse into one beta.
 

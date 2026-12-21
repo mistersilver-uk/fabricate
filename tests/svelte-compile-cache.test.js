@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { compile, compileModule } from 'svelte/compiler';
 
 import { createSvelteCompiler } from './helpers/svelte-component-harness.js';
-import { createSvelteCompileCache } from './helpers/svelteCompileCache.js';
+import { createSvelteCompileCache, svelteCacheKey } from './helpers/svelteCompileCache.js';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const COMPONENT = '<script>\n  let { label } = $props();\n</script>\n\n<p>{label}</p>\n';
@@ -84,6 +84,12 @@ describe('the Svelte compile cache', () => {
     assert.equal(counts.compile, 5, 'the same input under the other kind must compile again');
   });
 
+  it('keys each entry to the Svelte version that compiled it', () => {
+    const key = (version) => svelteCacheKey('compile', 'Probe.svelte', COMPONENT, OPTIONS, version);
+    assert.equal(key('5.0.0'), key('5.0.0'));
+    assert.notEqual(key('5.0.0'), key('5.0.1'));
+  });
+
   it('keys the path apart from the options that carry it', () => {
     const { counts, cache } = countingCache();
     cache.compile('compile', 'Probe.svelte', COMPONENT, OPTIONS);
@@ -130,7 +136,8 @@ describe('the Svelte compile cache', () => {
       createSvelteCompiler(repoRoot, () => tempRoot, { cache }).writeCompiledSvelte(chip);
       return { tempRoot, counts };
     };
-    write();
+    const cold = write();
+    assert.ok(total(cold.counts) > 0, 'the cold tree must compile through the injected cache');
     const warm = write();
     assert.equal(total(warm.counts), 0, 'the second tree must be served from the cache');
     assert.ok(existsSync(join(warm.tempRoot, `${chip}.js`)), 'the component must be written');

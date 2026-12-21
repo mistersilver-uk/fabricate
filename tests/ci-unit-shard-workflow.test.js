@@ -11,21 +11,31 @@ import { DEFAULT_SVELTE_CACHE_DIR } from './helpers/svelteCompileCache.js';
 import { parseJobs } from './helpers/workflow-source.js';
 
 test('the unit shards restore the Svelte compile cache after the install, keyed per run', () => {
-  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-  const { steps } = parseJobs(ci)['unit-test-shards'];
-  const install = steps.findIndex((step) => /\bnpm ci\b/.test(step.run));
-  const cache = steps.findIndex(
-    (step) => /^actions\/cache@/.test(step.uses) && /svelte/.test(step.with.path)
-  );
-  const run = steps.findIndex((step) => /\bnpm run test:shard\b/.test(step.run));
-  // `npm ci` empties node_modules, so a restore before it is discarded.
-  assert.ok(install !== -1 && install < cache && cache < run, 'install, then restore, then test');
-  assert.equal(path.resolve(steps[cache].with.path), path.resolve(DEFAULT_SVELTE_CACHE_DIR));
-  // A cache key is immutable: each run saves its own and restores the newest by the prefix.
-  const prefix =
-    "svelte-compile-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ matrix.shard }}-";
-  assert.equal(steps[cache].with.key, `${prefix}\${{ github.run_id }}`);
-  assert.equal(steps[cache].with['restore-keys'], prefix);
+  for (const [workflow, job] of [
+    ['ci.yml', 'unit-test-shards'],
+    ['beta.yml', 'unit-tests'],
+  ]) {
+    const { steps } = parseJobs(readFileSync(`.github/workflows/${workflow}`, 'utf8'))[job];
+    const install = steps.findIndex(
+      (step) => /\bnpm ci\b/.test(step.run) || step.uses === './.github/actions/release-setup'
+    );
+    const cache = steps.findIndex(
+      (step) => /^actions\/cache@/.test(step.uses) && /svelte/.test(step.with.path)
+    );
+    const run = steps.findIndex((step) => /\bnpm run test:shard\b/.test(step.run));
+    // `npm ci` empties node_modules, so a restore before it is discarded.
+    assert.ok(
+      install !== -1 && install < cache && cache < run,
+      `${workflow}: install, restore, test`
+    );
+    assert.equal(path.resolve(steps[cache].with.path), path.resolve(DEFAULT_SVELTE_CACHE_DIR));
+    // A cache key is immutable: each run saves its own and restores the newest by the prefix, and
+    // the two workflows share the shape so a pull request restores what `main` saved.
+    const prefix =
+      "svelte-compile-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ matrix.shard }}-";
+    assert.equal(steps[cache].with.key, `${prefix}\${{ github.run_id }}`, workflow);
+    assert.equal(steps[cache].with['restore-keys'], prefix, workflow);
+  }
 });
 
 test('the shard run keeps TAP on stdout beside the per-file timing reporter, before the glob', () => {
