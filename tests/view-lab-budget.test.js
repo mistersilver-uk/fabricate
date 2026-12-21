@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { decideScreenshotGate } from '../scripts/lib/screenshotEvidenceMatching.js';
@@ -107,6 +107,18 @@ describe('the budgeted selection', () => {
   it('keeps surface coverage for a lab input, truncated at the budget', () => {
     const budgeted = ids(budgetedCaseSelection([UNATTRIBUTED_LAB_INPUT]));
     assert.deepEqual(budgeted, LAB_SURFACE_CASE_IDS.slice(0, FRAME_BUDGET));
+  });
+
+  it('renders product-file representatives first, so the budget drops lab-surface cases', () => {
+    const product = ids(budgetedCaseSelection([WIDE_RENDER_FILE]));
+    const both = ids(budgetedCaseSelection([UNATTRIBUTED_LAB_INPUT, WIDE_RENDER_FILE]));
+    const offered = new Set([...product, ...LAB_SURFACE_CASE_IDS]);
+    assert.ok(offered.size > FRAME_BUDGET, 'the pair must overflow the budget');
+    assert.equal(both.length, FRAME_BUDGET);
+    assert.deepEqual(both.slice(0, product.length), product);
+    const dropped = [...offered].filter((id) => !both.includes(id));
+    assert.ok(dropped.length > 0);
+    for (const id of dropped) assert.ok(LAB_SURFACE_CASE_IDS.includes(id), id);
   });
 
   it('honours the full-selection label from the PR labels', () => {
@@ -227,6 +239,45 @@ describe('the budget in the capture workflow', () => {
         );
         assert.deepEqual(outputs, { required, omitted }, JSON.stringify(lines));
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('renders the whole selection when the PR carries the full-selection label', () => {
+    const select = jobs.select.steps.find((candidate) => candidate.id === 'select');
+    const dir = mkdtempSync(join(tmpdir(), 'budget-label-'));
+    try {
+      symlinkSync(resolve('scripts'), join(dir, 'scripts'));
+      symlinkSync(resolve('package.json'), join(dir, 'package.json'));
+      const files = [WIDE_RENDER_FILE, UNATTRIBUTED_LAB_INPUT];
+      const jsonl = files.map((filename) => JSON.stringify({ filename, patch: '' })).join('\n');
+      writeFileSync(join(dir, 'changed-files.jsonl'), jsonl);
+      const outputsWith = (labels) => {
+        writeFileSync(join(dir, 'labels.txt'), labels.join('\n'));
+        writeFileSync(join(dir, 'out'), '');
+        const ran = spawnSync('bash', ['-eo', 'pipefail'], {
+          input: select.run,
+          cwd: dir,
+          encoding: 'utf8',
+          env: { PATH: process.env.PATH, LIBRARY: '', GITHUB_OUTPUT: join(dir, 'out') },
+        });
+        assert.equal(ran.status, 0, ran.stderr);
+        return Object.fromEntries(
+          readFileSync(join(dir, 'out'), 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
+        );
+      };
+      const full = ids(mapChangedFilesToCases(files)).join(',');
+      const bounded = outputsWith(['ui']);
+      assert.equal(bounded.ids, full);
+      assert.equal(bounded.required.split(',').length, FRAME_BUDGET);
+      assert.ok(Number(bounded.omitted) > 0);
+      const labelled = outputsWith(['ui', FULL_SELECTION_LABEL]);
+      assert.equal(labelled.required, full);
+      assert.equal(labelled.omitted, '0');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
