@@ -40,17 +40,14 @@ const TAB_DEFINITIONS = Object.freeze({
     clock: true,
     rows: Object.freeze([
       slot('fas fa-hat-wizard', 'tag', {
-        underway: 3,
         pill: pill('info', 'fas fa-flag'),
         bars: Object.freeze([bar(67), bar(40, true)]),
       }),
       slot('fas fa-house-chimney', 'ember', {
-        underway: 2,
         pill: pill('positive', 'fas fa-flag-checkered'),
         bars: Object.freeze([bar(100)]),
       }),
       slot('fas fa-hand-pointer', 'warning', {
-        underway: 3,
         pill: pill('warning'),
         bars: Object.freeze([bar(50, true)]),
       }),

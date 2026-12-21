@@ -401,12 +401,7 @@ export function registerDowntimeCases() {
     // standing figure for Factions, and a switch or a limit for Settings.
     const readings = (tabId) =>
       Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map(
-        (row) =>
-          row
-            .querySelector(
-              tabId === 'tracking' ? '.fabricate-list-row-badges' : '.fabricate-list-row-trailing'
-            )
-            ?.textContent.trim() ?? null
+        (row) => row.querySelector('.fabricate-list-row-trailing')?.textContent.trim() ?? null
       );
     const valueOf = (tab, row) => rendered(`${preview(tab)}.Rows.${row}.Value`);
     for (const tab of ['Tracking', 'Activities', 'Boards']) {

@@ -51,31 +51,33 @@
         markSize={28}
         inset="row"
         bodyBasis="fill"
-        quantity={String(row.underway)}
         data-downtime-board-row={row.tint}
+        data-downtime-tracking-row=""
       >
-        {#snippet badges()}
+        <span class="downtime-board-row-secondary">{row.secondary}</span>
+        {#snippet trailing()}
           <Chip density="row" tone={row.pill.tone} icon={row.pill.icon}>{row.value}</Chip>
         {/snippet}
-        <span class="downtime-board-row-secondary">{row.secondary}</span>
-        <span class="downtime-bars">
-          {#each row.bars as entry, barIndex (barIndex)}
-            <span class="downtime-bar">
-              {#if entry.group}<Chip density="row" tone="muted"
-                  >{localize('FABRICATE.Admin.Manager.World.Downtime.GroupLabel')}</Chip
-                >{/if}
-              <span class="downtime-bar-label">{row.barLabels[barIndex]}</span>
-              <Meter
-                value={entry.percent}
-                max={100}
-                label={row.barLabels[barIndex]}
-                valueText={`${entry.percent}%`}
-                segments={[{ tone: entry.percent === 100 ? 'success' : undefined }]}
-              />
-              <span class="downtime-bar-figure">{entry.percent}%</span>
-            </span>
-          {/each}
-        </span>
+        {#snippet aside()}
+          <span class="downtime-bars">
+            {#each row.bars as entry, barIndex (barIndex)}
+              <span class="downtime-bar">
+                {#if entry.group}<Chip density="row" tone="muted"
+                    >{localize('FABRICATE.Admin.Manager.World.Downtime.GroupLabel')}</Chip
+                  >{/if}
+                <span class="downtime-bar-label">{row.barLabels[barIndex]}</span>
+                <Meter
+                  value={entry.percent}
+                  max={100}
+                  label={row.barLabels[barIndex]}
+                  valueText={`${entry.percent}%`}
+                  segments={[{ tone: entry.percent === 100 ? 'success' : undefined }]}
+                />
+                <span class="downtime-bar-figure">{entry.percent}%</span>
+              </span>
+            {/each}
+          </span>
+        {/snippet}
       </ListRow>
     {:else if preview.kind === 'activities'}
       <ListRow
@@ -175,6 +177,17 @@
     flex-direction: column;
     gap: var(--fab-space-2);
     margin-top: var(--fab-space-3);
+  }
+
+  /* A tracking row reads top down: the character beside their name and party, the status chip fixed
+     at the top right, and the character's running projects as a list beneath. */
+  .downtime-board-rows :global([data-downtime-tracking-row]) {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .downtime-board-rows :global([data-downtime-tracking-row] > .fabricate-list-row-trailing) {
+    margin-inline-start: auto;
   }
 
   .downtime-bars {

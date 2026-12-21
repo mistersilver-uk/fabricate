@@ -175,13 +175,12 @@ describe('the Core Downtime preview draws two container levels', () => {
     );
   });
 
-  it('draws the Tracking board as the prototype does: underway counts, status pills and progress bars', async () => {
+  it('draws the Tracking board as the prototype does: a status pill top right and progress bars beneath', async () => {
     const root = await mountShipped({ tabId: 'tracking' });
     const rows = [...root.querySelectorAll('[data-downtime-board-row]')];
-    assert.deepEqual(
-      rows.map((row) => row.querySelector('.fabricate-list-row-quantity').textContent.trim()),
-      ['3', '2', '3'],
-      'each character row reads its underway count'
+    assert.ok(
+      rows.every((row) => !row.querySelector('.fabricate-list-row-quantity')),
+      'a character row carries no count beside its status'
     );
     assert.deepEqual(
       rows.map((row) => row.querySelectorAll('[role="meter"]').length),
@@ -189,9 +188,9 @@ describe('the Core Downtime preview draws two container levels', () => {
       'each character row draws one progress bar per piece of work'
     );
     assert.deepEqual(
-      rows.map((row) => row.querySelector('.fabricate-list-row-badges').textContent.trim()),
+      rows.map((row) => row.querySelector('.fabricate-list-row-trailing').textContent.trim()),
       [1, 2, 3].map((row) => copy('Tracking', row, 'Value')),
-      'each row names its status beside the name'
+      'each row ends in its status at the top right'
     );
     assert.equal(
       rows[0].querySelectorAll(':scope .downtime-bar .manager-chip').length,

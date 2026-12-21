@@ -129,7 +129,7 @@
   /* The card draws the box; the hero only lays it out as copy beside the board. */
   :global(.fabricate-card.fabricate-card.downtime-hero) {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr);
     gap: var(--fab-space-5);
   }
 
@@ -405,8 +405,9 @@
 
       - 940px is the feature grid's: four cards plus three 9px gutters need 4x228px, and 228px is
         the narrowest a card reads at with a 32px tile above 10px copy.
-      - 720px is the hero's: the board column is pinned at its 260px minimum from 864px down, so
-        below 720px the copy column is under 420px and the headline outgrows the board's height.
+      - 860px is the hero's: the board takes half the row, with a 340px floor so its rows keep room
+        for a name, a status pill and a progress bar, and below 860px the copy column would be
+        under 420px and the headline would outgrow the board's height.
   */
   @container fabricate-downtime-preview (max-width: 940px) {
     .downtime-feature-grid {
@@ -414,7 +415,7 @@
     }
   }
 
-  @container fabricate-downtime-preview (max-width: 720px) {
+  @container fabricate-downtime-preview (max-width: 860px) {
     :global(.fabricate-card.fabricate-card.downtime-hero) {
       grid-template-columns: minmax(0, 1fr);
     }
