@@ -39,6 +39,13 @@ File: `.github/workflows/beta.yml`
 
 Trigger: push to `main`.
 
+Beta is the only workflow that runs the unit suite after a merge to `main`.
+`ci.yml` runs on pull requests and on pushes to `release` and the hotfix lines, not on a push to `main`, so a merge runs the suite once rather than twice.
+Lint and the merge-base ratchets therefore do not run on `main`: every pull request merges up to date, and a regression a forward-port merge brings in surfaces on the next pull request's `lint`.
+No Playwright browser cache is lost with that trigger: Beta's smoke test, through `foundry-integration.yml`, and `release.yml` save it under the same key `ci.yml` restores.
+Its concurrency group never cancels a run in progress.
+GitHub keeps the running beta and one pending run, replacing an older pending run with the newest, so merges that land mid-run collapse into one beta.
+
 `main` is the prerelease line, so `semantic-release` computes a `-beta.N` version for the pushed commit.
 The `-beta.N` suffix is a **privacy mechanism, not a `!` breaking-change scheme**: because a stable version does not compare as newer than its own prereleases under Foundry's version check, publishing the eventual public `v1.5.0` never offers an update to a client sitting on `1.5.0-beta.N` — the **Version scheme** requirement.
 Do not "clean up" the preid into anything Foundry orders above its GA, or the whole private cohort is offered the public build on its next update check.

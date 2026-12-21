@@ -19,9 +19,11 @@ on:
     branches:
       - main
 
+# A merge never cancels a running beta: GitHub keeps one pending run, the newest, so merges that
+# land mid-run collapse into the next beta.
 concurrency:
   group: beta-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   unit-tests:

@@ -4,9 +4,9 @@ on:
   pull_request:
     # `edited` re-runs only title/screenshot metadata checks. Source-changing events run every gate.
     types: [opened, synchronize, reopened, edited]
+  # A push to `main` runs `beta.yml` alone, which carries the unit suite and the smoke test.
   push:
     branches:
-      - main
       - release
       - '[0-9]+.[0-9]+.x'
 

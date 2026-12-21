@@ -17,7 +17,6 @@ import { fileURLToPath } from 'node:url';
 // The workflow-source walkers and the `if:` tokenizer/evaluator this file used to inline now live
 // in tests/helpers/workflow-source.js, shared with tests/forward-port-workflow.test.js.
 import {
-  children,
   entries,
   evaluate,
   key,
@@ -45,22 +44,31 @@ import { renderMatrix } from '../scripts/lib/viewLabShards.js';
 // back-compat shape is not invisible to this file's second reading of the same config.
 import { resolveChannelConfig } from '../scripts/release-s3.js';
 
+const unquote = (item) => item.trim().replaceAll(/^['"]|['"]$/g, '');
+
+/** The `on.push.branches` block-sequence items, or `[]` when the workflow has no push trigger. */
+function pushBranches(on) {
+  const branches = nestedEntries(nestedEntries(on, 'push'), 'branches');
+  return branches
+    .filter((entry) => entry.text.startsWith('- '))
+    .map((entry) => unquote(entry.text.slice(2)));
+}
+
 function parseWorkflow(source) {
   const all = entries(source);
   const on = section(all, 'on');
-  const pullRequestIndex = on.findIndex(
-    (entry) => entry.indent === 2 && key(entry.text) === 'pull_request'
-  );
-  const pullRequest = children(on, pullRequestIndex);
-  const types = value(pullRequest.find((entry) => key(entry.text) === 'types').text)
-    .slice(1, -1)
-    .split(',')
-    .map((item) => item.trim().replace(/^['"]|['"]$/g, ''));
+  const pullRequest = nestedEntries(on, 'pull_request');
+  const typesEntry = pullRequest.find((entry) => key(entry.text) === 'types');
+  const types = typesEntry ? value(typesEntry.text).slice(1, -1).split(',').map(unquote) : [];
+  const concurrency = scalars(section(all, 'concurrency'));
 
-  const concurrency = section(all, 'concurrency');
-  const group = value(concurrency.find((entry) => key(entry.text) === 'group').text);
-
-  return { types, group, jobs: parseJobs(source) };
+  return {
+    types,
+    pushBranches: pushBranches(on),
+    group: concurrency.group,
+    concurrency,
+    jobs: parseJobs(source),
+  };
 }
 
 function contextFor(action, draft = false) {
@@ -116,6 +124,16 @@ test('CI runs full gates for source events in either draft state and isolates me
   assert.notEqual(edited, source);
   assert.match(edited, /metadata/);
   assert.match(source, /code/);
+});
+
+test('a push to main runs only Beta, and a merge never cancels a running beta', () => {
+  const ci = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  assert.deepEqual(ci.pushBranches, ['release', '[0-9]+.[0-9]+.x']);
+
+  const beta = parseWorkflow(readFileSync('.github/workflows/beta.yml', 'utf8'));
+  assert.deepEqual(beta.pushBranches, ['main']);
+  assert.equal(beta.concurrency.group, 'beta-${{ github.ref }}');
+  assert.equal(beta.concurrency['cancel-in-progress'], 'false');
 });
 
 test('a red unit-tests job re-prints its failing tests at the END of the job log', () => {
