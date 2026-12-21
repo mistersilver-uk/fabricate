@@ -100,7 +100,10 @@ export function assertBadgeFixtureMirrorsComponent() {
     isIssueBadge('data-world-downtime-badge'),
     'the sub-item badge fixture below must be the marker the component actually emits'
   );
-  assert.ok(isIssueBadge('data-world-downtime-badge-total'), 'and so must the parent rollup fixture');
+  assert.ok(
+    isIssueBadge('data-world-downtime-badge-total'),
+    'and so must the parent rollup fixture'
+  );
 }
 
 // The rail chrome every fixture here needs, at the shipped 220px (or the collapsed 56px). The
@@ -113,7 +116,6 @@ export function railPage(navMarkup, bodyClass = '') {
     `<main class="manager-main"></main></div></div>`
   );
 }
-
 
 // -- The companion Downtime panel's layout contract -------------------------
 // The chain is applied WHOLE, deliberately. Two earlier probes of this same rule reached the
@@ -236,10 +238,10 @@ export async function readCompanionPanelChain(managerWidth, companionMarkup) {
 }
 
 /**
- * Read the CORE-FALLBACK host, which keeps two grid tracks and its own preview scroller.
+ * Read the CORE-FALLBACK host, which is one grid track holding its own preview scroller.
  *
  * @param {number} managerWidth width of the whole Manager window, in px
- * @returns {Promise<object>} the two rows' boxes and the host's resolved track list
+ * @returns {Promise<object>} the host's and the scroller's boxes
  */
 export async function readCoreFallbackHostRows(managerWidth) {
   const hash = downtimeHostScoped.hashClass;
@@ -248,22 +250,17 @@ export async function readCoreFallbackHostRows(managerWidth) {
     `core-fallback ${hash}`,
     `<div class="downtime-preview-scroll ${hash}">` +
       '<p style="height:200px;margin:0">row</p>'.repeat(12) +
-      `</div><div class="downtime-tab-card-stand-in" style="height:44px">strip</div>`,
+      '</div>',
     () => {
       const at = (selector) => document.querySelector(selector);
       const host = at('.downtime-host');
       const scroll = at('.downtime-preview-scroll');
-      const strip = at('.downtime-tab-card-stand-in');
       return {
         host: host.clientHeight,
         scroll: scroll.clientHeight,
         scrollScrolls:
           /auto|scroll/.test(getComputedStyle(scroll).overflowY) &&
           scroll.scrollHeight > scroll.clientHeight,
-        strip: strip.clientHeight,
-        stripBottomGap: Math.round(
-          host.getBoundingClientRect().bottom - strip.getBoundingClientRect().bottom
-        ),
       };
     }
   );

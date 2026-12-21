@@ -122,7 +122,7 @@ A non-string or empty id can never be a runtime question, so it is refused with 
 - Mount and cleanup faults are reported and contained; partial content is cleared, the Core preview becomes the fallback for the whole surface including its rail entries, and a later registration may mount without navigating away.
 - When a provider registers, unregisters, or re-registers with a different tab set, an active tab id the new set no longer declares falls back to that set's first tab rather than leaving an empty panel.
 - The Manager rail's Downtime children render the active tab set — the provider's tabs, or Core's fallback tabs when no provider holds the surface — from one list.
-**Core's panel tab strip belongs to Core's preview and is rendered in core-fallback mode only**, so in provider mode a tab set is rendered exactly once, as rail sub-items.
+**Core draws no panel tab strip in either mode**, so a tab set is rendered exactly once, as rail sub-items.
 Core's premium padlocks and rail note advertise Core's preview and are not rendered when a provider holds the surface.
 - The Manager title bar carries a gold `PREMIUM` badge when, and only when, at least one provider is registered on any surface id, **in either registry**.
 - The signal is a claim about the companion module rather than about Core's Downtime route, so a provider claiming a surface Core does not render lights it too, and **a companion that registers only a player-window surface lights it as well**.
@@ -135,7 +135,7 @@ A listener's return value is ignored and nothing a listener does changes what th
 - Core owns the Manager shell, GM gate, World rail/route/focus state, target, and teardown.
 - The companion owns its content, localization, authorization, domain data, persistence, and created resources, and mounts only into the supplied target.
 - A companion does not patch Manager DOM or use Foundry render hooks.
-- **Core's preview tablist**, which exists in core-fallback mode only, is labelled and uses native buttons, roving tabindex, stable tab/panel IDREFs, localized accessible names, keyboard-visible tooltips, and Left/Right/Home/End focus-and-activation.
+- **Core's preview panels are named regions in core-fallback mode**: each carries a stable panel id and takes the visible `label` of its rail sub-item as its name, as the provider-mode region does.
 - **The rail's Downtime children are not a tablist in either mode.**
 They stay native `button` elements carrying `aria-current`, and they do not take `role="tab"`, `aria-selected` or `aria-controls`: the group stays rendered after the GM navigates away, so those attributes would dangle and would announce a route-changing control as an unselected tab.
 Activation routes through the unsaved-draft route-exit confirmation whenever it navigates — re-activating the tab already on screen exits no route and is covered by the re-activation requirement above — which an automatic-activation tablist would fire on every arrow keypress.
@@ -147,7 +147,7 @@ That label element exists only while the Downtime rail group is expanded, so the
 - **A provider's `label`, `accessibleName` and `tooltip` all land on the rail sub-item**, which in provider mode is the only control naming the active screen: `label` is its visible text, `accessibleName` is its `aria-label` and therefore replaces that text as its accessible name, and `tooltip` is its native tooltip, pointer-visible rather than keyboard-visible.
 A badge's `accessibleName` follows the same rule as `label`: it is final display text, rendered verbatim, and is never treated as a lang key.
 This is newly stated for the Manager registry, which has not previously carried the verbatim rule in canonical text for any field.
-`accessibleName` and `tooltip` remain required, because Core's preview strip consumes the same two fields as an accessible name and a keyboard-visible tooltip.
+`accessibleName` and `tooltip` remain required.
 - **A provider tab may declare a badge**, `{ count, accessibleName }`, where `count` is a non-negative safe integer and `accessibleName` is a non-empty localized string.
 Both are required when a badge is present, and no other key is accepted.
 - **Core renders a badge on the Manager rail sub-item through its own record-count marker**, a bare mono numeral in the row's trailing track, in provider mode only.
@@ -173,12 +173,11 @@ The row's `title` stays a description of the premium state and is never its name
 It gains no badge, its tab contract stays permissive, and §Player Navigation Extension's "no premium signal in any state" ruling is untouched.
 - **Entering the route in provider mode scrolls the active Downtime sub-item into view**, so the route's first visible state shows the current screen's rail item rather than none of the group; it scrolls by the smallest amount that reveals it, and repeats only when the active tab changes.
 - **Focus recovery on a provider change is mode-aware.**
-When a registration, deregistration or contained fault removes the node that held focus, and focus was inside the route's panel, Core focuses whichever element names the active tab in the mode now live: the panel region in provider mode, and Core's own tab button in core-fallback.
+When a registration, deregistration or contained fault removes the node that held focus, and focus was inside the route's panel, Core focuses whichever element names the active tab in the mode now live: the panel region, in either mode.
 It is not a tab-switch behaviour and does not fire on one.
-- **The rail is locked expanded on the Downtime route in provider mode, and the lock is display-only.**
-The predicate is the route AND provider mode together, never the route alone: core-fallback keeps its tab strip, is never stranded, and keeps its collapsible rail.
+- **The rail is locked expanded on the Downtime route, in core-fallback and provider mode alike, and the lock is display-only.**
+The predicate is the route alone: Core draws no tab strip in either mode.
 The lock exists because the 56px rail hides the navigation submenu outright, which with no tab strip leaves zero reachable tab switchers and removes them from the accessibility tree as well as from the pointer.
-It flips live when a provider registers or deregisters mid-session.
 **It never writes the GM's stored `managerRailCollapsed` client preference**; Core derives the displayed collapse state instead and restores the stored state on leaving the route.
 Under the lock both rail-collapse controls render `disabled` and `aria-disabled` with an explanatory title of their own — a sidebar-wide string, not the section-scoped one the rail groups use — and every one of their state attributes reads the displayed value rather than the stored one.
 - **The companion panel is a bare box in provider mode**, and this is the Manager counterpart of the player seam's panel contract.
@@ -209,7 +208,7 @@ That absolute check is what the relative ones cannot do: a token removed from al
 The exemption carries no reader-site guard, unlike the `--fab-tag-*` family's, because the readers are in the companion repository that this repository's CI does not check out; the reciprocal assertion, that every companion read resolves against this token surface, is owned by the companion's own gate.
 The set widens only by naming a new member here and in the frozen test set together, and a companion MUST NOT assume that a `--fab-*` token this list does not name is contract.
 - **Once a companion owns the scrolling, any scroll container it creates is its own keyboard responsibility**, because the panel is no longer the nearest scrollable ancestor and its focus stop no longer scrolls anything.
-- The Patreon CTA is `https://www.patreon.com/checkout/mistersilver?rid=8460018`, opens `_blank`, carries `rel="noopener noreferrer"`, uses Font Awesome-only imagery, and remains usable at narrow widths and with the Manager rail collapsed.
+- The Patreon CTA is `https://www.patreon.com/8134956/join`, opens `_blank`, carries `rel="noopener noreferrer"`, uses Font Awesome-only imagery, and remains usable at narrow widths and with the Manager rail collapsed.
 - A companion declares Fabricate in `relationships.requires`, which governs dependency availability and activation rather than ordinary-module script priority.
 - A companion attempts registration during its own `init`, uses one idempotent `Hooks.once('ready', tryRegister)` fallback only when the API is absent, retains exactly one unregister handle, and treats `tryRegister` as a no-op after success.
 

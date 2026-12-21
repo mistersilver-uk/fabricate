@@ -854,7 +854,6 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/apps/manager/component/OverridePlayerSees.svelte',
   // The essence quantity card: a tile, a name and a `Stepper`, which no specimen names.
   'src/ui/svelte/apps/manager/components/EssenceQuantityCard.svelte',
-  'src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte',
   'src/ui/svelte/apps/manager/environment/CompositionList.svelte',
   // The gathering modifier panel: no specimen names a condition-and-character editor.
   'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte',

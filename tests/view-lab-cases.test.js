@@ -4211,7 +4211,7 @@ test('the World Tools Catalogue search terms match exactly the rows their frames
   );
 });
 
-test('World Downtime publishes five tabs plus narrow/collapsed frames with generic browser assertions', () => {
+test('World Downtime publishes five tabs plus a narrow frame with generic browser assertions', () => {
   const allCases = VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('manager-world-downtime-'));
   const CORE_TAB_IDS = CORE_DOWNTIME_PREVIEW_TAB_IDS;
   assert.deepEqual(
@@ -4223,7 +4223,6 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
       'manager-world-downtime-factions',
       'manager-world-downtime-settings',
       'manager-world-downtime-narrow',
-      'manager-world-downtime-collapsed',
       'manager-world-downtime-test-companion-installed',
       // The companion driving Core's own route header.
       'manager-world-downtime-test-companion-chrome',
@@ -4233,11 +4232,6 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
       'manager-world-downtime-test-companion-rollup',
       // The companion navigating, appended for the same reason.
       'manager-world-downtime-test-companion-tab-navigation',
-      // The wrapped strip's last tab, appended last so it neither moves the index
-      // above nor ties the companion frame for this route's surface-coverage slot.
-      'manager-world-downtime-narrow-settings',
-      // The wide strip's first tab described, appended last for the same reason.
-      'manager-world-downtime-tracking-described',
     ]
   );
   // The Core-preview frames and the premium-installed frame prove DIFFERENT things and cannot share
@@ -4259,30 +4253,11 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
   const companionChrome = named('manager-world-downtime-test-companion-chrome');
   const rollup = named('manager-world-downtime-test-companion-rollup');
   const cases = allCases.filter((entry) => !withCompanion.includes(entry));
-  // The Core frames that prove the strip's pointer target, each reached by clicking that tab and
-  // taking no CTA step after it, so the pointer leaves the tab's description showing.
-  const STRIP_HIT_TABS = {
-    'manager-world-downtime-narrow-settings': 'settings',
-    'manager-world-downtime-tracking-described': 'tracking',
-  };
-  for (const [caseId, tabId] of Object.entries(STRIP_HIT_TABS)) {
-    const stripHit = getCaseById(caseId);
-    assert.equal(stripHit.expectCenterHit, `[data-downtime-tab="${tabId}"]`);
-    assert.deepEqual(stripHit.steps.at(-1), { selector: `[data-downtime-tab="${tabId}"]` });
-    assert.ok(!stripHit.expectClick, `${caseId} takes no CTA click after the tab`);
-    assert.ok(stripHit.expectVisible.startsWith(`[data-downtime-tooltip="${tabId}"]`));
-  }
   for (const viewCase of cases) {
     assert.equal(viewCase.expectView, 'world-downtime');
     assert.ok(viewCase.expectNoHorizontalOverflow);
     assert.ok(viewCase.expectOverflowY);
-    assert.ok(viewCase.expectVisible, `${viewCase.id} proves its keyboard tooltip is visible`);
-    assert.equal(
-      viewCase.expectContained.length,
-      viewCase.id.endsWith('-narrow') ? 2 + CORE_TAB_IDS.length : 2,
-      `${viewCase.id} checks both World rail icons, plus one tablist pair per tab on the narrow frame`
-    );
-    if (Object.hasOwn(STRIP_HIT_TABS, viewCase.id)) continue;
+    assert.equal(viewCase.expectContained.length, 2, `${viewCase.id} checks both World rail icons`);
     assert.equal(
       viewCase.expectCenterHit,
       '.downtime-preview:not([hidden]) .downtime-cta',
@@ -4313,20 +4288,23 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
       .slice(0, CORE_TAB_IDS.length)
       .map((entry) => entry.id.replace('manager-world-downtime-', '')),
     CORE_TAB_IDS,
-    'one frame per Core preview tab, in strip order'
+    'one frame per Core preview tab, in rail order'
   );
   const normal = cases.slice(0, CORE_TAB_IDS.length);
   for (const viewCase of normal) {
+    const tabId = viewCase.id.replace('manager-world-downtime-', '');
     assert.ok(
-      CORE_TAB_IDS.every((tabId) =>
-        viewCase.expectAttributes.some(
-          (entry) =>
-            entry.selector === `[data-downtime-tab="${tabId}"]` &&
-            entry.name === 'aria-controls' &&
-            entry.value === `world-downtime-panel-${tabId}`
-        )
+      viewCase.expectAttributes.some(
+        (entry) =>
+          entry.selector === `[data-world-downtime-item="${tabId}"]` &&
+          entry.name === 'aria-current' &&
+          entry.value === 'true'
       ),
-      `${viewCase.id} proves every tab/panel IDREF`
+      `${viewCase.id} proves the rail sub-item for its tab is the current one`
+    );
+    assert.ok(
+      !JSON.stringify(viewCase).includes('data-downtime-tab'),
+      `${viewCase.id} names no tab strip, which the route no longer draws`
     );
   }
   const narrow = cases.find((entry) => entry.id.endsWith('-narrow'));
@@ -4336,19 +4314,7 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     '.manager-body',
     '.fabricate-manager',
   ]);
-  assert.deepEqual(
-    narrow.expectContained.slice(2),
-    CORE_TAB_IDS.map((tabId) => ({
-      container: '[data-downtime-tablist]',
-      target: `[data-downtime-tab="${tabId}"]`,
-    })),
-    'the narrow frame holds every strip tab inside the tablist, so a label too long for it fails'
-  );
   assert.deepEqual(narrow.position, { width: 960, height: 900 });
-  assert.match(
-    narrow.expectAttributes.find((entry) => entry.name === 'aria-label').value,
-    /campaign-wide tracking and pending decisions/i
-  );
   const driver = readFileSync(resolve(ROOT, 'scripts/view-lab-screenshots.mjs'), 'utf8');
   for (const contract of [
     'expectAttributes: viewCase.expectAttributes ?? []',
@@ -4370,26 +4336,7 @@ test('World Downtime publishes five tabs plus narrow/collapsed frames with gener
     'expectClick does not fall back to a synthetic DOM click'
   );
 
-  // The tab cases hand-copy `Tabs.<Tab>.Tooltip` into an `expectVisible` text match, so
-  // the registry is a MIRROR of `lang/en.json` and mirrors rot silently: a lang edit would
-  // leave these frames waiting for a caption that no longer exists, and the failure would
-  // surface in the capture run rather than here. Pin the mirror instead.
   const lang = JSON.parse(readFileSync(resolve(ROOT, 'lang/en.json'), 'utf8'));
-  const downtimeTabs = lang.FABRICATE.Admin.Manager.World.Downtime.Tabs;
-  for (const viewCase of cases.slice(0, CORE_TAB_IDS.length)) {
-    const tabId = viewCase.id.replace('manager-world-downtime-', '');
-    const tabKey = tabId[0].toUpperCase() + tabId.slice(1);
-    assert.ok(
-      viewCase.expectVisible.includes(downtimeTabs[tabKey].Tooltip),
-      `${viewCase.id} expects the shipped ${tabKey} tooltip verbatim`
-    );
-  }
-  assert.ok(
-    getCaseById('manager-world-downtime-tracking-described').expectVisible.includes(
-      downtimeTabs.Tracking.Tooltip
-    ),
-    'the described frame expects the shipped Tracking tooltip verbatim'
-  );
 
   // The premium-installed frame.
   assert.equal(premium.expectView, 'world-downtime');
@@ -4891,8 +4838,6 @@ test('changed files map to the windows they affect', () => {
     'manager-recipe-edit-results-routed-shared',
     'manager-tool-parity-06-breakage-900x700',
     'manager-world-downtime-boards',
-    'manager-world-downtime-collapsed',
-    'manager-world-downtime-narrow-settings',
     'manager-world-downtime-tracking',
   ]);
 

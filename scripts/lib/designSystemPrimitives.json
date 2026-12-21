@@ -1301,16 +1301,6 @@
       ]
     },
     {
-      "path": "src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte",
-      "library": null,
-      "evidence": "targeted",
-      "callers": ["src/ui/svelte/apps/manager/downtime/WorldDowntimeExtensionHost.svelte"],
-      "why": [
-        "The Downtime companion's tab strip.",
-        "ONE caller, `src/ui/svelte/apps/manager/downtime/WorldDowntimeExtensionHost.svelte`, which puts it below the two-caller bar."
-      ]
-    },
-    {
       "path": "src/ui/svelte/apps/ActorSelectTopBar.svelte",
       "library": null,
       "evidence": "targeted",

@@ -165,10 +165,10 @@ describe('the Core Downtime preview draws two container levels', () => {
   });
 
   it('draws the boards tab as three rows and four benefits behind its own panel hook', async () => {
-    const root = await harness.mount({ tabId: 'boards' });
+    const root = await harness.mount({ tabId: 'boards', labelledBy: 'rail-label-boards' });
     const panel = root.querySelector('.downtime-preview');
     assert.equal(panel.getAttribute('data-downtime-panel'), 'boards');
-    assert.equal(panel.getAttribute('aria-labelledby'), 'world-downtime-tab-boards');
+    assert.equal(panel.getAttribute('aria-labelledby'), 'rail-label-boards');
     assert.equal(panel.querySelectorAll('[data-downtime-board-row]').length, 3);
     assert.equal(root.querySelector('.downtime-feature-grid').children.length, 4);
     assert.ok(
@@ -218,11 +218,15 @@ describe('the Core Downtime preview draws two container levels', () => {
   });
 
   it('keeps the panel and note hooks a companion stylesheet or test reads', async () => {
-    const root = await harness.mount({ tabId: 'factions' });
+    const root = await harness.mount({ tabId: 'factions', labelledBy: 'rail-label-factions' });
     const panel = root.querySelector('.downtime-preview');
-    assert.equal(panel.getAttribute('role'), 'tabpanel');
+    assert.equal(
+      panel.getAttribute('role'),
+      'region',
+      'no tablist exists, so it is a named region'
+    );
     assert.equal(panel.id, 'world-downtime-panel-factions');
-    assert.equal(panel.getAttribute('aria-labelledby'), 'world-downtime-tab-factions');
+    assert.equal(panel.getAttribute('aria-labelledby'), 'rail-label-factions');
     assert.equal(panel.getAttribute('data-downtime-panel'), 'factions');
     for (const hook of [
       '[data-downtime-cta-note]',

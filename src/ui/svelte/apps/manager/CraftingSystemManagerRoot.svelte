@@ -1611,8 +1611,9 @@
       worldRules: isWorldRulesRoute,
       worldDowntime: isWorldDowntimeRoute,
     }),
-    // The whole rail locks open over a companion's Downtime surface.
-    railLocked: () => isWorldDowntimeRoute && !downtimeCoreFallback,
+    // The whole rail locks open over the Downtime surface, Core's preview and a companion's alike:
+    // the rail's Downtime sub-items are the only switcher, so a collapsed rail would strand the GM.
+    railLocked: () => isWorldDowntimeRoute,
   });
   $effect(() => navRail.syncLocks());
   // The Tool Studio is a TOP-LEVEL rail entry that presents as Crafting context — its breadcrumb

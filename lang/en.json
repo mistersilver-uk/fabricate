@@ -7072,7 +7072,6 @@
             "RailNote": "Open any Downtime page to preview how Fabricate Premium can help you run downtime.",
             "Brand": "FABRICATE PREMIUM",
             "PreviewBadge": "PREVIEW",
-            "Tablist": "Downtime preview sections",
             "Subscribe": "Subscribe on Patreon & download Fabricate Premium",
             "SubscribeNote": "Subscribe to unlock Downtime Studio for your campaign and download Fabricate Premium.",
             "PreviewNote": "Explore this preview to see how the workflow would support your campaign. Its campaign controls unlock with Fabricate Premium.",
@@ -7080,8 +7079,6 @@
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
             "BenefitsTitle": "Less administration. More meaningful downtime.",
             "BenefitsNote": "Unlock this workflow with Fabricate Premium",
-            "ConnectedTitle": "One connected Downtime Studio",
-            "ConnectedDescription": "Explore tracking, contracts, boards and people, factions and campaign rules to see how each part can support the way you run downtime.",
             "Tabs": {
               "Tracking": {
                 "Label": "Tracking",
@@ -7113,7 +7110,7 @@
               "Tracking": {
                 "Title": "Downtime tracking",
                 "Subtitle": "Fabricate Premium · One board for every character, group project and job that needs you.",
-                "Headline": "Run downtime without the spreadsheet.",
+                "Headline": "Bring your world to life for your players.",
                 "Description": "See every character, group project and finished job on one board, with what needs you first. Approve requests and hand-ins, confirm work your players report done, extend deadlines and pay out party contracts, while your world calendar credits the days for you.",
                 "PreviewTitle": "Party board",
                 "PreviewSubtitle": "The Blackfeather Company · live campaign view",

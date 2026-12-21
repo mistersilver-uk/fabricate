@@ -5,7 +5,7 @@
  */
 
 /** The Patreon call to action every Premium link in the Manager opens. */
-export const PREMIUM_PATREON_URL = 'https://www.patreon.com/checkout/mistersilver?rid=8460018';
+export const PREMIUM_PATREON_URL = 'https://www.patreon.com/8134956/join';
 
 /** `SETTING_KEYS.PREMIUM_ICONS_AD_DISMISSED`, spelled so the UI tree never loads the registry. */
 export const PREMIUM_ICONS_AD_DISMISSED_KEY = 'premiumIconsAdDismissed';

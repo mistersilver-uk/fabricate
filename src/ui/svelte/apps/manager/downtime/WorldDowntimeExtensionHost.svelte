@@ -2,12 +2,11 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import WorldDowntimePreview from './WorldDowntimePreview.svelte';
   import { WORLD_DOWNTIME_PREVIEW_PROVIDER } from './worldDowntimePreviewProvider.js';
-  import WorldDowntimeTabs from './WorldDowntimeTabs.svelte';
   import { MANAGER_HOOKS } from '../../../../../config/hooks.js';
   import { emitManagerHook, WORLD_DOWNTIME_SURFACE_ID } from '../../../../managerExtensions.js';
 
-  // `activeTabId` is bindable because the route header, the rail's Downtime sub-items and Core's
-  // own strip all name or drive it: one owner, several triggers. Unbound, it is local state.
+  // `activeTabId` is bindable because the route header and the rail's Downtime sub-items name or
+  // drive it: one owner, several triggers. Unbound, it is local state.
   //
   // `provider` is a PROP, not a subscription: the rail renders the tab set while this host is
   // unmounted, so the shell owns "which provider is live" and this host owns the mount lifecycle.
@@ -74,12 +73,6 @@
     disposeActiveMount();
   }
 
-  function selectTab(tabId) {
-    if (tabId === activeTabId) return;
-    disposeActiveMount();
-    activeTabId = tabId;
-  }
-
   // `$effect.pre` runs BEFORE the DOM is updated, which is the only moment at which
   // `document.activeElement` still names the node the provider swap is about to remove.
   $effect.pre(() => {
@@ -91,19 +84,13 @@
     recoverFocus = hadProvider && shell?.contains?.(document.activeElement) === true;
   });
 
-  // MODE-AWARE, not one selector. Provider mode renders no tab strip, so `#world-downtime-tab-<id>`
-  // resolves to nothing and optional chaining drops focus to `<body>` in silence. A combined
-  // `panel, tab` selector looks equivalent and is not: `querySelector` returns the first DOCUMENT
-  // match, and in core-fallback the panels carry that id AND precede the strip.
+  // Both modes render the same panel id, so focus recovers onto the active panel either way.
   $effect(() => {
     // Track the swap this recovery belongs to.
     void provider;
-    const fallbackNow = coreFallback;
     if (!recoverFocus) return;
     recoverFocus = false;
-    const selector = fallbackNow
-      ? `#world-downtime-tab-${activeTabId}`
-      : `#world-downtime-panel-${activeTabId}`;
+    const selector = `#world-downtime-panel-${activeTabId}`;
     tick().then(() => shell?.querySelector?.(selector)?.focus?.());
   });
 
@@ -168,10 +155,13 @@
   {#if coreFallback}
     <div class="downtime-preview-scroll">
       {#each tabs as tab (tab.id)}
-        <WorldDowntimePreview tabId={tab.id} hidden={tab.id !== activeTabId} />
+        <WorldDowntimePreview
+          tabId={tab.id}
+          hidden={tab.id !== activeTabId}
+          labelledBy={navLabelId(tab.id)}
+        />
       {/each}
     </div>
-    <WorldDowntimeTabs {tabs} {activeTabId} onSelect={selectTab} />
   {:else}
     <!--
       NO TAB STRIP HERE: a provider's tabs ARE the rail's Downtime sub-items, so a strip would draw
@@ -225,10 +215,6 @@
     min-height: 0;
     height: 100%;
     overflow: hidden;
-  }
-
-  .downtime-host.core-fallback {
-    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   /*

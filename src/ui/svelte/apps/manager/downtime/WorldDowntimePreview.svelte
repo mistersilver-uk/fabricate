@@ -17,7 +17,9 @@
     ember: 'ember',
   };
 
-  let { tabId = 'tracking', hidden = false } = $props();
+  // `labelledBy` names the element that labels this panel: the visible label of the rail's Downtime
+  // sub-item, whose id the host receives from the shell.
+  let { tabId = 'tracking', hidden = false, labelledBy = undefined } = $props();
   const preview = $derived(downtimePreviewDefinition(tabId));
   const copyBase = $derived(`FABRICATE.Admin.Manager.World.Downtime.Preview.${preview.key}`);
   // A board row carries THREE fields — the thing, what it is, where it stands — so it reads as a
@@ -37,9 +39,10 @@
 <div
   class="downtime-preview"
   id={`world-downtime-panel-${tabId}`}
-  role="tabpanel"
-  tabindex="0"
-  aria-labelledby={`world-downtime-tab-${tabId}`}
+  role="region"
+  tabindex="-1"
+  data-keyboard-focus="true"
+  aria-labelledby={labelledBy}
   {hidden}
   data-downtime-panel={tabId}
 >

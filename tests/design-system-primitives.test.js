@@ -565,16 +565,6 @@ test('(a) the older overrides still name the frame that renders their state', ()
     ],
     [
       'src/ui/svelte/components/EditorTabs.svelte',
-      'manager-world-downtime-tracking-described',
-      'the frame that draws the premium padlock and the wide strip`s description above its own tab',
-    ],
-    [
-      'src/ui/svelte/components/EditorTabs.svelte',
-      'manager-world-downtime-narrow-settings',
-      'the frame that draws the strip wrapped, with its last tab`s description at the card`s end',
-    ],
-    [
-      'src/ui/svelte/components/EditorTabs.svelte',
       'manager-component-edit-validation',
       'the frame that draws the strip as a row of the component entry column',
     ],
@@ -1046,8 +1036,6 @@ test('(a) an EditorTabs change publishes its twenty frames, then the specimen th
     'manager-environment-edit-events',
     'manager-knowledge-learned-lost-copy',
     'interactables-browser-tasks',
-    'manager-world-downtime-tracking-described',
-    'manager-world-downtime-narrow-settings',
     'manager-tool-parity-05-validation-1280x720',
     'manager-tool-parity-06-breakage-900x700',
     'manager-essence-edit-validation',
