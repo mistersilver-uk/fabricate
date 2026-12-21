@@ -112,18 +112,35 @@ const TAB_DEFINITIONS = Object.freeze({
     rows: Object.freeze([
       slot('fas fa-sun', 'tag', {
         standing: 34,
-        ladder: Object.freeze({ value: 34, max: 60, marks: Object.freeze([20, 60]) }),
+        ladder: Object.freeze({
+          value: 34,
+          max: 60,
+          marks: Object.freeze([Object.freeze({ value: 20 }), Object.freeze({ value: 60 })]),
+        }),
         rewards: Object.freeze([reward('story'), reward('recipe'), reward('coin')]),
       }),
       slot('fas fa-paw', 'ember', {
         standing: 12,
         claim: true,
-        ladder: Object.freeze({ value: 12, max: 30, marks: Object.freeze([10, 30]) }),
+        ladder: Object.freeze({
+          value: 12,
+          max: 30,
+          marks: Object.freeze([Object.freeze({ value: 10 }), Object.freeze({ value: 30 })]),
+        }),
         rewards: Object.freeze([reward('recipe'), reward('item'), reward('story')]),
       }),
       slot('fas fa-leaf', 'vitality', {
         standing: -28,
-        ladder: null,
+        // A standing below zero still climbs: the bar runs from the floor (-40) to zero, and
+        // its ticks are figures, not words.
+        ladder: Object.freeze({
+          value: 12,
+          max: 40,
+          marks: Object.freeze([
+            Object.freeze({ value: 30, label: '-10' }),
+            Object.freeze({ value: 40, label: '0' }),
+          ]),
+        }),
         rewards: Object.freeze([reward('story'), reward('item')]),
       }),
     ]),

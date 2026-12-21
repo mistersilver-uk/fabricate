@@ -251,8 +251,8 @@ describe('the Core Downtime preview draws two container levels', () => {
     );
     assert.deepEqual(
       rows.map((row) => row.querySelectorAll('[role="meter"]').length),
-      [1, 1, 0],
-      'a standing below zero draws no ladder'
+      [1, 1, 1],
+      'every faction draws its ladder, a standing below zero included'
     );
     assert.deepEqual(
       rows.map((row) => row.querySelectorAll(':scope .fabricate-list-row-badges > *').length),

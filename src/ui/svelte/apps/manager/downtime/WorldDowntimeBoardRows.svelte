@@ -142,27 +142,34 @@
           <Chip density="row" tone={row.standing < 0 ? 'danger' : 'accent'}>{row.badge}</Chip>
           {#if row.claim}<Chip density="row" tone="info" icon="fas fa-gift">{row.claim}</Chip>{/if}
         {/snippet}
-        <span class="downtime-board-row-secondary">{row.secondary}</span>
-        {#if row.ladder}
-          <Meter
-            value={row.ladder.value}
-            max={row.ladder.max}
-            marks={row.ladder.marks.map((value) => ({ value }))}
-            label={row.primary}
-            valueText={row.figure}
-          />
-        {/if}
-        {#if row.rewards.length}
-          <span class="downtime-next-rank">{row.nextRank}</span>
-          <ul class="downtime-rewards">
-            {#each row.rewards as entry, rewardIndex (rewardIndex)}
-              <li data-downtime-reward={entry.kind}>
-                <i class={entry.icon} aria-hidden="true"></i>
-                <span>{row.rewardLabels[rewardIndex]}</span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
+        <span class="downtime-faction">
+          <span class="downtime-faction-standing">
+            <span class="downtime-board-row-secondary">{row.secondary}</span>
+            {#if row.ladder}
+              <Meter
+                value={row.ladder.value}
+                max={row.ladder.max}
+                marks={row.ladder.marks}
+                segments={row.standing < 0 ? [{ tone: 'danger' }] : []}
+                label={row.primary}
+                valueText={row.figure}
+              />
+            {/if}
+          </span>
+          {#if row.rewards.length}
+            <span class="downtime-faction-rewards">
+              <span class="downtime-next-rank">{row.nextRank}</span>
+              <ul class="downtime-rewards">
+                {#each row.rewards as entry, rewardIndex (rewardIndex)}
+                  <li data-downtime-reward={entry.kind}>
+                    <i class={entry.icon} aria-hidden="true"></i>
+                    <span>{row.rewardLabels[rewardIndex]}</span>
+                  </li>
+                {/each}
+              </ul>
+            </span>
+          {/if}
+        </span>
       </ListRow>
     {:else}
       <ListRow
@@ -206,9 +213,27 @@
     margin-inline-start: auto;
   }
 
+  /* A faction row reads in two columns: where the standing is on the left, what its next rank
+     grants on the right, so the board stays short enough to leave the sales cards in view. */
+  .downtime-faction {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--fab-space-4);
+    align-items: start;
+  }
+
+  .downtime-faction-standing {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .downtime-faction-rewards {
+    min-width: 0;
+  }
+
   .downtime-next-rank {
     display: block;
-    margin-top: var(--fab-space-2);
     color: var(--fab-text);
     font-size: 10px;
     font-weight: 700;
