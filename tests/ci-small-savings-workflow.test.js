@@ -1,7 +1,8 @@
 /**
  * Smaller CI contracts: the AWS credentials action is pinned to one commit everywhere, the lint job
- * validates the agent bindings, the Foundry warm-up runs only on a cold cache, and the beta unit
- * shards restore the Chromium cache the CI shards use.
+ * validates the agent bindings, the Foundry warm-up runs only on a cold cache, the beta unit shards
+ * restore the Chromium cache the CI shards use, and the screenshot cleanup runs on a closed pull
+ * request or on demand for one.
  */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -14,7 +15,16 @@ import {
   gateStepOf,
   producerNeeds,
 } from './helpers/screenshot-gate-workflow.js';
-import { evaluate, needsOf, parseJobs, unwrap } from './helpers/workflow-source.js';
+import {
+  entries,
+  evaluate,
+  key,
+  needsOf,
+  parseJobs,
+  parseWorkflow,
+  section,
+  unwrap,
+} from './helpers/workflow-source.js';
 
 const AWS_ACTION = 'aws-actions/configure-aws-credentials';
 const RESULTS = ['success', 'skipped', 'failure', 'cancelled'];
@@ -181,4 +191,30 @@ test('the beta unit shards restore the Chromium cache the CI shards use, before 
   assert.equal(steps[install].run, ciInstall.run);
   assert.equal(steps[install]['timeout-minutes'], ciInstall['timeout-minutes']);
   assert.ok(Number(steps[install]['timeout-minutes']) > 0);
+});
+
+test('the screenshot cleanup runs when a pull request closes, and on demand only for a closed one', () => {
+  const cleanup = path.join('.github', 'workflows', 'pr-screenshots-cleanup.yml');
+  const source = readFileSync(cleanup, 'utf8');
+  const triggers = section(entries(source), 'on')
+    .filter((entry) => entry.indent === 2)
+    .map((entry) => key(entry.text));
+  assert.deepEqual(
+    triggers.toSorted((a, b) => a.localeCompare(b)),
+    ['pull_request', 'workflow_dispatch']
+  );
+  assert.deepEqual(parseWorkflow(source).types, ['closed']);
+
+  const { steps } = parseJobs(source).cleanup;
+  const guard = steps.findIndex(
+    (step) => /\.state\b/.test(step.run) && /\bexit 1\b/.test(step.run)
+  );
+  const checkout = steps.findIndex((step) => step.uses.startsWith('actions/checkout@'));
+  assert.ok(
+    guard !== -1 && guard < checkout,
+    'the open-PR guard runs before anything is checked out'
+  );
+  const guardIf = unwrap(steps[guard].if);
+  assert.equal(evaluate(guardIf, { github: { event_name: 'workflow_dispatch' } }), true);
+  assert.equal(evaluate(guardIf, { github: { event_name: 'pull_request' } }), false);
 });

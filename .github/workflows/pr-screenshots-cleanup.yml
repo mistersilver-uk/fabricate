@@ -4,20 +4,32 @@ name: PR screenshots cleanup
 # pr-screenshots/<number>/ prefix doesn't accumulate. The bucket lifecycle rule
 # is the backstop; this is the prompt cleanup.
 #
-# Uses pull_request_target so OIDC + repo variables are available (incl. for
-# fork PRs) and the BASE branch's trusted copy of the script is run — PR head
-# code is never checked out or executed. The only PR-derived input is the
-# numeric PR number.
+# Runs on `pull_request` closed, never `pull_request_target`: a fork's pull request
+# gets no OIDC token here, so only this repository's own branches can assume the
+# role, and those are the only ones whose screenshots were uploaded. The steps
+# check out the BASE branch, so the delete script that runs is the trusted copy.
+# The only PR-derived input is the numeric PR number.
+#
+# workflow_dispatch deletes one closed PR's screenshots on demand, for a PR whose
+# close-time run did not complete. Run it from main: the IAM role trusts the main
+# branch subject and the pull-request subject only.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the closed pull request whose screenshots to delete
+        required: true
+        type: number
 
 permissions:
   contents: read
+  pull-requests: read  # the dispatch guard reads the pull request's state
   id-token: write  # OIDC for AWS role assumption
 
 concurrency:
-  group: pr-screenshots-cleanup-${{ github.event.pull_request.number }}
+  group: pr-screenshots-cleanup-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: false
 
 jobs:
@@ -25,10 +37,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Refuse a pull request that is still open
+        # An open pull request's screenshots back the images embedded in its body.
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .state)
+          if [ "$state" != "closed" ]; then
+            echo "::error::Pull request $PR_NUMBER is $state; only a closed pull request's screenshots are deleted."
+            exit 1
+          fi
+
       - name: Checkout base (trusted) ref
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: ${{ github.event.pull_request.base.ref || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -52,7 +77,7 @@ jobs:
         env:
           S3_RELEASE_BUCKET: ${{ vars.S3_RELEASE_BUCKET }}
           RELEASE_BASE_URL: ${{ vars.RELEASE_BASE_URL }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
           node scripts/ui-pr-screenshot-evidence.mjs clean --pr "$PR_NUMBER" --s3 \
             || echo "::warning::Screenshot S3 cleanup failed (continuing; lifecycle rule is the backstop)."

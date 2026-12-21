@@ -421,7 +421,8 @@ Repository variables (role ARNs and bucket names are not secrets):
 
 Do not use `token.actions.githubusercontent.com:job_workflow_ref` for this job.
 GitHub emits that claim for reusable workflow jobs, while the screenshot cleanup workflow here is a normal repository workflow.
-The cleanup workflow uses `pull_request_target`, so its default `sub` is the pull-request subject (`repo:mistersilver-uk/fabricate:pull_request`) rather than the branch subject.
+The cleanup workflow runs on `pull_request` closed, so its default `sub` is the pull-request subject (`repo:mistersilver-uk/fabricate:pull_request`) rather than the branch subject.
+Its manual `workflow_dispatch` run, for a closed PR whose close-time run did not complete, carries the branch subject, so dispatch it from `main`.
 
 **IAM role permission policy** (`PublishPrScreenshots`) — `pr-screenshots/*` only, including delete for cleanup:
 
