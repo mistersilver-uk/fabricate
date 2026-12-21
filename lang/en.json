@@ -7069,151 +7069,151 @@
             "CollapseNav": "Collapse Downtime",
             "NavSections": "Downtime previews",
             "RailKicker": "PREMIUM PREVIEW",
-            "RailNote": "Open any Downtime page to preview how Fabricate Premium can help you run downtime.",
+            "RailNote": "Open any Downtime page to see what Downtime Studio does in Fabricate Premium.",
             "Brand": "FABRICATE PREMIUM",
             "PreviewBadge": "PREVIEW",
-            "Subscribe": "Subscribe on Patreon & download Fabricate Premium",
-            "SubscribeNote": "Subscribe to unlock Downtime Studio for your campaign and download Fabricate Premium.",
-            "PreviewNote": "Explore this preview to see how the workflow would support your campaign. Its campaign controls unlock with Fabricate Premium.",
-            "BoardNote": "With Premium, this view responds as your players take work, hand it in and report it done, advances with world time and grants rewards.",
+            "Subscribe": "Subscribe on Patreon and download Fabricate Premium",
+            "SubscribeNote": "Subscribe on Patreon to get Downtime Studio and run downtime for your whole party.",
+            "PreviewNote": "This preview uses sample data and changes nothing in your world. Subscribe to run it in your campaign.",
+            "BoardNote": "With Premium, this board updates as your players take work, hand it in and report it done, moves with world time and pays out rewards.",
             "BenefitsKicker": "WHAT PREMIUM GIVES YOU",
-            "BenefitsTitle": "Less administration. More meaningful downtime.",
-            "BenefitsNote": "Unlock this workflow with Fabricate Premium",
+            "BenefitsTitle": "Your players do the downtime. You approve the parts that matter.",
+            "BenefitsNote": "Subscribe on Patreon to unlock it",
             "Tabs": {
               "Tracking": {
                 "Label": "Tracking",
                 "AccessibleName": "Open the {label} preview",
-                "Tooltip": "Preview Downtime Tracking · Fabricate Premium"
+                "Tooltip": "See what Tracking does in Fabricate Premium"
               },
               "Activities": {
                 "Label": "Activities",
                 "AccessibleName": "Open the {label} preview",
-                "Tooltip": "Preview Downtime Activities · Fabricate Premium"
+                "Tooltip": "See what Activities does in Fabricate Premium"
               },
               "Boards": {
                 "Label": "Boards & people",
                 "AccessibleName": "Open the {label} preview",
-                "Tooltip": "Preview Boards & People · Fabricate Premium"
+                "Tooltip": "See what Boards and people does in Fabricate Premium"
               },
               "Factions": {
                 "Label": "Factions",
                 "AccessibleName": "Open the {label} preview",
-                "Tooltip": "Preview Factions & Reputation · Fabricate Premium"
+                "Tooltip": "See what Factions does in Fabricate Premium"
               },
               "Settings": {
                 "Label": "Settings",
                 "AccessibleName": "Open the {label} preview",
-                "Tooltip": "Preview Downtime Settings · Fabricate Premium"
+                "Tooltip": "See what Settings does in Fabricate Premium"
               }
             },
             "Preview": {
               "Tracking": {
                 "Title": "Downtime tracking",
-                "Subtitle": "Fabricate Premium · One board for every character, group project and job that needs you.",
-                "Headline": "Bring your world to life for your players.",
-                "Description": "See every character, group project and finished job on one board, with what needs you first. Approve requests and hand-ins, confirm work your players report done, extend deadlines and pay out party contracts, while your world calendar credits the days for you.",
+                "Subtitle": "One board for every character, group project and job in your campaign.",
+                "Headline": "Open one board and see what needs you.",
+                "Description": "Every character's job and every group project sits on one party board. Players ask for work, hand in items and report objectives done, and you see a single count of what is waiting. Progress follows your world calendar, or moves only when you say so.",
                 "PreviewTitle": "Party board",
-                "PreviewSubtitle": "The Blackfeather Company · live campaign view",
+                "PreviewSubtitle": "The Blackfeather Company, live campaign view",
                 "Rows": {
                   "1": {
                     "Primary": "Ilyra Vance",
-                    "Secondary": "Hand-in to approve · Raven quills",
+                    "Secondary": "Hand-in waiting for approval, raven quills",
                     "Value": "4 / 6"
                   },
                   "2": {
                     "Primary": "Rebuild the Blackfeather Tavern",
-                    "Secondary": "Group project · 3 members",
+                    "Secondary": "Group project, 3 members",
                     "Value": "17 / 42 days"
                   },
                   "3": {
                     "Primary": "Survey the Ashen Barrows",
-                    "Secondary": "Asked for it · Dorn Halloway",
+                    "Secondary": "Asked for by Dorn Halloway",
                     "Value": "NEEDS YOU"
                   }
                 },
                 "Features": {
                   "1": {
                     "Title": "Everything that needs you",
-                    "Description": "One count shows how many requests, hand-ins and reports are waiting, and takes you to the first."
+                    "Description": "One count covers requests, hand-ins and finished reports, and takes you to the first."
                   },
                   "2": {
-                    "Title": "World-time automation",
-                    "Description": "Let advances in your world calendar credit every active activity, or keep progress fully manual."
+                    "Title": "Progress that follows your calendar",
+                    "Description": "Advance your world calendar and every active activity gains the days. Prefer control? Credit days by hand."
                   },
                   "3": {
-                    "Title": "Shared group projects",
-                    "Description": "See each member’s days and hand-ins on a party contract, then pay it out the way you choose."
+                    "Title": "Group projects the party shares",
+                    "Description": "See each member's days and hand-ins on one contract, then pay it out the way you choose."
                   },
                   "4": {
                     "Title": "Hand-ins and reports",
-                    "Description": "Approve or return items your players hand in, and confirm objectives they report done."
+                    "Description": "Approve or return the items players hand in, and confirm the objectives they report done."
                   }
                 }
               },
               "Activities": {
                 "Title": "Downtime activities",
-                "Subtitle": "Fabricate Premium · Write contracts once, then offer them at boards or assign them yourself.",
-                "Headline": "Write it once. Let your players find it.",
-                "Description": "Build solo and group contracts with stages, typed objectives, terms and rewards. Publish them at boards for players to take or ask for, gate them by faction rank, and see who can take one today before it goes live. Validation flags what is missing before you publish.",
+                "Subtitle": "Write a contract once, then offer it at boards or assign it yourself.",
+                "Headline": "Write a contract once and reuse it all campaign.",
+                "Description": "Build solo and group contracts from stages, each with its own objectives, checks, costs and rewards. Offer them at boards, assign them directly or let players ask. The editor shows who can take a contract today before you publish, and flags anything that is missing.",
                 "PreviewTitle": "Activity library",
-                "PreviewSubtitle": "Published, drafts and offers · ready to post",
+                "PreviewSubtitle": "Published contracts, drafts and offers",
                 "Rows": {
                   "1": {
                     "Primary": "Train a Skill",
-                    "Secondary": "Training · solo · offered at 2 boards",
+                    "Secondary": "Training, solo, offered at 2 boards",
                     "Value": "30 days"
                   },
                   "2": {
                     "Primary": "Research the Ashen Rite",
-                    "Secondary": "Check · bonus on a margin of 5",
+                    "Secondary": "Check, bonus for beating it by 5",
                     "Value": "2 stages"
                   },
                   "3": {
                     "Primary": "Rebuild the Blackfeather Tavern",
-                    "Secondary": "Group project · draft · not offered yet",
+                    "Secondary": "Group project, draft, not offered yet",
                     "Value": "42 days"
                   }
                 },
                 "Features": {
                   "1": {
-                    "Title": "Typed objectives",
+                    "Title": "Objectives of every kind",
                     "Description": "Ask for items delivered, crafted or gathered, coin paid, or a story beat your players report done."
                   },
                   "2": {
                     "Title": "Terms and eligibility",
-                    "Description": "Set deadlines, repeats and a cost to take it on, and gate who sees it by faction rank."
+                    "Description": "Set deadlines, repeats and a cost to start, and limit who can take a contract by faction rank."
                   },
                   "3": {
-                    "Title": "Checks from your system",
-                    "Description": "Stage checks reuse your crafting system’s checks and modifiers instead of a separate formula."
+                    "Title": "Checks from your crafting system",
+                    "Description": "Stage checks use the checks and modifiers you already set up, so there is no second formula to learn."
                   },
                   "4": {
-                    "Title": "Reward sets & bonuses",
-                    "Description": "Add rolled rewards, pick-one choices and bonuses for optional objectives or a check beaten by a margin."
+                    "Title": "Rewards that respond",
+                    "Description": "Roll for rewards, let players pick one, and add bonuses for optional objectives or for beating a check by a margin."
                   }
                 }
               },
               "Boards": {
                 "Title": "Boards & people",
-                "Subtitle": "Fabricate Premium · Post work at noticeboards and with patrons across your world.",
-                "Headline": "Put work where your players are.",
-                "Description": "Create noticeboards and NPC patrons, link a patron to a Foundry actor and place each one on your scenes. Post contracts at each, then decide who sees them: everyone, anyone at a faction rank or above, the players you choose or no one yet. Keep a patron’s name hidden if you like.",
+                "Subtitle": "Post work at noticeboards and with patrons across your world.",
+                "Headline": "Post work where your players will find it.",
+                "Description": "Create noticeboards and NPC patrons, link a patron to a Foundry actor and place each one on your scenes. Post contracts at each, then decide who sees them: everyone, anyone at a faction rank or above, the players you choose or no one yet. A patron's name can stay hidden.",
                 "PreviewTitle": "Where to find work",
-                "PreviewSubtitle": "Millbrook Vale · boards and patrons",
+                "PreviewSubtitle": "Millbrook Vale, boards and patrons",
                 "Rows": {
                   "1": {
                     "Primary": "Blackfeather Commons board",
-                    "Secondary": "Board · Millbrook Vale · everyone",
+                    "Secondary": "Board, Millbrook Vale, everyone",
                     "Value": "4 contracts"
                   },
                   "2": {
                     "Primary": "Mother Corvina",
-                    "Secondary": "Person · The Rookery · Trusted or above",
+                    "Secondary": "Person, The Rookery, Trusted or above",
                     "Value": "2 contracts"
                   },
                   "3": {
                     "Primary": "An undisclosed patron",
-                    "Secondary": "Person · name hidden · chosen players",
+                    "Secondary": "Person, name hidden, chosen players",
                     "Value": "1 contract"
                   }
                 },
@@ -7227,63 +7227,63 @@
                     "Description": "Link a patron to a Foundry actor for its name and portrait, and place boards on your scenes."
                   },
                   "3": {
-                    "Title": "Rank-gated visibility",
+                    "Title": "Visibility by rank",
                     "Description": "Show a board to everyone, to anyone at a faction rank or above, to players you choose, or to no one yet."
                   },
                   "4": {
-                    "Title": "Undisclosed patrons",
-                    "Description": "Hide a patron’s name, so your players deal with a stranger until you choose to name them."
+                    "Title": "Patrons with secrets",
+                    "Description": "Hide a patron's name so your players deal with a stranger until you choose to reveal them."
                   }
                 }
               },
               "Factions": {
                 "Title": "Factions & reputation",
-                "Subtitle": "Fabricate Premium · Connect standing, ranks and rewards to the work your players take on.",
-                "Headline": "Let downtime reshape the balance of power.",
-                "Description": "Track your party’s shared standing and each character’s own, define ranks and what they bring, and let finished contracts change both. Ranks decide who sees a board and who can take its work. Review claimed rewards in one inbox, and show players why their standing moved.",
+                "Subtitle": "Tie standing and ranks to the work your players take on.",
+                "Headline": "Let the work your players take change who trusts them.",
+                "Description": "Track the party's shared standing and each character's own, and define the ranks and what each one brings. Finished contracts raise standing and failed ones can cost it, with every change logged and explained to your players. Ranks decide who sees a board and who can take its work, and claimed rewards arrive in one inbox.",
                 "PreviewTitle": "Reputation overview",
-                "PreviewSubtitle": "Party standing · ranks · rewards to claim",
+                "PreviewSubtitle": "Party standing, ranks and rewards to claim",
                 "Rows": {
                   "1": {
                     "Primary": "The Rookery",
-                    "Secondary": "Trusted · 26 more to Inner Circle",
+                    "Secondary": "Trusted, 26 more to reach Inner Circle",
                     "Value": "+34"
                   },
                   "2": {
                     "Primary": "Blackfeather Commons",
-                    "Secondary": "A face · 1 reward to claim",
+                    "Secondary": "A face, 1 reward to claim",
                     "Value": "+12"
                   },
                   "3": {
                     "Primary": "Ashen Circle",
-                    "Secondary": "Watched · −5 for a failed contract",
-                    "Value": "−28"
+                    "Secondary": "Watched, lost 5 for a failed contract",
+                    "Value": "-28"
                   }
                 },
                 "Features": {
                   "1": {
-                    "Title": "Party & character standing",
-                    "Description": "Track the party’s shared standing beside each character’s own, and adjust either with a reason."
+                    "Title": "Party and character standing",
+                    "Description": "Track the party's shared standing beside each character's own, and adjust either with a reason."
                   },
                   "2": {
                     "Title": "Ranks that open doors",
-                    "Description": "Name each rank, show players what it brings, and use it to gate boards, contracts and stages."
+                    "Description": "Name each rank, show players what it brings, and use it to limit boards, contracts and stages."
                   },
                   "3": {
-                    "Title": "Activity-driven change",
+                    "Title": "Standing that follows the work",
                     "Description": "Completed contracts raise standing and failed ones can cost it, with every change in the log."
                   },
                   "4": {
-                    "Title": "A claims inbox",
-                    "Description": "Award or refuse the rank rewards your players claim, from one list instead of a second ledger."
+                    "Title": "One inbox for claims",
+                    "Description": "Award or refuse the rank rewards your players claim from a single list, with no second ledger to keep."
                   }
                 }
               },
               "Settings": {
                 "Title": "Downtime settings",
-                "Subtitle": "Fabricate Premium · Set campaign rules and categories for consistent contracts.",
+                "Subtitle": "Set the rules once and let every contract follow them.",
                 "Headline": "Set your campaign rules once.",
-                "Description": "Choose how time advances, whether players may begin or give up work, how many activities run at once, how party rewards are split and how reputation is calculated. Sort contracts into your own categories, and Downtime Studio applies every rule for you.",
+                "Description": "Choose whether time advances with your calendar, whether players can start or give up work, how many activities run at once, how party rewards are split and how reputation is calculated. Sort contracts into your own categories, and Downtime Studio applies every rule for you.",
                 "PreviewTitle": "Campaign rules",
                 "PreviewSubtitle": "Applied across every downtime activity",
                 "Rows": {
@@ -7306,11 +7306,11 @@
                 "Features": {
                   "1": {
                     "Title": "Automatic or manual time",
-                    "Description": "Connect progress to your world calendar or keep every credited day under your control."
+                    "Description": "Connect progress to your world calendar, or keep every credited day under your control."
                   },
                   "2": {
-                    "Title": "Player self-service",
-                    "Description": "Decide whether your players may begin work themselves, and whether they may give it up."
+                    "Title": "Let players start work",
+                    "Description": "Decide whether your players can start work themselves, and whether they can give it up."
                   },
                   "3": {
                     "Title": "Fair party payouts",

@@ -1936,7 +1936,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
       "- 3 span | Create",
       "+ 2 h1 class=\"manager-title\" | Downtime tracking",
-      "+ 2 p class=\"manager-subtitle\" title=\"Fabricate Premium · One board for every character, group project and job that needs you.\" | Fabricate Premium · One board for every character, group project and job that needs you.",
+      "+ 2 p class=\"manager-subtitle\" title=\"One board for every character, group project and job in your campaign.\" | One board for every character, group project and job in your campaign.",
       "+ 1 div aria-label=\"Downtime actions\" class=\"manager-header-actions\" role=\"group\"",
       "+ 2 a class=\"fabricate-button is-size-38 manager-downtime-unlock\" data-downtime-unlock=\"true\" data-keyboard-focus=\"true\" href=\"https://www.patreon.com/8134956/join\" rel=\"noopener noreferrer\" target=\"_blank\"",
       "+ 3 i aria-hidden=\"true\" class=\"fas fa-crown\"",
