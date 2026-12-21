@@ -385,7 +385,7 @@ export function registerDowntimeCases() {
 
     const panel = (tabId) => target.querySelector(`[data-downtime-panel="${tabId}"]`);
     const rowsOf = (tabId) =>
-      Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map((row) => [
+      [...panel(tabId).querySelectorAll('[data-downtime-board-row]')].map((row) => [
         row.querySelector('.fabricate-list-row-name').textContent.trim(),
         row.querySelector('.downtime-board-row-secondary').textContent.trim(),
       ]);
@@ -400,7 +400,7 @@ export function registerDowntimeCases() {
     // The reading is each tab's own landmark: a status pill for the boards that have one, a
     // standing figure for Factions, and a switch or a limit for Settings.
     const readings = (tabId) =>
-      Array.from(panel(tabId).querySelectorAll('[data-downtime-board-row]')).map(
+      [...panel(tabId).querySelectorAll('[data-downtime-board-row]')].map(
         (row) => row.querySelector('.fabricate-list-row-trailing')?.textContent.trim() ?? null
       );
     const valueOf = (tab, row) => rendered(`${preview(tab)}.Rows.${row}.Value`);
@@ -413,7 +413,7 @@ export function registerDowntimeCases() {
     }
     assert.deepEqual(readings('settings'), ['', '', valueOf('Settings', 3)]);
     assert.deepEqual(
-      Array.from(panel('factions').querySelectorAll('.fabricate-list-row-quantity')).map((node) =>
+      [...panel('factions').querySelectorAll('.fabricate-list-row-quantity')].map((node) =>
         node.textContent.trim()
       ),
       ['+34', '+12', '-28']
@@ -573,7 +573,9 @@ export function registerDowntimeCases() {
       {},
       {
         getSetting: (key) => key === 'managerRailCollapsed',
-        setSetting: (key, value) => settingWrites.push([key, value]),
+        setSetting: (key, value) => {
+          settingWrites.push([key, value]);
+        },
       },
       { managerExtensions: registry }
     );
@@ -613,7 +615,9 @@ export function registerDowntimeCases() {
       {},
       {
         getSetting: (key) => key === 'managerRailCollapsed',
-        setSetting: (key, value) => settingWrites.push([key, value]),
+        setSetting: (key, value) => {
+          settingWrites.push([key, value]);
+        },
       }
     );
     const railWrites = () => settingWrites.filter(([key]) => key === 'managerRailCollapsed');
@@ -646,7 +650,9 @@ export function registerDowntimeCases() {
       { noSystems: true },
       {
         getSetting: (key) => key === 'managerRailCollapsed',
-        setSetting: (key, value) => settingWrites.push([key, value]),
+        setSetting: (key, value) => {
+          settingWrites.push([key, value]);
+        },
       },
       { managerExtensions: registry }
     );
