@@ -259,7 +259,7 @@ const COMPOSED = Object.freeze({
     'IconButton',
     'Pagination',
   ].map((name) => `${COMPONENTS}/${name}.svelte`),
-  [`${COMPONENTS}/LogList.svelte`]: ['Chip', 'Medallion'].map(
+  [`${COMPONENTS}/LogList.svelte`]: ['Button', 'Chip', 'IconButton', 'Medallion'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
   ),
 });

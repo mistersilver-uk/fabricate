@@ -7694,6 +7694,38 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The open entry takes the accent border and is <code>aria-pressed</code>; a failed one takes the danger ground.
           The time is the type ladder&rsquo;s mono log line in the muted ink, ellipsized with its whole text as its <code>title</code>.</span>
         </div>
+      <div class="unit" style="width:290px">
+        <span class="cap">log list row actions</span>
+        <div role="list" aria-label="Tracking history" style="display:grid;gap:4px">
+          <div role="listitem" style="box-sizing:border-box;display:flex;align-items:center;gap:8px;height:auto;flex-wrap:wrap;row-gap:4px;min-height:44px;padding:8px;border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-2)">
+            <div style="display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0">
+              <div class="k-ic" style="color:var(--fab-success-text)">
+                <svg class="i"><use href="#i-check-circle"/></svg>
+              </div>
+              <div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.2">
+                <span style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Karrun Warblade</span>
+                <span style="display:flex;gap:8px;min-width:0"><span style="font-size:10px;color:var(--fab-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Aldric Vane</span><span class="k-mono" style="font-size:9.5px;color:var(--fab-text-muted);white-space:nowrap">Day 4</span></span>
+              </div>
+            </div>
+            <span style="display:inline-flex;gap:4px;align-items:center;flex:none"><button class="k-btn ghost icon s28" style="border-color:transparent" aria-label="Hide Karrun Warblade"><svg class="i"><use href="#i-eye"/></svg></button><button class="k-btn ghost icon s28 dis" aria-label="Delete entry" aria-disabled="true"><svg class="i"><use href="#i-trash"/></svg></button></span>
+            <div style="display:flex;flex:1 0 100%;flex-wrap:wrap;gap:4px"><span style="display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:600;background:var(--fab-success-soft);color:var(--fab-success-text);border:1px solid var(--fab-success-border)">50 gp</span><span style="display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:600;background:var(--fab-info-soft);color:var(--fab-info-text);border:1px solid var(--fab-info-border)">Smithing +1</span></div>
+          </div>
+          <div role="listitem" style="box-sizing:border-box;display:flex;align-items:center;gap:8px;height:44px;min-height:44px;padding:8px;border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-2)">
+            <div style="display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0">
+              <div class="k-ic" style="color:var(--fab-danger-text)">
+                <svg class="i"><use href="#i-x-circle"/></svg>
+              </div>
+              <div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.2">
+                <span style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Healing draught</span>
+                <span style="display:flex;gap:8px;min-width:0"><span style="font-size:10px;color:var(--fab-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">The Lantern Company</span><span class="k-mono" style="font-size:9.5px;color:var(--fab-text-muted);white-space:nowrap">Day 2</span></span>
+              </div>
+            </div>
+            <span style="display:inline-flex;gap:4px;align-items:center;flex:none"><button class="k-btn ghost icon s28" style="border-color:transparent" aria-label="Hide Healing draught"><svg class="i"><use href="#i-eye"/></svg></button></span>
+          </div>
+        </div>
+        <span class="k-hint">Each entry leads with its outcome glyph in its ink where it has no art, says its holder as the <b>sub</b> before its time, and draws its <b>rowActions</b> as 28px buttons beside the open control, and the row keeps 44px.
+          An unavailable action keeps its Tab stop and states its reason; the reward <b>chips</b> run under the line and the entry grows to hold them.</span>
+      </div>
       <div class="unit" style="width:250px">
         <span class="cap">tier track</span>
         <div style="position:relative">
@@ -7869,11 +7901,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             That list is its caller: the journal&rsquo;s recent-results rows this entry first cited no longer render, because <code>RecentResults.svelte</code> has no importer.
             The time is the type ladder&rsquo;s mono log line, 9.5px in <code>--fab-text-muted</code>, ellipsized on overflow with the whole time as its <code>title</code>; a hovered entry&rsquo;s raised ground takes it to <code>--fab-text-secondary</code>, and each ink clears 4.5:1 on the ground it is drawn on.</li>
           <li><b>Props:</b> <b>entries</b> an ordered list, each a <b>key</b>, a <b>text</b>, a caller-formatted <b>when</b> string, an optional <b>art</b> path drawn as the 26px icon chip, a <b>tone</b> whose <code>danger</code> grounds the row in that family, an optional <b>outcome</b> chip of <b>icon</b>, <b>label</b>, <b>tone</b> and <b>props</b>, and <b>props</b>, attributes spread on the entry&rsquo;s open control.
-            The time is caller-formatted because a tick count, a world date and a real duration are three different sentences &middot; <b>ariaLabel</b> the list&rsquo;s name, already localized &middot; <b>selectedKey</b> the open entry&rsquo;s key &middot; <b>action</b> a snippet handed each entry and drawn beside its open control, never inside it: the journal&rsquo;s dismiss &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-log-list</code>.</li>
+            The time is caller-formatted because a tick count, a world date and a real duration are three different sentences &middot; <b>ariaLabel</b> the list&rsquo;s name, already localized &middot; <b>selectedKey</b> the open entry&rsquo;s key &middot; <b>action</b> a snippet handed each entry and drawn beside its open control, never inside it: the journal&rsquo;s dismiss &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-log-list</code>.
+            Entry detail: <b>sub</b> secondary text before the time &middot; <b>chips</b> <code>{label, icon?, tone?}</code>, a <code>Chip</code> run under the line &middot; <b>icon</b> and <b>ink</b>, which with no <b>art</b> lead the entry with a <code>Medallion</code> glyph in that ink &middot; <b>actions</b>, the entry&rsquo;s own row actions.</li>
+          <li><b>Row actions:</b> <b>rowActions</b> <code>{id, label, icon, role?: neutral|ghost|danger|ghost-danger, disabled?, disabledReason?}</code>, read through <code>dataTableCells.js</code>&rsquo;s <code>actionsCell</code> and drawn as 28px <code>IconButton</code>s or <code>Button</code>s beside the open control &middot; <b>onRowAction(key, actionId)</b> &middot; <b>idStem</b>, each action&rsquo;s id through <code>actionElementId</code>.
+            An action is named by its <b>label</b> and described by the entry&rsquo;s text; a press never opens the entry, and a disabled action keeps focus as <code>aria-disabled</code> and says its reason.
+            An entry&rsquo;s <b>actions</b> overrides <b>rowActions</b>, and <code>[]</code> draws none; with both the <b>action</b> snippet and data actions given, the data actions win, and a caller that passes none renders the markup it rendered before.</li>
           <li><b>Passthrough:</b> a rest spread on the root, written after the class &mdash; the spread carries the <code>data-*</code> hook a harness or a capture step selects on, so the attribute is genuinely absent when unset.</li>
           <li><b>Event contract:</b> <b>onOpen</b>, optional, receives the entry on a click, Enter or Space &mdash; the journal opens a run from its line, and a list without it renders inert entries with no control and nothing in the tab order.</li>
           <li><b>Accessible naming:</b> a <code>list</code> named by its required <b>ariaLabel</b>, each entry a <code>listitem</code>; an openable entry is a button, pressed while it is the selected one, and an outcome is a <code>Chip</code> saying its label as a visible word with its glyph, so a success and a failure are told apart without colour.</li>
-          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>ariaLabel</b>, <b>entries</b>, <b>selectedKey</b> and <b>onOpen</b>, which the seam calls with the entry less its <b>props</b>; an entry&rsquo;s <b>props</b>, <b>action</b> and <b>class</b> are not published.</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>ariaLabel</b>, <b>entries</b>, <b>selectedKey</b>, <b>onOpen</b>, <b>rowActions</b>, <b>idStem</b> and <b>onRowAction</b>; the seam calls <b>onOpen</b> with the entry less its <b>props</b>; an entry&rsquo;s <b>props</b>, <b>action</b> and <b>class</b> are not published.</li>
         </ul>
       </div>
       <div>

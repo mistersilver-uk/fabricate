@@ -1,0 +1,265 @@
+/** `<LogList>`'s row actions and entry detail: `rowActions`, entry `actions`, `sub`, `chips`, `icon`. */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { chromium } from 'playwright';
+
+import { createRawSnippet } from '../../node_modules/svelte/src/index-client.js';
+import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { legacyCases, legacyMarkup } from '../helpers/logListLegacyMarkup.js';
+import { recorder } from '../helpers/publishedComponentFakes.js';
+import { scopedComponentCss } from '../helpers/scoped-component-css.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+const repoRoot = resolve(import.meta.dirname, '../..');
+const LOG_LIST = 'src/ui/svelte/components/LogList.svelte';
+const LEGACY = JSON.parse(
+  readFileSync(resolve(repoRoot, 'tests/fixtures/log-list/legacy-markup.json'), 'utf8')
+);
+
+const harness = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-log-list-actions-',
+  compiledModules: ['src/ui/svelte/components/Medallion.svelte', LOG_LIST],
+  componentPath: LOG_LIST,
+  rootClass: 'fabricate fabricate-app',
+});
+
+const HIDE = { id: 'hide', label: 'Hide entry', icon: 'fa-eye-slash', role: 'ghost' };
+const REOPEN = { id: 'reopen', label: 'Reopen', role: 'neutral' };
+const LOCKED = {
+  id: 'lock',
+  label: 'Delete entry',
+  icon: 'fas fa-trash',
+  role: 'ghost-danger',
+  disabled: true,
+  disabledReason: 'Kept while the run is shared',
+};
+
+const ENTRIES = [
+  { key: 'a', text: 'Iron sword', when: 'Day 4', props: { 'data-probe-entry': 'a' } },
+  { key: 'b c', text: 'Healing draught', when: 'Day 2', props: { 'data-probe-entry': 'b' } },
+];
+
+const byId = (root, id) => root.querySelector(`#${id}`);
+const entryOf = (root, key) => root.querySelector(`[data-probe-entry="${key}"]`);
+const itemOf = (root, key) => entryOf(root, key).closest('[role="listitem"]');
+const keydown = (name) =>
+  new globalThis.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+
+async function mountActions(props = {}) {
+  const opened = recorder();
+  const acted = recorder();
+  const root = await harness.mount({
+    entries: ENTRIES,
+    ariaLabel: 'History',
+    idStem: 'probe',
+    rowActions: [HIDE, REOPEN, LOCKED],
+    onOpen: opened.record,
+    onRowAction: acted.record,
+    ...props,
+  });
+  return { root, opened: opened.calls, acted: acted.calls };
+}
+
+describe('LogList row actions and entry detail', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  it('renders the markup it rendered before for a caller that passes none of the new props', async () => {
+    for (const [name, props] of Object.entries(legacyCases(createRawSnippet))) {
+      const root = await harness.mount(props);
+      assert.equal(legacyMarkup(root), LEGACY[name], `the ${name} mount is unchanged`);
+      harness.remount();
+    }
+  });
+
+  it('draws each action beside the open control, named by its label and described by the entry', async () => {
+    const { root } = await mountActions();
+    const hide = byId(root, 'probe-a-hide');
+    const reopen = byId(root, 'probe-a-reopen');
+    assert.equal(hide.tagName, 'BUTTON');
+    assert.equal(hide.getAttribute('aria-label'), HIDE.label, 'an icon action is named by label');
+    assert.ok(hide.classList.contains('is-size-28'), 'at the 28px rung');
+    assert.ok(hide.querySelector('i').classList.contains('fas'), 'a bare glyph takes `fas`');
+    assert.equal(reopen.getAttribute('aria-label'), null, 'a worded action is named by its words');
+    assert.ok(!entryOf(root, 'a').contains(hide), 'a button is never nested in the open control');
+    const described = hide.getAttribute('aria-describedby').split(' ');
+    const text = root.querySelector(`#${described[0]}`);
+    assert.ok(text.classList.contains('fab-log-list-text'), 'described by the entry text');
+    assert.ok(entryOf(root, 'a').contains(text), 'its own entry text');
+    assert.ok(byId(root, 'probe-b_20c-hide'), 'the key is encoded into the id');
+  });
+
+  it('calls onRowAction with the key and action id on a pointer press, and never opens', async () => {
+    const { root, opened, acted } = await mountActions();
+    byId(root, 'probe-a-hide').click();
+    byId(root, 'probe-b_20c-reopen').click();
+    assert.deepEqual(acted, [
+      ['a', 'hide'],
+      ['b c', 'reopen'],
+    ]);
+    assert.deepEqual(opened, [], 'a press on an action never opens its entry');
+  });
+
+  it('takes focus and the Enter and Space keys on each action without opening the entry', async () => {
+    const { root, opened, acted } = await mountActions();
+    for (const id of ['probe-a-hide', 'probe-a-reopen', 'probe-a-lock']) {
+      const control = byId(root, id);
+      control.focus();
+      assert.ok(globalThis.document.activeElement === control, `${id} takes focus`);
+      for (const name of ['Enter', ' ']) {
+        const event = keydown(name);
+        control.dispatchEvent(event);
+        assert.equal(event.defaultPrevented, false, `${id} keeps the button's own activation`);
+      }
+      control.click();
+    }
+    assert.deepEqual(opened, [], 'no key on an action opens the entry');
+    assert.deepEqual(acted, [
+      ['a', 'hide'],
+      ['a', 'reopen'],
+    ]);
+  });
+
+  it('keeps a disabled action focusable, aria-disabled, stating its reason, and refuses the press', async () => {
+    const { root, acted } = await mountActions();
+    const locked = byId(root, 'probe-a-lock');
+    assert.equal(locked.getAttribute('aria-disabled'), 'true');
+    assert.ok(!locked.disabled, 'never the disabled attribute, so it keeps its tab stop');
+    locked.focus();
+    assert.ok(globalThis.document.activeElement === locked, 'it takes focus');
+    const ids = locked.getAttribute('aria-describedby').split(' ');
+    const reason = ids
+      .map((id) => root.querySelector(`#${id}`))
+      .find((node) => locked.contains(node));
+    assert.equal(reason?.textContent, LOCKED.disabledReason, 'its reason describes it');
+    assert.ok(ids.length === 2, 'after the entry text');
+    locked.click();
+    assert.deepEqual(acted, [], 'an unavailable action calls nothing');
+  });
+
+  it("draws an entry's own actions over the list's, and none for an empty list", async () => {
+    const entries = [
+      { ...ENTRIES[0], actions: [REOPEN] },
+      { ...ENTRIES[1], actions: [] },
+    ];
+    const { root } = await mountActions({ entries });
+    assert.ok(byId(root, 'probe-a-reopen'), 'the entry action is drawn');
+    assert.ok(!byId(root, 'probe-a-hide'), "the list's action is overridden");
+    const empty = itemOf(root, 'b');
+    assert.ok(!empty.querySelector('button'), 'an entry with `[]` draws no action');
+    assert.ok(!empty.querySelector('.fab-log-list-text[id]'), 'and writes no description id');
+  });
+
+  it('draws the data actions and not the snippet when both are given', async () => {
+    const action = createRawSnippet((entry) => ({
+      render: () => `<button type="button" data-probe-snippet="${entry().key}">x</button>`,
+    }));
+    const { root } = await mountActions({ action });
+    assert.ok(byId(root, 'probe-a-hide'), 'the data actions are drawn');
+    assert.ok(!root.querySelector('[data-probe-snippet]'), 'the snippet is not');
+    harness.remount();
+    const bare = await mountActions({ action, rowActions: undefined });
+    assert.ok(bare.root.querySelector('[data-probe-snippet="a"]'), 'alone, the snippet draws');
+  });
+
+  it('draws an entry sub before its time, titled, and nothing for an entry without one', async () => {
+    const entries = [{ ...ENTRIES[0], sub: 'Aldric Vane' }, ENTRIES[1]];
+    const { root } = await mountActions({ entries });
+    const sub = itemOf(root, 'a').querySelector('.fab-log-list-sub');
+    assert.equal(sub.getAttribute('title'), entries[0].sub);
+    assert.ok(
+      sub.nextElementSibling.classList.contains('fab-log-list-when'),
+      'it leads the time line'
+    );
+    assert.ok(!itemOf(root, 'b').querySelector('.fab-log-list-sub'), 'no sub, no span');
+  });
+
+  it('draws the chip run under the line, toned, glyphed, and dropping a blank chip', async () => {
+    const chips = [
+      { label: '50 gp', icon: 'fa-coins', tone: 'positive' },
+      { label: 'Sword', tone: 'nonsense' },
+      { label: '  ', icon: 'fa-ghost' },
+    ];
+    const { root } = await mountActions({ entries: [{ ...ENTRIES[0], chips }, ENTRIES[1]] });
+    const run = itemOf(root, 'a').querySelector('.fab-log-list-chips');
+    const drawn = [...run.querySelectorAll('.manager-chip')];
+    assert.equal(drawn.length, 2, 'a blank label draws no chip');
+    assert.ok(drawn[0].classList.contains('is-positive'), 'a Chip tone is kept');
+    assert.ok(drawn[0].querySelector('i.fas.fa-coins'), 'its glyph is drawn');
+    assert.ok(!drawn[1].querySelector('i'), 'no icon, no glyph');
+    assert.ok(!entryOf(root, 'a').contains(run), 'the run sits outside the open control');
+    assert.ok(run.parentElement.classList.contains('has-chips'), 'the entry grows to hold it');
+    assert.ok(!itemOf(root, 'b').querySelector('.fab-log-list-chips'), 'no chips, no run');
+  });
+
+  it('leads an entry without art with its icon in its ink, and art wins over an icon', async () => {
+    const entries = [
+      { ...ENTRIES[0], icon: 'fa-circle-check', ink: 'success' },
+      { ...ENTRIES[1], icon: 'fa-ban', art: 'icons/svg/sword.svg' },
+    ];
+    const { root } = await mountActions({ entries });
+    const glyph = entryOf(root, 'a').querySelector('.fab-medallion');
+    assert.ok(glyph.classList.contains('is-ink-success'), 'the glyph takes the ink');
+    assert.ok(glyph.querySelector('i.fas.fa-circle-check'), 'the icon is the glyph');
+    const art = entryOf(root, 'b').querySelector('.fab-medallion');
+    assert.ok(art.querySelector('img'), 'art draws its image');
+    assert.ok(!art.querySelector('i'), 'and no glyph');
+  });
+
+  it('keeps each action a 28px pointer target inside its 44px entry, with chips under the line', async () => {
+    const entries = [
+      { ...ENTRIES[0], sub: 'Aldric Vane', chips: [{ label: '50 gp' }] },
+      ENTRIES[1],
+    ];
+    const target = await mountActions({ entries });
+    const { css } = scopedComponentCss(resolve(repoRoot, LOG_LIST));
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 500, height: 300 } });
+      await page.setContent(
+        `<!doctype html><html><head><style>@layer modules { ${readStylesheet()} }</style>` +
+          `<style>${css}</style></head><body><div class="fabricate fabricate-app"` +
+          ` data-fabricate-theme="ironblood-forge" style="width:360px">${target.root.innerHTML}` +
+          '</div></body></html>'
+      );
+      const read = await page.evaluate(() => {
+        const box = (node) => node.getBoundingClientRect();
+        const hits = [...document.querySelectorAll('.fab-log-list-actions button')].map((node) => {
+          const rect = box(node);
+          const entry = box(node.closest('.fab-log-list-entry'));
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return {
+            size: [rect.width, rect.height],
+            inside: rect.top >= entry.top && rect.bottom <= entry.bottom,
+            hit: node === hit || node.contains(hit),
+          };
+        });
+        const plain = box(document.querySelectorAll('.fab-log-list-entry')[1]);
+        const run = box(document.querySelector('.fab-log-list-chips'));
+        const copy = box(document.querySelector('.fab-log-list-copy'));
+        return { hits, plain: plain.height, under: run.top >= copy.bottom };
+      });
+      assert.ok(
+        read.hits.every(({ size }) => size[1] === 28),
+        'every action is a 28px rung'
+      );
+      assert.ok(
+        read.hits.every(({ inside }) => inside),
+        'every action sits inside its entry'
+      );
+      assert.ok(
+        read.hits.every(({ hit }) => hit),
+        'nothing covers an action at its centre'
+      );
+      assert.equal(read.plain, 44, 'an entry with actions keeps its 44px row');
+      assert.ok(read.under, 'the chip run is drawn under the line');
+    } finally {
+      await browser.close();
+    }
+  });
+});

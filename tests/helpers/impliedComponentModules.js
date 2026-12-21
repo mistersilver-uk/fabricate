@@ -67,6 +67,7 @@ const CONTEXT_LOCALIZED_NAMES = [
   'SetPicker',
   'SortableList',
   'ItemDropZone',
+  'LogList',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
@@ -205,6 +206,20 @@ export const IMPLIED_MODULES = Object.freeze(
         `${COMPONENTS}/Chip.svelte`,
         `${COMPONENTS}/DataTableProgress.svelte`,
         `${COMPONENTS}/FillBar.svelte`,
+        `${COMPONENTS}/IconButton.svelte`,
+      ],
+    ],
+    // The log list's row actions, read through the table's action model, and its chip run.
+    [
+      `${COMPONENTS}/LogList.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        'src/ui/svelte/util/dataTableCells.js',
+        'src/utils/scalars.js',
+        FOCUS_TOOLTIP_MODULE,
+        `${COMPONENTS}/Button.svelte`,
+        `${COMPONENTS}/Chip.svelte`,
+        CHIP_FRAME_MODULE,
         `${COMPONENTS}/IconButton.svelte`,
       ],
     ],

@@ -366,6 +366,51 @@ describe('the published LogList', () => {
   });
 });
 
+describe('the published LogList actions', () => {
+  const HIDE = { id: 'hide', label: 'Hide', icon: 'fas fa-eye-slash', role: 'ghost' };
+  const REOPEN = { id: 7, label: 'Reopen', disabled: true, disabledReason: 'Shared run' };
+
+  function mountActions(props = {}) {
+    const open = recorder();
+    const act = recorder();
+    const target = fabricateTarget(targets);
+    const given = {
+      ariaLabel: 'Finished runs',
+      entries: [ENTRIES[0], { ...ENTRIES[1], actions: [REOPEN], sub: 'Aldric', chips: [] }],
+      idStem: 'runs',
+      rowActions: [HIDE],
+      onOpen: open.record,
+      onRowAction: act.record,
+      ...props,
+    };
+    const handle = ui().mount('LogList', { target, props: given });
+    return { target, handle, given, open, act };
+  }
+
+  it('names each action by its label, calls onRowAction with the key and id, and never opens', () => {
+    const { target, open, act } = mountActions();
+    const hide = target.querySelector('#runs-r1-hide');
+    const reopen = target.querySelector('#runs-r2-7');
+    assert.equal(hide.getAttribute('aria-label'), HIDE.label);
+    assert.ok(!target.querySelector('#runs-r2-hide'), "the entry's own actions win");
+    hide.click();
+    reopen.click();
+    assert.deepEqual(act.calls, [['r1', 'hide']], 'an unavailable action calls nothing');
+    assert.equal(reopen.getAttribute('aria-disabled'), 'true');
+    assert.deepEqual(open.calls, [], 'a press never opens the entry');
+  });
+
+  it('draws no action for an entry whose actions are empty, and refuses a non-function callback', () => {
+    const { target } = mountActions({ rowActions: [], onRowAction: undefined });
+    assert.equal(target.querySelectorAll('#runs-r1-hide').length, 0);
+    refused(
+      'LogList',
+      { ariaLabel: 'Runs', entries: ENTRIES, onRowAction: 'x' },
+      '"onRowAction" must be a function'
+    );
+  });
+});
+
 describe('the published WorldClockChip and FilterBar', () => {
   it('draws the clock label and value, and its warning tone only for warning', async () => {
     const target = fabricateTarget(targets);

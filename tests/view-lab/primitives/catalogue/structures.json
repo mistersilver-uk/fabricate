@@ -1814,6 +1814,71 @@
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "log list row actions",
+    "draws": ":scope > div[role=\"list\"]",
+    "path": "src/ui/svelte/components/LogList.svelte",
+    "props": {
+      "ariaLabel": "Tracking history",
+      "rowActions": [
+        {
+          "id": "hide",
+          "label": "Hide",
+          "icon": "fa-eye-slash",
+          "role": "ghost"
+        }
+      ],
+      "entries": [
+        {
+          "key": "warblade",
+          "text": "Karrun Warblade",
+          "sub": "Aldric Vane",
+          "when": "Day 4",
+          "icon": "fa-circle-check",
+          "ink": "success",
+          "chips": [
+            {
+              "label": "50 gp",
+              "tone": "positive"
+            },
+            {
+              "label": "Smithing +1",
+              "tone": "info"
+            }
+          ],
+          "actions": [
+            {
+              "id": "hide",
+              "label": "Hide",
+              "icon": "fa-eye-slash",
+              "role": "ghost"
+            },
+            {
+              "id": "delete",
+              "label": "Delete entry",
+              "icon": "fa-trash",
+              "role": "ghost-danger",
+              "disabled": true,
+              "disabledReason": "Kept while the run is shared"
+            }
+          ]
+        },
+        {
+          "key": "draught",
+          "text": "Healing draught",
+          "sub": "The Lantern Company",
+          "when": "Day 2",
+          "icon": "fa-circle-xmark",
+          "ink": "danger"
+        }
+      ]
+    },
+    "undrawn": {
+      "Kept while the run is shared": "the unavailable action's description, read by assistive technology and its tooltip"
+    },
+    "note": "Row actions, entry sub, chips and the leading glyph in its ink: the first entry overrides the list's Hide with its own two actions, one unavailable, and carries a reward chip run under its line."
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "tier track",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/TierTrack.svelte",

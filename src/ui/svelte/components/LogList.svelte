@@ -1,14 +1,26 @@
 <!--
   A named list of past entries a caller may open (`<LogList>`, `library.html`), drawn at the
-  journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, art, tone, outcome:
-  { icon, label, tone, props }, props }[]`), `ariaLabel` (required), `selectedKey`, `onOpen(entry)`
-  (absent, entries are inert). An outcome is a `Chip` saying its `label`, in the secondary ink for a
-  tone it does not map, and with no glyph for a blank `icon`. `action` (a snippet drawn beside each open control) and `class`.
+  journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, sub, art, icon, ink,
+  tone, outcome: { icon, label, tone, props }, chips, actions, props }[]`), `ariaLabel` (required),
+  `selectedKey`, `onOpen(entry)` (absent, entries are inert). An outcome is a `Chip` saying its
+  `label`, in the secondary ink for a tone it does not map, and with no glyph for a blank `icon`.
+  `sub` is secondary text before the time; `chips` (`{ label, icon, tone }`) a Chip run under the line;
+  with no `art`, an `icon` leads as a `Medallion` glyph in `ink`. `rowActions` (`dataTableCells.js`
+  actions, an entry's own `actions` overriding them) draw beside the open control as 28px buttons
+  pressing `onRowAction(key, actionId)`, never opening the entry, ids from `idStem`; given, they
+  replace `action` (a snippet drawn beside each open control). `class` is an extra class.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
+  import { getContext } from 'svelte';
+
+  import Button from './Button.svelte';
   import Chip from './Chip.svelte';
+  import IconButton from './IconButton.svelte';
   import Medallion from './Medallion.svelte';
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { actionElementId, actionsCell, chipCell, encodeIdPart } from '../util/dataTableCells.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
 
   const OUTCOME_TONES = { success: 'positive', danger: 'danger', warning: 'warning', info: 'info' };
 
@@ -22,9 +34,49 @@
     selectedKey = '',
     onOpen = null,
     action = undefined,
+    rowActions = undefined,
+    onRowAction = null,
+    idStem = '',
     class: extraClass = '',
     ...rest
   } = $props();
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  const id = $props.id();
+  const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
+
+  /** Font Awesome classes for a glyph named bare, as `fa-eye`, or in full; blank draws none. */
+  const classesOf = (icon) => {
+    const glyph = typeof icon === 'string' ? icon.trim() : '';
+    return /\s/u.test(glyph) || glyph === '' ? glyph : `fas ${glyph}`;
+  };
+
+  /** An entry's data actions, its own `actions` over the list's; `null` where neither is a list. */
+  function actionsOf(entry) {
+    const source = Array.isArray(entry.actions) ? entry.actions : rowActions;
+    return Array.isArray(source)
+      ? actionsCell(source).map((item) => ({ ...item, icon: classesOf(item.icon) }))
+      : null;
+  }
+
+  const chipsOf = (entry) =>
+    (Array.isArray(entry.chips) ? entry.chips : [])
+      .map((chip) => chipCell({ text: chip?.label, tone: chip?.tone, icon: classesOf(chip?.icon) }))
+      .filter(Boolean);
+
+  const act = (entry, item) => onRowAction?.(entry.key, item.id);
+
+  // The entry's text, which describes each of its actions; `-_` ends no encoded part, as in DataTable.
+  const textId = (entry) => `${stem}-${encodeIdPart(entry.key)}-_`;
+
+  // An icon action's tooltip is its only visible name, so an unavailable one adds its reason.
+  function iconTooltip(item) {
+    if (!item.disabledReason) return undefined;
+    return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
+      name: item.label,
+      reason: item.disabledReason,
+    });
+  }
 
   function openOnKey(event, entry) {
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
@@ -34,11 +86,22 @@
   }
 </script>
 
-{#snippet line(entry)}
-  {#if entry.art}<Medallion art={entry.art} alt="" size={26} />{/if}
+{#snippet line(entry, described)}
+  {#if entry.art}<Medallion
+      art={entry.art}
+      alt=""
+      size={26}
+    />{:else if classesOf(entry.icon)}<Medallion
+      icon={classesOf(entry.icon)}
+      ink={entry.ink}
+      size={26}
+    />{/if}
   <div class="fab-log-list-copy">
-    <span class="fab-log-list-text" title={entry.text}>{entry.text}</span>
+    <span class="fab-log-list-text" id={described ? textId(entry) : undefined} title={entry.text}
+      >{entry.text}</span
+    >
     <div class="fab-log-list-meta">
+      {#if entry.sub}<span class="fab-log-list-sub" title={entry.sub}>{entry.sub}</span>{/if}
       {#if entry.when}<span class="fab-log-list-when" title={entry.when}>{entry.when}</span>{/if}
     </div>
   </div>
@@ -54,15 +117,47 @@
   {/if}
 {/snippet}
 
+{#snippet actionButton(entry, item)}
+  {#if item.icon}
+    <IconButton
+      id={actionElementId(stem, entry.key, item.id)}
+      icon={item.icon}
+      ariaLabel={item.label}
+      role={item.role}
+      size="28"
+      unavailable={item.disabled}
+      description={item.disabledReason}
+      tooltip={iconTooltip(item)}
+      aria-describedby={textId(entry)}
+      onclick={() => act(entry, item)}
+    />
+  {:else}
+    <Button
+      id={actionElementId(stem, entry.key, item.id)}
+      role={item.role}
+      size="28"
+      unavailable={item.disabled}
+      description={item.disabledReason}
+      tooltip={item.disabledReason}
+      aria-describedby={textId(entry)}
+      onclick={() => act(entry, item)}>{item.label}</Button
+    >
+  {/if}
+{/snippet}
+
 <div class={['fab-log-list', extraClass]} role="list" aria-label={ariaLabel || undefined} {...rest}>
   {#each entries as entry (entry.key)}
     {@const selected = selectedKey !== '' && entry.key === selectedKey}
+    {@const actions = actionsOf(entry)}
+    {@const described = Boolean(actions?.length)}
+    {@const chips = chipsOf(entry)}
     <div class="fab-log-list-item" role="listitem">
       <div
         class="fab-log-list-entry"
         class:is-open={Boolean(onOpen)}
         class:is-selected={selected}
         class:is-danger={entry.tone === 'danger'}
+        class:has-chips={chips.length > 0}
       >
         {#if onOpen}
           <div
@@ -76,12 +171,27 @@
             onclick={() => onOpen(entry)}
             onkeydown={(event) => openOnKey(event, entry)}
           >
-            {@render line(entry)}
+            {@render line(entry, described)}
           </div>
         {:else}
-          <div {...entry.props} class="fab-log-list-open">{@render line(entry)}</div>
+          <div {...entry.props} class="fab-log-list-open">{@render line(entry, described)}</div>
         {/if}
-        {@render action?.(entry)}
+        {#if actions}
+          {#if described}
+            <span class="fab-log-list-actions">
+              {#each actions as item (String(item.id))}{@render actionButton(entry, item)}{/each}
+            </span>
+          {/if}
+        {:else}
+          {@render action?.(entry)}
+        {/if}
+        {#if chips.length > 0}
+          <div class="fab-log-list-chips">
+            {#each chips as chip, index (index)}
+              <Chip density="list" tone={chip.tone} icon={chip.icon || undefined}>{chip.text}</Chip>
+            {/each}
+          </div>
+        {/if}
       </div>
     </div>
   {/each}
@@ -116,6 +226,28 @@
 
   .fab-log-list-entry.is-open {
     cursor: pointer;
+  }
+
+  /* The chip run wraps under the line, so the entry grows to hold it. */
+  .fab-log-list-entry.has-chips {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: var(--fab-space-1);
+  }
+
+  .fab-log-list-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--fab-space-1);
+  }
+
+  .fab-log-list-chips {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: var(--fab-space-1);
+    min-width: 0;
   }
 
   .fab-log-list-open {
@@ -171,6 +303,18 @@
   .fab-log-list-meta {
     display: flex;
     align-items: center;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .fab-log-list-sub {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fab-text-secondary);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .fab-log-list-when {

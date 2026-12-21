@@ -32,12 +32,15 @@ export const LIST_ENTRIES = Object.freeze([
   Object.freeze({
     name: 'LogList',
     path: 'src/ui/svelte/components/LogList.svelte',
-    version: 1,
+    version: 2,
     props: Object.freeze({
       ariaLabel: Object.freeze({ kind: 'data', required: true }),
       entries: Object.freeze({ kind: 'data', required: true, keyedBy: 'key' }),
       selectedKey: Object.freeze({ kind: 'data' }),
       onOpen: Object.freeze({ kind: 'callback', args: 1 }),
+      rowActions: Object.freeze({ kind: 'data' }),
+      idStem: Object.freeze({ kind: 'data' }),
+      onRowAction: Object.freeze({ kind: 'callback', args: 2 }),
     }),
     rest: true,
     root: 'any',

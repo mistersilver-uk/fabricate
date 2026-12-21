@@ -1194,12 +1194,15 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         overlays: false,
       },
       LogList: {
-        version: 1,
+        version: 2,
         props: {
           ariaLabel: required,
           entries: required,
           selectedKey: optional,
           onOpen: { kind: 'callback', required: false },
+          rowActions: optional,
+          idStem: optional,
+          onRowAction: { kind: 'callback', required: false },
         },
         rest: true,
         root: 'any',
