@@ -567,7 +567,7 @@ Fabricate uses [ESLint](https://eslint.org/) (flat config in `eslint.config.js`)
 All of these run as a **required CI check** (`lint` job in `.github/workflows/ci.yml`).
 
 ```bash
-npm run lint           # ESLint over the whole repository, compared with the base commit (what CI runs)
+npm run lint           # ESLint against the base commit: every rule on changed files, absolute rules elsewhere (what CI runs)
 npm run lint:fix       # …and auto-fix the rules your change made worse
 npm run lint:svelte    # ESLint over every src/**/*.svelte (what CI runs)
 npm run lint:svelte:warnings  # Svelte COMPILER warnings, every component (what CI runs)
@@ -579,7 +579,8 @@ npm run lint:md        # markdownlint over all Markdown (what CI runs)
 npm run lint:md:fix    # …and auto-fix (splits prose to one sentence per line)
 ```
 
-ESLint and Prettier run over the whole repository (`scripts/lint.mjs` and `scripts/format-check.mjs`), and fail on what a change makes worse against the base commit — see [Reading a ratchet failure](#reading-a-ratchet-failure).
+ESLint and Prettier (`scripts/lint.mjs` and `scripts/format-check.mjs`) fail on what a change makes worse against the base commit — see [Reading a ratchet failure](#reading-a-ratchet-failure).
+With a base, ESLint runs every rule on the changed files and only the absolute rules on the rest of the tree, and Prettier checks only the changed files, because no other file can change the verdict; a change to the lint, format or gate configuration widens both back to the whole repository.
 Prettier additionally formats every `*.svelte` file under `src/` — `prettier-plugin-svelte` is registered in `.prettierrc.json` (Prettier 3 does not auto-load plugins, so the devDependency alone is not enough) and `format:check` covers `src/**/*.svelte`, so a component that is new, or was formatted at base, fails CI when it is not formatted.
 `npm run lint:svelte` runs the same base comparison over every `*.svelte` file under `src/` alone, so a component's script and markup are held to their base findings exactly as the `.js` around them under `src/ui/**` is, and a `ratchet-exempt(lint)` marker counts in both.
 That gate polices suppressions in both directions: `svelte/no-unused-svelte-ignore` is active, so a `svelte-ignore` comment that no longer suppresses anything is itself a lint failure and must be removed once it stops being needed.
@@ -598,7 +599,7 @@ So a change that repeats a component's markup — the same field pair written fo
 They used to enumerate about eighty paths each, so a new file was linted by nothing until somebody remembered to add it, which is the trap that let a new BUG and a new VULNERABILITY reach SonarCloud in issue 933.
 The not-yet-clean files are held at the base commit's findings rather than listed: a changed file fails on a `(file, rule)` count above its base content's, and every rule stays armed on it — deliberately not an `ignores` entry, which would take the file out of ESLint's reach entirely, `no-undef` included, while the linted-file count went up.
 Formatting debt is held the same way: a file Prettier-clean at base, or new, must stay clean.
-`npm run lint` compares with `RATCHET_BASE` when it is set and with the merge base of `origin/main` otherwise, so run `git fetch origin main` if it names code you did not touch; it runs as a step of the `lint` CI job rather than from `npm test`, because it lints the whole tree.
+`npm run lint` compares with `RATCHET_BASE` when it is set and with the merge base of `origin/main` otherwise, so run `git fetch origin main` if it names code you did not touch; it runs as a step of the `lint` CI job rather than from `npm test`, because it still reads the whole tree for the absolute rules.
 `tests/new-violations.test.js` proves both comparisons against a temporary repository, including that `no-undef` and a parse error fail at any count.
 When you bring a file to green there is nothing to update, because the comparison reports the fall; widen nothing else in the same PR, since reformatting counts as new code and surfaces pre-existing Sonar findings.
 The `scripts/**` debt stays for a measured reason: the Foundry smoke harness alone accounted for 844 of the roughly one thousand ESLint findings there when the glob landed, and it pins its Phase D0 selectors by class, index and button text with no unit coverage, so clearing it is a large triage against the least-covered file here rather than a tidy-up.
@@ -656,6 +657,7 @@ The Svelte components' scoped `<style>` blocks are not linted here (they compile
 ### The gate is a glob, and the debt is the base commit
 
 `npm run lint` runs ESLint and `npm run format:check` runs Prettier over `.`, the whole repository, as of issue #1660.
+With a base they then narrow to the work that can change the verdict: every rule on the changed files and the absolute rules elsewhere, and Prettier on the changed files alone.
 
 They used to enumerate about eighty paths each.
 Linting had been introduced path by path so each step landed green, and the cost of that was a gate that could only be widened by hand: a file left off the list was linted by nothing, and the miss surfaced at SonarCloud after push rather than at any local gate (issue #933).
@@ -671,7 +673,7 @@ So the debt only shrinks: a finding fixed in a file lowers the base the next cha
 - `npm run lint` fails `no-undef` and a parse error at any count, and excuses a regression only where a `// ratchet-exempt(lint): <reason>` comment sits on the finding's line or in the comment lines right above it; an empty reason fails.
   The cross-file import rules (`import-x/named`, `no-unresolved`, `namespace`, `default`, `export` and `no-cycle`) fail at any count too, since they report in a file the change did not touch.
   A marker excuses only a finding new against the base, so marking one the base already had makes no room for another.
-  It is a step of the `lint` CI job rather than a unit test because it lints the whole tree, and more than a minute of CPU-bound work does not belong in the unit-test job.
+  It is a step of the `lint` CI job rather than a unit test because it reads the whole tree for the absolute rules, and more than a minute of CPU-bound work does not belong in the unit-test job.
 - `tests/lint-coverage.test.js` asserts `no-undef` is armed in every part of the tree and pins both ignore lists.
 - Formatting debt is held by `npm run format:check` (`scripts/format-check.mjs`) the same way, and `npm run format` formats exactly the files it fails.
 
