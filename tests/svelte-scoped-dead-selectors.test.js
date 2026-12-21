@@ -47,9 +47,16 @@ function withoutGlobals(css) {
   return out + css.slice(index);
 }
 
+const parsedStyles = new Map();
+/** A component's `<style>` node from the compiler's own parse, parsed once per text. */
+function styleOf(source) {
+  if (!parsedStyles.has(source)) parsedStyles.set(source, parse(source, { modern: true }).css);
+  return parsedStyles.get(source);
+}
+
 /** A component's text with its own `<style>` body blanked, so a rule cannot keep itself live. */
 function withoutStyle(source) {
-  const { css } = parse(source, { modern: true });
+  const css = styleOf(source);
   if (!css) return source;
   const { start, end } = css.content;
   return `${source.slice(0, start)}${' '.repeat(end - start)}${source.slice(end)}`;
@@ -109,6 +116,24 @@ const TEMPLATE_LITERAL = /`([^`]*)`/gu;
 /** The shortest prefix that says anything: `is-` and `has-` pass, a lone `a-` does not. */
 const MIN_PREFIX_LENGTH = 3;
 
+const dynamicEvidence = new Map();
+/** One text's dynamic class prefixes and its complete template-literal tokens, read once per text. */
+function dynamicEvidenceOf(text) {
+  if (dynamicEvidence.has(text)) return dynamicEvidence.get(text);
+  const prefixes = [];
+  for (const match of text.matchAll(DYNAMIC_PREFIX)) {
+    const prefix = match[1] ?? match[2];
+    if (prefix.length >= MIN_PREFIX_LENGTH) prefixes.push(prefix);
+  }
+  const exact = [];
+  for (const template of text.matchAll(TEMPLATE_LITERAL)) {
+    const tokens = template[1].replaceAll(/\$\{[^}]*\}/gu, '\u{0}').split(/\s+/u);
+    for (const token of tokens.slice(0, -1)) if (/^[A-Za-z][\w-]*$/u.test(token)) exact.push(token);
+  }
+  dynamicEvidence.set(text, { prefixes, exact });
+  return dynamicEvidence.get(text);
+}
+
 /**
  * The live set, widened by every class prefix the evidence builds dynamically.
  *
@@ -118,21 +143,8 @@ const MIN_PREFIX_LENGTH = 3;
  * must not name a live one.
  */
 function withDynamicPrefixes(live, texts) {
-  const prefixes = new Set();
-  for (const text of texts) {
-    for (const match of text.matchAll(DYNAMIC_PREFIX)) {
-      const prefix = match[1] ?? match[2];
-      if (prefix.length >= MIN_PREFIX_LENGTH) prefixes.add(prefix);
-    }
-  }
-  const exact = new Set();
-  for (const text of texts) {
-    for (const template of text.matchAll(TEMPLATE_LITERAL)) {
-      const tokens = template[1].replaceAll(/\$\{[^}]*\}/gu, '\u{0}').split(/\s+/u);
-      for (const token of tokens.slice(0, -1))
-        if (/^[A-Za-z][\w-]*$/u.test(token)) exact.add(token);
-    }
-  }
+  const prefixes = new Set(texts.flatMap((text) => dynamicEvidenceOf(text).prefixes));
+  const exact = new Set(texts.flatMap((text) => dynamicEvidenceOf(text).exact));
   const viaPrefix = (name) =>
     exact.has(name) || [...prefixes].some((prefix) => name.startsWith(prefix));
   return {
@@ -155,18 +167,21 @@ function withDynamicPrefixes(live, texts) {
  * @returns {string[]}
  */
 function deadScopedSelectors(file, source, extra = {}) {
-  const { css } = parse(source, { modern: true });
+  const css = styleOf(source);
   if (!css) return [];
   const styleBody = source.slice(css.content.start, css.content.end);
   const sources = { ...extra, [file]: withoutStyle(source) };
   const live = withDynamicPrefixes(
-    buildLiveClassSet({ sources, coreClasses: [] }),
+    buildLiveClassSet({ sources, coreClasses: [], harvests }),
     Object.values(sources)
   );
   return deadRuleBlocks(withoutGlobals(styleBody), live).map((block) =>
     block.selector.replaceAll(/\s+/gu, ' ')
   );
 }
+
+/** Each file's live-class evidence, harvested once across every component's set. */
+const harvests = new Map();
 
 /** The residue as a map of `component -> Set(selector)`, so a typo in the file fails loudly. */
 function readResidue() {
@@ -212,7 +227,7 @@ test('the scan is alive, so a clean answer cannot be an empty one', () => {
   assert.ok(files.length > 100, `only ${files.length} components were found under src/`);
   const withStyle = files.filter((file) => {
     // ratchet-exempt(source-pin): counts components carrying a style block, asserts no text
-    return parse(readFileSync(join(repoRoot, file), 'utf8'), { modern: true }).css;
+    return styleOf(readFileSync(join(repoRoot, file), 'utf8'));
   });
   assert.ok(withStyle.length > 50, `only ${withStyle.length} components carry a <style> block`);
 });

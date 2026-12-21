@@ -177,16 +177,18 @@ describe('the module sheet and every component style against the published Radio
         spelled.split(/\s+/)
       )
     );
+    const shipped = census();
     const named = (on) =>
       new Set(
-        census().flatMap(({ complex }) =>
+        shipped.flatMap(({ complex }) =>
           compoundsOf(complex)
             .map((compound) => classesOf(compound))
             .filter((classes) => classes.includes(on))
             .flat()
         )
       );
-    const onRoot = [...tokens].filter((token) => named(GROUP.root).has(token)).sort(byName);
+    const onRootNamed = named(GROUP.root);
+    const onRoot = [...tokens].filter((token) => onRootNamed.has(token)).sort(byName);
     assert.deepEqual(onRoot, [
       'fabricate-option-cards',
       'is-legend-visible',
@@ -199,9 +201,8 @@ describe('the module sheet and every component style against the published Radio
       ),
       'each is the root, writable or undrawn'
     );
-    const onCard = [...tokens]
-      .filter((token) => named('manager-resolution-option').has(token))
-      .sort(byName);
+    const onCardNamed = named('manager-resolution-option');
+    const onCard = [...tokens].filter((token) => onCardNamed.has(token)).sort(byName);
     assert.deepEqual(
       onCard,
       ['is-active', 'is-disabled', 'manager-resolution-option'],

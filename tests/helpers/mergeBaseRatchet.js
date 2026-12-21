@@ -373,13 +373,22 @@ export function headMarker(file, text, family) {
   return markers.find((marker) => marker.line <= head) ?? null;
 }
 
+let lastMarked = null;
+/** The lines and markers of `text`, parsed once while consecutive calls pass the same file and text. */
+function markedText(file, text) {
+  if (lastMarked?.file !== file || lastMarked.text !== text) {
+    lastMarked = { file, text, lines: text.split('\n'), markers: parseMarkers(file, text) };
+  }
+  return lastMarked;
+}
+
 /**
  * The reasoned `family` marker on `line` of `text` or in the comments right above it, or `null`:
  * for a family that exempts one site of many rather than a whole entry.
  */
 export function siteMarker(file, text, family, line) {
-  const sites = new Set(anchorLines(text.split('\n'), line));
-  const markers = parseMarkers(file, text);
+  const { lines, markers } = markedText(file, text);
+  const sites = new Set(anchorLines(lines, line));
   return markers.find((m) => m.family === family && m.reason !== '' && sites.has(m.line)) ?? null;
 }
 
