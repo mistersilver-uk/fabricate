@@ -20,7 +20,7 @@ import {
 // The `check` gate's composed decision — await the capture run for this head, then match what it
 // published — lives in the lib for the same two reasons, plus a third: it is a leaf that imports
 // nothing from this file.
-import { COLLECT_ERROR_CODES, decideScreenshotGate, withCollectCode } from './lib/screenshotEvidenceMatching.js';
+import { CAPTURE_RESULTS, COLLECT_ERROR_CODES, decideScreenshotGate, withCollectCode } from './lib/screenshotEvidenceMatching.js';
 import { logicalStylesheetPath } from './lib/stylesheetSource.js';
 // The render-module patterns the View Lab cases also name, declared once.
 import {
@@ -2118,13 +2118,20 @@ export function loadChangedFiles(args, { resolveBase = resolveDefaultBase, readC
   return readChangedFiles(base);
 }
 
-// The `--capture-eligible` flag carries a GitHub expression's result, and a GitHub expression
-// renders as the literal string `true` / `false`.
-function parseCaptureEligible(value) {
+// `--capture-eligible` and `--capture-selected` carry a GitHub expression's result, which renders
+// as the literal string `true` / `false`; empty reads as false.
+function parseExpressionFlag(flag, value, code) {
   if (value === undefined || value === '') return false;
   if (value === 'true') return true;
   if (value === 'false') return false;
-  throw withCollectCode(`--capture-eligible must be the literal 'true' or 'false', not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID);
+  throw withCollectCode(`--${flag} must be the literal 'true' or 'false', not '${value}'`, code);
+}
+
+// `--capture-result` carries a `needs.<job>.result`; empty reads as absent.
+function parseCaptureResult(value) {
+  if (value === undefined || value === '') return '';
+  if (CAPTURE_RESULTS.includes(value)) return value;
+  throw withCollectCode(`--capture-result must be one of ${CAPTURE_RESULTS.join(', ')}, not '${value}'`, COLLECT_ERROR_CODES.CAPTURE_RESULT_INVALID);
 }
 
 // `--capture-timeout-minutes` pins the gate's capture deadline to the summed stage
@@ -2253,7 +2260,10 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       // applies, rather than `''` reaching the runs query as `workflows//runs`.
       captureWorkflow: args.captureWorkflow || undefined,
       awaitCapture: args.awaitCapture === true,
-      captureEligible: parseCaptureEligible(args.captureEligible),
+      captureEligible: parseExpressionFlag('capture-eligible', args.captureEligible, COLLECT_ERROR_CODES.CAPTURE_ELIGIBLE_INVALID),
+      captureResult: parseCaptureResult(args.captureResult),
+      captureSelected: parseExpressionFlag('capture-selected', args.captureSelected, COLLECT_ERROR_CODES.CAPTURE_SELECTED_INVALID),
+      runUrl: args.runUrl || undefined,
       captureTimeoutMs: parseCaptureTimeoutMs(args.captureTimeoutMinutes),
       exemptLabel: args.exemptLabel || DEFAULT_EXEMPT_LABEL,
       labels: readLabelList(args.labels),

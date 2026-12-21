@@ -276,15 +276,17 @@ jobs:
           PR_TITLE=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json title --jq .title)
           echo "$PR_TITLE" | ./node_modules/.bin/commitlint --verbose
 
+  # The body-edit path of the required gate: a code event is decided by `check-screenshots` in
+  # pr-screenshots.yml once its capture concludes, so this job runs only on `edited`.
   check-screenshots:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action == 'edited'
     runs-on: ubuntu-latest
     # 110, raised from 75 (issue 1594; 75 was itself raised from 5 under issue 1133). This job
     # AWAITS the `pr-screenshots.yml` run for the same head SHA before deciding, and that run's
     # summed stage ceiling (select, then warm-foundry, then the longer of render and verify-chrome,
-    # then capture) is 75 minutes. The script's `maxWaitMs` (100 minutes) fires first by
-    # construction — the bounds inequality in `tests/ci-workflow-semantics.test.js` pins that
-    # ordering against this number — so a wait that runs long reports `capture-did-not-conclude`
+    # then capture, then its own check-screenshots) is 80 minutes. The script's `maxWaitMs` (100
+    # minutes) fires first by construction — the bounds inequality in
+    # `tests/ci-workflow-semantics.test.js` pins that ordering against this number — so a wait that runs long reports `capture-did-not-conclude`
     # with a diagnosis rather than being killed here with none. Every one of those numbers moves
     # WITH the producer's ceiling: raising that alone would leave this gate abandoning a capture
     # that was still rendering, which is the same uncoded red under a different name.
@@ -331,32 +333,17 @@ jobs:
           # `tests/ci-workflow-semantics.test.js` compares the two SEMANTICALLY, over a
           # same-repo/fork truth table, rather than by string equality.
           CAPTURE_ELIGIBLE: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        # The script re-reads the body itself after the capture run concludes; this copy only feeds
+        # the fast path, which passes without waiting when the body already satisfies the gate.
         run: |
-          # Read the live body (not the event payload) so a re-run or `edited`
-          # event sees screenshots added after the PR was opened. The script
-          # RE-READS the body itself after the capture run concludes; this copy
-          # only feeds the fast path, which passes without waiting when the body
-          # already satisfies the gate for this head.
+          # The live body, changed files and labels, not the event payload, so a re-run reads the
+          # pull request as it stands.
           PR_BODY=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json body --jq .body)
           printf '%s\n' "$PR_BODY" > pr-body.md
 
-          # Get changed files. Use the files endpoint, NOT `gh pr diff
-          # --name-only`: that fetches the unified diff, which the API caps at
-          # 20,000 lines and rejects with `HTTP 406 ... diff too_large` beyond
-          # it. This step runs under `bash -e`, so on a large PR the job died
-          # here — before the evidence script ran — and the maintainer-applied
-          # `screenshots-exempt` label was never even read, making the gate
-          # unskippable. The files endpoint returns metadata rather than a diff
-          # body, so no line cap applies; `--paginate` walks its 100-per-page
-          # pages. It does cap out at 3000 files (a limit no PR should reach).
-          #
-          # Each entry's `patch` comes along for the ride, exactly as
-          # pr-screenshots.yml already requests it, because the frame matcher
-          # selects expected cases with the SAME `mapChangedFilesToCases` the
-          # producer selects with — and that function narrows its selection from
-          # the patch. ONE paginated call, split locally into the filename list
-          # and the patch map: two calls would double the API cost and take two
-          # snapshots that can disagree if a push lands between them.
+          # The files endpoint, not `gh pr diff`, whose diff is refused past 20,000 lines. Each
+          # entry's patch narrows the case selection exactly as the producer's `select` narrows it,
+          # and one paginated call keeps the file list and the patches one snapshot.
           gh api "repos/$PR_REPO/pulls/$PR_NUMBER/files" \
             --paginate \
             --jq '.[] | {filename: .filename, patch: (.patch // "")} | @json' > changed-files.jsonl
@@ -369,9 +356,7 @@ jobs:
             writeFileSync("changed-files.txt", entries.map((entry) => entry.filename).join("\n"));
           '
 
-          # Read the live label list. Only a maintainer-applied
-          # `screenshots-exempt` label can skip this check; agents cannot
-          # self-apply labels, so this cannot be no-op'd from the PR body.
+          # Only a maintainer can apply the exempt label, so the body cannot no-op this check.
           PR_LABELS=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json labels --jq '.labels[].name')
           printf '%s\n' "$PR_LABELS" > labels.txt
 
@@ -389,4 +374,4 @@ jobs:
             --await-capture \
             --capture-eligible "$CAPTURE_ELIGIBLE" \
             --capture-workflow pr-screenshots.yml \
-            --capture-timeout-minutes 75
+            --capture-timeout-minutes 80

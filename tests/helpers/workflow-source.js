@@ -251,7 +251,7 @@ export function tokenize(expression) {
   let source = expression.trim();
   while (source) {
     const match = source.match(
-      /^(?:\s+|(&&|\|\||==|!=|!|\(|\))|('(?:[^'\\]|\\.)*')|([A-Za-z_][A-Za-z0-9_.-]*))/
+      /^(?:\s+|(&&|\|\||==|!=|!|\(|\)|,)|('(?:[^'\\]|\\.)*')|([A-Za-z_][A-Za-z0-9_.*-]*))/
     );
     assert.ok(match, `unsupported workflow expression near: ${source}`);
     source = source.slice(match[0].length);
@@ -262,17 +262,63 @@ export function tokenize(expression) {
   return result;
 }
 
+/** A context path, where a `*` segment is an object filter over every value at that level. */
+function resolvePath(path, context) {
+  let current = context;
+  let filtered = false;
+  for (const segment of path.split('.')) {
+    if (segment === '*') {
+      const sources = filtered ? current : [current];
+      current = sources.flatMap((item) => Object.values(item ?? {}));
+      filtered = true;
+    } else {
+      current = filtered ? current.map((item) => item?.[segment]) : current?.[segment];
+    }
+  }
+  return current;
+}
+
+/**
+ * The job-level status functions, judged from `context.needs` results and `context.cancelled`
+ * (whether the workflow run was cancelled); `contains` takes a string or an object filter.
+ */
+const FUNCTIONS = Object.freeze({
+  always: () => true,
+  cancelled: (context) => context.cancelled === true,
+  success: (context) =>
+    context.cancelled !== true &&
+    Object.values(context.needs ?? {}).every((need) => need?.result === 'success'),
+  failure: (context) =>
+    Object.values(context.needs ?? {}).some((need) => need?.result === 'failure'),
+  contains: (_context, haystack, needle) =>
+    Array.isArray(haystack)
+      ? haystack.some((item) => String(item).toLowerCase() === String(needle).toLowerCase())
+      : String(haystack ?? '')
+          .toLowerCase()
+          .includes(String(needle).toLowerCase()),
+});
+
 /**
  * Evaluate a GitHub Actions expression against a context object.
  *
  * @param {string} expression The bare expression.
- * @param {object} context The evaluation context (`inputs`, `steps`, `github`, ...).
+ * @param {object} context The evaluation context (`inputs`, `steps`, `github`, `needs`, ...), plus
+ *   `cancelled: true` when the run the job belongs to was cancelled.
  * @returns {unknown} The result.
  */
 export function evaluate(expression, context) {
   const tokens = tokenize(expression);
   let position = 0;
   const take = (type) => tokens[position]?.type === type && tokens[position++];
+  const call = (name) => {
+    assert.ok(Object.hasOwn(FUNCTIONS, name), `unsupported workflow function: ${name}()`);
+    const args = [];
+    while (!take(')')) {
+      if (args.length > 0) assert.ok(take(','), `missing comma in ${name}()`);
+      args.push(or());
+    }
+    return FUNCTIONS[name](context, ...args);
+  };
   const primary = () => {
     if (take('(')) {
       const nested = or();
@@ -283,7 +329,8 @@ export function evaluate(expression, context) {
     assert.ok(token, 'missing expression value');
     if (token.type === 'literal') return token.value;
     assert.equal(token.type, 'path');
-    return token.value.split('.').reduce((current, segment) => current?.[segment], context);
+    if (take('(')) return call(token.value);
+    return resolvePath(token.value, context);
   };
   const unary = () => (take('!') ? !unary() : primary());
   const equality = () => {

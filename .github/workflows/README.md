@@ -359,6 +359,19 @@ Automatic calls publish only a newly-minted tag and never overwrite an existing 
 Note that `isNewerVersion('1.3.0', '1.3.0-rc.85') === false`, so the first public `v1.3.0` is not offered to any client still installed from a legacy `-rc.N` prerelease — that is expected, and those clients rejoin the public line through Foundry's manifest-rewrite offer.
 For the same reason, **do not delete the 179 existing `v*-rc.*` prereleases**: each one's assets bake `releases/download/v<ver>/module.json`, so deleting a prerelease 404s every client installed from it.
 
+## Screenshot evidence gate
+
+Job: `check-screenshots`, one required check that runs in one of two workflows.
+
+- On `opened`, `synchronize` and `reopened` it is the final job of `.github/workflows/pr-screenshots.yml`.
+It needs every producer stage and runs unless the run was cancelled, so it decides once the capture has concluded and no runner waits while frames render.
+It runs for every pull request, forks included, and decides on the body alone where the capture could not run or selected nothing.
+- On `edited` it runs in `.github/workflows/ci.yml`, which awaits the `pr-screenshots.yml` run for the same head with `--await-capture`, so a body edit during a capture neither cancels the capture nor decides on a body the capture has yet to write.
+Its 110-minute ceiling stays above the gate's own wait, which covers the producer's summed stage timeouts; `tests/ci-workflow-semantics.test.js` pins both.
+A `pr-screenshots.yml` run whose own gate failed concludes as failed, so an edit that still carries no evidence reports `capture-run-failed`.
+
+[CI behavior](../../CONTRIBUTING.md#ci-behavior) in `CONTRIBUTING.md` describes what evidence passes and the code each failure names.
+
 ## Screenshot publishing infrastructure
 
 `npm run screenshots:ui:publish` uploads UI-PR screenshots to S3 under `pr-screenshots/<pr-number>/` and embeds the public object URLs in the PR body.

@@ -883,14 +883,14 @@ See the "Foundry integration (smoke) tests" section in `CONTRIBUTING.md`.
 
 UI changes must include screenshot evidence in the PR body.
 The CI `check-screenshots` job enforces this with `scripts/ui-pr-screenshot-evidence.mjs`: the body must contain a **Screenshots** heading (any ATX level, normally `##`) with at least one image beneath it.
-A frame the View Lab capture job published automatically must additionally match this PR's own head commit and one of the changed views, and the check waits for that job to conclude before deciding — see "CI behavior" below.
+A frame the View Lab capture job published automatically must additionally match this PR's own head commit and one of the changed views, and the check decides only once that job has concluded — see "CI behavior" below.
 The View Lab `capture` job is the normal producer and the smoke-harness/S3 workflow below covers views outside the case registry, but any image under a Screenshots heading that a person put there directly — including a drag-and-dropped GitHub attachment — still satisfies the check outright, with no matching applied.
 
 Evidence is always a FULL APPLICATION WINDOW — never a component on a blank page.
 The evidence must DEMONSTRATE the change, not merely clear the gate: at least one published frame must show the changed state itself, and when that state is not reachable by the existing capture walk in `scripts/foundry-smoke/scenarios/` or by a registry case, the branch adds one that reaches it rather than publishing an unrelated frame.
 A View Lab case that navigates must declare `expectView`; the capture asserts the app reached that route and fails rather than screenshotting whichever screen it landed on.
 The `check-screenshots` gate cannot be self-satisfied: there is no `SCREENSHOTS_NEEDED:` bypass.
-It also awaits the `capture` job in `pr-screenshots.yml` for this PR's own head SHA before deciding, then re-reads the live PR body those frames were published into, so a first push does not fail on a body the producer has not written yet.
+It decides only after the `capture` job in `pr-screenshots.yml` has concluded for this PR's own head SHA, on the live PR body those frames were published into, so a first push does not fail on a body the producer has not written yet.
 An explicit issue-specific maintainer instruction may replace automated screenshot production, but it leaves agent visual approval pending and does not itself satisfy or waive `check-screenshots`; qualifying maintainer-provided evidence or the maintainer label is still required.
 
 - For UI-touching PRs, the `Screenshots` section must embed at least one image (markdown `![alt](url)` or `<img>`) beneath the heading — the CI check looks for exactly that. `npm run screenshots:ui:publish -- --pr <number>` produces real smoke-harness screenshots (S3-hosted under `pr-screenshots/<number>/`) and embeds them automatically, but a drag-and-dropped GitHub attachment under the heading works too.
@@ -988,11 +988,14 @@ Smoke fixture data should use Foundry core or dnd5e non-SVG raster icon paths di
 
 ### CI behavior
 
-CI runs only the lightweight `check` (no smoke run on the runner).
-For a same-repository PR, it first awaits the `capture` job in `pr-screenshots.yml` for this PR's own head SHA, because that job is the automatic producer of screenshot evidence and used to publish its frames only after this check had already decided, reddening a PR's first push through no fault of the change.
-A fork PR has no such producer to wait for — `pr-screenshots.yml` never runs on untrusted head code — so the check decides immediately on whatever the body already carries, which is also the only path open to a fork's author.
-It likewise decides immediately, without waiting, whenever the body already carries evidence sufficient to satisfy the gate for this head.
-Once it has waited (or decided it need not), it re-reads the live PR body, the changed files, and the labels, then passes when the body has a **Screenshots** heading whose section contains at least one image that satisfies the rules below.
+CI runs only the lightweight `check` (no smoke run on the runner), as the required `check-screenshots` job, which runs in one of two places.
+On a push (`opened`, `synchronize` or `reopened`) it is the final job of `pr-screenshots.yml`, which starts once the `capture` job and every stage before it have concluded, so no runner waits while frames render.
+It reads the live PR body, the changed files, and the labels at that point, after the capture has published into the body.
+When the body carries no satisfying evidence, it names what the producer did: a failed stage is `capture-run-failed`, a cancelled one is `capture-cancelled` unless a newer head has superseded it, and a capture that concluded or was skipped without publishing is `capture-published-nothing`.
+A fork PR has no producer — `pr-screenshots.yml` never runs its capture on untrusted head code — and neither has a PR whose changed files select no View Lab case, so the check decides on whatever the body already carries, which is also the only path open to a fork's author.
+On a body edit (`edited`) the job runs in `ci.yml` instead.
+It awaits the `pr-screenshots.yml` run for this PR's own head SHA, unless the body already carries evidence sufficient to satisfy the gate for this head, then re-reads the live PR body, the changed files, and the labels.
+Either way it passes when the body has a **Screenshots** heading whose section contains at least one image that satisfies the rules below.
 
 - The heading match is case-insensitive, accepts any ATX level (`#`–`######`) and the singular form (`## Screenshot`).
 - The section runs from the heading to the next heading of the same or higher level, so an image under a *different* later heading does not count.

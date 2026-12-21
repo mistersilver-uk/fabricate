@@ -44,6 +44,8 @@ import { renderMatrix } from '../scripts/lib/viewLabShards.js';
 // back-compat shape is not invisible to this file's second reading of the same config.
 import { resolveChannelConfig } from '../scripts/release-s3.js';
 
+import { byCodePoint } from './helpers/codePointOrder.js';
+
 const unquote = (item) => item.trim().replaceAll(/^['"]|['"]$/g, '');
 
 /** The `on.push.branches` block-sequence items, or `[]` when the workflow has no push trigger. */
@@ -98,8 +100,8 @@ function renderGroup(template, action) {
 
 test('CI runs full gates for source events in either draft state and isolates metadata edits', () => {
   const workflow = parseWorkflow(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  // A code event's screenshot gate runs in pr-screenshots.yml, once its capture concludes.
   const fullGateJobs = [
-    'check-screenshots',
     'lint',
     'lint-commits',
     'unit-test-shards',
@@ -236,7 +238,7 @@ function forkContext(sameRepo) {
   };
 }
 
-test('the screenshot gate awaits the capture run for its own head, within pinned bounds', () => {
+test('the body-edit screenshot gate awaits the capture run for its own head, within pinned bounds', () => {
   const ciSource = readFileSync('.github/workflows/ci.yml', 'utf8');
   const captureSource = readFileSync('.github/workflows/pr-screenshots.yml', 'utf8');
   const gate = parseJobs(ciSource)['check-screenshots'];
@@ -294,7 +296,13 @@ test('the screenshot gate awaits the capture run for its own head, within pinned
   // then capture — so its budget is the sum over stages of each stage's longest job.
   const declaredCaptureMinutes = Number(flagValue(gateStep.run, '--capture-timeout-minutes'));
   const producerJobs = parseJobs(captureSource);
-  const stages = [['select'], ['warm-foundry'], ['render', 'verify-chrome'], ['capture']];
+  const stages = [
+    ['select'],
+    ['warm-foundry'],
+    ['render', 'verify-chrome'],
+    ['capture'],
+    ['check-screenshots'],
+  ];
   const minutesOf = (name) => {
     const minutes = Number(producerJobs[name]?.['timeout-minutes']);
     assert.ok(minutes > 0, `pr-screenshots.yml's ${name} job declares no timeout-minutes`);
@@ -346,6 +354,120 @@ test('the screenshot gate awaits the capture run for its own head, within pinned
   assert.ok(publishStep, 'capture no longer publishes screenshot evidence');
   assert.match(publishStep.run, /--head-sha "\$HEAD_SHA"/);
   assert.equal(publishStep.env.HEAD_SHA, '${{ github.event.pull_request.head.sha }}');
+});
+
+const GATE_COMMAND = 'node scripts/ui-pr-screenshot-evidence.mjs check';
+
+/** The gate step of a job: the one that runs the evidence script's `check`. */
+function gateStepOf(job) {
+  const step = job.steps.find((candidate) => candidate.run.includes(GATE_COMMAND));
+  assert.ok(step, 'the job no longer runs the evidence script');
+  return step;
+}
+
+/** A `needs` context for pr-screenshots.yml's gate: every producer job ended `result`. */
+function producerNeeds(result, overrides = {}, outputs = {}) {
+  const needs = {};
+  for (const name of ['select', 'warm-foundry', 'render', 'verify-chrome', 'capture']) {
+    needs[name] = { result: overrides[name] ?? result, outputs: name === 'select' ? outputs : {} };
+  }
+  return needs;
+}
+
+test('the expression evaluator judges the status functions from the needs results', () => {
+  const needs = (...results) => Object.fromEntries(results.map((result, i) => [`j${i}`, { result }]));
+  assert.equal(evaluate('success()', { needs: needs('success', 'success') }), true);
+  assert.equal(evaluate('success()', { needs: needs('success', 'skipped') }), false);
+  assert.equal(evaluate('success()', { needs: needs('success'), cancelled: true }), false);
+  assert.equal(evaluate('failure()', { needs: needs('success', 'failure') }), true);
+  assert.equal(evaluate('failure()', { needs: needs('success', 'cancelled') }), false);
+  assert.equal(evaluate('always() && !cancelled()', { needs: needs('failure') }), true);
+  assert.equal(evaluate('!cancelled()', { needs: needs('success'), cancelled: true }), false);
+  assert.equal(evaluate("contains(needs.*.result, 'failure')", { needs: needs('success', 'failure') }), true);
+  assert.equal(evaluate("contains(needs.*.result, 'failure')", { needs: needs('success') }), false);
+  assert.equal(evaluate("contains(github.ref, 'main')", { github: { ref: 'refs/heads/main' } }), true);
+  assert.throws(() => evaluate('hashFiles()', {}), assert.AssertionError);
+});
+
+test('a code event decides the screenshot gate where the capture finishes, without waiting', () => {
+  const workflow = parseWorkflow(readFileSync(SCREENSHOTS_WORKFLOW, 'utf8'));
+  const { capture, 'check-screenshots': gate } = workflow.jobs;
+  assert.ok(gate, 'pr-screenshots.yml no longer carries the code-event gate');
+  assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened']);
+  assert.equal(workflow.concurrency['cancel-in-progress'], 'true');
+
+  // Every producer stage: a failed or cancelled one leaves `capture` skipped, not failed.
+  const producer = Object.keys(workflow.jobs).filter((name) => name !== 'check-screenshots');
+  assert.deepEqual(needsOf(gate).sort(byCodePoint), producer.sort(byCodePoint));
+
+  // It decides whatever the producer did, forks included, and in a cancelled run, because a skipped
+  // required check passes.
+  const gateIf = unwrap(gate.if);
+  for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
+    assert.equal(evaluate(gateIf, { needs: producerNeeds(result) }), true, result);
+  }
+  const fork = { ...forkContext(false), needs: producerNeeds('skipped') };
+  assert.equal(evaluate(gateIf, fork), true, 'a fork PR must still be decided');
+  assert.equal(evaluate(gateIf, { needs: producerNeeds('cancelled'), cancelled: true }), true);
+
+  // It waits on nothing, so its ceiling is short and outside the awaiting path's bounds.
+  const step = gateStepOf(gate);
+  assert.doesNotMatch(step.run, /--await-capture/);
+  assert.ok(Number(gate['timeout-minutes']) <= 5, 'the code-event gate waits on nothing');
+  assert.ok(!/\$\{\{/.test(step.run), 'pass workflow expressions through env:');
+  for (const [flag, variable] of [
+    ['--capture-eligible', 'CAPTURE_ELIGIBLE'],
+    ['--capture-result', 'CAPTURE_RESULT'],
+    ['--capture-selected', 'CAPTURE_SELECTED'],
+    ['--head-sha', 'HEAD_SHA'],
+  ]) {
+    assert.equal(flagValue(step.run, flag), `$${variable}`, flag);
+    assert.ok(step.run.includes(`${flag} "$${variable}"`), `${flag} must be quoted`);
+  }
+  assert.equal(step.env.HEAD_SHA, '${{ github.event.pull_request.head.sha }}');
+
+  // The producer's result: a failed, then a cancelled, stage stands for the whole producer.
+  const resultOf = (needs) => evaluate(unwrap(step.env.CAPTURE_RESULT), { needs });
+  for (const [result, overrides, expected] of [
+    ['success', {}, 'success'],
+    ['skipped', { select: 'success' }, 'skipped'],
+    ['skipped', { select: 'success', capture: 'success' }, 'success'],
+    ['success', { render: 'failure', capture: 'skipped' }, 'failure'],
+    ['success', { 'verify-chrome': 'cancelled', capture: 'skipped' }, 'cancelled'],
+    ['success', { render: 'failure', 'verify-chrome': 'cancelled', capture: 'skipped' }, 'failure'],
+    ['skipped', { select: 'failure' }, 'failure'],
+    ['success', { capture: 'failure' }, 'failure'],
+  ]) {
+    const row = JSON.stringify({ result, overrides });
+    assert.equal(resultOf(producerNeeds(result, overrides)), expected, row);
+  }
+
+  // Selected exactly when the producer's stages run, and eligible exactly when capture can run.
+  const selected = unwrap(step.env.CAPTURE_SELECTED);
+  const stagesIf = unwrap(workflow.jobs['warm-foundry'].if);
+  for (const ids of ['', 'case-a']) {
+    for (const library of ['', 'coverage']) {
+      const context = { needs: producerNeeds('success', {}, { ids, library }) };
+      const row = JSON.stringify({ ids, library });
+      assert.equal(evaluate(selected, context), evaluate(stagesIf, context), row);
+    }
+  }
+  assert.equal(evaluate(selected, { needs: producerNeeds('success', {}, { ids: 'a' }) }), true);
+  for (const sameRepo of [true, false]) {
+    const context = forkContext(sameRepo);
+    assert.equal(
+      evaluate(unwrap(step.env.CAPTURE_ELIGIBLE), context),
+      evaluate(unwrap(capture.if), context),
+      `sameRepo=${sameRepo}`
+    );
+  }
+  assert.equal(evaluate(unwrap(step.env.CAPTURE_ELIGIBLE), forkContext(false)), false);
+
+  // Both gates read the pull request the same way before they decide.
+  const ciGate = gateStepOf(parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'))['check-screenshots']);
+  const readsOf = (run) => run.slice(0, run.indexOf(GATE_COMMAND));
+  assert.match(readsOf(step.run), /> changed-files\.jsonl/);
+  assert.equal(readsOf(step.run), readsOf(ciGate.run));
 });
 
 /** A job's `needs:` as a list, whether written as a scalar or as a flow sequence. */

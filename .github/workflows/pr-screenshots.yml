@@ -3,14 +3,14 @@ name: "PR Screenshots (View Lab)"
 # Renders the Fabricate application windows a PR's changed files select, and publishes them into
 # the PR's managed screenshot block — so UI evidence costs the author nothing.
 #
-# THIS JOB IS AN ACCELERATOR, NOT A GATE.
+# THE CAPTURE IS AN ACCELERATOR, NOT A GATE.
 #
 # It cannot be a gate, and the reason is structural rather than a preference. A fork PR receives no
 # secrets and a read-only `GITHUB_TOKEN`, so it can neither harvest Foundry's chrome nor write the
 # PR body. Failing such a PR for want of evidence it is not permitted to produce would make the
-# check unsatisfiable by its author. `check-screenshots` in `ci.yml` remains the gate; this job
-# just satisfies it automatically where it can. Where it cannot, the maintainer-pasted evidence
-# path is unchanged.
+# check unsatisfiable by its author. The gate is this workflow's final `check-screenshots` job,
+# which runs for every PR and decides on the body alone where no capture ran; the capture just
+# satisfies it automatically where it can.
 #
 # LICENSING — the constraint that shapes everything below.
 #
@@ -43,12 +43,11 @@ on:
     # that head at all. That was the issue's "passes on a manual re-run, with no change to the
     # branch".
     #
-    # The actual contract now (issue 1133): `check-screenshots` AWAITS this job's conclusion for the
-    # same head SHA before it decides, and then re-reads the body this job wrote rather than a copy
-    # fetched before it. It also matches what was published — each frame's head SHA and View Lab
-    # case id come from its published S3 key — so waiting cannot be satisfied by a frame left over
-    # from the previous head. Nothing in THIS job changed: it neither knows nor cares that it is
-    # being waited on.
+    # The contract: this workflow's own `check-screenshots` job decides once the capture has
+    # concluded, on the body the capture wrote, and `check-screenshots` in `ci.yml` re-checks a body
+    # edit after awaiting this workflow's run for the same head. Both match what was published —
+    # each frame's head SHA and View Lab case id come from its published S3 key — so neither can be
+    # satisfied by a frame left over from the previous head.
     types: [opened, synchronize, reopened]
 
 concurrency:
@@ -65,9 +64,9 @@ jobs:
   # selection took 40 minutes and more on one runner; the maintainer's ruling is that no change may
   # wait that long. `render` is the matrix of shards and `capture` merges and publishes once.
   #
-  # THE TIMEOUTS ARE ONE BUDGET. `check-screenshots` waits on this workflow's whole run, and its
-  # `--capture-timeout-minutes` in `ci.yml` must equal select + warm-foundry + the longer of
-  # render and verify-chrome (which run side by side) + capture;
+  # THE TIMEOUTS ARE ONE BUDGET. `check-screenshots` in `ci.yml` waits on this workflow's whole
+  # run, and its `--capture-timeout-minutes` must equal select + warm-foundry + the longer of
+  # render and verify-chrome (which run side by side) + capture + check-screenshots;
   # `tests/ci-workflow-semantics.test.js` asserts that sum. The full registry, split twelve ways,
   # is about fifty-five frames a runner.
   select:
@@ -512,4 +511,83 @@ jobs:
             --library-dir ui-screenshot-artifact/library \
             --library-targets "$LIBRARY_TARGETS" \
             --primary-cases "$PRIMARY_CASES" \
+            --run-url "$RUN_URL"
+
+  # The required gate for code events, decided once this head's producer has concluded, so no job
+  # waits on a capture. It needs every producer stage because a failed or cancelled stage leaves
+  # `capture` skipped, and it runs for every PR, forks included, deciding on the body alone where no
+  # capture was selected. It runs in a cancelled run too, so a cancellation whose head has not moved
+  # fails as one rather than leaving a skipped, and therefore passing, required check; a superseded
+  # head is excused by the decision itself. A body edit is re-checked by `check-screenshots` in `ci.yml`.
+  check-screenshots:
+    needs: [select, warm-foundry, render, verify-chrome, capture]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # Short: it installs nothing and waits on nothing.
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Check for screenshots in UI/UX PRs
+        # Every value reaches the shell through `env:` (SonarCloud S7630).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # The same expression `capture`'s `if:` uses; a fork decides on the body alone.
+          CAPTURE_ELIGIBLE: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          # The producer's result for this head: any failed, then any cancelled, stage stands for
+          # the whole producer, since either leaves `capture` skipped.
+          CAPTURE_RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || needs.capture.result }}
+          # The same expression the producer's stages key on; with nothing selected no capture ran.
+          CAPTURE_SELECTED: ${{ needs.select.outputs.ids != '' || needs.select.outputs.library != '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # The live body, changed files and labels, not the event payload, so a re-run reads the
+          # pull request as it stands.
+          PR_BODY=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json body --jq .body)
+          printf '%s\n' "$PR_BODY" > pr-body.md
+
+          # The files endpoint, not `gh pr diff`, whose diff is refused past 20,000 lines. Each
+          # entry's patch narrows the case selection exactly as the producer's `select` narrows it,
+          # and one paginated call keeps the file list and the patches one snapshot.
+          gh api "repos/$PR_REPO/pulls/$PR_NUMBER/files" \
+            --paginate \
+            --jq '.[] | {filename: .filename, patch: (.patch // "")} | @json' > changed-files.jsonl
+          node -e '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const entries = readFileSync("changed-files.jsonl", "utf8")
+              .split("\n")
+              .filter(Boolean)
+              .map((line) => JSON.parse(line));
+            writeFileSync("changed-files.txt", entries.map((entry) => entry.filename).join("\n"));
+          '
+
+          # Only a maintainer can apply the exempt label, so the body cannot no-op this check.
+          PR_LABELS=$(gh pr view "$PR_NUMBER" --repo "$PR_REPO" --json labels --jq '.labels[].name')
+          printf '%s\n' "$PR_LABELS" > labels.txt
+
+          node scripts/ui-pr-screenshot-evidence.mjs check \
+            --changed-files changed-files.txt \
+            --patches-file changed-files.jsonl \
+            --body-file pr-body.md \
+            --labels labels.txt \
+            --exempt-label screenshots-exempt \
+            --pr "$PR_NUMBER" \
+            --repo "$PR_REPO" \
+            --head-sha "$HEAD_SHA" \
+            --capture-eligible "$CAPTURE_ELIGIBLE" \
+            --capture-result "$CAPTURE_RESULT" \
+            --capture-selected "$CAPTURE_SELECTED" \
+            --capture-workflow pr-screenshots.yml \
             --run-url "$RUN_URL"
