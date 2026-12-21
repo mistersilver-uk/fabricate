@@ -163,8 +163,9 @@ export function runsQueries(gh) {
  * @param {string} [names] Text the diagnostic must also carry.
  */
 export function assertAnnotated(captured, code, names = '') {
+  const naming = names ? ' naming ' + names : '';
   assert.ok(
     captured.error.some((line) => line.startsWith(`::error::${code}: `) && line.includes(names)),
-    `expected a ::error::${code} line${names ? ` naming ${names}` : ''}, got ${JSON.stringify(captured.error)}`
+    `expected a ::error::${code} line${naming}, got ${JSON.stringify(captured.error)}`
   );
 }

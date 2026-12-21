@@ -248,7 +248,8 @@ const touchedPaths = (changes) => [
 ];
 
 /** Whether a whole-tree run against `scope` may be narrowed: a base, and no change in `widens`. */
-const narrowable = (scope, widens) => !scope.skipped && !touchedPaths(scope.changes).some(widens);
+const narrowable = (scope, widens) =>
+  !scope.skipped && touchedPaths(scope.changes).every((file) => !widens(file));
 
 /** The changed files ESLint lints from `.`: present, not ignored and matched by a config. */
 async function lintableChanges(eslint, cwd, changed) {

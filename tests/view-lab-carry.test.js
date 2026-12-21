@@ -19,6 +19,7 @@ import {
   fetchCarried,
   planFromPullRequest,
   runCarryCommand,
+  workspacePath,
 } from '../scripts/lib/viewLabCarryCommand.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
@@ -357,6 +358,7 @@ describe('planning a carry from the pull request', () => {
         ...bucket(),
         git: gitDouble().git,
         s3: S3,
+        root: dir,
         log: () => {},
         writeOutputs: (value) => {
           outputs = value;
@@ -370,6 +372,9 @@ describe('planning a carry from the pull request', () => {
         verify: 'true',
       });
       await assert.rejects(() => runCarryCommand([...args, '--pr', '1/../2'], deps));
+      await assert.rejects(() =>
+        runCarryCommand([...args, '--pr', PR], { ...deps, root: tmpdir() + '-elsewhere' })
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -472,3 +477,13 @@ function listFiles(dir) {
     return entry.isDirectory() ? listFiles(path) : [path];
   });
 }
+
+describe('path arguments', () => {
+  it('stay inside the working directory', () => {
+    const root = join(tmpdir(), 'carry-root');
+    assert.equal(workspacePath('a/b.md', root), join(root, 'a', 'b.md'));
+    for (const escape of ['../outside.md', '/etc/passwd', '', undefined]) {
+      assert.throws(() => workspacePath(escape, root), escape);
+    }
+  });
+});

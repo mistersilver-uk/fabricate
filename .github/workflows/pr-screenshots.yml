@@ -191,7 +191,7 @@ jobs:
           echo "render=$RENDER" >> "$GITHUB_OUTPUT"
           # The bounded part of the selection this capture renders, and how many cases it leaves out.
           REQUIRED=$(printf '%s' "$SELECTION" | sed -n 4p)
-          count() { printf '%s' "$1" | tr ',' '\n' | grep -c . || true; }
+          count() { local ids="$1"; printf '%s' "$ids" | tr ',' '\n' | grep -c . || true; }
           OMITTED=$(( $(count "$IDS") - $(count "$REQUIRED") ))
           echo "required=$REQUIRED" >> "$GITHUB_OUTPUT"
           echo "omitted=$OMITTED" >> "$GITHUB_OUTPUT"

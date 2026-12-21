@@ -40,10 +40,9 @@ export function isCommentOnlyPatch(file, patch) {
   if (!path.endsWith('.js') || isLabInput(path)) return false;
   const hunks = parsePatch(patch);
   return (
-    hunks !== null &&
-    hunks.every((hunk) =>
+    hunks?.every((hunk) =>
       hunk.every(({ marker, text }) => marker === ' ' || isInertSourceLine(text))
-    )
+    ) ?? false
   );
 }
 

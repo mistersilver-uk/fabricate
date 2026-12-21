@@ -240,6 +240,14 @@ export function unwrap(expression) {
   return (match ? match[1] : expression).trim();
 }
 
+/** The expression tokens, tried in order: whitespace, operators, quoted literals and context paths. */
+const TOKEN_PATTERNS = [
+  ['space', /^\s+/],
+  ['operator', /^(?:&&|\|\||==|!=|!|\(|\)|,)/],
+  ['literal', /^'(?:[^'\\]|\\.)*'/],
+  ['path', /^[A-Za-z_][A-Za-z0-9_.*-]*/],
+];
+
 /**
  * Tokenize a GitHub Actions expression.
  *
@@ -250,14 +258,15 @@ export function tokenize(expression) {
   const result = [];
   let source = expression.trim();
   while (source) {
-    const match = source.match(
-      /^(?:\s+|(&&|\|\||==|!=|!|\(|\)|,)|('(?:[^'\\]|\\.)*')|([A-Za-z_][A-Za-z0-9_.*-]*))/
-    );
+    const [kind, match] =
+      TOKEN_PATTERNS.map(([name, pattern]) => [name, source.match(pattern)]).find(
+        ([, found]) => found
+      ) ?? [];
     assert.ok(match, `unsupported workflow expression near: ${source}`);
     source = source.slice(match[0].length);
-    if (match[1]) result.push({ type: match[1], value: match[1] });
-    if (match[2]) result.push({ type: 'literal', value: match[2].slice(1, -1) });
-    if (match[3]) result.push({ type: 'path', value: match[3] });
+    if (kind === 'operator') result.push({ type: match[0], value: match[0] });
+    if (kind === 'literal') result.push({ type: 'literal', value: match[0].slice(1, -1) });
+    if (kind === 'path') result.push({ type: 'path', value: match[0] });
   }
   return result;
 }

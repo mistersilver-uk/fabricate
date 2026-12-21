@@ -5,7 +5,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, resolve, isAbsolute } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import {
@@ -27,8 +27,20 @@ const splitIds = (text) =>
 /** Where one PR head's published objects live, over the public bucket URL. */
 const headUrl = ({ baseUrl, prefix }, prNumber, head) => `${baseUrl}/${prefix}/${prNumber}/${head}`;
 
+/** A path argument resolved inside the working directory; anything that escapes it is refused. */
+export function workspacePath(file, root = process.cwd()) {
+  const resolved = resolve(root, String(file ?? ''));
+  const inside = relative(root, resolved);
+  if (file == null || inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
+    throw new Error(`Path outside the working directory: ${file}`);
+  }
+  return resolved;
+}
+
+const CASE_ID = /^[a-z0-9][a-z0-9-]*$/;
+
 function defaultGit(args) {
-  const result = spawnSync('git', args, { encoding: 'utf8' });
+  const result = spawnSync('git', args, { encoding: 'utf8' }); // NOSONAR S4036 — git-from-PATH is the intended dev-tool contract
   return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
@@ -131,6 +143,8 @@ export async function fetchCarried({
   const response = await request(`${headUrl(s3, prNumber, from)}/${PUBLICATION_RECORD}`);
   const record = response.ok ? parsePublicationRecord(await response.text(), from) : null;
   if (!record) throw new Error(`no readable ${PUBLICATION_RECORD} for ${from}`);
+  const invalid = cases.filter((id) => !CASE_ID.test(id));
+  if (invalid.length > 0) throw new Error(`Invalid case id: ${invalid.join(', ')}`);
   const missing = cases.filter((id) => !record.cases.includes(id));
   if (missing.length > 0) throw new Error(`${from} never published ${missing.join(', ')}`);
 
@@ -169,8 +183,11 @@ const OPTIONS = Object.freeze({
   record: { type: 'string' },
 });
 
-/** Run one command; `deps.s3` is the bucket's `{ baseUrl, prefix }`, the rest replaces I/O. */
-export async function runCarryCommand(argv, { s3, ...deps }) {
+/**
+ * Run one command; `deps.s3` is the bucket's `{ baseUrl, prefix }`, `deps.root` the directory every
+ * path argument must stay inside, and the rest replaces I/O.
+ */
+export async function runCarryCommand(argv, { s3, root = process.cwd(), ...deps }) {
   const { positionals, values } = parseArgs({
     args: argv,
     options: OPTIONS,
@@ -178,7 +195,7 @@ export async function runCarryCommand(argv, { s3, ...deps }) {
   });
   if (!/^\d+$/.test(values.pr ?? '')) throw new Error(`Invalid PR number: ${values.pr}`);
   if (positionals[0] === 'plan') {
-    const bodyFile = values['body-file'];
+    const bodyFile = values['body-file'] ? workspacePath(values['body-file'], root) : undefined;
     const plan = await planFromPullRequest({
       ...deps,
       prNumber: values.pr,
@@ -198,8 +215,8 @@ export async function runCarryCommand(argv, { s3, ...deps }) {
       prNumber: values.pr,
       from: values.from,
       cases: splitIds(values.cases),
-      outputDir: values['output-dir'],
-      recordFile: values.record,
+      outputDir: workspacePath(values['output-dir'], root),
+      recordFile: workspacePath(values.record, root),
       s3,
     });
     console.log(`Fetched ${result.cases.length} carried frame(s) from ${result.from}.`);
