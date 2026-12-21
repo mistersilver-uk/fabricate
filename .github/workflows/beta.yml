@@ -60,8 +60,20 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.cache-playwright.outputs.cache-hit != 'true'
-        run: ./node_modules/.bin/playwright install chromium --with-deps
+      # `ci.yml`'s bounded install: a stalled apt hangs rather than fails, so each attempt is
+      # timed, and no `--with-deps`, since a killed `apt-get` keeps the dpkg lock.
+      - name: Install Playwright Chromium
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
+        timeout-minutes: 7
+        run: |
+          for attempt in 1 2; do
+            if timeout 180 npx playwright install chromium; then
+              exit 0
+            fi
+            echo "::warning::playwright install attempt $attempt failed or timed out; retrying"
+          done
+          echo "::error::playwright install failed twice; see issues 1264 and 2642"
+          exit 1
       - run: npm run test:shard
       - if: matrix.shard == 1
         run: npm run build

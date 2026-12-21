@@ -101,7 +101,7 @@ test('render and verify-chrome run after a warm-up that succeeded or was skipped
   for (const name of ['render', 'verify-chrome']) {
     assert.deepEqual(needsOf(jobs[name]), ['select', 'warm-foundry'], name);
     const jobIf = unwrap(jobs[name].if);
-    for (const select of ['success', 'failure']) {
+    for (const select of RESULTS) {
       for (const warm of RESULTS) {
         const row = JSON.stringify({ name, select, warm });
         const expected = select === 'success' && (warm === 'success' || warm === 'skipped');
@@ -161,9 +161,8 @@ test('the beta unit shards restore the Chromium cache the CI shards use, before 
     assert.ok(step, 'no Chromium cache step');
     return step;
   };
-  const ci = cacheStep(
-    parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'))['unit-test-shards']
-  );
+  const ciJob = parseJobs(readFileSync('.github/workflows/ci.yml', 'utf8'))['unit-test-shards'];
+  const ci = cacheStep(ciJob);
   const { steps } = parseJobs(readFileSync('.github/workflows/beta.yml', 'utf8'))['unit-tests'];
   const beta = cacheStep({ steps });
   assert.equal(beta.uses, ci.uses);
@@ -176,4 +175,10 @@ test('the beta unit shards restore the Chromium cache the CI shards use, before 
   const hit = (value) => ({ steps: { [beta.id]: { outputs: { 'cache-hit': value } } } });
   assert.equal(evaluate(installIf, hit('true')), false, 'a warm cache skips the install');
   assert.equal(evaluate(installIf, hit('')), true, 'a cold cache installs');
+
+  // The same bounded install, so a stalled mirror cannot hang the merge's unit shards.
+  const ciInstall = ciJob.steps.find((step) => /\bplaywright install chromium\b/.test(step.run));
+  assert.equal(steps[install].run, ciInstall.run);
+  assert.equal(steps[install]['timeout-minutes'], ciInstall['timeout-minutes']);
+  assert.ok(Number(steps[install]['timeout-minutes']) > 0);
 });
