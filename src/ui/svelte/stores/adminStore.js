@@ -17,6 +17,7 @@ import {
 } from '../../../systems/characterPrerequisites.js';
 // The one home of the "is this system-scope essence write an override" decision.
 import { componentEssenceOverrideOn } from '../../../systems/componentEssenceOverride.js';
+import { worldComponentAdoptionSeed } from '../../../systems/componentScope.js';
 import {
   validateImportData,
   prepareForImport,
@@ -3473,23 +3474,6 @@ export function createAdminStore(services) {
   });
 
   /**
-   * The in-system component record adoption creates: the world entity's identity and its three
-   * source-link fields, and nothing else.
-   */
-  function _worldComponentAdoptionSeed(entity) {
-    const originItemUuid = entity?.originItemUuid ?? entity?.registeredItemUuid ?? null;
-    return {
-      id: String(entity?.id ?? ''),
-      name: entity?.name ?? null,
-      img: entity?.img ?? null,
-      description: entity?.description ?? '',
-      originItemUuid,
-      registeredItemUuid: entity?.registeredItemUuid ?? originItemUuid,
-      aliasItemUuids: Array.isArray(entity?.aliasItemUuids) ? [...entity.aliasItemUuids] : [],
-    };
-  }
-
-  /**
    * Join a world component to one crafting system — the membership record AND the in-system one,
    * for the reason the essence join states. An existing row is never rewritten, and a refused seed
    * rolls back only the membership record this call wrote.
@@ -3647,7 +3631,7 @@ export function createAdminStore(services) {
     const existing = Array.isArray(system.components) ? system.components : [];
     if (existing.some((record) => String(record?.id ?? '').trim() === entityId)) return false;
     await systemManager.updateSystem(systemId, {
-      components: [...existing, _worldComponentAdoptionSeed(entity)],
+      components: [...existing, worldComponentAdoptionSeed(entity)],
     });
     return true;
   }

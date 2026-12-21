@@ -22,6 +22,7 @@ import { migrateUnifyModifierLibraries } from './migrateUnifyModifierLibraries.j
 import { migrateWorldScopeEntities } from './migrateWorldScopeEntities.js';
 import { reconcileOrphanedScopedIdentities } from './reconcileOrphanedScopedIdentities.js';
 import { SEALED_MIGRATIONS } from './sealedMigrationRegistry.js';
+import { seedMissingComponentRows } from './seedMissingComponentRows.js';
 
 /**
  * The stable `caveats` codes a registry entry's label states as facts a GM must read. Each entry
@@ -425,6 +426,25 @@ const CURRENT_MIGRATIONS = [
     // Reports through `_scopedIdentityReconcileReport`.
     migrate: (data) =>
       reconcileOrphanedScopedIdentities(data, { parseUuid: globalThis.foundry?.utils?.parseUuid }),
+  },
+  {
+    version: '1.37.0',
+    label:
+      'Give every component a crafting system lists in the world catalogue its row in that ' +
+      'system. A component joined to a system before the join wrote that row was listed as a ' +
+      'member on the Component Catalogue, yet the system could not find it: crafting, the ' +
+      'companion reads and the take all answered that the world holds no such component. Each ' +
+      'one now gets the row the join writes today, carrying the world name, image, description ' +
+      'and source item, so the system resolves it again. Nothing is deleted or renamed, and a ' +
+      'row the system already holds is never rewritten. A component whose removal from a ' +
+      'system was cut short before this release is restored to it, and can be removed again. ' +
+      'A component whose source item another row in the same system already claims is left ' +
+      'out of that system, as the join would refuse it. Downgrading is lossless: 1.36.0 reads ' +
+      'the added rows as ordinary rows',
+    downgradeTo: '1.36.0',
+    // The added rows are ordinary in-system rows to `1.36.0`.
+    downgradeLosesData: false,
+    migrate: (data) => seedMissingComponentRows(data),
   },
 ];
 

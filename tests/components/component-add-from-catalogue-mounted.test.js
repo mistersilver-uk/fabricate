@@ -11,14 +11,12 @@ import { resolve } from 'node:path';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import {
-  COMPONENT_SYSTEMS,
-  componentCorpus,
+  componentScopeFor,
   createComponentScopeHarness,
   drainMicrotasks,
 } from '../helpers/componentScopeMountModules.js';
 import { installKeyedI18n, localized, mentions, rendered } from '../helpers/localizedCopy.js';
 import { assertTrapsFocus } from '../helpers/modalTrapContract.js';
-import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const ADD = 'FABRICATE.Admin.Manager.Component.AddFrom';
@@ -49,17 +47,13 @@ const dialog = createComponentScopeHarness({
 
 /** A world corpus in which `sys-forge` holds EXACTLY ONE of the four records. */
 function offerScope() {
-  return projectWorldScopeEntity({
-    entityType: 'component',
-    corpus: componentCorpus({
+  return componentScopeFor({
       membership: [
         { entityId: 'ingot', systemId: 'sys-forge', inherit: { category: true } },
         // `coal` IS held by the other system.
         { entityId: 'coal', systemId: 'sys-alchemy', inherit: { category: false } },
       ],
-    }),
-    systems: COMPONENT_SYSTEMS,
-  });
+    });
 }
 
 /** The portaled dialog root. `Modal` portals out of the mount point. */
@@ -523,17 +517,13 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
     await drainMicrotasks();
 
     await dialog.setProps({
-      entries: projectWorldScopeEntity({
-        entityType: 'component',
-        corpus: componentCorpus({
+      entries: componentScopeFor({
           membership: [
             { entityId: 'ingot', systemId: 'sys-forge', inherit: { category: true } },
             { entityId: 'coal', systemId: 'sys-forge', inherit: {} },
             { entityId: 'coal', systemId: 'sys-alchemy', inherit: { category: false } },
           ],
-        }),
-        systems: COMPONENT_SYSTEMS,
-      }).entries,
+        }).entries,
     });
 
     assert.deepEqual(rowIds(), ['orphan', 'resin'], 'the adopted record has left the offer');
@@ -568,17 +558,13 @@ describe('ComponentAddFromCatalogueDialog (mounted)', () => {
 
     // Every record held here: the offer is exhausted, and that IS about this system.
     await open({
-      entries: projectWorldScopeEntity({
-        entityType: 'component',
-        corpus: componentCorpus({
+      entries: componentScopeFor({
           membership: ['ingot', 'coal', 'orphan', 'resin'].map((entityId) => ({
             entityId,
             systemId: 'sys-forge',
             inherit: {},
           })),
-        }),
-        systems: COMPONENT_SYSTEMS,
-      }).entries,
+        }).entries,
     });
     assert.equal(
       document.querySelector('[data-component-add-from-catalogue-empty]').textContent.trim(),

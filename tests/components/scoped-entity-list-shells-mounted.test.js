@@ -152,7 +152,7 @@ function scopeOf(entityType, { count = 3, systems = ROSTER, membership = null } 
     entityType,
     corpus: { entities, defaults: [], membership: records },
     seeded: { entities: true, defaults: true, membership: true },
-    systems,
+    systems: systems.map((system) => ({ ...system, components: entities })),
   });
 }
 
@@ -1128,7 +1128,7 @@ describe('the catalogue offers no copy-from it cannot complete', () => {
           { entityId: 'component-0', systemId: 'sys-b' },
         ],
       },
-      systems: ROSTER,
+      systems: ROSTER.map((system) => ({ ...system, components: [entityOf('component', 0)] })),
       seeded: { entities: true, defaults: true, membership: true },
     });
     const root = await catalogueHarness.mount({

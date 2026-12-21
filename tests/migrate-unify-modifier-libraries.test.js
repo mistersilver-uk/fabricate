@@ -232,7 +232,7 @@ test('the runner applies 1.23.0, reports the collisions and never persists the t
 
   const summary = await runner.run();
 
-  // Fourteen, not one: this entry (1.23.0) and the thirteen after it. The 1.24.0 entry is a
+  // Fifteen, not one: this entry (1.23.0) and the fourteen after it. The 1.24.0 entry is a
   // deliberate no-op that marks the routed DC-source downgrade boundary; 1.25.0 seeds the
   // failure-result policy; 1.26.0 lifts currency to world scope; 1.27.0 lifts travel;
   // 1.28.0 lifts both character libraries; 1.29.0 folds manual force lists into their picked
@@ -240,10 +240,10 @@ test('the runner applies 1.23.0, reports the collisions and never persists the t
   // system's own tool prerequisites and check bonus as its own override; 1.32.0 elects each
   // component's world essence map; 1.33.0 records the mark that keeps every existing subject
   // modifier pick rolling; 1.34.0 merges equivalent world essences; 1.35.0 stamps the
-  // always-break alchemy default; and 1.36.0 reconciles orphaned essence and tool identities.
-  // The runner counts every entry it applies.
-  assert.equal(summary.ran, 14);
-  assert.equal(store.get('migrationVersion'), '1.36.0');
+  // always-break alchemy default; 1.36.0 reconciles orphaned essence and tool identities; and
+  // 1.37.0 seeds missing component rows. The runner counts every entry it applies.
+  assert.equal(summary.ran, 15);
+  assert.equal(store.get('migrationVersion'), '1.37.0');
   assert.deepEqual(summary.unifiedModifierCollisions, [{ system: 'Herbalism', collisions: 1 }]);
   for (const key of ['craftingSystems', 'gatheringConfig']) {
     assert.ok(

@@ -1925,7 +1925,8 @@ Spec reference: openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-syst
 Item-based access filters on `timesUsed >= maxUses` alone and never reads the flag, so raising `maxUses` leaves a copy simultaneously `inert: true` and craftable, while lowering it below a copy's `timesUsed` makes that copy **Spent** while carrying no `inert` flag it can ever acquire.
 `inert` is therefore projected as an INDEPENDENT row fact, never folded into the uses chip and never a gate on the GM Expend action (disabling there would apply a gate the engine does not).
 Contrast `toolBroken`, which shares the escape-hatch shape but IS a real gate.
-Do not confuse it with an inert membership, a **System Membership Record** whose system holds no in-system row (see `unresolvedMemberships` in the `1.36.0` report).
+Do not confuse it with an inert membership, a **System Membership Record** whose system holds no in-system row: the read union draws nothing for it and the world catalogue does not count it as a member.
+The `1.36.0` report names it (`unresolvedMemberships`) for an Essence or a Tool only; a component's was repaired once, by the `1.37.0` pass.
 No Fabricate writer clears it — a merge write cannot remove a key — so it is sticky until force-deleted (V13 `-=`, V14 operator); a GM clears it through the Foundry flag editor pending a repair flow (known gap, issue 785).
 
 Canonical mapping: `RecipeVisibilityService._markRecipeItemInert`; `projectOwnedCopyRow` in `src/ui/svelte/apps/manager/knowledge/knowledgeStudio.js`; `KnowledgeOwnedCopyRow.svelte`
