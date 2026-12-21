@@ -30,6 +30,7 @@ import {
   BULK_SELECTION_MATCH,
   ENVIRONMENT_EDITOR_STATE_MATCHES,
 } from './lib/view-lab-cases/caseConstants.js';
+import { omittedCasesNote } from './lib/viewLabBudget.js';
 import { PUBLICATION_RECORD, carriedFramesNote, serializePublicationRecord } from './lib/viewLabCarry.js';
 // The View Lab's own case registry, for the two things a published frame needs and this file cannot
 // derive: what to call it, whether it needs a caption, and where the Primitive Lab's boundary lies.
@@ -1917,6 +1918,7 @@ export async function publishScreenshotEvidence({
   runUrl,
   renderedSha,
   carried,
+  omitted = 0,
 } = {}) {
   const normalizedPrNumber = requirePrNumber(prNumber, 'publish');
   const destinationRoot = resolve(root, dir || `tmp/pr-screenshots/${normalizedPrNumber}`);
@@ -1967,7 +1969,7 @@ export async function publishScreenshotEvidence({
     primaryCases,
     indexUrl: scope && `${scope.cfg.baseUrl}/${scope.prScope}/index.html`,
     runUrl,
-    notes: carriedFramesNote(carried),
+    notes: [omittedCasesNote(omitted), carriedFramesNote(carried)].filter(Boolean).join('\n\n'),
   });
   if (embedded < total) {
     await putScreenshotIndex(await s3Destination({ ...destinationOptions, putObject }), normalizedPrNumber, uploaded);
@@ -2345,6 +2347,7 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       primaryCases: String(args.primaryCases ?? '').split(',').map(id => id.trim()).filter(Boolean),
       runUrl: args.runUrl || undefined,
       renderedSha: args.renderedSha || undefined,
+      omitted: /^\d+$/.test(String(args.omittedCases ?? '')) ? Number(args.omittedCases) : 0,
       carried: args.carriedFile && existsSync(args.carriedFile) ? JSON.parse(readFileSync(args.carriedFile, 'utf8')) : undefined,
     });
     reportPublished(result, args.pr);

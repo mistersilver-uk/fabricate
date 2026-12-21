@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { FULL_SELECTION_LABEL } from '../scripts/lib/viewLabBudget.js';
 import { PUBLICATION_RECORD, parsePublicationRecord } from '../scripts/lib/viewLabCarry.js';
 import { publishScreenshotEvidence } from '../scripts/ui-pr-screenshot-evidence.mjs';
 
@@ -84,5 +85,12 @@ describe('the publication record a capture leaves for the next one', () => {
     );
     const { body: unCarried } = await publish({ renderedSha: RENDERED });
     assert.ok(!unCarried.includes(CARRIED_RUN));
+  });
+
+  it('states in the managed block how a bounded capture can render every selected case', async () => {
+    const { body } = await publish({ omitted: 4 });
+    const block = body.slice(body.indexOf('fabricate:screenshots:start'));
+    assert.ok(block.includes(FULL_SELECTION_LABEL));
+    assert.ok(!(await publish()).body.includes(FULL_SELECTION_LABEL));
   });
 });

@@ -843,12 +843,18 @@ Selection is targeted, and no single changed file selects the whole registry: a 
 A changed file that is neither a render file nor a lab input, such as an engine module, selects exactly the cases whose `sourceMatches` name it, and never a representative set, surface coverage or the fallback frame.
 It never arms `check-screenshots`, but its cases are still rendered and published, so an engine fix shipped alone carries the frames it changes as evidence the gate does not demand.
 A detailed state is captured when the files that govern it change; if you need one alongside such a change, name its case id in the run rather than widening the selection.
+In CI the capture renders a bounded part of that selection, at most 60 cases (`scripts/lib/viewLabBudget.js`).
+It keeps every case of a changed file that selects at most twelve, then one case per surface for a product file that selects more, then the surface coverage of a lab input, each in registry order, and truncates the rest.
+A `.js` product file whose patch changes only comments and blank lines selects nothing there, though a missing patch always selects, and a capture whose budget would be empty keeps the first selected case.
+The managed screenshot block states how many selected cases the capture left out.
+Apply the `screenshots-full` label, then push or re-run the workflow, to render every selected case; the label is read when the capture selects, and applying it starts no run of its own.
+The bound limits what is rendered, not what `check-screenshots` judges against, and nothing local is bounded: `npm run screenshots:ui:plan` and `node scripts/view-lab-screenshots.mjs apps` are unchanged.
 Measured at a 155-frame registry: ~5.6s per frame locally (14 min for that whole corpus), a five-case subset in 36s, one case in 22s — against ~31s per frame for the smoke's `screenshots` profile.
 The per-frame rate is the durable figure; the whole-corpus total scales with the registry.
 Those are serial figures.
 Cases now render concurrently, `VIEW_LAB_CONCURRENCY` at a time (by default the machine's core count, at most 8), each in its own browser context, and the frames, the manifest's order and the distinct-evidence check do not depend on which render finishes first.
 The speed-up is about twofold rather than proportional to the workers, because Chromium's software GPU process saturates the CPU: 59 cases took 367s serially and 186s six at a time on a six-core machine.
-In CI the selection is also split across runners: `.github/workflows/pr-screenshots.yml` renders up to twelve shards of about thirty cases each side by side (`scripts/lib/viewLabShards.js`), keeps every `distinctEvidenceGroup` on one shard, verifies the harvested chrome once in a job beside them, fills a cold Foundry archive cache once before any of them start, and merges and publishes once.
+In CI the rendered part is also split across runners: `.github/workflows/pr-screenshots.yml` renders up to twelve shards of about thirty cases each side by side (`scripts/lib/viewLabShards.js`), keeps every `distinctEvidenceGroup` on one shard, verifies the harvested chrome once in a job beside them, fills a cold Foundry archive cache once before any of them start, and merges and publishes once.
 An unknown case id aborts in a second naming the id, so a typo costs nothing.
 Browse the result at `ui-screenshot-artifact/apps/index.html`, which groups frames by screen and offers a multi-tag filter; `npm run viewlab:index` regenerates it.
 It needs a one-off `npm run viewlab:chrome:harvest` first, which extracts Foundry's real window chrome from the release archive `npm run test:foundry:up` already caches; nothing harvested is ever committed.

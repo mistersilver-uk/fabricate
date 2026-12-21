@@ -153,7 +153,7 @@ describe('the carry in the capture workflow', () => {
       fetch.run.includes(`> ${flagOf(plan.run, '--body-file')}`),
       'plan reads the fetched body'
     );
-    assert.equal(plan.env.REQUIRED, '${{ steps.select.outputs.ids }}');
+    assert.equal(plan.env.REQUIRED, '${{ steps.select.outputs.required }}');
     for (const name of order.slice(1)) {
       assert.equal(stepNamed(select, name).if, fetch.if, name);
     }

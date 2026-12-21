@@ -701,6 +701,7 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** a producer that selected cases but rendered none fails, because a run that publishes nothing is indistinguishable from success to every downstream check
 - **AND** where every file changed since the head whose frames the pull request's managed screenshot block already carries is one no frame can depict — documentation, specifications, agent guidance, or tests other than the producer's own — the frames already published are not rendered again: they are carried forward and published under the current head, and any other change renders every selected case again, because selection finds evidence rather than every case a file can affect
 - **AND** a carried frame keeps the run and source provenance of the render it was carried from, is carried only after the capture has verified that nothing it depends on changed, and is published under the current head's location so the gate identifies it by case and head exactly as it identifies a rendered frame
+- **AND** the automated producer renders a bounded part of the selection: every case a changed file selects specifically, then one case per surface for a product file that selects many, then the surface set for a producer input, up to a fixed budget; the managed screenshot block states how many selected cases it left out and how to request them all, and the bound limits what is rendered, not what the gate judges against
 
 #### Scenario: the gate and the automated producer run concurrently
 
@@ -761,6 +762,7 @@ A design-library frame is instead named for its entry and caption, carries the p
 - **AND** that table narrows only while its parsed entries agree exactly with the table the selector loads, so a table the parser cannot read widens to the surface set rather than selecting less
 - **AND** widening is a UNION at every level and never a replacement: a change whose reach is partly attributable and partly not selects what was attributed TOGETHER WITH the surface set, whether the unattributable part is another hunk of the same patch, another shared input in the same change, or a co-changed render file
 - **AND** the reason that has to hold at every level is that the surface set contains no detailed state, so replacing an attributed selection with it would publish a capture of everything except the thing the change altered
+- **AND** the bounded part rendered by default may cover only part of the surface set, and requesting every selected case renders all of it
 
 #### Scenario: only the Primitive Lab changes
 

@@ -90,6 +90,7 @@ jobs:
       carry_head: ${{ steps.carry.outputs.carry_head }}
       verify: ${{ steps.carry.outputs.verify }}
       primary: ${{ steps.select.outputs.primary }}
+      omitted: ${{ steps.select.outputs.omitted }}
       library: ${{ steps.library.outputs.library }}
       foundry_cache_hit: ${{ steps.foundry-cache.outputs.cache-hit }}
 
@@ -123,8 +124,10 @@ jobs:
           # API omits (it drops them for very large diffs) costs frames, never evidence.
           gh api "repos/$PR_REPO/pulls/$PR_NUMBER/files" --paginate \
             --jq '.[] | {filename: .filename, patch: (.patch // "")} | @json' > changed-files.jsonl
-          # The live body names the head whose frames a carry starts from.
+          # The live body names the head whose frames a carry starts from; the live labels say
+          # whether to render the full selection, so a label takes effect on the next push or re-run.
           gh api "repos/$PR_REPO/pulls/$PR_NUMBER" --jq '.body // ""' > pr-body.md
+          gh api "repos/$PR_REPO/pulls/$PR_NUMBER" --jq '.labels[].name' > labels.txt
 
       # The design-library units (issue 2413) are supplementary evidence, so this step may fail
       # without costing the app frames; a failed fetch fails the step above, and so `select`.
@@ -162,7 +165,10 @@ jobs:
         run: |
           SELECTION=$(node -e '
             const { readFileSync } = require("node:fs");
-            import("./scripts/lib/viewLabCases.js").then(({ mapChangedFilesToCases, primaryCaseIds, rendersCapture }) => {
+            Promise.all([
+              import("./scripts/lib/viewLabCases.js"),
+              import("./scripts/lib/viewLabBudget.js"),
+            ]).then(([{ mapChangedFilesToCases, primaryCaseIds, rendersCapture }, budget]) => {
               const entries = readFileSync("changed-files.jsonl", "utf8")
                 .split("\n")
                 .filter(Boolean)
@@ -171,7 +177,9 @@ jobs:
               const patches = Object.fromEntries(entries.map((entry) => [entry.filename, entry.patch]));
               const ids = mapChangedFilesToCases(files, { patches }).map((c) => c.id);
               const primary = primaryCaseIds(files, { patches });
-              process.stdout.write(`${rendersCapture(files)}\n${ids.join(",")}\n${primary.join(",")}`);
+              const full = budget.hasFullSelectionLabel(readFileSync("labels.txt", "utf8").split("\n"));
+              const required = budget.budgetedCaseSelection(files, { patches, full }).map((c) => c.id);
+              process.stdout.write(`${rendersCapture(files)}\n${ids.join(",")}\n${primary.join(",")}\n${required.join(",")}`);
             });
           ')
           RENDER=$(printf '%s' "$SELECTION" | sed -n 1p)
@@ -181,6 +189,12 @@ jobs:
           echo "ids=$IDS" >> "$GITHUB_OUTPUT"
           echo "primary=$PRIMARY" >> "$GITHUB_OUTPUT"
           echo "render=$RENDER" >> "$GITHUB_OUTPUT"
+          # The bounded part of the selection this capture renders, and how many cases it leaves out.
+          REQUIRED=$(printf '%s' "$SELECTION" | sed -n 4p)
+          count() { printf '%s' "$1" | tr ',' '\n' | grep -c . || true; }
+          OMITTED=$(( $(count "$IDS") - $(count "$REQUIRED") ))
+          echo "required=$REQUIRED" >> "$GITHUB_OUTPUT"
+          echo "omitted=$OMITTED" >> "$GITHUB_OUTPUT"
           UNITS=$(printf '%s' "$LIBRARY" | tr ',' '\n' | grep -v '^unlocated:' | grep -c . || true)
           if [ -z "$IDS" ]; then
             echo "No changed file selects a View Lab case; nothing to render; library units: $UNITS."
@@ -211,7 +225,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RELEASE_BASE_URL: ${{ vars.RELEASE_BASE_URL }}
-          REQUIRED: ${{ steps.select.outputs.ids }}
+          REQUIRED: ${{ steps.select.outputs.required }}
           SELECTED: ${{ steps.select.outputs.ids }}
           RENDER: ${{ steps.select.outputs.render }}
           LIBRARY: ${{ steps.library.outputs.library }}
@@ -543,6 +557,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LIBRARY_TARGETS: ${{ needs.select.outputs.library }}
           PRIMARY_CASES: ${{ needs.select.outputs.primary }}
+          OMITTED_CASES: ${{ needs.select.outputs.omitted }}
           # The run whose artifacts hold every shard's frames, linked when the body is capped.
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           # The commit these frames render from; only this job passes it, so only it seeds a carry.
@@ -565,6 +580,7 @@ jobs:
             --primary-cases "$PRIMARY_CASES" \
             --run-url "$RUN_URL" \
             --rendered-sha "$RENDERED_SHA" \
+            --omitted-cases "$OMITTED_CASES" \
             --carried-file ui-screenshot-artifact/carried.json
 
   # The required gate for code events, decided once this head's producer has concluded, so no job
