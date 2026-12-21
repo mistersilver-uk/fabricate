@@ -5,7 +5,7 @@
 
 import { isPlainObject } from '../../../utils/scalars.js';
 
-export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions']);
+export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions', 'progress']);
 
 /** Chip's tones a companion may pass, which a chip cell draws; any other draws the untoned chip. */
 export const CHIP_CELL_TONES = Object.freeze([
@@ -16,6 +16,19 @@ export const CHIP_CELL_TONES = Object.freeze([
   'neutral',
   'accent',
 ]);
+
+/** `FillBar`'s semantic tones a progress bar may take; any other draws `FillBar`'s own default. */
+export const PROGRESS_CELL_TONES = Object.freeze([
+  'success',
+  'warning',
+  'danger',
+  'info',
+  'accent',
+  'neutral',
+]);
+
+/** The bars a progress cell draws before it counts the rest as "+N more". */
+export const PROGRESS_CELL_BARS = 3;
 
 const written = (value) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -65,6 +78,40 @@ export function actionsCell(value) {
       disabled: action.disabled === true,
       disabledReason: action.disabled === true ? written(action.disabledReason) : '',
     }));
+}
+
+const unit = (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
+
+const barsOf = (value) =>
+  (Array.isArray(value?.bars) ? value.bars : [])
+    .filter((bar) => isPlainObject(bar) && filled(bar.label))
+    .map((bar) => ({
+      label: written(bar.label),
+      value: unit(bar.value),
+      tone: PROGRESS_CELL_TONES.includes(bar.tone) ? bar.tone : '',
+    }));
+
+/**
+ * A progress cell's value, `{ bars: [{ label, value, tone }], more }`, as the bars it draws and the
+ * count it leaves to "+N more". Each bar's `value` is clamped to 0..1 and drawn as `percent`, 0..100,
+ * a bar with a blank `label` is dropped because it would name nothing, and only the first three are
+ * drawn, so `more` is the caller's own `more` (a whole number, else 0) plus the bars left undrawn.
+ */
+export function progressCell(value) {
+  const bars = barsOf(value);
+  const own = Number.isSafeInteger(value?.more) && value.more > 0 ? value.more : 0;
+  return {
+    bars: bars
+      .slice(0, PROGRESS_CELL_BARS)
+      .map((bar) => ({ ...bar, percent: Math.round(bar.value * 100) })),
+    more: own + Math.max(0, bars.length - PROGRESS_CELL_BARS),
+  };
+}
+
+/** A progress cell's sort key: the mean of every bar's `value`, 0..1, and 0 when it holds none. */
+export function progressMean(value) {
+  const bars = barsOf(value);
+  return bars.length === 0 ? 0 : bars.reduce((sum, bar) => sum + bar.value, 0) / bars.length;
 }
 
 const SAFE = /[A-Za-z0-9]/;

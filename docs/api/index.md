@@ -2408,7 +2408,7 @@ The published components, in publication order:
 | `Well` | 1 | `any` | `label`, `children` (slot), `tone`, `title` | yes |
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
-| `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger` | yes |
+| `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger`, `fill` | yes |
 | `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
 | `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `perPageAriaLabel` | no |
@@ -4008,6 +4008,9 @@ A tab's `ariaLabel` is final display text that replaces the tab's accessible nam
 A tab's `tooltip` is final display text, its description: Fabricate draws it in `target`, after the tablist, as a `role="tooltip"` element the tab's `aria-describedby` names, and shows it while the pointer rests on the tab or on it, else while the tab holds focus, and keeps it shown for 150ms after the pointer leaves either.
 The description is drawn above its tab, start-aligned to it and held inside `target`'s nearest positioned ancestor, so position `target`, at most `min(260px, 100%)` wide; it takes no focus, and Escape hides it until that tab is next hovered or focused.
 `danger` is `true` or `false` and defaults to `false`: `true` draws a tab that carries an `'issue'` mark toned `'danger'` in the danger ink, and, while it is selected, its underline in the danger rule colour.
+`fill` is `true` or `false` and defaults to `false`: `true` draws the strip across the full width of `target` with every tab taking an equal share of it, its content centred, and a tab's own `count` and marks keep their size.
+A filled strip never wraps onto a further row: a label wider than its tab's share is cut with an ellipsis, and carries its full text as its `title`, so a pointer reads it.
+`fill` changes no id, role, name, tab stop, mark or key, so a strip you fill is read and moved through as one you do not, and `false` draws the strip as before.
 The strip is horizontal and selects as focus moves: `ArrowRight` and `ArrowLeft` move focus to the next and the previous tab, wrapping at either end, `Home` to the first and `End` to the last, and then call `onSelect` with the `id` of the tab focus reached.
 Those four keys have their default prevented and still bubble to a `keydown` listener of yours above `target`; the strip handles no other key, so `ArrowUp` and `ArrowDown` move nothing, and `Enter` and `Space` press the focused tab as a native button does.
 A key pressed with `Alt`, `Ctrl` or `Meta` held is left to the platform, so `Alt+ArrowLeft` still goes back where the browser binds it.
@@ -4020,14 +4023,14 @@ While a description the pointer called up is shown and no tab holds focus, the s
 Rest `data-*` is for your own hooks, and lands on the tablist, never on a tab.
 Name them for your module, as `data-<module-id>-…`; a name Fabricate writes is private.
 Its row, its tabs and their ring come from Fabricate's module sheet, and it is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), your own window or dialog.
-The row wraps onto a further row when `target` is narrower than its tabs.
+The row wraps onto a further row when `target` is narrower than its tabs, unless `fill` is `true`, which never wraps.
 An empty `tabs` draws the named tablist with no tab, so pass at least one item where the strip must be reachable.
 The keyboard ring is the accent, 2px wide and 2px clear of the tab, so it reaches 4px beyond the tab on every side; leave that much inside any edge of your own that clips.
 The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and falls short against `--fab-bg-3` in two, so mount the strip on one of those four grounds.
 Under forced colours the reader's colours repaint every tab's border in the text colour, so the selected tab's indicator is drawn in `Highlight` and 4px thick against the others' 2px, in a box of the same height, and the selected tab is told from the others by that indicator and not by its weight.
 Its padding, rule, type and colour figures beyond what this section states, and how Fabricate draws a tab strip in its own editors, are private.
 A `class` and Fabricate's own hook and id-stem props are refused, because a rest key must be a `data-*` attribute.
-A Fabricate that predates `badges`, `annotated` and `danger`, which were added at `version` 1, refuses each with `"<key>" is not a data attribute`, so check `describe('EditorTabs').props` for a key before you pass it.
+A Fabricate that predates `badges`, `annotated`, `danger` and `fill`, which were added at `version` 1, refuses each with `"<key>" is not a data attribute`, so check `describe('EditorTabs').props` for a key before you pass it.
 
 A worked strip follows: two sections of a reagent sheet you draw inside a Fabricate window, for example in an extension target, with one panel shown at a time.
 
@@ -5637,7 +5640,7 @@ const surface = fabUi.mount('EditorValidationSurface', {
 
 `DataTable` draws the design system's table (`<DataTable>` in the design-system library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
 A list whose rows are not compared column by column is a list of [`ListRow`](#listrow)s, not a table.
-`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width }`, one for each column in order.
+`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, moreTemplate }`, one for each column in order.
 `key` is the row member the column reads, unique among the columns.
 `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
 `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
@@ -5645,12 +5648,22 @@ A list whose rows are not compared column by column is a list of [`ListRow`](#li
 `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
 `sortable` `true` draws the header as a sort button while you pass `onSort`.
 
-`cell` is `'text'`, the default, `'chip'`, `'figure'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
+`cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
 A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
+A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone }` and `more` is a whole number of further bars you do not list.
+Each bar's `label` is final display text, its visible name and its accessible name, and an item that is not a plain object or whose `label` is blank is dropped.
+Its `value` is a number from 0 to 1, drawn as that share of the track and as a whole-number percentage after it, and a value outside that range is clamped and one that is not a number reads 0.
+Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.
+Each bar is a compact 6px [`FillBar`](#fillbar) with `role="progressbar"`, named by its `label`, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
+The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar you list past the third; with N of 0 there is no line.
+The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so word it in the world's language.
+A `'progress'` column is not end-aligned; a value that is not an object draws nothing, and so does one with no bar.
+Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of the mean of every bar's clamped `value`, bars past the third included, a row with no bar counting 0, and the header's `aria-sort` and `onSort` are as for any column.
+A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `version` 1, draws a `'progress'` column as text and refuses neither, so put the share in the row's text too where a reader must have it.
 An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.

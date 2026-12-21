@@ -6,7 +6,7 @@
   carrying `aria-current`, the keyboard path to selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
   runs on it. `rowKey` names the field keying each row, or is a function `(row, index)`.
 
-  A column's `cell` is `text` (the default), `chip`, `figure` or `actions`, read from
+  A column's `cell` is `text` (the default), `chip`, `figure`, `progress` or `actions`, read from
   `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a
   companion may pass; a figure is drawn end-aligned in the mono face; actions are
   `[{ id, label, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a 28px
@@ -18,6 +18,11 @@
   Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
+
+  A progress cell is `{ bars: [{ label, value, tone }], more }`: up to three `FillBar`s at the compact
+  density, each a `progressbar` named by its `label` whose `value` is 0..1, then "+N more" for `more`
+  and any bar past the third. The column's `moreTemplate` words that line (`{count}` is N), else the
+  localized English. A sortable progress column's order is `progressMean(value)`, the caller's to apply.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
   `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
@@ -51,6 +56,7 @@
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
   import EmptyState from './EmptyState.svelte';
+  import FillBar from './FillBar.svelte';
   import IconButton from './IconButton.svelte';
   import Pagination from './Pagination.svelte';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
@@ -61,6 +67,7 @@
     chipCell,
     encodeIdPart,
     figureCell,
+    progressCell,
   } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
 
@@ -187,6 +194,13 @@
 
   const act = (key, action) => onCellAction?.(key, action.id);
 
+  function moreText(column, count) {
+    const template = isText(column.moreTemplate)
+      ? column.moreTemplate
+      : localizeOr('FABRICATE.Common.DataTable.ProgressMore', '+{count} more', { count });
+    return template.replaceAll('{count}', String(count));
+  }
+
   // The row header's id, written only beside an actions column, describes each action in its row,
   // so a user tabbing through the actions hears whose they are. It ends `-_`, which no encoded part
   // spells, so it never meets an action's id or the table's own.
@@ -248,6 +262,33 @@
     {@const chip = chipCell(value)}
     {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
   {:else if kind === 'figure'}{figureCell(value)}
+  {:else if kind === 'progress'}
+    {@const progress = progressCell(value)}
+    <span class="fabricate-data-table-progress" data-data-table-progress="">
+      {#each progress.bars as bar, barIndex (barIndex)}
+        <span class="fabricate-data-table-progress-bar" data-data-table-progress-bar="">
+          <span class="fabricate-data-table-progress-label" title={bar.label}>{bar.label}</span>
+          <FillBar
+            density="compact"
+            tone={bar.tone || undefined}
+            value={bar.percent}
+            role="progressbar"
+            aria-label={bar.label}
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={bar.percent}
+          />
+          <span class="fabricate-data-table-progress-figure" aria-hidden="true">{bar.percent}%</span
+          >
+        </span>
+      {/each}
+      {#if progress.more > 0}
+        <span
+          class="fabricate-data-table-progress-more"
+          data-data-table-progress-more={progress.more}>{moreText(column, progress.more)}</span
+        >
+      {/if}
+    </span>
   {:else if kind === 'actions'}
     {@const key = keyOf(row, index)}
     <span class="fabricate-data-table-actions">
@@ -455,6 +496,43 @@
   ) {
     /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-danger-border);
+  }
+
+  /* A progress cell stacks its bars, each a label, a compact track and a figure on one line; every part may shrink, so the cell holds in a narrow column and wherever the row is laid out. */
+  :global(.fabricate-data-table .fabricate-data-table-progress) {
+    display: grid;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
+  :global(.fabricate-data-table .fabricate-data-table-progress-bar) {
+    display: grid;
+    grid-template-columns: minmax(0, 9rem) minmax(3.75rem, 1fr) 3ch;
+    align-items: center;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  :global(.fabricate-data-table .fabricate-data-table-progress-label) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fab-text-secondary);
+    font-size: 11px;
+  }
+
+  :global(.fabricate-data-table .fabricate-data-table-progress-figure) {
+    color: var(--fab-text-muted);
+    font-family: var(--fab-font-mono);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  :global(.fabricate-data-table .fabricate-data-table-progress-more) {
+    color: var(--fab-text-muted);
+    font-size: 11px;
   }
 
   /* A row's actions sit together at the cell's end; each is a 28px rung, so the row grows to hold it. */

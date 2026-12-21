@@ -993,6 +993,46 @@ const SCOPED_RINGS = Object.freeze({
   },
 });
 
+/**
+ * The outlines a closure file draws as an edge on a track or a fill under forced colours, none on
+ * a control: each rule's selector as its stylesheet writes it, which must sit in a forced-colours
+ * `@media` and carry no focus pseudo-class.
+ */
+const FORCED_COLOUR_EDGES = Object.freeze({
+  'src/ui/svelte/components/FillBar.svelte': [
+    '.fab-fill-bar.is-thin',
+    '.fab-fill-bar.has-neutral-band > .fab-fill-bar-fill.is-within-band',
+  ],
+});
+
+/** The rules of one file's `<style>` its forced-colours edge pins exempt, and each pin no rule meets. */
+function forcedEdgeFaults(file, css, pinned = []) {
+  const exempt = new Set();
+  const forced = [];
+  if (css) {
+    walkWithAncestors(css, (node, ancestors) => {
+      const inForced = ancestors.some(
+        (above) =>
+          above.type === 'Atrule' &&
+          above.name === 'media' &&
+          /forced-colors:\s*active/u.test(above.prelude)
+      );
+      const focused = [...walkNodes(node.prelude ?? {})].some(
+        (inner) => inner.type === 'PseudoClassSelector' && FOCUS_PSEUDO_CLASSES.has(inner.name)
+      );
+      if (node.type === 'Rule' && inForced && !focused) forced.push(node);
+    });
+  }
+  const faults = pinned.flatMap((selector) => {
+    const matched = forced.filter((rule) => writtenPrelude(css, rule) === selector);
+    for (const rule of matched) exempt.add(rule);
+    return matched.length > 0
+      ? []
+      : [`${file} pins the forced-colours edge ${selector}, which no such rule writes`];
+  });
+  return { exempt, faults };
+}
+
 /** What a scoped ring pin may declare: the module ring's outline, an offset, and a colour. */
 const RING_PROPERTIES = new Set(['outline', 'outline-offset', 'outline-color', 'color']);
 
@@ -1145,10 +1185,14 @@ function focusRuleFaults(entry, controls, pins, reader, rings = SCOPED_RINGS) {
     const ast = reader.component(file);
     const { css } = ast;
     const scoped = scopedRingFaults(file, css, rings[file]?.rules);
+    const edges = forcedEdgeFaults(file, css, FORCED_COLOUR_EDGES[file]);
     const reaches = drawn.files.has(file);
     const unreached = reaches && unreachedClasses(file, ast, drawn, controls, pins);
     const exemptRule = (rule) => (reaches ? onlyOn(rule, unreached) : !holdsGlobal(rule));
-    const exempt = (node) => scoped.exempt.has(node) || (node.type === 'Rule' && exemptRule(node));
+    const exempt = (node) =>
+      scoped.exempt.has(node) ||
+      edges.exempt.has(node) ||
+      (node.type === 'Rule' && exemptRule(node));
     const nodes = [];
     walkWithAncestors(css, (node, ancestors) => {
       if (!exempt(node) && ancestors.every((ancestor) => !exempt(ancestor))) nodes.push(node);
@@ -1164,6 +1208,7 @@ function focusRuleFaults(entry, controls, pins, reader, rings = SCOPED_RINGS) {
     return [
       ...[...(own ? [OWN_FOCUS_RULE] : []), ...faults].map((fault) => `${file} ${fault}`),
       ...scoped.faults,
+      ...edges.faults,
     ];
   });
   return [...inline, ...ruled];
@@ -1323,6 +1368,19 @@ describe('each published entry that draws a control', () => {
     const pinned = Object.keys(SCOPED_RINGS);
     assert.ok(pinned.length > 0, 'the stepper is pinned');
     for (const file of pinned) assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
+  });
+
+  it('pins forced-colours edges only on a file a shipped entry draws, each as a rule the file writes', () => {
+    const drawn = new Set(
+      PUBLISHED_COMPONENT_MANIFEST.flatMap((entry) => [...importClosure(entry.path, SHIPPED)])
+    );
+    for (const [file, selectors] of Object.entries(FORCED_COLOUR_EDGES)) {
+      assert.ok(drawn.has(file), `${file} is drawn by a shipped entry`);
+      assert.deepEqual(forcedEdgeFaults(file, SHIPPED.component(file).css, selectors).faults, []);
+      assert.deepEqual(forcedEdgeFaults(file, SHIPPED.component(file).css, ['.nothing']).faults, [
+        `${file} pins the forced-colours edge .nothing, which no such rule writes`,
+      ]);
+    }
   });
 
   it('reads a module ring from the sheet that names button and draws an outline at an offset', () => {

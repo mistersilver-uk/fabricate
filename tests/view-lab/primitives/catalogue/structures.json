@@ -44,6 +44,29 @@
     }
   },
   {
+    "spec": "<PageHeader> <TabBar>",
+    "cap": "fill — the tabs share the strip’s width equally",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/EditorTabs.svelte",
+    "undrawn": {
+      "Tracking sections": "the tab list’s accessible name; the drawing draws no name"
+    },
+    "note": "`fill` spans the container, each tab an equal share; the third label is wider than its share, so it is cut with an ellipsis and carries its full text as its `title`.",
+    "props": {
+      "tabs": [
+        { "id": "characters", "label": "Characters", "count": 12 },
+        { "id": "groups", "label": "Group projects", "count": 4 },
+        {
+          "id": "history",
+          "label": "Work history across every character and every project"
+        }
+      ],
+      "activeTab": "characters",
+      "ariaLabel": "Tracking sections",
+      "fill": true
+    }
+  },
+  {
     "spec": "<SelectionBar> <BulkEditPanel>",
     "draws": ".stage.col > div:nth-child(1)",
     "path": "src/ui/svelte/apps/manager/BulkSelectionToolbar.svelte",
@@ -1583,6 +1606,41 @@
       ],
       "rowKey": "id",
       "idStem": "claims"
+    }
+  },
+  {
+    "spec": "<DataTable>",
+    "cap": "progress cell — up to three labelled bars and a count of the rest",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "Each task is a compact `FillBar` named by its label: Wren holds five, so three are drawn and the other two are the `+2 more` line, and Idrin holds one. A value is 0 to 1, drawn as its percentage.",
+    "props": {
+      "heading": "Tracking",
+      "rowKey": "id",
+      "columns": [
+        { "key": "character", "label": "Character" },
+        { "key": "work", "label": "Work", "cell": "progress", "sortable": true }
+      ],
+      "rows": [
+        {
+          "id": "wren",
+          "character": "Wren",
+          "work": {
+            "bars": [
+              { "label": "Tend the Herb Garden", "value": 0.25, "tone": "accent" },
+              { "label": "Forge blades for the guild caravan", "value": 0.5, "tone": "info" },
+              { "label": "Map the valley", "value": 1, "tone": "success" },
+              { "label": "Mend the mill wheel", "value": 0.1, "tone": "info" },
+              { "label": "Brew winter ale", "value": 0.7, "tone": "info" }
+            ]
+          }
+        },
+        {
+          "id": "idrin",
+          "character": "Idrin",
+          "work": { "bars": [{ "label": "Rest", "value": 0.8, "tone": "info" }] }
+        }
+      ]
     }
   },
   {

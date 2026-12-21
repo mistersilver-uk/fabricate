@@ -17,6 +17,7 @@
   | `tooltipIdStem` / `tooltipDataAttr` | string / `data-*` name | `<idStem>-tooltip` / `''` | The description id `<stem>-<id>` and its per-tab hook. |
   | `activePanelOnly` | boolean | `false` | Emit `aria-controls` ONLY on the selected tab. Not cosmetic: a strip rendering one panel at a time otherwise points every unselected tab at an id not in the document, which assistive technology reports as a broken relationship rather than as "not currently shown". |
   | `tabDataAttr` / `badgeDataAttr` / `countDataAttr` / `dotDataAttr` | `data-*` names | see source | The per-button and per-vehicle hooks carrying the tab id; `''` renders none. One per vehicle because the shipped hooks do not share a stem. |
+  | `fill` | boolean | `false` | The strip spans its container and its tabs take equal shares of it, never wrapping onto a further row: a label wider than its share is cut with an ellipsis and carries its full text as `title`. It changes no key, role, id or name. |
   | `containerClass` / `buttonClass` / `badgeClass` / `danger` | class strings / boolean | the primitive's own family / `false` | Hooks a site's harness and its placement rule select on; none of them draws, and a mark takes no class, because the COUNT's and DOT's classes ARE the drawing. `danger` tints a tab carrying a danger issue mark. |
 
   Rest spread:
@@ -69,7 +70,7 @@
 <script>
   import { getContext } from 'svelte';
 
-  import { fill } from '../../../utils/fillPlaceholders.js';
+  import { fill as fillPlaceholders } from '../../../utils/fillPlaceholders.js';
   import { localizeWith } from '../../../utils/localizeWithFallback.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import Chip from './Chip.svelte';
@@ -101,6 +102,7 @@
     buttonClass = DEFAULT_CLASSES.button,
     badgeClass = DEFAULT_CLASSES.badge,
     danger = false,
+    fill = false,
     ...rest
   } = $props();
 
@@ -166,7 +168,7 @@
   }
 
   function severityText(key, fallback, data) {
-    return fill(localizeWith(localize, key, undefined, fallback), data);
+    return fillPlaceholders(localizeWith(localize, key, undefined, fallback), data);
   }
 
   function isDescribed(tab) {
@@ -385,7 +387,7 @@
 
 <div
   bind:this={tablistNode}
-  class={`fabricate-tabs ${containerClass}`}
+  class={`fabricate-tabs ${containerClass}${fill ? ' is-fill' : ''}`}
   role="tablist"
   aria-label={ariaLabel || undefined}
   {...rest}
@@ -412,7 +414,8 @@
       onblur={() => untrack('focus', tab.id)}
     >
       {#if tab.icon}<i class={tab.icon} aria-hidden="true"></i>{/if}
-      <span>{tab.label}</span>{#if annotated && tab.tierGated}<i
+      <span class="fabricate-tabs-label" title={fill ? tab.label : undefined}>{tab.label}</span
+      >{#if annotated && tab.tierGated}<i
           class="fas fa-lock manager-editor-tab-lock"
           aria-hidden="true"
         ></i>{/if}{#if countsByTab[tab.id] !== null}<span

@@ -736,6 +736,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           badges: optional,
           annotated: optional,
           danger: optional,
+          fill: optional,
         },
         rest: true,
         root: 'any',

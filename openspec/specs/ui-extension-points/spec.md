@@ -444,7 +444,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `Field`'s `label` and `fieldset` hosts of `as`, and a caption of its own, are not published at version 1; publishing one later is additive.
 - `IconButton`'s `tooltip` and `children`, and its `onfocus`, `onblur` and `onkeydown` handlers, are not published at version 1; publishing one later is additive.
 - `EditorTabs`' `buttonIdStem`, `panelIdStem` and `tooltipIdStem` are not published at version 1, and nor is a tab's padlock; publishing one later is additive.
-- `EditorTabs`' `badges`, `annotated` and `danger` were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `EditorTabs`' `badges`, `annotated`, `danger` and `fill` were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `RadioCardGroup`'s `groupName` and `cardId` are not published at version 1, and `optionBody` is never published, being a snippet called with arguments; publishing one of the first two later is additive.
 - `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
@@ -505,6 +505,8 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `Button`'s `aria-haspopup` and `aria-controls` were added to its entry at `version` 1 as `aria` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `DataTable`'s `onEmptyAction` and the `action` member of its `empty` were added at `version` 1, `onEmptyAction` as a `callback` key: an added optional key or member is additive, so the entry's `version` did not change.
   A Fabricate that predates them refuses `onEmptyAction` with `"onEmptyAction" is not a data attribute` and `empty.action` with `"empty.action" is not a member of "empty"`, so a companion detects both through `describe('DataTable').props.onEmptyAction`.
+- `DataTable`'s `'progress'` cell kind and a column's `moreTemplate` were added at `version` 1: the kind is a value of the existing `columns` key and the template a member of its items, so the entry's `version` did not change.
+  A Fabricate that predates them draws a `'progress'` column as text and refuses nothing, and `describe` cannot show either, so a companion that must have the bars puts the share in the row's text too.
 - `Stepper`'s `signed` format draws a negative number with the true minus sign, U+2212, at `version` 1: the drawn character changed and the value reported did not, so the entry's `version` did not change, and a Fabricate that predates it draws a hyphen-minus, which `describe` cannot show.
 - An ARIA attribute is published only as an `aria` key an entry's group names.
 A state the component shows (`aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`, `aria-disabled`), `aria-hidden`, a live-region attribute (`aria-live`, `aria-atomic`, `aria-relevant`) and a reference that re-parents content (`aria-owns`, `aria-activedescendant`, `aria-flowto`) are never published as one.
@@ -1835,6 +1837,9 @@ Each group states the accepted values of every key that entry publishes.
     A tab's `tooltip` is final display text, its description: Fabricate draws it in `target`, after the tablist, as a `role="tooltip"` element the tab's `aria-describedby` names, and shows it while the pointer rests on the tab or on it, else while the tab holds focus, and keeps it shown for 150ms after the pointer leaves either.
     The description is drawn above its tab, start-aligned to it and held inside `target`'s nearest positioned ancestor, so the companion positions `target`, at most `min(260px, 100%)` wide; it takes no focus, and Escape hides it until that tab is next hovered or focused.
   - `danger` is `true` or `false` and defaults to `false`: `true` draws a tab that carries an `'issue'` mark toned `'danger'` in the danger ink, and, while it is selected, its underline in the danger rule colour.
+  - `fill` is `true` or `false` and defaults to `false`: `true` draws the strip across the full width of `target` with every tab taking an equal share of it, its content centred, and a tab's own `count` and marks keep their size.
+    A filled strip never wraps onto a further row: a label wider than its tab's share is cut with an ellipsis, and carries its full text as its `title`, so a pointer reads it.
+    `fill` changes no id, role, name, tab stop, mark or key, so a strip filled is read and moved through as one that is not, and `false` draws the strip as before.
   - The strip is horizontal and selects as focus moves: `ArrowRight` and `ArrowLeft` move focus to the next and the previous tab, wrapping at either end, `Home` to the first and `End` to the last, and then call `onSelect` with the `id` of the tab focus reached.
     Those four keys have their default prevented and still bubble to a companion's `keydown` listener above `target`; the strip handles no other key, so `ArrowUp` and `ArrowDown` move nothing, and `Enter` and `Space` press the focused tab as a native button does.
     A key pressed with `Alt`, `Ctrl` or `Meta` held is left to the platform, so `Alt+ArrowLeft` still goes back where the browser binds it.
@@ -1846,7 +1851,7 @@ Each group states the accepted values of every key that entry publishes.
     While a description the pointer called up is shown and no tab holds focus, the strip listens on its document in the capture phase, and an Escape there hides the description and stops that key's propagation, so no `keydown` listener of the companion's receives it; an Escape pressed on a tab hides the description and still bubbles.
   - Rest `data-*` attributes land on the tablist, never on a tab.
   - Its row, its tabs and their ring come from Fabricate's module sheet, and it is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog.
-    The row wraps onto a further row when `target` is narrower than its tabs.
+    The row wraps onto a further row when `target` is narrower than its tabs, unless `fill` is `true`, which never wraps.
     An empty `tabs` draws the named tablist with no tab, so pass at least one item where the strip must be reachable.
   - The keyboard ring is the accent, 2px wide and 2px clear of the tab, so it reaches 4px beyond the tab on every side, and the companion leaves that much inside any edge of its own that clips.
     The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, and falls short against `--fab-bg-3` in two, so the companion mounts the strip on one of those four grounds.
@@ -2911,19 +2916,28 @@ Each group states the accepted values of every key that entry publishes.
 - **`DataTable`.**
   - It is the design system's table (`<DataTable>` in the library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
     A list whose rows are not compared column by column is a list of `ListRow`s, not a table.
-  - `columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width }`, one for each column in order.
+  - `columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, moreTemplate }`, one for each column in order.
     `key` is the row member the column reads, unique among the columns.
     `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
     `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
     `mono` `true` draws its values in the mono face, and `width` is a CSS length the column takes.
     `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
     `sortable` `true` draws the header as a sort button while `onSort` is passed.
-  - `cell` is `'text'`, the default, `'chip'`, `'figure'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
+  - `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
     A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
     A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
     Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
     Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
     A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so the companion formats the figure itself; any other value draws nothing.
+    A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone }` and `more` is a whole number of further bars the companion does not list.
+    Each bar's `label` is final display text, its visible name and its accessible name, and an item that is not a plain object or whose `label` is blank is dropped.
+    Its `value` is a number from 0 to 1, drawn as that share of the track and as a whole-number percentage after it, and a value outside that range is clamped and one that is not a number reads 0.
+    Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.
+    Each bar is a compact 6px `FillBar` with `role="progressbar"`, named by its `label`, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
+    The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar the companion lists past the third; with N of 0 there is no line.
+    The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so the companion words it in the world's language.
+    A `'progress'` column is not end-aligned; a value that is not an object draws nothing, and so does one with no bar.
+    Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of the mean of every bar's clamped `value`, bars past the third included, a row with no bar counting 0, and the header's `aria-sort` and `onSort` are as for any column.
     An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
   - An action with an `icon` draws as a 28px `IconButton` whose `label` is its name and its tooltip, and one without draws as a 28px `Button` showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
     Both are native `<button type="button">`s, so `Enter` and `Space` press them, and each clears the 24px pointer target floor (WCAG 2.2 success criterion 2.5.8).
