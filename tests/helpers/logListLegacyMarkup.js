@@ -1,7 +1,7 @@
 /**
  * The mounts a `LogList` caller made before row actions and entry detail, and the markup reading
  * `tests/fixtures/log-list/legacy-markup.json` pins for them: the list's own elements, with each
- * `Chip` and `Medallion` drawn as a placeholder and Svelte's scoping classes, comments and
+ * `Chip` and `Medallion` drawn as a placeholder keeping its classes and `data-*` hooks and Svelte's scoping classes, comments and
  * the blanks between tags dropped,
  * so only a change to the list's own markup moves it.
  */
@@ -20,7 +20,12 @@ const ENTRIES = Object.freeze([
     text: 'Healing draught',
     when: '',
     tone: 'danger',
-    outcome: { icon: 'fa-circle-xmark', label: 'Failed', tone: 'danger' },
+    outcome: {
+      icon: 'fa-circle-xmark',
+      label: 'Failed',
+      tone: 'danger',
+      props: { 'data-probe-outcome': 'b' },
+    },
     props: { 'data-probe-entry': 'b' },
   },
 ]);
@@ -50,6 +55,9 @@ export function legacyMarkup(root) {
     for (const node of copy.querySelectorAll(selector)) {
       const stand = node.ownerDocument.createElement(tag);
       stand.textContent = node.textContent.trim();
+      for (const { name, value } of node.attributes) {
+        if (name === 'class' || name.startsWith('data-')) stand.setAttribute(name, value);
+      }
       const art = node.querySelector('img')?.getAttribute('src');
       if (art) stand.setAttribute('art', art);
       node.replaceWith(stand);

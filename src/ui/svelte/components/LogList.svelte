@@ -224,7 +224,8 @@
     text-align: left;
   }
 
-  .fab-log-list-entry.is-open {
+  /* Only the open control is a pointer target: the chip run and the gaps around the actions open nothing. */
+  .fab-log-list-entry.is-open > .fab-log-list-open {
     cursor: pointer;
   }
 
@@ -258,7 +259,7 @@
     gap: var(--fab-space-2);
   }
 
-  .fab-log-list-entry.is-open:not(.is-selected):hover {
+  .fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover) {
     background: var(--fab-surface-raised);
   }
 
@@ -269,7 +270,7 @@
 
   /* A hovered failed entry deepens its danger ground toward the opaque danger, so it rises a visible
      step and keeps its hue; mixing toward a translucent ground would lower the alpha instead. */
-  .fab-log-list-entry.is-danger.is-open:not(.is-selected):hover {
+  .fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover) {
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
   }
 
@@ -328,7 +329,7 @@
   }
 
   /* Hovered entries take secondary ink; each ink clears 4.5:1 on its ground (`log-list-time-contrast.test.js`). */
-  .fab-log-list-entry.is-open:not(.is-selected):hover .fab-log-list-when {
+  .fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover) .fab-log-list-when {
     color: var(--fab-text-secondary);
   }
 

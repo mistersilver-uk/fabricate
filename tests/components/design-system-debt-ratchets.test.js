@@ -1447,13 +1447,13 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     `${COMPONENTS}/LogList.svelte`,
-    '.fab-log-list-entry.is-open:not(.is-selected):hover',
+    '.fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover)',
     'var(--fab-surface-raised)',
     '`is-open` marks an entry that opens, not an open one, so this is its hover raise',
   ],
   [
     `${COMPONENTS}/LogList.svelte`,
-    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):hover',
+    '.fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover)',
     'color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger))',
     'a failed entry’s own danger face, raised on hover: the neutral raise would drop its hue',
   ],

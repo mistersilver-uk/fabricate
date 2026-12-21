@@ -32,7 +32,7 @@ function paint(file, selector, property) {
 }
 
 const ENTRY = '.fab-log-list-entry';
-const HOVERED = '.fab-log-list-entry.is-open:not(.is-selected):hover';
+const HOVERED = '.fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover)';
 /** The list sits on the browse column, or on the journal's own ground once the view stacks. */
 const HOSTS = [
   paint(JOURNAL, '.journal-browse', 'background'),
@@ -74,7 +74,8 @@ test('a hovered entry raises its ground, and its time takes secondary and clears
   assert.deepEqual(under(ink, raised), []);
 });
 
-const DANGER_HOVERED = '.fab-log-list-entry.is-danger.is-open:not(.is-selected):hover';
+const DANGER_HOVERED =
+  '.fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover)';
 const DEEPENED = /^color-mix\(in srgb, var\((--fab-[\w-]+)\) (\d+)%, var\((--fab-[\w-]+)\)\)$/u;
 
 /** Classes plus pseudo-classes, the whole of specificity for these selectors (no ids or elements). */

@@ -2431,7 +2431,7 @@ The published components, in publication order:
 | `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `count`, `total`, `hint`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
 | `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
-| `LogList` | 2 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback) | yes |
+| `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback) | yes |
 | `WorldClockChip` | 1 | `any` | `label` (required), `value`, `icon`, `tone` | no |
 | `FilterBar` | 1 | `any` | `ariaLabel` (required), `children` (slot) | yes |
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
@@ -5813,7 +5813,7 @@ const button = fabUi.mount('ArmedDangerButton', { target, props: props() });
 ### LogList
 
 `LogList` draws the design system's log list (`<LogList>` in the design-system library): a named list of past entries, as finished runs, each a line of text over its time beside an optional tile and outcome chip, which a press may open.
-It is one `role="list"` element, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and each entry is a `listitem` 44px high whose lines end in an ellipsis where they do not fit, with the whole text as each line's `title`.
+It is one `role="list"` element, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, and each entry is a `listitem` 44px high, or taller where it draws `chips`, whose lines end in an ellipsis where they do not fit, with the whole text as each line's `title`.
 `ariaLabel` is required final display text naming the list, as "Finished runs"; a `mount` without it, or with `''`, is refused with `LogList requires a non-empty "ariaLabel"`.
 `entries` is a required array of `{ key, text, when?, sub?, art?, icon?, ink?, tone?, outcome?, chips?, actions? }`, one entry per item in its order: `key` is a required non-empty string unique in the list, `text` the entry's line, `when` its time as you format it, `art` an image URL drawn as a 26px tile, and `tone: 'danger'` grounds a failed entry in the danger fill.
 `outcome` is `{ icon, label, tone? }`, a chip saying `label` beside the Font Awesome glyph `icon`, named without its `fas` prefix, as `fa-check`, in the ink of its `tone`, `success`, `danger`, `warning` or `info`, and in the secondary ink for any other.
@@ -5829,7 +5829,7 @@ A chip's, an entry's and an action's `icon` is a Font Awesome glyph named withou
 `onOpen` is a callback, called with one argument, the entry as you passed it less its stripped members, on a press of an entry, or Enter or Space on its focused control, each pressing on key down and again on each repeat while held.
 While it is passed each entry is one `role="button"` control carrying `data-keyboard-focus`, its own Tab stop, and absent, the entries are inert and take no focus.
 It is not called by `mount`, `update` or `destroy`.
-`rowActions` is an array of row actions drawn beside each entry's line, each `{ id, label, icon?, role?, disabled?, disabledReason? }`, read as a `DataTable` actions cell reads them: an action with an `icon` draws as a 28px `IconButton` named by `label`, and one without as a 28px `Button` showing `label`, and `role` is `neutral`, `ghost`, `danger` or `ghost-danger`, which a worded action draws `neutral`.
+`rowActions` is an array of row actions drawn beside each entry's line, each `{ id, label, icon?, role?, disabled?, disabledReason? }`, read as a `DataTable` actions cell reads them: an action with an `icon` draws as a 28px `IconButton` named by `label`, and one without as a 28px `Button` showing `label`, and `role` is `neutral`, `ghost`, `danger` or `ghost-danger`, the last of which a worded action draws `neutral`.
 An item that is not a plain object, whose `id` or `label` is blank, or whose `id` repeats an earlier action's by its text form, `String(id)`, is dropped.
 `disabled` `true` draws the action unavailable: it writes `aria-disabled="true"`, keeps its Tab stop, calls nothing when pressed and is described by `disabledReason`, final display text, which an unavailable icon action's tooltip shows after its `label`.
 Each action is also described by its entry's `text`, so a user tabbing through the actions hears whose entry they act on, and a press of an action never calls `onOpen`.
@@ -5837,6 +5837,7 @@ Each action is also described by its entry's `text`, so a user tabbing through t
 `onRowAction` is a callback, called with two arguments, the entry's `key` and the action's `id`, each as passed, when an available action is pressed; it is not called by `mount`, `update` or `destroy`.
 Its rest keys land on the list element, so hook the list with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LogList" is not published` (M3), so draw your own list there.
+The keys `rowActions`, `idStem` and `onRowAction`, and the entry members `sub`, `chips`, `icon`, `ink` and `actions`, were added at `version` 1, so a Fabricate that predates them refuses `rowActions` with `"rowActions" is not a data attribute`, and likewise `idStem` and `onRowAction`, but silently ignores the new entry members; detect all of them through `describe('LogList').props.rowActions` before you pass any.
 `LogList`'s row, tile and type figures beyond what its section states, its classes, and its `action` snippet, which a mount refuses (M8), are private.
 
 ### WorldClockChip

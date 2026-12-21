@@ -1194,7 +1194,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
         overlays: false,
       },
       LogList: {
-        version: 2,
+        version: 1,
         props: {
           ariaLabel: required,
           entries: required,

@@ -211,7 +211,7 @@ describe('LogList row actions and entry detail', () => {
     assert.ok(!art.querySelector('i'), 'and no glyph');
   });
 
-  it('keeps each action a 28px pointer target inside its 44px entry, with chips under the line', async () => {
+  it('keeps each action a 28px pointer target inside its 44px entry, with chips under the line and only the open control a pointer target', async () => {
     const entries = [
       { ...ENTRIES[0], sub: 'Aldric Vane', chips: [{ label: '50 gp' }] },
       ENTRIES[1],
@@ -242,7 +242,13 @@ describe('LogList row actions and entry detail', () => {
         const plain = box(document.querySelectorAll('.fab-log-list-entry')[1]);
         const run = box(document.querySelector('.fab-log-list-chips'));
         const copy = box(document.querySelector('.fab-log-list-copy'));
-        return { hits, plain: plain.height, under: run.top >= copy.bottom };
+        const cursor = (selector) => getComputedStyle(document.querySelector(selector)).cursor;
+        return {
+          hits,
+          plain: plain.height,
+          under: run.top >= copy.bottom,
+          cursors: [cursor('.fab-log-list-open'), cursor('.fab-log-list-chips')],
+        };
       });
       assert.ok(
         read.hits.every(({ size }) => size[1] === 28),
@@ -258,6 +264,7 @@ describe('LogList row actions and entry detail', () => {
       );
       assert.equal(read.plain, 44, 'an entry with actions keeps its 44px row');
       assert.ok(read.under, 'the chip run is drawn under the line');
+      assert.deepEqual(read.cursors, ['pointer', 'auto'], 'only the open control looks clickable');
     } finally {
       await browser.close();
     }

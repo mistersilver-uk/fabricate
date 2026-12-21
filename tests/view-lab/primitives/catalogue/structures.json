@@ -1822,7 +1822,7 @@
       "rowActions": [
         {
           "id": "hide",
-          "label": "Hide",
+          "label": "Hide entry",
           "icon": "fa-eye-slash",
           "role": "ghost"
         }
@@ -1848,7 +1848,7 @@
           "actions": [
             {
               "id": "hide",
-              "label": "Hide",
+              "label": "Hide entry",
               "icon": "fa-eye-slash",
               "role": "ghost"
             },
@@ -1871,9 +1871,6 @@
           "ink": "danger"
         }
       ]
-    },
-    "undrawn": {
-      "Kept while the run is shared": "the unavailable action's description, read by assistive technology and its tooltip"
     },
     "note": "Row actions, entry sub, chips and the leading glyph in its ink: the first entry overrides the list's Hide with its own two actions, one unavailable, and carries a reward chip run under its line."
   },
