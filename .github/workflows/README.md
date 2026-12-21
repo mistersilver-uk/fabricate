@@ -43,6 +43,7 @@ Beta is the only workflow that runs the unit suite after a merge to `main`.
 `ci.yml` runs on pull requests and on pushes to `release` and the hotfix lines, not on a push to `main`, so a merge runs the suite once rather than twice.
 Lint and the merge-base ratchets therefore do not run on `main`: every pull request merges up to date, and a regression a forward-port merge brings in surfaces on the next pull request's `lint`.
 No Playwright browser cache is lost with that trigger: Beta's smoke test, through `foundry-integration.yml`, and `release.yml` save it under the same key `ci.yml` restores.
+Beta's unit shards restore the Chromium cache with the step `ci.yml`'s shards use, under the same key and path, and install Chromium only on a miss.
 Its concurrency group never cancels a run in progress.
 GitHub keeps the running beta and one pending run, replacing an older pending run with the newest, so merges that land mid-run collapse into one beta.
 
@@ -260,6 +261,7 @@ A change landing on the release line must be self-contained ON THAT LINE.
 Being byte-identical to its counterpart on the prerelease line is not sufficient, because a file can be internally valid there and still depend on other content the release line does not carry.
 
 The gate that catches this is `scripts/validate-agent-bindings.mjs`, which resolves every backticked repository path in the agent skills and in the root documents, this file included, and fails when one does not exist.
+The `lint` job in `ci.yml` runs it as its first step after setting up Node, ahead of the install, so a failing lint step cannot hide a bindings failure.
 A paragraph copied verbatim from the prerelease line can therefore cite a path that arrived with later work and is absent from the release line, and the copy is refused even though its own text was reviewed and merged.
 
 Prefer prose that cites nothing, or cite only paths you have confirmed exist on the release line.
@@ -365,6 +367,8 @@ Job: `check-screenshots`, one required check that runs in one of two workflows.
 
 - On `opened`, `synchronize` and `reopened` it is the final job of `.github/workflows/pr-screenshots.yml`.
 It needs every producer stage and runs unless the run was cancelled, so it decides once the capture has concluded and no runner waits while frames render.
+The producer's `warm-foundry` stage runs only when the Foundry archive cache is cold.
+The render shards and the chrome verification run after a warm-up that succeeded or was skipped, never after one that failed or was cancelled, and a skipped warm-up does not count against the producer's result.
 It runs for every pull request, forks included, and decides on the body alone where the capture could not run or selected nothing.
 - On `edited` it runs in `.github/workflows/ci.yml`, which awaits the `pr-screenshots.yml` run for the same head with `--await-capture`, so a body edit during a capture neither cancels the capture nor decides on a body the capture has yet to write.
 Its 110-minute ceiling stays above the gate's own wait, which covers the producer's summed stage timeouts; `tests/ci-workflow-semantics.test.js` pins both.
@@ -376,6 +380,7 @@ A `pr-screenshots.yml` run whose own gate failed concludes as failed, so an edit
 
 `npm run screenshots:ui:publish` uploads UI-PR screenshots to S3 under `pr-screenshots/<pr-number>/` and embeds the public object URLs in the PR body.
 Publishing now runs only locally (via the AWS default provider chain) — the workflow that published from CI has been removed; `pr-screenshots-cleanup.yml` still deletes the objects afterwards and authenticates via GitHub OIDC.
+The cleanup pins `aws-actions/configure-aws-credentials` to the same full commit SHA as every other use in this repository.
 That cleanup uses a **dedicated, least-privilege IAM role** — deliberately separate from the module-release role, so a screenshot workflow can never write or overwrite real release artifacts.
 
 Repository variables (role ARNs and bucket names are not secrets):

@@ -109,9 +109,11 @@ describe("the capture job's condition, over every need's result", () => {
         publication: random() < 0.7 ? { head: 'h', cases: subset() } : null,
         delta: random() < 0.8 ? [] : null,
       });
-      const outputs = { library, ...carryOutputs(plan) };
+      const cacheHit = random() < 0.5 ? 'true' : 'false';
+      const outputs = { library, foundry_cache_hit: cacheHit, ...carryOutputs(plan) };
       const ran = simulateProducer(outputs);
       const row = JSON.stringify(outputs);
+      assert.equal(ran['warm-foundry'], outputs.verify === 'true' && cacheHit !== 'true', row);
       assert.equal(ran['verify-chrome'], outputs.verify === 'true', row);
       assert.equal(ran.render, outputs.apps !== '' || outputs.library !== '', row);
       const due = outputs.apps !== '' || outputs.carry !== '' || outputs.library !== '';
@@ -127,10 +129,10 @@ function simulateProducer(outputs) {
   const result = (ran) => (ran ? 'success' : 'skipped');
   const warm = runs('warm-foundry', { select });
   const after = { select, 'warm-foundry': { result: result(warm) } };
-  const render = warm && runs('render', after);
-  const verify = warm && runs('verify-chrome', after);
+  const render = runs('render', after);
+  const verify = runs('verify-chrome', after);
   const context = captureContext({ render: result(render), verify: result(verify), outputs });
-  return { render, 'verify-chrome': verify, capture: capturesIn(context) };
+  return { 'warm-foundry': warm, render, 'verify-chrome': verify, capture: capturesIn(context) };
 }
 
 describe('the carry in the capture workflow', () => {

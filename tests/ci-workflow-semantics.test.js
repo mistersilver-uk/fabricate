@@ -79,7 +79,6 @@ test('CI runs full gates for source events in either draft state and isolates me
     'lint-commits',
     'unit-test-shards',
     'unit-tests',
-    'validate-bindings',
   ];
 
   assert.deepEqual(workflow.types, ['opened', 'synchronize', 'reopened', 'edited']);
@@ -314,7 +313,9 @@ const stepRuns = (step, context) => !step.if || Boolean(evaluate(unwrap(step.if)
 const continuesOnError = (raw = '', context = {}) =>
   raw === 'true' || (/^\$\{\{/.test(raw) && evaluate(unwrap(raw), context) === true);
 
-const selectOutputs = (outputs) => ({ needs: { select: { outputs } } });
+const selectOutputs = (outputs) => ({
+  needs: { select: { result: 'success', outputs }, 'warm-foundry': { result: 'success' } },
+});
 
 test('the capture workflow publishes only after every shard and the chrome verification pass', () => {
   const source = readFileSync(SCREENSHOTS_WORKFLOW, 'utf8');
@@ -333,10 +334,6 @@ test('the capture workflow publishes only after every shard and the chrome verif
     );
   }
   assert.doesNotMatch(source, /has_ui/, 'the capture keys rendering on `render`, not on the gate');
-  // The harvest is warmed and verified whenever the plan says so: anything renders, or no carry.
-  for (const name of ['warm-foundry', 'verify-chrome']) {
-    assert.equal(unwrap(jobs[name].if), "needs.select.outputs.verify == 'true'", name);
-  }
 });
 
 test('the render job runs exactly when the shard plan holds a leg', () => {
@@ -590,12 +587,6 @@ test('a cold Foundry cache is filled once, and select never holds the Foundry cr
   assert.deepEqual(needsOf(jobs['warm-foundry']), ['select']);
   for (const name of ['render', 'verify-chrome']) {
     assert.ok(needsOf(jobs[name]).includes('warm-foundry'), `${name} must wait for warm-foundry`);
-  }
-  // Skipped at STEP level on a hit, so the jobs after it keep a plain success() chain.
-  const warmSteps = jobs['warm-foundry'].steps;
-  assert.ok(warmSteps.length > 0);
-  for (const step of warmSteps) {
-    assert.equal(unwrap(step.if), "needs.select.outputs.foundry_cache_hit != 'true'");
   }
   assert.match(selectSource, /foundry_cache_hit: \$\{\{ steps\.foundry-cache\.outputs\.cache-hit }}/);
 });

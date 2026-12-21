@@ -258,12 +258,12 @@ jobs:
           key: foundry-binary-${{ runner.os }}-${{ hashFiles('docker-compose.foundry.yml') }}
           lookup-only: true
 
-  # Boots Foundry once to fill a cold archive cache, and saves it for every later job. On a warm
-  # cache every step skips; the job still runs, so the jobs after it keep a plain success() chain
-  # rather than needing always() to survive a skipped dependency.
+  # Boots Foundry once to fill a cold archive cache, and saves it for every later job. It runs
+  # only on a cache miss, so `render` and `verify-chrome` accept it succeeded or skipped, and never
+  # start after a failed or cancelled warm-up, which would send every shard to download Foundry.
   warm-foundry:
     needs: select
-    if: needs.select.outputs.verify == 'true'
+    if: needs.select.outputs.verify == 'true' && needs.select.outputs.foundry_cache_hit != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -277,17 +277,18 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-        if: needs.select.outputs.foundry_cache_hit != 'true'
 
       - name: Fill the Foundry archive cache
-        if: needs.select.outputs.foundry_cache_hit != 'true'
         uses: ./.github/actions/prepare-view-lab
         with:
           archive-only: 'true'
 
   render:
     needs: [select, warm-foundry]
-    if: needs.select.outputs.apps != '' || needs.select.outputs.library != ''
+    if: >-
+      ${{ !cancelled() && needs.select.result == 'success'
+      && needs.warm-foundry.result != 'failure' && needs.warm-foundry.result != 'cancelled'
+      && (needs.select.outputs.apps != '' || needs.select.outputs.library != '') }}
     name: Render shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -361,7 +362,10 @@ jobs:
   # verification still withholds the publish.
   verify-chrome:
     needs: [select, warm-foundry]
-    if: needs.select.outputs.verify == 'true'
+    if: >-
+      ${{ !cancelled() && needs.select.result == 'success'
+      && needs.warm-foundry.result != 'failure' && needs.warm-foundry.result != 'cancelled'
+      && needs.select.outputs.verify == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

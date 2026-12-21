@@ -466,7 +466,7 @@ Harness documents — `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `openspec/REA
 
 #### Scenario: consistent local and CI validation
 
-- **WHEN** a developer runs `npm run validate:agents` locally or the `validate-agents` CI job runs it on Ubuntu
+- **WHEN** a developer runs `npm run validate:agents` locally or the CI `lint` job runs it on Ubuntu
 - **THEN** the identical dependency-free Node validator behavior enforces the same discovery, metadata, recursive-reference, and binding requirements in both environments
 - **AND** neither path requires network access or a provider-specific fallback
 

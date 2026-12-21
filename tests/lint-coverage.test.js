@@ -194,7 +194,7 @@ test('tests/helpers/ still holds no suite, which seventeen files reason from', (
 test('the lint job runs both gates against a base, and no debt job is left', () => {
   const workflow = readFileSync(path.join(REPOSITORY_ROOT, '.github/workflows/ci.yml'), 'utf8');
   const start = workflow.indexOf('\n  lint:\n');
-  const end = workflow.indexOf('\n  validate-bindings:');
+  const end = workflow.indexOf('\n  lint-commits:');
   assert.ok(start !== -1 && end > start, 'could not locate the lint job in ci.yml');
   const job = workflow.slice(start, end);
   for (const gate of ['lint', 'lint:svelte', 'lint:css', 'format:check']) {
