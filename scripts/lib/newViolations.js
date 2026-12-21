@@ -347,20 +347,26 @@ function skipOf(scope) {
 }
 
 /** The files Prettier's CLI lists as unformatted under `args`; an operational error throws. */
-export function listUnformatted({ cwd = REPO_ROOT, args = prettierGateArgs(['.']) } = {}) {
-  const result = spawnSync(process.execPath, [PRETTIER_BIN, ...args], {
+export function listUnformatted({
+  cwd = REPO_ROOT,
+  args = prettierGateArgs(['.']),
+  bin = PRETTIER_BIN,
+} = {}) {
+  const result = spawnSync(process.execPath, [bin, ...args], {
     cwd,
     encoding: 'utf8',
     maxBuffer: CLI_BUFFER,
   });
-  if (result.status !== 0 && result.status !== 1) {
-    const detail = result.error?.message ?? `${result.stdout}${result.stderr}`.trim();
-    throw new Error(`prettier ${args.join(' ')} exited ${result.status}: ${detail}`);
-  }
-  return result.stdout
+  const listed = String(result.stdout ?? '')
     .split('\n')
     .map((line) => posix(line.trim()))
     .filter((line) => line !== '');
+  // Exit 1 means "these files differ" only when Prettier names some; an empty exit 1 is a crash.
+  if (result.status !== 0 && (result.status !== 1 || listed.length === 0)) {
+    const detail = result.error?.message ?? `${result.stdout}${result.stderr}`.trim();
+    throw new Error(`prettier ${args.join(' ')} exited ${result.status}: ${detail}`);
+  }
+  return listed;
 }
 
 async function isFormatted(text, filepath) {
