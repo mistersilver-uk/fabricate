@@ -11,6 +11,7 @@
   | `stretch` | boolean | `false` | Extends the press target over the nearest positioned ancestor, so a row or chip with no other control opens on a press anywhere in it; the caller makes that ancestor `position: relative`. |
   | `onclick` | function | `undefined` | Called with the click event; the caller opens its modal from it. |
   | `children` | snippet | `undefined` | The row's identity. |
+  | `class` | class string | `''` | An extra class, appended to the button's own. |
 
   Invariants:
   - It renders a real `<button>`, so it is never placed inside another one.
@@ -24,14 +25,14 @@
     stretch = false,
     onclick = undefined,
     children = undefined,
+    class: extraClass = '',
     ...rest
   } = $props();
 </script>
 
 <button
   type="button"
-  class="fab-details-button"
-  class:is-stretched={stretch}
+  class={['fab-details-button', stretch && 'is-stretched', extraClass]}
   aria-label={label || undefined}
   data-keyboard-focus="true"
   {onclick}

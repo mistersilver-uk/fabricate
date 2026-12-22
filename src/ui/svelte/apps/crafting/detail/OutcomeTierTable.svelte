@@ -33,7 +33,7 @@
       detail: group ? (item.members ?? []).map((member) => member.name).join(' · ') : '',
       props: { 'data-award-kind': item?.kind ?? 'component' },
       openLabel: opener?.label ?? '',
-      openProps: opener ? { 'data-details-key': item.detailsKey } : {},
+      openKey: opener ? item.detailsKey : '',
       open: opener?.open,
     };
   }

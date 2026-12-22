@@ -3978,7 +3978,7 @@ Its band is optional, and a tier with no band MUST draw no band.
 Each tier, its band, its pill and each yield MUST pass a caller's per-item `props` through as hooks.
 `OutcomeLadder` MUST draw each tier's status glyph at 10px, its band as a bare mono 10px figure in `--fab-text-secondary` (`--fab-danger-text` on a failing tier) at no less than 4.5:1 on its heading ground, and each yield as a radius-6 wrapping chip at least 24px tall, led by a 14px picture where the yield has art, else its 9px glyph, with its name, `×qty` and detail in `--fab-text-secondary`; a group's members wrap at whitespace and an item's name ellipsizes with its full name as its `title`.
 A caller MAY pass `yieldRow(item)` to draw each yield as its own row in place of the chip; row yields lay out as short cards in a column grid.
-A caller MAY pass `onYield(item, event)`, and a chip yield that also carries `openLabel`, its localized accessible name, then draws its identity as a `DetailsButton` stretched over the chip and calls it on a press, with `openProps` as hooks on the button; any other yield stays plain.
+A caller MAY pass `onYield(item, event)`, and a chip yield that also carries `openLabel`, its localized accessible name, then draws its identity as a `DetailsButton` stretched over the chip and calls it on a press, with `openKey` as the button's `data-details-key`; any other yield stays plain.
 `OutcomeLadder`'s hint and empty-tier text and `YieldScale`'s hint and cut note MUST ink `--fab-text-muted` and clear 4.5:1 in all seven themes on `--fab-bg-1`, `--fab-bg-2` and `--fab-surface`, and the empty-tier text on its tier.
 Crafting's routed-by-check tiers and salvage's routed body compose `OutcomeLadder`.
 

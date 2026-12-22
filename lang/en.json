@@ -10429,7 +10429,7 @@
           "ResetAllContent": "Clear every recipe this character has learned across all crafting systems, including entries whose recipe no longer exists.",
           "ResetAllTitle": "Reset every system?",
           "ResetConfirm": "Reset",
-          "ResetDiscoveryNote": "Erasing a single memory leaves discovery progress intact; a reset also clears it.",
+          "ResetDiscoveryNote": "Erasing a single memory leaves discovery progress and discovered results intact; a reset also clears both.",
           "ResetSystem": "Reset this system",
           "ResetSystemContent": "Clear every recipe this character has learned in the selected crafting system.",
           "ResetSystemTitle": "Reset this system?",

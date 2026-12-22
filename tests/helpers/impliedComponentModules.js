@@ -139,6 +139,8 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
+    // An openable yield's button.
+    [`${COMPONENTS}/OutcomeLadder.svelte`, [`${COMPONENTS}/DetailsButton.svelte`]],
     [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],
     [`${COMPONENTS}/SlotRow.svelte`, [KICKER_HEADING_MODULE]],
     // The `multiple` group's box and count template, and the manual radio keys, in every tree that

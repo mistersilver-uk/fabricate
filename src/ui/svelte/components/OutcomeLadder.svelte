@@ -123,7 +123,7 @@
                     stretch
                     label={item.openLabel}
                     onclick={(event) => onYield(item, event)}
-                    {...item.openProps}
+                    data-details-key={item.openKey || undefined}
                   >
                     {@render yieldFace(item, mark)}
                   </DetailsButton>
