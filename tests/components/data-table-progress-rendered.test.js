@@ -147,6 +147,9 @@ const barsIn = (place) =>
           tagBox: node.querySelector('[data-data-table-progress-tag]')
             ? box(node.querySelector('[data-data-table-progress-tag]'))
             : null,
+          tagLineWidth: node.querySelector('[id*="-tag-"]')
+            ? node.querySelector('[id*="-tag-"]').getBoundingClientRect().width
+            : null,
           figureCut: (() => {
             const figure = node.querySelector('.fabricate-data-table-progress-figure');
             return figure.scrollWidth > figure.clientWidth;
@@ -201,6 +204,7 @@ describe('the DataTable progress cell, rendered', () => {
         const tagged = bars[2];
         assert.ok(tagged.tagBox, 'the tagged bar draws its chip');
         assert.equal(bars[0].tagBox, null);
+        assert.equal(tagged.tagLineWidth, 0, "the tag's description line draws no box");
         assert.ok(tagged.tagBox.left >= tagged.label.right - 0.01, 'the chip follows the label');
         assert.ok(tagged.tagBox.right <= tagged.track.left + 0.01, 'the chip clears the track');
         if (place === 'narrow') {

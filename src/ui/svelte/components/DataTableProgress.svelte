@@ -13,8 +13,8 @@
   - `{...rest}` lands on the cell's root, written after `class`.
 
   Invariants:
-  - Each track is a `role="progressbar"` named by `aria-labelledby` its label's own span, with `aria-valuemin`, `aria-valuemax` and
-    `aria-valuenow` as the whole-number percentage; the drawn percentage is `aria-hidden`, so the
+  - Each track is a `role="progressbar"` named by `aria-labelledby` its label's own span, with
+    `aria-valuemin`, `aria-valuemax` and `aria-valuenow` as the whole-number percentage; the drawn percentage is `aria-hidden`, so the
     value is read once.
   - A bar's `tag` is a neutral `list`-density `Chip` after its label, its `title` the chip's tooltip,
     and the bar's `aria-describedby` names a hidden line of the tag's label and title.
@@ -51,7 +51,7 @@
               {bar.tag.label}
             </Chip>
           </span>
-          <span id={`${stem}-tag-${index}`} hidden>
+          <span id={`${stem}-tag-${index}`} hidden style:display|important="none">
             {bar.tag.title ? `${bar.tag.label}: ${bar.tag.title}` : bar.tag.label}
           </span>
         {/if}

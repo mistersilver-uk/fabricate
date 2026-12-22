@@ -102,8 +102,8 @@ const barsOf = (value) =>
  * A progress cell's value, `{ bars: [{ label, value, tone, tag }], more }`, as the bars it draws and the
  * count it leaves to "+N more". Each bar's `value` is clamped to 0..1 and drawn as `percent`, 0..100,
  * a bar with a blank `label` is dropped because it would name nothing, a `tag` is `{ label, title }`
- * or null, and only the first three are
- * drawn, so `more` is the caller's own `more` (a whole number, else 0) plus the bars left undrawn.
+ * or null, and only the first three are drawn, so `more` is the caller's own `more` (a whole
+ * number, else 0) plus the bars left undrawn.
  */
 export function progressCell(value) {
   const bars = barsOf(value);

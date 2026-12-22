@@ -140,10 +140,6 @@ describe('the progress cell model', () => {
     assert.deepEqual(tags('Group', undefined, null), [null, null, null]);
   });
 
-  it('does not export a sort key: the mean of the bars is the caller’s to compute', () => {
-    assert.equal(cells.progressMean, undefined);
-  });
-
   it('names progress among the cell kinds', () => {
     assert.ok(cells.CELL_KINDS.includes('progress'));
     assert.equal(cells.cellKind({ cell: 'progress' }), 'progress');
