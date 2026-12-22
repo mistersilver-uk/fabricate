@@ -129,7 +129,10 @@ describe('Notice — a second action', () => {
     harness.remount();
     const lone = await harness.mount({ title: TITLE, action: { label: APPROVE }, onAction() {} });
     assert.ok(!lone.querySelector('.fab-notice-actions'), 'one action draws no group');
-    assert.ok(lone.querySelector('.fab-notice-body + [data-notice-action]'), 'it follows the body');
+    assert.ok(
+      lone.querySelector(':scope .fab-notice-body + [data-notice-action]'),
+      'it follows the body'
+    );
   });
 
   for (const [what, props] of [
@@ -147,7 +150,7 @@ describe('Notice — a second action', () => {
   it('draws a second action alone when there is no first', async () => {
     const { target } = await mountPair({ action: null });
     assert.deepEqual(labels(target), [RETURN]);
-    assert.ok(target.querySelector('.fab-notice-body + [data-notice-second-action]'));
+    assert.ok(target.querySelector(':scope .fab-notice-body + [data-notice-second-action]'));
   });
 
   it('draws both buttons alike at the trailing edge, and wraps them together', async () => {
