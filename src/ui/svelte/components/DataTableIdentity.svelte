@@ -33,9 +33,10 @@
     <span class="fabricate-data-table-identity-text">
       <span class="fabricate-data-table-identity-label" title={identity.label}
         >{identity.label}</span
-      >{#if identity.sub}{' '}<span class="fabricate-data-table-identity-sub" title={identity.sub}
-          >{identity.sub}</span
-        >{/if}
+      >
+      {#if identity.sub}
+        <span class="fabricate-data-table-identity-sub" title={identity.sub}>{identity.sub}</span>
+      {/if}
     </span>
   </span>
 {/if}

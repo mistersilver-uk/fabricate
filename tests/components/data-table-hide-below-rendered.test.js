@@ -135,8 +135,10 @@ const columnsAt = (width) =>
     };
     return {
       wrapper: host.querySelector('.fabricate-data-table-scroll').getBoundingClientRect().width,
-      heads: [...host.querySelectorAll('thead th')].map(edges),
-      rows: [...host.querySelectorAll('tbody > tr')].map((tr) => [...tr.children].map(edges)),
+      heads: [...host.querySelectorAll(':scope thead th')].map(edges),
+      rows: [...host.querySelectorAll(':scope tbody > tr')].map((tr) =>
+        [...tr.children].map(edges)
+      ),
     };
   }, width);
 
@@ -160,7 +162,8 @@ describe('a DataTable column’s hideBelow, rendered', () => {
   }
 
   it('keeps every drawn cell under its own header, at its own width, when columns are hidden', async () => {
-    for (const width of WIDTHS.filter((frame) => frame > 400)) {
+    for (const width of WIDTHS) {
+      if (width <= 400) continue;
       const { heads } = await columnsAt(width);
       for (const [index, column] of COLUMNS.entries()) {
         if (!heads[index].drawn || !WIDTH_OF[column.key]) continue;

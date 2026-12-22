@@ -151,7 +151,7 @@ describe('the DataTable identity cell', () => {
       WREN.label
     );
     assert.equal(wren.querySelector('.fabricate-data-table-identity-sub').textContent, WREN.sub);
-    assert.equal(wren.textContent.replace(/\s+/gu, ' ').trim(), `${WREN.label} ${WREN.sub}`);
+    assert.equal(wren.textContent.replaceAll(/\s+/gu, ' ').trim(), `${WREN.label} ${WREN.sub}`);
     assert.ok(!quill.querySelector('.fabricate-data-table-identity-sub'), 'no sub, no line');
   });
 
@@ -166,7 +166,7 @@ describe('the DataTable identity cell', () => {
       heading: 'Work',
     });
     assert.equal(identities(target).length, 0);
-    const cellsDrawn = [...target.querySelectorAll('tbody td:first-child')];
+    const cellsDrawn = [...target.querySelectorAll(':scope tbody td:first-child')];
     assert.deepEqual(
       cellsDrawn.map((node) => node.textContent.trim()),
       ['', '']
@@ -177,9 +177,16 @@ describe('the DataTable identity cell', () => {
     const picked = [];
     const target = await mountTable(
       [{ ...IDENTITY_COLUMNS[0], rowHeader: true }, IDENTITY_COLUMNS[1]],
-      { selectedKey: 'forge', onSelectRow: (row) => picked.push(row.id) }
+      {
+        selectedKey: 'forge',
+        onSelectRow: (row) => {
+          picked.push(row.id);
+        },
+      }
     );
-    const buttons = [...target.querySelectorAll('th[scope="row"] > [data-data-table-select]')];
+    const buttons = [
+      ...target.querySelectorAll(':scope th[scope="row"] > [data-data-table-select]'),
+    ];
     assert.equal(buttons.length, 3);
     assert.deepEqual(
       buttons.map((button) => [
@@ -194,7 +201,7 @@ describe('the DataTable identity cell', () => {
       ]
     );
     assert.equal(
-      buttons[0].textContent.replace(/\s+/gu, ' ').trim(),
+      buttons[0].textContent.replaceAll(/\s+/gu, ' ').trim(),
       `${WREN.label} ${WREN.sub}`,
       'the button is named by the label and the sub'
     );
@@ -205,7 +212,10 @@ describe('the DataTable identity cell', () => {
   it('draws an identity row header as a plain header in a table that selects nothing', async () => {
     const target = await mountTable([{ ...IDENTITY_COLUMNS[0], rowHeader: true }]);
     assert.ok(!target.querySelector('[data-data-table-select]'));
-    assert.equal(target.querySelectorAll('th[scope="row"] [data-data-table-identity]').length, 3);
+    assert.equal(
+      target.querySelectorAll(':scope th[scope="row"] [data-data-table-identity]').length,
+      3
+    );
   });
 
   it('sorts by the header the caller passes rows for, by label, and hands the press back', async () => {
@@ -217,9 +227,11 @@ describe('the DataTable identity cell', () => {
       rowKey: 'id',
       heading: 'Tracking',
       sort: { key: 'who', dir: 'asc' },
-      onSort: (next) => sorts.push(next),
+      onSort: (next) => {
+        sorts.push(next);
+      },
     });
-    const head = target.querySelector('thead th');
+    const head = target.querySelector(':scope thead th');
     assert.equal(head.getAttribute('aria-sort'), 'ascending');
     assert.deepEqual(
       identities(target).map(
@@ -242,9 +254,9 @@ describe('a DataTable column’s hideBelow', () => {
   const hideClasses = (node) =>
     [...node.classList].filter((name) => name.startsWith('is-hide-below-'));
   const columnNodes = (target, index) => [
-    target.querySelectorAll('colgroup > col')[index],
-    target.querySelectorAll('thead th')[index],
-    ...[...target.querySelectorAll('tbody > tr')].map((tr) => tr.children[index]),
+    target.querySelectorAll(':scope colgroup > col')[index],
+    target.querySelectorAll(':scope thead th')[index],
+    ...[...target.querySelectorAll(':scope tbody > tr')].map((tr) => tr.children[index]),
   ];
   const scrollOf = (target) => target.querySelector('.fabricate-data-table-scroll');
 
@@ -272,7 +284,7 @@ describe('a DataTable column’s hideBelow', () => {
 
   it('reads an unlisted value as no rung, and draws the HTML a caller passing none draws', async () => {
     // The instance id differs per mount, so it is read as one placeholder.
-    const markup = (target) => target.innerHTML.replace(/\bc\d+-/gu, 'id-');
+    const markup = (target) => target.innerHTML.replaceAll(/\bc\d+-/gu, 'id-');
     const plain = markup(await mountTable(columnsWith(undefined)));
     harness.remount();
     for (const value of [700, '640', 0, null, 1200]) {
