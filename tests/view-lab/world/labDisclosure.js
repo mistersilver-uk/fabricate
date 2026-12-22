@@ -5,12 +5,14 @@
  *
  * - `disclosure-details` opens each kind of line: component text, the line's own text, a blank
  *   component, a held Tool, a missing Tool, a choice member and an openable Item sheet.
- * - `disclosure-short` is the same world with the Rune Bar short of what the Runeblade needs.
- * - `disclosure-hidden` hides the Runeblade's results, a Horseshoe choice member and an All-of part.
+ * - `disclosure-short` is the same world with more Rune Bars asked for than the character holds.
+ * - `disclosure-hidden` hides the Runeblade's results, a Horseshoe choice member, an All-of part and
+ *   the Journal's checked route's award.
  * - `disclosure-discovered` is that world after the character has made the Masterwork Runeblade.
  * - `disclosure-progressive` hides a progressive stage on Herbalism's two progressive recipes.
  */
 import { seedFabricateFlag } from './labFlags.js';
+import { journalPrototypeRecipeId } from './labJournalPrototype.js';
 import { recipeAndSystem } from './labRecipeLookup.js';
 
 const BAR_TEXT =
@@ -221,9 +223,21 @@ function hideHorseshoeResults(content) {
   ];
 }
 
+/** The Journal prototype's checked route, its award hidden; a world with no Journal case lacks it. */
+function hideJournalRouteResults(content) {
+  const recipe = content.recipes.find((entry) => entry.id === journalPrototypeRecipeId('edge'));
+  for (const group of recipe?.resultGroups ?? []) {
+    group.results = group.results.map((result) => ({
+      ...result,
+      disclosure: { hidden: true, hiddenName: 'Something with an edge' },
+    }));
+  }
+}
+
 function seedHidden(content) {
   hideRunebladeResults(content);
   hideHorseshoeResults(content);
+  hideJournalRouteResults(content);
 }
 
 /** The second of each progressive recipe's three ordered stages, hidden. */
@@ -249,7 +263,7 @@ function seedProgressive(content) {
 
 export const DISCLOSURE_RESULT_ROW_STATES = Object.freeze({
   'disclosure-details': seedDetails(1),
-  'disclosure-short': seedDetails(3),
+  'disclosure-short': seedDetails(12),
   'disclosure-hidden': seedHidden,
   'disclosure-discovered': seedHidden,
   'disclosure-progressive': seedProgressive,

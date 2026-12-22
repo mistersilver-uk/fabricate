@@ -22,6 +22,7 @@ const LIT = `${OPEN}.is-pressed`;
 const DIALOG = '[data-recipe-disclosure-dialog]';
 const DONE = `${DIALOG} [data-recipe-disclosure-done]`;
 const GROUP = (id) => `[data-recipe-result-group="${id}"]`;
+/** The first match, for a step alone: a claim is read with `querySelector`, which takes no such form. */
 const first = (selector) => `:nth-match(${selector}, 1)`;
 
 const edit = (recipeId, tab, ...more) => [
@@ -53,25 +54,25 @@ export const CASES = Object.freeze([
     label:
       'Manager — Recipe edit results, a lit row, an unlit row and a hidden result with its body',
     query: BLADE,
-    steps: edit('rw-r-blade', 'results'),
+    steps: edit('rw-r-blade', 'results', { selector: first(HIDE_ON), scroll: true }),
     expectSelector: `.fabricate-manager:has(${HIDDEN_BODY}):has(${HIDE_ON}):has(${LIT})`,
-    expectCenterHit: first(HIDE_ON),
+    expectCenterHit: HIDE_ON,
   }),
   editorCase({
     id: 'manager-recipe-edit-results-hidden-light',
     label: 'Manager — Recipe edit results, lit row buttons in the light colour scheme',
     query: { ...BLADE, colorScheme: 'light' },
-    steps: edit('rw-r-blade', 'results'),
+    steps: edit('rw-r-blade', 'results', { selector: first(HIDE_ON), scroll: true }),
     expectSelector: `.fabricate-manager:has(${HIDDEN_BODY}):has(${HIDE_ON}):has(${LIT})`,
-    expectCenterHit: first(LIT),
+    expectCenterHit: LIT,
   }),
   editorCase({
     id: 'manager-recipe-edit-results-hidden-narrow',
     label: 'Manager — Recipe edit results with a hidden result at the declared floor',
     query: BLADE,
-    steps: edit('rw-r-blade', 'results'),
+    steps: edit('rw-r-blade', 'results', { selector: first(HIDE_ON), scroll: true }),
     expectSelector: `.fabricate-manager:has(${HIDDEN_BODY}):has(${HIDE_ON})`,
-    expectCenterHit: first(HIDE_ON),
+    expectCenterHit: HIDE_ON,
     ...RESPONSIVE,
   }),
   editorCase({
@@ -102,35 +103,35 @@ export const CASES = Object.freeze([
     id: 'manager-recipe-edit-results-progressive-hidden-narrow',
     label: 'Manager — Recipe edit progressive results with a hidden stage at the declared floor',
     query: { system: 'lab-herbalism', resultRowState: 'disclosure-progressive' },
-    steps: edit('hb-r-grind', 'results'),
+    steps: edit('hb-r-grind', 'results', { selector: first(HIDE_ON), scroll: true }),
     expectSelector: `.fabricate-manager [data-recipe-result-row]:has(${HIDE_ON}):has(${HIDDEN_BODY})`,
-    expectCenterHit: first(HIDE_ON),
+    expectCenterHit: HIDE_ON,
     ...RESPONSIVE,
   }),
   editorCase({
     id: 'manager-recipe-edit-ingredients-disclosure',
     label: 'Manager — Recipe edit ingredients, lines lit by what players read',
     query: { system: 'lab-runework', resultRowState: 'disclosure-details' },
-    steps: edit('rw-r-blade', 'ingredients'),
+    steps: edit('rw-r-blade', 'ingredients', { selector: first(LIT), scroll: true }),
     expectSelector: `[data-recipe-tab="ingredients"]:has(${LIT})`,
-    expectCenterHit: first(`[data-recipe-tab="ingredients"] ${LIT}`),
+    expectCenterHit: `[data-recipe-tab="ingredients"] ${LIT}`,
   }),
   editorCase({
     id: 'manager-recipe-edit-ingredients-disclosure-narrow',
     label: 'Manager — Recipe edit ingredients with lit lines at the declared floor',
     query: { system: 'lab-runework', resultRowState: 'disclosure-details' },
-    steps: edit('rw-r-blade', 'ingredients'),
+    steps: edit('rw-r-blade', 'ingredients', { selector: first(LIT), scroll: true }),
     expectSelector: `[data-recipe-tab="ingredients"]:has(${LIT})`,
-    expectCenterHit: first(`[data-recipe-tab="ingredients"] ${LIT}`),
+    expectCenterHit: `[data-recipe-tab="ingredients"] ${LIT}`,
     ...RESPONSIVE,
   }),
   editorCase({
     id: 'manager-recipe-edit-tools-disclosure',
     label: 'Manager — Recipe edit tools, a lit Tool and a lit any-one-of alternative',
     query: DETAILS,
-    steps: edit('sm-r-horseshoe', 'tools'),
+    steps: edit('sm-r-horseshoe', 'tools', { selector: first(LIT), scroll: true }),
     expectSelector: `[data-recipe-tab="tools"]:has(${LIT})`,
-    expectCenterHit: first(`[data-recipe-tab="tools"] ${LIT}`),
+    expectCenterHit: `[data-recipe-tab="tools"] ${LIT}`,
   }),
   editorCase({
     id: 'manager-recipe-edit-disclosure',
