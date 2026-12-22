@@ -316,6 +316,7 @@ Its frame, heading line, column header and selected row are the `DataTable`'s, a
 A column's `hideBelow`, 480, 640, 900 or 1024, MUST stop drawing the column, its header and its track while the box the table scrolls in is narrower than the rung, with `DataTable`'s rungs and meaning.
 The tree column and the first column are never hidden, and any other `hideBelow` value is no rung.
 A hidden column leaves the accessibility tree and the grid together, so the header and every row keep the same tracks.
+A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under 200px wide.
 The tree column's track is never under 152px, enough for a child's indent, glyph and a readable name beside the check track, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
 The search slot is never narrower than the search field's own 180px, or the head line's width when that is less, so the count and actions wrap beneath the field and are never drawn over it.
 Reorder is offered only for unlocked rows of a `reorderable` table, by pointer grip or by Alt with an arrow, and each move is announced through a polite live region by the shared reorder sentence.
@@ -1197,7 +1198,7 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
-Its `fill`, true alone, emits `is-fill` and takes the height of its container, with a body box that scrolls under the head and a titled card's body a region named by its title.
+Its `fill`, true alone, emits `is-fill` and takes the height of its container, with a body box that scrolls under the head, a Tab stop only while it overflows or holds focus, and then a region named by its title or `ariaLabel` and ringed in the accent on all four sides.
 Its `footer` snippet is drawn after the body, pinned to the bottom edge under a 1px `--fab-border` rule, and a card with neither draws its children directly as it always did.
 A head's unpublished `noteInline` emits `is-note-inline` and draws the `note` on the title's line, wrapping beneath it in a narrow card, with the trailing controls centred on them; the recipe Preview's Setup card is its caller.
 Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the in-app caller of `tone="accent"`, the salvage ribbon of `tone="success"` and the waiting salvage roll summary of `tone="info"`; `warning` serves the published seam.

@@ -141,10 +141,31 @@ describe('the TreeTable’s tree column, rendered', () => {
         full: node.scrollWidth,
       }))
     );
-    assert.equal(labels.length, 3);
-    for (const { text, width } of labels) assert.ok(width >= 56, `${text} is ${width}px wide`);
+    assert.equal(labels.length, 5);
+    for (const { text, width, full } of labels) {
+      assert.ok(width >= Math.min(56, full) - 1, `${text} is ${width}px wide`);
+    }
   });
 });
+
+/** The chip beside the parent's name at `width`: drawn whole, or not drawn. */
+const chipAt = (width) =>
+  tab.evaluate((at) => {
+    const host = document.querySelector(`#t${at}`);
+    const chip = host.querySelector(
+      '[data-tree-table-row="work"] .fabricate-tree-table-name > .manager-chip'
+    );
+    const cell = chip.closest('.fabricate-tree-table-cell');
+    const label = host.querySelector('[data-tree-table-row="work"] .fabricate-tree-table-label');
+    const box = chip.getBoundingClientRect();
+    const room = cell.getBoundingClientRect();
+    return {
+      display: getComputedStyle(chip).display,
+      whole: box.right <= room.right + 0.5 && chip.scrollWidth <= chip.clientWidth + 1,
+      label: label.getBoundingClientRect().width,
+      text: label.scrollWidth,
+    };
+  }, width);
 
 /** The search field's, the count's and the actions' boxes in the table `width` wide, with the slot's. */
 const headRowAt = (width) =>
@@ -177,6 +198,54 @@ const meet = (one, other) =>
   other.left < one.right - 0.5 &&
   one.top < other.bottom - 0.5 &&
   other.top < one.bottom - 0.5;
+
+describe('the TreeTable’s child count chip, rendered', () => {
+  it('draws the chip whole or not at all in the tree cell at 192px, and the parent name reads', async () => {
+    const found = await chipAt(192);
+    assert.ok(found.display === 'none' || found.whole, `${found.display}, whole ${found.whole}`);
+    assert.equal(found.display, 'none', 'the cell is too narrow for it beside a name');
+    assert.ok(found.label >= Math.min(56, found.text) - 1, `the name is ${found.label}px`);
+  });
+
+  for (const width of [366, 1026]) {
+    it(`draws the chip whole beside the name at ${width}px`, async () => {
+      const found = await chipAt(width);
+      assert.equal(found.display === 'none', false);
+      assert.equal(found.whole, true);
+    });
+  }
+
+  it('keeps the child count in the row’s accessible name where the chip is not drawn', async () => {
+    const tree = await tab.locator('#t192 [role="treegrid"]').ariaSnapshot();
+    assert.match(tree, /Work for others.*3 children/u);
+  });
+});
+
+describe('the TreeTable’s label, rendered', () => {
+  const gapsAt = (width) =>
+    tab.evaluate((at) => {
+      const gap = (id) => {
+        const row = document.querySelector(`#t${at} [data-tree-table-row="${id}"]`);
+        const label = row.querySelector('.fabricate-tree-table-label');
+        const lock = row.querySelector('.fabricate-tree-table-lock');
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        return {
+          gap: lock.getBoundingClientRect().left - label.getBoundingClientRect().right,
+          slack: label.getBoundingClientRect().width - text.getBoundingClientRect().width,
+        };
+      };
+      return { short: gap('bounty'), long: gap('exam') };
+    }, width);
+
+  for (const width of [366, 1026]) {
+    it(`hugs a short name, so its gap to the lock equals a long name’s at ${width}px`, async () => {
+      const { short, long } = await gapsAt(width);
+      assert.ok(Math.abs(short.gap - long.gap) < 0.5, `${short.gap}px against ${long.gap}px`);
+      assert.ok(short.slack < 1 && long.slack < 1, 'a label is no wider than its text');
+    });
+  }
+});
 
 describe('the TreeTable’s search slot, rendered', () => {
   for (const width of NARROW_WIDTHS) {

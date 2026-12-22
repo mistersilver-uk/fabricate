@@ -1098,11 +1098,15 @@ Each group states the accepted values of every key that entry publishes.
   - `fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
     Only `true` fills, so a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
     A filled card draws the content slot's children in a body that scrolls under the head, with the same column and spacing.
-    A titled filled card's body is a region named by its title.
-    The body is a native scroll box, which the browser reaches with Tab while it overflows and holds nothing to focus.
+    The body is a Tab stop only while it overflows, and stays one while it holds focus.
+    While it is a stop the body is a region named by the title, with Fabricate's focus ring drawn around it on all four sides.
+  - `ariaLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+    A blank or non-string `ariaLabel` gives the body no name, and then it is no region.
   - `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
     The footer keeps its own height, and its children sit at the inline end and wrap among themselves.
     With `false`, `undefined` or absence no host exists, and a string, a number or a function is refused as `"footer" is a slot and takes true or false`.
+    A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host.
+    A malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
   - With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone the footer follows the body at the card's content height.
   - A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them.
     Adding them is additive, and the entry stays at `version` 1.
@@ -3286,6 +3290,12 @@ Each group states the accepted values of every key that entry publishes.
     The tree column and the first column never hide.
     Any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.
     A hidden column leaves the accessibility tree, and Fabricate writes no `aria-colindex`, so the drawn columns are counted in order.
+    A hidden column's value is still read in the row's description.
+    A value that must be seen at every width belongs in the tree column's `label` or `sub`.
+    `hideBelow` measures the table's own scroll box and not the window.
+    A column `width` that holds a semicolon, a brace or a colon reads as the `84px` default.
+    A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under `200px` wide.
+    The row's accessible name still reads the count.
     The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column.
     At the narrowest widths the other columns keep their widths and the table scrolls sideways.
     A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.

@@ -43,6 +43,16 @@ export const NARROW_ROWS = Object.freeze([
     total: 2,
     ...REST,
   },
+  { id: 'bounty', parentId: 'work', label: 'Bounty', locked: true, uses: 1, total: 4, ...REST },
+  {
+    id: 'exam',
+    parentId: 'work',
+    label: 'Guild examination',
+    locked: true,
+    uses: 1,
+    total: 5,
+    ...REST,
+  },
   { id: 'travel', label: 'Travel', icon: 'fas fa-tag', uses: 2, total: 3, ...REST },
 ]);
 
@@ -54,6 +64,7 @@ const tableProps = (props) => ({
   heading: '',
   count: '19 categories · 18 can be chosen',
   checkable: true,
+  lockedLabel: 'Built in',
   checkedIds: ['work'],
   selectedKey: 'work',
   onSelectRow() {},

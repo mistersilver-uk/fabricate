@@ -1,7 +1,7 @@
 <!--
   The card shell (`<Card>`, `library.html`) — a `<section>` that renders its caller's children,
   under an optional head. The module sheet draws its box: radius 11, `--fab-space-4` padding, a 1px
-  `--fab-border` edge on `--fab-bg-2`. An import-free leaf.
+  `--fab-border` edge on `--fab-bg-2`. Its one import is the `watchOverflow` action.
 
   Props:
   | prop | values | default | contract |
@@ -10,6 +10,7 @@
   | `tone` | `''` \| `'warning'` \| `'success'` \| `'accent'` \| `'info'` | `''` | Emits `is-tone-<tone>`: the family's `-border` edge on its `-soft` fill, and a second, inset edge under forced colours. Anything else draws no tone. In-app callers: `accent` is Crafting Settings' mode-change warning, `success` the salvage ribbon and `info` the waiting salvage roll summary. |
   | `noteInline` | boolean | `false` | Unpublished. Emits `is-note-inline`: the `note` follows the title on its line, wrapping beneath it when the head is narrow, and the head centres its trailing controls on them. |
   | `fill` | boolean | `false` | Only `true` fills: the card takes the height of the box it is placed in, which must have one, its body scrolls under the head, and the footer stays at the bottom edge. Any other value, a string or a number included, draws the card at its content height. |
+  | `ariaLabel` | string | `''` | Names a filled card's scrolling body while it is a Tab stop, when the card has no `title`; with a `title` the title names it. Blank draws no name. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
 
   Snippets:
@@ -26,8 +27,10 @@
     `openspec/specs/design-system/spec.md`.
 
   Keyboard:
-  - A filled card's body is a region named by the title when there is one. It is a native scroll
-    box, which the browser makes a Tab stop while it overflows and holds nothing to focus.
+  - A filled card's body is a Tab stop only while it overflows, and stays one while it holds focus,
+    so a body holding controls is still scrolled by the keyboard. While it is a stop it is a
+    `role="region"` named by the title, else by `ariaLabel`, and Fabricate's accent ring is drawn
+    around it, in the card's padding, on all four sides.
 
   Invariants:
   - It declares no font floor and no focus pair, because it owns no control of its own. Pinned by
@@ -36,6 +39,8 @@
     and a card never contains a card. Pinned by `tests/components/card-drawing-parity.test.js`.
 -->
 <script>
+  import { watchOverflow } from '../actions/watchOverflow.js';
+
   let {
     flush = false,
     fill = false,
@@ -46,6 +51,7 @@
     leading = undefined,
     trailing = undefined,
     footer = undefined,
+    ariaLabel = '',
     children = undefined,
     class: extraClass = '',
     ...rest
@@ -53,6 +59,13 @@
 
   const id = $props.id();
   const filled = $derived(fill === true);
+  // The body is a Tab stop only while it overflows, and while it holds focus so Tab never drops it.
+  let overflowing = $state(false);
+  let stopFocused = $state(false);
+  const stop = $derived(filled && (overflowing || stopFocused));
+  const stopName = $derived(
+    title || typeof ariaLabel !== 'string' ? undefined : ariaLabel.trim() || undefined
+  );
   const boxed = $derived(filled || Boolean(footer));
   const classes = $derived(['fabricate-card', extraClass].filter(Boolean).join(' '));
 </script>
@@ -81,10 +94,17 @@
     </div>
   {/if}
   {#if boxed}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class="fab-card-body"
-      role={filled && title ? 'region' : undefined}
-      aria-labelledby={filled && title ? `${id}-title` : undefined}
+      use:watchOverflow={filled ? (next) => (overflowing = next) : null}
+      role={stop && (title || stopName) ? 'region' : undefined}
+      tabindex={stop ? 0 : undefined}
+      aria-labelledby={stop && title ? `${id}-title` : undefined}
+      aria-label={stop ? stopName : undefined}
+      data-keyboard-focus="true"
+      onfocus={() => (stopFocused = stop)}
+      onblur={() => (stopFocused = false)}
     >
       {@render children?.()}
     </div>

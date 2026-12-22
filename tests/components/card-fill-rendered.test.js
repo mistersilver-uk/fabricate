@@ -17,6 +17,8 @@ import { renderedPageHead } from '../helpers/renderedPageHead.js';
 const { mountEntry } = publishedEntrySeam('fab-card-fill-rendered-');
 const WIDTHS = Object.freeze([192, 366, 546, 1026]);
 const PANE = 320;
+/** The cases whose long body overflows, so the component would make it a Tab stop. */
+const STOPS = Object.freeze(['filled', 'filled-plain', 'filled-control']);
 const LINES = (count) =>
   Array.from({ length: count }, (_, at) => `<p style="margin:0">Line ${at}</p>`).join('');
 const DELETE = '<button type="button" data-control style="width:120px;height:30px">Delete</button>';
@@ -29,6 +31,10 @@ const CASES = Object.freeze({
   'filled-plain': [{ ...TITLE, fill: true, children: true }, LINES(40)],
   'footer-only': [{ ...TITLE, footer: true, children: true }, LINES(2)],
   bare: [{ ...TITLE, children: true }, LINES(2)],
+  'filled-control': [
+    { ...TITLE, fill: true, children: true },
+    `<button type="button" data-control style="height:30px">Open</button>${LINES(40)}`,
+  ],
   'not-true': [{ ...TITLE, fill: 'true', footer: true, children: true }, LINES(2)],
 });
 
@@ -65,6 +71,14 @@ describe('InspectorCard fill and footer, rendered', () => {
         `style="font-family:Arial,sans-serif">${rows.join('')}</div></body></html>`,
       { waitUntil: 'load' }
     );
+    // The component writes the stop while the body overflows (`published-card-fill-mounted.test.js`).
+    await tab.evaluate((names) => {
+      for (const name of names) {
+        for (const body of document.querySelectorAll(`[data-case^="${name}-"] .fab-card-body`)) {
+          body.setAttribute('tabindex', '0');
+        }
+      }
+    }, STOPS);
   });
 
   after(async () => {
@@ -166,33 +180,93 @@ describe('InspectorCard fill and footer, rendered', () => {
     });
   }
 
-  it('lets Tab reach a body that scrolls and holds nothing to focus, and one that does not scroll not', async () => {
-    const tabbed = async (name) => {
-      await tab.evaluate(() => document.activeElement?.blur());
-      await tab.locator(`[data-case="${name}-366"]`).scrollIntoViewIfNeeded();
-      await tab.evaluate((key) => {
-        const before = document.createElement('button');
-        before.id = 'tab-start';
-        document.querySelector(`[data-case="${key}-366"]`).before(before);
-        before.focus();
-      }, name);
-      await tab.keyboard.press('Tab');
-      const found = await tab.evaluate(() => {
-        const active = document.activeElement;
-        return {
-          body: active?.classList.contains('fab-card-body') ?? false,
-          region: active?.getAttribute('role') ?? '',
-          name: active?.getAttribute('aria-labelledby') ?? '',
-        };
-      });
-      await tab.evaluate(() => document.querySelector('#tab-start')?.remove());
-      return found;
-    };
+  /** Tab from a button placed before the case in the 366px column, and what it lands on. */
+  const tabbed = async (name, width = 366) => {
+    await tab.evaluate(() => document.activeElement?.blur());
+    await tab.locator(`[data-case="${name}-${width}"]`).scrollIntoViewIfNeeded();
+    await tab.evaluate(
+      ([key, at]) => {
+        const start = document.createElement('button');
+        start.id = 'tab-start';
+        document.querySelector(`[data-case="${key}-${at}"]`).before(start);
+        start.focus();
+      },
+      [name, width]
+    );
+    await tab.keyboard.press('Tab');
+    const found = await tab.evaluate(() => {
+      const active = document.activeElement;
+      return {
+        body: active?.classList.contains('fab-card-body') ?? false,
+        region: active?.getAttribute('role') ?? '',
+        labelledby: active?.getAttribute('aria-labelledby') ?? '',
+        label: active?.getAttribute('aria-label') ?? '',
+        visible: active?.matches(':focus-visible') ?? false,
+      };
+    });
+    return found;
+  };
+  const cleanTab = () => tab.evaluate(() => document.querySelector('#tab-start')?.remove());
+
+  it('reaches the stop with a visible focus before the controls it holds, and not a body that is no stop', async () => {
     const scrolling = await tabbed('filled-plain');
-    assert.equal(scrolling.body, true, 'Tab stops on the scrolling body');
-    assert.equal(scrolling.region, 'region');
-    assert.notEqual(scrolling.name, '');
-    const still = await tabbed('bare');
+    await cleanTab();
+    assert.deepEqual([scrolling.body, scrolling.visible], [true, true]);
+    const still = await tabbed('short');
+    await cleanTab();
     assert.equal(still.body, false);
   });
+
+  it('reaches the stop before a control the body holds, then the control', async () => {
+    const first = await tabbed('filled-control');
+    assert.equal(first.body, true, 'the body is reached before its control');
+    await tab.keyboard.press('Tab');
+    const inside = await tab.evaluate(() => document.activeElement.matches('[data-control]'));
+    await cleanTab();
+    assert.equal(inside, true, 'the control inside takes the next stop');
+  });
+
+  /** The accent, and the drawn pixel 3px outside each edge of the focused body. */
+  async function ringPixels() {
+    // eslint-disable-next-line unicorn/prefer-uint8array-base64 -- Node 22 has no Uint8Array#toBase64.
+    const shot = (await tab.screenshot()).toString('base64');
+    return tab.evaluate(async (data) => {
+      const body = document.activeElement;
+      const { left, right, top, bottom } = body.getBoundingClientRect();
+      const canvas = document.createElement('canvas');
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+      const drawing = canvas.getContext('2d', { willReadFrequently: true });
+      const at = (x, y) => [...drawing.getImageData(Math.floor(x), Math.floor(y), 1, 1).data];
+      drawing.fillStyle = getComputedStyle(body).getPropertyValue('--fab-accent').trim();
+      drawing.fillRect(0, 0, 1, 1);
+      const accent = at(0, 0);
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      drawing.drawImage(image, 0, 0);
+      const [middleX, middleY] = [(left + right) / 2, (top + bottom) / 2];
+      return {
+        accent,
+        edges: {
+          top: at(middleX, top - 3),
+          bottom: at(middleX, bottom + 3),
+          left: at(left - 3, middleY),
+          right: at(right + 3, middleY),
+        },
+      };
+    }, shot);
+  }
+
+  for (const width of WIDTHS) {
+    it(`draws the accent ring around the focused body on all four sides at ${width}px`, async () => {
+      const found = await tabbed('filled-plain', width);
+      assert.equal(found.visible, true, 'Tab lands with a visible focus');
+      const { accent, edges } = await ringPixels();
+      await cleanTab();
+      for (const [edge, pixel] of Object.entries(edges)) {
+        assert.deepEqual(pixel, accent, `${edge}: the ring is drawn in the card's padding`);
+      }
+    });
+  }
 });

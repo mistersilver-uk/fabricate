@@ -66,7 +66,7 @@
     treeKeyMove,
     treeNodesOf,
   } from '../util/treeTableRows.js';
-  import { gridStyleOf, rungClassesOf, treeTableIds } from '../util/treeTableIds.js';
+  import { endClassOf, gridTracksOf, rungClassesOf, treeTableIds } from '../util/treeTableIds.js';
   import { createTreeTableMover } from '../util/treeTableMover.svelte.js';
   import { figureWords, ownText as own, treeTableWords } from '../util/treeTableWords.js';
   import { isMovable, moveSentence, moveShortcuts } from '../util/treeTableMoves.js';
@@ -258,17 +258,12 @@
     else if (move?.focus) focusRow(move.focus);
   }
 
-  function pressEmpty() {
-    onEmptyAction();
-  }
-
   const kindOf = (column) => cellKind(column);
-  const alignOf = (column) => column.align ?? (kindOf(column) === 'figure' ? 'end' : '');
-  const endClass = (column) => alignOf(column) === 'end' && 'is-align-end';
   const emptyAction = $derived(
     onEmptyAction && own(empty?.action?.label) ? empty.action.label : ''
   );
   const rungs = $derived(rungClassesOf(drawn));
+  const tracks = $derived(gridTracksOf(drawn, treeColumn, checkable));
   const showsHead = $derived(
     Boolean(own(heading) || own(String(count ?? '')) || search || actions)
   );
@@ -402,7 +397,11 @@
         class="fabricate-tree-table-grid"
         role="treegrid"
         aria-label={ariaLabel}
-        style={gridStyleOf(drawn, treeColumn, checkable)}
+        style:--fab-tree-table-columns={tracks.full}
+        style:--fab-tree-table-columns-below-1024={tracks[1024]}
+        style:--fab-tree-table-columns-below-900={tracks[900]}
+        style:--fab-tree-table-columns-below-640={tracks[640]}
+        style:--fab-tree-table-columns-below-480={tracks[480]}
         bind:this={body}
       >
         <div class="fabricate-tree-table-header" role="row">
@@ -413,7 +412,7 @@
           {/if}
           {#each drawn as column, index (index)}
             <span
-              class={['fabricate-tree-table-column', endClass(column), rungs[index]]}
+              class={['fabricate-tree-table-column', endClassOf(column), rungs[index]]}
               role="columnheader">{column.label ?? ''}</span
             >
           {/each}
@@ -474,7 +473,7 @@
                 <span
                   class={[
                     'fabricate-tree-table-cell',
-                    endClass(column),
+                    endClassOf(column),
                     kindOf(column) === 'figure' && 'is-mono',
                     rungs[columnIndex],
                   ]}
@@ -491,7 +490,8 @@
   {:else}
     <div class="fabricate-tree-table-empty">
       <EmptyState icon={empty?.icon ?? ''} title={empty?.title ?? ''} hint={empty?.hint ?? ''}
-        >{#if emptyAction}<Button onclick={pressEmpty}>{emptyAction}</Button>{/if}</EmptyState
+        >{#if emptyAction}<Button onclick={() => onEmptyAction()}>{emptyAction}</Button
+          >{/if}</EmptyState
       >
     </div>
   {/if}

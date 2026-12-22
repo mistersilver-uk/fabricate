@@ -11,6 +11,7 @@ export const CHIP_LAYOUT_ANCESTORS = new Set([
   'manager-recipe-name-row',
   'manager-vocabulary-row',
   'manager-component-tag-run',
+  'fabricate-tree-table-name',
 ]);
 
 /**

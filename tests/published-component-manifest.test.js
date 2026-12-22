@@ -1134,7 +1134,7 @@ describe('each entry matches its component declaration', () => {
     });
   }
 
-  it('judges fifty-six focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
+  it('judges fifty-seven focusable elements across the shipped closures, each file read once: the ActionMenu item, its panel and its headed list, the Button, the Chip remove button, the ChoiceGroup box, the DataTable sort button, row-header button and filled scroll box, the Disclosure head, the EditorTabs tab button, the IconButton, the IconPicker trigger, the InspectorCard filled body, the ListRow button, the LogList open control, the Modal dialog, the PickerRow remove, kind-menu trigger, name field clear, suggestion, create and search, reward body inputs, range cell input and tag chip remove, the expression input, the Popover panel and its body, the Notice action and dismiss buttons, the RadioCardGroup radio, the RowDisclosure opener, the picker trigger, inline query and its close button, the panel, its list, its option and its query field, the search input, the SegmentedControl radio, the SelectionCheckbox input, the StatusToggle button and checkbox, the Stepper buttons and its number and formatted inputs, the TintSwatches radio and its No-colour radio, the TreeTable row, the Typeahead row, and the probe button and two inputs', () => {
     const files = new Set(
       [...PUBLISHED_COMPONENT_MANIFEST, PROBE_ENTRY].flatMap((entry) => [
         ...importClosure(entry.path, SHIPPED),
@@ -1157,6 +1157,7 @@ describe('each entry matches its component declaration', () => {
       'src/ui/svelte/components/EditorTabs.svelte: button',
       'src/ui/svelte/components/IconButton.svelte: button',
       'src/ui/svelte/components/IconPicker.svelte: button',
+      'src/ui/svelte/components/InspectorCard.svelte: div',
       'src/ui/svelte/components/ListRow.svelte: button',
       'src/ui/svelte/components/LogList.svelte: div',
       'src/ui/svelte/components/Modal.svelte: div',
@@ -3174,7 +3175,7 @@ const publishedShapeOf = (name) => [
 ];
 
 describe('the module sheet against the published Chip', () => {
-  it('names the chip root in 14 selectors, none of which a published chip can match', () => {
+  it('names the chip root in 15 selectors, none of which a published chip can match', () => {
     const selectors = stylesheetSources().parts.flatMap(({ file, text }) =>
       chipSelectors(file, text)
     );
@@ -3182,7 +3183,7 @@ describe('the module sheet against the published Chip', () => {
       selectors.filter(({ safe }) => !safe).map(({ selector }) => selector),
       []
     );
-    assert.equal(selectors.length, 14, 'the census the static Chip was published on');
+    assert.equal(selectors.length, 15, 'the census the static Chip was published on');
     assert.deepEqual(
       Object.keys(PUBLISHED_COMPONENT_MANIFEST.find(({ name }) => name === 'Chip').props),
       [
@@ -3291,7 +3292,10 @@ describe('the module sheet and every component style against the published Inspe
     );
     assert.deepEqual(
       publishedShapeOf('InspectorCard'),
-      [['children', 'tone', 'title', 'note', 'leading', 'trailing', 'fill', 'footer'], 'fabricate'],
+      [
+        ['children', 'tone', 'title', 'note', 'leading', 'trailing', 'fill', 'footer', 'ariaLabel'],
+        'fabricate',
+      ],
       'a published key that writes a class, or a wider root, reopens cannotMatchPublished'
     );
   });

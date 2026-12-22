@@ -2419,7 +2419,7 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot) | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `ariaLabel` | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
@@ -2817,13 +2817,17 @@ Your content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of
 A published `Button`'s keyboard ring clears 3:1 on every tone's fill over the four grounds.
 `fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
 Only `true` fills: a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
-A filled card draws its content slot's children in a body that scrolls under the head, with the same column and spacing, and a titled card's body is a region named by its title.
-The body is a native scroll box, which the browser reaches with Tab while it overflows and holds nothing you can focus, and a control you draw in it scrolls itself into view when it takes focus.
+A filled card draws its content slot's children in a body that scrolls under the head, with the same column and spacing.
+The body is a Tab stop only while it overflows, and stays one while it holds focus, so Tab reaches it before any control you draw in it and a body holding controls still scrolls from the keyboard.
+While it is a stop the body is a region named by the title, and Fabricate's focus ring is drawn around it, in the card's padding, on all four sides.
+`ariaLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+A blank or non-string `ariaLabel` gives the body no name, and then it is no region, so pass one whenever you pass no `title`.
 `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
 Mount a published [`Button`](#button) there to delete what the card shows.
 The footer keeps its own height, its children sit at the inline end and wrap among themselves, and with `false`, `undefined` or absence no host exists.
 With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone it follows the body at the card's content height.
 A string, a number or a function passed as `footer` is refused as `"footer" is a slot and takes true or false`.
+A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host, while a malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
 A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 Never nest a card in a card: the design system has two container levels, and the second is the published [`Well`](#well), which you mount in the card's content slot.
 The card's padding, gap, corner and border figures, the head's own figures, and how Fabricate redraws a card inside its own Checks rail and inspectors are private.
@@ -6084,6 +6088,10 @@ An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` 
 A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
 The tree column and the first column never hide, and any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.
 A hidden column leaves the accessibility tree and the drawn ones are counted in order, as Fabricate writes no `aria-colindex`.
+A hidden column's value is still read in the row's description, so a value that must be seen at every width belongs in the tree column's `label` or `sub`.
+`hideBelow` measures the table's own scroll box and not the window, so a table in a narrow pane hides columns in a wide window.
+A column `width` that is not a plain track size, one that holds a semicolon, a brace or a colon, reads as the `84px` default.
+A parent's child count chip is drawn whole or not at all: where the tree cell is under `200px` wide the chip is not drawn, and the row's name still reads the count.
 The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
 A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
 A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.

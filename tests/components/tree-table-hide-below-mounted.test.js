@@ -133,3 +133,28 @@ describe('the published TreeTable track templates', () => {
     handle.destroy();
   });
 });
+
+describe('the published TreeTable column width', () => {
+  for (const width of [
+    '10px;background:red',
+    '10px} .x{background:red',
+    'red;--fab-tree-table-columns-below-480:1px',
+  ]) {
+    it(`writes no declaration of its own from the width ${JSON.stringify(width)}`, async () => {
+      const { handle, root } = await mountTree([
+        column('label', { rowHeader: true }),
+        column('a', { hideBelow: 480, width }),
+      ]);
+      const grid = root.querySelector('[role="treegrid"]');
+      const text = grid.getAttribute('style') ?? '';
+      assert.equal(text.includes('background'), false, text);
+      assert.equal(
+        (text.match(/--fab-tree-table-columns-below-480/gu) ?? []).length <= 1,
+        true,
+        'no second declaration of a custom property'
+      );
+      assert.equal(grid.style.background ?? '', '');
+      handle.destroy();
+    });
+  }
+});

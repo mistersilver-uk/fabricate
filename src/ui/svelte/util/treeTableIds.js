@@ -50,6 +50,9 @@ export function treeTableIds(stem, drawn, treeColumn) {
   };
 }
 
+/** A column's own `width` when it is a plain track size, else the 84px default; a width that can carry a declaration is none. */
+const trackOf = (width) => (/^[\w.%\s,()*+/-]+$/u.test(own(width)) ? own(width).trim() : '84px');
+
 /** The width of the tree column's readable minimum, below which the table scrolls instead. */
 export const TREE_COLUMN_MIN = '152px';
 
@@ -59,39 +62,26 @@ function tracksAt(drawn, treeColumn, checkable, width) {
     checkable ? '36px' : '',
     ...drawn.map((column, index) => {
       if (index === treeColumn) return `minmax(${TREE_COLUMN_MIN}, 1fr)`;
-      return hideBelowOf(column, index) > width ? '' : own(column.width) || '84px';
+      return hideBelowOf(column, index) > width ? '' : trackOf(column.width);
     }),
   ]
     .filter(Boolean)
     .join(' ');
 }
 
-/** The grid's column template: the check track, the tree column's rest and each column's width. */
-export const gridColumnsOf = (drawn, treeColumn, checkable) =>
-  tracksAt(drawn, treeColumn, checkable, Infinity);
-
-/**
- * The grid's templates below each rung: the width just under it, as a table narrower than the rung
- * draws them, keyed by the custom property that carries it.
- */
-export const gridColumnsBelow = (drawn, treeColumn, checkable) =>
-  Object.fromEntries(
-    HIDE_BELOW_RUNGS.map((rung) => [
-      `--fab-tree-table-columns-below-${rung}`,
-      tracksAt(drawn, treeColumn, checkable, rung - 1),
-    ])
-  );
-
 /** Each column's `hideBelow` class, undefined for none, in column order. */
 export const rungClassesOf = (drawn) => drawn.map(hideBelowClass);
 
-/** The grid's inline custom properties: its template, and each rung's when a column has one. */
-export function gridStyleOf(drawn, treeColumn, checkable) {
-  const rungs = drawn.some(hideBelowOf) ? gridColumnsBelow(drawn, treeColumn, checkable) : {};
-  return Object.entries({
-    '--fab-tree-table-columns': gridColumnsOf(drawn, treeColumn, checkable),
-    ...rungs,
-  })
-    .map(([name, value]) => `${name}:${value}`)
-    .join(';');
+/** The grid's templates by the rung that selects each, and `full` for a table wider than all. */
+export function gridTracksOf(drawn, treeColumn, checkable) {
+  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width);
+  const hides = drawn.some(hideBelowOf);
+  return {
+    full: rung(Infinity),
+    ...Object.fromEntries(HIDE_BELOW_RUNGS.map((at) => [at, hides ? rung(at - 1) : undefined])),
+  };
 }
+
+/** The class an end-aligned column writes: its own `align`, else a figure's end. */
+export const endClassOf = (column) =>
+  (column.align ?? (cellKind(column) === 'figure' ? 'end' : '')) === 'end' && 'is-align-end';
