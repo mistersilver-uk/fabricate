@@ -953,6 +953,15 @@
   background: var(--fab-success-soft);
 }
 
+/* The lit face of an icon button that states a setting: a raised ground and a stronger edge, which the hover face below leaves alone. */
+.fabricate-icon-button.fabricate-icon-button.is-pressed:not(:disabled, .is-unavailable),
+.fabricate-icon-button.fabricate-icon-button.is-pressed:not(:disabled, .is-unavailable):hover {
+  border-color: var(--fab-border-strong);
+  color: var(--fab-text);
+  background: var(--fab-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--fab-border-strong);
+}
+
 .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover,
 .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-danger-border);

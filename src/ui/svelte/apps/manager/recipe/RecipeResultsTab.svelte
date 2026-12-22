@@ -20,6 +20,9 @@
   import RecipeResultsSection from './RecipeResultsSection.svelte';
   import IterativeResultsSection from './iterative/IterativeResultsSection.svelte';
   import { recipeResultKinds } from '../../../components/resultRows.js';
+  import { readsDisclosure } from '../../../../../models/disclosure.js';
+  import DisclosureControls from './DisclosureControls.svelte';
+  import { componentSubject, withDisclosure } from './disclosureRows.js';
 
   let {
     // The resolution-mode callout, rendered in this tab's heading block.
@@ -90,6 +93,8 @@
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
   }
+
+  const reads = $derived(readsDisclosure(resolutionMode));
 
   const resultGroups = $derived(Array.isArray(recipe?.resultGroups) ? recipe.resultGroups : []);
   const ingredientSets = $derived(
@@ -188,6 +193,16 @@
   />
 {/snippet}
 
+{#snippet disclosureOf(entry, update)}
+  <DisclosureControls
+    hideable
+    subject={componentSubject(entry, componentOptions)}
+    disclosure={entry?.disclosure ?? null}
+    recipeName={recipe?.name ?? ''}
+    onChange={(next) => update(withDisclosure(entry, next))}
+  />
+{/snippet}
+
 <section
   class="manager-recipe-tab manager-recipe-results-tab"
   data-recipe-tab="results"
@@ -272,6 +287,7 @@
               surface="recipe"
               {resultKinds}
               {resolutionMode}
+              subjectControls={reads ? disclosureOf : null}
               {announce}
               {routingProvider}
               {progressive}
@@ -304,6 +320,7 @@
       surface="recipe"
       {resultKinds}
       {resolutionMode}
+      subjectControls={reads ? disclosureOf : null}
       {announce}
       {routingProvider}
       {progressive}

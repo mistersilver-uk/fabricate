@@ -22,6 +22,8 @@
   | `macroNames` / `triggerLabels` | `Map` | `undefined` | passed to `StageComplicationList` |
   | `itemKey(item, index)` | function | `undefined` | `SortableList`'s render key, for stages that may share an id |
   | `adderClass` | string | `''` | the class of the footer `<li>` around `adder` |
+  | `subjectControls` | snippet `(item, index)` | `null` | drawn right after each stage's name field; absent, nothing is drawn |
+  | `hiddenResultOf` | `(item, index)` → `{ name, hint, onChange(patch) }` \| `null` | `null` | a hidden stage's "Call it" and "Describe it" body, as `PickerRow`'s `hiddenResult` |
 
   Snippets:
   - `adder` — the stage adder, in a `<li class={adderClass}>` as the list's own footer.
@@ -72,6 +74,8 @@
     itemKey = undefined,
     adder = undefined,
     adderClass = '',
+    subjectControls = null,
+    hiddenResultOf = null,
     onItemChange = () => {},
     onReorder = () => {},
     onRemove = () => {},
@@ -118,6 +122,7 @@
   footer={adder ? stageAdder : undefined}
 >
   {#snippet row(item, index)}
+    {#snippet subject()}{@render subjectControls(item, index)}{/snippet}
     <!-- No amount: a progressive award spends one entry at a time, so "two of X" is
          authored by listing X twice. The clear stays, so a stage swaps its component in place. -->
     <PickerRow
@@ -129,6 +134,8 @@
       {disabled}
       {nameProps}
       class="is-result"
+      subjectControls={subjectControls ? subject : null}
+      hiddenResult={hiddenResultOf?.(item, index)}
       data-recipe-result-item={recipeItemHook ? '' : undefined}
       onChange={(value) => onItemChange(item, index, value)}
     >

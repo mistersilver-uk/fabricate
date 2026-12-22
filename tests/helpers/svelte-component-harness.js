@@ -305,6 +305,8 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/svelte/components/resultRows.js',
+  // The recipe card reads a hidden result's body through the disclosure rows.
+  'src/ui/svelte/apps/manager/recipe/disclosureRows.js',
   'src/ui/presenters/recipeCurrency.js',
   'src/systems/characterModifierPrerequisiteCopy.js',
   'src/systems/characterPrerequisites.js',

@@ -62,7 +62,12 @@
     withoutAlternative,
   } from './resultGroupEdits.js';
   import { resultAllOfActions } from './resultAllOfActions.js';
-  import { resultAmountInvalid, resultPartInvalid, uniqueRowKeys } from './resultRows.js';
+  import {
+    rangeProblemText,
+    resultAmountInvalid,
+    resultPartInvalid,
+    uniqueRowKeys,
+  } from './resultRows.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
@@ -98,6 +103,11 @@
     announce = null,
     // Unpublished: the component that draws an All-of option.
     allOfBox = null,
+    // Unpublished: a snippet `(entry, update)` drawn right after each row's name field, flat, member
+    // or All-of part, and `hiddenResultOf(entry, update)`, a result's `{ name, hint, onChange }` or
+    // `null`; `update(nextEntry)` replaces that entry. Absent, nothing is drawn.
+    subjectControls = null,
+    hiddenResultOf = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -207,27 +217,8 @@
       : subjectName(valueOf(entry), catalogue, localizeOr, kindLabels);
   const partName = (row) => valueOf(row).tags?.join(', ') || nameOf(row);
 
-  const RANGE_PROBLEMS = {
-    fraction: [
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeFraction',
-      'Its range must run between whole numbers.',
-    ],
-    inverted: [
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeInverted',
-      'Its lowest roll is above its highest.',
-    ],
-  };
-
-  function problemText(problem) {
-    const [key, fallback] = RANGE_PROBLEMS[problem?.code] ?? [];
-    if (key) return localizeOr(key, fallback);
-    if (problem?.code !== 'overlap') return '';
-    return localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeOverlap',
-      'Its range overlaps the range of {name}.',
-      { name: nameOf(members[problem.with]) }
-    );
-  }
+  const problemText = (problem) =>
+    rangeProblemText(problem, localizeOr, (index) => nameOf(members[index]));
 
   // The bare row's `or…` keeps its id as the group's, so this instance and its focus survive.
   function convert(kind) {
@@ -335,6 +326,7 @@
 {#snippet resultRow(entry, index)}
   {@const member = index >= 0}
   {#snippet rangeTrailing()}{@render rangeCell(entry, index)}{/snippet}
+  {#snippet subject(update)}{@render subjectControls(entry, update)}{/snippet}
   {#if isAllOfOption(entry) && allOfBoxed}
     {@render resultAllOf(entry, index, rangeTrailing)}
   {:else if isAllOfOption(entry)}
@@ -365,6 +357,9 @@
         'Offer another reward in place of this one.'
       )}
       trailing={member && rolled ? rangeTrailing : null}
+      subjectControls={subjectControls ? subject : null}
+      subjectUpdate={(next) => changeResult(index, next, valueOf(next))}
+      hiddenOf={hiddenResultOf ? (update) => hiddenResultOf(entry, update) : null}
       onSelect={(kind) => (member ? convertMember(index, kind) : convert(kind))}
       onChange={(value) => changeResult(index, entry, value)}
       onRemove={() => removeMember(index)}
@@ -376,7 +371,11 @@
      rolled group's range cell sits in its header. -->
 {#snippet resultAllOf(entry, index, range)}
   {#snippet row(part, rowIndex, empty, captionId)}
+    {#snippet partSubject(update)}{@render subjectControls(part, update)}{/snippet}
     <PickerRow
+      subjectControls={subjectControls ? partSubject : null}
+      subjectUpdate={(next) => changeRow(index, rowIndex, next, valueOf(next))}
+      hiddenOf={hiddenResultOf ? (update) => hiddenResultOf(part, update) : null}
       value={valueOf(part)}
       kinds={partKinds}
       {catalogue}
@@ -494,6 +493,7 @@
     {allowAllOf}
     {announce}
     {allOfBox}
+    {subjectControls}
     onChange={changeIngredient}
     onRemove={removeIngredient}
   />

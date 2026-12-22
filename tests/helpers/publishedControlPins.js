@@ -166,6 +166,10 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/PickerRowNameField.svelte: button[data-recipe-option-create]': null,
   'src/ui/svelte/components/PickerRowNameField.svelte: input[data-recipe-option-search]': null,
   'src/ui/svelte/components/PickerRowTagField.svelte: button[data-recipe-remove]': null,
+  // The naming body's two fields, drawn for a result row whose caller hands `hiddenResult`, which
+  // the entry does not publish.
+  'src/ui/svelte/components/PickerRowRewardBody.svelte: input[data-recipe-reward-label]': null,
+  'src/ui/svelte/components/PickerRowRewardBody.svelte: input[data-recipe-reward-reason]': null,
   // The field, which no guard hides.
   'src/ui/svelte/components/RollDataExpressionInput.svelte: input': 'always',
   // The ingredient side's requirement card, a focus target its sub-part draws unguarded, the
@@ -839,7 +843,7 @@ export const FORWARDED_CALLBACKS = Object.freeze({
   },
   PickerRow: {
     onChange: {
-      by: ['emit', 'setKind', 'choose', 'setLevel'],
+      by: ['emit', 'nameBody', 'setKind', 'choose', 'setLevel'],
       as: ['onChange', 'onChoose'],
       heldBy:
         'tests/components/published-picker-row-mounted.test.js: the published PickerRow value',
@@ -892,7 +896,8 @@ export const FORWARDED_CALLBACKS = Object.freeze({
         'removeRow',
         'ungroupMember',
       ],
-      as: ['onChange', 'onRemove', 'onSelect', 'onAdd', 'onAppend', 'onUngroup'],
+      // `subjectUpdate` is the row's own handle on the entry it draws, for the caller's line controls.
+      as: ['onChange', 'onRemove', 'onSelect', 'onAdd', 'onAppend', 'onUngroup', 'subjectUpdate'],
       heldBy:
         'tests/components/published-choice-group-mounted.test.js: the published ChoiceGroup callbacks',
     },

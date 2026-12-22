@@ -20,13 +20,7 @@ import {
   TYPEAHEAD_RUNE_MODULES,
 } from '../helpers/svelte-component-harness.js';
 
-import {
-  blockFor,
-  chipCss,
-  chipScoped,
-  css,
-  withChipHash,
-} from './manager-layout-shared.js';
+import { blockFor, chipCss, chipScoped, css, withChipHash } from './manager-layout-shared.js';
 import {
   OR_MENU_GLYPHS,
   OR_MENU_KINDS,
@@ -249,7 +243,10 @@ test('every declaration on the recipe tag chip rule wins the real cascade', asyn
     .filter(Boolean)
     .map((declaration) => {
       const colon = declaration.indexOf(':');
-      return { property: declaration.slice(0, colon).trim(), value: declaration.slice(colon + 1).trim() };
+      return {
+        property: declaration.slice(0, colon).trim(),
+        value: declaration.slice(colon + 1).trim(),
+      };
     });
   assert.ok(
     declarations.length >= 3,
@@ -389,7 +386,9 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
     stamp(`
     <div class="fabricate-picker-row manager-recipe-ingredient-option-row is-${kind}" data-recipe-option data-case="${caseName}">
       <span class="manager-recipe-option-lead is-${kind}"><i class="fas fa-${kind === 'tag' ? 'tag' : 'cube'}"></i></span>
-      <div class="fabricate-picker manager-travel-picker fabricate-select manager-recipe-option-kind">${kindTriggerFixture(kind === 'tag' ? 'Tag' : 'Component')}</div>${kind === 'tag' ? `
+      <div class="fabricate-picker manager-travel-picker fabricate-select manager-recipe-option-kind">${kindTriggerFixture(kind === 'tag' ? 'Tag' : 'Component')}</div>${
+        kind === 'tag'
+          ? `
       <span class="manager-recipe-option-tags" data-recipe-option-tags>${chips}
         <div class="fabricate-picker manager-travel-picker manager-recipe-tag-picker">
           <button type="button" class="manager-recipe-tag-trigger" data-recipe-add-tag><i class="fa-solid fa-plus"></i><span class="manager-travel-picker-value">Tag</span></button>
@@ -398,10 +397,12 @@ test('the tag requirement row keeps its arm whole, and an EMPTY one is a row lik
       <div class="manager-segmented is-tag" role="radiogroup" aria-label="Tag match">
         <label class="manager-segment is-active"><input type="radio" class="manager-segment-input" name="tag-match-1" checked><span class="manager-segment-label">Any of</span></label>
         <label class="manager-segment"><input type="radio" class="manager-segment-input" name="tag-match-1"><span class="manager-segment-label">All of</span></label>
-      </div>` : `
+      </div>`
+          : `
       <span class="manager-recipe-option-name-field">
         <span class="manager-recipe-option-chosen" data-recipe-option-chosen><span class="manager-recipe-option-plate"><i class="fas fa-cube manager-recipe-option-mark is-component"></i></span><span class="manager-recipe-option-chosen-name">Iron Ingot</span><button type="button" class="manager-recipe-option-clear"><i class="fa-solid fa-xmark"></i></button></span>
-      </span>`}
+      </span>`
+      }
       <div class="manager-recipe-option-controls">
         <div class="fab-stepper">
           <button type="button" class="fab-stepper-adjunct"><i class="fas fa-minus"></i></button>
@@ -678,7 +679,10 @@ test('a suggestion reads from the left edge the typed query does, under the host
         // The offset of the row's FIRST item from its own padding edge. Zero means the glyph
         // starts where the row starts; anything else is slack the row put in front of it.
         glyphIndent:
-          left(glyph) - (left(suggestion) + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth)),
+          left(glyph) -
+          (left(suggestion) +
+            Number.parseFloat(style.paddingLeft) +
+            Number.parseFloat(style.borderLeftWidth)),
         // …and where the LABEL lands against the query it is completing.
         labelIndent: left(label) - left(field),
         suggestionWidth: suggestion.getBoundingClientRect().width,
@@ -926,7 +930,8 @@ test("the tag catalogue's new-tag footer keeps a long name inside the 300px pane
       const label = at('label');
       const panelStyle = getComputedStyle(panel);
       return {
-        panelInner: panel.getBoundingClientRect().right - Number.parseFloat(panelStyle.paddingRight),
+        panelInner:
+          panel.getBoundingClientRect().right - Number.parseFloat(panelStyle.paddingRight),
         buttonRight: button.getBoundingClientRect().right,
         labelRight: label.getBoundingClientRect().right,
         clipped: label.scrollWidth > label.clientWidth,
@@ -1335,8 +1340,9 @@ function mountedGroupPage(body) {
       </head><body>${body}</body></html>`;
 }
 
-// Arial, not Signika: its natural wrap (flat about 706-710, members about 799-800) sits 7-11px under
-// the rules, so this test pins the rule values and not the real-font fit, which View Lab measures.
+// Arial, not Signika: this pins the rule values, which sit one line's worth of the two 26px line
+// controls and their gap above the controls-free natural wrap. `recipe-subject-controls-rendered` measures
+// the row with them.
 test('the widest result rows hold one line just over each wrap rule, and wrap by rule at it', async () => {
   const ranged = (entry, from, to) => ({ ...entry, selectionRange: { from, to } });
   const markup = await resultGroupMarkup([
@@ -1411,8 +1417,8 @@ test('the widest result rows hold one line just over each wrap rule, and wrap by
     const FLAT = '.manager-recipe-ingredient-set-groups';
     const MEMBERS = '.manager-recipe-result-group-members';
     for (const [list, rule, removeLine] of [
-      [FLAT, 719, 2],
-      [MEMBERS, 809, 1],
+      [FLAT, 783, 2],
+      [MEMBERS, 873, 1],
     ]) {
       const over = await layoutAt(list, rule + 1);
       assert.equal(over.length, 2, `${list}: two rows measured`);
@@ -1826,7 +1832,10 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
       assert.equal(entry.fontWeight, '600', `the design: the ${entry.kind} entry is 600`);
       assert.equal(entry.minHeight, '28px', `the design: a 28px ${entry.kind} entry`);
       assert.equal(entry.borderRadius, '7px', `the ${entry.kind} entry is concentric at 7`);
-      assert.ok(entry.height >= 28, `the ${entry.kind} entry paints 28px or more (${entry.height}px)`);
+      assert.ok(
+        entry.height >= 28,
+        `the ${entry.kind} entry paints 28px or more (${entry.height}px)`
+      );
       assert.equal(entry.glyphFontSize, '10px', 'the design: a 10px glyph');
       assert.equal(entry.glyphWidth, '14px', 'the design: a 14px glyph column');
       assert.ok(
@@ -1860,8 +1869,6 @@ test('the "or…" menu is a 150px panel of four tinted, one-word entries under i
     'the design fixes the panel at 150px through the class the measured panel carries'
   );
 });
-
-
 
 test("the requirement row's two dashed affordances paint at all, and at the design's two scales", async () => {
   // Measured rather than read from the sheet, which can declare a value it does not paint.
@@ -1978,7 +1985,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
     // The library choice-group unit's dashed `button.k-chip`: a 28px pill in the tag ink at
     // 11px/600, level with the 28px chips it stands among.
     assert.equal(report.tag.borderStyle, 'dashed', 'the `+ Tag` pill is an affordance too');
-    assert.equal(report.tag.height, 28, 'the drawing: 28px, the chips\' height');
+    assert.equal(report.tag.height, 28, "the drawing: 28px, the chips' height");
     assert.equal(report.tag.borderRadius, '999px', 'the drawing: a pill');
     assert.equal(report.tag.fontSize, '11px', 'the drawing: 11px');
     assert.equal(report.tag.fontWeight, '600', 'the drawing: 600');
@@ -2007,10 +2014,7 @@ test("the requirement row's two dashed affordances paint at all, and at the desi
     'the "or…" trigger is a bare button this sheet can style, not a Chip'
   );
   assert.doesNotMatch(
-    readFileSync(
-      resolve(__dirname, '../../src/ui/svelte/components/PickerRow.svelte'),
-      'utf8'
-    ),
+    readFileSync(resolve(__dirname, '../../src/ui/svelte/components/PickerRow.svelte'), 'utf8'),
     /\n\s+triggerChip\b/,
     'and so is `+ Tag`'
   );
@@ -2079,7 +2083,7 @@ test('Repeats is the "up to N, by roll" drawing\'s quiet 26px status button', as
       };
     });
 
-    assert.equal(report.height, 26, 'the drawing: 26px, under the family\'s 34px');
+    assert.equal(report.height, 26, "the drawing: 26px, under the family's 34px");
     assert.equal(report.radius, '7px', 'the drawing: a 7px corner');
     assert.equal(report.border, 'rgba(0, 0, 0, 0)', 'the drawing: no edge');
     assert.equal(report.color, report.secondary, 'the drawing: secondary ink');

@@ -13,6 +13,7 @@
   | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is. |
   | `disabled` | boolean | `false` | Forwarded to the `<button>`. |
   | `unavailable` | boolean | `false` | `Button`'s readable disabled form: `aria-disabled` and `is-unavailable`, never `disabled`, so the button keeps its tab stop and tooltip, draws the disabled face and swallows the press; the caller states why through `description`. |
+  | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the lit `is-pressed` face; any other value writes neither. A button that opens a dialog and only reads as set passes `class="is-pressed"` instead, so it claims no toggle. |
   | `onclick` | function | no-op | Forwarded, so a call site keeps its `event.stopPropagation()`. |
   | `children` | snippet | `undefined` | Content after the glyph, for a caller whose label is not an icon. |
   | `class` | class string | `''` | An extra class — a state such as `is-locked`, never a role — appended to the primitive's own. |
@@ -35,7 +36,7 @@
     that changes the text or disables the button, and unmounting it, close its own tooltip.
   - A caller's `title`, `data-tooltip`, `data-tooltip-html` or raw `data-tooltip-text` wins: the
     primitive writes no tooltip beside it and opens none on focus, so a hint belongs in `tooltip`.
-  - Class order is the root, the rung, the role, `is-unavailable`, then the caller's extra; the root
+  - Class order is the root, the rung, the role, `is-unavailable`, `is-pressed`, then the caller's extra; the root
     is the array's only literal, which `re-rooted-controls-host-independence.test.js` reads. No
     scoped `<style>`.
 -->
@@ -54,6 +55,7 @@
     description = '',
     disabled = false,
     unavailable = false,
+    pressed = undefined,
     onclick = () => {},
     children = undefined,
     class: extraClass = '',
@@ -98,6 +100,7 @@
       sizeClass,
       roleClass,
       unavailable === true ? 'is-unavailable' : '',
+      pressed === true ? 'is-pressed' : '',
       extraClass,
     ]
       .filter(Boolean)
@@ -161,6 +164,7 @@
   aria-label={accessibleName}
   aria-describedby={describedBy}
   aria-disabled={unavailable === true ? 'true' : undefined}
+  aria-pressed={pressed === true || pressed === false ? String(pressed) : undefined}
   data-tooltip-text={dataTooltipText ?? (tooltipText || undefined)}
   {disabled}
   {title}
