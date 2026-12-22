@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { Result } from '../src/models/Result.js';
 import {
   componentSubject,
   hiddenResultFor,
@@ -102,8 +103,12 @@ describe('writing a disclosure onto a row', () => {
     assert.equal(withDisclosure(row, { description: 'component' }).match.componentId, 'c1');
   });
 
-  it('keeps hidden fields only while hidden, and an own description with its text', () => {
-    assert.deepEqual(trimmedDisclosure({ hiddenName: 'x', hiddenHint: 'y' }), null);
+  it('keeps the stand-in words whether or not hidden, and an own description with its text', () => {
+    assert.deepEqual(trimmedDisclosure({ hiddenName: 'x', hiddenHint: 'y' }), {
+      hiddenName: 'x',
+      hiddenHint: 'y',
+    });
+    assert.equal(trimmedDisclosure({ hiddenName: '', hiddenHint: '' }), null);
     assert.deepEqual(
       trimmedDisclosure({
         description: 'own',
@@ -116,12 +121,32 @@ describe('writing a disclosure onto a row', () => {
     );
   });
 
-  it('toggles hidden, shedding the stand-in words when it shows again', () => {
+  it('toggles hidden, keeping the stand-in words so a misclick loses nothing', () => {
     const hidden = toggledHidden({ description: 'component' });
     assert.deepEqual(hidden, { description: 'component', hidden: true });
-    assert.deepEqual(toggledHidden({ ...hidden, hiddenName: 'N', hiddenHint: 'H' }), {
-      description: 'component',
+    const words = { ...hidden, hiddenName: 'N', hiddenHint: 'H' };
+    const shown = toggledHidden(words);
+    assert.deepEqual(shown, { description: 'component', hiddenName: 'N', hiddenHint: 'H' });
+    const row = result('c1', { disclosure: words });
+    const back = withDisclosure(row, toggledHidden(withDisclosure(row, shown).disclosure));
+    assert.equal(
+      JSON.stringify(back.disclosure),
+      JSON.stringify(withDisclosure(row, words).disclosure),
+      'turning the eye back on restores the same draft, key for key'
+    );
+  });
+
+  it('leaves the stand-in words of a shown result for the model to drop on save', () => {
+    const shown = { description: 'component', hiddenName: 'N', hiddenHint: 'H' };
+    const saved = new Result({ id: 'r1', componentId: 'c1', quantity: 1, disclosure: shown });
+    assert.deepEqual(saved.toJSON().disclosure, { description: 'component' });
+    const bare = new Result({
+      id: 'r1',
+      componentId: 'c1',
+      quantity: 1,
+      disclosure: { hiddenName: 'N' },
     });
+    assert.equal('disclosure' in bare.toJSON(), false, 'words alone persist nothing');
   });
 });
 

@@ -50,7 +50,7 @@
   const hidden = $derived(hideable && disclosure?.hidden === true);
   const sheet = $derived(disclosure?.openSheet === true);
 
-  // What the setting says, as the button's tooltip: the source, then the sheet where it opens.
+  // What the setting says, as the button's tooltip and description: the source, then the sheet where it opens.
   const WORDS = {
     own: ['TipOwn', 'Players read your description.'],
     component: ['TipComponent', 'Players read the component’s description.'],
@@ -95,6 +95,7 @@
       class={isSet(disclosure) ? 'is-pressed' : ''}
       ariaLabel={t('SeeLabel', 'What players see for {name}', { name })}
       tooltip={tip}
+      description={tip}
       data-recipe-disclosure-open=""
       onclick={() => (open = true)}
     />

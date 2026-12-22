@@ -4068,6 +4068,7 @@
           "RewardNoDescription": "No description — the player just sees {unit}.",
           "Disclosure": {
             "Title": "What players see",
+            "Subtitle": "{name} · {recipe}",
             "Close": "Close",
             "Cancel": "Cancel",
             "Done": "Done",
@@ -4077,6 +4078,7 @@
             "ModeNone": "None",
             "ModeComponent": "Component",
             "ModeOwn": "Yours",
+            "OwnLabel": "Your description",
             "OwnPlaceholder": "Players read this in place of the component’s description",
             "NoSourceText": "This component has no description.",
             "NoneNote": "Players see the picture and name, with no description.",

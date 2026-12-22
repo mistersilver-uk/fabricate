@@ -77,6 +77,9 @@
       ? t('DescriptionOnceCrafted', 'Description once crafted')
       : t('Description', 'Description')
   );
+  const observerState = $derived(
+    holders === null ? 'checking' : holders.length === 0 ? 'none' : 'some'
+  );
   const unwritten = $derived(mode === 'own' && ownText.trim() === '');
   const message = $derived(t('WriteFirst', 'Write a description first.'));
   const modes = $derived([
@@ -134,11 +137,15 @@
   scrim="dim"
   closeOnOutsideClick={false}
   title={t('Title', 'What players see')}
-  subtitle={recipeName ? `${name} · ${recipeName}` : name}
+  subtitle={recipeName ? t('Subtitle', '{name} · {recipe}', { name, recipe: recipeName }) : name}
   closeLabel={t('Close', 'Close')}
   footerStatus={statusLine}
   initialFocusSelector="[data-recipe-disclosure-modes] input:checked"
-  dialogProps={{ 'data-recipe-disclosure-dialog': '' }}
+  dialogProps={{
+    'data-recipe-disclosure-dialog': '',
+    'data-observer-state': observerState,
+    'data-description-heading': hidden ? 'once-crafted' : 'now',
+  }}
   onClose={onCancel}
 >
   {#snippet body()}
@@ -159,7 +166,7 @@
           <textarea
             class="manager-disclosure-text"
             rows="4"
-            aria-label={heading}
+            aria-label={t('OwnLabel', 'Your description')}
             placeholder={t(
               'OwnPlaceholder',
               'Players read this in place of the component’s description'
@@ -231,9 +238,11 @@
     resize: vertical;
   }
 
+  /* The source is a fixed 92px well that scrolls, so a long component text never grows the dialog. */
   .manager-disclosure-body :global(.manager-disclosure-source) {
     display: block;
-    min-height: 92px;
+    box-sizing: border-box;
+    height: 92px;
     overflow-y: auto;
   }
 

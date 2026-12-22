@@ -117,11 +117,11 @@ The settings are a `disclosure` on the line, or a recipe's `toolDisclosures` for
   A segmented None, Component, Yours chooses the description: None shows the picture and name, Component shows the component's own text, and Yours shows text written for this recipe.
   Yours with no text leaves Done unavailable rather than disabled, described by "Write a description first.", which the footer status says too.
   A toggle lets players open the Item sheet, and its note names the players who hold Observer access.
-  The dialog resolves the Item with async `fromUuid` when it opens, tests each user who is neither a GM nor banned, names their character or, where they have none, the user, and says when nobody qualifies.
+  The dialog resolves the Item with async `fromUuid` when it opens, tests each user who is neither a GM nor banned by the rule the player's sheet button follows (`ui-crafting-app/spec.md` § Item details), names their character or, where they have none, the user, and says when nobody qualifies.
   A Tool's dialog never offers hiding, and a hidden result's dialog heads its description "Description once crafted".
 - **Hide until crafted.**
   A hidden result opens a body beneath its row with "Call it" and "Describe it", both optional, and a closing line stating what the player sees until the character has made it: "Until it’s crafted, the player sees: {text}", or that there is no description and the player just sees the unknown item.
-  Showing the result again drops its stand-in words.
+  Showing the result again keeps its stand-in words in the draft, so turning the eye back on restores them, and saving a shown result stores none.
 - **Hiding later.**
   Hiding a result that characters have already made hides it again from them, because only an award made while it is hidden is recorded (`data-models/spec.md` § Discovered Results Flag).
 - **Row edits.**

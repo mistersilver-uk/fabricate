@@ -43,6 +43,7 @@ export const RECIPE_RAW = [
   'src/ui/svelte/apps/manager/recipe/toolDisclosureSubject.js',
   'src/utils/plainTextDescription.js',
   'src/ui/managerObserverServices.js',
+  'src/ui/svelte/util/itemSheetAccess.js',
   'src/ui/svelte/actions/dismissOnOutsideClick.js',
   'src/ui/svelte/actions/portal.js',
   'src/ui/svelte/actions/scrim.js',

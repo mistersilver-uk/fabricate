@@ -3,7 +3,8 @@
  * carry the controls, the subject each names, and the next draft disclosure for each edit.
  *
  * A draft disclosure is held as typed: the hidden fields are not trimmed here, so a field keeps its
- * text and its focus while the GM types, and the model's normalizer trims them on save.
+ * text and its focus while the GM types. The stand-in words stay in the draft while the result is
+ * shown, so turning the eye back on restores them; the model's normalizer drops them on save.
  */
 import { toValue } from '../../../components/pickerRowKinds.js';
 
@@ -27,7 +28,7 @@ export function componentSubject(entry, components) {
 export const isSet = (disclosure) =>
   Boolean(disclosure) && (Boolean(disclosure.description) || disclosure.openSheet === true);
 
-/** A disclosure with its blank and false members dropped, or `null` where nothing is left. */
+/** A disclosure with its blank and false members dropped, or `null` where nothing is left; stand-in words alone still count, so a shown result keeps them. */
 export function trimmedDisclosure(disclosure) {
   if (!disclosure) return null;
   const { description, text, openSheet, hidden, hiddenName, hiddenHint } = disclosure;
@@ -36,8 +37,8 @@ export function trimmedDisclosure(disclosure) {
     ...(description === 'own' && { text: textOf(text) }),
     ...(openSheet === true && { openSheet: true }),
     ...(hidden === true && { hidden: true }),
-    ...(hidden === true && hiddenName && { hiddenName }),
-    ...(hidden === true && hiddenHint && { hiddenHint }),
+    ...(textOf(hiddenName) && { hiddenName }),
+    ...(textOf(hiddenHint) && { hiddenHint }),
   };
   return Object.keys(next).length > 0 ? next : null;
 }
@@ -49,9 +50,9 @@ export function withDisclosure(entry, disclosure) {
   return next ? { ...rest, disclosure: next } : rest;
 }
 
-/** `disclosure` hidden until crafted, or shown again with its stand-in words dropped. */
+/** `disclosure` hidden until crafted, or shown again with its stand-in words kept for a return. */
 export function toggledHidden(disclosure) {
-  const { hidden, hiddenName: _name, hiddenHint: _hint, ...rest } = disclosure ?? {};
+  const { hidden, ...rest } = disclosure ?? {};
   return hidden === true ? rest : { ...rest, hidden: true };
 }
 

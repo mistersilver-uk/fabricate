@@ -377,3 +377,31 @@ describe('the View Lab shim records the tooltip a keyboard focus opens', () => {
     }
   });
 });
+
+describe('an icon button whose description repeats its tooltip', () => {
+  const settled = () => new Promise((done) => setTimeout(done, 0));
+  const describedIds = (button) => (button.getAttribute('aria-describedby') ?? '').split(' ');
+
+  it('leaves the words to the open tooltip, then holds its own description again', async () => {
+    withTooltip();
+    const words = 'Players read the component’s description.';
+    const button = await mountButton({ tooltip: words, description: words });
+    const own = button.querySelector('span[hidden]').id;
+    assert.deepEqual(describedIds(button), [own], 'at rest the description is read');
+    focus(button);
+    await settled();
+    assert.deepEqual(describedIds(button), ['tooltip'], 'the open tooltip says it once');
+    blur(button);
+    await settled();
+    assert.deepEqual(describedIds(button), [own], 'closed, the description is back');
+  });
+
+  it('keeps a description that says something else beside the open tooltip', async () => {
+    withTooltip();
+    const button = await mountButton({ tooltip: 'Hide it', description: 'Hidden until crafted' });
+    const own = button.querySelector('span[hidden]').id;
+    focus(button);
+    await settled();
+    assert.deepEqual(describedIds(button), ['tooltip', own]);
+  });
+});

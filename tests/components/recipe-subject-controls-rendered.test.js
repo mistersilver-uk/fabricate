@@ -336,6 +336,32 @@ describe('the line controls on the real editor at the 1024x640 floor', () => {
       await page.close();
     }
   });
+
+  it('bounds the component text in a 92px well that scrolls', async () => {
+    const long = Array.from({ length: 30 }, (_, index) => `Line ${index + 1} of the herb.`);
+    const componentOptions = COMPONENTS.map((component) =>
+      component.id === 'cmp-herb' ? { ...component, description: long.join('\n') } : component
+    );
+    const markup = await markupOf('ingredients', {
+      props: { componentOptions },
+      after: async (target) => {
+        target.querySelector('[data-recipe-disclosure-open]').click();
+        await tick();
+        await tick();
+      },
+    });
+    const page = await open(markup);
+    try {
+      const well = await page.evaluate(() => {
+        const node = document.querySelector('[data-recipe-disclosure-source]');
+        const { height } = node.getBoundingClientRect();
+        return { height, scrolls: node.scrollHeight > node.clientHeight };
+      });
+      assert.deepEqual(well, { height: 92, scrolls: true });
+    } finally {
+      await page.close();
+    }
+  });
 });
 
 /** The narrowest width at which every row of `list` holds one line, with the wrap rules off. */

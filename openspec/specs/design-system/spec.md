@@ -1681,10 +1681,12 @@ No `IconButton` carries a native `title`: a caller's hand-written `title`, `data
 A `Button` given `tooltip` and a `Stepper` adjunct given `decrementTooltip` or `incrementTooltip` MUST write and open its hint the same way, through the same facade, which each reads by the registry key `Symbol.for('fabricate.appTooltips')` that `APP_TOOLTIPS` names; a `Button` carrying a caller's own tooltip attribute, `title` or `data-locked` writes none.
 A `Button` or `IconButton` given `description` MUST draw it inside the control as an element under `hidden` with `display: none` restated inline as important, because a host rule that sets `display` beats the UA `[hidden]` rule and a drawn element would join the name.
 It names that element after the caller's own `aria-describedby` ids, and the facade's `holdDescribedBy` MUST hold that value after `tooltip` while Foundry's tooltip owns the control and alone once it does not, because Foundry writes `tooltip` alone on open and removes the attribute on close, so the description is read under keyboard focus too.
+An `IconButton` whose `description` is the very text its tooltip shows leaves it to the tooltip while that tooltip is open, so a screen reader hears it once, and holds its own description again once the tooltip closes.
 `tests/components/button-description-rendered.test.js` reads the name and description in Chromium, and `tests/components/button-description-tooltip-rendered.test.js` reads them at each Tab stop with the tooltip open.
 
 An `IconButton`'s `pressed` is a toggle's state: `true` or `false` writes `aria-pressed` and `true` draws the lit `is-pressed` face, and any other value writes neither.
 A button that opens a dialog and only reads as set passes the `is-pressed` class instead, so it claims no toggle.
+Under forced colours the lit face is the pressed `Button`'s, Highlight behind HighlightText with the repaint opted out, at rest and under the pointer, and its keyboard ring is CanvasText.
 The 26px rung is the one a recipe row's subject controls use.
 
 #### Scenario: A user Tabs to an icon button

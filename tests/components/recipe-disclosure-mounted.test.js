@@ -142,6 +142,26 @@ describe('the "what players see" controls on the recipe editor', () => {
     harness.remount();
   });
 
+  it('name the text field and the subtitle through their own keys, and declare its state', async () => {
+    const { target } = await mount('ingredients');
+    open(target)[0].click();
+    await tick();
+    await tick();
+    const root = dialog();
+    assert.equal(
+      root.querySelector('.manager-modal-subtitle').textContent,
+      recipeText('Disclosure.Subtitle', { name: 'Mountain Herb', recipe: 'Draught' })
+    );
+    assert.equal(root.getAttribute('data-description-heading'), 'now');
+    assert.ok(['checking', 'none', 'some'].includes(root.getAttribute('data-observer-state')));
+    await chooseMode('own');
+    assert.equal(
+      dialog().querySelector('[data-recipe-disclosure-text]').getAttribute('aria-label'),
+      recipeText('Disclosure.OwnLabel')
+    );
+    harness.remount();
+  });
+
   it('keep Done unavailable while Yours is blank, and say why', async () => {
     const { target, patches } = await mount('ingredients');
     open(target)[0].click();
@@ -198,6 +218,37 @@ describe('the "what players see" controls on the recipe editor', () => {
     harness.remount();
   });
 
+  it('keep the stand-in words while the eye is off, and restore them when it is on again', async () => {
+    const { target, patches } = await mount('results');
+    const eye = () => target.querySelector('[data-recipe-disclosure-hide]');
+    eye().click();
+    await tick();
+    eye().click();
+    await tick();
+    assert.equal(
+      'disclosure' in patches.at(-1).resultGroups[0].results[0],
+      false,
+      'hiding and showing again with nothing typed leaves the row as it was'
+    );
+    eye().click();
+    await tick();
+    const field = target.querySelector(':scope [data-recipe-hidden-body] input');
+    field.value = 'Murky draught';
+    field.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));
+    await tick();
+    eye().click();
+    await tick();
+    assert.ok(!target.querySelector('[data-recipe-hidden-body]'), 'the body closes when shown');
+    assert.deepEqual(patches.at(-1).resultGroups[0].results[0].disclosure, {
+      hiddenName: 'Murky draught',
+    });
+    eye().click();
+    await tick();
+    const restored = target.querySelector(':scope [data-recipe-hidden-body] input');
+    assert.equal(restored.value, 'Murky draught', 'turning the eye back on restores the words');
+    harness.remount();
+  });
+
   it('write an empty Tool map when the last disclosure is cleared', async () => {
     const recipe = { ...RECIPE, toolDisclosures: { 'tool-hammer': { description: 'component' } } };
     const { target, patches } = await mount('tools', { recipe });
@@ -207,6 +258,18 @@ describe('the "what players see" controls on the recipe editor', () => {
     dialog().querySelector('[data-recipe-disclosure-done]').click();
     await tick();
     assert.deepEqual(patches.at(-1).toolDisclosures, {});
+    harness.remount();
+  });
+
+  it('describe the control by the summary its tooltip shows', async () => {
+    const { target } = await mount('ingredients');
+    const button = open(target)[0];
+    const described = button.querySelector(
+      `:scope > [id="${button.getAttribute('aria-describedby')}"]`
+    );
+    assert.ok(Boolean(described), 'the control names a description');
+    assert.equal(described.textContent, button.getAttribute('data-tooltip-text'));
+    assert.equal(described.textContent, recipeText('Disclosure.TipNone'));
     harness.remount();
   });
 
