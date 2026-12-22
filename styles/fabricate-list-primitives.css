@@ -1127,11 +1127,17 @@
   border-bottom: 1px solid var(--fab-border);
 }
 
+/* The search slot is never narrower than the search field's own 180px, or the head line's whole width when that is less, so the count and actions wrap beneath it instead of drawing over it. */
 .fabricate-tree-table .fabricate-tree-table-search {
   display: flex;
-  flex: 1 1 160px;
+  flex: 1 1 180px;
   align-items: center;
   gap: var(--fab-space-2);
+  min-width: min(180px, 100%);
+}
+
+/* The field takes the slot's width, so the slot's floor is the only one and the field never overflows it. */
+.fabricate-tree-table .fabricate-tree-table-search .fabricate-search.fabricate-search {
   min-width: 0;
 }
 
@@ -1171,7 +1177,7 @@
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: var(--fab-tree-table-columns, 1fr);
+  grid-template-columns: var(--fab-tree-table-narrow, var(--fab-tree-table-columns, 1fr));
   align-items: stretch;
   background: var(--fab-bg-2);
 }
@@ -1194,7 +1200,7 @@
 .fabricate-tree-table .fabricate-tree-table-row {
   position: relative;
   display: grid;
-  grid-template-columns: var(--fab-tree-table-columns, 1fr);
+  grid-template-columns: var(--fab-tree-table-narrow, var(--fab-tree-table-columns, 1fr));
   align-items: stretch;
   min-height: 38px;
   border-top: 1px solid var(--fab-border);
@@ -1238,6 +1244,56 @@
   position: relative;
 }
 
+/* A column's `hideBelow` rung, as the data table's: while the scroll box is narrower than it the column's header and cells are not drawn, and the grid's tracks are the template written for that width, so a hidden column gives up its track. Only a table with a rung makes its scroll box a size container. */
+.fabricate-tree-table.has-hide-below .fabricate-tree-table-scroll {
+  container: fabricate-tree-table / inline-size;
+}
+
+.fabricate-tree-table.has-hide-below {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+@container fabricate-tree-table (width < 1024px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-1024);
+  }
+
+  .fabricate-tree-table .is-hide-below-1024 {
+    display: none;
+  }
+}
+
+@container fabricate-tree-table (width < 900px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-900);
+  }
+
+  .fabricate-tree-table .is-hide-below-900 {
+    display: none;
+  }
+}
+
+@container fabricate-tree-table (width < 640px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-640);
+  }
+
+  .fabricate-tree-table .is-hide-below-640 {
+    display: none;
+  }
+}
+
+@container fabricate-tree-table (width < 480px) {
+  .fabricate-tree-table .fabricate-tree-table-grid {
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-480);
+  }
+
+  .fabricate-tree-table .is-hide-below-480 {
+    display: none;
+  }
+}
+
 /* The tree cell's one line: chevron or gutter, glyph tile, label, lock, child count and sub; the label and the sub give way first. */
 .fabricate-tree-table .fabricate-tree-table-name {
   display: flex;
@@ -1259,7 +1315,7 @@
 
 .fabricate-tree-table .fabricate-tree-table-label {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 56px;
   overflow: hidden;
   color: var(--fab-text);
   font-size: 12.5px;

@@ -5617,6 +5617,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
         </div>
       <div class="unit" style="width:280px">
+        <span class="cap">filled card with a footer &mdash; the body scrolls, the footer holds the bottom edge under a rule</span>
+        <div class="k-card" style="height:220px;box-sizing:border-box">
+          <div style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600">Guild examination</div>
+          <div class="grow">
+            <span class="k-hint">1 activity filed here</span>
+          </div>
+          <div style="display:flex;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--fab-border)">
+            <button class="k-btn" style="height:30px;min-height:30px;border-radius:7px">Delete Guild examination</button>
+          </div>
+        </div>
+        </div>
+      <div class="unit" style="width:280px">
         <span class="cap">collapsible card, body in a well</span>
         <div class="k-card" style="padding:0">
           <div style="display:flex;gap:10px;align-items:center;padding:12px 16px">
@@ -5671,6 +5683,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             Colour never carries the state alone: the head&rsquo;s title or note says it in words.</li>
           <li><b>title &middot; note &middot; leading &middot; trailing</b> snippets &mdash; <b>recorded deviation</b>, for the published seam alone: one head, drawn only for a <code>title</code>, of a serif 15px level-3 title over an 11px note in the muted ink, or the secondary ink on a toned card, between a leading tile and trailing controls, which drop beneath the tile and heading once the two would fall under 8rem and wrap among themselves, never growing past the head.
             It is the one head every companion card shares, not a vocabulary a caller extends; no in-app card draws it.</li>
+          <li><b>fill</b> boolean, default <code>false</code> &mdash; only <code>true</code> fills: the card takes the height of the box it is placed in, which must have one, its children sit in a body that scrolls under the head, and a titled card&rsquo;s body is a region named by its title.
+            It emits <code>is-fill</code>, and any other value, a string or a number included, draws the card at its content height.</li>
+          <li><b>footer</b> snippet, default <code>undefined</code> &mdash; drawn after the body and pinned to the bottom edge under a 1px <code>--fab-border</code> rule, its children at the inline end, for the action that closes the card; the published seam takes it as a content slot, and a card with neither <code>fill</code> nor <code>footer</code> draws its children directly as it always did.</li>
           <li><b>noteInline</b> boolean, default <code>false</code>, unpublished &mdash; emits <code>is-note-inline</code>: the note follows the title on its line, wrapping beneath it in a narrow card, and the trailing controls centre on them; the recipe Preview&rsquo;s Setup card draws it.</li>
           <li><b>class</b> string, default <code>''</code> &mdash; an EXTRA class, appended after the primitive&rsquo;s own and never replacing it.
             Every modifier other than <code>flush</code> travels this way, and a caller rule it keys places the card without restating its box.</li>
@@ -7691,12 +7706,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/TreeTable.svelte</code> and read here from its <code>$props()</code>.
           The rows are a <code>role="treegrid"</code> of <code>row</code>, <code>rowheader</code> and <code>gridcell</code> elements with one tab stop.</li>
         <li><b>rows</b> {id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?}[], flat and in drawn order; a row whose <code>parentId</code> names a top-level row is its child, and any other row is top-level <span class="req">required</span> &middot; <b>ariaLabel</b> the treegrid&rsquo;s name <span class="req">required</span></li>
-        <li><b>columns</b> the <code>&lt;DataTable&gt;</code> column shape, {key, label, cell?, cellLabel?, width?, align?, rowHeader?}; the <code>rowHeader</code> column, else the first, is the tree column; a figure&rsquo;s <code>cellLabel</code>, a <code>{count}</code> string or {one, other}, is how it reads, the words around <code>{count}</code> read and not drawn, so &ldquo;{count} activities&rdquo; reads &ldquo;2 activities&rdquo;, and a row is described by its other cells</li>
+        <li><b>columns</b> the <code>&lt;DataTable&gt;</code> column shape, {key, label, cell?, cellLabel?, width?, align?, rowHeader?}; the <code>rowHeader</code> column, else the first, is the tree column, and a column&rsquo;s <code>hideBelow</code>, 480, 640, 900 or 1024, stops drawing it and its track while the table&rsquo;s scroll box is narrower, never the tree column or the first, any other value being no rung; the tree column&rsquo;s track is never under 152px, so the other columns keep their widths and the table scrolls; a figure&rsquo;s <code>cellLabel</code>, a <code>{count}</code> string or {one, other}, is how it reads, the words around <code>{count}</code> read and not drawn, so &ldquo;{count} activities&rdquo; reads &ldquo;2 activities&rdquo;, and a row is described by its other cells</li>
         <li><b>expandedIds</b> the open parents, a toggle holding until it is passed again; absent, every parent the viewer has not closed &middot; <b>onToggle</b> (id, expanded), on a chevron press or Right and Left</li>
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (id), on a row press or Enter; with it, each row carries <code>aria-selected</code></li>
         <li><b>checkable</b> &middot; <b>checkedIds</b> &middot; <b>onCheck</b> (id, checked), on a box press or Space, never selecting the row &middot; <b>checkLabel</b> the check column&rsquo;s name</li>
         <li><b>childCountTemplate</b> &ldquo;{count} children&rdquo;, or {one, other} &middot; <b>lockedLabel</b> what a locked row says &middot; <b>guides</b>, default true</li>
-        <li><b>heading</b> &middot; <b>search</b> a snippet filling the heading line &middot; <b>count</b> after it &middot; <b>actions</b> a snippet at the line&rsquo;s end &middot; <b>empty</b> {icon, title, hint, action} &middot; <b>onEmptyAction</b> ()</li>
+        <li><b>heading</b> &middot; <b>search</b> a snippet filling the heading line, never narrower than the search field&rsquo;s own 180px, so the count and actions wrap beneath it &middot; <b>count</b> after it &middot; <b>actions</b> a snippet at the line&rsquo;s end &middot; <b>empty</b> {icon, title, hint, action} &middot; <b>onEmptyAction</b> ()</li>
         <li><b>reorderable</b> grips and Alt+arrow moves on unlocked rows &middot; <b>onReorder</b> (id, parentId, index), reported and never applied &middot; <b>reparent</b> Alt+Left and Alt+Right and drops across levels; a row with children stays at the top level &middot; <b>pinLocked</b> no move before a locked sibling, <code>index</code> counting unlocked rows</li>
         <li><b>announcementTemplate</b> {name}, {position}, {total}, {parent} &middot; <b>gripLabel</b> the grip&rsquo;s tooltip &middot; <b>topDropHeadLabel</b>, <b>topDropLabel</b> and <b>topRefusedLabel</b> {name}, the header zone&rsquo;s, the tail&rsquo;s and the refused header&rsquo;s words &middot; <b>filtered</b> a search drawing a flat list of matches and every child of a matching parent &middot; <b>parentTemplate</b> &ldquo;In {parent}&rdquo;</li>
         <li><b>idStem</b> each row&rsquo;s id stem &middot; <b>density</b> <code>default</code> | <code>compact</code> &middot; <b>class</b> and a rest spread on the root</li>

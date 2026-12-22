@@ -62,6 +62,11 @@ const SEARCH_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-responsive.css: .fabricate-search.fabricate-search',
 ]);
 
+/** The tree table's one rule on the field its search slot holds, which lets it shrink to the slot. */
+const SEARCH_SLOT_RULES = Object.freeze([
+  'styles/fabricate-list-primitives.css: .fabricate-tree-table .fabricate-tree-table-search .fabricate-search.fabricate-search',
+]);
+
 /** The one caller rule held off a published field by a `data-*` hook of the Manager's own, above it. */
 const SEARCH_HOOK_RULES = Object.freeze([
   'src/ui/svelte/apps/manager/ToolsBrowserView.svelte: [data-manager-tools-search] :global(.fabricate-search)',
@@ -94,14 +99,14 @@ function compactOnly(complex) {
 const reachingOf = (census) => census.filter(({ safe, complex }) => !safe && !compactOnly(complex));
 
 describe('the module sheet and every component style against the published SearchField', () => {
-  // Of the selectors that name the root, the fourteen family rules and the hook rule reach a
-  // published field; three compact rules need `is-compact` only through `:where()`; the rest sit on
+  // Of the selectors that name the root, the fourteen family rules, the slot rule and the hook rule
+  // reach a published field; three compact rules need `is-compact` only through `:where()`; the rest sit on
   // a class no published key writes or under a pinned ancestor. The census size is not pinned.
-  it('reaches a published field through its fourteen family rules and one hook rule, of those that name its root', () => {
+  it('reaches a published field through its fourteen family rules, the tree table’s slot rule and one hook rule, of those that name its root', () => {
     const census = shippedCensus(SEARCH, 'SearchField');
     assert.deepEqual(
       writtenOf(reachingOf(census)),
-      [...SEARCH_FAMILY_RULES, ...SEARCH_HOOK_RULES].sort(byName)
+      [...SEARCH_FAMILY_RULES, ...SEARCH_SLOT_RULES, ...SEARCH_HOOK_RULES].sort(byName)
     );
     const compact = census.filter(({ safe, complex }) => !safe && compactOnly(complex));
     assert.equal(compact.length, 3, 'held off only by the :where() the census does not read');

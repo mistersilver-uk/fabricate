@@ -24,32 +24,61 @@ import { SHIPPED, byName, gatedRoot } from './helpers/publishedComponentGate.js'
 
 const COMPONENT = 'src/ui/svelte/components/TreeTable.svelte';
 
-/** The root: the classes `density`, `onSelectRow` and `reorderable` write beside it, and no ancestor above it. */
+/**
+ * The root: the classes `density`, `onSelectRow`, `reorderable` and a column's `hideBelow` write
+ * beside it, and no ancestor above it.
+ */
 const TREE = Object.freeze({
   root: 'fabricate-tree-table',
-  writable: new Set(['is-compact', 'is-selectable', 'is-reorderable']),
+  writable: new Set(['is-compact', 'is-selectable', 'is-reorderable', 'has-hide-below']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
   undrawn: new Set(),
 });
 
+const SHEET = 'styles/fabricate-list-primitives.css';
+/** The grid's track rule and each rung's hiding rule, inside `@container fabricate-tree-table`. */
+const GRID_RULE = `${SHEET}: .fabricate-tree-table .fabricate-tree-table-grid`;
+const HIDE_RULES = Object.freeze(
+  [1024, 900, 640, 480].map((rung) => `${SHEET}: .fabricate-tree-table .is-hide-below-${rung}`)
+);
+const RUNG_RULES = Object.freeze([GRID_RULE, ...HIDE_RULES]);
+const CONTAINER_RULE = `${SHEET}: .fabricate-tree-table.has-hide-below .fabricate-tree-table-scroll`;
+
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TREE, 'TreeTable');
 
 describe('the module sheet and every component style against the published TreeTable', () => {
-  it('names its root in 51 selectors, each of which a published tree table can match', () => {
+  it('names its root in 62 selectors, each of which a published tree table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 51);
+    assert.equal(shipped.length, 62);
     assert.deepEqual(writtenOf(reachingOf(shipped)), writtenOf(shipped));
     assert.deepEqual(staleAncestors(TREE, shipped, publishedManagerClasses()), []);
   });
 
   it('draws a published tree table alike under any ancestor, and reads no data hook', () => {
     const reaching = reachingOf(census());
-    assert.deepEqual(placementFaults(reaching, TREE, []), []);
+    assert.deepEqual(placementFaults(reaching, TREE, RUNG_RULES), []);
     assert.deepEqual(dataHooksOf(reaching), []);
+  });
+
+  it('holds its rungs in a container query on its own scroll box, so no ancestor answers it', () => {
+    const reaching = reachingOf(census());
+    assert.deepEqual(
+      reaching.filter(({ within }) => within.includes('@container')).map(({ written }) => written),
+      HIDE_RULES.flatMap((rule) => [GRID_RULE, rule])
+    );
+    const declaring = reaching.filter(({ rule }) =>
+      rule.block.children.some(({ property }) => property === 'container')
+    );
+    assert.deepEqual(writtenOf(declaring), [CONTAINER_RULE]);
+    assert.ok(
+      placementFaults(reaching, TREE, RUNG_RULES.slice(1)).includes(
+        `${GRID_RULE} sits inside @container`
+      )
+    );
   });
 
   it('publishes no class, and states the fabricate root', () => {
@@ -72,6 +101,7 @@ describe('the module sheet and every component style against the published TreeT
     );
     assert.deepEqual([...tokens].filter((token) => onRoot.has(token)).sort(byName), [
       'fabricate-tree-table',
+      'has-hide-below',
       'is-compact',
       'is-reorderable',
       'is-selectable',
