@@ -613,24 +613,25 @@ export const CASES = Object.freeze([
   }),
   playerCase({
     id: 'player-test-companion-badge',
-    label: 'Player app — TEST companion tab with a runtime work-count badge',
+    label:
+      'Player app — TEST companion tab with a runtime work-count badge, on the open tab so its pip shows on the active tile',
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerProviderBadge: '1' },
     steps: [],
-    expectSelector: '[data-player-nav-badge="ext:downtime:board"]',
+    expectSelector: '[data-player-nav-badge="ext:downtime:projects"]',
     expectAttributes: [
       // The badge is a described image, never part of the tab's name.
-      { selector: '[data-player-nav-badge="ext:downtime:board"]', name: 'role', value: 'img' },
+      { selector: '[data-player-nav-badge="ext:downtime:projects"]', name: 'role', value: 'img' },
       {
-        selector: '[data-player-nav-badge="ext:downtime:board"]',
+        selector: '[data-player-nav-badge="ext:downtime:projects"]',
         name: 'aria-label',
         value: '3 need you',
       },
       {
-        selector: '[data-player-nav-tab="ext:downtime:board"]',
+        selector: '[data-player-nav-tab="ext:downtime:projects"]',
         name: 'aria-describedby',
-        value: 'player-nav-tooltip-ext:downtime:board player-nav-badge-ext:downtime:board',
+        value: 'player-nav-tooltip-ext:downtime:projects player-nav-badge-ext:downtime:projects',
       },
     ],
     expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],

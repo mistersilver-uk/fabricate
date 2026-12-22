@@ -375,7 +375,7 @@ async function mountPlayerApp(content, params) {
       })
     );
     if (params.playerProviderBadge) {
-      playerExtensions.publicApi.setPlayerNavTabBadge('downtime', 'board', {
+      playerExtensions.publicApi.setPlayerNavTabBadge('downtime', 'projects', {
         count: 3,
         accessibleName: '3 need you',
       });
