@@ -1242,6 +1242,11 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
             loads.push(['crafting', ...args]);
           },
         },
+        inventory: {
+          reloadOnDocumentChange: () => {
+            loads.push(['inventory']);
+          },
+        },
       });
       const fire = (id) => hooks.callAll('updateActor', { id }, runFlag);
       loads.length = 0;
@@ -1249,7 +1254,7 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       assert.deepEqual(loads, [['journal', true]]);
       loads.length = 0;
       fire('actor-C');
-      assert.deepEqual(loads, [['crafting', true]]);
+      assert.deepEqual(loads, [['crafting', true], ['inventory']]);
       loads.length = 0;
       craftingActor = 'actor-Z';
       journalActor = 'actor-C';

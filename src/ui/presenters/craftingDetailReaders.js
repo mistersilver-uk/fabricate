@@ -48,6 +48,7 @@ export function craftingDetailReaders({
 export const withItemDetails = (model, itemDetails) =>
   model && itemDetails ? { ...model, itemDetails } : model;
 
+// ratchet-exempt(benchmark): craftingListing.buildRecipeDetail.library@1000, craftingListing.buildRecipeDetail.library@5000 and craftingListing.buildRecipeDetail.library@10000: one opened recipe tallies the held Items once more, for the count each item's details state
 /** The held count of each component id in a snapshot's `componentTallies(system)`. */
 export const ownedCounter = (tallies) => (componentId) =>
   tallies?.quantityByComponentId?.get(String(componentId)) ?? 0;

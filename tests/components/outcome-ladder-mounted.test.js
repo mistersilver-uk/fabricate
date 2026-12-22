@@ -220,9 +220,11 @@ describe('OutcomeLadder openable yields', () => {
     const presses = [];
     const target = await ladder.mount({
       tiers: [{ id: 'pass', name: 'Pass', yields }],
-      onYield: (item) => presses.push(item.id),
+      onYield: (item) => {
+        presses.push(item.id);
+      },
     });
-    const buttons = [...target.querySelectorAll('[data-outcome-yield] button')];
+    const buttons = [...target.querySelectorAll(':scope [data-outcome-yield] button')];
     assert.equal(buttons.length, 1);
     assert.equal(buttons[0].getAttribute('aria-label'), 'Steel Ingot, ×2. View details');
     assert.equal(buttons[0].getAttribute('data-keyboard-focus'), 'true');
