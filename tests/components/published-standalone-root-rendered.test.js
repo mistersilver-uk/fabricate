@@ -60,6 +60,7 @@ const TONED_WELLS = TONES.map((tone) => `well-tone-${tone}`);
 /** The specimens in which Tab from the sentinel reaches nothing. */
 const UNREACHED = Object.freeze([
   'card-filled',
+  'card-fill',
   ...TONED_CARDS,
   'button-disabled',
   'stepper-disabled',
@@ -78,6 +79,7 @@ const UNREACHED = Object.freeze([
 /** The specimens no pointer is moved over, and those whose hover target need not change. */
 const UNHOVERED = Object.freeze([
   'card-filled',
+  'card-fill',
   ...TONED_CARDS,
   'well-labelled',
   'well-unlabelled',

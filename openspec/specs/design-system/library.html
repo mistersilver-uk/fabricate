@@ -4105,7 +4105,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>TintSwatches.svelte</code>&rsquo;s <code>$props()</code>.</li>
           <li><b>value</b> a tint key, matched exactly, default <code>&apos;&apos;</code> &mdash; any other value checks no swatch &middot; <b>tints</b> an array of tint keys, drawn in its order once each, an unknown key dropped; absent, or naming no tint, all ten &middot; <b>labels</b> <code>{ [tint]: text }</code>, final display text naming a swatch, else Fabricate&rsquo;s own tint name</li>
-          <li><b>bodyLabel</b> string, the group&rsquo;s name, required by contract &middot; <b>noneLabel</b> and <b>noneChecked</b> &mdash; a leading No-colour radio, drawn only beside <b>onClear</b>, and whether it is checked</li>
+          <li><b>ariaLabel</b> string, the group&rsquo;s name, required by contract &middot; <b>noneLabel</b> and <b>noneChecked</b> &mdash; a leading No-colour radio, drawn only beside <b>onClear</b>, and whether it is checked</li>
           <li><b>Event contract:</b> <b>onChange</b>(token) when a swatch that is not checked is chosen &middot; <b>onClear</b>() when the No-colour radio is; the strip draws no state of its own</li>
         </ul>
       </div>

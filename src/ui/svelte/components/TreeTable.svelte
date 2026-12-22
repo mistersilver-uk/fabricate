@@ -259,6 +259,7 @@
   }
 
   const kindOf = (column) => cellKind(column);
+  const pressEmpty = () => onEmptyAction();
   const emptyAction = $derived(
     onEmptyAction && own(empty?.action?.label) ? empty.action.label : ''
   );
@@ -490,8 +491,7 @@
   {:else}
     <div class="fabricate-tree-table-empty">
       <EmptyState icon={empty?.icon ?? ''} title={empty?.title ?? ''} hint={empty?.hint ?? ''}
-        >{#if emptyAction}<Button onclick={() => onEmptyAction()}>{emptyAction}</Button
-          >{/if}</EmptyState
+        >{#if emptyAction}<Button onclick={pressEmpty}>{emptyAction}</Button>{/if}</EmptyState
       >
     </div>
   {/if}

@@ -62,7 +62,7 @@
 .fabricate-search.fabricate-search {
   position: relative;
   flex: 1 1 260px;
-  min-width: 180px;
+  min-width: var(--fab-search-min-width, 180px);
 }
 
 .fabricate-manager .manager-filter {
@@ -1127,18 +1127,15 @@
   border-bottom: 1px solid var(--fab-border);
 }
 
-/* The search slot is never narrower than the search field's own 180px, or the head line's whole width when that is less, so the count and actions wrap beneath it instead of drawing over it. */
+/* The search slot is never narrower than the search field's own 180px, or the head line's whole width when that is less, so the count and actions wrap beneath it instead of drawing over it. The field's own floor is lifted, so it never overflows the slot. */
 .fabricate-tree-table .fabricate-tree-table-search {
+  --fab-search-min-width: 0px;
+
   display: flex;
   flex: 1 1 180px;
   align-items: center;
   gap: var(--fab-space-2);
   min-width: min(180px, 100%);
-}
-
-/* The field takes the slot's width, so the slot's floor is the only one and the field never overflows it. */
-.fabricate-tree-table .fabricate-tree-table-search .fabricate-search.fabricate-search {
-  min-width: 0;
 }
 
 .fabricate-tree-table .fabricate-tree-table-search > * {
@@ -1268,7 +1265,7 @@
 
 @container fabricate-tree-table (width < 1024px) {
   .fabricate-tree-table .fabricate-tree-table-grid {
-    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-1024);
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-1024, var(--fab-tree-table-columns));
   }
 
   .fabricate-tree-table .is-hide-below-1024 {
@@ -1278,7 +1275,7 @@
 
 @container fabricate-tree-table (width < 900px) {
   .fabricate-tree-table .fabricate-tree-table-grid {
-    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-900);
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-900, var(--fab-tree-table-columns));
   }
 
   .fabricate-tree-table .is-hide-below-900 {
@@ -1288,7 +1285,7 @@
 
 @container fabricate-tree-table (width < 640px) {
   .fabricate-tree-table .fabricate-tree-table-grid {
-    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-640);
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-640, var(--fab-tree-table-columns));
   }
 
   .fabricate-tree-table .is-hide-below-640 {
@@ -1298,7 +1295,7 @@
 
 @container fabricate-tree-table (width < 480px) {
   .fabricate-tree-table .fabricate-tree-table-grid {
-    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-480);
+    --fab-tree-table-narrow: var(--fab-tree-table-columns-below-480, var(--fab-tree-table-columns));
   }
 
   .fabricate-tree-table .is-hide-below-480 {

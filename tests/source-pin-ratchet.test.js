@@ -128,6 +128,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/sourceScan.js': 'corpus',
   'tests/helpers/standaloneRootMeasurement.js': 'fixture',
   'tests/helpers/staticComponentPage.js': 'fixture',
+  'tests/helpers/treeTableNarrowPage.js': 'fixture',
   'tests/helpers/staticImportGraph.js': 'ast',
   'tests/helpers/stepperSourceContract.js': 'legacy-scan',
   'tests/helpers/structureContract.js': 'ast',
