@@ -45,6 +45,7 @@ Alchemy and Iterative recipes have their own screens and do not open this window
 
 Your GM can keep a result secret until your character has made it.
 Until then its row shows a question mark, a stand-in name and its quantity, and the window shows an **Undiscovered** chip and any hint your GM wrote.
+Without a hint it says "You’ll find out what this is once you’ve made it."
 It shows no picture, tags, description or item sheet for the real item.
 Where the GM wrote no name, the stand-in reads "Unknown item".
 
@@ -68,7 +69,7 @@ The Journal names the item, and the row shows the real item the next time you lo
 ## Opening the item sheet
 
 When your GM allows it, the window offers **Open item sheet**.
-The sheet opens on top of Foundry's other windows, and the details window closes first.
+The details window closes and the item's sheet opens.
 
 The button appears only when all of these hold.
 

@@ -20,7 +20,7 @@ No existing recipe shows more until you change it, and nothing needs migrating.
 
 ## Choose what a line says
 
-Each component line has a **What players see** button beside its name.
+Each component line has a **What players see** icon button beside its name.
 It opens a dialog with three choices for the description.
 
 | Choice | The player reads |
@@ -30,11 +30,12 @@ It opens a dialog with three choices for the description.
 | **Yours** | Text you write for this recipe, in place of the component's. |
 
 **Yours** needs some text.
-**Done** stays reachable while it is empty, and says "Write a description first."
+**Done** does nothing while it is empty, and a note beside it says "Write a description first."
 **Cancel** drops the dialog's changes, and **Done** stages them in the recipe draft, so they save with the recipe.
 
 The same dialog has a switch to let players open the item sheet.
 Its note names the players, by their character, who hold Observer access to the item, and says when nobody does.
+On a hidden result, the note says they can open it once it is discovered.
 A player who lacks Observer access never sees the button, whatever you choose here, and Fabricate never raises anyone's access.
 Raise it in Foundry's own permissions for the item, or for its compendium.
 

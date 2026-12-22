@@ -210,7 +210,7 @@ This is the shared deletion primitive behind erasing a single recipe, resetting 
 | `actor` | `Actor` | The actor whose knowledge is cleared |
 | `recipeIds` | `string[]` | Recipe ids to forget |
 | `options.freeLearnBudget` | `boolean` | Free the consumed learn budget so a capped book permits re-learning (default `true`) |
-| `options.clearDiscovery` | `boolean` | Also clear each recipe's discovery progress (default `false`) |
+| `options.clearDiscovery` | `boolean` | Also clear each recipe's discovery progress and the results the actor has discovered in it (default `false`) |
 
 When `freeLearnBudget` is `true`, a cleared entry frees one consumed learn slot only when four things all hold: it names a source book, the actor still holds that book, the recipe still resolves, and that book actually caps learning.
 An entry failing any of the first three is an orphan case and gets no budget math at all: an auto-learned entry (no recorded source book), a source book the actor no longer holds, or a recipe id that no longer resolves.
@@ -221,14 +221,14 @@ See [Knowledge]({% link crafting/knowledge.md %}#learned-recipes-tab) for how th
 
 ### forgetSystemLearnedRecipes(actor, systemId, options)
 
-Resets one crafting system's learned recipes for one actor, along with their discovery progress.
+Resets one crafting system's learned recipes for one actor, along with their discovery progress and discovered results.
 Learned records whose recipe no longer resolves to a system are left in place.
 
 **Returns:** `Promise<{ success: boolean, count: number }>`
 
 ### forgetAllLearnedRecipes(actor, options)
 
-Resets every learned recipe for one actor across all crafting systems, along with every discovery-progress record.
+Resets every learned recipe for one actor across all crafting systems, along with every discovery-progress record and every discovered result.
 
 **Returns:** `Promise<{ success: boolean, count: number }>`
 
