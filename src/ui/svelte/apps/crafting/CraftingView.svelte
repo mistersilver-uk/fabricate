@@ -18,6 +18,7 @@
   import RecipeDetail from './RecipeDetail.svelte';
   import ShoppingList from './ShoppingList.svelte';
   import RunSummaryPanel from './RunSummaryPanel.svelte';
+  import ItemDetailsProvider from './ItemDetailsProvider.svelte';
   import PlayerViewState from '../PlayerViewState.svelte';
 
   let { services = null } = $props();
@@ -272,85 +273,88 @@
 </script>
 
 <PlayerViewState branches={viewStates}>
-  <div class="crafting-view-container">
-    <div class="crafting-view-grid" data-crafting-state="populated">
-      <div class="crafting-view-column crafting-view-column-left">
-        <RecipeBrowser
-          recipes={store?.pageItems ?? []}
-          search={store?.search ?? ''}
-          selectedRecipeId={selectedSummary?.id ?? null}
-          totalCount={store?.visibleRecipes?.length ?? 0}
-          pageIndex={store?.page ?? 0}
-          pageSize={store?.pageSize ?? 12}
-          favouritesOnly={store?.favouritesOnly ?? false}
-          craftableOnly={store?.craftableOnly ?? false}
-          systemFilter={store?.systemFilter ?? null}
-          systems={store?.availableSystems ?? []}
-          categoryFilter={store?.categoryFilter ?? null}
-          categories={store?.availableCategories ?? []}
-          favouriteIds={store?.favouriteIds ?? []}
-          {onSelect}
-          {onSearch}
-          {onAddToShoppingList}
-          {onToggleFavourite}
-          {onToggleFavourites}
-          {onToggleCraftable}
-          {onSystemChange}
-          {onCategoryChange}
-          onPageChange={(index) => store?.setPage(index)}
-          onPageSizeChange={(size) => store?.setPageSize(size)}
-        />
-      </div>
+  <!-- The detail pane's rows and the run summary open item details through this provider's host. -->
+  <ItemDetailsProvider recipe={selectedRecipe} actorName={actorBar?.selectedActor?.name ?? ''}>
+    <div class="crafting-view-container">
+      <div class="crafting-view-grid" data-crafting-state="populated">
+        <div class="crafting-view-column crafting-view-column-left">
+          <RecipeBrowser
+            recipes={store?.pageItems ?? []}
+            search={store?.search ?? ''}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            totalCount={store?.visibleRecipes?.length ?? 0}
+            pageIndex={store?.page ?? 0}
+            pageSize={store?.pageSize ?? 12}
+            favouritesOnly={store?.favouritesOnly ?? false}
+            craftableOnly={store?.craftableOnly ?? false}
+            systemFilter={store?.systemFilter ?? null}
+            systems={store?.availableSystems ?? []}
+            categoryFilter={store?.categoryFilter ?? null}
+            categories={store?.availableCategories ?? []}
+            favouriteIds={store?.favouriteIds ?? []}
+            {onSelect}
+            {onSearch}
+            {onAddToShoppingList}
+            {onToggleFavourite}
+            {onToggleFavourites}
+            {onToggleCraftable}
+            {onSystemChange}
+            {onCategoryChange}
+            onPageChange={(index) => store?.setPage(index)}
+            onPageSizeChange={(size) => store?.setPageSize(size)}
+          />
+        </div>
 
-      <section class="crafting-view-column crafting-view-column-center" data-crafting-detail>
-        <RecipeDetail
-          recipe={selectedRecipe}
-          {selectedSetId}
-          {craftability}
-          {rollResult}
-          busy={craftInFlight}
-          {onChoose}
-          {onChooseOption}
-          {onCraft}
-          onContinue={openInJournal}
-          {progressiveStages}
-          {canReorderStages}
-          {stageAnnouncement}
-          {onReorderStage}
-          {onReorderStageSettled}
-          steps={selectedRecipe?.steps ?? []}
-          {rail}
-          {activeStepId}
-          {displayedStepId}
-          {authorityRefusal}
-        />
-      </section>
-
-      <section class="crafting-view-column crafting-view-column-right" data-crafting-right>
-        {#if showRunSummary}
-          <RunSummaryPanel
+        <section class="crafting-view-column crafting-view-column-center" data-crafting-detail>
+          <RecipeDetail
             recipe={selectedRecipe}
+            {selectedSetId}
+            {craftability}
             {rollResult}
-            {awardPending}
-            canCraft={craftability?.canCraft === true}
             busy={craftInFlight}
-            onCraftNext={onCraft}
-            onDismiss={onDismissRun}
-            onOpenRun={openInJournal}
+            {onChoose}
+            {onChooseOption}
+            {onCraft}
+            onContinue={openInJournal}
+            {progressiveStages}
+            {canReorderStages}
+            {stageAnnouncement}
+            {onReorderStage}
+            {onReorderStageSettled}
+            steps={selectedRecipe?.steps ?? []}
+            {rail}
+            {activeStepId}
+            {displayedStepId}
+            {authorityRefusal}
           />
-        {:else}
-          <ShoppingList
-            aggregate={store?.shoppingAggregate ?? null}
-            entries={shoppingEntries}
-            onIncrement={(id) => store?.addToShoppingList(id, 1)}
-            onDecrement={(id) => store?.decrementShoppingList(id)}
-            onRemove={(id) => store?.removeFromShoppingList(id)}
-            onClear={() => store?.clearShoppingList()}
-          />
-        {/if}
-      </section>
+        </section>
+
+        <section class="crafting-view-column crafting-view-column-right" data-crafting-right>
+          {#if showRunSummary}
+            <RunSummaryPanel
+              recipe={selectedRecipe}
+              {rollResult}
+              {awardPending}
+              canCraft={craftability?.canCraft === true}
+              busy={craftInFlight}
+              onCraftNext={onCraft}
+              onDismiss={onDismissRun}
+              onOpenRun={openInJournal}
+            />
+          {:else}
+            <ShoppingList
+              aggregate={store?.shoppingAggregate ?? null}
+              entries={shoppingEntries}
+              onIncrement={(id) => store?.addToShoppingList(id, 1)}
+              onDecrement={(id) => store?.decrementShoppingList(id)}
+              onRemove={(id) => store?.removeFromShoppingList(id)}
+              onClear={() => store?.clearShoppingList()}
+            />
+          {/if}
+        </section>
+      </div>
     </div>
-  </div>
+  </ItemDetailsProvider>
 </PlayerViewState>
 
 <style>

@@ -662,6 +662,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/DetailsButton.svelte",
+      "library": "<DetailsButton>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The unstyled button that makes a row's whole identity open its details, as `library.html`'s `<DetailsButton>` entry states.",
+        "The crafting detail's plan, tool, output and stage rows and `OutcomeLadder`'s openable yield draw it, so it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Kicker.svelte",
       "library": "<Kicker>",
       "status": "shipped",

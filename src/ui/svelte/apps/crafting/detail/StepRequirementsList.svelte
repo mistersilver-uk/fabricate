@@ -114,6 +114,7 @@
               result={null}
               idPrefix={`fabricate-req-step-${step.id ?? index}`}
               nested
+              stepId={step.id ?? ''}
               {...railFor(step)}
             />
           </div>

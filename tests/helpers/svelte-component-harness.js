@@ -601,6 +601,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/CircumstanceBanner.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceRecord.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
 ]);
 
 // The run detail's whole tree, shared by the suites that mount `RunDetail.svelte` itself: its
@@ -883,6 +884,11 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // `craftingStore` words a refused additional-dice choice through the prompt presenter.
   ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
   ...CHECK_EVIDENCE_RAW_MODULES,
+  'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+  'src/ui/svelte/actions/scrim.js',
+  'src/ui/svelte/util/modalFocus.js',
+  'src/ui/svelte/util/itemSheetAccess.js',
 ]);
 
 // Every transitive `.svelte` module in the player Crafting tab tree (plus the shared Pagination
@@ -984,6 +990,11 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // The identity row `RecipeDetailHeader` composes.
   'src/ui/svelte/apps/PlayerDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/CraftingView.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
+  'src/ui/svelte/apps/crafting/ItemDetailsModal.svelte',
+  'src/ui/svelte/apps/crafting/DiscoveryNotices.svelte',
+  'src/ui/svelte/components/Modal.svelte',
+  'src/ui/svelte/apps/crafting/ItemDetailsProvider.svelte',
 ]);
 
 /**

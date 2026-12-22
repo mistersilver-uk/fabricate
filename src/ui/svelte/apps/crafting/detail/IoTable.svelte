@@ -34,6 +34,14 @@
   import { withRowData } from '../../../util/dataTableCells.js';
   import Well from '../../../components/Well.svelte';
   import AwardPill from './AwardPill.svelte';
+  import DetailsButton from '../../../components/DetailsButton.svelte';
+  import {
+    detailsOpener,
+    getItemDetailsHost,
+    resultSource,
+    toolDetailsKey,
+    toolSource,
+  } from '../itemDetailsContext.js';
 
   let {
     craftability = null,
@@ -61,7 +69,11 @@
     idPrefix = 'fabricate-req',
     // True inside a step's card, so the plan draws as a well one level down.
     nested = false,
+    // The step this table belongs to when the recipe has several, which prefixes its details keys.
+    stepId = '',
   } = $props();
+
+  const host = getItemDetailsHost();
 
   const slots = $derived(buildRequirementSlots(craftability, { chosenGroupIds }));
   const plan = $derived(buildConsumptionPlan(craftability, { chosenGroupIds }));
@@ -90,12 +102,48 @@
   );
   const overshoots = $derived(essenceOvershoots(craftability?.essencePool ?? null));
 
+  // A Tool, or one alternative of an any-one-of Tool, read live so its availability is never stale.
+  function liveTool(toolId) {
+    for (const tool of tools) {
+      if (tool.toolId === toolId) return tool;
+      const match = (tool.alternatives ?? []).find((option) => option.toolId === toolId);
+      if (match) return match;
+    }
+    return null;
+  }
+
+  function toolOpener(tool) {
+    const available = tool.available === true;
+    return detailsOpener(host, toolDetailsKey(tool, stepId), {
+      name: tool.name,
+      state: localize(
+        available ? 'FABRICATE.App.Crafting.Io.Available' : 'FABRICATE.App.Crafting.Io.Unavailable'
+      ),
+      source: () => {
+        const live = liveTool(tool.toolId);
+        return live ? toolSource(live) : null;
+      },
+    });
+  }
+
+  function outputOpener(item, choice) {
+    return detailsOpener(host, item.detailsKey, {
+      name: item.name,
+      state: item.amountText ?? `×${item.qty ?? 1}`,
+      source: () => resultSource({ choice, amount: item.amountText ?? `×${item.qty ?? 1}` }),
+    });
+  }
+
   function essenceLabel(state) {
     return String(state?.name ?? state?.label ?? state?.type ?? state?.essenceType ?? '');
   }
   function essenceIcon(state) {
     return normalizeEssenceIcon(state?.icon);
   }
+
+  // An All-of whose parts open is drawn as those parts, so each part is its own openable row.
+  const openableParts = (item) =>
+    item.kind === 'allOf' && (item.parts ?? []).some((part) => host?.has(part.detailsKey));
 
   const column = (key, label, extra = {}) => ({ key, label: localize(label), ...extra });
   const essenceColumns = [
@@ -113,10 +161,17 @@
   ];
 </script>
 
-{#snippet identity(artwork, name, labelClass, nameClass)}
+{#snippet identity(artwork, name, labelClass, nameClass, open = null, key = '')}
   <span class={labelClass}>
-    <Medallion art={artwork.art} icon={artwork.icon} alt="" size={26} />
-    <span class={nameClass}>{name}</span>
+    {#if open}
+      <DetailsButton label={open.label} onclick={open.open} data-details-key={key}>
+        <Medallion art={artwork.art} icon={artwork.icon} alt="" size={26} />
+        <span class={nameClass}>{name}</span>
+      </DetailsButton>
+    {:else}
+      <Medallion art={artwork.art} icon={artwork.icon} alt="" size={26} />
+      <span class={nameClass}>{name}</span>
+    {/if}
   </span>
 {/snippet}
 
@@ -160,7 +215,9 @@
               resolveCraftingArt(option.img),
               option.name,
               'crafting-io-tool-label',
-              'crafting-io-name'
+              'crafting-io-name',
+              toolOpener(option),
+              toolDetailsKey(option, stepId)
             )}
             <Chip density="list" tone={statusChipTone(chip.status)}>{chip.label}</Chip>
           </li>
@@ -172,7 +229,9 @@
       resolveCraftingArt(tool.img),
       tool.name,
       'crafting-io-tool-label',
-      'crafting-io-name'
+      'crafting-io-name',
+      toolOpener(tool),
+      toolDetailsKey(tool, stepId)
     )}
   {:else}
     <Chip
@@ -192,8 +251,8 @@
       <!-- A choice group: who chooses and how many, over its alternatives. -->
       <Well label={item.name}>
         <ul class="crafting-io-outputs">
-          {#each item.members as member, memberIndex (member.name + memberIndex)}
-            <AwardPill item={member} variant="output" />
+          {#each item.members as member, memberIndex (member.detailsKey || member.name + memberIndex)}
+            <AwardPill item={member} variant="output" choice />
           {/each}
         </ul>
       </Well>
@@ -201,12 +260,20 @@
       <!-- A group's amounts are its alternatives', so its own amount cell states none. -->
       <span class="crafting-io-output-none" aria-hidden="true">—</span>
     {/if}
+  {:else if column.key === 'name' && openableParts(item)}
+    <ul class="crafting-io-outputs is-parts">
+      {#each item.parts as part, partIndex (part.detailsKey || part.name + partIndex)}
+        <AwardPill item={part} variant="output" />
+      {/each}
+    </ul>
   {:else if column.key === 'name'}
     {@render identity(
       resolveCraftingArt(item.img, item.glyph),
       item.name,
       'crafting-io-label',
-      'crafting-io-name crafting-io-output-name'
+      'crafting-io-name crafting-io-output-name',
+      outputOpener(item, false),
+      item.detailsKey
     )}
   {:else}
     <span class="crafting-io-output-qty">{item.amountText ?? `×${item.qty ?? 1}`}</span>
@@ -244,7 +311,7 @@
         {onPickForMe}
         chooser={openStacks.length > 0 || poolOpen ? chooser : null}
       />
-      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} />
+      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} {stepId} />
     </div>
   {/if}
 
@@ -271,7 +338,7 @@
       rows={withRowData(tools, (tool) => ({
         'data-io-satisfied': tool.available ? 'true' : 'false',
       }))}
-      rowKey={(tool, index) => tool.componentId ?? `${tool.name}-${index}`}
+      rowKey={(tool, index) => tool.toolId ?? tool.componentId ?? `${tool.name}-${index}`}
       cell={toolCell}
     />
   {/if}
@@ -283,7 +350,7 @@
       heading={localize('FABRICATE.App.Crafting.Io.Output')}
       columns={outputColumns}
       rows={withRowData(outputs, (item) => ({ 'data-io-output': item.kind ?? 'component' }))}
-      rowKey={(item, index) => `${item.name}-${index}`}
+      rowKey={(item, index) => item.detailsKey || `${item.name}-${index}`}
       cell={outputCell}
     />
   {/if}

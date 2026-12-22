@@ -201,6 +201,7 @@ a{color:var(--fab-accent)}
 input[type=number]{appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .k-hint{font-size:10.5px;line-height:1.5;color:var(--fab-text-subtle)}
+.k-details{display:inline-flex;align-items:center;gap:var(--fab-space-2);margin:0;padding:0;border:0;background:none;color:var(--fab-text);font:inherit;text-align:start;cursor:pointer}
 /* `KickerHeading`: a kicker and its hint on one baseline row, the hint in the first ink that clears 4.5:1. */
 .k-khead{display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px}
 .k-khead .k-hint{color:var(--fab-text-muted)}
@@ -5180,6 +5181,48 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
     <div class="delta ok"><b>Shipped.</b>
       The shape was recorded as a bare line until a second independent caller named it, and the premium companion&rsquo;s Rewards tab is that caller, drawing it through the published seam; Fabricate&rsquo;s own captions are still bare lines in this face.</div>
+  </div>
+
+  <div class="spec" data-status="shipped" data-status-DetailsButton="shipped">
+    <div class="spec-head">
+      <h4>&lt;DetailsButton&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">The unstyled button that makes one row&rsquo;s whole identity open its details.
+        It draws nothing of its own, so a row that gains it keeps the geometry it had.</p>
+    </div>
+    <div class="stage">
+      <div class="unit">
+        <span class="cap">an openable row identity</span>
+        <div style="display:flex;align-items:center;gap:var(--fab-space-2)">
+          <button class="k-details" type="button" aria-label="Binding Chalk, 2 needed. View details">Binding Chalk</button>
+        </div>
+        <span class="k-hint">Whatever the row draws as its identity, art and name, is the button; the amount beside it stays outside, so the button names the item and the row keeps its layout.</span>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>box</b> no padding, border, ground or shadow; an inline flex of its content at <code>--fab-space-2</code>, shrinking to its parent</li>
+          <li><b>type</b> inherited from the row, never restated</li>
+          <li><b>focus</b> the module ring on <code>:focus-visible</code>; <code>data-keyboard-focus="true"</code> so Foundry keeps the keys</li>
+          <li><b>hover</b> underlines the row&rsquo;s text; nothing else moves</li>
+          <li><b>name</b> the row&rsquo;s visible name, its state and the verb &ldquo;View details&rdquo;</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li class="k-hint"><b>Read from <code>DetailsButton.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
+          <li><b>label</b> &mdash; the already-localized accessible name</li>
+          <li><b>onclick</b> &mdash; called with the click event</li>
+          <li><b>children</b> &mdash; the row&rsquo;s identity</li>
+          <li><b>...rest</b> on the <code>&lt;button&gt;</code>, written after its own attributes, for a <code>data-*</code> hook</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Shipped.</b>
+      The crafting detail&rsquo;s plan, tool, output and stage rows, and <code>&lt;OutcomeLadder&gt;</code>&rsquo;s openable yield, draw it.</div>
   </div>
 </section>
 

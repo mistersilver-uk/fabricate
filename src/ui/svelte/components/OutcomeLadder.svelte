@@ -8,12 +8,15 @@
   `resolveCraftingArt` finds art, else its 9px glyph. Each tier, its band, its pill and each yield
   take per-item `props`; the root takes `class` and a rest spread. A caller may pass `yieldRow(item)`
   to draw each yield as its own row, as the recipe Preview's ListRow cards, in place of the chip; the
-  yields then lay out as short cards in a column grid.
+  yields then lay out as short cards in a column grid. A caller may pass `onYield(item, event)`: a
+  yield that also carries an `openLabel`, its already-localized accessible name, is drawn as a
+  `DetailsButton` inside its chip and calls it on a press; any other yield stays plain.
 -->
 <script>
   import { essenceTintStyle } from '../util/essenceTint.js';
   import { resolveCraftingArt } from '../util/craftingArtResolution.js';
   import Chip from './Chip.svelte';
+  import DetailsButton from './DetailsButton.svelte';
   import Kicker from './Kicker.svelte';
   import Medallion from './Medallion.svelte';
 
@@ -27,6 +30,7 @@
     successLabel = '',
     failureLabel = '',
     yieldRow = undefined,
+    onYield = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
@@ -38,6 +42,21 @@
   const markOf = (item) =>
     resolveCraftingArt(item.art ?? item.img ?? '', item.icon || 'fas fa-box');
 </script>
+
+{#snippet yieldFace(item, mark)}
+  {#if mark.art}
+    <!-- ratchet-exempt(design-system): a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would grow every chip -->
+    <Medallion art={mark.art} icon={mark.icon} alt="" size={14} />
+  {:else}
+    <i
+      class={['fab-outcome-yield-glyph', mark.icon]}
+      style={essenceTintStyle(item.tint, '--fab-outcome-yield-tint')}
+      aria-hidden="true"
+    ></i>
+  {/if}
+  <span class="fab-outcome-yield-name" title={item.name}>{item.name}</span>
+  {#if item.quantity != null}<span class="fab-outcome-yield-quantity">{item.quantity}</span>{/if}
+{/snippet}
 
 <section class={['fab-outcome-ladder', extraClass]} {...rest} data-outcome-ladder>
   {#if label || hint}
@@ -99,20 +118,17 @@
                 class:is-group={Boolean(item.detail)}
                 data-outcome-yield
               >
-                {#if mark.art}
-                  <!-- ratchet-exempt(design-system): a 14px inline mark inside a 24px yield chip, not a record tile; the art ladder's 22 would grow every chip -->
-                  <Medallion art={mark.art} icon={mark.icon} alt="" size={14} />
+                {#if onYield && item.openLabel}
+                  <DetailsButton
+                    label={item.openLabel}
+                    onclick={(event) => onYield(item, event)}
+                    {...item.openProps}
+                  >
+                    {@render yieldFace(item, mark)}
+                  </DetailsButton>
                 {:else}
-                  <i
-                    class={['fab-outcome-yield-glyph', mark.icon]}
-                    style={essenceTintStyle(item.tint, '--fab-outcome-yield-tint')}
-                    aria-hidden="true"
-                  ></i>
+                  {@render yieldFace(item, mark)}
                 {/if}
-                <span class="fab-outcome-yield-name" title={item.name}>{item.name}</span>
-                {#if item.quantity != null}<span class="fab-outcome-yield-quantity"
-                    >{item.quantity}</span
-                  >{/if}
                 {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
               </span>
             {/if}
@@ -244,6 +260,11 @@
   .fab-outcome-yield > :global(.fab-medallion),
   .fab-outcome-yield-glyph {
     align-self: center;
+  }
+
+  /* An openable yield's button carries the chip's own gap, so the chip reads as it did. */
+  .fab-outcome-yield > :global(.fab-details-button) {
+    gap: var(--fab-space-chip);
   }
 
   .fab-outcome-yield-glyph {

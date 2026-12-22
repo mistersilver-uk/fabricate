@@ -20,7 +20,7 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../..');
 const read = (path) => readFileSync(resolve(repoRoot, path), 'utf8');
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
-const SCOPED = ['OutcomeLadder', 'Kicker', 'Medallion', 'Chip'];
+const SCOPED = ['OutcomeLadder', 'Kicker', 'Medallion', 'Chip', 'DetailsButton'];
 
 const harness = createMountedComponentHarness({
   repoRoot,

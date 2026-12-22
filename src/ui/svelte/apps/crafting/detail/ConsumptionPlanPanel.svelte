@@ -29,6 +29,13 @@
   import EssenceContribution from './EssenceContribution.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
+  import DetailsButton from '../../../components/DetailsButton.svelte';
+  import {
+    detailsOpener,
+    ingredientDetailsKey,
+    getItemDetailsHost,
+    useSource,
+  } from '../itemDetailsContext.js';
 
   let {
     // `{ rows, pending }` from buildConsumptionPlan.
@@ -42,10 +49,28 @@
     formatList = localeFormatList,
     // Inside a card the plan is a well, because a card never contains a card.
     nested = false,
+    // The step the plan belongs to when the recipe has several, which prefixes its details keys.
+    stepId = '',
   } = $props();
 
   const rows = $derived(Array.isArray(plan?.rows) ? plan.rows : []);
   const pending = $derived(Array.isArray(plan?.pending) ? plan.pending : []);
+
+  // A component row opens its details when the recipe holds an entry for it. The modal reads the
+  // row's need and holding from the live plan, so a changed choice cannot leave it stale.
+  const host = getItemDetailsHost();
+  function opener(row) {
+    const source = () => {
+      const live = rows.find((candidate) => candidate.key === row.key);
+      return live ? useSource(live) : null;
+    };
+    const state = localize('FABRICATE.App.Crafting.ItemDetails.Needed', { count: row.quantity });
+    return detailsOpener(host, ingredientDetailsKey(row, stepId), {
+      name: row.name,
+      state,
+      source,
+    });
+  }
 
   function pendingLabel(entry) {
     return entry.kind === 'essence'
@@ -62,6 +87,26 @@
   );
 </script>
 
+{#snippet identity(row)}
+  <Medallion {...resolveCraftingArt(row.img, 'fa-solid fa-cube')} alt="" size={30} glyph={13.5} />
+  <span class="consumption-plan-body">
+    <span class="consumption-plan-name">{row.name}</span>
+    {#if row.contributions.length > 0}
+      <span class="consumption-plan-contributions">
+        {#each row.contributions as contribution (contribution.essenceId)}
+          <EssenceContribution
+            icon={contribution.icon}
+            name={contribution.name}
+            amount={contribution.amount}
+            required={contribution.required}
+            colorToken={contribution.colorToken}
+          />
+        {/each}
+      </span>
+    {/if}
+  </span>
+{/snippet}
+
 {#snippet body()}
   <div class="consumption-plan">
     <p class="consumption-plan-title">
@@ -74,27 +119,19 @@
     {:else}
       <ul class="consumption-plan-rows">
         {#each rows as row (row.key)}
+          {@const open = opener(row)}
           <li class="consumption-plan-row" data-consumption-row={row.key}>
-            <Medallion
-              {...resolveCraftingArt(row.img, 'fa-solid fa-cube')}
-              alt=""
-              size={30}
-              glyph={13.5}
-            />
-            <span class="consumption-plan-body">
-              <span class="consumption-plan-name">{row.name}</span>
-              {#if row.contributions.length > 0}
-                <span class="consumption-plan-contributions">
-                  {#each row.contributions as contribution (contribution.essenceId)}
-                    <EssenceContribution
-                      icon={contribution.icon}
-                      name={contribution.name}
-                      amount={contribution.amount}
-                      required={contribution.required}
-                      colorToken={contribution.colorToken}
-                    />
-                  {/each}
-                </span>
+            <span class="consumption-plan-identity">
+              {#if open}
+                <DetailsButton
+                  label={open.label}
+                  onclick={open.open}
+                  data-details-key={ingredientDetailsKey(row, stepId)}
+                >
+                  {@render identity(row)}
+                </DetailsButton>
+              {:else}
+                {@render identity(row)}
               {/if}
             </span>
             <!--
@@ -172,6 +209,14 @@
   }
 
   .consumption-plan-row {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
+  }
+
+  .consumption-plan-identity {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);

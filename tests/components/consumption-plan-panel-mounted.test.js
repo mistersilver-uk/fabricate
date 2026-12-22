@@ -23,6 +23,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/foundryIconVocabulary.js',
   'src/ui/svelte/util/foundryIconCatalogue.js',
   'src/ui/svelte/util/foundryIconCatalogue.json',
+  'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+  'src/ui/presenters/itemDetailsKeys.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
@@ -36,6 +38,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
+    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/crafting/detail/ConsumptionPlanPanel.svelte',
 });

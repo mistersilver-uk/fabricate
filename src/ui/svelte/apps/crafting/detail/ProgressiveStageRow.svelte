@@ -39,9 +39,26 @@
 </script>
 
 <script>
+  import DetailsButton from '../../../components/DetailsButton.svelte';
   import Medallion from '../../../components/Medallion.svelte';
+  import { detailsOpener, getItemDetailsHost, resultSource } from '../itemDetailsContext.js';
 
   let { stage = null, layout = 'inline', stateChip = undefined } = $props();
+
+  // A stage naming a component opens its details, where the recipe holds an entry for it.
+  const host = getItemDetailsHost();
+  const opener = $derived(
+    detailsOpener(host, stage?.detailsKey, {
+      name: stage?.name ?? '',
+      source: () => resultSource(),
+    })
+  );
+  // A veiled stage draws the question glyph its projection names, never a picture.
+  const mark = $derived(
+    stage?.veiled === true
+      ? { art: '', icon: stage.glyph }
+      : { art: stage?.img || '', icon: stage?.glyph }
+  );
 
   const stacked = $derived(layout === 'stacked');
   const known = (value) => value !== null && value !== undefined;
@@ -76,17 +93,38 @@
   {/if}
 {/snippet}
 
+{#snippet face(size)}
+  <Medallion art={mark.art} icon={mark.icon || undefined} alt="" {size} />
+{/snippet}
+
+{#snippet nameText()}
+  <span class="progressive-stage-name" title={stacked ? undefined : stage?.name || undefined}
+    >{stage?.name}</span
+  >
+{/snippet}
+
+{#snippet button()}
+  <DetailsButton label={opener.label} onclick={opener.open} data-details-key={stage.detailsKey}>
+    {#if !stacked}{@render face(22)}{/if}
+    {@render nameText()}
+  </DetailsButton>
+{/snippet}
+
 <div class="progressive-stage" class:is-stacked={stacked}>
   {#if stacked}
-    <Medallion art={stage?.img || ''} alt="" size={30} />
+    {@render face(30)}
     <span class="progressive-stage-identity">
-      <span class="progressive-stage-name">{stage?.name}</span>
+      {#if opener}{@render button()}{:else}{@render nameText()}{/if}
       <span class="progressive-stage-numbers">{@render numbers()}</span>
       {#if stateChip}{@render stateChip(stage)}{/if}
     </span>
   {:else}
-    <Medallion art={stage?.img || ''} alt="" size={22} />
-    <span class="progressive-stage-name" title={stage?.name || undefined}>{stage?.name}</span>
+    {#if opener}
+      <span class="progressive-stage-identity-inline">{@render button()}</span>
+    {:else}
+      {@render face(22)}
+      {@render nameText()}
+    {/if}
     <span class="progressive-stage-numbers">
       {@render numbers()}
       {#if stateChip}{@render stateChip(stage)}{/if}
@@ -109,6 +147,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* An openable stage's identity takes the name's flexible share, so the numbers stay at the end. */
+  .progressive-stage-identity-inline {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .progressive-stage-numbers {

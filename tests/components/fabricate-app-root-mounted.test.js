@@ -189,6 +189,11 @@ const harness = createMountedComponentHarness({
     'src/utils/rollFormulaRollability.js',
     'src/utils/sourceReferenceUnion.js',
     'src/utils/sourceUuid.js',
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
+    'src/ui/svelte/actions/scrim.js',
+    'src/ui/svelte/util/modalFocus.js',
+    'src/ui/svelte/util/itemSheetAccess.js',
   ],
   compiledModules: [
     ...WORKPIECE_VIEW_COMPILED_MODULES,
@@ -334,6 +339,11 @@ const harness = createMountedComponentHarness({
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/apps/FabricateAppRoot.svelte',
+    'src/ui/svelte/apps/crafting/ItemDetailsModal.svelte',
+    'src/ui/svelte/apps/crafting/DiscoveryNotices.svelte',
+    'src/ui/svelte/components/DetailsButton.svelte',
+    'src/ui/svelte/components/Modal.svelte',
+    'src/ui/svelte/apps/crafting/ItemDetailsProvider.svelte',
   ],
   // The real Actor selection store, for the companion's `selectActor` path.
   runeModules: ['src/ui/svelte/stores/actorBarStore.svelte.js'],
