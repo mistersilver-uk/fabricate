@@ -32,6 +32,9 @@
         "Collapse": "Hide the children of {name}",
         "InParent": "In {parent}",
         "DropTop": "Drop here to make {name} the last top-level row",
+        "DropTopHead": "Drop here to make {name} a top-level row",
+        "DropTopRefused": "{name} is already the last top-level row",
+        "Grip": "Drag to move",
         "MovedInto": "Moved {name} into {parent}, position {position} of {total}.",
         "MovedToTop": "Moved {name} to the top level, position {position} of {total}."
       },

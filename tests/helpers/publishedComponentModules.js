@@ -79,6 +79,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/dropUtils.js',
   'src/ui/svelte/util/treeTableRows.js',
   'src/ui/svelte/util/treeTableWords.js',
+  'src/ui/svelte/util/treeTableIds.js',
   'src/ui/svelte/util/treeTableMoves.js',
 ]);
 

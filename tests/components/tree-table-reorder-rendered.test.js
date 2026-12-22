@@ -1,7 +1,7 @@
 /**
  * The published `TreeTable`'s moves in Chromium, mounted through the real seam under the module
- * sheet: the 14px grip before a top-level row's chevron and after a child's indent, the glyphs
- * and the guide still on the lead, the grip the topmost element under the pointer, and real
+ * sheet: the 14px grip leading every row, the glyphs in one column and the guide still hanging
+ * from the parent's chevron, the grip the topmost element under the pointer, and real
  * pointer drags from a grip onto a row and onto the top-level zone, each reported once and
  * applied by the page as a companion would.
  * Limit: Chromium only; Font Awesome's webfont is not loaded, so a glyph's own box is unmeasured.
@@ -33,12 +33,21 @@ const twoFrames = (page) =>
 async function inFixture(body) {
   const page = await server.newPage({ viewport: VIEWPORT });
   const errors = [];
+  const logged = [];
   page.on('pageerror', (error) => {
     errors.push(String(error));
   });
+  page.on('response', (response) => {
+    if (response.status() >= 400) logged.push(`${response.status()} ${response.url()}`);
+  });
   try {
     await page.goto(server.url('/tests/fixtures/tree-table-reorder/index.html'));
-    await page.waitForFunction(() => globalThis.__treeTableReady === true);
+    await page
+      .waitForFunction(() => globalThis.__treeTableReady === true, null, { timeout: 15_000 })
+      .catch((error) => {
+        const why = [...errors, ...logged].join('; ') || error.message;
+        throw new Error(`the fixture never mounted: ${why}`);
+      });
     await twoFrames(page);
     const answer = await body(page);
     assert.deepEqual(errors, [], 'no page error');
@@ -73,7 +82,7 @@ const order = (page) =>
   );
 
 describe('the published TreeTable moves in Chromium', () => {
-  it('draws a 14px grip before a top-level chevron and after a child indent, the glyphs in one column', async () => {
+  it('leads every row with a 14px grip, the guide still hanging from the parent chevron', async () => {
     const box = await inFixture((page) =>
       page.evaluate(() => {
         const row = (id) =>
@@ -82,7 +91,6 @@ describe('the published TreeTable moves in Chromium', () => {
         const grip = (id) => rect(row(id).querySelector('.fabricate-tree-table-grip'));
         const glyph = (id) => rect(row(id).querySelector('.fab-medallion'));
         const chevron = rect(row('work').querySelector('[data-tree-table-chevron]'));
-        const gutter = rect(row('patrol').querySelector('.fabricate-tree-table-gutter'));
         const guide = rect(row('patrol').querySelector('.fabricate-tree-table-guide'));
         const tree = row('work').querySelector('.is-tree');
         const inset = Number.parseFloat(getComputedStyle(tree).paddingLeft);
@@ -91,9 +99,8 @@ describe('the published TreeTable moves in Chromium', () => {
           lockedTrack: grip('work').width,
           gripPull: grip('work').left - (rect(tree).left + inset),
           chevronAfterGrip: chevron.left - grip('work').right,
-          childGripAfterIndent: grip('patrol').left - gutter.right,
-          childGripUnderChevron: grip('patrol').right - chevron.right,
-          guideOnIndent: guide.left - (gutter.left + gutter.width / 2),
+          gripsAlign: grip('patrol').left - grip('work').left,
+          guideAxis: guide.left - (chevron.left + chevron.width / 2),
           glyphsAlign: glyph('patrol').left - glyph('work').left,
           leafAlign: glyph('travel').left - glyph('work').left,
         };
@@ -103,16 +110,8 @@ describe('the published TreeTable moves in Chromium', () => {
     assert.equal(box.lockedTrack, GRIP_WIDTH, 'a locked row keeps the empty track');
     assert.equal(box.gripPull, -GRIP_PULL, 'pulled into the space before it');
     assert.equal(box.chevronAfterGrip, GAP, 'the gap after the grip');
-    assert.equal(box.childGripAfterIndent, GAP - GRIP_PULL, 'a child draws it after its indent');
-    assert.equal(
-      box.childGripUnderChevron,
-      0,
-      'a child’s grip ends where its parent’s chevron does'
-    );
-    assert.ok(
-      Math.abs(box.guideOnIndent) <= 1,
-      `the guide runs down the indent: ${box.guideOnIndent}`
-    );
+    assert.equal(box.gripsAlign, 0, 'a child’s grip stands under its parent’s');
+    assert.ok(Math.abs(box.guideAxis) <= 1, `the guide hangs from the chevron: ${box.guideAxis}`);
     assert.equal(box.glyphsAlign, 0, 'a child’s glyph stands under its parent’s');
     assert.equal(box.leafAlign, 0);
   });

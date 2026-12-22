@@ -18,10 +18,6 @@ export const siblingsOf = (nodes, parentId) => nodes.filter((node) => node.paren
 export const isMovable = (node, reorderable) =>
   Boolean(reorderable) && Boolean(node) && !isLocked(node);
 
-/** The move keys a movable row takes, as `aria-keyshortcuts` names them. */
-export const moveShortcuts = (reparent) =>
-  ['Up', 'Down', ...(reparent ? ['Left', 'Right'] : [])].map((key) => `Alt+Arrow${key}`).join(' ');
-
 /**
  * The move of row `id` to `slot` among `parentId`'s other children, `''` the top level. Refused
  * for a locked or unknown row, a parent that is not a top-level row or is the row, a row with
@@ -80,6 +76,14 @@ export function keyMove(nodes, id, key, options = {}) {
   return null;
 }
 
+const MOVE_KEYS = Object.freeze(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+/** The move keys row `id` takes now, as `aria-keyshortcuts` names them: each `keyMove` allows. */
+export const moveShortcuts = (nodes, id, options = {}) =>
+  MOVE_KEYS.filter((key) => keyMove(nodes, id, key, options))
+    .map((key) => `Alt+${key}`)
+    .join(' ');
+
 /** The move that files row `id` last at the top level, the drop zones' one target. */
 export function topEndMove(nodes, id, options = {}) {
   return planMove(nodes, id, '', lastSlot(nodes, id, ''), options);
@@ -93,26 +97,44 @@ function besideSlot(nodes, id, over, after) {
   return others.findIndex((node) => node.id === over.id) + (after ? 1 : 0);
 }
 
-function beside(nodes, id, over, after, options) {
+/**
+ * The drop beside `over`. After an `open` parent the row lands after its children, so the mark
+ * goes on the last of them, the row the landing line is drawn under.
+ */
+function beside(nodes, id, over, after, options, open = false) {
   const move = planMove(nodes, id, over.parentId, besideSlot(nodes, id, over, after), options);
-  return move && { move, mark: after ? 'after' : 'before', at: over.id };
+  const last = after && open ? siblingsOf(nodes, over.id).at(-1) : null;
+  return move && { move, mark: after ? 'after' : 'before', at: (last ?? over).id };
+}
+
+/**
+ * A drop that takes row `id` out to the top level after `over`'s parent, marked after the
+ * parent's last child, where it lands.
+ */
+function outdent(nodes, id, over, options) {
+  const slot = outdentSlot(nodes, id, over.parentId, options.pinLocked);
+  const move = planMove(nodes, id, '', slot, options);
+  return move && { move, mark: 'after', at: siblingsOf(nodes, over.parentId).at(-1).id };
 }
 
 /**
  * A drop of row `id` on row `over` at `fraction` of its height: a child's top half lands before
- * it and its bottom half after it; a top-level row's top edge lands before it, its bottom edge
- * after it unless it is `open`, and its middle files the row last under it where that move is
- * allowed, else lands beside it by the half. `{ move, mark, at }`, `mark` `before`, `after` or
- * `into`, or `null`.
+ * it and its bottom half after it, and with `band` (the pointer over the check column and the
+ * grip track) and `reparent` it takes the row out after the child's parent; a top-level row's top
+ * edge lands before it, its bottom edge after it unless it is `open`, and its middle files the
+ * row last under it where that move is allowed, else lands beside it by the half.
+ * `{ move, mark, at }`, `mark` `before`, `after` or `into`, or `null`.
  */
-export function dropOn(nodes, id, over, fraction, open, options = {}) {
+export function dropOn(nodes, id, over, fraction, open, options = {}, band = false) {
   if (!over || over.id === id) return null;
   const lower = fraction >= 0.5;
+  if (over.level === 2 && band && options.reparent) return outdent(nodes, id, over, options);
   if (over.level === 2) return beside(nodes, id, over, lower, options);
   if (fraction < EDGE) return beside(nodes, id, over, false, options);
   if (fraction > 1 - EDGE && !open) return beside(nodes, id, over, true, options);
   const into = planMove(nodes, id, over.id, lastSlot(nodes, id, over.id), options);
-  return into ? { move: into, mark: 'into', at: over.id } : beside(nodes, id, over, lower, options);
+  if (into) return { move: into, mark: 'into', at: over.id };
+  return beside(nodes, id, over, lower, options, open);
 }
 
 const MOVED_INTO_KEY = 'FABRICATE.Common.TreeTable.MovedInto';

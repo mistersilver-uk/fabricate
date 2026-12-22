@@ -1335,7 +1335,10 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
               'reparent',
               'pinLocked',
               'announcementTemplate',
+              'gripLabel',
+              'topDropHeadLabel',
               'topDropLabel',
+              'topRefusedLabel',
               'filtered',
               'parentTemplate',
             ].map((key) => [key, optional])

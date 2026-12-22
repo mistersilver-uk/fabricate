@@ -111,26 +111,39 @@ describe('TreeTable reorder', () => {
       assert.equal(track.getAttribute('draggable'), 'false');
       assert.equal(gripOf(rowOf(target, 'patrol')).getAttribute('draggable'), 'true');
       assert.equal(gripOf(rowOf(target, 'patrol')).getAttribute('aria-hidden'), 'true');
+      assert.equal(
+        gripOf(rowOf(target, 'patrol')).dataset.tooltipText,
+        rendered(`${COPY}.Grip`),
+        'named by its tooltip alone'
+      );
+      assert.ok(
+        !track.hasAttribute('data-tooltip-text'),
+        'a locked row’s empty track says nothing'
+      );
+      await harness.setProps({ gripLabel: 'Drag me' });
+      assert.equal(gripOf(rowOf(target, 'patrol')).dataset.tooltipText, 'Drag me');
     });
 
-    it('draws the grip before a top-level chevron or gutter, and after a child indent', async () => {
+    it('leads every row with the grip, before its chevron, gutter or indent', async () => {
       const target = await mount({ reorderable: true });
-      const drawn = (id) =>
-        [...rowOf(target, id).querySelector('.fabricate-tree-table-name').children]
-          .filter((child) => !child.matches('.fabricate-tree-table-guide'))
-          .slice(0, 2)
-          .map((child) => (child.matches('.fabricate-tree-table-grip') ? 'grip' : 'lead'));
-      assert.deepEqual(drawn('work'), ['grip', 'lead'], 'before the chevron');
-      assert.deepEqual(drawn('travel'), ['grip', 'lead'], 'before the gutter');
-      assert.deepEqual(drawn('patrol'), ['lead', 'grip'], 'after the indent');
+      const firstDrawn = (id) =>
+        [...rowOf(target, id).querySelector('.fabricate-tree-table-name').children].find(
+          (child) => !child.matches('.fabricate-tree-table-guide')
+        );
+      for (const id of ['work', 'patrol', 'travel']) {
+        assert.ok(firstDrawn(id).matches('.fabricate-tree-table-grip'), id);
+      }
     });
 
-    it('names the move keys on a movable row, Left and Right only with reparent', async () => {
+    it('names only the move keys a row takes where it stands', async () => {
       const target = await mount({ reorderable: true });
-      assert.equal(rowOf(target, 'patrol').getAttribute('aria-keyshortcuts').split(' ').length, 2);
+      const keys = (id) => rowOf(target, id).getAttribute('aria-keyshortcuts');
+      assert.equal(keys('patrol'), 'Alt+ArrowUp Alt+ArrowDown');
+      assert.equal(keys('misc'), 'Alt+ArrowUp', 'the last row moves only up');
       assert.ok(!rowOf(target, 'work').hasAttribute('aria-keyshortcuts'), 'a locked row');
       await harness.setProps({ reparent: true });
-      assert.equal(rowOf(target, 'patrol').getAttribute('aria-keyshortcuts').split(' ').length, 4);
+      assert.equal(keys('patrol'), 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft');
+      assert.equal(keys('travel'), 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowRight');
     });
 
     it('draws no grip and takes no Alt key without reorderable', async () => {
@@ -161,6 +174,66 @@ describe('TreeTable reorder', () => {
           name: 'Patrol',
           position: '3',
           total: '3',
+        })
+      );
+    });
+
+    it('drops a key move the caller never makes, so a later redraw steals no focus and says nothing', async () => {
+      const target = await mount({ reorderable: true, expandedIds: ['work', 'learn'] });
+      press(rowOf(target, 'patrol'), 'ArrowDown');
+      rowOf(target, 'misc').focus();
+      await harness.setProps({ expandedIds: ['work'] });
+      assert.equal(focusedRow(target), 'misc', 'a toggle is not the caller’s move');
+      assert.equal(statusOf(target), '');
+      await harness.setProps({ rows: ROWS.map((row) => ({ ...row })) });
+      assert.equal(focusedRow(target), 'misc', 'rows that leave the row where it was');
+      assert.equal(statusOf(target), '');
+      await harness.setProps({ rows: moved(ROWS, 'patrol', 'work', 'learn') });
+      assert.equal(focusedRow(target), 'misc', 'the move was dropped with the first new rows');
+      assert.equal(statusOf(target), '');
+    });
+
+    it('drops a key move when the caller’s rows lose the row, though later rows put it there', async () => {
+      const target = await mount({ reorderable: true });
+      const row = rowOf(target, 'patrol');
+      row.focus();
+      press(row, 'ArrowDown');
+      await harness.setProps({ rows: ROWS.filter((entry) => entry.id !== 'patrol') });
+      rowOf(target, 'misc').focus();
+      await harness.setProps({ rows: moved(ROWS, 'patrol', 'work', 'learn') });
+      assert.equal(focusedRow(target), 'misc');
+      assert.equal(statusOf(target), '');
+    });
+
+    it('waits for an asynchronous caller filing a row under a closed parent', async () => {
+      const toggles = recorder();
+      let apply = () => {};
+      const target = await mount({
+        reorderable: true,
+        reparent: true,
+        expandedIds: ['work'],
+        onToggle: toggles.record,
+        onReorder: (id, parentId) => {
+          apply = () => harness.setProps({ rows: moved(ROWS, id, parentId, 'misc') });
+        },
+      });
+      const row = rowOf(target, 'travel');
+      row.focus();
+      press(row, 'ArrowRight');
+      assert.deepEqual(toggles.calls, [['learn', true]]);
+      assert.ok(shownIds(target).includes('guild'), 'the parent opened');
+      assert.equal(statusOf(target), '', 'opening the parent is not the move landing');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await apply();
+      assert.equal(rowOf(target, 'travel').getAttribute('aria-level'), '2');
+      assert.equal(focusedRow(target), 'travel');
+      assert.equal(
+        statusOf(target),
+        rendered(`${COPY}.MovedInto`, {
+          name: 'Travel',
+          parent: 'Learning',
+          position: '2',
+          total: '2',
         })
       );
     });
@@ -248,19 +321,56 @@ describe('TreeTable reorder', () => {
   });
 
   describe('the TreeTable drag', () => {
-    it('shows the top-level zones only while a dragged row may end the top level', async () => {
+    it('draws both top-level zones while a dragged row may end the top level, and the header refused when not', async () => {
       const target = await mount({ reorderable: true });
+      const zoneOf = (where) => target.querySelector(`[data-tree-table-drop="${where}"]`);
       assert.deepEqual(zones(target), []);
       fire(gripOf(rowOf(target, 'travel')), 'dragstart');
       assert.deepEqual(zones(target), ['top', 'tail']);
+      assert.equal(zoneOf('top').textContent, rendered(`${COPY}.DropTopHead`, { name: 'Travel' }));
+      assert.equal(zoneOf('tail').textContent, rendered(`${COPY}.DropTop`, { name: 'Travel' }));
+      assert.ok(!zoneOf('top').classList.contains('is-refused'));
       assert.ok(rowOf(target, 'travel').classList.contains('is-dragging'));
       fire(gripOf(rowOf(target, 'travel')), 'dragend');
       assert.deepEqual(zones(target), []);
       fire(gripOf(rowOf(target, 'misc')), 'dragstart');
-      assert.deepEqual(zones(target), [], 'Odd jobs already ends the top level');
+      assert.deepEqual(zones(target), ['top'], 'Odd jobs already ends the top level');
+      assert.ok(zoneOf('top').classList.contains('is-refused'));
+      assert.equal(
+        zoneOf('top').textContent,
+        rendered(`${COPY}.DropTopRefused`, { name: 'Odd jobs' })
+      );
+      assert.equal(fire(zoneOf('top'), 'dragover').defaultPrevented, false, 'it takes no drop');
+      assert.ok(!zoneOf('top').classList.contains('is-drop-end'));
       fire(gripOf(rowOf(target, 'misc')), 'dragend');
       fire(gripOf(rowOf(target, 'guild')), 'dragstart');
-      assert.deepEqual(zones(target), [], 'a child needs reparent');
+      assert.deepEqual(zones(target), ['top'], 'a child needs reparent');
+      assert.ok(zoneOf('top').classList.contains('is-refused'));
+    });
+
+    it('fills the caller’s zone words', async () => {
+      const target = await mount({
+        reorderable: true,
+        topDropHeadLabel: 'head {name}',
+        topDropLabel: 'tail {name}',
+        topRefusedLabel: 'no {name}',
+      });
+      const zoneOf = (where) => target.querySelector(`[data-tree-table-drop="${where}"]`);
+      fire(gripOf(rowOf(target, 'travel')), 'dragstart');
+      assert.deepEqual(
+        [zoneOf('top').textContent, zoneOf('tail').textContent],
+        ['head Travel', 'tail Travel']
+      );
+      fire(gripOf(rowOf(target, 'travel')), 'dragend');
+      fire(gripOf(rowOf(target, 'misc')), 'dragstart');
+      assert.equal(zoneOf('top').textContent, 'no Odd jobs');
+    });
+
+    it('selects the row a drag lifts', async () => {
+      const selected = recorder();
+      const target = await mount({ reorderable: true, onSelectRow: selected.record });
+      fire(gripOf(rowOf(target, 'travel')), 'dragstart');
+      assert.deepEqual(selected.calls, [['travel']]);
     });
 
     it('reports a drop on a zone and speaks it at once', async () => {
@@ -270,6 +380,8 @@ describe('TreeTable reorder', () => {
       const zone = target.querySelector('[data-tree-table-drop="tail"]');
       assert.equal(fire(zone, 'dragover').defaultPrevented, true, 'the zone takes the drop');
       assert.ok(zone.classList.contains('is-drop-end'));
+      const top = target.querySelector('[data-tree-table-drop="top"]');
+      assert.ok(!top.classList.contains('is-drop-end'), 'only the zone in play lights');
       fire(zone, 'drop');
       assert.deepEqual(calls, [['guild', '', 4]]);
       assert.deepEqual(zones(target), []);
@@ -291,6 +403,14 @@ describe('TreeTable reorder', () => {
       const over = rowOf(target, 'travel');
       assert.equal(fire(over, 'dragover').defaultPrevented, true);
       assert.ok(over.classList.contains('is-drop-into'));
+      const grid = target.querySelector('[role="treegrid"]');
+      grid.dispatchEvent(new MouseEvent('dragleave', { bubbles: true, relatedTarget: grid }));
+      flushSync();
+      assert.ok(over.classList.contains('is-drop-into'), 'a move within the table keeps it');
+      grid.dispatchEvent(new MouseEvent('dragleave', { bubbles: true, relatedTarget: null }));
+      flushSync();
+      assert.ok(!over.classList.contains('is-drop-into'), 'leaving the table clears it');
+      fire(over, 'dragover');
       fire(over, 'drop');
       assert.deepEqual(calls, [['misc', 'travel', 0]]);
       assert.ok(!over.classList.contains('is-drop-into'), 'the mark clears on the drop');

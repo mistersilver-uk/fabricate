@@ -130,6 +130,30 @@ describe('TreeTable move rules', () => {
     assert.equal(dropOn(NODES, 'misc', nodeOf('misc'), 0.5, false), null, 'a row on itself');
   });
 
+  it('takes a child out after its parent from the left band of a child row, with reparent', () => {
+    const out = dropOn(NODES, 'patrol', nodeOf('bounty'), 0.5, false, REPARENT, true);
+    assert.deepEqual(
+      [reported(out.move), out.mark, out.at],
+      [['patrol', '', 1], 'after', 'haul'],
+      'after Work for others, marked under its last child'
+    );
+    const pinned = dropOn(NODES, 'patrol', nodeOf('bounty'), 0.5, false, PINNED, true);
+    assert.deepEqual(reported(pinned.move), ['patrol', '', 0], 'past the locked Learning');
+    const plain = dropOn(NODES, 'haul', nodeOf('patrol'), 0.2, false, {}, true);
+    assert.equal(plain.mark, 'before', 'without reparent the band is the row');
+  });
+
+  it('marks the last child of an open parent a row lands after, where the row lands', () => {
+    const open = dropOn(NODES, 'crafts', nodeOf('work'), 0.6, true, REPARENT);
+    assert.deepEqual(
+      [reported(open.move), open.mark, open.at],
+      [['crafts', '', 1], 'after', 'haul'],
+      'after the open parent’s children'
+    );
+    const closed = dropOn(NODES, 'crafts', nodeOf('work'), 0.6, false, REPARENT);
+    assert.deepEqual([closed.mark, closed.at], ['after', 'work']);
+  });
+
   it('ends the top level from the zones, unless the row already does', () => {
     assert.deepEqual(reported(topEndMove(NODES, 'travel')), ['travel', '', 4]);
     assert.equal(topEndMove(NODES, 'misc'), null);
@@ -137,9 +161,24 @@ describe('TreeTable move rules', () => {
     assert.deepEqual(reported(topEndMove(NODES, 'guild', PINNED)), ['guild', '', 3]);
   });
 
-  it('names the move keys a reparenting table takes', () => {
-    assert.equal(moveShortcuts(false).split(' ').length, 2);
-    assert.equal(moveShortcuts(true).split(' ').length, 4);
+  it('names only the move keys a row takes where it stands', () => {
+    assert.equal(moveShortcuts(NODES, 'patrol'), 'Alt+ArrowUp Alt+ArrowDown');
+    assert.equal(
+      moveShortcuts(NODES, 'patrol', PINNED),
+      'Alt+ArrowDown Alt+ArrowLeft',
+      'not up past a locked sibling, and out to the top level'
+    );
+    assert.equal(
+      moveShortcuts(NODES, 'travel', REPARENT),
+      'Alt+ArrowUp Alt+ArrowDown Alt+ArrowRight'
+    );
+    assert.equal(
+      moveShortcuts(NODES, 'crafts', REPARENT),
+      'Alt+ArrowUp Alt+ArrowDown',
+      'a row with children never goes under another'
+    );
+    assert.equal(moveShortcuts(NODES, 'misc'), 'Alt+ArrowUp', 'the last row');
+    assert.equal(moveShortcuts(NODES, 'work', REPARENT), '', 'a locked row');
   });
 
   it('speaks a move within a level as the list does, and across levels by its parent', () => {
@@ -176,12 +215,11 @@ describe('TreeTable filtered rows', () => {
     const flat = filteredNodesOf(NODES, '  A ', inParent);
     assert.deepEqual(
       flat.map((node) => [node.id, node.level, node.parentId, node.childIds.length]),
-      NODES.filter((node) => node.row.label.toLowerCase().includes('a')).map((node) => [
-        node.id,
-        1,
-        '',
-        0,
-      ])
+      NODES.filter((node) =>
+        [node.row.label, nodeOf(node.parentId)?.row.label ?? ''].some((label) =>
+          label.toLowerCase().includes('a')
+        )
+      ).map((node) => [node.id, 1, '', 0])
     );
     assert.ok(flat.length > 1 && flat.length < NODES.length, 'some rows match and some do not');
     const haul = flat.find((node) => node.id === 'haul');
@@ -190,6 +228,23 @@ describe('TreeTable filtered rows', () => {
     assert.deepEqual(
       flat.map((node) => [node.posinset, node.setsize]),
       flat.map((_, at) => [at + 1, flat.length])
+    );
+  });
+
+  it('keeps every child of a matching parent, in tree order, each naming the parent', () => {
+    const flat = filteredNodesOf(NODES, 'learn', inParent);
+    assert.deepEqual(
+      flat.map((node) => [node.id, node.row.sub]),
+      [
+        ['learn', ''],
+        ['guild', inParent('Learning')],
+      ],
+      'Guild examination does not hold the search, but its parent does'
+    );
+    assert.deepEqual(
+      filteredNodesOf(NODES, 'smith', inParent).map((node) => node.id),
+      ['smith'],
+      'a matching child keeps no parent that does not match'
     );
   });
 

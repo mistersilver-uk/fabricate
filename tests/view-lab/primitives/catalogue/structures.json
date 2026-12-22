@@ -1667,7 +1667,10 @@
       "Categories": "the treegrid's accessible name",
       "Can be chosen": "the check column's name, visually hidden",
       "Forging": "a child of Making, which the drawing draws closed",
-      "Brewing": "a child of Making, which the drawing draws closed"
+      "Brewing": "a child of Making, which the drawing draws closed",
+      "Drag to move": "the grip's tooltip, drawn on hover",
+      "Drop here to make {name} a top-level row": "the header zone's words, drawn only during a drag",
+      "{name} is already the last top-level row": "the refused header zone's words, drawn only during a drag"
     },
     "props": {
       "ariaLabel": "Categories",
@@ -1756,7 +1759,10 @@
       "lockedLabel": "Built in",
       "reorderable": true,
       "reparent": true,
-      "pinLocked": true
+      "pinLocked": true,
+      "gripLabel": "Drag to move",
+      "topDropHeadLabel": "Drop here to make {name} a top-level row",
+      "topRefusedLabel": "{name} is already the last top-level row"
     }
   },
   {

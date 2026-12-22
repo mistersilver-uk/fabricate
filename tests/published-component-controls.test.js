@@ -214,6 +214,11 @@ const ENTRY_EVENTS = Object.freeze({
       tag: 'div',
       heldBy: 'tests/components/tree-table-reorder-mounted.test.js: the TreeTable drag',
     },
+    // A drag begun on a grip selects its row.
+    ondragstart: {
+      tag: 'span',
+      heldBy: 'tests/components/tree-table-reorder-mounted.test.js: the TreeTable drag',
+    },
   },
   SelectionCheckbox: {
     onchange: {

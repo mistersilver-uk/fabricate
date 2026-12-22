@@ -2,10 +2,10 @@
  * `TreeTable`'s moves: Alt and an arrow on a row, and the pointer's drag from a grip to a row or
  * to the top-level zones. `key` and `drop` answer the move asked for, or `null`, which the table
  * reports from its own handler; `heard` then holds its sentence, spoken at once for a drop and
- * kept in `pending` for a key until its row is redrawn. `read()` answers the table's current
- * `{ nodes, openIds, rules, moving }`.
+ * kept in `pending` for a key until the caller's rows redraw the row where the move put it.
+ * `read()` answers the table's current `{ nodes, openIds, rules, moving }`.
  */
-import { dropOn, isMovable, keyMove, topEndMove } from './treeTableMoves.js';
+import { dropOn, isMovable, keyMove, siblingsOf, topEndMove } from './treeTableMoves.js';
 
 /** The class each drop mark draws on the row it lands at. */
 const MARK_CLASSES = Object.freeze({
@@ -28,10 +28,17 @@ class TreeTableMover {
     this.#read = read;
   }
 
-  /** A reported move's sentence: spoken now for a drop, pending its redrawn row for a key. */
+  /**
+   * A reported move's sentence: spoken now for a drop, and for a key held with where the move
+   * puts the row and the nodes it was asked of, until `redrawn` reads the caller's next rows.
+   */
   heard(move, byKey, sentence) {
-    if (byKey) this.pending = { id: move.id, sentence };
-    else this.spoken = sentence;
+    if (!byKey) {
+      this.spoken = sentence;
+      return;
+    }
+    const { id, parentId, position } = move;
+    this.pending = { id, parentId, place: position - 1, sentence, from: this.#read().nodes };
   }
 
   /** Alt and an arrow on `node`: a movable table takes every one, and an unlocked row may move. */
@@ -42,10 +49,21 @@ class TreeTableMover {
     return (isMovable(node, true) && keyMove(nodes, node.id, event.key, rules)) || null;
   }
 
-  /** Focus has landed on the pending move's row, so its sentence is spoken. */
-  settle() {
-    this.spoken = this.pending?.sentence ?? this.spoken;
+  /**
+   * New rows ended the pending key move: its row's id, spoken for, when they draw the row where
+   * the move put it, else `''` and the move is dropped unspoken. Rows the move was asked of, as a
+   * parent opened for it redraws them, end nothing.
+   */
+  redrawn(nodes) {
+    const pending = this.pending;
+    if (!pending || nodes === pending.from) return '';
     this.pending = null;
+    const node = nodes.find((entry) => entry.id === pending.id);
+    const level =
+      node && node.parentId === pending.parentId ? siblingsOf(nodes, node.parentId) : [];
+    if (level.indexOf(node) !== pending.place) return '';
+    this.spoken = pending.sentence;
+    return pending.id;
   }
 
   /** The dragged row's label, for the zones' words. */
@@ -64,23 +82,44 @@ class TreeTableMover {
     this.mark = null;
   }
 
-  /** The drop at the pointer, `{ move, mark, at }`: by the row's box, or the zones' with no row. */
-  #dropAt(event, node) {
+  /**
+   * The drop at the pointer, `{ move, mark, at }`: by the row's box, or with no row the zone
+   * `where` names, `at` `''` and `zone` that zone.
+   */
+  #dropAt(event, node, where = '') {
     if (!this.dragId) return null;
-    if (!node) return this.topMove && { move: this.topMove, mark: 'end', at: '' };
+    if (!node) return this.topMove && { move: this.topMove, mark: 'end', at: '', zone: where };
     const box = event.currentTarget.getBoundingClientRect();
     const fraction = box.height > 0 ? (event.clientY - box.top) / box.height : 0.5;
+    // The left band: the check column and the grip track, up to the grip's right edge.
+    const grip = event.currentTarget.querySelector('.fabricate-tree-table-grip');
+    const band = Boolean(grip) && event.clientX < grip.getBoundingClientRect().right;
     const { nodes, openIds, rules } = this.#read();
     const open = node.childIds.length > 0 && openIds.has(node.id);
-    return dropOn(nodes, this.dragId, node, fraction, open, rules);
+    return dropOn(nodes, this.dragId, node, fraction, open, rules, band);
   }
 
-  over(event, node = null) {
-    const drop = this.#dropAt(event, node);
-    this.mark = drop && { mark: drop.mark, at: drop.at };
+  over(event, node = null, where = '') {
+    const drop = this.#dropAt(event, node, where);
+    this.mark = drop && { mark: drop.mark, at: drop.at, zone: drop.zone ?? '' };
     if (!drop) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+
+  /** Clears the mark when a drag leaves `table` for somewhere outside it; answers the unwatch. */
+  watchLeave(table) {
+    if (!table) return () => {};
+    const leave = (event) => {
+      if (!table.contains(event.relatedTarget)) this.mark = null;
+    };
+    table.addEventListener('dragleave', leave);
+    return () => table.removeEventListener('dragleave', leave);
+  }
+
+  /** Whether the top-level zone `where` is the one the pointer is over. */
+  zoneLit(where) {
+    return this.mark?.zone === where;
   }
 
   drop(event, node = null) {

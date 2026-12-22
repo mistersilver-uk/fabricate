@@ -233,6 +233,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/ui/svelte/util/dataTableCells.js',
         'src/ui/svelte/util/treeTableRows.js',
         'src/ui/svelte/util/treeTableWords.js',
+        'src/ui/svelte/util/treeTableIds.js',
         'src/ui/svelte/util/treeTableMoves.js',
         'src/ui/svelte/util/treeTableMover.svelte.js',
         REORDER_SENTENCE_MODULE,

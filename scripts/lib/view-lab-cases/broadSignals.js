@@ -160,10 +160,16 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/TierTrack.svelte': Object.freeze([
     'manager-published-tier-track-specimen',
   ]),
-  // The published tree table: the category tree mounted through the seam, and searched.
+  // The published tree table: the category tree mounted through the seam, searched, searched for
+  // nothing, and with one drag held over each kind of target.
   'src/ui/svelte/components/TreeTable.svelte': Object.freeze([
     'manager-published-tree-table-specimen',
     'manager-published-tree-table-search',
+    'manager-published-tree-table-search-empty',
+    'manager-published-tree-table-drag-into',
+    'manager-published-tree-table-drag-after',
+    'manager-published-tree-table-drag-end',
+    'manager-published-tree-table-drag-refused',
   ]),
   // The control caption, mounted through the published seam in the leaves specimen.
   'src/ui/svelte/components/Caption.svelte': Object.freeze(['manager-published-leaves-specimen']),

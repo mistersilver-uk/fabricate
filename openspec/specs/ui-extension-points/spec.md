@@ -3248,7 +3248,8 @@ Each group states the accepted values of every key that entry publishes.
   - `onEmptyAction` is a callback, called with no argument on a press of that button.
   - `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
   - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
-  - `reorderable`, `false` by default, lets each row that is not `locked` move: a grip leads it, a drag from that grip drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level, and Alt with Up or Down steps it among its siblings.
+  - `reorderable`, `false` by default, lets each row that is not `locked` move: a grip leads it, a drag from that grip selects the row and drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level, and Alt with Up or Down steps it among its siblings.
+    While a row that may not end the top level is dragged, the header zone draws refused, and with `reparent` a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent.
     A locked row draws an empty grip track, and Alt with an arrow moves it nowhere.
   - `onReorder` is a callback, called with three arguments, the moved row's `id`, the `id` of the parent it lands under or `''` for the top level, and its `index` among that level's other rows, on a drop or on Alt with an arrow; the table moves nothing itself, so the new order comes back by `update`.
     Once it does, focus follows a row the keyboard moved and the move is announced; a drop is announced at once.
@@ -3256,8 +3257,11 @@ Each group states the accepted values of every key that entry publishes.
     A row with children only ever moves at the top level.
   - `pinLocked`, `false` by default, holds a level's locked rows at its head: no move lands before a locked sibling, and `index` counts only the unlocked rows before the landing place.
   - `announcementTemplate` is a final display text template for a move's announcement, `{name}`, `{position}` and `{total}` filled with the row's `label` and its place among its new level's rows, and `{parent}` with the new parent's `label`; `''` keeps Fabricate's own words.
-  - `topDropLabel` is a final display text template for the top-level drop zones, `{name}` filled with the dragged row's `label`; `''` keeps Fabricate's own words.
-  - `filtered` is a search: while it holds a non-blank string the table draws only the rows whose `label` holds it, ignoring case, as one flat list in drawn order with no chevron, guide or grip, and a child's `sub` names its parent ahead of its own note.
+  - `topDropHeadLabel` is a final display text template for the drop zone over the column header, `{name}` filled with the dragged row's `label`; `''` keeps Fabricate's own words.
+  - `topDropLabel` is a final display text template for the drop zone under the last row, `{name}` filled with the dragged row's `label`; `''` keeps Fabricate's own words.
+  - `topRefusedLabel` is a final display text template for the header zone while the dragged row may not end the top level, drawn refused and taking no drop, `{name}` filled with the row's `label`; `''` keeps Fabricate's own words.
+  - `gripLabel` is a final display text for each grip's tooltip; `''` keeps Fabricate's own words.
+  - `filtered` is a search: while it holds a non-blank string the table draws only the rows whose `label` holds it, ignoring case, and every child of such a parent, as one flat list in drawn order with no chevron, guide or grip, and a child's `sub` names its parent ahead of its own note.
   - `parentTemplate` is a final display text template for that parent's name, `{parent}` filled with the parent's `label`; `''` keeps Fabricate's own words.
   - The table is as tall as its rows; to hold it to a pane, make `target` a column flex box of that height, and its rows scroll under the heading line and the column header, which hold.
   - An `update` that removes or hides the focused row moves focus to its parent, else to the row holding the tab stop.
@@ -3269,7 +3273,9 @@ Each group states the accepted values of every key that entry publishes.
     - a child count, "{count} children" and "{count} child";
     - each chevron, "Show the children of {name}" and "Hide the children of {name}", filled with its row's `label`;
     - a match's parent, "In {parent}";
-    - the top-level drop zones, "Drop here to make {name} the last top-level row";
+    - the header drop zone, "Drop here to make {name} a top-level row", and the one under the last row, "Drop here to make {name} the last top-level row";
+    - the refused header zone, "{name} is already the last top-level row";
+    - each grip's tooltip, "Drag to move";
     - a move within a level, "Moved {name} to position {position} of {total}.";
     - a move across levels, "Moved {name} into {parent}, position {position} of {total}." and "Moved {name} to the top level, position {position} of {total}.".
   - Its rest keys land on the root `<div>`, so the companion hooks the table with a `data-*` key.

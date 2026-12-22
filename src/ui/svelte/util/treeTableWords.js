@@ -22,6 +22,15 @@ const WORDS = Object.freeze({
     'FABRICATE.Common.TreeTable.DropTop',
     'Drop here to make {name} the last top-level row',
   ],
+  DropTopHead: [
+    'FABRICATE.Common.TreeTable.DropTopHead',
+    'Drop here to make {name} a top-level row',
+  ],
+  DropTopRefused: [
+    'FABRICATE.Common.TreeTable.DropTopRefused',
+    '{name} is already the last top-level row',
+  ],
+  Grip: ['FABRICATE.Common.TreeTable.Grip', 'Drag to move'],
 });
 
 export function treeTableWords(localizeOr) {

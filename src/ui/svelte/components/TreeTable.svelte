@@ -17,7 +17,8 @@
   | `guides` / `density` | boolean / `'default'` \| `'compact'` | `true` / `'default'` | Child guide lines; 38px or 30px rows. |
   | `heading` / `count` / `empty` / `idStem` | strings / `{ icon, title, hint, action }` / string | `''` / `null` / instance id | As `DataTable`'s; each row's id is `idStem` and its encoded id. |
   | `reorderable` / `reparent` / `pinLocked` | booleans | `false` | Unlocked rows move by grip or Alt+arrow; `reparent` lets a move change level; `pinLocked` keeps every move after a level's locked rows. Rules: `util/treeTableMoves.js`. |
-  | `announcementTemplate` / `topDropLabel` | `{name}`, `{position}`, `{total}`, `{parent}` / `{name}` strings | localized | The move's live sentence; the top-level drop zones' words. |
+  | `announcementTemplate` / `gripLabel` | `{name}`, `{position}`, `{total}`, `{parent}` string / string | localized | The move's live sentence; the grip's tooltip. |
+  | `topDropHeadLabel` / `topDropLabel` / `topRefusedLabel` | `{name}` strings | localized | The header zone's and the tail zone's words, and the header zone's while the row may not end the top level. |
   | `filtered` / `parentTemplate` | string / `{parent}` string | `''` / localized | A non-blank search draws the rows whose label holds it as one flat list with no grip, each child's `sub` naming its parent. |
 
   Snippets:
@@ -51,7 +52,7 @@
   import Medallion from './Medallion.svelte';
   import SelectionCheckbox from './SelectionCheckbox.svelte';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
-  import { cellKind, chipCell, encodeIdPart, figureCell } from '../util/dataTableCells.js';
+  import { cellKind, chipCell, figureCell } from '../util/dataTableCells.js';
   import { formatOrWith } from '../util/localizeOrWith.js';
   import {
     filteredNodesOf,
@@ -65,6 +66,7 @@
     treeKeyMove,
     treeNodesOf,
   } from '../util/treeTableRows.js';
+  import { gridColumnsOf, treeTableIds } from '../util/treeTableIds.js';
   import { createTreeTableMover } from '../util/treeTableMover.svelte.js';
   import { figureWords, ownText as own, treeTableWords } from '../util/treeTableWords.js';
   import { isMovable, moveSentence, moveShortcuts } from '../util/treeTableMoves.js';
@@ -97,7 +99,10 @@
     reparent = false,
     pinLocked = false,
     announcementTemplate = '',
+    gripLabel = '',
+    topDropHeadLabel = '',
     topDropLabel = '',
+    topRefusedLabel = '',
     filtered = '',
     parentTemplate = '',
     class: extraClass = '',
@@ -138,32 +143,9 @@
 
   const checkName = $derived(word('Check', checkLabel));
   const lockedName = $derived(word('Locked', lockedLabel));
-  const rowId = (key) => `${stem}-${encodeIdPart(key)}`;
-  const labelId = (key) => `${rowId(key)}-_`;
-  const lockId = (key) => `${rowId(key)}-lock`;
-  const countId = (key) => `${rowId(key)}-count`;
-  const subId = (key) => `${rowId(key)}-sub`;
-  const rowNameIds = (node) =>
-    [
-      labelId(node.id),
-      node.row.locked === true && lockId(node.id),
-      isParent(node) && countId(node.id),
-      own(node.row.sub) && subId(node.id),
-    ]
-      .filter(Boolean)
-      .join(' ');
+  const ids = $derived(treeTableIds(stem, drawn, treeColumn));
   const glyphOf = (node) =>
     (!flat && openIds.has(node.id) && own(node.row.iconOpen)) || own(node.row.icon);
-  // A data cell's id, so the row's description reads its compared columns after its name.
-  const cellId = (key, index) => `${rowId(key)}-c${index}`;
-  const rowDescriptionIds = (node) =>
-    drawn
-      .map(
-        (column, index) =>
-          index !== treeColumn && kindOf(column) !== 'actions' && cellId(node.id, index)
-      )
-      .filter(Boolean)
-      .join(' ') || undefined;
 
   function focusRow(key) {
     focusedId = key;
@@ -181,6 +163,23 @@
 
   const drag = createTreeTableMover(() => ({ nodes: tree, openIds, rules: moveRules, moving }));
 
+  // A drag that leaves the table marks no drop. A listener, as the treegrid takes no handler.
+  $effect(() => drag.watchLeave(body));
+
+  // A drag begun on a grip selects its row.
+  function lift(event, node) {
+    drag.start(event, node);
+    select(node);
+  }
+
+  // The zones' words: the header's and the tail's, or the header's while it takes no drop.
+  function zoneWords(where) {
+    const data = { name: drag.dragLabel };
+    if (!drag.topMove) return word('DropTopRefused', topRefusedLabel, data);
+    if (where === 'top') return word('DropTopHead', topDropHeadLabel, data);
+    return word('DropTop', topDropLabel, data);
+  }
+
   function report(move, byKey) {
     if (!move) return;
     const parent = tree.find((node) => node.id === move.parentId);
@@ -189,8 +188,9 @@
     drag.heard(move, byKey, moveSentence(localize, tree, move, announcementTemplate));
   }
 
-  // A key's move refocuses its row once redrawn and then speaks. Otherwise an update that removes
-  // or hides the focused row hands focus to its parent, else the tab stop.
+  // A key's move refocuses its row and speaks once the caller's rows put it where the move did.
+  // Otherwise an update that removes or hides the focused row hands focus to its parent, else the
+  // tab stop.
   $effect.pre(() => {
     void shown;
     focusWasInside = Boolean(body?.contains(body.ownerDocument.activeElement));
@@ -198,10 +198,9 @@
 
   $effect(() => {
     const shownIds = shown.map((node) => node.id);
-    const moved = untrack(() => drag.pending);
-    if (moved && shownIds.includes(moved.id)) {
-      untrack(() => focusRow(moved.id));
-      drag.settle();
+    const moved = untrack(() => drag.redrawn(tree));
+    if (moved) {
+      if (shownIds.includes(moved)) untrack(() => focusRow(moved));
       return;
     }
     if (!focusWasInside || !body || body.contains(body.ownerDocument.activeElement)) return;
@@ -263,16 +262,7 @@
   const emptyAction = $derived(
     onEmptyAction && own(empty?.action?.label) ? empty.action.label : ''
   );
-  const gridColumns = $derived(
-    [
-      checkable ? '36px' : '',
-      ...drawn.map((column, index) =>
-        index === treeColumn ? 'minmax(0, 1fr)' : own(column.width) || '84px'
-      ),
-    ]
-      .filter(Boolean)
-      .join(' ')
-  );
+  const gridColumns = $derived(gridColumnsOf(drawn, treeColumn, checkable));
   const showsHead = $derived(
     Boolean(own(heading) || own(String(count ?? '')) || search || actions)
   );
@@ -286,7 +276,8 @@
       draggable={movable}
       aria-hidden="true"
       data-tree-table-grip={movable ? '' : undefined}
-      ondragstart={(event) => drag.start(event, node)}
+      data-tooltip-text={movable ? word('Grip', gripLabel) : undefined}
+      ondragstart={(event) => lift(event, node)}
       ondragend={() => drag.end()}
       >{#if movable}<i class="fas fa-grip-vertical"></i>{/if}</span
     >
@@ -306,7 +297,7 @@
         aria-hidden="true"
       ></span>
     {/if}
-    {#if node.level === 1}{@render grip(node)}{/if}
+    {@render grip(node)}
     {#if isParent(node)}
       <IconButton
         icon={open ? 'fas fa-chevron-down' : 'fas fa-chevron-right'}
@@ -321,7 +312,6 @@
     {:else if !flat}
       <span class="fabricate-tree-table-gutter" aria-hidden="true"></span>
     {/if}
-    {#if node.level === 2}{@render grip(node)}{/if}
     {#if glyphOf(node)}
       <Medallion
         icon={glyphOf(node)}
@@ -330,36 +320,39 @@
         ink={node.row.muted === true ? 'neutral' : ''}
       />
     {/if}
-    <span class="fabricate-tree-table-label" id={labelId(node.id)}>{node.row.label ?? ''}</span>
+    <span class="fabricate-tree-table-label" id={ids.label(node.id)}>{node.row.label ?? ''}</span>
     {#if node.row.locked === true}
       <span class="fabricate-tree-table-lock" data-tooltip-text={lockedName}
         ><i class="fas fa-lock" aria-hidden="true"></i><span
           class="visually-hidden"
-          id={lockId(node.id)}>{lockedName}</span
+          id={ids.lock(node.id)}>{lockedName}</span
         ></span
       >
     {/if}
-    {#if isParent(node)}<Chip density="row" mono id={countId(node.id)}
+    {#if isParent(node)}<Chip density="row" mono id={ids.count(node.id)}
         >{childCount(node.childIds.length, childCountTemplate)}</Chip
       >{/if}
-    {#if own(node.row.sub)}<span class="fabricate-tree-table-sub" id={subId(node.id)}
+    {#if own(node.row.sub)}<span class="fabricate-tree-table-sub" id={ids.sub(node.id)}
         >{node.row.sub}</span
       >{/if}
   </span>
 {/snippet}
 
 {#snippet dropZone(where, place)}
-  {#if drag.topMove}
+  {#if drag.topMove || (where === 'top' && drag.dragId)}
     <div
-      class={['fabricate-tree-table-drop', place, drag.mark?.at === '' && 'is-drop-end']}
+      class={[
+        'fabricate-tree-table-drop',
+        place,
+        !drag.topMove && 'is-refused',
+        drag.zoneLit(where) && 'is-drop-end',
+      ]}
       aria-hidden="true"
       data-tree-table-drop={where}
-      ondragover={(event) => drag.over(event)}
+      ondragover={(event) => drag.over(event, null, where)}
       ondrop={(event) => report(drag.drop(event), false)}
     >
-      {#if where === 'top'}<i class="fas fa-layer-group"></i>{/if}{word('DropTop', topDropLabel, {
-        name: drag.dragLabel,
-      })}
+      {#if where === 'top'}<i class="fas fa-layer-group"></i>{/if}{zoneWords(where)}
     </div>
   {/if}
 {/snippet}
@@ -382,6 +375,7 @@
   class={[
     'fabricate-tree-table',
     density === 'compact' && 'is-compact',
+    moving && 'is-reorderable',
     onSelectRow && 'is-selectable',
     extraClass,
   ]}
@@ -431,7 +425,7 @@
             ]}
             data-keyboard-focus="true"
             role="row"
-            id={rowId(node.id)}
+            id={ids.row(node.id)}
             data-tree-table-row={node.id}
             data-level={node.level}
             tabindex={node.id === tabStop ? 0 : -1}
@@ -440,9 +434,9 @@
             aria-setsize={node.setsize}
             aria-expanded={isParent(node) ? openIds.has(node.id) : undefined}
             aria-selected={onSelectRow ? isSelected : undefined}
-            aria-labelledby={rowNameIds(node)}
-            aria-describedby={rowDescriptionIds(node)}
-            aria-keyshortcuts={isMovable(node, moving) ? moveShortcuts(reparent) : undefined}
+            aria-labelledby={ids.name(node)}
+            aria-describedby={ids.description(node)}
+            aria-keyshortcuts={(moving && moveShortcuts(tree, node.id, moveRules)) || undefined}
             ondragover={(event) => drag.over(event, node)}
             ondrop={(event) => report(drag.drop(event, node), false)}
             onclick={(event) => press(event, node)}
@@ -459,8 +453,8 @@
                   checked={checked.has(node.id)}
                   tabindex="-1"
                   data-keyboard-focus="true"
-                  aria-labelledby={`${stem}-check ${labelId(node.id)}`}
-                  aria-describedby={own(node.row.sub) ? subId(node.id) : undefined}
+                  aria-labelledby={`${stem}-check ${ids.label(node.id)}`}
+                  aria-describedby={own(node.row.sub) ? ids.sub(node.id) : undefined}
                 />
               </span>
             {/if}
@@ -476,7 +470,7 @@
                     alignOf(column) === 'end' && 'is-align-end',
                     kindOf(column) === 'figure' && 'is-mono',
                   ]}
-                  id={cellId(node.id, columnIndex)}
+                  id={ids.cell(node.id, columnIndex)}
                   role="gridcell">{@render cellContent(node, column)}</span
                 >
               {/if}
