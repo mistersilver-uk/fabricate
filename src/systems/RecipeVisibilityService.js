@@ -12,6 +12,11 @@ import { itemMatchesRecipeItemSource, matchRecipeItemDefinition } from '../utils
 import { resolveCharacterPrerequisiteLibrary } from './characterLibraries.js';
 import { evaluatePrerequisites } from './characterPrerequisites.js';
 import {
+  discoveredResultRecipeIds,
+  discoveredResultsDeletions,
+  forgetDiscoveredResultsWhere,
+} from './discoveredResults.js';
+import {
   VISIBILITY_MODES,
   isLearnedKnowledgeObservable as learnedKnowledgeObservable,
   resolveVisibilityMode,
@@ -1873,14 +1878,13 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Forget every learned entry `isStale` rejects, on the actors this client may write:
-   * `cleanupLearnedRecipes` runs on every client with no GM relay. Ids come from
-   * the entry-boundary reader, never `Object.keys`: `Document#update` nests a
-   * dotted id, so a top-level key is only its first segment, and deleting it removes every
-   * sibling. See `recipeKeyedFlagEntries.js`.
+   * Forget every learned entry and discovered result `isStale` rejects, on the actors this client
+   * may write, with no GM relay. Learned ids come from the entry-boundary reader, never
+   * `Object.keys`, since a dotted id nests (`recipeKeyedFlagEntries.js`).
    */
   async _forgetLearnedRecipesWhere(isStale) {
     for (const actor of selectWritableActors(game.actors)) {
+      await forgetDiscoveredResultsWhere(actor, isStale);
       const learned = this._getLearnedMap(actor);
       const staleIds = [...readLearnedRecipeEntries(learned).keys()].filter((id) => isStale(id));
       if (staleIds.length === 0) continue;
@@ -1916,11 +1920,9 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * The shared crafting-knowledge deletion primitive behind erase-one and the
-   * reset grains. Removes each id from `flags.fabricate.fabricate.learnedRecipes` (and
-   * `discoveryProgress` when `clearDiscovery`) with forced deletions built by
-   * `forcedDeletionEntry`, batched into one `Actor#update`. Never a rebuilt map through
-   * `setFlag` alone: that merge keeps keys, so the entry resurrects on reload.
+   * The shared crafting-knowledge deletion primitive behind erase-one and the reset grains.
+   * Removes each id from `learnedRecipes` (and `discoveryProgress` and `discoveredResults` when
+   * `clearDiscovery`) with forced deletions batched into one `Actor#update`, never a rebuilt map.
    *
    * Both stores are read through the entry-boundary reader, since a dotted id is
    * persisted as a subtree. An id a batched deletion cannot remove exactly (an unsafe segment,
@@ -1933,8 +1935,7 @@ export class RecipeVisibilityService {
    * `sourceItemUuid`, an unheld source, an unresolvable recipe) free nothing, since a `total`
    * pool key cannot be rebuilt once the recipe is gone.
    *
-   * @param {boolean} [options.clearDiscovery=false] Also clear each id's `discoveryProgress`
-   *   entry (the reset grains pass true).
+   * @param {boolean} [options.clearDiscovery=false] Also clear each id's discovery entries.
    * @returns {Promise<{ success: boolean, count: number }>}
    */
   async forgetLearnedRecipes(
@@ -1954,7 +1955,8 @@ export class RecipeVisibilityService {
     if (clearDiscovery) plans.push(this._planDiscoveryClear(actor, requested));
 
     const learnedPlan = plans[0];
-    if (plans.every((plan) => plan.ids.length === 0)) {
+    const discovered = clearDiscovery ? discoveredResultsDeletions(actor, requested) : {};
+    if (plans.every((plan) => plan.ids.length === 0) && Object.keys(discovered).length === 0) {
       return { success: true, count: 0 };
     }
 
@@ -1966,7 +1968,7 @@ export class RecipeVisibilityService {
 
     // Batch every in-place deletion, across both stores, into one update; a store holding an
     // id that cannot be deleted in place takes the fallback below instead.
-    const updates = Object.assign({}, ...plans.map((plan) => this._inPlaceDeletions(plan)));
+    const updates = Object.assign(discovered, ...plans.map((plan) => this._inPlaceDeletions(plan)));
     if (Object.keys(updates).length > 0) {
       await actor.update(updates);
     }
@@ -2077,28 +2079,25 @@ export class RecipeVisibilityService {
   }
 
   /**
-   * Reset one system's learned knowledge for one actor: every learned entry whose
-   * recipe belongs to `systemId`, plus its `discoveryProgress`. Orphan keys whose recipe no
-   * longer resolves stay, since they cannot be attributed to a system.
-   *
+   * Reset one system's knowledge for one actor: each learned or discovered-result entry whose recipe
+   * belongs to `systemId`, with its discovery entries. Orphans stay: no system owns them.
    * @returns {Promise<{ success: boolean, count: number }>}
    */
   async forgetSystemLearnedRecipes(actor, systemId, { freeLearnBudget = true } = {}) {
     if (!actor || typeof actor.update !== 'function') {
       return { success: false, count: 0 };
     }
-    // Entry-boundary ids, not `Object.keys`: a dotted id's first segment
-    // resolves to no recipe, so the reset would skip it.
-    const ids = [...readLearnedRecipeEntries(this._getLearnedMap(actor)).keys()].filter(
-      (id) => this._getRecipeById(id)?.craftingSystemId === systemId
-    );
+    // Entry-boundary ids, not `Object.keys`: a dotted id's first segment names no recipe.
+    const ids = [
+      ...readLearnedRecipeEntries(this._getLearnedMap(actor)).keys(),
+      ...discoveredResultRecipeIds(actor),
+    ].filter((id) => this._getRecipeById(id)?.craftingSystemId === systemId);
     return this.forgetLearnedRecipes(actor, ids, { freeLearnBudget, clearDiscovery: true });
   }
 
   /**
-   * Reset all learned knowledge for one actor across every system: every learned
-   * key including orphans, plus every `discoveryProgress` entry.
-   *
+   * Reset all knowledge for one actor across every system, orphans included: every learned,
+   * `discoveryProgress` and `discoveredResults` entry.
    * @returns {Promise<{ success: boolean, count: number }>}
    */
   async forgetAllLearnedRecipes(actor, { freeLearnBudget = true } = {}) {
@@ -2111,6 +2110,7 @@ export class RecipeVisibilityService {
       ...new Set([
         ...readLearnedRecipeEntries(this._getLearnedMap(actor)).keys(),
         ...readDiscoveryProgressEntries(this._getDiscoveryProgressMap(actor)).keys(),
+        ...discoveredResultRecipeIds(actor),
       ]),
     ];
     return this.forgetLearnedRecipes(actor, ids, { freeLearnBudget, clearDiscovery: true });

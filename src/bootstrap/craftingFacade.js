@@ -7,6 +7,7 @@ import { isGatheringActorSelectableByUser } from '../config/preferencesCleanup.j
 import { getSetting, setSetting, SETTING_KEYS } from '../config/settings.js';
 import { resolveAdvanceSources } from '../systems/advanceCraftingSources.js';
 import { postCheckRollHandoff, resolveCheckFormulaDisplay } from '../systems/checkRoll.js';
+import { withCraftDiscoveries } from '../systems/discoveredResults.js';
 import { executePublicCraft } from '../systems/journalRunCommands.js';
 import { executePublicBrew } from '../systems/publicAlchemyBrew.js';
 import { resolveRunRecipe } from '../systems/runTerms.js';
@@ -201,7 +202,7 @@ export const craftingFacade = {
       return { success: false, results: null, message: 'No crafting actor selected' };
     }
     const sources = componentSourceActors.length > 0 ? componentSourceActors : [craftingActor];
-    return await this.craft(craftingActor, recipeId, {
+    const reply = await this.craft(craftingActor, recipeId, {
       componentSourceActors: sources,
       lifecycleVersion: 1,
       ingredientSetId,
@@ -211,6 +212,7 @@ export const craftingFacade = {
       interactive,
       presentTools,
     });
+    return withCraftDiscoveries(reply);
   },
 
   /**
