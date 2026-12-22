@@ -92,8 +92,6 @@
 </span>
 
 <style>
-  /* No zero minimum on the cell or a bar: each bar's chip, shortest track and figure are the cell's
-     min-content, so a table gives the column at least that, or scrolls, and no figure leaves its cell. */
   .fabricate-data-table-progress {
     display: grid;
     gap: var(--fab-space-1);

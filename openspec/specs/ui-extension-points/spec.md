@@ -527,7 +527,8 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `LogList`'s `rowActions`, `idStem` and `onRowAction`, `onRowAction` as a `callback` key, and the `sub`, `chips` (with a chip's `struck` and `struckLabel`), `icon`, `ink`, `hidden`, `tag`, `details` and `actions` members of its `entries`, were added at `version` 1: an added optional key or member is additive, so the entry's `version` did not change.
   A Fabricate that predates them refuses `rowActions` with `"rowActions" is not a data attribute`, and likewise `idStem` and `onRowAction`, but draws an entry's new members as nothing and refuses none of them, so a companion detects all of them through `describe('LogList').props.rowActions`.
 - `DataTable`'s `'identity'` cell kind and a column's `hideBelow` and `minWidth` were added at `version` 1: the kind is a value of the existing `columns` key and `hideBelow` and `minWidth` members of its items, so the entry's `version` did not change.
-  A Fabricate that predates them refuses none, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and gives a `minWidth` column no floor; `describe` cannot show either, so a companion that must tell them apart reads Fabricate's module version.
+  A Fabricate that predates them refuses none, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and gives a `minWidth` column no floor; `describe` cannot show any of them, so a companion that relies on them requires Fabricate 1.16.0 or later.
+  Before 1.16.0 a narrow table could squeeze a `'progress'` column until a percentage overran its cell.
 - `Stepper`'s `signed` format draws a negative number with the true minus sign, U+2212, at `version` 1: the drawn character changed and the value reported did not, so the entry's `version` did not change, and a Fabricate that predates it draws a hyphen-minus, which `describe` cannot show.
 - `TierTrack`'s `progress` and the `bar` value of its `layout` were added at `version` 1: an added optional key or accepted value is additive, so the entry's `version` did not change.
   A Fabricate that predates `progress` refuses it with `"progress" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `bar` reads the unknown `layout` as `row`.
@@ -2943,13 +2944,14 @@ Each group states the accepted values of every key that entry publishes.
     `key` is the row member the column reads, unique among the columns.
     `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
     `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
-    `mono` `true` draws its values in the mono face, and `width` is a CSS length the column takes.
+    `mono` `true` draws its values in the mono face.
     `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
     `sortable` `true` draws the header as a sort button while `onSort` is passed.
-    `hideBelow` is `480`, `640`, `900` or `1024`: while the table's own width is less than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so each drawn cell stays under its own header.
-    Any other value, and any value on a `rowHeader` column, draws the column at every width; a table with a `hideBelow` column takes its width from the box it is placed in, not from its content, so the companion places it in a box that has a width.
-    `width` is the column's preferred width, which the table's automatic layout may still narrow; `minWidth` is a CSS length the column never shrinks below, passed as `width` is, so the table scrolls in its own overflow box instead of crushing the column.
-    A column hidden by its `hideBelow` adds no floor, and a column without `minWidth` sizes as it did before it was added.
+    `width` is a CSS length, the width the column prefers, which a narrow table may still narrow.
+    `minWidth` is a CSS length the column never goes below, read as `width` is: where the drawn columns' floors do not fit, the table scrolls sideways in its own box, shaded at an edge that content lies past, rather than crush a column; a column without `minWidth` sizes as it did before it was added.
+    `hideBelow` is `480`, `640`, `900` or `1024`: while the box the table scrolls in is narrower than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so each drawn cell stays under its own header, and the hidden column keeps no floor.
+    Any other value, and any value on the `rowHeader` column or the first column, draws the column at every width; a hidden column's sort button and actions are out of reach at that width.
+    A table with a `hideBelow` column takes the width of the box it is placed in, not of its content, so the companion places it in a box that has a width, a block or a flex row.
   - `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
     A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
     A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
@@ -2970,8 +2972,11 @@ Each group states the accepted values of every key that entry publishes.
     A `'progress'` column is not end-aligned, and a value that is not an object draws nothing.
     Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of the mean of every bar's clamped `value`, bars past the third included, a row with no bar counting 0, and the header's `aria-sort` and `onSort` are as for any column.
     An `'identity'` cell draws a record's name from `{ label, sub, art, icon }`: `label` and `sub` are final display text, `art` is an image path and `icon` the Font Awesome classes of a glyph, and a value that is not a plain object with a non-blank `label` draws nothing.
-    It draws a 28px tile, then `label` at weight 600 over `sub` in the muted ink, each cut with an ellipsis and carrying its full text as its `title`; the tile is an `Avatar` of `art`, else of the label's initials, and, where `icon` is given, a `Medallion` of `art`, else of the glyph.
-    The tile is decoration, so `label` and `sub` are the cell's words; on a `rowHeader` column of a table passed `onSelectRow`, the identity is the selection button's content, named by them.
+    It draws a 28px tile, then `label` at weight 600 over `sub`, in the muted ink on the table's own ground and the secondary ink on a selected, hovered or toned row.
+    A long `label` or `sub` MUST NOT widen the column: each is cut with an ellipsis, carrying its full text as its `title`, before the column goes below its `minWidth`, and without one the column may narrow to the tile.
+    A portrait passes `art` and no `icon`, drawn as an `Avatar` of `art`, else of the label's initials; a record passes `icon`, drawn as a `Medallion` of `art`, else of the glyph, whose tint the cell does not set.
+    A video path, or an image that fails to load, draws the initials or the glyph in its place.
+    The tile is decoration, so `label` and `sub` are the cell's words and the initials are never read; on a `rowHeader` column of a table passed `onSelectRow`, the identity is the selection button's content, named by them.
     Fabricate sorts nothing, so where the column is `sortable` the companion passes `rows` in order of `label`.
     An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
   - An action with an `icon` draws as a 28px `IconButton` whose `label` is its name and its tooltip, and one without draws as a 28px `Button` showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
@@ -3250,7 +3255,7 @@ Each group states the accepted values of every key that entry publishes.
   - A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
   - `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
     The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
-    An `'actions'` cell draws nothing.
+    An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell; a column's `hideBelow` and `minWidth` are ignored.
     A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
     A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
   - `ariaLabel` is required final display text naming the treegrid.

@@ -1006,8 +1006,11 @@ const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 760 });
 const IDENTITY_GROUND = '[data-lab-data-table-identity]';
 const IDENTITY_COPY = (width) =>
   `${IDENTITY_GROUND} > [data-lab-data-table-identity-width="${width}"]`;
-/** Sized to the fixture's 1060px column and its four rows of copies. */
-const IDENTITY_WINDOW = Object.freeze({ width: 1120, height: 980 });
+/** Sized to the fixture's 1760px row and its three rows of copies. */
+const IDENTITY_WINDOW = Object.freeze({ width: 1820, height: 1000 });
+/** A copy's row-header selection button, by the row's place in the body. */
+const IDENTITY_BUTTON = (width, row) =>
+  `${IDENTITY_COPY(width)} tbody tr:nth-child(${row}) th[scope="row"] > button`;
 
 /** The published ordered fields fixture's ground and a target by its key. */
 const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
@@ -3803,16 +3806,19 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-data-table-identity-specimen',
     label:
-      "Specimen, mounted through the published seam — one Characters table five times on the window's --fab-bg-1 ground, in columns 1060, 960 and 760px wide, each on a row of its own, then 600 and 440px side by side. Its row header is an identity cell, each a plain selection button: Wren Ashdown, a 28px round portrait of a cave mouth, with Ashfall Company in muted ink under the name at weight 600; Idrin Vale, a 28px square record tile with a wizard's hat glyph over No party, the selected row with its accent bar; and Quill, a round tile reading QU with no line under it. The 1060px copy draws every column: Party, Underway, a mono figure at the column's end, Awaiting, Last seen and the State chip, Needs you on the warning tone, Underway untoned and Idle on the neutral tone. Each narrower copy draws one column fewer: the 960px copy drops Party, the 760px copy Underway too, the 600px copy Awaiting too and the 440px copy Last seen too, so it draws Character and State alone, each remaining column sharing the width and every header over its own cells. The frame cannot show the accessibility tree, which drops each hidden header and its cells together, nor the presses, which the mounted and rendered suites read",
+      "Specimen, mounted through the published seam — one Characters table six times on the window's --fab-bg-1 ground, in columns 1060px wide, then 960 and 760px side by side, then 600, 440 and 360px side by side. Its row header is an identity cell with a 14rem floor, each a plain selection button: Wren Ashdown, a 28px round portrait of a cave mouth, with Ashfall Company in muted ink under the name at weight 600; Idrin Vale, a 28px square record tile with a wizard's hat glyph over No party, the selected row with its accent bar and No party in the secondary ink; Quill, whose art names a missing file, a round tile reading QU with no line under it; and Orrin Halloway of the Brindle Road Wardens, Keeper of Lanterns, on the danger row's soft ground with its danger bar, the name and its long second line each cut with an ellipsis inside the column. The 1060px copy draws every column: Party, Underway, a mono figure at the column's end, Awaiting, Last seen and the State chip, Needs you on the warning tone, Underway untoned, Idle neutral and Missing on the danger tone. Each narrower copy draws one column fewer: the 960px copy drops Party, the 760px copy Underway too, the 600px copy Awaiting too and the 440px copy Last seen too, so it draws Character and State alone. The 360px copy, too narrow for the two floors, keeps both and scrolls sideways, a shade at its right edge over every row. After two steps: Tab from Idrin Vale's button in the 1060px copy, so Quill's button carries the keyboard ring around its tile and name and its row is selected; and the pointer resting on Wren Ashdown's row in the 960px copy, drawn in the hover ground with its second line in the secondary ink. The frame cannot show the accessibility tree, which drops each hidden header and its cells together, nor the presses, which the mounted and rendered suites read",
     // Beyond the smoke: a companion mounts it through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
     query: { specimen: 'published-data-table-identity' },
-    steps: [],
-    // The narrowest copy's identity row header, after its Last seen column has stopped drawing.
-    expectSelector: `${IDENTITY_COPY(440)} .fabricate-data-table-scroll.has-hide-below th[scope="row"] > button [data-data-table-identity]`,
+    steps: [
+      { selector: IDENTITY_BUTTON(1060, 2), press: 'Tab' },
+      { selector: `${IDENTITY_COPY(960)} tbody tr:nth-child(1)`, hover: true },
+    ],
+    // The narrowest copy's identity row header, inside a table that has stopped drawing its rungs.
+    expectSelector: `${IDENTITY_COPY(360)} .fabricate-data-table.has-hide-below th[scope="row"] > button [data-data-table-identity]`,
     expectContained: [
-      ...[1060, 960, 760, 600, 440].map((width) => ({
+      ...[1060, 960, 760, 600, 440, 360].map((width) => ({
         container: IDENTITY_GROUND,
         target: IDENTITY_COPY(width),
       })),

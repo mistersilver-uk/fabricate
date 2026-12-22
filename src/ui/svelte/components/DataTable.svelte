@@ -21,10 +21,11 @@
 
   A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
   then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
-  A sortable progress column's order is the caller's: the mean of every bar's `value`.
-  An identity cell `{ label, sub, art, icon }` is drawn by `DataTableIdentity` and orders by `label`.
-  A column's `hideBelow` (480, 640, 900, 1024) undraws it below that table width, never a row header.
-  A column's `minWidth` is its floor, so the table scrolls before crushing it; a hidden column has none.
+  An identity cell `{ label, sub, art, icon }` is drawn by `DataTableIdentity`. The table sorts
+  nothing: a sortable progress or identity column's order is the caller's (bars' mean, `label`).
+  A column's `hideBelow` (480, 640, 900, 1024) stops drawing it while the box the table scrolls in
+  is narrower, never the row header or the first column, and the table then fills its box; its
+  `minWidth` is a floor the table scrolls to keep, which a hidden column does not.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
   `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
@@ -114,15 +115,9 @@
   const id = $props.id();
   const hasRungs = $derived(columns.some(hideBelowOf));
   const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
+  const rootFlags = $derived([onSelectRow && 'is-selectable', hasRungs && 'has-hide-below']);
   const classes = $derived(
-    [
-      'fabricate-data-table',
-      onSelectRow && 'is-selectable',
-      hasRungs && 'has-hide-below',
-      extraClass,
-    ]
-      .filter(Boolean)
-      .join(' ')
+    ['fabricate-data-table', ...rootFlags, extraClass].filter(Boolean).join(' ')
   );
   const shownCount = $derived(count ?? rows.length);
   const pagerTotal = $derived(total ?? (typeof count === 'number' ? count : rows.length));
@@ -179,11 +174,8 @@
     const kind = cellKind(column);
     const align = column.align ?? (END_KINDS.has(kind) ? 'end' : '');
     const mono = column.mono || kind === 'figure';
-    const flags = [
-      mono && 'is-mono',
-      kind === 'actions' && 'is-actions',
-      hideBelowClass(column, at),
-    ];
+    const hide = hideBelowClass(column, at);
+    const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', hide];
     return [base, ALIGN_CLASSES[align], ...flags].filter(Boolean).join(' ');
   }
 

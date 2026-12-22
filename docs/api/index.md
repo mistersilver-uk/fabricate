@@ -5677,15 +5677,20 @@ A list whose rows are not compared column by column is a list of [`ListRow`](#li
 `key` is the row member the column reads, unique among the columns.
 `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
 `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
-`mono` `true` draws its values in the mono face, and `width` is a CSS length the column takes.
+`mono` `true` draws its values in the mono face.
 `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
 `sortable` `true` draws the header as a sort button while you pass `onSort`.
-`hideBelow` is `480`, `640`, `900` or `1024`: while the table is narrower than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so a narrow window keeps the columns you can't spare and each drawn cell stays under its own header.
-Any other value, and any value on a `rowHeader` column, draws the column at every width.
-A table with a `hideBelow` column takes its width from the box you place it in, not from its content, so give that box a width.
-`width` is only the width a column prefers: a narrow window can still squeeze it.
-`minWidth` is a CSS length below which the column never shrinks, so the table scrolls sideways in its own box instead, and it is passed as `width` is, a value the browser can't read setting nothing.
-A column that `hideBelow` has hidden adds no floor, so a narrow window keeps only the floors of the columns it draws; leave `minWidth` out and the column sizes as it did before.
+
+`width` is a CSS length, the width the column prefers; when the window is narrow, the table can still make the column narrower than that.
+`minWidth` is a CSS length the column never goes below.
+When the columns' floors don't fit, the table scrolls sideways in its own box, and a shade at an edge shows that more of the table lies past it.
+Leave `minWidth` out and the column sizes as it did before; a value the browser can't read sets nothing, as with `width`.
+`hideBelow` is `480`, `640`, `900` or `1024`.
+While the box the table scrolls in is narrower than that many pixels, the column's header and every one of its cells are not drawn, and they leave the accessibility tree together, so a narrow window keeps the columns you can't spare.
+A hidden column keeps no floor, so its `minWidth` counts only while it is drawn.
+Any other value draws the column at every width, and so does any value on the `rowHeader` column or on the first column, which are never hidden.
+A hidden column's sort button and actions are out of reach at that width, so don't hide a column the user must sort by or act from.
+A table with a `hideBelow` column takes the width of the box you place it in, not the width of its content, so place it in a box that has a width: a block, or a flex row, where it takes the row's remaining space.
 
 `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
@@ -5700,6 +5705,7 @@ Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'ne
 A bar's optional `tag` is `{ label, title, tone }`: `label` and `title` are final display text, and `tone` is a chip cell tone, `'neutral'` unless it is one of `'positive'`, `'warning'`, `'info'`, `'danger'` or `'accent'`.
 It draws a [`Chip`](#chip) at the `list` density before the label, the way a group-held task is marked "Group", and its `title` is the chip's tooltip; a `tag` with a blank `label` draws nothing, and the chip is never drawn over the track, whatever the width.
 A progress column is never narrower than its bars' chips, shortest tracks and percentages, so no percentage leaves its cell: a window too narrow for them scrolls the table.
+Before Fabricate 1.16.0, a narrow table could squeeze a progress column until a percentage ran into the next cell.
 Each bar is a compact 6px [`FillBar`](#fillbar) with `role="progressbar"`, named by `aria-labelledby` its label's own text, described by its tag's label and title when it has one, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
 The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar you list past the third; with N of 0 there is no line.
 The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so word it in the world's language.
@@ -5709,11 +5715,15 @@ Fabricate sorts nothing, so where the column is `sortable` you compute each row'
 A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `version` 1, refuses neither and draws a `'progress'` column as a `'text'` cell, which reads "[object Object]" for a bar object.
 `describe('DataTable')` lists only the `columns` key, not the kinds it takes, so check `describe('EditorTabs').props` for `fill`, which shipped with the progress cell, before you rely on the column, and draw the share in text where it is absent.
 An `'identity'` cell draws a record's name from `{ label, sub, art, icon }`: `label` and `sub` are final display text, `art` is an image path and `icon` the Font Awesome classes of a glyph, and a value that is not a plain object with a non-blank `label` draws nothing.
-It draws a 28px tile, then `label` at weight 600 over `sub` in the muted ink, each cut with an ellipsis and carrying its full text as its `title`.
-The tile is an [`Avatar`](#avatar) of `art`, else of the label's initials, as a character's portrait is, and, where you give `icon`, a [`Medallion`](#medallion) of `art`, else of the glyph, as a record's tile is.
-The tile is decoration, so `label` and `sub` are the cell's words, and on a `rowHeader` column of a table you pass `onSelectRow` the identity is the selection button's content, named by them.
+It draws a 28px tile, then `label` at weight 600 over `sub`, which is in the muted ink on the table's own ground and the secondary ink on a selected, hovered or toned row.
+A long `label` or `sub` never widens the column: each is cut with an ellipsis, carrying its full text as its `title`, before the column goes below its `minWidth`, so give an identity column a `minWidth` to keep its names readable.
+Without one, a narrow table can narrow the column to the tile.
+For a character's portrait, pass `art` and no `icon`: the tile is an [`Avatar`](#avatar) of `art`, else of the label's initials.
+For a record, pass `icon`: the tile is a [`Medallion`](#medallion) of `art`, else of the glyph, and the glyph's tint can't be set.
+A video path, or an image that fails to load, such as a deleted file, draws the initials or the glyph in its place.
+The tile is decoration, so `label` and `sub` are the cell's words, and the initials are never read; on a `rowHeader` column of a table you pass `onSelectRow` the identity is the selection button's content, named by them.
 Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of `label`.
-A Fabricate that predates the `'identity'` cell, `hideBelow` and `minWidth`, added at `version` 1, refuses none of them, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and a `minWidth` column with no floor; `describe` cannot show either, so read Fabricate's module version where you must tell them apart.
+A Fabricate that predates the `'identity'` cell, `hideBelow` and `minWidth`, added at `version` 1, refuses none of them, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and a `minWidth` column with no floor; `describe` cannot show any of them, so require Fabricate 1.16.0 or later where you rely on them.
 An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
@@ -6040,7 +6050,7 @@ A row whose `parentId` names another row with no parent of its own draws after t
 A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
-An `'actions'` cell draws nothing.
+An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell; a column's `hideBelow` and `minWidth` are ignored.
 A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
 A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
 `ariaLabel` is required final display text naming the treegrid.

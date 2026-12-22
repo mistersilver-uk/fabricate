@@ -31,6 +31,7 @@ function fakePage({ elements = {}, rail = [] } = {}) {
       press: act(selector, entries[0], 'press'),
       scrollIntoViewIfNeeded: act(selector, entries[0], 'scroll'),
       dispatchEvent: act(selector, entries[0], 'dispatch'),
+      hover: act(selector, entries[0], 'hover'),
       setInputFiles: async (path) => {
         actions.push({ selector, verb: 'upload', path, value: readFileSync(path, 'utf8') });
       },
@@ -54,6 +55,7 @@ test('dispatches each object verb to its Playwright action and settles after eve
       { selector: '#row', scroll: true },
       { selector: '#row', press: 'Enter' },
       { selector: '#row', dragover: true },
+      { selector: '#row', hover: true },
       { selector: '#row' },
       { selector: '#row', modifiers: 'Shift' },
     ],
@@ -67,11 +69,12 @@ test('dispatches each object verb to its Playwright action and settles after eve
       ['scroll', undefined],
       ['press', 'Enter'],
       ['dispatch', 'dragover'],
+      ['hover', undefined],
       ['click', {}],
       ['click', { modifiers: ['Shift'] }],
     ]
   );
-  assert.equal(page.settles, 7);
+  assert.equal(page.settles, 8);
 });
 
 test('an object step that matches nothing throws rather than capturing the screen underneath', async () => {
