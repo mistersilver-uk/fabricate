@@ -109,6 +109,7 @@ manager-published-tint-swatches-specimen
 manager-published-duration-field-specimen
 manager-published-picker-rows-specimen
 manager-published-data-table-specimen
+manager-published-data-table-identity-specimen
 manager-published-ordered-fields-specimen
 manager-published-choice-groups-specimen
 manager-published-validation-surface-specimen

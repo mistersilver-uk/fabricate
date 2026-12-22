@@ -865,6 +865,8 @@
 }
 
 .fabricate-data-table.fabricate-data-table .fabricate-data-table-head {
+  /* A `minWidth` floor on the `col` and each cell holds the whole column, padding included. */
+  box-sizing: border-box;
   padding: 0 var(--fab-space-3) var(--fab-space-2) 0;
   color: var(--fab-text-subtle);
   text-align: left;
@@ -878,6 +880,7 @@
 }
 
 .fabricate-data-table.fabricate-data-table .fabricate-data-table-cell {
+  box-sizing: border-box;
   padding: var(--fab-space-2) var(--fab-space-3) var(--fab-space-2) 0;
   border-top: 1px solid var(--fab-border);
   color: var(--fab-text-secondary);
@@ -980,6 +983,68 @@
   margin: 0;
 }
 
+/* A row's actions sit together at the cell's end; each is a 28px rung, so the row grows to hold it. */
+.fabricate-data-table .fabricate-data-table-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--fab-space-1);
+  vertical-align: middle;
+}
+
+/* Inside the frame, below the scroll container and the pager, on the pager's own band. */
+.fabricate-data-table .fabricate-data-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-2);
+  padding: var(--fab-space-2) var(--fab-space-3);
+  border-top: 1px solid var(--fab-border);
+  background: var(--fab-bg-1);
+}
+
+/* An identity row header's button wraps the tile and both lines as one box, so its focus ring encloses the 28px tile rather than cutting through it. */
+.fabricate-data-table .fabricate-data-table-select:has(> .fabricate-data-table-identity) {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+/* A column's `hideBelow` rung: while the table's wrapper is narrower than it, the column's `col`, header and cells are not drawn, so the whole column leaves the layout and the accessibility tree together. Only a table with a rung makes its wrapper a size container, so every other table keeps its content width. */
+.fabricate-data-table.has-hide-below .fabricate-data-table-scroll {
+  container: fabricate-data-table / inline-size;
+}
+
+/* A size container has no content width, so a table with a rung takes the width of the box it sits in: the whole of a block, and its share of a flex row, where it would otherwise shrink to nothing. */
+.fabricate-data-table.has-hide-below {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+@container fabricate-data-table (width < 1024px) {
+  .fabricate-data-table .is-hide-below-1024 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 900px) {
+  .fabricate-data-table .is-hide-below-900 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 640px) {
+  .fabricate-data-table .is-hide-below-640 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 480px) {
+  .fabricate-data-table .is-hide-below-480 {
+    display: none;
+  }
+}
 
 /* The tree table: parent and child rows compared down columns, on the data table's frame, heading and count, which are written with the data table's rules above. Rooted at the class `TreeTable.svelte` writes. */
 .fabricate-tree-table .fabricate-tree-table-head-line {

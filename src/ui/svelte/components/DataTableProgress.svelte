@@ -21,7 +21,8 @@
     label and title. The label column's floor is the chip, so the track gives way before the chip is
     overlapped at any width.
   - A cell with no bar and an `empty` draws that text as one muted line in the "+N more" line's ink.
-  - Every part may shrink, so the cell holds in a narrow column and wherever its row is laid out.
+  - The cell's min-content is each bar's chip, shortest track and percentage, so a table gives the
+    column at least that, or scrolls, and no percentage leaves its cell; the label and track give way first.
 -->
 <script>
   import Chip from './Chip.svelte';
@@ -94,7 +95,6 @@
   .fabricate-data-table-progress {
     display: grid;
     gap: var(--fab-space-1);
-    min-width: 0;
   }
 
   .fabricate-data-table-progress-bar {
@@ -102,7 +102,6 @@
     grid-template-columns: minmax(min-content, 9rem) minmax(3.75rem, 1fr) 2rem;
     align-items: center;
     gap: var(--fab-space-2);
-    min-width: 0;
   }
 
   .fabricate-data-table-progress-name {

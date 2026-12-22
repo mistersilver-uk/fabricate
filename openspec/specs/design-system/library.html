@@ -7420,6 +7420,49 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           A sortable progress column orders by the mean of its bars&rsquo; values, the order the caller passes the rows in.</span>
       </div>
     </div>
+    <div class="stage col" style="border-top:1px solid var(--fab-border)">
+      <div class="unit" style="width:100%">
+        <span class="cap">identity cell &mdash; a 28px tile, the name and a muted line; columns that give way below a width</span>
+        <div style="border:1px solid var(--fab-border);border-radius:11px;background:var(--fab-bg-2);overflow:hidden">
+          <div style="overflow-x:auto">
+            <table style="border-collapse:collapse;width:100%">
+              <caption style="caption-side:top;text-align:left;padding:12px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600;color:var(--fab-text)">Characters</span>
+                  <span class="k-count">3</span>
+                </span></caption>
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Character</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Party</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Last seen</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" style="text-align:left;padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;font-weight:400;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle"><span aria-hidden="true" style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--fab-border);border-radius:999px;background:var(--fab-bg-3);color:var(--fab-text);font-size:9px">WA</span><span style="display:flex;flex-direction:column;min-width:0;line-height:1.3"><span style="color:var(--fab-text);font-size:12px;font-weight:600">Wren Ashdown</span> <span style="color:var(--fab-text-muted);font-size:11px;font-weight:400">Ashfall Company</span></span></span></th>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Ashfall Company</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Day 14</td>
+                </tr>
+                <tr>
+                  <th scope="row" style="position:relative;box-shadow:inset 3px 0 0 var(--fab-accent);background:var(--fab-surface-active);text-align:left;padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;font-weight:400;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle"><span aria-hidden="true" style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-bg-3);color:var(--fab-accent)"><i class="fas fa-hat-wizard"></i></span><span style="display:flex;flex-direction:column;min-width:0;line-height:1.3"><span style="color:var(--fab-text);font-size:12px;font-weight:600">Idrin Vale</span> <span style="color:var(--fab-text-muted);font-size:11px;font-weight:400">No party</span></span></span></th>
+                  <td style="background:var(--fab-surface-active);padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">No party</td>
+                  <td style="background:var(--fab-surface-active);padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Day 12</td>
+                </tr>
+                <tr>
+                  <th scope="row" style="text-align:left;padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;font-weight:400;color:var(--fab-text-secondary)"><span style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle"><span aria-hidden="true" style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--fab-border);border-radius:999px;background:var(--fab-bg-3);color:var(--fab-text);font-size:9px">QU</span><span style="display:flex;flex-direction:column;min-width:0;line-height:1.3"><span style="color:var(--fab-text);font-size:12px;font-weight:600">Quill</span></span></span></th>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Ashfall Company</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Day 9</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <span class="k-hint">A column&rsquo;s <code>identity</code> cell draws a record&rsquo;s name without a snippet, from <code>{ label, sub, art, icon }</code>: a 28px tile, 8px before the label at weight 600 in the text ink, with <code>sub</code> under it in the muted ink, the secondary on a selected, hovered or toned row; a long name never widens its column, and cuts with an ellipsis before the column goes below its <code>minWidth</code>.
+          The tile is an <code>&lt;Avatar&gt;</code>, a portrait of <code>art</code> or the label&rsquo;s initials, unless the value names an <code>icon</code>, which marks a record: then it is an <code>IconChip</code> (<code>Medallion</code>) of its <code>art</code>, else the glyph. A video or an image that fails to load draws the initials or the glyph. The tile is decoration, so the label and the sub are the cell&rsquo;s words, and the initials are never read.
+          On a selectable table&rsquo;s row header the identity is the selection button&rsquo;s content, so Idrin Vale, the selected row, is still reached and named by its button; the table sorts nothing, so a sortable identity column&rsquo;s order is its labels&rsquo;, which the caller applies.
+          A column&rsquo;s <code>hideBelow</code>, 480, 640, 900 or 1024, stops drawing its <code>col</code>, header and cells while the box the table scrolls in is narrower than that, by a container query on the table&rsquo;s own wrapper, so the column leaves the layout and the accessibility tree together; the row header and the first column are never hidden, and any other value draws the column at every width. Last seen here gives way below 480.</span>
+      </div>
+    </div>
     <div class="notes">
       <div>
         <h5>Canonical spec</h5>
@@ -7431,6 +7474,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>hint</b> 11.5px <code>--fab-text-muted</code> on a line of its own under the heading line; <b>caller footer</b> a band inside the frame under the pager, on the pager&rsquo;s ground</li>
         <li><b>scroll</b> the table scrolls horizontally inside its own container; the page never does</li>
         <li><b>progress cell</b> up to three compact (6px) bars, each a named <code>progressbar</code> with its label before it, an optional <code>tag</code> chip before the label and its mono percentage after; the rest are one muted &ldquo;+N more&rdquo; line; the table sorts nothing, so the caller orders the rows by the mean of its bars</li>
+        <li><b>identity cell</b> a 28px <code>Avatar</code>, or an <code>IconChip</code> (<code>Medallion</code>) for a value with an <code>icon</code>, then the label at 600 in <code>--fab-text</code> over an 11px <code>sub</code> in <code>--fab-text-muted</code>; on a selectable table&rsquo;s row header it is the selection button&rsquo;s content</li>
+        <li><b>hideBelow</b> 480 | 640 | 900 | 1024 &mdash; below that table width the column&rsquo;s <code>col</code>, header and cells are <code>display:none</code>; ignored on the row header and the first column; a table with a rung fills the box it sits in</li>
+        <li><b>minWidth</b> the <code>min-width</code> of the column&rsquo;s <code>col</code> and of each of its cells, <code>border-box</code>, the floor <code>width</code> alone is not: the table scrolls in its own wrapper before the column is crushed, and a column its rung hides adds none; a progress column is never narrower than its bars&rsquo; chips, tracks and percentages</li>
       </ul>
       </div>
       <div>
@@ -7439,7 +7485,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/DataTable.svelte</code> and read here from its <code>$props()</code>.
           Its importers: the gathering task editor&rsquo;s drop rules card and the crafting detail&rsquo;s IO table.
           The block&rsquo;s <code>caption</code> became <b>heading</b> and its <code>total</code> became <b>count</b>: the caption IS the heading and the count, so one string and one number name the table and drive its pager.</li>
-        <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, rowHeader?, ariaLabel?, cell?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon}, <code>figure</code>, <code>progress</code> {bars: [{label, value 0&ndash;1, tone?, tag?: {label, title?, tone?}}], more?, empty?} or <code>actions</code> [{id, label, icon, role, disabled, disabledReason}]; a <code>progress</code> column may state <code>moreTemplate</code>, its &ldquo;+{count} more&rdquo; line&rsquo;s words</li>
+        <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, minWidth?, hideBelow?, rowHeader?, ariaLabel?, cell?, moreTemplate?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon}, <code>figure</code>, <code>progress</code> {bars: [{label, value 0&ndash;1, tone?, tag?: {label, title?, tone?}}], more?, empty?}, <code>identity</code> {label, sub?, art?, icon?} or <code>actions</code> [{id, label, icon, role, disabled, disabledReason}]; a <code>progress</code> column may state <code>moreTemplate</code>, its &ldquo;+{count} more&rdquo; line&rsquo;s words</li>
         <li><b>rows</b> any[], a row&rsquo;s <code>data</code> its <code>&lt;tr&gt;</code>&rsquo;s attributes and its <code>tone</code> <code>info</code> | <code>danger</code> &middot; <b>rowKey</b> the member keying each row, or (row, index) <span class="req">required</span></li>
         <li><b>heading</b> &middot; <b>count</b>, defaulting to the row count &mdash; the visible caption and the table&rsquo;s name</li>
         <li><b>total</b> the pager&rsquo;s numeric row total, defaulting to <b>count</b> when that is a number, else to the row count &mdash; for a caption whose <b>count</b> is a string such as &ldquo;4 of 36 characters&rdquo;</li>
@@ -7451,9 +7497,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>paginationLabels</b> {ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate} &mdash; the pager&rsquo;s copy, its region, nav and page-size group names among it, so two paged tables on one screen publish distinct landmarks; a blank or missing one keeps the pager&rsquo;s default</li>
         <li><b>loading &middot; error</b> &mdash; a store-fed table reaches both in ordinary use</li>
         <li><b>empty</b> {icon, title, hint, action}, <code>action</code> a snippet, or <code>{ label }</code> drawn as a neutral Button inside the panel, pressed through <b>onEmptyAction</b>, drawn only with a non-blank label and a handler &middot; <b>onEmptyAction</b> () &mdash; the press of that Button</li>
-        <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path; with no <code>cell</code> snippet, a row-header text cell draws that button itself</li>
+        <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path; with no <code>cell</code> snippet, a row-header text or identity cell draws that button itself</li>
         <li><b>rowTone</b> (row) &rarr; <code>''</code> | <code>info</code> | <code>danger</code> &mdash; writes <code>is-tone-info</code> or <code>is-tone-danger</code> on the row&rsquo;s <code>&lt;tr&gt;</code>, painting the tone&rsquo;s soft ground and a 3px first-cell bar in its border colour; any other answer writes nothing, and a selected row&rsquo;s face wins</li>
         <li><b>idStem</b> &middot; <b>onCellAction</b> (rowKey, actionId) &mdash; each action&rsquo;s id is the stem, the row key and the action id joined by <code>-</code>, each key writing a byte outside <code>[A-Za-z0-9]</code> as <code>_XX</code>, the underscore included; an action id repeating an earlier one&rsquo;s text in its row is dropped &middot; <b>actionsLabel</b> an unlabelled actions header&rsquo;s name</li>
+        <li><b>column.hideBelow</b> 480 | 640 | 900 | 1024, any other value none &middot; <b>column.minWidth</b> a CSS length, the column&rsquo;s floor, passed as <code>width</code> is &middot; <b>identity</b> cell {label, sub?, art?, icon?}, a row header&rsquo;s selection button&rsquo;s content, ordered by <code>label</code> where the caller sorts it</li>
         <li><b>rowAction</b> an action run on each <code>&lt;tr&gt;</code> with its row, the drop table&rsquo;s drag and drop &middot; <b>class</b> and a rest spread on the root</li>
       </ul>
       </div>
@@ -7465,6 +7512,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>A cell can be a task&rsquo;s progress.</b>
       The <code>progress</code> kind draws up to three compact <code>FillBar</code>s, each a named <code>progressbar</code> that may carry a <code>tag</code> chip, and &ldquo;+N more&rdquo; for the rest, so a Tracking row shows each task&rsquo;s bar without a cell snippet.
       The table sorts nothing, so the column&rsquo;s order is the mean of its bars&rsquo; values, which a caller applies to the rows it passes.<span class="cite"><b>DataTable.svelte</b> &middot; <b>dataTableCells.js</b> &middot; <b>data-table-progress-mounted.test.js</b> &middot; <b>data-table-progress-rendered.test.js</b></span></div>
+    <div class="delta ok"><b>A cell can be a record&rsquo;s identity, and a column can give way.</b>
+      The <code>identity</code> kind draws a 28px tile, the name and a muted line, and stays a selectable row header&rsquo;s button, so a Tracking or Work history row names its character or activity without a cell snippet.
+      A column&rsquo;s <code>hideBelow</code> rung lets a narrow window drop the columns it can spare, header and cells together, from a closed ladder of four static container rules, and its <code>minWidth</code> holds the columns it keeps at a readable floor, scrolling the table instead.<span class="cite"><b>DataTable.svelte</b> &middot; <b>DataTableIdentity.svelte</b> &middot; <b>data-table-identity-mounted.test.js</b> &middot; <b>data-table-hide-below-rendered.test.js</b></span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-TreeTable="shipped">

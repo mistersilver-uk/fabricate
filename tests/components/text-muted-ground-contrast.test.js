@@ -246,6 +246,38 @@ for (const [file, fills] of Object.entries(DANGER_FILLS)) {
   }
 }
 
+/** A DataTable row's own grounds over the table's `--fab-bg-2`: selected, hovered, info- and danger-toned. */
+const TABLE_ROW_GROUNDS = Object.freeze({
+  '.is-selected': '--fab-surface-active',
+  ':hover': '--fab-surface-raised',
+  '.is-tone-info': '--fab-info-soft',
+  '.is-tone-danger': DANGER,
+});
+const TABLE_SECOND_LINES = Object.freeze([
+  '.fabricate-data-table-progress-figure',
+  '.fabricate-data-table-progress-note',
+  '.fabricate-data-table-identity-sub',
+]);
+
+test('a DataTable row ground under its muted lines holds the secondary ink, which the table re-inks them in', () => {
+  const reinked = rulesIn(styleTextOf(corpus, `${COMPONENTS}/DataTable.svelte`)).flatMap((rule) =>
+    propertiesOf(rule).get('color') === 'var(--fab-text-secondary)'
+      ? splitSelectorList(rule.selector)
+      : []
+  );
+  for (const [state, ground] of Object.entries(TABLE_ROW_GROUNDS)) {
+    const stack = [ground, '--fab-bg-2'];
+    assert.notDeepEqual(shortfalls(themes, '--fab-text-muted', stack), [], `${state}: muted reads`);
+    assert.deepEqual(shortfalls(themes, '--fab-text-secondary', stack), [], state);
+    for (const part of TABLE_SECOND_LINES) {
+      assert.ok(
+        reinked.some((selector) => selector.includes(state) && selector.includes(part)),
+        `${part} keeps the muted ink on a ${state} row`
+      );
+    }
+  }
+});
+
 const MUTED = 'var(--fab-text-muted)';
 const byText = (a, b) => a.localeCompare(b);
 /** A muted rule the fill's rule `selector` re-inks there, or the reason a muted rule is never on the fill. */
@@ -258,6 +290,7 @@ const COMPOSED = Object.freeze({
   [`${COMPONENTS}/DataTable.svelte`]: [
     'Button',
     'Chip',
+    'DataTableIdentity',
     'DataTableProgress',
     'EmptyState',
     'IconButton',
@@ -298,11 +331,14 @@ const MUTED_RULES = Object.freeze({
     ),
     '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
     '.manager-chip-remove': offFill('a cell chip draws no remove control'),
+    '.fabricate-data-table-identity-sub': overriddenBy(
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
+    ),
     '.fabricate-data-table-progress-figure': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
     ),
     '.fabricate-data-table-progress-note': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
     ),
     ...Object.fromEntries(
       [

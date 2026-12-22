@@ -1563,6 +1563,7 @@ A tier track is an ordered list with an explicit `role="list"`, named by its req
 Its current tier carries `aria-current="step"` and its `currentLabel`, every other tier its visually hidden `reachedLabel` or `aheadLabel`.
 Chevrons, dots and the current tier's glyph are decorative.
 A data table (`DataTable`) is a `<table>` named by its visible caption's heading and count alone, so a search placed in the caption adds nothing to its name; a selected row is marked by `is-selected` on its `<tr>`, which takes a pointer click and never focus, and focus entering any control in the row selects it, so the cell's own button, carrying `aria-current`, is the keyboard path to the same selection.
+A DataTable identity row header is the selection button: with no `cell` snippet, a selectable table's `rowHeader` column of `identity` cells draws each identity inside that button, named by its label and `sub`, never by the tile's initials (`data-table-identity-mounted.test.js`).
 `AppTitleBar`'s bar, premium badge and status MUST NOT carry `aria-label` on an element without a role; each name is visually hidden text: the mark's visible word is `aria-hidden` beside its read name, which is also its `title`, and the status reads a visually hidden prefix before its visible value, which is its `title`.
 `TintPicker`'s inline strip is `TintSwatches`, a `radiogroup` named by the palette label whose swatches are `radio`s, each named by its tint in `aria-label` and `title` and carrying `aria-checked`, true on the checked swatch alone.
 `TintSwatches` MUST be one Tab stop, the checked radio or else the first.
@@ -3094,15 +3095,29 @@ The gathering task editor's drop rules are a table, paged, searchable, selectabl
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls — the drop rules' chance sliders, count fields and rank rockers — keeps a taller row than the specimen's text rows, because its controls set the row's height.
 
-A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure`, `progress` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
+A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure`, `progress`, `identity` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
 A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.
 A figure cell sits at the column's end in the mono face, and the caller formats it.
 A progress cell is `{ bars: [{ label, value, tone, tag }], more, empty }`: it draws at most three compact `FillBar`s, each a `progressbar` named by `aria-labelledby` its label's own span, so the label is read once, that carries `aria-valuemin`, `aria-valuemax` and `aria-valuenow` as its whole-number percentage, `value` being 0 to 1 and clamped, with the percentage drawn after the track and hidden from assistive technology.
 A bar's optional `tag` is `{ label, title, tone }`: a `list`-density `Chip` before the label, neutral unless `tone` is a chip cell tone, whose `title` is its tooltip, and the bar's `aria-describedby` names a hidden line of the tag's label and title; a `tag` with a blank `label` draws nothing, and the chip MUST NOT overlap the track at any cell width, so the label gives way first.
+No bar part has a zero minimum, so the cell's min-content is each bar's chip, shortest track and percentage, and no percentage leaves its cell at any table width: the table scrolls first (`data-table-hide-below-rendered.test.js`).
 A progress value's optional `empty`, final display text, MUST be drawn as one muted line in the "+N more" line's ink when the cell draws no bar and counts no further bar, so a row with nothing underway reads as such.
 A bar with a blank `label` is dropped, and a label wider than its share is cut with an ellipsis and carries its full text as a `title`.
 It then draws one muted line, "+N more", where N is `more` plus every bar past the third, in the column's `moreTemplate` or else the localized English, and draws no line at 0.
 The table sorts nothing, so a sortable progress column's order is the mean of every bar's clamped `value`, a row with no bar counting 0, which the caller computes.
+An identity cell is `{ label, sub, art, icon }`: a 28px tile, then the label at weight 600 in `--fab-text` over `sub`, and a value that is not a plain object with a label draws nothing.
+`sub` MUST read at 4.5:1 on every row ground: `--fab-text-muted` on the table's own ground, and `--fab-text-secondary` on a selected, hovered, info- or danger-toned row, where the muted ink falls short; the progress cell's percentage and "+N more" line follow the same rule (`text-muted-ground-contrast.test.js`).
+A long label or `sub` MUST NOT widen its column: each MUST cut with an ellipsis, carrying its full text as a `title`, before the column goes below its `minWidth`, because the lines add nothing to the column's min-content; without a floor the column MAY narrow to the tile (`data-table-identity-rendered.test.js`).
+The tile is an `Avatar` of `art`, or of the label's initials, unless the value names an `icon`, which marks a record: then it is a `Medallion` of `art`, or of the glyph.
+Art that cannot draw MUST fall back to the initials or the glyph: a video path is never drawn, and an image whose load fails is replaced until `art` names another path.
+The tile is decoration, so the label and `sub` are the cell's words, and the initials MUST NOT join the name.
+On the `rowHeader` column it stays the selection button, whose focus ring encloses the tile and both lines; the table sorts nothing, so a sortable identity column's order is its labels', which the caller applies.
+A narrow window MUST be able to drop the columns it can spare, and a column's floor MUST be kept rather than crushed.
+A column's `hideBelow` takes 480, 640, 900 or 1024: while the box the table scrolls in is narrower than the rung, the column's header and every one of its cells MUST NOT be drawn, leaving the layout and the accessibility tree together, so every drawn cell stays under its own header; at the rung's width and above it MUST be drawn (`data-table-hide-below-rendered.test.js`).
+The `rowHeader` column and the first column MUST NOT hide, whatever rung they state, because the first cell draws the row's padding and its selected or toned bar, and a table always keeps one column; any other value reads as absent.
+Each rung is a static container rule, the column's `col`, `th` and `td`s `display:none`, and only a table with a rung is a size container, filling the box it sits in, a block or its share of a flex row; a caller that passes neither an identity cell, a rung nor a floor renders the HTML it rendered before.
+A column's `width` is the width it prefers, which the table's automatic layout may narrow; its `minWidth` MUST hold the whole column, padding included, in every engine, so it is written on the `col` and on each of the column's cells with `border-box` sizing, and the table scrolls in its own wrapper to keep it.
+A column its rung hides MUST add no floor.
 An actions cell holds the row's verbs at the column's end, each `{ id, label, icon, role, disabled, disabledReason }`: one with a glyph is an `IconButton` named by its label, one without a `Button` showing it, both at the 28px rung, so a row of actions keeps a row's height and clears the 24px pointer floor.
 A disabled action is unavailable rather than disabled: it stays in the tab order, writes `aria-disabled`, and its `disabledReason` is its description, so a keyboard user who reaches it is told why; an icon action's tooltip shows its label and then the reason, and a worded one's the reason alone.
 Each action is also described by its row's header cell, so a user tabbing through a column of repeated verbs hears whose row each acts on.
@@ -3112,6 +3127,23 @@ Each action button's id is the table's `idStem`, the row's key and the action's 
 A row's attributes travel on its `data` member, spread on its `<tr>`, and its tone on its own `tone` member unless the caller passes `rowTone`; `rowKey` names the member keying each row, or is a function of the row and its index.
 Sorting is the header's alone: a sortable column's header is the sort control, and its `sortLabels` describe the order its press applies.
 `paginationLabels`, `sortLabels` and `actionsLabel` carry the table's copy, and every word the caller does not pass localizes through the app's localizer.
+
+#### Scenario: A narrow window drops a spare column at its rung
+
+- **WHEN** a table's Awaiting column states `hideBelow: 640`, and the box the table scrolls in is 639px wide
+- **THEN** the column's header and cells are not drawn, and leave the accessibility tree together
+- **AND** at 640px they are drawn again, each cell under its own header
+
+#### Scenario: The row header and the first column never hide
+
+- **WHEN** the `rowHeader` column, or the first column, states a `hideBelow` rung, and the table is narrower than it
+- **THEN** that column is still drawn, with the row's padding and its selected or toned bar
+
+#### Scenario: Floors scroll rather than crush
+
+- **WHEN** the drawn columns' `minWidth` floors add up to more than the box the table scrolls in
+- **THEN** every drawn column keeps its floor and the table scrolls sideways
+- **AND** a long identity name cuts with an ellipsis inside its column's floor rather than widen it
 
 ### Requirement: Validation is one screen everywhere
 

@@ -2,26 +2,30 @@
   The library's `<DataTable>`: records compared down columns, under a visible `<caption>` stating
   `heading` and `count`, with the shipped pager when `perPage` is set. A row is selected by a pointer
   click on the `<tr>` or by focus entering a control in it (`selectedKey` + `onSelectRow(row)`), and
-  is never focusable itself; with no `cell` snippet, a `rowHeader` text cell draws as a button
-  carrying `aria-current`, the keyboard path to selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
+  is never focusable itself; with no `cell` snippet, a `rowHeader` text or identity cell draws as a
+  button carrying `aria-current`, the keyboard path to selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
   runs on it. `rowKey` names the field keying each row, or is a function `(row, index)`.
 
-  A column's `cell` is `text` (the default), `chip`, `figure`, `progress` or `actions`, read from
+  A column's `cell` is `text` (default), `chip`, `figure`, `progress`, `identity` or `actions`, read from
   `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a
   companion may pass; a figure is drawn end-aligned in the mono face; actions are
   `[{ id, label, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a 28px
   `IconButton` named by `label` and one without as a 28px `Button` showing it. A disabled action is
   `unavailable`, so it stays focusable, `disabledReason` its description, and its tooltip the label
   then the reason on an icon. Each action is described by its row's header cell too, and a repeat
-  of an earlier action's `String(id)` is dropped. A press calls
-  `onCellAction(rowKey, actionId)`, and neither a press nor focus in an actions cell selects the row.
+  of an earlier action's `String(id)` is dropped. A press calls `onCellAction(rowKey, actionId)`,
+  and neither a press nor focus in an actions cell selects the row.
   Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
 
   A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
   then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
-  A sortable progress column's order is the caller's: the mean of every bar's `value`.
+  An identity cell `{ label, sub, art, icon }` is drawn by `DataTableIdentity`. The table sorts
+  nothing: a sortable progress or identity column's order is the caller's (bars' mean, `label`).
+  A column's `hideBelow` (480, 640, 900, 1024) stops drawing it while the box the table scrolls in
+  is narrower, never the row header or the first column, and the table then fills its box; its
+  `minWidth` is a floor the table scrolls to keep, which a hidden column does not.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
   `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
@@ -40,20 +44,19 @@
   `APP_LOCALIZER` context, and a mount with none draws the English.
 
   `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total
-  (default: `count` when a number, else `rows.length`;
-  only a null or undefined `total` falls back, so `0` is a total).
+  (default: `count` when a number, else `rows.length`; only a null or undefined `total` falls back).
 
   `rowTone(row)` answers `''`, `info` or `danger`, and absent the row's own `tone` is read; either
   writes `is-tone-info` or `is-tone-danger` on that row's `<tr>`, and any other answer writes
   nothing. A toned row takes the tone's soft ground and a 3px first-cell bar in its border colour,
-  drawn as the selected row's bar is; a selected row's face wins. The tone never states the state
-  alone.
+  drawn as the selected row's bar is; a selected row's face wins. The tone never states the state alone.
 -->
 <script>
   import { getContext } from 'svelte';
 
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
+  import DataTableIdentity from './DataTableIdentity.svelte';
   import DataTableProgress from './DataTableProgress.svelte';
   import EmptyState from './EmptyState.svelte';
   import IconButton from './IconButton.svelte';
@@ -66,6 +69,8 @@
     chipCell,
     encodeIdPart,
     figureCell,
+    hideBelowClass,
+    hideBelowOf,
   } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
 
@@ -108,11 +113,11 @@
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   const id = $props.id();
+  const hasRungs = $derived(columns.some(hideBelowOf));
   const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
+  const rootFlags = $derived([onSelectRow && 'is-selectable', hasRungs && 'has-hide-below']);
   const classes = $derived(
-    ['fabricate-data-table', onSelectRow ? 'is-selectable' : '', extraClass]
-      .filter(Boolean)
-      .join(' ')
+    ['fabricate-data-table', ...rootFlags, extraClass].filter(Boolean).join(' ')
   );
   const shownCount = $derived(count ?? rows.length);
   const pagerTotal = $derived(total ?? (typeof count === 'number' ? count : rows.length));
@@ -127,17 +132,11 @@
   const emptyAction = $derived(
     onEmptyAction && isText(empty?.action?.label) ? empty.action.label : ''
   );
-  function pressEmpty() {
-    onEmptyAction();
-  }
+  const pressEmpty = () => onEmptyAction();
 
-  function keyOf(row, index) {
-    return typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey];
-  }
+  const keyOf = (row, index) => (typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey]);
 
-  function direction(column) {
-    return sort?.key === column.key ? sort.dir : '';
-  }
+  const direction = (column) => (sort?.key === column.key ? sort.dir : '');
 
   function ariaSort(column) {
     if (!column.sortable || !onSort) return undefined;
@@ -171,17 +170,13 @@
     return ROW_TONES.has(tone) ? tone : '';
   }
 
-  function cellClass(base, column) {
+  function cellClass(base, column, at) {
     const kind = cellKind(column);
     const align = column.align ?? (END_KINDS.has(kind) ? 'end' : '');
-    return [
-      base,
-      ALIGN_CLASSES[align] ?? '',
-      column.mono || kind === 'figure' ? 'is-mono' : '',
-      kind === 'actions' ? 'is-actions' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const mono = column.mono || kind === 'figure';
+    const hide = hideBelowClass(column, at);
+    const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', hide];
+    return [base, ALIGN_CLASSES[align], ...flags].filter(Boolean).join(' ');
   }
 
   // A press or focus anywhere in an actions cell, its padding included, is never the row's.
@@ -192,16 +187,14 @@
 
   const act = (key, action) => onCellAction?.(key, action.id);
 
-  // The row header's id, written only beside an actions column, describes each action in its row,
-  // so a user tabbing through the actions hears whose they are. It ends `-_`, which no encoded part
-  // spells, so it never meets an action's id or the table's own.
+  // The row header's id, written only beside an actions column, describes each action in its row, so a user tabbing through the actions hears whose they are.
+  // It ends `-_`, which no encoded part spells, so it never meets an action's id or the table's own.
   const hasRowHeader = $derived(columns.some((column) => column.rowHeader));
   const hasActions = $derived(columns.some((column) => cellKind(column) === 'actions'));
   const rowHeaderId = (key) => `${stem}-${encodeIdPart(key)}-_`;
   const describedByRow = (key) => (hasRowHeader ? rowHeaderId(key) : undefined);
 
-  // An icon action's tooltip is its only visible name, so an unavailable one shows the name and
-  // then the reason; a worded action shows its name, so its tooltip is the reason alone.
+  // An icon action's tooltip is its only visible name, so an unavailable one shows the name and then the reason; a worded action shows its name, so its tooltip is the reason alone.
   function iconTooltip(action) {
     if (!action.disabledReason) return undefined;
     return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
@@ -210,9 +203,8 @@
     });
   }
 
-  // Without a `cell` snippet, a selectable table's row header is a button carrying `aria-current`,
-  // the keyboard path to selection; its press and focus reach the row's own handlers.
-  const selectsByHeader = (column) => !cell && column.rowHeader && cellKind(column) === 'text';
+  // Without a `cell` snippet, a selectable table's row header is a button carrying `aria-current`, the keyboard path to selection; its press and focus reach the row's own handlers.
+  const selectsByHeader = (c) => !cell && c.rowHeader && ['text', 'identity'].includes(cellKind(c));
 
   const turnPage = (next) => onPageChange(next);
   const changePerPage = (size) => onPerPageChange(size);
@@ -253,6 +245,7 @@
     {@const chip = chipCell(value)}
     {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
   {:else if kind === 'figure'}{figureCell(value)}
+  {:else if kind === 'identity'}<DataTableIdentity {value} />
   {:else if kind === 'progress'}
     <DataTableProgress
       {value}
@@ -289,14 +282,19 @@
       </caption>
       {#if phase === 'rows'}
         <colgroup>
-          {#each columns as column (column.key)}<col style:width={column.width} />{/each}
+          {#each columns as c, at (c.key)}<col
+              class={hideBelowClass(c, at)}
+              style:width={c.width}
+              style:min-width={c.minWidth}
+            />{/each}
         </colgroup>
         <thead>
           <tr class="fabricate-data-table-head-row">
-            {#each columns as column (column.key)}
+            {#each columns as column, at (column.key)}
               <th
                 scope="col"
-                class={cellClass('fabricate-data-table-head', column)}
+                class={cellClass('fabricate-data-table-head', column, at)}
+                style:min-width={column.minWidth}
                 aria-label={headName(column)}
                 aria-sort={ariaSort(column)}
               >
@@ -340,12 +338,13 @@
               onclick={(event) => pick(event, row)}
               onfocusin={(event) => selected || pick(event, row)}
             >
-              {#each columns as column (column.key)}
+              {#each columns as column, at (column.key)}
                 {#if column.rowHeader}
                   <th
                     scope="row"
                     id={hasActions ? rowHeaderId(keyOf(row, index)) : undefined}
-                    class={cellClass('fabricate-data-table-cell', column)}
+                    class={cellClass('fabricate-data-table-cell', column, at)}
+                    style:min-width={column.minWidth}
                   >
                     {#if onSelectRow && selectsByHeader(column)}<button
                         type="button"
@@ -353,12 +352,13 @@
                         data-data-table-select=""
                         data-keyboard-focus="true"
                         aria-current={selected ? 'true' : undefined}
-                        >{row?.[column.key] ?? ''}</button
+                        >{@render content(row, column, index)}</button
                       >{:else}{@render content(row, column, index)}{/if}
                   </th>
                 {:else}
-                  <td class={cellClass('fabricate-data-table-cell', column)}
-                    >{@render content(row, column, index)}</td
+                  <td
+                    class={cellClass('fabricate-data-table-cell', column, at)}
+                    style:min-width={column.minWidth}>{@render content(row, column, index)}</td
                   >
                 {/if}
               {/each}
@@ -439,11 +439,24 @@
     background: var(--fab-danger-soft);
   }
 
-  /* A progress cell's percentage, "+N more" and empty lines ink in the secondary on a danger-toned row's fill. */
+  /* A progress cell's percentage, "+N more" and empty lines, and an identity's sub, ink in the secondary on every row ground but the table's own: selected, hovered, info- or danger-toned, where the muted ink falls under 4.5:1. */
   :global(
     .fabricate-data-table
-      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
-      :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note)
+      .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger)
+      :is(
+        .fabricate-data-table-progress-figure,
+        .fabricate-data-table-progress-note,
+        .fabricate-data-table-identity-sub
+      )
+  ),
+  :global(
+    .fabricate-data-table.is-selectable
+      .fabricate-data-table-row:hover
+      :is(
+        .fabricate-data-table-progress-figure,
+        .fabricate-data-table-progress-note,
+        .fabricate-data-table-identity-sub
+      )
   ) {
     color: var(--fab-text-secondary);
   }
@@ -476,25 +489,5 @@
   ) {
     /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-danger-border);
-  }
-
-  /* A row's actions sit together at the cell's end; each is a 28px rung, so the row grows to hold it. */
-  :global(.fabricate-data-table .fabricate-data-table-actions) {
-    display: inline-flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--fab-space-1);
-    vertical-align: middle;
-  }
-
-  /* Inside the frame, below the scroll container and the pager, on the pager's own band. */
-  :global(.fabricate-data-table .fabricate-data-table-footer) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border-top: 1px solid var(--fab-border);
-    background: var(--fab-bg-1);
   }
 </style>

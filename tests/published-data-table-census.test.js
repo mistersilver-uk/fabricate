@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `DataTable`: the 39 selectors
+ * The module sheet and every component style against the published `DataTable`: the 44 selectors
  * that name its root class, which of them a published table can match, that each one it can match
  * draws alike under any ancestor and reads no data hook, and the classes its file spells on the
  * root. The one selector kept off a published table needs a class the published keys cannot write.
@@ -24,10 +24,13 @@ import { SHIPPED, byName, gatedRoot } from './helpers/publishedComponentGate.js'
 
 const COMPONENT = 'src/ui/svelte/components/DataTable.svelte';
 
-/** The published table's root: the class `onSelectRow` writes beside it, and no ancestor above it. */
+/**
+ * The published table's root: the classes `onSelectRow` and a column's `hideBelow` write beside it,
+ * and no ancestor above it.
+ */
 const TABLE = Object.freeze({
   root: 'fabricate-data-table',
-  writable: new Set(['is-selectable']),
+  writable: new Set(['is-selectable', 'has-hide-below']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
@@ -38,23 +41,49 @@ const TABLE = Object.freeze({
 const KEPT_OFF =
   'styles/fabricate-manager-rail-gathering.css: .fabricate-manager .manager-gathering-task-drops-table.fabricate-data-table .fabricate-data-table-row.is-drop-active > .fabricate-data-table-cell';
 
+/** The `hideBelow` rungs, each inside `@container fabricate-data-table`, the table's own wrapper. */
+const RUNG_RULES = Object.freeze(
+  [1024, 900, 640, 480].map(
+    (rung) => `styles/fabricate-list-primitives.css: .fabricate-data-table .is-hide-below-${rung}`
+  )
+);
+const CONTAINER_RULE =
+  'styles/fabricate-list-primitives.css: .fabricate-data-table.has-hide-below .fabricate-data-table-scroll';
+
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TABLE, 'DataTable');
 
 describe('the module sheet and every component style against the published DataTable', () => {
-  it('names its root in 39 selectors, 38 of which a published table can match', () => {
+  it('names its root in 47 selectors, 46 of which a published table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 39);
+    assert.equal(shipped.length, 47);
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
-    assert.equal(reachingOf(shipped).length, 38);
+    assert.equal(reachingOf(shipped).length, 46);
     assert.deepEqual(staleAncestors(TABLE, shipped, publishedManagerClasses()), []);
   });
 
   it('draws a published table alike under any ancestor, and reads no data hook', () => {
     const reaching = reachingOf(census());
-    assert.deepEqual(placementFaults(reaching, TABLE, []), []);
+    assert.deepEqual(placementFaults(reaching, TABLE, RUNG_RULES), []);
     assert.deepEqual(dataHooksOf(reaching), []);
+  });
+
+  it('holds its rungs in a container query on its own wrapper, so no ancestor answers it', () => {
+    const reaching = reachingOf(census());
+    assert.deepEqual(
+      reaching.filter(({ within }) => within.includes('@container')).map(({ written }) => written),
+      RUNG_RULES
+    );
+    const declaring = reaching.filter(({ rule }) =>
+      rule.block.children.some(({ property }) => property === 'container')
+    );
+    assert.deepEqual(writtenOf(declaring), [CONTAINER_RULE]);
+    assert.ok(
+      placementFaults(reaching, TABLE, RUNG_RULES.slice(1)).includes(
+        `${RUNG_RULES[0]} sits inside @container`
+      )
+    );
   });
 
   it('publishes no class, and states the fabricate root', () => {
@@ -77,6 +106,7 @@ describe('the module sheet and every component style against the published DataT
     );
     assert.deepEqual([...tokens].filter((token) => onRoot.has(token)).sort(byName), [
       'fabricate-data-table',
+      'has-hide-below',
       'is-selectable',
     ]);
   });
