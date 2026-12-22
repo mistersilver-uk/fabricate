@@ -300,8 +300,7 @@
     min-width: 0;
   }
 
-  /* A struck chip's spoken state, restating the visually hidden set: a published component may not
-     lean on `.visually-hidden`, which needs a Fabricate ancestor. */
+  /* A struck chip's spoken state, restating the visually hidden set: `.visually-hidden` needs a Fabricate ancestor. */
   .fab-log-list-hidden {
     position: absolute;
     width: 1px;
@@ -312,16 +311,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
-  }
-
-  .fab-log-list-detail-text {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--fab-text-secondary);
-    font-size: 10px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .fab-log-list-open {
@@ -342,8 +331,7 @@
     border-color: var(--fab-danger-border);
   }
 
-  /* A hovered failed entry deepens its danger ground toward the opaque danger, so it rises a visible
-     step and keeps its hue; mixing toward a translucent ground would lower the alpha instead. */
+  /* A hovered failed entry deepens toward the opaque danger, rising a visible step in its own hue. */
   .fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover) {
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
   }
@@ -403,7 +391,8 @@
     min-width: 0;
   }
 
-  .fab-log-list-sub {
+  .fab-log-list-sub,
+  .fab-log-list-detail-text {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -428,8 +417,7 @@
     color: var(--fab-text-secondary);
   }
 
-  /* A failed entry's time and detail kickers take secondary too: a companion may draw the list over
-     any ground, and the muted ink falls short on the danger fill over the deepest one. */
+  /* A failed entry's time and kickers take secondary too: muted falls short on the danger fill. */
   .fab-log-list-entry.is-danger .fab-log-list-when,
   .fab-log-list-entry.is-danger :global(.fab-kicker) {
     color: var(--fab-text-secondary);
@@ -461,12 +449,22 @@
     background: var(--fab-danger-soft);
   }
 
+  /* A hidden row is recessive and, as the card's dashed edge, ruled dashed inside its bounds. */
   .fab-log-list.is-divided .fab-log-list-entry.is-hidden {
+    outline: 1px dashed var(--fab-border-strong);
+    outline-offset: -1px;
     background: var(--fab-bg-0);
   }
 
+  /* Forced colours drop the selected row's inset edge, so it takes a 2px start border instead. */
+  @media (forced-colors: active) {
+    .fab-log-list.is-divided .fab-log-list-entry.is-selected {
+      border-left: 2px solid Highlight;
+    }
+  }
+
   /* The line wraps whole parts: the person and the time drop under a long name, which wraps
-     beside its lead, a 22px tile at most, rather than leaving it on a line of its own. */
+     beside its lead, the 14px glyph or the 22px art, rather than leaving it on a line of its own. */
   .fab-log-list.is-divided .fab-log-list-open {
     flex-wrap: wrap;
     row-gap: var(--fab-space-2xs);
@@ -474,7 +472,15 @@
 
   .fab-log-list.is-divided .fab-log-list-name {
     flex-wrap: wrap;
-    max-width: calc(100% - 22px - var(--fab-space-2));
+    max-width: calc(100% - var(--fab-log-list-lead, 0px));
+  }
+
+  .fab-log-list.is-divided .fab-log-list-open:has(> .fab-log-list-glyph) {
+    --fab-log-list-lead: calc(14px + var(--fab-space-2));
+  }
+
+  .fab-log-list.is-divided .fab-log-list-open:has(> :global(.fab-medallion)) {
+    --fab-log-list-lead: calc(22px + var(--fab-space-2));
   }
 
   .fab-log-list.is-divided .fab-log-list-text {

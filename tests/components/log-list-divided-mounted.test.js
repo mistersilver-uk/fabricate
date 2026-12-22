@@ -77,11 +77,11 @@ async function mountDivided(props = {}) {
 const itemOf = (root, key) => root.querySelector(`#hist-${key}-hide`).closest('[role="listitem"]');
 
 /** `root`'s markup drawn in Chromium at `width` on the frame's `--fab-bg-1`; `read`'s answer. */
-async function inChromium(root, width, read) {
+async function inChromium(root, width, read, forcedColors = 'none') {
   const { css } = scopedComponentCss(resolve(repoRoot, LOG_LIST));
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 }, forcedColors });
     await page.setContent(
       `<!doctype html><html><head><style>@layer modules { ${readStylesheet()} }</style>` +
         `<style>${css}</style></head><body><div class="fabricate fabricate-app"` +
@@ -262,5 +262,73 @@ describe('LogList divided', () => {
       assert.ok(row.whenAtEnd, `${row.text}: the day after the person`);
     }
     assert.ok(read[0].wraps, 'a name too long for the line wraps rather than being cut');
+  });
+
+  it('reserves its lead’s own width beside a wrapping name, and none without one', async () => {
+    const long = 'The Apothecary’s Standing Order of the Long Winter';
+    const { root } = await mountDivided({
+      entries: [
+        { ...ENTRIES[0], text: long },
+        { ...ENTRIES[1], key: 'bare', text: long, icon: undefined, outcome: undefined },
+      ],
+    });
+    const read = await inChromium(root, 224, () =>
+      [...document.querySelectorAll('.fab-log-list-open')].map((open) => {
+        const style = getComputedStyle(open);
+        const inner = open.getBoundingClientRect().right - Number.parseFloat(style.paddingRight);
+        return {
+          lead: Boolean(open.querySelector('.fab-log-list-glyph')),
+          slack: Math.round(
+            inner - open.querySelector('.fab-log-list-name').getBoundingClientRect().right
+          ),
+        };
+      })
+    );
+    assert.deepEqual(read, [
+      { lead: true, slack: 0 },
+      { lead: false, slack: 0 },
+    ]);
+  });
+
+  it('marks a selected row and a hidden one by more than their ground, forced colours included', async () => {
+    const { root } = await mountDivided({ selectedKey: 'order', onOpen: () => {} });
+    const read = (forced) =>
+      inChromium(
+        root,
+        900,
+        () =>
+          Object.fromEntries(
+            ['order', 'forge', 'tavern'].map((key) => {
+              const entry = document
+                .querySelector(`#hist-${key}-hide`)
+                .closest('.fab-log-list-entry');
+              const style = getComputedStyle(entry);
+              return [
+                key,
+                {
+                  start: style.borderLeftStyle + ' ' + style.borderLeftWidth,
+                  outline: style.outlineStyle,
+                },
+              ];
+            })
+          ),
+        forced
+      );
+    for (const forced of ['none', 'active']) {
+      const rows = await read(forced);
+      assert.equal(
+        rows.tavern.outline,
+        'dashed',
+        `a hidden row is ruled dashed (forced ${forced})`
+      );
+      assert.equal(rows.forge.outline, 'none', `a shown row is not (forced ${forced})`);
+      assert.equal(rows.forge.start, 'solid 0px', `nor edged (forced ${forced})`);
+    }
+    const forced = await read('active');
+    assert.equal(
+      forced.order.start,
+      'solid 2px',
+      'the selected row keeps its edge in forced colours'
+    );
   });
 });
