@@ -76,6 +76,22 @@ before(async () => {
     Object.fromEntries(
       [...document.querySelectorAll('[data-row]')].map((row) => {
         const box = (node) => node.getBoundingClientRect();
+        const measureParts = (caption) => {
+          const name = caption.querySelector('.fab-tier-track-name');
+          const figure = caption.querySelector('.fab-tier-track-figure');
+          return {
+            nameClipped:
+              Boolean(name) &&
+              name.scrollWidth > name.clientWidth &&
+              getComputedStyle(name).overflow === 'hidden' &&
+              getComputedStyle(name).textOverflow === 'ellipsis',
+            figureWhole: Boolean(figure) && figure.scrollWidth <= figure.clientWidth,
+            figureInside: Boolean(figure) && box(figure).right <= box(caption).right + 0.5,
+            figureWeight: figure && getComputedStyle(figure).fontWeight,
+            figureInk: figure && getComputedStyle(figure).color,
+            captionInk: getComputedStyle(caption).color,
+          };
+        };
         const tiers = [...row.querySelectorAll(':scope .fab-tier-track-list > li')].map((li) => {
           const track = li.querySelector('.fab-fill-bar');
           const fill = li.querySelector('.fab-fill-bar-fill');
@@ -88,7 +104,7 @@ before(async () => {
             trackBottom: box(track).bottom,
             captionHeight: box(caption).height,
             captionWeight: getComputedStyle(caption).fontWeight,
-            clipped: caption.scrollWidth > caption.clientWidth,
+            ...measureParts(caption),
           };
         });
         return [row.dataset.row, tiers];
@@ -124,10 +140,22 @@ describe('TierTrack bar layout, rendered', () => {
       assert.ok(tier.captionTop >= tier.trackBottom, 'the caption sits under the bar');
       assert.ok(tier.captionHeight <= 16, `one line, not ${tier.captionHeight}px`);
     }
+  });
+
+  it('clips the name with an ellipsis and keeps the figure whole', () => {
     assert.deepEqual(
-      rows.long.map(({ clipped }) => clipped),
+      rows.long.map(({ nameClipped }) => nameClipped),
       [false, true, false]
     );
+    assert.ok(rows.long.every(({ figureWhole, figureInside }) => figureWhole && figureInside));
+  });
+
+  it('draws every figure at the mono face’s 500 in its caption’s ink, the current one included', () => {
+    assert.ok(rows.short.every(({ figureWeight }) => figureWeight === '500'));
+    assert.ok(rows.short.every(({ figureInk, captionInk }) => figureInk === captionInk));
+    const inks = rows.short.map(({ figureInk }) => figureInk);
+    assert.equal(new Set([inks[0], inks[1], inks[2]]).size, 3, 'reached, current, ahead differ');
+    assert.equal(inks[2], inks[3]);
   });
 
   it('bolds the current tier’s caption alone', () => {

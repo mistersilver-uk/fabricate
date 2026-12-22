@@ -22,7 +22,8 @@
   Invariants:
   - In `bar` a reached tier fills 100, the current one `progress` and an ahead one 0; each bar is a
     `progressbar` named by its tier whose `aria-valuetext` is that tier's state text, and the
-    caption (`name figure`, the current tier bold) hides the name it repeats.
+    caption (`name figure`, the current tier bold) hides the name it repeats; the name ellipsises
+    and the figure stays whole, and a nameless tier is named by its figure.
   - `valence` (`positive`, `negative`, `neutral`; absent reads positive, unknown neutral) tones a
     reached tier only, the current one included — pinned by `tests/components/tier-track-mounted.test.js`.
   - `.fab-tier-track-hidden` restates the module's visually hidden set, because a companion's
@@ -96,6 +97,8 @@
       fill: isCurrent ? reading : reached ? 100 : 0,
       tone: BAR_TONES[valence] ?? 'neutral',
       state: isCurrent ? currentLabel : reached ? reachedLabel : aheadLabel,
+      label: tier.name || tier.figure || undefined,
+      title: [tier.name, tier.figure].filter(Boolean).join(' ') || undefined,
     };
   }
 </script>
@@ -141,7 +144,7 @@
             <span
               class="fab-tier-track-bar"
               role="progressbar"
-              aria-label={rung.name}
+              aria-label={rung.label}
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow={Math.round(rung.fill)}
@@ -149,9 +152,11 @@
             >
               <FillBar value={rung.fill} tone={rung.tone} density="compact" />
             </span>
-            <span class="fab-tier-track-caption"
-              ><span aria-hidden="true">{rung.name}{rung.figure ? ' ' : ''}</span
-              >{#if rung.figure}<span class="fab-tier-track-figure">{rung.figure}</span>{/if}</span
+            <span class="fab-tier-track-caption" title={rung.title}
+              >{#if rung.name}<span class="fab-tier-track-name" aria-hidden="true">{rung.name}</span
+                >{/if}{#if rung.figure}<span class="fab-tier-track-figure"
+                  >{rung.name ? ' ' : ''}{rung.figure}</span
+                >{/if}</span
             >
           {:else}
             <Chip
@@ -234,13 +239,27 @@
   }
 
   .fab-tier-track-caption {
+    display: flex;
     min-width: 0;
-    overflow: hidden;
     color: var(--fab-text-muted);
     font-size: 10px;
     line-height: 1.5;
-    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .is-bar .fab-tier-track-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .is-bar .fab-tier-track-figure {
+    flex: none;
+    color: inherit;
+  }
+
+  .is-bar .fab-tier-track-name + .fab-tier-track-figure {
+    margin-inline-start: 0.3em;
   }
 
   .is-bar .is-reached .fab-tier-track-caption {
@@ -250,10 +269,6 @@
   .is-bar .is-current .fab-tier-track-caption {
     color: var(--fab-text);
     font-weight: 700;
-  }
-
-  .is-bar .is-current .fab-tier-track-figure {
-    font-weight: 500;
   }
 
   .is-column > .fab-tier-track-list {

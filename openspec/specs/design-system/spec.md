@@ -239,11 +239,12 @@ Position decides which tiers are reached: every tier from the lowest up to the c
 A tier's valence colours only a reached tier's mark, the current tier's included, so an unreached tier can never read as reached; an absent valence reads positive, and a valence outside the closed set reads neutral.
 The current tier carries `aria-current="step"` and a caller-supplied marker, visible in its column layout.
 In its row layout its badge leads with a location-dot glyph.
-Every other tier carries visually hidden reached or ahead text, so its state is never told by colour alone.
+In `row` and `column`, every other tier carries visually hidden reached or ahead text, so its state is never told by colour alone; in `bar` the state is each bar's value text.
 `row` is the badge track, drawn through the shared `Chip`; `column` is the ladder whose rungs carry a figure and notes.
 `bar` draws each tier as one `FillBar` over a caption reading its name and figure, side by side in equal columns: a reached tier's bar is full, the current tier's is filled to `progress` and an ahead tier's is empty, and the current tier's caption is bold.
 A bar's tone follows the tier's valence, so a reached tier reads success, danger or neutral and an ahead tier neutral.
 Each bar is a `progressbar` named by its tier, whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`, and the caption hides the name the bar already announces; `hint` states the distance remaining.
+A name that does not fit takes the ellipsis while the figure stays whole, the caption's `title` reads the full name and figure, and a tier with no name is named by its figure.
 Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn order, `currentIndex`, `direction` (`ascending` or `descending`), `layout` (`row`, `column` or `bar`), `progress`, `hint`, and the required final-text labels `ariaLabel`, `currentLabel`, `reachedLabel` and `aheadLabel`.
 `progress` runs 0 to 100 as `FillBar`'s `value` does, is read in `bar` alone, is clamped, and a value that is not a number reads 0.
 `valence` is `positive` (the default), `negative` or `neutral`.

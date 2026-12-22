@@ -2470,7 +2470,9 @@ All four labels are required and already localized.
 `hint` is an optional sentence beneath the track; in `bar` it is the place to state the distance remaining.
 The current tier keeps its valence colour and is marked by a location-dot glyph in `row`, by the visible `currentLabel` in `column`, and by a bold caption in `bar`.
 In `bar` each tier is one bar over a caption reading its `name` and `figure`: a reached tier is full, the current tier is filled to `progress` and an ahead tier is empty.
-Each bar is a `progressbar` named by its tier whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`.
+Each bar is a `progressbar` named by its tier, or by its `figure` when it has no name, whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`.
+Because the value text carries the state, the current tier's percentage is not spoken: state it in `hint` or in your own text.
+A name that does not fit takes the ellipsis while the figure stays whole, and the caption's `title` reads both.
 A Fabricate that predates `bar` draws it as `row` and one that predates `progress` refuses it with `"progress" is not a data attribute`; `describe('TierTrack').props.progress` shows which.
 
 ### Avatar

@@ -175,19 +175,56 @@ describe('TierTrack, bar layout', () => {
     assert.ok(!caption.querySelector('.fab-tier-track-figure').hasAttribute('aria-hidden'));
   });
 
-  it('tones a reached tier by valence and an ahead tier neutral', async () => {
-    const target = await mount({ currentIndex: 3 });
-    const tones = items(target).map((li) =>
-      li.querySelector('.fab-fill-bar').getAttribute('data-fill-bar-tone')
-    );
-    assert.deepEqual(tones, ['success', 'success', 'neutral', 'danger']);
+  it('tones a reached tier by valence: absent reads success, unknown neutral, negative danger', async () => {
+    const tiers = [
+      { name: 'Omitted' },
+      { name: 'Null', valence: null },
+      { name: 'Bogus', valence: 'bogus' },
+      { name: 'Hated', valence: 'negative' },
+      { name: 'Ahead', valence: 'negative' },
+    ];
+    const tones = (target) =>
+      items(target).map((li) =>
+        li.querySelector('.fab-fill-bar').getAttribute('data-fill-bar-tone')
+      );
+    const target = await mount({ tiers, currentIndex: 3 });
+    assert.deepEqual(tones(target), ['success', 'neutral', 'neutral', 'danger', 'neutral']);
     await harness.setProps({ currentIndex: 0 });
+    assert.deepEqual(tones(target), ['success', 'neutral', 'neutral', 'neutral', 'neutral']);
+  });
+
+  it('names a nameless tier by its figure, and by nothing when it has neither', async () => {
+    const target = await mount({
+      tiers: [{ figure: '+5' }, { name: '', figure: '+9' }, {}, { name: 'Named' }],
+      currentIndex: 0,
+    });
+    const lis = items(target);
     assert.deepEqual(
-      items(target)
-        .slice(1)
-        .map((li) => li.querySelector('.fab-fill-bar').getAttribute('data-fill-bar-tone')),
-      ['neutral', 'neutral', 'neutral']
+      lis.map((li) => barOf(li).getAttribute('aria-label')),
+      ['+5', '+9', null, 'Named']
     );
+    assert.deepEqual(
+      lis.map((li) => textOf(li.querySelector('.fab-tier-track-caption'))),
+      ['+5', '+9', '', 'Named']
+    );
+  });
+
+  it('titles the caption with the full "name figure", and with nothing when it is empty', async () => {
+    const target = await mount({ tiers: [...RANKS.slice(0, 2), {}], currentIndex: 0 });
+    assert.deepEqual(
+      items(target).map((li) => li.querySelector('.fab-tier-track-caption').getAttribute('title')),
+      ['Stranger 0', 'Ally +5', null]
+    );
+  });
+
+  it('draws the name and the figure as separate children so the name alone can clip', async () => {
+    const target = await mount({});
+    const caption = items(target)[1].querySelector('.fab-tier-track-caption');
+    assert.equal(caption.children.length, 2);
+    assert.ok(caption.children[0].classList.contains('fab-tier-track-name'));
+    assert.ok(caption.children[1].classList.contains('fab-tier-track-figure'));
+    assert.equal(caption.children[0].getAttribute('aria-hidden'), 'true');
+    assert.ok(!caption.children[1].hasAttribute('aria-hidden'), 'the figure stays readable');
   });
 
   it('draws the hint beneath the list as the distance remaining', async () => {
