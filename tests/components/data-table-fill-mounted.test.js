@@ -148,7 +148,7 @@ describe('a DataTable that fills its box', () => {
 
   it('is a named region and a tab stop while it overflows, and gives both up when it fits', async () => {
     const root = await mountWatched(base({ fill: true }));
-    await overflow(root, 1);
+    await overflow(root, 2);
     const scroll = scrollOf(root);
     assert.equal(scroll.getAttribute('tabindex'), '0');
     assert.equal(scroll.getAttribute('role'), 'region');
@@ -157,6 +157,39 @@ describe('a DataTable that fills its box', () => {
     await overflow(root, 0);
     assert.ok(!scroll.hasAttribute('tabindex'), 'a box that fits again is no stop');
     assert.ok(!scroll.hasAttribute('role'));
+  });
+
+  it('watches the table as well as its box, so rows arriving in a box of one height are noticed', async () => {
+    const root = await mountWatched(base({ fill: true }));
+    const scroll = scrollOf(root);
+    const watching = observers.find((observer) => observer.watched.has(scroll));
+    assert.ok(watching.watched.has(scroll.querySelector('table')));
+  });
+
+  it('takes one pixel for rounding, not for an overflow', async () => {
+    const root = await mountWatched(base({ fill: true }));
+    await overflow(root, 1);
+    assert.ok(!scrollOf(root).hasAttribute('tabindex'));
+  });
+
+  it('stays a stop while it holds focus, though its rows come to fit, until focus leaves', async () => {
+    const root = await mountWatched(base({ fill: true }));
+    await overflow(root, 100);
+    const scroll = scrollOf(root);
+    scroll.focus();
+    await overflow(root, 0);
+    assert.equal(scroll.getAttribute('tabindex'), '0', 'focus keeps its place');
+    assert.equal(scroll.ownerDocument.activeElement, scroll);
+    scroll.blur();
+    await harness.setProps({});
+    assert.ok(!scroll.hasAttribute('tabindex'), 'no stop once focus has left');
+  });
+
+  it('stops watching when fill is turned off', async () => {
+    const root = await mountWatched(base({ fill: true }));
+    const scroll = scrollOf(root);
+    await harness.setProps({ fill: false });
+    assert.ok(observers.every((observer) => !observer.watched.has(scroll)));
   });
 
   it('counts a sideways overflow too', async () => {

@@ -1,6 +1,6 @@
-/** Whether `node` holds more than it shows, down or across. */
+/** Whether `node` holds more than it shows, down or across; a single pixel is two sizes' rounding. */
 export const overflows = (node) =>
-  node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth;
+  node.scrollHeight - node.clientHeight > 1 || node.scrollWidth - node.clientWidth > 1;
 
 /**
  * Calls `onChange(overflowing)` with whether `node` overflows, at once and whenever it or a child

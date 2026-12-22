@@ -212,7 +212,9 @@
 
   // A filled table's scroll box is a named region and a Tab stop only while it overflows, so the keyboard scrolls it.
   let overflowing = $state(false);
-  const scrollStop = $derived(fill === true && overflowing);
+  // A focused scroll box stays a stop until focus leaves it: without one, focus would fall to the page.
+  let stopFocused = $state(false);
+  const scrollStop = $derived(fill === true && (overflowing || stopFocused));
   const reportOverflow = (next) => (overflowing = next);
   // With no search or hint beside them, a hidden heading and count take the caption's band too.
   const hidesCaption = $derived(headingHidden === true && !search && !hint);
@@ -266,6 +268,8 @@
     tabindex={scrollStop ? 0 : undefined}
     aria-labelledby={scrollStop ? `${id}-heading ${id}-count` : undefined}
     data-keyboard-focus="true"
+    onfocus={() => (stopFocused = scrollStop)}
+    onblur={() => (stopFocused = false)}
   >
     <table
       class="fabricate-data-table-table"

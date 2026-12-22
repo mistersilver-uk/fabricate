@@ -251,10 +251,64 @@ describe('the overflow watch, on real layout', () => {
       document.querySelector('[data-spot="many-block"]').style.height = '420px';
     });
   });
+
+  it('notices rows added to and taken from a box that keeps its height', async () => {
+    const reports = await tab.evaluate(async () => {
+      const painted = () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const scroll = document.querySelector('[data-spot="few-block"] .fabricate-data-table-scroll');
+      const body = scroll.querySelector('tbody');
+      const seen = [];
+      globalThis.fabricateWatchOverflow(scroll, (overflowing) => seen.push(overflowing));
+      await painted();
+      const added = Array.from({ length: 20 }, () => body.rows[0].cloneNode(true));
+      body.append(...added);
+      await painted();
+      const grown = seen.at(-1);
+      for (const row of added) row.remove();
+      await painted();
+      return { first: seen[0], grown, emptied: seen.at(-1) };
+    });
+    assert.deepEqual(reports, { first: false, grown: true, emptied: false });
+  });
 });
 
+/** The accent, and the drawn pixel just inside each edge of the focused scroll box. */
+async function ringPixels() {
+  const shot = (await tab.screenshot()).toString('base64');
+  return tab.evaluate(async (data) => {
+    const scroll = document.activeElement;
+    const { left, right, top, bottom } = scroll.getBoundingClientRect();
+    // Under the frame's rounded corner, which clips the ring's outermost pixel.
+    const header = scroll.querySelector('thead th').getBoundingClientRect().height - 3;
+    const canvas = document.createElement('canvas');
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    const drawing = canvas.getContext('2d', { willReadFrequently: true });
+    const at = (x, y) => [...drawing.getImageData(Math.floor(x), Math.floor(y), 1, 1).data];
+    drawing.fillStyle = getComputedStyle(scroll).getPropertyValue('--fab-accent').trim();
+    drawing.fillRect(0, 0, 1, 1);
+    const accent = at(0, 0);
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    drawing.drawImage(image, 0, 0);
+    const middle = (left + right) / 2;
+    return {
+      accent,
+      edges: {
+        top: at(middle, top + 1),
+        'left of the header': at(left + 1, top + header),
+        'right of the header': at(right - 1, top + header),
+        'left of the rows': at(left + 1, (top + bottom) / 2),
+        bottom: at(middle, bottom - 1),
+      },
+    };
+  }, shot);
+}
+
 describe('a filled DataTable`s scroll box, focused from the keyboard', () => {
-  it('draws the accent ring inside the frame, where nothing clips it', async () => {
+  it('draws the accent ring inside the frame on every side, over the held header', async () => {
     // The component writes the stop while it overflows (`data-table-fill-mounted.test.js`).
     await tab.evaluate(() => {
       const scroll = document.querySelector(
@@ -266,37 +320,22 @@ describe('a filled DataTable`s scroll box, focused from the keyboard', () => {
       }
     });
     await tab.keyboard.press('Tab');
-    const ring = await tab.evaluate(() => {
-      const scroll = document.activeElement;
-      const style = getComputedStyle(scroll);
-      const probe = document.createElement('i');
-      probe.style.color = 'var(--fab-accent)';
-      scroll.append(probe);
-      const accent = getComputedStyle(probe).color;
-      probe.remove();
-      return {
-        focused: scroll.classList.contains('fabricate-data-table-scroll'),
-        visible: scroll.matches(':focus-visible'),
-        style: style.outlineStyle,
-        width: style.outlineWidth,
-        offset: style.outlineOffset,
-        colour: style.outlineColor === accent,
-      };
-    });
-    assert.deepEqual(ring, {
-      focused: true,
-      visible: true,
-      style: 'solid',
-      width: '2px',
-      offset: '-2px',
-      colour: true,
-    });
+    const focused = await tab.evaluate(
+      () =>
+        document.activeElement.classList.contains('fabricate-data-table-scroll') &&
+        document.activeElement.matches(':focus-visible')
+    );
+    assert.ok(focused, 'Tab lands on the scroll box');
     assert.equal((await geometryOf('many-block')).scrollTop, 0, 'at rest before the key');
     await tab.keyboard.press('PageDown');
     // The keyboard scrolls it: the wait fails the test if it never moves.
     await tab.waitForFunction(() => document.activeElement.scrollTop > 0, undefined, {
       timeout: 2000,
     });
+    const { accent, edges } = await ringPixels();
+    for (const [edge, pixel] of Object.entries(edges)) {
+      assert.deepEqual(pixel, accent, `${edge}: the ring is drawn over the scrolled table`);
+    }
   });
 });
 
