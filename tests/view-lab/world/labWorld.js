@@ -24,6 +24,7 @@ import {
 } from './labJournalPrototype.js';
 import { LAB_MACRO_UUIDS, registerLabMacros } from './labMacros.js';
 import { recipeAndSystem } from './labRecipeLookup.js';
+import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
 import { ALL_OF_RESULT_ROW_STATES } from './labResultAllOf.js';
 import { installUpdateSemantics, makeGetFlag, seedFabricateFlag } from './labFlags.js';
 import {
@@ -468,6 +469,7 @@ const RESULT_ROW_STATES = Object.freeze({
   'reward-group': seedRewardGroup,
   'reward-group-rolled': seedRewardGroupRolled,
   ...ALL_OF_RESULT_ROW_STATES,
+  ...DISCLOSURE_RESULT_ROW_STATES,
   'reward-tiers': seedRewardTiers,
   'routed-shared': seedRoutedShared,
   'routed-shared-long': seedRoutedSharedLong,
@@ -1158,6 +1160,7 @@ export async function buildLabWorld({
   seedCheckPreviewState(content, actors, checkPreviewState);
   if (learnableBook) seedLearnableBook(content, actors);
   const documents = buildDocumentIndex(content, actors);
+  seedDisclosureWorld(actors, documents, resultRowState);
   registerLabMacros(documents);
   const shippedLocalize = await createLocalizer();
   const localize = labLocalizer(shippedLocalize, longTravelLabels);

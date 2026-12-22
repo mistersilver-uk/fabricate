@@ -126,6 +126,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/DataTable.svelte',
   // The data table's progress cell, on the published specimen's Tracking table.
   'src/ui/svelte/components/DataTableProgress.svelte',
+  // The openable row's button, on the crafting item-details frames.
+  'src/ui/svelte/components/DetailsButton.svelte',
   // The die tiles, on the simulator's two rolled count frames.
   'src/ui/svelte/components/DiceTiles.svelte',
   // The disclosure card, on its published specimen and the standalone frames.
@@ -305,10 +307,7 @@ const BROAD_SHADOWED_SOURCE_MATCHES = [
  * Broad-signal components that no frame in the registry renders. The only accepted edits are a
  * removal and a re-key between the two primitive directories, which holds the length.
  */
-const PRIMITIVES_WITH_NO_FRAME = [
-  'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
-  'src/ui/svelte/components/DetailsButton.svelte',
-];
+const PRIMITIVES_WITH_NO_FRAME = ['src/ui/svelte/components/CollapsibleGroupHeader.svelte'];
 
 test('the inputs every property below quantifies over are alive', () => {
   // A guard that stopped looking at anything must not keep reporting success.

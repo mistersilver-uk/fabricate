@@ -12,6 +12,7 @@ import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 import { runAdvantageChatCards } from './phase-e-advantage-chat-cards.mjs';
 import { runCraftExecutionAsserts, runFullProfileGatherAsserts } from './phase-e-asserts.mjs';
 import { runAwardChoice } from './phase-e-award-choice.mjs';
+import { runItemDetails } from './phase-e-item-details.mjs';
 import { runCountChatCards } from './phase-e-count-chat-cards.mjs';
 import { runPooledHoldingsOwner } from './phase-e-pooled-holdings.mjs';
 import { runRewardKindCards } from './phase-e-reward-kind-cards.mjs';
@@ -313,6 +314,8 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
   await runRewardKindCards(ctx);
   // A reward the player picks, settled from a second client joined as that player.
   await runAwardChoice(ctx);
+  // An ingredient's details and a hidden result crafted, both from the owning player's client.
+  await runItemDetails(ctx);
   // A crafting system's check rolled by reference from the owning player's client.
   await runSystemCheckOwner(ctx);
   // The run completion hook, recorded on the GM and on a client joined as the player.

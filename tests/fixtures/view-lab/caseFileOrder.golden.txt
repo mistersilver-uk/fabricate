@@ -33,3 +33,5 @@ scripts/lib/view-lab-cases/managerRecipePreview.js
 scripts/lib/view-lab-cases/managerRecipeRoster.js
 scripts/lib/view-lab-cases/managerRecipeTools.js
 scripts/lib/view-lab-cases/managerRecipeAllOf.js
+scripts/lib/view-lab-cases/managerRecipeDisclosure.js
+scripts/lib/view-lab-cases/playerItemDetails.js
