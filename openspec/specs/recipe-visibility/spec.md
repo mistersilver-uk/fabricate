@@ -880,7 +880,6 @@ This is **Result Discovery**, a different thing from recipe discovery: it is per
   `resultIdentityReader` in `src/ui/presenters/resultIdentity.js` is bound to the viewer and the character whose discoveries are read, and reads the flag once per build.
   A hidden result projected with no reader is veiled, so every caller passes one.
   The GM's iterative preview passes the GM's.
-  On the GM's apply path the reader takes the sender's identity and never `game.user`, because the GM's ambient identity would unveil everything for a player.
 - **The GM is exempt.**
   A GM viewer reads every result as authored.
 - **What a veiled result carries.**

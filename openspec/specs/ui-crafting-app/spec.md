@@ -427,7 +427,8 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
   The crafting result box and the salvage roll summary state the same row and tiles, and a refused spend posts no card.
   `data.boughtDice` (`data-models/spec.md` § CraftingRunStepState) is the one part of this evidence the check data keeps, and it names no resource.
 - **A complication line names a stage by its stand-in while its hidden result was not awarded.**
-  Every client reads the card, so a stage of a recipe whose hidden result was not awarded names the stand-in (the GM's name for it, or nothing) in place of the component.
+  Every client reads the card, so a stage of a recipe whose hidden result was not awarded names the stand-in (the GM's name for it, or "Unknown item") in place of the component.
+  The complication's own name and description still show, because its own visibility setting decides them.
   An awarded item is named everywhere it is reported, chat included, because it exists; another player who reads that card still sees the stand-in in their own Crafting tab until their character makes it.
 - The card is posted only on resolved success or rolled failure — never on cancelled, misconfigured, or time-gated outcomes.
 - Posting is gated by `features.chatOutput` (default on); `ChatMessage.create` failures are non-fatal (logged only), so a chat error never aborts the craft/salvage.

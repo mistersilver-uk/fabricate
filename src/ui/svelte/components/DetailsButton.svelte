@@ -1,6 +1,6 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  THE UNSTYLED BUTTON THAT MAKES ONE ROW'S WHOLE IDENTITY OPEN ITS DETAILS. It draws nothing of its
+  The unstyled button that makes one row's whole identity open its details. It draws nothing of its
   own: the caller's art, name and amount keep the layout they had, so a row that gains this control
   keeps its geometry.
 

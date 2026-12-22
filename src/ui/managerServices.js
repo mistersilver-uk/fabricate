@@ -24,7 +24,6 @@ import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTe
 
 import { copyWithNotice } from './copyWithNotice.js';
 import { choiceDialog, confirmDialog } from './foundryCompat.js';
-import { observerServices } from './managerObserverServices.js';
 import { buildImportReportContent } from './presenters/importReportContent.js';
 import {
   enrichToHtml,
@@ -745,6 +744,5 @@ export function createManagerServices(io) {
     ...dialogServices(),
     ...importServices(io),
     ...worldTimeServices(),
-    ...observerServices(),
   };
 }

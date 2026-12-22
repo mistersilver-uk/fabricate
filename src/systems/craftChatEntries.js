@@ -44,13 +44,14 @@ function resultsById(recipe) {
  * One row per firing, never collapsed, told apart by `position`. A stage of `recipe` whose hidden
  * result was not awarded is named by its stand-in alone, since every client reads the card.
  */
-export function complicationChatEntries(fired, system, recipe = null) {
+export function complicationChatEntries(fired, system, recipe = null, localize = (key) => key) {
   const componentIndex = getDefinitionIndex(resolvedComponentsFor(system));
   const results = resultsById(recipe);
   const stageName = (entry) => {
     const result = results.get(entry.resultId);
     if (isHiddenResult(result) && !entry.buckets.includes('full')) {
-      return normalizeDisclosure(result.disclosure, { hideable: true })?.hiddenName || '';
+      const { hiddenName } = normalizeDisclosure(result.disclosure, { hideable: true });
+      return hiddenName || localize('FABRICATE.Labels.HiddenItem');
     }
     return findById(componentIndex, entry.componentId)?.name || '';
   };

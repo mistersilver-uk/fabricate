@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): the module closure gains the openable-row button the shared ladder imports
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -153,7 +152,6 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/SelectionCheckbox.svelte',
     'src/ui/svelte/apps/journal/JournalKindFilter.svelte',
     'src/ui/svelte/apps/journal/JournalView.svelte',
-    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   rootClass: 'fabricate-app',
   componentPath: 'src/ui/svelte/apps/journal/JournalView.svelte',

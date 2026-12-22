@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): the module closure gains the openable-row button the shared ladder imports
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -85,8 +84,6 @@ const harness = createMountedComponentHarness({
     // NOTE: `progressiveStageThresholds.js` / `progressiveResultOrder.js` are NOT needed
     // here. The stage row and band import neither; the
     // real importer is `inventoryStore.svelte.js`, which this suite mocks with a POJO.
-    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
-    'src/ui/presenters/itemDetailsKeys.js',
   ],
   compiledModules: [
     // The player window's own shared roster, spread rather than listed.
@@ -150,7 +147,6 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte',
     'src/ui/svelte/apps/inventory/InventoryView.svelte',
     ...ROLL_PROMPT_COMPILED_MODULES,
-    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   // The production host is the player window. This tree renders a
   // picker, which resolves its portal host by walking up to the nearest Fabricate application

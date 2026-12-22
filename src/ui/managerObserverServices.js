@@ -41,6 +41,3 @@ export async function findObserverHolders(uuid) {
     .filter((user) => isPlayer(user) && holdsObserver(doc, user))
     .map((user) => user.character?.name || user.name);
 }
-
-/** The service bag entry the manager composes. */
-export const observerServices = () => ({ findObserverHolders });

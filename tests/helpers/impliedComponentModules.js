@@ -131,6 +131,12 @@ const CHOICE_GROUP_INGREDIENT_MODULES = [
   `${COMPONENTS}/Well.svelte`,
   `${COMPONENTS}/Kicker.svelte`,
 ];
+// What a Crafting row that opens its item's details reads: the button and the tab's details host.
+const ITEM_OPENING_MODULES = [
+  `${COMPONENTS}/DetailsButton.svelte`,
+  'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Stepper'].map((name) => [
@@ -139,6 +145,10 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
+    ...['AwardPill', 'ProgressiveStageRow'].map((name) => [
+      `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
+      ITEM_OPENING_MODULES,
+    ]),
     // An openable yield's button.
     [`${COMPONENTS}/OutcomeLadder.svelte`, [`${COMPONENTS}/DetailsButton.svelte`]],
     [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],

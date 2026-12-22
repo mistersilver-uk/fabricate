@@ -1,8 +1,8 @@
 /**
  * Phase E's item details and hidden results, from a client joined as the crafter's owning player:
  * the player opens an ingredient's details on the Crafting tab, reads the GM's own text and opens
- * its Item sheet once the GM grants Observer, then crafts a recipe whose result is hidden until made and finds the `discoveredResults` flag written
- * under the recipe and the row unveiled. Asserted in every profile; nothing is captured.
+ * its Item sheet once the GM grants Observer, then crafts a recipe whose result is hidden until
+ * made and finds the `discoveredResults` flag written under the recipe and the row unveiled. Asserted in every profile; nothing is captured.
  */
 
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
@@ -351,15 +351,21 @@ async function settle(page, clientPage, args) {
   return { ...(await readRow(clientPage)), discovered: await readDiscovered(page, args) };
 }
 
-/** The crafter's learned recipes and flag, as they were. */
-async function restoreWorld(ctx, { crafterId, learned, prizeName, tokenName }) {
+/** The crafter as they were: learned recipes restored, this recipe's discovery and Items gone. */
+async function restoreWorld(ctx, { crafterId, recipeId, learned, prizeName, tokenName }) {
   try {
+    await restoreLearnedRecipes(ctx.page, crafterId, learned);
     await ctx.page.evaluate(
-      async ({ crafterId, learned, names }) => {
+      async ({ crafterId, recipeId, names }) => {
         const crafter = game.actors.get(crafterId);
-        await crafter.unsetFlag('fabricate', 'fabricate.discoveredResults').catch(() => {});
-        await crafter.unsetFlag('fabricate', 'fabricate.learnedRecipes').catch(() => {});
-        if (learned) await crafter.update({ 'flags.fabricate.fabricate.learnedRecipes': learned });
+        // The forced form matches `forcedDeletionEntry` in src/config/flags.js.
+        const Forced = foundry.data?.operators?.ForcedDeletion;
+        const parent = 'flags.fabricate.fabricate.discoveredResults';
+        await crafter.update(
+          Forced
+            ? { [`${parent}.${recipeId}`]: new Forced() }
+            : { [`${parent}.-=${recipeId}`]: null }
+        );
         const made = crafter.items.contents.filter((item) => names.includes(item.name));
         if (made.length > 0) {
           await crafter.deleteEmbeddedDocuments(
@@ -368,7 +374,7 @@ async function restoreWorld(ctx, { crafterId, learned, prizeName, tokenName }) {
           );
         }
       },
-      { crafterId, learned, names: [prizeName, tokenName] }
+      { crafterId, recipeId, names: [prizeName, tokenName] }
     );
   } catch (error) {
     ctx.results.steps.push({ step: 'item-details-restore', passed: false, error: error.message });

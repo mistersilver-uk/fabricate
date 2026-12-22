@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import { findObserverHolders, observerServices } from '../src/ui/managerObserverServices.js';
+import { findObserverHolders } from '../src/ui/managerObserverServices.js';
 
 const setGlobal = (name, value) =>
   Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
@@ -69,9 +69,5 @@ describe('findObserverHolders', () => {
       throw new Error('bad');
     });
     assert.deepEqual(await findObserverHolders('Item.bad'), []);
-  });
-
-  it('is offered as a manager service', () => {
-    assert.equal(observerServices().findObserverHolders, findObserverHolders);
   });
 });

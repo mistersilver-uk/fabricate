@@ -5880,7 +5880,7 @@ export class CraftingEngine {
         tierStep,
         check,
         failureReason: failureReason || '',
-        complications: complicationChatEntries(firedComplications, system, recipe),
+        complications: complicationChatEntries(firedComplications, system, recipe, localize),
       },
       localize
     );
