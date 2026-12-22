@@ -3730,6 +3730,11 @@
   background: transparent;
 }
 
+/* A glyph a caller draws in a read-only field, as a lock beside its value, takes the quiet ink, so it reads as part of the locked face; it clears the 3:1 a glyph needs on the field's grounds. */
+.fabricate-field.fabricate-field.is-readonly i {
+  color: var(--fab-text-subtle);
+}
+
 /* The error state, the select trigger's danger edge and fill, on a control that also says so; the keyboard ring is drawn over the edge. */
 .fabricate-field.fabricate-field.is-invalid input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range'])[aria-invalid='true'],
 .fabricate-field.fabricate-field.is-invalid textarea[aria-invalid='true'] {
