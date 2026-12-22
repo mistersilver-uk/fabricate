@@ -1075,6 +1075,11 @@
   padding-block: var(--fab-space-3);
 }
 
+/* Nor does a status drawn in place of the rows touch the frame's top. */
+.fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ tbody .fabricate-data-table-status {
+  padding-top: var(--fab-space-3);
+}
+
 /* `fill`: the table takes the height of the box it is placed in, which must have one, and its rows scroll between a header that stays at the top and the pager and footer, which stay at the bottom; few rows leave the frame full height. */
 .fabricate-data-table.is-fill {
   height: 100%;

@@ -3142,7 +3142,7 @@ Sorting is the header's alone: a sortable column's header is the sort control, a
 `paginationLabels`, `sortLabels` and `actionsLabel` carry the table's copy, and every word the caller does not pass localizes through the app's localizer.
 The empty state's `{ label, icon }` action draws its glyph before the label, as `Button` draws one.
 `headingHidden` MUST keep the heading and count as the table's accessible name while drawing neither; a caption holding no search and no hint then takes no room.
-With no caption drawn, the header row MUST take the third spacing step above and below its labels, and a table that draws its heading MUST keep its header row as it was (`data-table-fill-rendered.test.js`).
+With no caption drawn, the header row MUST take the third spacing step above and below its labels, a loading, error or empty state MUST take it above, and a table that draws its heading MUST keep both as they were (`data-table-fill-rendered.test.js`).
 `pagerPersistent` MUST draw the pager while `perPage` is set however few rows there are, as `Pagination`'s `persistent` does.
 `fill` MUST make the table take the height of the box it is placed in, a block with a height, a flex column or a grid row, and set no height of its own: its rows scroll inside the frame between a header row that stays at the top and the pager and footer, which stay at the bottom, and few rows leave the frame full height with the pager at its foot, each row at its own height (`data-table-fill-rendered.test.js`).
 The header row MUST hold the frame's opaque ground over every row scrolled beneath it, selected and toned rows included.

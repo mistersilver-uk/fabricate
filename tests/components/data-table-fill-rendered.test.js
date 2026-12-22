@@ -49,6 +49,8 @@ const TABLES = {
   many: table(40, { selectedKey: 'r7', onSelectRow() {} }),
   hidden: table(3, { headingHidden: true }),
   plain: table(3, { fill: false, pagerPersistent: false }),
+  emptyHidden: table(0, { headingHidden: true, empty: { title: 'No character matches' } }),
+  emptyDrawn: table(0, { empty: { title: 'No character matches' } }),
 };
 
 const BOX = 420;
@@ -61,6 +63,8 @@ const SPOTS = {
   'many-flex': ['many', `height:${BOX}px;display:flex;flex-direction:column`],
   hidden: ['hidden', `height:${BOX}px`],
   plain: ['plain', `height:${BOX}px`],
+  'empty-hidden': ['emptyHidden', `height:${BOX}px`],
+  'empty-drawn': ['emptyDrawn', `height:${BOX}px`],
 };
 /** A grid box's first row and a flex box's first item: a toolbar above the table. */
 const TOOLBAR = '<div style="flex:none;height:60px"></div>';
@@ -329,6 +333,19 @@ describe('a hidden heading, rendered', () => {
     );
     const drawn = await room('few-block');
     assert.deepEqual([drawn.paddingTop, drawn.paddingBottom], ['0px', '8px']);
+  });
+});
+
+describe('an empty DataTable`s panel, rendered', () => {
+  it('stands a spacing step under the frame`s top with no heading drawn, and right under a drawn one', async () => {
+    const above = (spot) =>
+      tab.evaluate((at) => {
+        const cell = document.querySelector(`[data-spot="${at}"] .fabricate-data-table-status`);
+        const panel = cell.firstElementChild.getBoundingClientRect();
+        return panel.top - cell.getBoundingClientRect().top;
+      }, spot);
+    assert.equal(await above('empty-hidden'), 12);
+    assert.equal(await above('empty-drawn'), 0);
   });
 });
 
