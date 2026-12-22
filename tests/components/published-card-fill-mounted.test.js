@@ -115,8 +115,10 @@ class FakeResizeObserver {
 
 /** Reports `body` as overflowing or not through the card's own observer. */
 async function overflowing(body, over) {
-  Object.defineProperty(body, 'scrollHeight', { value: over ? 500 : 100, configurable: true });
-  Object.defineProperty(body, 'clientHeight', { value: 100, configurable: true });
+  Object.defineProperties(body, {
+    scrollHeight: { value: over ? 500 : 100, configurable: true },
+    clientHeight: { value: 100, configurable: true },
+  });
   for (const observer of observers) observer.callback();
   await settle();
 }
@@ -161,8 +163,8 @@ describe('the published InspectorCard body as a keyboard stop', () => {
     handle.destroy();
   });
 
-  it('names an untitled body by ariaLabel while it is a stop, and draws no region without one', async () => {
-    const named = await mountCard({ fill: true, ariaLabel: ' Details ', children: true });
+  it('names an untitled body by bodyLabel while it is a stop, and draws no region without one', async () => {
+    const named = await mountCard({ fill: true, bodyLabel: ' Details ', children: true });
     const body = named.card().querySelector('.fab-card-body');
     await overflowing(body, true);
     assert.deepEqual(

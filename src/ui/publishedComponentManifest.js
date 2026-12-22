@@ -196,7 +196,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       trailing: Object.freeze({ kind: 'slot', element: 'span' }),
       fill: Object.freeze({ kind: 'data' }),
       footer: Object.freeze({ kind: 'slot' }),
-      ariaLabel: Object.freeze({ kind: 'data' }),
+      bodyLabel: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

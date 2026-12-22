@@ -517,7 +517,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           trailing: slot,
           fill: optional,
           footer: slot,
-          ariaLabel: optional,
+          bodyLabel: optional,
         },
         rest: true,
         root: 'any',

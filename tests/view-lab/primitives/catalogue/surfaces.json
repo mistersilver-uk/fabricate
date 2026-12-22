@@ -292,7 +292,7 @@
     "note": "The same filled card as the unit before it: the ring needs a focused, overflowing body, which a JSON row cannot reach, so the rendered suite reads it by its drawn pixels.",
     "props": {
       "fill": true,
-      "ariaLabel": "Details"
+      "bodyLabel": "Details"
     },
     "content": [
       {

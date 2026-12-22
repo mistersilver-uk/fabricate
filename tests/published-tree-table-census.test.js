@@ -45,7 +45,8 @@ const HIDE_RULES = Object.freeze(
 );
 /** The chip's own rule, inside `@container fabricate-tree-name` on its tree cell. */
 const CHIP_RULE = `${SHEET}: .fabricate-tree-table .fabricate-tree-table-name > .manager-chip`;
-const RUNG_RULES = Object.freeze([CHIP_RULE, GRID_RULE, ...HIDE_RULES]);
+const LABEL_RULE = `${SHEET}: .fabricate-tree-table .fabricate-tree-table-name > .fabricate-tree-table-label`;
+const RUNG_RULES = Object.freeze([LABEL_RULE, CHIP_RULE, GRID_RULE, ...HIDE_RULES]);
 const TREE_CELL_RULE = `${SHEET}: .fabricate-tree-table .fabricate-tree-table-cell.is-tree`;
 const CONTAINER_RULE = `${SHEET}: .fabricate-tree-table.has-hide-below .fabricate-tree-table-scroll`;
 
@@ -54,9 +55,9 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TREE, 'TreeTable');
 
 describe('the module sheet and every component style against the published TreeTable', () => {
-  it('names its root in 63 selectors, each of which a published tree table can match', () => {
+  it('names its root in 64 selectors, each of which a published tree table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 63);
+    assert.equal(shipped.length, 64);
     assert.deepEqual(writtenOf(reachingOf(shipped)), writtenOf(shipped));
     assert.deepEqual(staleAncestors(TREE, shipped, publishedManagerClasses()), []);
   });
@@ -71,14 +72,14 @@ describe('the module sheet and every component style against the published TreeT
     const reaching = reachingOf(census());
     assert.deepEqual(
       reaching.filter(({ within }) => within.includes('@container')).map(({ written }) => written),
-      [CHIP_RULE, ...HIDE_RULES.flatMap((rule) => [GRID_RULE, rule])]
+      [CHIP_RULE, LABEL_RULE, ...HIDE_RULES.flatMap((rule) => [GRID_RULE, rule])]
     );
     const declaring = reaching.filter(({ rule }) =>
       rule.block.children.some(({ property }) => property === 'container')
     );
     assert.deepEqual(writtenOf(declaring), [CONTAINER_RULE, TREE_CELL_RULE].sort(byName));
     assert.ok(
-      placementFaults(reaching, TREE, RUNG_RULES.slice(2)).includes(
+      placementFaults(reaching, TREE, RUNG_RULES.slice(3)).includes(
         `${GRID_RULE} sits inside @container`
       )
     );

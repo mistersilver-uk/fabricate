@@ -3293,7 +3293,7 @@ describe('the module sheet and every component style against the published Inspe
     assert.deepEqual(
       publishedShapeOf('InspectorCard'),
       [
-        ['children', 'tone', 'title', 'note', 'leading', 'trailing', 'fill', 'footer', 'ariaLabel'],
+        ['children', 'tone', 'title', 'note', 'leading', 'trailing', 'fill', 'footer', 'bodyLabel'],
         'fabricate',
       ],
       'a published key that writes a class, or a wider root, reopens cannotMatchPublished'

@@ -232,6 +232,8 @@ export const IMPLIED_MODULES = Object.freeze(
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
     ],
+    // The filled card's overflow watch, which makes its scrolling body a Tab stop.
+    [`${COMPONENTS}/InspectorCard.svelte`, ['src/ui/svelte/actions/watchOverflow.js']],
     // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar, the actions cell with both buttons, the status cell and the overflow watch.
     [
       `${COMPONENTS}/DataTable.svelte`,

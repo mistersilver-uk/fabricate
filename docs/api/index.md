@@ -2419,7 +2419,7 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `ariaLabel` | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel` | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
@@ -2820,8 +2820,8 @@ Only `true` fills: a string, a number, `null` and every other value draw the car
 A filled card draws its content slot's children in a body that scrolls under the head, with the same column and spacing.
 The body is a Tab stop only while it overflows, and stays one while it holds focus, so Tab reaches it before any control you draw in it and a body holding controls still scrolls from the keyboard.
 While it is a stop the body is a region named by the title, and Fabricate's focus ring is drawn around it, in the card's padding, on all four sides.
-`ariaLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
-A blank or non-string `ariaLabel` gives the body no name, and then it is no region, so pass one whenever you pass no `title`.
+`bodyLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+A blank or non-string `bodyLabel` gives the body no name, and then it is no region, so pass one whenever you pass no `title`.
 `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
 Mount a published [`Button`](#button) there to delete what the card shows.
 The footer keeps its own height, its children sit at the inline end and wrap among themselves, and with `false`, `undefined` or absence no host exists.
@@ -6091,6 +6091,7 @@ A hidden column leaves the accessibility tree and the drawn ones are counted in 
 A hidden column's value is still read in the row's description, so a value that must be seen at every width belongs in the tree column's `label` or `sub`.
 `hideBelow` measures the table's own scroll box and not the window, so a table in a narrow pane hides columns in a wide window.
 A column `width` that is not a plain track size, one that holds a semicolon, a brace or a colon, reads as the `84px` default.
+A row's `sub` gives way after its name does: the name shrinks to its floor first, and a `sub` is cut with an ellipsis only then, and never wider than 45% of the name box.
 A parent's child count chip is drawn whole or not at all: where the tree cell is under `200px` wide the chip is not drawn, and the row's name still reads the count.
 The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
 A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.

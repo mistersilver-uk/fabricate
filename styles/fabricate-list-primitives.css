@@ -1250,6 +1250,10 @@
   .fabricate-tree-table .fabricate-tree-table-name > .manager-chip {
     display: none !important;
   }
+
+  .fabricate-tree-table .fabricate-tree-table-name > .fabricate-tree-table-label {
+    min-width: 56px;
+  }
 }
 
 /* A column's `hideBelow` rung, as the data table's: while the scroll box is narrower than it the column's header and cells are not drawn, and the grid's tracks are the template written for that width, so a hidden column gives up its track. Only a table with a rung makes its scroll box a size container. */
@@ -1322,7 +1326,8 @@
 }
 
 .fabricate-tree-table .fabricate-tree-table-label {
-  flex: 0 1 auto;
+  /* The label gives up width long before the state word beside it, which then shrinks only once the label has none to give. */
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   color: var(--fab-text);
@@ -1343,6 +1348,7 @@
 .fabricate-tree-table .fabricate-tree-table-sub {
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 45%;
   overflow: hidden;
   color: var(--fab-text-muted);
   font-size: 11.5px;

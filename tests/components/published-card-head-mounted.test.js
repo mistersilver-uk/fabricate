@@ -46,7 +46,7 @@ describe('the published InspectorCard describes its head and tone', () => {
       trailing: { kind: 'slot', required: false },
       fill: { kind: 'data', required: false },
       footer: { kind: 'slot', required: false },
-      ariaLabel: { kind: 'data', required: false },
+      bodyLabel: { kind: 'data', required: false },
     });
     assert.deepEqual(ui().describe('Well').props.tone, { kind: 'data', required: false });
   });

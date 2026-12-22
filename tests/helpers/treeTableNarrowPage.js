@@ -18,7 +18,7 @@ import {
 import { renderedPageHead } from './renderedPageHead.js';
 import { createMountedComponentHarness } from './svelte-component-harness.js';
 
-export const NARROW_WIDTHS = Object.freeze([192, 366, 546, 1026]);
+export const NARROW_WIDTHS = Object.freeze([192, 226, 366, 546, 1026]);
 /** The table's two 1px borders, between its width and its scroll box's. */
 export const FRAME = 2;
 
@@ -54,6 +54,23 @@ export const NARROW_ROWS = Object.freeze([
     ...REST,
   },
   { id: 'travel', label: 'Travel', icon: 'fas fa-tag', uses: 2, total: 3, ...REST },
+  {
+    id: 'state',
+    label: 'Escort party two',
+    locked: true,
+    sub: 'Overridden',
+    uses: 1,
+    total: 6,
+    ...REST,
+  },
+  {
+    id: 'filtered',
+    label: 'Caravan guard',
+    sub: 'Child of Work for others, Guild examination and more',
+    uses: 1,
+    total: 7,
+    ...REST,
+  },
 ]);
 
 /** The page's table props, each as `props` overrides. */

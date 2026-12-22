@@ -141,7 +141,7 @@ describe('the TreeTable’s tree column, rendered', () => {
         full: node.scrollWidth,
       }))
     );
-    assert.equal(labels.length, 5);
+    assert.equal(labels.length, 7);
     for (const { text, width, full } of labels) {
       assert.ok(width >= Math.min(56, full) - 1, `${text} is ${width}px wide`);
     }
@@ -152,11 +152,10 @@ describe('the TreeTable’s tree column, rendered', () => {
 const chipAt = (width) =>
   tab.evaluate((at) => {
     const host = document.querySelector(`#t${at}`);
-    const chip = host.querySelector(
-      '[data-tree-table-row="work"] .fabricate-tree-table-name > .manager-chip'
-    );
+    const row = host.querySelector('[data-tree-table-row="work"]');
+    const chip = row.querySelector(':scope .fabricate-tree-table-name > .manager-chip');
     const cell = chip.closest('.fabricate-tree-table-cell');
-    const label = host.querySelector('[data-tree-table-row="work"] .fabricate-tree-table-label');
+    const label = row.querySelector(':scope .fabricate-tree-table-label');
     const box = chip.getBoundingClientRect();
     const room = cell.getBoundingClientRect();
     return {
@@ -219,6 +218,44 @@ describe('the TreeTable’s child count chip, rendered', () => {
     const tree = await tab.locator('#t192 [role="treegrid"]').ariaSnapshot();
     assert.match(tree, /Work for others.*3 children/u);
   });
+});
+
+describe('the TreeTable’s state word beside a label, rendered', () => {
+  const boxesAt = (width, id) =>
+    tab.evaluate(
+      ([at, row]) => {
+        const node = document.querySelector(`#t${at} [data-tree-table-row="${row}"]`);
+        const sub = node.querySelector('.fabricate-tree-table-sub');
+        const label = node.querySelector('.fabricate-tree-table-label');
+        return {
+          sub: sub.getBoundingClientRect().width,
+          subFull: sub.scrollWidth,
+          label: label.getBoundingClientRect().width,
+          labelFull: label.scrollWidth,
+        };
+      },
+      [width, id]
+    );
+
+  for (const width of [226, 366]) {
+    it(`cuts a short state word only once the label is at its floor at ${width}px`, async () => {
+      const found = await boxesAt(width, 'state');
+      const whole = found.sub >= found.subFull - 0.5;
+      const atFloor = found.label <= Math.min(56, found.labelFull) + 1;
+      assert.ok(
+        whole || atFloor,
+        `the word is ${found.sub}px of ${found.subFull}px, the label ${found.label}px`
+      );
+    });
+  }
+
+  for (const width of [192, 366]) {
+    it(`ellipsizes a long state line and keeps the label at ${width}px`, async () => {
+      const found = await boxesAt(width, 'filtered');
+      assert.ok(found.sub < found.subFull, 'the long line is cut');
+      assert.ok(found.label >= Math.min(56, found.labelFull) - 1, `the label is ${found.label}px`);
+    });
+  }
 });
 
 describe('the TreeTable’s label, rendered', () => {

@@ -1100,8 +1100,8 @@ Each group states the accepted values of every key that entry publishes.
     A filled card draws the content slot's children in a body that scrolls under the head, with the same column and spacing.
     The body is a Tab stop only while it overflows, and stays one while it holds focus.
     While it is a stop the body is a region named by the title, with Fabricate's focus ring drawn around it on all four sides.
-  - `ariaLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
-    A blank or non-string `ariaLabel` gives the body no name, and then it is no region.
+  - `bodyLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+    A blank or non-string `bodyLabel` gives the body no name, and then it is no region.
   - `footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
     The footer keeps its own height, and its children sit at the inline end and wrap among themselves.
     With `false`, `undefined` or absence no host exists, and a string, a number or a function is refused as `"footer" is a slot and takes true or false`.
@@ -3294,6 +3294,7 @@ Each group states the accepted values of every key that entry publishes.
     A value that must be seen at every width belongs in the tree column's `label` or `sub`.
     `hideBelow` measures the table's own scroll box and not the window.
     A column `width` that holds a semicolon, a brace or a colon reads as the `84px` default.
+    A row's `sub` gives way after its name has shrunk to its floor, and is never wider than 45% of the name box.
     A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under `200px` wide.
     The row's accessible name still reads the count.
     The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column.
