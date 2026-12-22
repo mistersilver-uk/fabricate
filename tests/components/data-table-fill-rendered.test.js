@@ -215,20 +215,6 @@ describe('a filled DataTable, rendered', () => {
     }
     await scrollTo(spot, 0);
   });
-
-  it('keeps the sideways edge cue over the header it scrolls beneath', async () => {
-    const order = await tab.evaluate(() => {
-      const host = document.querySelector('[data-spot="many-block"]');
-      const scroll = host.querySelector('.fabricate-data-table-scroll');
-      const head = getComputedStyle(host.querySelector(':scope thead th'));
-      return {
-        head: Number(head.zIndex),
-        before: Number(getComputedStyle(scroll, '::before').zIndex),
-        after: Number(getComputedStyle(scroll, '::after').zIndex),
-      };
-    });
-    assert.ok(order.before > order.head && order.after > order.head, JSON.stringify(order));
-  });
 });
 
 describe('the overflow watch, on real layout', () => {

@@ -3145,7 +3145,7 @@ The empty state's `{ label, icon }` action draws its glyph before the label, as 
 With no caption drawn, the header row MUST take the third spacing step above and below its labels, and a table that draws its heading MUST keep its header row as it was (`data-table-fill-rendered.test.js`).
 `pagerPersistent` MUST draw the pager while `perPage` is set however few rows there are, as `Pagination`'s `persistent` does.
 `fill` MUST make the table take the height of the box it is placed in, a block with a height, a flex column or a grid row, and set no height of its own: its rows scroll inside the frame between a header row that stays at the top and the pager and footer, which stay at the bottom, and few rows leave the frame full height with the pager at its foot, each row at its own height (`data-table-fill-rendered.test.js`).
-The header row MUST hold the frame's opaque ground over every row scrolled beneath it, selected and toned rows included, and the sideways edge cue MUST stay drawn over it.
+The header row MUST hold the frame's opaque ground over every row scrolled beneath it, selected and toned rows included.
 While its rows overflow, the scroll box MUST be a region named by the heading and count and a Tab stop drawing the accent ring inside the frame, so the keyboard scrolls it; while they fit it MUST add no Tab stop.
 A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text cell's chip or an action's glyph MUST render the HTML it rendered before (`data-table-mounted.test.js`).
 

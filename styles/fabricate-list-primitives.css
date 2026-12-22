@@ -1083,20 +1083,14 @@
 /* The scroll box takes the room the pager and footer leave; its rows keep their own height. */
 .fabricate-data-table.is-fill > .fabricate-data-table-scroll {
   flex: 1 1 auto;
-  align-content: start;
 }
 
-/* The header row holds the frame's own opaque ground over the rows scrolled beneath it, selected and toned ones included; the edge cues stay over both. */
+/* The header row holds the frame's own opaque ground over the rows scrolled beneath it, selected and toned ones included. */
 .fabricate-data-table.fabricate-data-table.is-fill .fabricate-data-table-head {
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--fab-bg-2);
-}
-
-.fabricate-data-table.is-fill > .fabricate-data-table-scroll::before,
-.fabricate-data-table.is-fill > .fabricate-data-table-scroll::after {
-  z-index: 2;
 }
 
 /* An overflowing filled table's scroll box is a Tab stop; its ring is drawn inside, since the frame clips what lies outside it. */
