@@ -10,7 +10,7 @@
   | `role` | `'neutral'` \| `'primary'` \| `'ghost'` \| `'danger'` \| `'ghost-danger'` | `'neutral'` | A closed subset of `Button`'s verb roles plus the ghost-danger compound; an unrecognised value renders neutral. Never an ARIA role. |
   | `size` | `''` \| `'20'` \| `'22'` \| `'24'` \| `'26'` \| `'28'` | `''` | The rung, named as a string as `Button`'s is: `''` is 34, `'26'` the banded Modal's close, `'28'` a table row's action; `'20'` and `'22'` widen their pointer target to 24px; an unrecognised value draws 34. |
   | `tooltip` | pre-localized string | `ariaLabel` | The plain-text name shown on hover and keyboard focus; `''` shows none. |
-  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is; one equal to the tooltip is dropped while that tooltip is open, so it is announced once. |
+  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is; one equal to the tooltip is announced once while that tooltip is open. |
   | `disabled` | boolean | `false` | Forwarded to the `<button>`. |
   | `unavailable` | boolean | `false` | `Button`'s readable disabled form: `aria-disabled` and `is-unavailable`, never `disabled`, so the button keeps its tab stop and tooltip, draws the disabled face and swallows the press; the caller states why through `description`. |
   | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the lit `is-pressed` face; any other value writes neither. A button that opens a dialog and only reads as set passes `class="is-pressed"` instead, so it claims no toggle. |
@@ -119,12 +119,10 @@
     descriptionText ? [describedByIds, descriptionId].filter(Boolean).join(' ') : describedByIds
   );
 
-  // A description that says what the open tooltip says is left to the tooltip, so it is read once.
-  const heldDescribedBy = () =>
-    descriptionText === tooltipText && tooltips?.owns?.(element) ? describedByIds : describedBy;
-
   $effect(() => {
-    if (descriptionText && element) return tooltips?.holdDescribedBy?.(element, heldDescribedBy);
+    if (descriptionText && element) {
+      return tooltips?.holdDescribedBy?.(element, () => describedBy, repeatsTooltip);
+    }
   });
 
   const callerTooltip = $derived(
@@ -132,6 +130,11 @@
   );
 
   const tooltipText = $derived(callerTooltip ? '' : (tooltip ?? ariaLabel));
+
+  // As `Button`: the open tooltip already says this text, so the facade says it once.
+  const repeatsTooltip = $derived(
+    descriptionText.trim() === String(dataTooltipText ?? tooltipText ?? '').trim()
+  );
 
   const tip = createFocusTooltip(tooltips, {
     current: () => ({ text: tooltipText, off: disabled }),

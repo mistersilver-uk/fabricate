@@ -19,7 +19,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 | Need | Primitive | Path | Token roles and props | Read |
 |---|---|---|---|---|
 | A text or number box | `<Field>` | `src/ui/svelte/components/Field.svelte` | `size` rung 26/28/30/34/38, `face` sans/serif/mono, `type`, `align`, `invalid` | Geometry comes from the published ladders |
-| A one-of-N dropdown, searchable, a two-level tree or with a create row | `<Select>` | `src/ui/svelte/components/Select.svelte` | `size` form/inline/toolbar, `options` with `icon` and `level` 0/1, `placeholder`, `mono`, `invalid`, `showSearch`, `filteredCountTemplate`, `matchHint`, `createTemplate` with `onCreate` | Every select renders the app’s own option list |
+| A one-of-N dropdown, searchable, a two-level tree or with a create row | `<Select>` | `src/ui/svelte/components/Select.svelte` | `size` form/inline/toolbar, `icon` (the trigger's glyph), `options` with `icon` and `level` 0/1, `placeholder`, `mono`, `invalid`, `showSearch`, `filteredCountTemplate`, `matchHint`, `createTemplate` with `onCreate` | Every select renders the app’s own option list |
 | A typed query that narrows a list | `<Search>` | `src/ui/svelte/components/SearchField.svelte` | `density` default/compact/toolbar/inline, `countLabel`, `icon` | Near-neighbour primitives are routed by a stated rule |
 | A typed query that picks one record | `<Typeahead>` | `src/ui/svelte/components/Typeahead.svelte` | `source` or `options`, `onChoose`, `allowFree`, `density`, `listMaxHeight` | A picker announces the panel it opens, and a look-alike is adjudicated rather than converted |
 | A bounded number | `<Stepper>` | `src/ui/svelte/components/Stepper.svelte` | `size` 26/34, `density`, `orientation`, `min`/`max`/`step`, `allowUnset`, `format` signed (a true minus on negatives)/unlimited, danger edge when invalid | A stepper's rungs keep every pointer target at 24px |
@@ -84,7 +84,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 | A labelled side-panel section | `<Rail>` | `src/ui/svelte/components/Rail.svelte` | `label` in muted ink, `children` | Near-neighbour primitives are routed by a stated rule |
 | An inspector's frame and foot | `<InspectorPanel>` | `src/ui/svelte/apps/manager/InspectorPanel.svelte` | `children`, `foot` snippet, `footClass`, border edge | Screens are composed from published recipes |
 | A browse screen's filter row | `<FilterBar>` | `src/ui/svelte/components/FilterBar.svelte` | `children`, `ariaLabel`, one bordered box the host insets; published through `api.ui` | The filter bar is a bordered box that every host insets |
-| Paging a list | `<Pagination>` | `src/ui/svelte/components/Pagination.svelte` | `totalCount`/`pageSize`/`pageIndex`, `pageSizeOptions`, `density` default/compact, `persistent`, `multiPageOnly` | Dense result rows and compact rail pagination retain their meaning |
+| Paging a list | `<Pagination>` | `src/ui/svelte/components/Pagination.svelte` | `totalCount`/`pageSize`/`pageIndex`, `pageSizeOptions`, `density` default/compact, `ruled` (`false` drops the top rule), `persistent`, `multiPageOnly` | Dense result rows and compact rail pagination retain their meaning |
 
 ## Lists and tables
 

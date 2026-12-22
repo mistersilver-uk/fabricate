@@ -380,6 +380,7 @@ describe('the module sheet and every component style against the published Selec
           'placeholder',
           'size',
           'fill',
+          'icon',
           'showSearch',
           'searchLabel',
           'searchPlaceholder',

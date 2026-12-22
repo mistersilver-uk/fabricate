@@ -2705,7 +2705,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>Svelte API</h5>
         <ul>
           <li><b>value</b> · <b>onChange</b> <span class="req">required</span> &mdash; one-way: <code>value</code> is a plain prop with no <code>$bindable</code>, and <code>onChange</code> hands back the caller&rsquo;s own typed value</li>
-          <li><b>size</b> form | inline | toolbar · <b>mono</b></li>
+          <li><b>size</b> form | inline | toolbar · <b>mono</b> · <b>icon</b> Font Awesome classes, the glyph before the closed trigger&rsquo;s label</li>
           <li><b>showTick</b> boolean = true — the selected column in the option list</li>
           <li><b>options</b> {value, label, hint?, badge?, disabledReason?, group?, icon?, level?}[] &mdash; <code>icon</code> a glyph before the label; <code>level</code> 0 | 1, a two-level tree whose nested row is described by its parent&rsquo;s label</li>
           <li><b>showSearch</b> boolean = false &mdash; the query field; the trigger then announces a <code>dialog</code>, focus enters the query on open and Escape returns it to the trigger · <b>searchLabel · searchPlaceholder · noMatchesHint</b> passed through · <b>filteredCountTemplate</b> the polite count · <b>matchHint</b> boolean = false, the query also matches <code>hint</code></li>
@@ -7748,7 +7748,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>landmarks</b> both | nav = both — <code>nav</code> leaves the root unnamed, so the nav is the pager&rsquo;s one landmark and <code>ariaLabel</code> names nothing, for a screen of several paged lists</li>
           <li><b>perPageAriaLabel</b> — the page-size radiogroup&rsquo;s name in place of the caption, which stays drawn and whose words it must contain</li>
           <li><b>previousLabel · nextLabel · perPageLabel · rangeTemplate · pageTemplate</b> — the arrows&rsquo; names, the caption, and the range and page-position templates over {first} {last} {total} and {page} {total}; each falls back to Fabricate&rsquo;s localized copy</li>
-          <li><b>density</b> default | compact</li>
+          <li><b>density</b> default | compact &mdash; a compact bar too narrow for its three parts shortens the range to 60px, then wraps the page-size control, then the arrows, under it</li>
+          <li><b>ruled</b> boolean = true &mdash; only <code>false</code> takes the top rule off, for a pager its caller already frames</li>
           <li><b>edge</b> = false — with <code>compact</code>, the bar closes a pane section: its rule spans the section and it pads itself by <code>--fab-section-inset</code> inline and below</li>
           <li>Count and pager are localized <b>whole sentences</b>, never a plural noun injected into a template</li>
           <li class="k-hint"><b>SHIPPED</b> &mdash; the page-size control is a <code>SegmentedControl</code>, hooked by <code>data-pagination-size</code> and named by the visible <b>Per page</b> caption through <code>aria-labelledby</code>.

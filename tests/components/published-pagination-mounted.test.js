@@ -6,8 +6,7 @@
  * choice with the one argument each callback takes, a declined size put back, the focus Fabricate
  * moves off an arrow an update disables, in a second document too, the held Enter it cancels there
  * and the tooltip that focus opens, the return-focus selector, what an enclosing form reads, when
- * the bar is drawn, the clipped radios and page label, every refusal the entry adds, and both View
- * Lab specimens.
+ * the bar is drawn, the clipped radios and page label, every refusal the entry adds, and both View Lab specimens.
  * Limit: happy-dom activates no button on a key and runs no radio arrow navigation, so a page turn
  * is a click and a size key is the platform's simulated check; the View Lab cases press the keys.
  * Limit: happy-dom does not tell a keyboard focus from a pointer one, so the tooltip clause answers
@@ -207,7 +206,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published Pagination', () => {
-  it('describes the seventeen keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the eighteen keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('Pagination');
     assert.deepEqual(Object.keys(described.props), [
       'totalCount',
@@ -226,6 +225,7 @@ describe('the published Pagination', () => {
       'pageTemplate',
       'density',
       'landmarks',
+      'ruled',
       'perPageAriaLabel',
     ]);
     assert.deepEqual(described.props.onPageChange, { kind: 'callback', required: true });

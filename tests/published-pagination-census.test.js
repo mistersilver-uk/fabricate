@@ -32,13 +32,13 @@ const COMPONENT = 'src/ui/svelte/components/Pagination.svelte';
 const SHEET = 'styles/fabricate-list-primitives.css';
 
 /**
- * The published pager's root: the classes `density` writes on it and on its page label, the seven
+ * The published pager's root: the classes `density` and `ruled` write on it and on its page label, the seven
  * hosts a Fabricate rule redraws it under, and the class its file spells that no published key
  * draws, the pane-section edge.
  */
 const PAGER = Object.freeze({
   root: 'fabricate-pagination',
-  writable: new Set(['is-compact', 'manager-pagination-hidden']),
+  writable: new Set(['is-compact', 'is-unruled', 'manager-pagination-hidden']),
   ancestors: new Set([
     'manager-travel-parties-pagination',
     'manager-tools-browser-pagination',
@@ -53,7 +53,7 @@ const PAGER = Object.freeze({
   undrawn: new Set(['is-edge']),
 });
 
-/** The family's own 14 rules that reach a published pager, every one in its sheet. */
+/** The family's own 15 rules that reach a published pager, every one in its sheet. */
 const FAMILY = Object.freeze([
   '.fabricate-pagination .manager-pagination-hidden',
   '.fabricate-pagination .manager-pagination-nav',
@@ -66,6 +66,7 @@ const FAMILY = Object.freeze([
   '.fabricate-pagination.fabricate-pagination .fabricate-icon-button',
   '.fabricate-pagination.fabricate-pagination.is-compact',
   '.fabricate-pagination.fabricate-pagination.is-compact .fabricate-icon-button',
+  '.fabricate-pagination.fabricate-pagination.is-unruled',
   '.fabricate-pagination.is-compact .manager-pagination-nav',
   '.fabricate-pagination.is-compact .manager-pagination-size',
   '.fabricate-pagination.is-compact .manager-pagination-summary',
@@ -96,9 +97,9 @@ const drawingOf = (reaching) =>
   reaching.filter(({ written }) => !Object.hasOwn(HAS_HOSTS, written));
 
 describe('the module sheet and every component style against the published Pagination', () => {
-  it('reaches a published pager through 18 of the 26 selectors that name its root: the family’s 14 and four host rules', () => {
+  it('reaches a published pager through 19 of the 27 selectors that name its root: the family’s 15 and four host rules', () => {
     const shipped = census();
-    assert.equal(shipped.length, 26, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 27, 'the census of every selector naming the root');
     assert.equal(shipped.filter(({ safe }) => safe).length, 8, 'seven under a host, and the edge');
     const reaching = reachingOf(shipped);
     assert.deepEqual(
@@ -131,6 +132,7 @@ describe('the module sheet and every component style against the published Pagin
           'pageTemplate',
           'density',
           'landmarks',
+          'ruled',
           'perPageAriaLabel',
         ],
         'fabricate',
@@ -173,6 +175,7 @@ describe('the module sheet and every component style against the published Pagin
       'fabricate-pagination',
       'is-compact',
       'is-edge',
+      'is-unruled',
     ]);
     for (const name of [...PAGER.writable, ...PAGER.undrawn]) {
       assert.ok(tokens.has(name), `${COMPONENT} spells ${name}`);

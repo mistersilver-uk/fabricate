@@ -382,7 +382,7 @@ describe('an icon button whose description repeats its tooltip', () => {
   const settled = () => new Promise((done) => setTimeout(done, 0));
   const describedIds = (button) => (button.getAttribute('aria-describedby') ?? '').split(' ');
 
-  it('leaves the words to the open tooltip, then holds its own description again', async () => {
+  it('holds its description alone while the open tooltip says the same words', async () => {
     withTooltip();
     const words = 'Players read the component’s description.';
     const button = await mountButton({ tooltip: words, description: words });
@@ -390,10 +390,10 @@ describe('an icon button whose description repeats its tooltip', () => {
     assert.deepEqual(describedIds(button), [own], 'at rest the description is read');
     focus(button);
     await settled();
-    assert.deepEqual(describedIds(button), ['tooltip'], 'the open tooltip says it once');
+    assert.deepEqual(describedIds(button), [own], 'open, the words are said once');
     blur(button);
     await settled();
-    assert.deepEqual(describedIds(button), [own], 'closed, the description is back');
+    assert.deepEqual(describedIds(button), [own], 'closed, the description stays');
   });
 
   it('keeps a description that says something else beside the open tooltip', async () => {

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one STATE_TINTS entry, the selected first cell's ground, joins the one registry of state fills.
 /**
  * The design-system debt gates: each measures its corpus at the base commit and in the working
  * tree, and fails on an offender that appeared or grew, unless a
@@ -1273,6 +1274,12 @@ const STATE_TINTS = Object.freeze([
     ".fabricate-color-picker-popover.fabricate-picker-popover .manager-travel-popover-options[data-picker-tiles='square'] .manager-travel-option[aria-selected='true']",
     'var(--fab-surface-soft)',
     'a selected tint tile keeps the tile ground its ring is the mark on (spec, the swatch exception)',
+  ],
+  [
+    MODULE_SHEET,
+    '.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child',
+    'var(--fab-bg-2)',
+    'the selected row’s first cell, a pinned column’s opaque ground the wash is drawn over',
   ],
   [
     MODULE_SHEET,

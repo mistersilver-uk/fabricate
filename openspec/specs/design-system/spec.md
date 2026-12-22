@@ -63,7 +63,7 @@ ListRow is shipped; a browse list's loading and error forms are `ListState`'s, n
 ListRow draws every form in one root and its `aside` by one render tag, so the seam's `aside` element is never moved while it is requested; `leading`, `badges` and `meta` move with `onOpen` and `trailing` with the selectable form, as that group states.
 HistoricalRunDetail and StageCard are the initial independent result-row callers.
 
-Pagination's opt-in `density="compact"` presentation MUST keep the range, arrows and page-size control in one row while retaining accessible page-position and page-size labels.
+Pagination's opt-in `density="compact"` presentation MUST keep the range, arrows and page-size control in one row while the range keeps at least 60px, shortening the range with an ellipsis first, and below that MUST wrap the page-size control, then the arrows, under the range, while retaining accessible page-position and page-size labels.
 The default presentation and arithmetic MUST remain unchanged for callers that do not opt in.
 Compact controls MUST retain at least 24px hit areas, and both landmarks MUST retain their caller-supplied names.
 The page-size control is a `SegmentedControl` (SegmentedControl `inline` density in a compact pager), named by the visible "Per page" caption through `aria-labelledby` (the caption stays visible in a compact pager, where only the page-position label is visually hidden), and is not rendered when the sorted union of `pageSizeOptions` and `pageSize` holds fewer than two values.
@@ -72,6 +72,7 @@ Pagination's region and navigation names, arrow names, Per page caption, and ran
 When an update disables or removes the arrow that holds focus, and focus has not moved elsewhere, the pager moves focus to its other arrow while that one is enabled, and otherwise to its checked page-size radio, while one is drawn, and it cancels a held Enter's repeats on the arrow or radio it moved focus to.
 Pagination is published through `game.fabricate.api.ui`.
 A pager given `landmarks="nav"` MUST leave its root `<section>` unnamed, so it is no region and its nav, named by `navLabel`, is its one landmark, and every other value draws both.
+A pager given `ruled` `false` MUST draw no top rule, at either density, and only the literal `false` does; the default draws it.
 A non-blank `perPageAriaLabel` MUST name the page-size radiogroup in place of the caption, which stays drawn and whose words the published seam holds the name to containing.
 Each default leaves Fabricate's own pagers unchanged, and `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks and reads the names in Chromium.
 Journal browse density uses the 38px search shell, named by `ariaLabel`, inline Select (the search and filter controls) and spacing tokens, and four default Active and four Finished entries still share the wide window's vertical budget.
@@ -1681,8 +1682,7 @@ No `IconButton` carries a native `title`: a caller's hand-written `title`, `data
 `tests/components/icon-button-tooltip-mounted.test.js` is the gate, against a call-recording `game.tooltip`.
 A `Button` given `tooltip` and a `Stepper` adjunct given `decrementTooltip` or `incrementTooltip` MUST write and open its hint the same way, through the same facade, which each reads by the registry key `Symbol.for('fabricate.appTooltips')` that `APP_TOOLTIPS` names; a `Button` carrying a caller's own tooltip attribute, `title` or `data-locked` writes none.
 A `Button` or `IconButton` given `description` MUST draw it inside the control as an element under `hidden` with `display: none` restated inline as important, because a host rule that sets `display` beats the UA `[hidden]` rule and a drawn element would join the name.
-It names that element after the caller's own `aria-describedby` ids, and the facade's `holdDescribedBy` MUST hold that value after `tooltip` while Foundry's tooltip owns the control and alone once it does not, because Foundry writes `tooltip` alone on open and removes the attribute on close, so the description is read under keyboard focus too.
-An `IconButton` whose `description` is the very text its tooltip shows leaves it to the tooltip while that tooltip is open, so a screen reader hears it once, and holds its own description again once the tooltip closes.
+It names that element after the caller's own `aria-describedby` ids, and the facade's `holdDescribedBy` MUST hold that value after `tooltip` while Foundry's tooltip owns the control and alone once it does not, or while the control's tooltip text equals its description, ignoring white space at either end, which a reader would say twice, because Foundry writes `tooltip` alone on open and removes the attribute on close, so the description is read under keyboard focus too.
 `tests/components/button-description-rendered.test.js` reads the name and description in Chromium, and `tests/components/button-description-tooltip-rendered.test.js` reads them at each Tab stop with the tooltip open.
 
 An `IconButton`'s `pressed` is a toggle's state: `true` or `false` writes `aria-pressed` and `true` draws the lit `is-pressed` face, and any other value writes neither.
@@ -2255,6 +2255,7 @@ The difference between the two is INFORMATIONAL — it tells assistive technolog
 A caller composing the primitive's own trigger INHERITS the primitive's whole class family and its paint, so a composing primitive states its own shell against that inherited cascade rather than assuming a bare element — including the panel's inherited width floor and its inherited corner, neither of which a width PROP alone can change, because a floor declared in the sheet outranks an inline width.
 A per-call-site deviation from that shell — a caller's own fill, its own width floor — is stated as a DESCENDANT RULE from the caller's surviving wrapper class rather than as a new prop, because the trigger's box belongs to the row it sits in and not to the control.
 The one exception is filling the slot: `Select`'s `fill` stretches the trigger to the width of the box it sits in, so the row still states the width, on that box, and a companion, which writes no rule naming a published component's part, gets a trigger that keeps one width whichever option is chosen; the select publishes no width of its own.
+`Select`'s published `icon` draws a hidden Font Awesome glyph before the closed trigger's label at every rung, and none when absent or blank; an option's own `icon` draws in the list.
 And the panel is PORTALED to the nearest application root, so every driver that clicks an option — a capture step, a mounted test, a smoke step — addresses it from that root rather than from the trigger's own subtree, and a mounted suite declares the application root its production mount really has.
 
 The picker MUST name both surfaces it renders.
