@@ -703,11 +703,19 @@ test('the companion Downtime panel is a bare box whose inline size is not guaran
   // Core enforces no minimum Manager size and makes no no-horizontal-overflow promise for this
   // panel, explicitly unlike the player seam's enforced 1024x640 floor. Pin the ladder so the
   // contract's "not guaranteed" is a measured fact rather than a caveat nobody checked.
+  // Beside the rail it tracks the window down to 700px; at 680px and under the rail stacks above,
+  // so the last rung hands the companion the Manager's whole width, wider than the 700px rung's.
+  const beside = widths.slice(0, -1);
   assert.ok(
-    widths.every((width, index) => index === 0 || width < widths[index - 1]),
-    `the target's inline size tracks the window all the way down (${widths.join(' -> ')})`
+    beside.every((width, index) => index === 0 || width < beside[index - 1]),
+    `the target's inline size tracks the window down (${widths.join(' -> ')})`
   );
-  assert.ok(widths.at(-1) < 400, `and reaches a genuinely narrow box (${widths.at(-1)}px)`);
+  assert.ok(beside.at(-1) < 500, `and reaches a genuinely narrow box (${beside.at(-1)}px)`);
+  assert.equal(
+    widths.at(-1),
+    MANAGER_WIDTH_LADDER.at(-1),
+    'the stacked rung takes the whole width'
+  );
 });
 
 test('Core keeps the Downtime panel scroller for a visibly overflowing companion, and only then', async () => {

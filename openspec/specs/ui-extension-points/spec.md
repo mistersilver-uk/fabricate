@@ -191,6 +191,7 @@ Height alone does not remove the fallback.
 A companion that intends to own its layout should own its scroller explicitly rather than infer one from its height.
 - **The panel's block size is definite at every Manager width; its inline size is not guaranteed.**
 The World Downtime route is exempt from the shared narrow-width `.manager-body` stack, and that exemption is what keeps the host a definite-height grid rather than a content-sized one, so a later responsive change must preserve it.
+At a Manager 680px wide or narrower the route's rail stacks above the panel as a strip capped at 320px, so the panel takes the Manager's whole width while its block size stays definite; above that the rail sits beside it.
 Core enforces no minimum Manager window size and makes no no-horizontal-overflow promise for this panel — explicitly unlike the player seam, whose equivalent guarantee is stated at the player window's enforced 1024x640 floor.
 Responsive behaviour inside the target is the companion's, and a companion wanting container queries declares its own container on its own root.
 - **The Manager root is a stacking context, and that reaches into the panel.**
