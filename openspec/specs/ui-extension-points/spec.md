@@ -2487,7 +2487,7 @@ Each group states the accepted values of every key that entry publishes.
   - `onToggle` is a required callback, called with no argument each time the switch is pressed, each repeat of a held Enter key included.
     The companion works out the new state from the `on` it last passed.
     It is not called by `mount`, `update` or `destroy`.
-  - The switch has no unavailable state at version 1, as the `StatusToggle` group states, and the card takes no `disabled`.
+  - `ToggleCard` publishes no `unavailable` at version 1, though `StatusToggle` does, and the card takes no `disabled`.
   - A card is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog, and it grows to the width of `target`.
   - It takes no rest keys, so a `data-*` key is refused (M8).
 - **Private:** `ToggleCard`'s padding, gap, corner, border and fill figures, its type figures, its colours beyond what its group and the `StatusToggle` group state, the hooks and classes Fabricate's own callers use, and how Fabricate draws a card in its own windows.

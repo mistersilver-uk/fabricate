@@ -4951,7 +4951,7 @@ A Fabricate that predates `tone` refuses it with `"tone" is not a prop of Toggle
 `onToggle` is a required callback, called with no argument each time the switch is pressed, each repeat of a held Enter key included.
 Work out the new state from the `on` you last passed.
 It is not called by `mount`, `update` or `destroy`.
-The switch has no unavailable state at version 1, as [StatusToggle](#statustoggle) states, and the card takes no `disabled`.
+`ToggleCard` publishes no `unavailable` at version 1, though [StatusToggle](#statustoggle) does, and the card takes no `disabled`.
 A card is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), a companion's own window or dialog, and it grows to the width of `target`.
 It takes no rest props, so a `data-*` attribute is refused with `"<key>" is not a prop of ToggleCard`.
 Its padding, gap, corner, border and fill figures, its type figures, its colours beyond what this section and [StatusToggle](#statustoggle) state, and the hooks and classes Fabricate's own callers use are private.

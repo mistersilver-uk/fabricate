@@ -1415,11 +1415,19 @@
   margin-left: 16px;
 }
 
-/* Disabled, on every host: the button's attribute, the class form and the checkbox host's disabled input dim the whole switch and take no hover face. */
-.fabricate-toggle.fabricate-toggle.is-disabled,
+/* Disabled, on every host: the button's attribute and the checkbox host's disabled input dim the whole switch, which takes no focus, and take no hover face. */
 .fabricate-toggle.fabricate-toggle:disabled,
 .fabricate-toggle.fabricate-toggle:has(> .manager-tool-setting-toggle-input:disabled) {
   cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The class form, an unavailable switch, keeps its Tab stop, so it dims its track and reading and never the button, whose opacity would dim the keyboard ring drawn on it. */
+.fabricate-toggle.fabricate-toggle.is-disabled {
+  cursor: not-allowed;
+}
+
+.fabricate-toggle.fabricate-toggle.is-disabled > * {
   opacity: 0.45;
 }
 
@@ -1451,6 +1459,10 @@
     --fab-toggle-track-border: graytext;
     --fab-toggle-knob: graytext;
 
+    opacity: 1;
+  }
+
+  .fabricate-toggle.fabricate-toggle.is-disabled > * {
     opacity: 1;
   }
 
