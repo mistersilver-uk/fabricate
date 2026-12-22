@@ -67,9 +67,14 @@ const boxOf = (row) => row.querySelector('input[type="checkbox"]');
 const focusedRow = (target) => target.ownerDocument.activeElement?.dataset?.treeTableRow ?? '';
 
 function press(row, key) {
-  row.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  row.dispatchEvent(event);
   flushSync();
+  return event;
 }
+
+/** The rows again as a new array whose only change is one `sub`, as a caller's refresh sends. */
+const refreshedRows = () => ROWS.map((row) => (row.id === 'travel' ? { ...row, sub: 'Now' } : row));
 
 describe('TreeTable', () => {
   let restoreI18n = () => {};
@@ -124,7 +129,12 @@ describe('TreeTable', () => {
   describe('the TreeTable names, checks and selection', () => {
     it('opens a closed parent from its chevron, reporting the state asked for', async () => {
       const { calls, record } = recorder();
-      const target = await mount({ expandedIds: [], onToggle: record });
+      const selects = recorder();
+      const target = await mount({
+        expandedIds: [],
+        onToggle: record,
+        onSelectRow: selects.record,
+      });
       const chevron = chevronOf(rowOf(target, 'work'));
       assert.equal(
         chevron.getAttribute('aria-label'),
@@ -134,8 +144,86 @@ describe('TreeTable', () => {
       chevron.click();
       flushSync();
       assert.deepEqual(calls, [['work', true]]);
+      assert.deepEqual(selects.calls, [], 'a chevron press never selects');
+      assert.equal(focusedRow(target), 'work', 'the pressed row takes focus');
       assert.deepEqual(shownIds(target), ['work', 'bounty', 'escort', 'learn', 'travel']);
       assert.equal(rowOf(target, 'work').getAttribute('aria-expanded'), 'true');
+    });
+
+    it('keeps an uncontrolled close across a rows update, and opens a parent the rows add', async () => {
+      const target = await mount();
+      chevronOf(rowOf(target, 'work')).click();
+      flushSync();
+      await harness.setProps({ rows: refreshedRows() });
+      assert.deepEqual(shownIds(target), ['work', 'learn', 'guild', 'travel'], 'work stays closed');
+      await harness.setProps({
+        rows: [
+          ...refreshedRows(),
+          { id: 'trade', label: 'Trade' },
+          { id: 'ship', parentId: 'trade', label: 'Ship' },
+        ],
+      });
+      assert.deepEqual(shownIds(target), ['work', 'learn', 'guild', 'travel', 'trade', 'ship']);
+    });
+
+    it('keeps a controlled toggle across a rows update until expandedIds is passed again', async () => {
+      const target = await mount({ expandedIds: ['work', 'learn'] });
+      chevronOf(rowOf(target, 'work')).click();
+      flushSync();
+      await harness.setProps({ rows: refreshedRows() });
+      assert.equal(
+        rowOf(target, 'work').getAttribute('aria-expanded'),
+        'false',
+        'the toggle holds'
+      );
+      await harness.setProps({ expandedIds: ['work', 'learn'] });
+      assert.equal(rowOf(target, 'work').getAttribute('aria-expanded'), 'true', 'the prop resyncs');
+      assert.deepEqual(shownIds(target), ['work', 'bounty', 'escort', 'learn', 'guild', 'travel']);
+    });
+
+    it('names a row by its label, lock and count, never by its chevron’s verb', async () => {
+      const target = await mount({ idStem: 'cats' });
+      const names = (id) =>
+        rowOf(target, id)
+          .getAttribute('aria-labelledby')
+          .split(' ')
+          .map((part) => textOf(target.ownerDocument.querySelector(`#${part}`)));
+      assert.deepEqual(names('work'), [
+        ROWS[0].label,
+        rendered('FABRICATE.Common.TreeTable.Locked'),
+        rendered('FABRICATE.Common.TreeTable.ChildCount', { count: 2 }),
+      ]);
+      assert.deepEqual(names('guild'), [ROWS[4].label]);
+    });
+
+    it('swaps a parent’s glyph for its iconOpen while it is open', async () => {
+      const rows = ROWS.map((row) =>
+        row.id === 'work' ? { ...row, iconOpen: 'fas fa-folder-open' } : row
+      );
+      const target = await mount({ rows });
+      const glyph = (id) =>
+        [...(rowOf(target, id).querySelector(':scope .fab-medallion i')?.classList ?? [])]
+          .filter((name) => name.startsWith('fa'))
+          .join(' ');
+      assert.equal(glyph('work'), 'fas fa-folder-open');
+      assert.equal(glyph('learn'), ROWS[3].icon, 'a row without iconOpen keeps its icon');
+      chevronOf(rowOf(target, 'work')).click();
+      flushSync();
+      assert.equal(glyph('work'), ROWS[0].icon);
+    });
+
+    it('reads a figure with its column’s hidden unit, by the count', async () => {
+      const columns = COLUMNS.map((column) =>
+        column.key === 'uses'
+          ? { ...column, cellLabel: { one: 'activity', other: 'activities' } }
+          : column
+      );
+      const target = await mount({ columns });
+      const figure = (id) => textOf(rowOf(target, id).querySelectorAll('[role="gridcell"]')[1]);
+      assert.equal(figure('travel'), '4 activities');
+      assert.equal(figure('bounty'), '1 activity');
+      const unit = rowOf(target, 'travel').querySelector(':scope .is-mono .visually-hidden');
+      assert.ok(unit, 'the unit is hidden text');
     });
 
     it('counts a parent’s children in a chip, by the caller’s template or the localized one', async () => {
@@ -224,8 +312,14 @@ describe('TreeTable', () => {
         .split(' ')
         .map((id) => textOf(target.ownerDocument.querySelector(`#${id}`)));
       assert.deepEqual(names, ['Can be chosen', ROWS[2].label]);
+      const described = target.ownerDocument.querySelector(
+        `#${box.getAttribute('aria-describedby')}`
+      );
+      assert.equal(textOf(described), ROWS[2].sub, 'the box is described by the row’s sub');
+      assert.ok(!boxOf(rowOf(target, 'work')).hasAttribute('aria-describedby'));
       box.click();
       flushSync();
+      assert.equal(focusedRow(target), 'escort', 'the pressed row takes focus');
       assert.deepEqual(checks.calls, [['escort', true]]);
       assert.deepEqual(selects.calls, [], 'a check never selects');
       assert.equal(box.checked, false, 'the box waits for the caller');
@@ -295,6 +389,46 @@ describe('TreeTable', () => {
       press(work, 'ArrowRight');
       assert.deepEqual(calls.at(-1), ['work', true]);
       assert.equal(work.getAttribute('aria-expanded'), 'true');
+    });
+
+    it('takes every arrow key from the page, even one that moves nowhere', async () => {
+      const target = await mount();
+      const travel = rowOf(target, 'travel');
+      travel.focus();
+      for (const key of ['ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowUp']) {
+        const row = rowOf(target, focusedRow(target));
+        assert.equal(press(row, key).defaultPrevented, true, `${key} does not scroll`);
+      }
+      assert.equal(press(rowOf(target, focusedRow(target)), 'a').defaultPrevented, false);
+    });
+
+    it('hands focus to the parent when an update removes the focused child', async () => {
+      const target = await mount();
+      rowOf(target, 'guild').focus();
+      await harness.setProps({ rows: ROWS.filter((row) => row.id !== 'guild') });
+      assert.equal(focusedRow(target), 'learn', 'its parent, not the first row');
+    });
+
+    it('hands focus to the parent when the caller closes it over a focused child', async () => {
+      const target = await mount({ expandedIds: ['work'] });
+      rowOf(target, 'bounty').focus();
+      await harness.setProps({ expandedIds: [] });
+      assert.equal(focusedRow(target), 'work');
+    });
+
+    it('hands focus to the tab stop when an update removes a focused top row', async () => {
+      const target = await mount({ selectedKey: 'travel', onSelectRow: () => {} });
+      rowOf(target, 'learn').focus();
+      await harness.setProps({ rows: ROWS.filter((row) => !['learn', 'guild'].includes(row.id)) });
+      assert.equal(focusedRow(target), 'travel');
+    });
+
+    it('leaves focus alone when it was outside the table', async () => {
+      const target = await mount();
+      rowOf(target, 'escort').focus();
+      rowOf(target, 'escort').blur();
+      await harness.setProps({ rows: ROWS.filter((row) => row.id !== 'escort') });
+      assert.equal(focusedRow(target), '');
     });
 
     it('checks with Space and selects with Enter on the focused row', async () => {

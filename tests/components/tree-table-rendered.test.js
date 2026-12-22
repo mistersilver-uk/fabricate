@@ -2,9 +2,11 @@
  * The published `TreeTable`, measured in Chromium on the markup the seam draws, under the module
  * sheet and its closure's own styles: rows at the 38px rung with the check, tree and figure tracks
  * on one grid, a child indented past its parent's chevron with its guide running from the
- * chevron's axis to its parent's glyph, and the last child's guide closing at the row's middle, one tab stop that Tab
- * reaches and leaves, its keyboard ring drawn inside the row, and a narrow table that keeps its
- * tracks and ellipsizes a long name rather than widening the page.
+ * chevron's axis to its parent's glyph, and the last child's guide closing at the row's middle;
+ * one tab stop that Tab reaches and leaves, its keyboard ring drawn inside the row; a narrow table
+ * that keeps its tracks and ellipsizes a long name rather than widening the page; a muted row's
+ * dimmed glyph; and a fixed-height pane whose rows scroll under a heading line and column header
+ * that hold.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -78,12 +80,29 @@ before(async () => {
     };
     const wide = fabricateTarget(shells);
     const narrow = fabricateTarget(shells);
+    const pane = fabricateTarget(shells);
+    const many = Array.from({ length: 12 }, (_, at) => ({
+      id: `extra-${at}`,
+      label: `Extra ${at}`,
+      uses: at,
+    }));
     const handles = [
       ui.mount('TreeTable', { target: wide, props: { ...props, idStem: 'wide' } }),
       ui.mount('TreeTable', { target: narrow, props: { ...props, idStem: 'narrow' } }),
+      ui.mount('TreeTable', {
+        target: pane,
+        props: {
+          ...props,
+          rows: [...ROWS, ...many],
+          checkable: false,
+          heading: 'Categories',
+          count: '17 categories',
+          idStem: 'pane',
+        },
+      }),
     ];
     await settle();
-    markup = [wide.innerHTML, narrow.innerHTML];
+    markup = [wide.innerHTML, narrow.innerHTML, pane.innerHTML];
     for (const handle of handles) handle.destroy();
   } finally {
     for (const shell of shells) shell.remove();
@@ -104,6 +123,7 @@ before(async () => {
       `<div id="wide" style="width:720px;padding:16px">${markup[0]}</div>` +
       `<button id="between">Between</button>` +
       `<div id="narrow" style="width:300px;padding:16px">${markup[1]}</div>` +
+      `<div id="pane" style="width:720px;height:300px;display:flex;flex-direction:column">${markup[2]}</div>` +
       `</div></body></html>`,
     { waitUntil: 'load' }
   );
@@ -165,6 +185,15 @@ describe('the TreeTable, rendered', () => {
     );
   });
 
+  it('runs the guide from the chevron’s axis when the tree is the first cell, past its inset', async () => {
+    const parent = await rowBoxes('pane', 'work');
+    const first = await rowBoxes('pane', 'commission');
+    assert.equal(parent.cells[0].left, parent.row.left, 'the tree is the first cell');
+    const axis = parent.chevron.left + parent.chevron.width / 2;
+    assert.ok(Math.abs(first.guide.left - axis) <= 1, 'the guide starts under the chevron');
+    assert.equal(first.label.left, parent.label.left, 'the child’s name stands under its parent’s');
+  });
+
   it('closes the last child’s guide at its row’s middle, and runs a middle child’s full height', async () => {
     const middle = await rowBoxes('wide', 'escort');
     const last = await rowBoxes('wide', 'special');
@@ -207,5 +236,49 @@ describe('the TreeTable, rendered', () => {
         ).textOverflow
     );
     assert.equal(ellipsis, 'ellipsis');
+  });
+
+  it('dims a muted row’s glyph with its name', async () => {
+    const glyphColour = (id) =>
+      tab.evaluate(
+        (key) =>
+          getComputedStyle(
+            document.querySelector(`#wide [data-tree-table-row="${key}"] .fab-medallion`)
+          ).color,
+        id
+      );
+    assert.notEqual(await glyphColour('escort'), await glyphColour('commission'));
+  });
+
+  it('scrolls the rows of a fixed-height pane under a heading line and column header that hold', async () => {
+    const parts = () =>
+      tab.evaluate(() => {
+        const root = document.querySelector('#pane .fabricate-tree-table');
+        const top = (selector) => root.querySelector(selector).getBoundingClientRect().top;
+        return {
+          root: root.getBoundingClientRect(),
+          headLine: top('.fabricate-tree-table-head-line'),
+          header: top('.fabricate-tree-table-header'),
+          scroll: top('.fabricate-tree-table-scroll'),
+          row: top('[data-tree-table-row="travel"]'),
+          scrollable:
+            root.querySelector('.fabricate-tree-table-scroll').scrollHeight >
+            root.querySelector('.fabricate-tree-table-scroll').clientHeight,
+        };
+      });
+    const before = await parts();
+    assert.equal(
+      Math.round(before.root.height),
+      300,
+      'a column flex target of a set height holds the table to it'
+    );
+    assert.ok(before.scrollable, 'the rows overflow the pane and scroll');
+    await tab.evaluate(() => {
+      document.querySelector('#pane .fabricate-tree-table-scroll').scrollTop = 120;
+    });
+    const scrolled = await parts();
+    assert.equal(scrolled.headLine, before.headLine, 'the heading line holds');
+    assert.equal(Math.round(scrolled.header), Math.round(scrolled.scroll), 'the header sticks');
+    assert.ok(scrolled.row < before.row - 100, 'the rows move under it');
   });
 });

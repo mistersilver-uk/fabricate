@@ -11,6 +11,7 @@
   import { publishedComponentSeam } from '../../../src/ui/publishedComponentSeam.js';
 
   const FOLDER = 'fas fa-folder';
+  const FOLDER_OPEN = 'fas fa-folder-open';
   const TAG = 'fas fa-tag';
   const child = (id, parentId, label, uses, extra = {}) => ({
     id,
@@ -22,25 +23,44 @@
     ...extra,
   });
   const ROWS = Object.freeze([
-    { id: 'work', label: 'Work for others', icon: FOLDER, locked: true, uses: 0 },
+    {
+      id: 'work',
+      label: 'Work for others',
+      icon: FOLDER,
+      iconOpen: FOLDER_OPEN,
+      locked: true,
+      uses: 0,
+    },
     child('commission', 'work', 'Commission', 2),
     child('procurement', 'work', 'Procurement', 3),
     child('bounty', 'work', 'Bounty', 1),
     child('escort', 'work', 'Escort', 0, { muted: true, sub: 'Off' }),
     child('service', 'work', 'Service', 2),
     child('special', 'work', 'Special assignment', 1),
-    { id: 'learning', label: 'Learning', icon: FOLDER, locked: true, uses: 0 },
+    {
+      id: 'learning',
+      label: 'Learning',
+      icon: FOLDER,
+      iconOpen: FOLDER_OPEN,
+      locked: true,
+      uses: 0,
+    },
     child('training', 'learning', 'Training', 1),
     child('research', 'learning', 'Research', 1),
     child('exam', 'learning', 'Guild examination', 1, { locked: false }),
-    { id: 'making', label: 'Making', icon: FOLDER, locked: true, uses: 0 },
+    { id: 'making', label: 'Making', icon: FOLDER, iconOpen: FOLDER_OPEN, locked: true, uses: 0 },
     child('forging', 'making', 'Forging', 3),
     child('brewing', 'making', 'Brewing', 2),
     { id: 'travel', label: 'Travel', icon: TAG, locked: true, uses: 4 },
   ]);
   const COLUMNS = Object.freeze([
     { key: 'label', label: 'Category', rowHeader: true },
-    { key: 'uses', label: 'Activities', cell: 'figure' },
+    {
+      key: 'uses',
+      label: 'Activities',
+      cell: 'figure',
+      cellLabel: { one: 'activity', other: 'activities' },
+    },
   ]);
 
   const lab = {

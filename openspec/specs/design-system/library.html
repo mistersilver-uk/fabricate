@@ -7482,9 +7482,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/TreeTable.svelte</code> and read here from its <code>$props()</code>.
           The rows are a <code>role="treegrid"</code> of <code>row</code>, <code>rowheader</code> and <code>gridcell</code> elements with one tab stop.</li>
-        <li><b>rows</b> {id, parentId?, label, icon?, locked?, muted?, sub?}[], flat and in drawn order; a row whose <code>parentId</code> names a top-level row is its child, and any other row is top-level <span class="req">required</span> &middot; <b>ariaLabel</b> the treegrid&rsquo;s name <span class="req">required</span></li>
-        <li><b>columns</b> the <code>&lt;DataTable&gt;</code> column shape, {key, label, cell?, width?, align?, rowHeader?}; the <code>rowHeader</code> column, else the first, is the tree column</li>
-        <li><b>expandedIds</b> the open parents, every parent when absent &middot; <b>onToggle</b> (id, expanded), on a chevron press or Right and Left</li>
+        <li><b>rows</b> {id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?}[], flat and in drawn order; a row whose <code>parentId</code> names a top-level row is its child, and any other row is top-level <span class="req">required</span> &middot; <b>ariaLabel</b> the treegrid&rsquo;s name <span class="req">required</span></li>
+        <li><b>columns</b> the <code>&lt;DataTable&gt;</code> column shape, {key, label, cell?, cellLabel?, width?, align?, rowHeader?}; the <code>rowHeader</code> column, else the first, is the tree column; a figure&rsquo;s <code>cellLabel</code>, a string or {one, other}, is its unread-aloud unit, so 2 reads &ldquo;2 activities&rdquo;</li>
+        <li><b>expandedIds</b> the open parents, a toggle holding until it is passed again; absent, every parent the viewer has not closed &middot; <b>onToggle</b> (id, expanded), on a chevron press or Right and Left</li>
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (id), on a row press or Enter; with it, each row carries <code>aria-selected</code></li>
         <li><b>checkable</b> &middot; <b>checkedIds</b> &middot; <b>onCheck</b> (id, checked), on a box press or Space, never selecting the row &middot; <b>checkLabel</b> the check column&rsquo;s name</li>
         <li><b>childCountTemplate</b> &ldquo;{count} children&rdquo;, or {one, other} &middot; <b>lockedLabel</b> what a locked row says &middot; <b>guides</b>, default true</li>

@@ -313,7 +313,6 @@ const ALLOWLIST = Object.freeze({
     '.fabricate-dice-tiles__tile--bought:not( .fabricate-dice-tiles__tile--success, .fabricate-dice-tiles__tile--danger ) border-color: var(--fab-text-muted)': 1,
     '.fabricate-slider .manager-drop-rate-control input[type="range"]::-webkit-slider-thumb border: 2px solid var(--fab-bg-1)': 1,
     '.fabricate-slider .manager-drop-rate-control input[type="range"]::-moz-range-thumb border: 2px solid var(--fab-bg-1)': 1,
-    '.fabricate-tree-table .fabricate-tree-table-row.is-child .fabricate-tree-table-name padding-left: 30px': 1,
   },
 });
 

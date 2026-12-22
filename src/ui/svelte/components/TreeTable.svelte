@@ -6,10 +6,10 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `rows` | `{ id, parentId?, label, icon?, locked?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. |
-  | `columns` | `{ key, label, cell?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure`; the `rowHeader` column, else the first, draws the tree cell from `label`. An `actions` cell draws nothing. |
+  | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. |
+  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure`; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a string or `{ one, other }`, is its hidden unit. An `actions` cell draws nothing. |
   | `ariaLabel` | string | — | Required: the treegrid's name. |
-  | `expandedIds` | id[] | every parent | The open parents; it follows the prop and keeps a toggle meanwhile. |
+  | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
   | `selectedKey` | id | `''` | The selected row, `aria-selected` while `onSelectRow` is passed. |
   | `checkable` / `checkedIds` / `checkLabel` | boolean / id[] / string | `false` / `[]` / localized | A check column whose boxes are named by `checkLabel` and the row's label. |
   | `childCountTemplate` | `{count}` string, or `{ one, other }` | localized | A parent's child count chip. |
@@ -21,7 +21,7 @@
   - `search` — drawn after the heading, filling the heading line, before the count.
   - `actions` — drawn after the count at the end of the heading line, for the table's own verbs.
 
-  Callbacks:
+  Callbacks receive ids as text, trimmed, whatever their type in `rows`:
   - `onToggle(id, expanded)` — a parent opened or closed, by chevron or by Left and Right.
   - `onSelectRow(id)` — a row's press, or Enter on it; the caller passes `selectedKey`.
   - `onCheck(id, checked)` — a box's press, or Space on its row; the caller passes `checkedIds`.
@@ -30,12 +30,16 @@
   Rest spread:
   - `{...rest}` lands on the root `<div>`, written after `class={…}`.
 
+  Height:
+  - As tall as its rows; in a column flex parent of a set height it shrinks to it, and its rows
+    scroll under the heading line and the column header, which hold.
+
   Invariants:
   - One row holds the tab stop and carries `data-keyboard-focus="true"`; keys reach the row only
     when it is the target — pinned by `tests/components/tree-table-mounted.test.js`.
 -->
 <script>
-  import { getContext } from 'svelte';
+  import { getContext, untrack } from 'svelte';
 
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
@@ -48,9 +52,12 @@
   import { formatOrWith } from '../util/localizeOrWith.js';
   import {
     countTemplateFor,
+    idSetOf,
+    idText,
     isParent,
     openIdsOf,
     shownNodesOf,
+    toggledIds,
     treeKeyMove,
     treeNodesOf,
   } from '../util/treeTableRows.js';
@@ -90,11 +97,17 @@
   const id = $props.id();
   const stem = $derived(own(idStem) || id);
   const nodes = $derived(treeNodesOf(rows));
-  let openIds = $derived(openIdsOf(nodes, expandedIds));
+  // Controlled: the caller's open ids, which a toggle overrides until `expandedIds` is passed again.
+  let controlledIds = $derived(Array.isArray(expandedIds) ? idSetOf(expandedIds) : null);
+  // Uncontrolled: the parents the viewer closed, so a parent the rows newly carry draws open.
+  let closedIds = $state(idSetOf([]));
+  const openIds = $derived(controlledIds ?? openIdsOf(nodes, closedIds));
   const shown = $derived(shownNodesOf(nodes, openIds));
-  const checked = $derived(new Set((Array.isArray(checkedIds) ? checkedIds : []).map(String)));
-  const selected = $derived(String(selectedKey ?? ''));
+  const checked = $derived(idSetOf(checkedIds));
+  const selected = $derived(idText(selectedKey));
   let focusedId = $state('');
+  let focusedParent = '';
+  let focusWasInside = false;
   let body = $state(null);
 
   const treeColumn = $derived(
@@ -112,6 +125,20 @@
   const lockedName = $derived(labelOr('FABRICATE.Common.TreeTable.Locked', 'Locked', lockedLabel));
   const rowId = (key) => `${stem}-${encodeIdPart(key)}`;
   const labelId = (key) => `${rowId(key)}-_`;
+  const lockId = (key) => `${rowId(key)}-lock`;
+  const countId = (key) => `${rowId(key)}-count`;
+  const subId = (key) => `${rowId(key)}-sub`;
+  const rowNameIds = (node) =>
+    [
+      labelId(node.id),
+      node.row.locked === true && lockId(node.id),
+      isParent(node) && countId(node.id),
+    ]
+      .filter(Boolean)
+      .join(' ');
+  const glyphOf = (node) => (openIds.has(node.id) && own(node.row.iconOpen)) || own(node.row.icon);
+  // A figure column's hidden unit, read after the figure: `cellLabel` by the figure's count.
+  const unitOf = (column, value) => own(countTemplateFor(column.cellLabel, Number(value)));
 
   function childCount(node) {
     const total = node.childIds.length;
@@ -130,6 +157,11 @@
       : localizeOr('FABRICATE.Common.TreeTable.Expand', 'Show the children of {name}', data);
   }
 
+  function noteFocus(node) {
+    focusedId = node.id;
+    focusedParent = node.parentId;
+  }
+
   function focusRow(key) {
     focusedId = key;
     const row = [...(body?.querySelectorAll('[data-tree-table-row]') ?? [])].find(
@@ -139,13 +171,25 @@
   }
 
   function toggle(node, expanded) {
-    // ratchet-exempt(lint): a fresh set that replaces `openIds` whole and is never mutated after
-    const next = new Set(openIds);
-    if (expanded) next.add(node.id);
-    else next.delete(node.id);
-    openIds = next;
+    if (controlledIds) controlledIds = toggledIds(controlledIds, node.id, expanded);
+    else closedIds = toggledIds(closedIds, node.id, !expanded);
     onToggle(node.id, expanded);
   }
+
+  // An update that removes or hides the focused row hands focus to its parent, else the tab stop.
+  $effect.pre(() => {
+    void shown;
+    focusWasInside = Boolean(body?.contains(body.ownerDocument.activeElement));
+  });
+
+  $effect(() => {
+    const shownIds = shown.map((node) => node.id);
+    if (!focusWasInside || !body || body.contains(body.ownerDocument.activeElement)) return;
+    untrack(() => {
+      const next = shownIds.includes(focusedParent) ? focusedParent : tabStop;
+      if (next) focusRow(next);
+    });
+  });
 
   function check(node) {
     if (checkable) onCheck(node.id, !checked.has(node.id));
@@ -235,22 +279,31 @@
         aria-expanded={open}
         data-tree-table-chevron=""
       />
-    {:else if node.level === 1}
+    {:else}
       <span class="fabricate-tree-table-gutter" aria-hidden="true"></span>
     {/if}
-    {#if node.row.icon}
-      <Medallion icon={node.row.icon} size={22} variant="glyph-chip" />
+    {#if glyphOf(node)}
+      <Medallion
+        icon={glyphOf(node)}
+        size={22}
+        variant="glyph-chip"
+        ink={node.row.muted === true ? 'neutral' : ''}
+      />
     {/if}
     <span class="fabricate-tree-table-label" id={labelId(node.id)}>{node.row.label ?? ''}</span>
     {#if node.row.locked === true}
       <span class="fabricate-tree-table-lock" data-tooltip-text={lockedName}
-        ><i class="fas fa-lock" aria-hidden="true"></i><span class="visually-hidden"
-          >{lockedName}</span
+        ><i class="fas fa-lock" aria-hidden="true"></i><span
+          class="visually-hidden"
+          id={lockId(node.id)}>{lockedName}</span
         ></span
       >
     {/if}
-    {#if isParent(node)}<Chip density="row" mono>{childCount(node)}</Chip>{/if}
-    {#if own(node.row.sub)}<span class="fabricate-tree-table-sub">{node.row.sub}</span>{/if}
+    {#if isParent(node)}<Chip density="row" mono id={countId(node.id)}>{childCount(node)}</Chip
+      >{/if}
+    {#if own(node.row.sub)}<span class="fabricate-tree-table-sub" id={subId(node.id)}
+        >{node.row.sub}</span
+      >{/if}
   </span>
 {/snippet}
 
@@ -260,7 +313,9 @@
   {#if kind === 'chip'}
     {@const chip = chipCell(value)}
     {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
-  {:else if kind === 'figure'}{figureCell(value)}
+  {:else if kind === 'figure'}{figureCell(value)}{#if unitOf(column, value)}<span
+        class="visually-hidden">{` ${unitOf(column, value)}`}</span
+      >{/if}
   {:else if kind === 'text'}{value ?? ''}{/if}
 {/snippet}
 
@@ -323,8 +378,9 @@
             aria-setsize={node.setsize}
             aria-expanded={isParent(node) ? openIds.has(node.id) : undefined}
             aria-selected={onSelectRow ? isSelected : undefined}
+            aria-labelledby={rowNameIds(node)}
             onclick={(event) => press(event, node)}
-            onfocusin={() => (focusedId = node.id)}
+            onfocusin={() => noteFocus(node)}
             onkeydown={(event) => keydown(event, index)}
           >
             {#if checkable}
@@ -338,6 +394,7 @@
                   tabindex="-1"
                   data-keyboard-focus="true"
                   aria-labelledby={`${stem}-check ${labelId(node.id)}`}
+                  aria-describedby={own(node.row.sub) ? subId(node.id) : undefined}
                 />
               </span>
             {/if}

@@ -4,8 +4,11 @@ import { describe, it } from 'node:test';
 
 import {
   countTemplateFor,
+  idSetOf,
+  idText,
   openIdsOf,
   shownNodesOf,
+  toggledIds,
   treeKeyMove,
   treeNodesOf,
 } from '../../src/ui/svelte/util/treeTableRows.js';
@@ -86,20 +89,48 @@ describe('treeNodesOf', () => {
 describe('openIdsOf and shownNodesOf', () => {
   const nodes = treeNodesOf(ROWS);
 
-  it('opens every parent when no ids are passed', () => {
-    assert.deepEqual([...openIdsOf(nodes, undefined)], ['work', 'learn']);
+  it('opens every parent that is not closed', () => {
+    assert.deepEqual([...openIdsOf(nodes, idSetOf([]))], ['work', 'learn']);
+    assert.deepEqual([...openIdsOf(nodes, idSetOf(['work']))], ['learn']);
   });
 
-  it('opens only the ids passed, and hides the children of the rest', () => {
-    const open = openIdsOf(nodes, ['learn']);
+  it('opens a parent the rows newly carry, since the viewer never closed it', () => {
+    const closed = idSetOf(['work']);
+    const more = treeNodesOf([
+      ...ROWS,
+      { id: 'trade', label: 'Trade' },
+      { id: 'ship', parentId: 'trade' },
+    ]);
+    assert.deepEqual([...openIdsOf(more, closed)], ['learn', 'trade']);
+  });
+
+  it('shows a child only while its parent is open', () => {
+    const open = idSetOf(['learn']);
     assert.deepEqual(ids(shownNodesOf(nodes, open)), ['work', 'learn', 'train', 'travel']);
-    assert.deepEqual(ids(shownNodesOf(nodes, openIdsOf(nodes, []))), ['work', 'learn', 'travel']);
+    assert.deepEqual(ids(shownNodesOf(nodes, idSetOf([]))), ['work', 'learn', 'travel']);
+  });
+});
+
+describe('idText, idSetOf and toggledIds', () => {
+  it('reads a string or number id as trimmed text, and anything else as blank', () => {
+    assert.deepEqual([' a ', 7, null, {}, true].map(idText), ['a', '7', '', '', '']);
+    assert.deepEqual([...idSetOf([' a', 7, '', null, 'a'])], ['a', '7']);
+    assert.deepEqual([...idSetOf('a')], []);
+  });
+
+  it('adds or removes one id in a new set, leaving the given set as it was', () => {
+    const given = idSetOf(['a']);
+    const added = toggledIds(given, 'b', true);
+    assert.deepEqual([...added], ['a', 'b']);
+    assert.deepEqual([...toggledIds(added, 'a', false)], ['b']);
+    assert.deepEqual([...given], ['a'], 'the given set is not mutated');
+    assert.notEqual(added, given);
   });
 });
 
 describe('treeKeyMove', () => {
   const nodes = treeNodesOf(ROWS);
-  const open = openIdsOf(nodes, ['work']);
+  const open = idSetOf(['work']);
   const shown = shownNodesOf(nodes, open);
   const at = (id) => shown.findIndex((node) => node.id === id);
   const move = (id, key) => treeKeyMove(shown, at(id), key, open);

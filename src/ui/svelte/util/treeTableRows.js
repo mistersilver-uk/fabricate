@@ -5,8 +5,14 @@
 
 import { isPlainObject } from '../../../utils/scalars.js';
 
-const idText = (value) =>
+/** An id as the tree keys it: a string or number, trimmed, as text; `''` for anything else. */
+export const idText = (value) =>
   typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+
+/** The ids `list` names, as text, without blanks; empty when `list` is not an array. */
+export function idSetOf(list) {
+  return new Set((Array.isArray(list) ? list : []).map(idText).filter(Boolean));
+}
 
 /**
  * The tree in drawn order: each level-1 row in the order given, followed by its children in the
@@ -24,7 +30,7 @@ export function treeNodesOf(rows) {
   }
   const ownParent = (id) => {
     const parentId = idText(kept.get(id).parentId);
-    return parentId && parentId !== id && kept.has(parentId) ? parentId : '';
+    return parentId && kept.has(parentId) ? parentId : '';
   };
   const parentOf = (id) => {
     const parentId = ownParent(id);
@@ -34,8 +40,10 @@ export function treeNodesOf(rows) {
   const roots = [];
   for (const id of kept.keys()) {
     const parentId = parentOf(id);
-    if (parentId) childrenOf.set(parentId, [...(childrenOf.get(parentId) ?? []), id]);
-    else roots.push(id);
+    const siblings = childrenOf.get(parentId);
+    if (!parentId) roots.push(id);
+    else if (siblings) siblings.push(id);
+    else childrenOf.set(parentId, [id]);
   }
   const node = (id, parentId, index, siblings) => ({
     id,
@@ -57,14 +65,23 @@ export function treeNodesOf(rows) {
 }
 
 /**
- * The ids of the open parents: every parent when `expandedIds` is not an array, else the ids it
- * lists, as text.
+ * The ids of the open parents when the caller leaves the open state to the table: every parent
+ * but the ones in `closedIds`, so a parent the rows newly carry draws open.
  */
-export function openIdsOf(nodes, expandedIds) {
-  if (!Array.isArray(expandedIds)) {
-    return new Set(nodes.filter((node) => node.childIds.length > 0).map((node) => node.id));
-  }
-  return new Set(expandedIds.map(idText).filter(Boolean));
+export function openIdsOf(nodes, closedIds) {
+  return new Set(
+    nodes
+      .filter((node) => node.childIds.length > 0 && !closedIds.has(node.id))
+      .map((node) => node.id)
+  );
+}
+
+/** A new set of `ids` with `id` in it when `present`, else without it; `ids` is left as it was. */
+export function toggledIds(ids, id, present) {
+  const next = new Set(ids);
+  if (present) next.add(id);
+  else next.delete(id);
+  return next;
 }
 
 /** The nodes drawn while `openIds` are open: a child shows only while its parent is open. */

@@ -787,6 +787,7 @@
 }
 
 /* The data table: records compared down columns, under a caption that states the heading and the count. Rooted at the class `DataTable.svelte` writes, so it paints in the manager and the player window alike; the drop rules card restates its frame through its own card class. */
+.fabricate-tree-table,
 .fabricate-data-table {
   display: flex;
   flex-direction: column;
@@ -838,6 +839,7 @@
   min-width: 0;
 }
 
+.fabricate-tree-table .fabricate-tree-table-heading,
 .fabricate-data-table .fabricate-data-table-heading {
   color: var(--fab-text);
   font-family: var(--fab-font-serif);
@@ -845,6 +847,7 @@
   font-weight: 600;
 }
 
+.fabricate-tree-table .fabricate-tree-table-count,
 .fabricate-data-table .fabricate-data-table-count {
   color: var(--fab-text-muted);
   font-family: var(--fab-font-mono);
@@ -978,17 +981,7 @@
 }
 
 
-/* The tree table: parent and child rows compared down columns, on the data table's frame, head and row faces. Rooted at the class `TreeTable.svelte` writes. */
-.fabricate-tree-table {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--fab-border);
-  border-radius: 11px;
-  background: var(--fab-bg-2);
-}
-
+/* The tree table: parent and child rows compared down columns, on the data table's frame, heading and count, which are written with the data table's rules above. Rooted at the class `TreeTable.svelte` writes. */
 .fabricate-tree-table .fabricate-tree-table-head-line {
   display: flex;
   flex-wrap: wrap;
@@ -997,21 +990,6 @@
   min-width: 0;
   padding: var(--fab-space-3);
   border-bottom: 1px solid var(--fab-border);
-}
-
-.fabricate-tree-table .fabricate-tree-table-heading {
-  color: var(--fab-text);
-  font-family: var(--fab-font-serif);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.fabricate-tree-table .fabricate-tree-table-count {
-  color: var(--fab-text-muted);
-  font-family: var(--fab-font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .fabricate-tree-table .fabricate-tree-table-search {
@@ -1035,20 +1013,30 @@
   margin-left: auto;
 }
 
+/* In a pane whose height the caller sets, the rows scroll and the heading line above holds. */
 .fabricate-tree-table .fabricate-tree-table-scroll {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-x: auto;
+  min-height: 0;
+  overflow: auto;
 }
 
+/* `--fab-tree-table-lead` is the chevron's track: a leaf's gutter, a child's indent and its guide's axis derive from it. */
 .fabricate-tree-table .fabricate-tree-table-grid {
+  --fab-tree-table-lead: 22px;
+
   min-width: 0;
 }
 
-/* The header and every row lay the same tracks: the check, the tree cell's free track, then each column's width. */
+/* The header and every row lay the same tracks: the check, the tree cell's free track, then each column's width; the header holds at the top while the rows scroll under it. */
 .fabricate-tree-table .fabricate-tree-table-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
   grid-template-columns: var(--fab-tree-table-columns, 1fr);
   align-items: stretch;
+  background: var(--fab-bg-2);
 }
 
 .fabricate-tree-table .fabricate-tree-table-column {
@@ -1127,14 +1115,9 @@
   flex: none;
 }
 
-/* A child's glyph stands under its parent's, past the chevron's track and the name's gap. */
-.fabricate-tree-table .fabricate-tree-table-row.is-child .fabricate-tree-table-name {
-  /* ratchet-exempt(design-system): a derived alignment, the chevron's 22px track plus the name's 8px gap, so a child's glyph stands under its parent's */
-  padding-left: 30px;
-}
-
+/* A leaf's gutter holds the chevron's track, so a child's glyph stands under its parent's. */
 .fabricate-tree-table .fabricate-tree-table-gutter {
-  width: 22px;
+  width: var(--fab-tree-table-lead);
 }
 
 .fabricate-tree-table .fabricate-tree-table-label {
@@ -1170,14 +1153,15 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 11px;
+  left: calc(var(--fab-tree-table-lead) / 2);
   width: 12px;
   border-left: 1px solid var(--fab-border-strong);
   pointer-events: none;
 }
 
+/* Past the first cell's 8px inset, written as a literal because an offset stays off the spacing scale. */
 .fabricate-tree-table .fabricate-tree-table-cell:first-child > .fabricate-tree-table-name > .fabricate-tree-table-guide {
-  left: 19px;
+  left: calc(8px + var(--fab-tree-table-lead) / 2);
 }
 
 .fabricate-tree-table .fabricate-tree-table-guide.is-first {
@@ -1203,7 +1187,7 @@
   cursor: pointer;
 }
 
-.fabricate-tree-table .fabricate-tree-table-row:not(.is-selected):hover {
+.fabricate-tree-table.is-selectable .fabricate-tree-table-row:not(.is-selected):hover {
   background: var(--fab-surface-raised);
 }
 
