@@ -49,7 +49,7 @@ const glyphOf = (id) =>
     };
   }, id);
 
-describe('the published Select�s trigger icon in Chromium', () => {
+describe('the published Select’s trigger icon in Chromium', () => {
   for (const size of SIZES) {
     it(`draws the glyph, hidden, before the label at ${size}`, async () => {
       const glyph = await glyphOf(size);
