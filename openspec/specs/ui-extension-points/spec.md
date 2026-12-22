@@ -465,7 +465,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `RadioCardGroup`'s `legendVisible` and `hint` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SegmentedControl`'s `groupName`, `iconOnly` and its `tag` tone are not published at version 1, and nor are an option's `success`, `warning`, `danger` and `neutral` variants, `count`, `badge` or `validationTarget`; publishing one later is additive.
 Its `optionDataAttr` is never published, because it takes an attribute name.
-- `Pagination`'s `showPageSize`, `multiPageOnly` and `edge` are not published at version 1; publishing one later is additive.
+- `Pagination`'s `showPageSize` and `multiPageOnly` are not published at version 1; publishing one later is additive.
 - `IconPicker`'s `disabled` and `bounds` are not published at version 1; publishing one later is additive.
 Its `triggerClass` and `triggerStyle` are never published, being a class and a style under other names, and nor are `onTriggerContextMenu` and `onTriggerKeydown`, which are called with an event.
 - `ActionMenu`'s `disabled`, `heading`, `panelLabel`, `triggerIcon` and `triggerTitle` are not published at version 1; publishing one later is additive.
@@ -505,6 +505,9 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
 - `Button`'s and `IconButton`'s `description` was added to each entry at `version` 1 as a `data` key: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates it refuses it with `"description" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 `Button`'s component declares and writes its `aria-describedby` key itself, the companion's ids first and the description's after them, and writes no other `aria` key.
 - `Pagination`'s `landmarks`, `ruled` and `perPageAriaLabel` were added to its entry at `version` 1 as `data` keys: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates each refuses it with `"<key>" is not a prop of Pagination`, which `describe` shows by leaving the key out of `props`; a `landmarks` outside its two values draws `'both'`, so adding a value later is additive too.
+- `Pagination`'s `edge` and `LogList`'s `layout` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed.
+  A Fabricate that predates `edge` refuses it with `"edge" is not a prop of Pagination`, and one that predates `layout` refuses it with `"layout" is not a data attribute`, which `describe` shows by leaving each key out of `props`.
+  A `layout` outside its two values draws `'cards'`, so adding a value later is additive too.
 - `InspectorCard`'s `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` and `Well`'s `tone` were added to their entries at `version` 1, `title` and `note` as `text` keys and `leading` and `trailing` as content slots: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; a `tone` outside its four values draws none, so adding a value later is additive too.
 - `Callout`'s `actionsPlacement` and `Notice`'s `assertive` were added to their entries at `version` 1 as `data` keys: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates each refuses it with `"<key>" is not a data attribute`; an `actionsPlacement` outside its two values draws `'inline'`, and an `assertive` that is not `true`, or at a tone other than `danger`, draws the polite status.
 - `StageBars`' `track` and a stage's `shares` were added at `version` 1, `track` as a `data` key and `shares` as a member of each item of `stages`: an added optional key or member is additive, so the entry's `version` did not change; a Fabricate that predates `track` refuses it with `"track" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `shares` draws each stage in its state's paint and refuses nothing, which `describe` cannot show.
@@ -2079,6 +2082,7 @@ Each group states the accepted values of every key that entry publishes.
     Two pagers on one screen take distinct names, because a screen-reader user moves between landmarks by name.
   - `landmarks` is `'both'` or `'nav'` and defaults to `'both'`; a value outside the set draws `'both'`, and nothing is coerced.
   - `ruled` is `true` or `false`, and `true` when absent: only the literal `false` takes the bar's own top rule off, for a pager the companion already frames, as inside a `FilterBar` card, at either `density`, and nothing else about the bar changes; Fabricate coerces nothing, so `'false'` or `0` draws the rule.
+  - `edge` is `true` or `false`, and `false` when absent: with `density` `'compact'`, only the literal `true` makes the bar close the companion's frame at the frame's full width, its top rule spanning the frame and the bar padding itself 8px inline and below, so the companion places it flush in the frame rather than inside the frame's own padding; at `'default'`, or with any other value, `'true'` and `1` included, it changes nothing.
     A `'compact'` bar given less width than its range, arrows and page-size control need shortens the range with an ellipsis, to no less than 60px, and then wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
     `'both'` draws the pager as a region named by `ariaLabel` holding a navigation named by `navLabel`, two landmarks.
     `'nav'` draws the same pager with no region, so its navigation, named by `navLabel`, is its one landmark, for a screen showing several paged lists.
@@ -3162,6 +3166,9 @@ Each group states the accepted values of every key that entry publishes.
     Keep an action's `id` when you swap its `label` or `icon`, as Hide becoming Show: the actions are keyed by `id`, so a new `id` draws a new button and focus leaves it.
   - `idStem` is a string of letters, digits, `-` and `_` that starts with a letter, unique on the screen: each action's `id` is `<idStem>-<entry key>-<action id>`, each key encoded as a `DataTable` action's is, and with none, Fabricate's own instance id is the stem.
   - `onRowAction` is a callback, called with two arguments, the entry's `key` and the action's `id`, each as passed, when an available action is pressed; it is not called by `mount`, `update` or `destroy`.
+  - `layout` is `'cards'` or `'divided'` and defaults to `'cards'`: `'divided'` draws one flush list for a frame the companion draws around it, whose rows draw no edge, corner or fill of their own and are ruled apart by a 1px `--fab-border` line, the first row unruled.
+    A divided row leads with `icon` as a bare glyph in its `ink`, or `art` as a 22px tile, then the name with its `outcome` and `tag` chips, then `sub` in the secondary ink, and `when` at the row's far edge before its actions, with `chips` and `details` under that line; the line wraps whole parts, `sub` and `when` moving to a second line with `when` still at the far edge, and a name too long for its own line ends in an ellipsis.
+    A divided row keeps every state of the cards: the selected row keeps its ground and takes a 2px accent edge at its start, a `danger` row the danger fill and a `hidden` row the `--fab-bg-0` ground with its name in the secondary ink; any other value, `'Divided'` included, draws `'cards'`.
   - Its rest keys land on the list element, so the companion hooks the list with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"LogList" is not published` (M3), so the companion draws its own list there.
 - **`WorldClockChip`.**
@@ -3845,7 +3852,7 @@ A companion that owns the ApplicationV2 re-mounts in `_onDetach` and `_onAttach`
 - **THEN** Fabricate calls `onPageChange` once with `2`
 - **AND** once the companion's `update` passes `pageIndex: 2`, the summary and page label show the last page, the Next arrow is disabled and focus rests on the Previous arrow
 - **AND** a repeat of that held Enter on the Previous arrow presses nothing
-- **AND** a mount that omits `rangeTemplate` throws M9, and one that passes `edge` throws M8
+- **AND** a mount that omits `rangeTemplate` throws M9, and one that passes `showPageSize` throws M8
 
 #### Scenario: A published icon picker
 

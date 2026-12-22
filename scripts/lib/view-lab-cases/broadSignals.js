@@ -199,6 +199,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/LogList.svelte': Object.freeze([
     'fabricate-journal-lifecycle-finished-failure',
     'fabricate-journal-lifecycle-finished-cancelled',
+    'manager-published-log-list-divided-specimen',
+    'manager-published-log-list-divided-specimen-480',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -1011,6 +1013,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     // The pager mounted through the published seam: a keyboard page turn and a size choice.
     'manager-published-pagination-specimen',
     'manager-published-pagination-size-specimen',
+    // The compact pager closing a companion's frame at its edge.
+    'manager-published-log-list-divided-specimen',
     // The three that mount it with and without a Fabricate root above its target.
     'published-standalone',
     'published-standalone-light',

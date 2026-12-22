@@ -45,6 +45,7 @@ export const LIST_ENTRIES = Object.freeze([
       rowActions: Object.freeze({ kind: 'data' }),
       idStem: Object.freeze({ kind: 'data' }),
       onRowAction: Object.freeze({ kind: 'callback', args: 2 }),
+      layout: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

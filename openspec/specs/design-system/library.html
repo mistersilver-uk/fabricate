@@ -7833,7 +7833,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>previousLabel · nextLabel · perPageLabel · rangeTemplate · pageTemplate</b> — the arrows&rsquo; names, the caption, and the range and page-position templates over {first} {last} {total} and {page} {total}; each falls back to Fabricate&rsquo;s localized copy</li>
           <li><b>density</b> default | compact &mdash; a compact bar too narrow for its three parts shortens the range to 60px, then wraps the page-size control, then the arrows, under it</li>
           <li><b>ruled</b> boolean = true &mdash; only <code>false</code> takes the top rule off, for a pager its caller already frames</li>
-          <li><b>edge</b> = false — with <code>compact</code>, the bar closes a pane section: its rule spans the section and it pads itself by <code>--fab-section-inset</code> inline and below</li>
+          <li><b>edge</b> = false — with <code>compact</code>, the bar closes a pane section: its rule spans the section and it pads itself by <code>--fab-section-inset</code> inline and below; published, so a companion&rsquo;s pager closes its own frame, and only the literal <code>true</code> sets it</li>
           <li>Count and pager are localized <b>whole sentences</b>, never a plural noun injected into a template</li>
           <li class="k-hint"><b>SHIPPED</b> &mdash; the page-size control is a <code>SegmentedControl</code>, hooked by <code>data-pagination-size</code> and named by the visible <b>Per page</b> caption through <code>aria-labelledby</code>.
             Its options are the sorted union of <code>pageSizeOptions</code> and <code>pageSize</code>, and under two options neither the control nor its caption is rendered.
@@ -8028,6 +8028,50 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">Each entry leads with its outcome glyph in a bordered 26px tile in its ink where it has no art, says its holder as the <b>sub</b> before its time, and draws its <b>rowActions</b> as 28px ghost buttons beside the open control, which keep the line whatever the name&rsquo;s length.
           An unavailable action keeps its Tab stop and states its reason; the reward <b>chips</b> run under the line, a declined one <b>struck</b> and saying its <b>struckLabel</b> as hidden text, and <b>details</b> follow as a sentence or a kicker over chips.
           A <b>hidden</b> entry sits on the deepest ground behind a dashed edge, its name in the secondary ink, and its action reverses it; a <b>tag</b> such as Group sits beside the name.</span>
+      </div>
+      <div class="unit" style="width:520px">
+        <span class="cap">log list divided</span>
+        <div style="border:1px solid var(--fab-border);border-radius:9px;background:var(--fab-bg-1);overflow:hidden">
+        <div role="list" aria-label="Ended work" style="display:grid">
+          <div role="listitem" style="box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;row-gap:4px;min-height:44px;padding:8px 12px;background:transparent">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 0;min-width:0">
+              <svg class="i" aria-hidden="true" style="width:12px;height:12px;flex:none;color:var(--fab-success-text)"><use href="#i-check-circle"/></svg>
+              <span style="display:flex;align-items:center;gap:4px;min-width:0"><span style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">The Apothecary&rsquo;s Standing Order</span></span>
+              <span style="font-size:10px;color:var(--fab-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Sela Marrow</span>
+              <span class="k-mono" style="margin-left:auto;font-size:9.5px;color:var(--fab-text-muted);white-space:nowrap">Day 12</span>
+            </div>
+            <span style="display:inline-flex;gap:4px;align-items:center;flex:none"><button class="k-btn ghost icon s28" style="border-color:transparent;color:var(--fab-text-subtle)" aria-label="Hide entry"><svg class="i"><use href="#i-eye-slash"/></svg></button></span>
+            <div style="display:flex;flex:1 0 100%;flex-wrap:wrap;gap:4px"><span style="display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:600;flex:none;background:var(--fab-success-soft);color:var(--fab-success-text);border:1px solid var(--fab-success-border)">60 gp</span></div>
+          </div>
+          <div role="listitem" style="box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;row-gap:4px;min-height:44px;padding:8px 12px;border-top:1px solid var(--fab-border);background:var(--fab-danger-soft)">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 0;min-width:0">
+              <svg class="i" aria-hidden="true" style="width:12px;height:12px;flex:none;color:var(--fab-danger-text)"><use href="#i-x-circle"/></svg>
+              <span style="display:flex;align-items:center;gap:4px;min-width:0"><span style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Charcoal for the Forge</span><span style="display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:600;flex:none;background:var(--fab-danger-soft);color:var(--fab-danger-text);border:1px solid var(--fab-danger-border)">Failed</span></span>
+              <span style="font-size:10px;color:var(--fab-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Odo Fenwick</span>
+              <span class="k-mono" style="margin-left:auto;font-size:9.5px;color:var(--fab-text-muted);white-space:nowrap">Day 8</span>
+            </div>
+            <span style="display:inline-flex;gap:4px;align-items:center;flex:none"><button class="k-btn ghost icon s28" style="border-color:transparent;color:var(--fab-text-subtle)" aria-label="Hide entry"><svg class="i"><use href="#i-eye-slash"/></svg></button></span>
+            <div style="display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:4px"><span class="k-kicker">Reason</span><span style="font-size:10px;color:var(--fab-text-secondary)">The ink ran before the last folio was dry.</span></div>
+          </div>
+          <div role="listitem" style="box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;row-gap:4px;min-height:44px;padding:8px 12px;border-top:1px solid var(--fab-border);background:var(--fab-bg-0)">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 0;min-width:0">
+              <svg class="i" aria-hidden="true" style="width:12px;height:12px;flex:none;color:var(--fab-success-text)"><use href="#i-check-circle"/></svg>
+              <span style="display:flex;align-items:center;gap:4px;min-width:0"><span style="font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Rebuild the Tavern</span><span style="display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:600;flex:none;background:var(--fab-info-soft);color:var(--fab-info-text);border:1px solid var(--fab-info-border)">Group</span></span>
+              <span style="font-size:10px;color:var(--fab-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Sela Marrow, Odo Fenwick</span>
+              <span class="k-mono" style="margin-left:auto;font-size:9.5px;color:var(--fab-text-muted);white-space:nowrap">Day 11</span>
+            </div>
+            <span style="display:inline-flex;gap:4px;align-items:center;flex:none"><button class="k-btn ghost icon s28" style="border-color:transparent;color:var(--fab-text-subtle)" aria-label="Show entry"><svg class="i"><use href="#i-eye"/></svg></button></span>
+          </div>
+        </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--fab-border);font-size:9.5px;color:var(--fab-text-muted)">
+            <span>Showing 1&ndash;3 of 9</span><span class="grow"></span>
+            <button class="k-btn icon s26 dis" aria-label="Previous page"><svg class="i"><use href="#i-cl"/></svg></button>
+            <button class="k-btn icon s26" aria-label="Next page"><svg class="i"><use href="#i-cr"/></svg></button>
+          </div>
+        </div>
+        <span class="k-hint"><b>layout: 'divided'</b> draws one flush list inside a caller&rsquo;s frame: no card per row, the rows ruled apart by one <code>--fab-border</code> line and the first unruled, so the frame&rsquo;s edge closes the list, here over a compact pager whose <b>edge</b> spans the frame.
+          A row leads with its <b>icon</b> as a bare glyph in its <b>ink</b>, then the name and its outcome and tag chips, then the person, its <b>sub</b>, and puts its time at the far edge beside its action; the rewards and notes run under the line.
+          The line wraps whole parts, so under a long name the person and the time take a second line, the time still at the far edge; a failed row keeps its danger fill, a hidden one sits on <code>--fab-bg-0</code> with its name secondary, and a selected one keeps its ground and takes a 2px accent edge at its start.</span>
       </div>
       <div class="unit" style="width:250px">
         <span class="cap">tier track</span>
@@ -8275,6 +8319,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             The time is the type ladder&rsquo;s mono log line, 9.5px in <code>--fab-text-muted</code>, ellipsized on overflow with the whole time as its <code>title</code>; a hovered entry&rsquo;s raised ground takes it to <code>--fab-text-secondary</code>, and each ink clears 4.5:1 on the ground it is drawn on.</li>
           <li><b>Props:</b> <b>entries</b> an ordered list, each a <b>key</b>, a <b>text</b>, a caller-formatted <b>when</b> string, an optional <b>art</b> path drawn as the 26px icon chip, a <b>tone</b> whose <code>danger</code> grounds the row in that family, an optional <b>outcome</b> chip of <b>icon</b>, <b>label</b>, <b>tone</b> and <b>props</b>, and <b>props</b>, attributes spread on the entry&rsquo;s open control.
             The time is caller-formatted because a tick count, a world date and a real duration are three different sentences &middot; <b>ariaLabel</b> the list&rsquo;s name, already localized &middot; <b>selectedKey</b> the open entry&rsquo;s key &middot; <b>action</b> a snippet handed each entry and drawn beside its open control, never inside it: the journal&rsquo;s dismiss &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-log-list</code>.
+            <b>layout</b> <code>cards</code> | <code>divided</code>, any other value <code>cards</code>: the divided form is flush rows ruled apart for a caller&rsquo;s frame, a bare glyph, the name, the person and the time at the far edge on one wrapping line &middot;
             Entry detail: <b>sub</b> secondary text before the time &middot; <b>chips</b> <code>{label, icon?, tone?}</code>, a <code>Chip</code> run under the line &middot; <b>icon</b> and <b>ink</b>, which with no <b>art</b> lead the entry with a <code>Medallion</code> glyph in that ink &middot; <b>actions</b>, the entry&rsquo;s own row actions.</li>
           <li><b>Row actions:</b> <b>rowActions</b> <code>{id, label, icon, role?: neutral|ghost|danger|ghost-danger, disabled?, disabledReason?}</code>, read through <code>dataTableCells.js</code>&rsquo;s <code>actionsCell</code> and drawn as 28px <code>IconButton</code>s or <code>Button</code>s beside the open control &middot; <b>onRowAction(key, actionId)</b> &middot; <b>idStem</b>, each action&rsquo;s id through <code>actionElementId</code>.
             An action is named by its <b>label</b> and described by the entry&rsquo;s text; a press never opens the entry, and a disabled action keeps focus as <code>aria-disabled</code> and says its reason.
@@ -8282,7 +8327,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>Passthrough:</b> a rest spread on the root, written after the class &mdash; the spread carries the <code>data-*</code> hook a harness or a capture step selects on, so the attribute is genuinely absent when unset.</li>
           <li><b>Event contract:</b> <b>onOpen</b>, optional, receives the entry on a click, Enter or Space &mdash; the journal opens a run from its line, and a list without it renders inert entries with no control and nothing in the tab order.</li>
           <li><b>Accessible naming:</b> a <code>list</code> named by its required <b>ariaLabel</b>, each entry a <code>listitem</code>; an openable entry is a button, pressed while it is the selected one, and an outcome is a <code>Chip</code> saying its label as a visible word with its glyph, so a success and a failure are told apart without colour.</li>
-          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>ariaLabel</b>, <b>entries</b>, <b>selectedKey</b>, <b>onOpen</b>, <b>rowActions</b>, <b>idStem</b> and <b>onRowAction</b>; the seam calls <b>onOpen</b> with the entry less its <b>props</b>; an entry&rsquo;s <b>props</b>, <b>action</b> and <b>class</b> are not published.</li>
+          <li class="k-hint"><b>Published</b> through <code>game.fabricate.api.ui</code> with <b>ariaLabel</b>, <b>entries</b>, <b>selectedKey</b>, <b>onOpen</b>, <b>rowActions</b>, <b>idStem</b>, <b>onRowAction</b> and <b>layout</b>; the seam calls <b>onOpen</b> with the entry less its <b>props</b>; an entry&rsquo;s <b>props</b>, <b>action</b> and <b>class</b> are not published.</li>
         </ul>
       </div>
       <div>

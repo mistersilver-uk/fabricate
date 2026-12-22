@@ -748,6 +748,7 @@ test('(a) the three player-window overrides name a frame that draws the primitiv
         'player-journal-stacked',
         'manager-published-pagination-specimen',
         'manager-published-pagination-size-specimen',
+        'manager-published-log-list-divided-specimen',
         'published-standalone',
         'published-standalone-light',
         'published-standalone-in-window',
@@ -1105,7 +1106,7 @@ test('(a) a SegmentedControl change publishes its two frames, then the three spe
   assertBroadSignalFrames(file, frames);
 });
 
-test('(a) a Pagination change publishes its four frames, then the three specimens that mount it through the seam, then the three that mount it with and without a Fabricate root', () => {
+test('(a) a Pagination change publishes its four frames, then the three specimens that mount it through the seam and the frame it closes, then the three that mount it with and without a Fabricate root', () => {
   const file = 'src/ui/svelte/components/Pagination.svelte';
   const frames = [
     'player-inventory',
@@ -1114,6 +1115,7 @@ test('(a) a Pagination change publishes its four frames, then the three specimen
     'player-journal-stacked',
     'manager-published-pagination-specimen',
     'manager-published-pagination-size-specimen',
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

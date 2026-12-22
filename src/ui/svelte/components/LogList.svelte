@@ -11,6 +11,8 @@
   actions, an entry's own `actions` overriding them) draw beside the open control as 28px buttons
   pressing `onRowAction(key, actionId)`, never opening the entry, ids from `idStem`; given, they
   replace `action` (a snippet drawn beside each open control). `class` is an extra class.
+  `layout: 'divided'` draws flush rows ruled apart for a caller's frame: a bare glyph, the name,
+  `sub` and, at the far edge, `when` on one wrapping line; any other value draws the cards.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
@@ -22,15 +24,18 @@
   import Kicker from './Kicker.svelte';
   import Medallion from './Medallion.svelte';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
-  import { actionElementId, actionsCell, chipCell, encodeIdPart } from '../util/dataTableCells.js';
+  import { actionElementId, encodeIdPart } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
-  import { trimString } from '../../../utils/scalars.js';
-
-  const OUTCOME_TONES = { success: 'positive', danger: 'danger', warning: 'warning', info: 'info' };
-
-  /** The outcome's glyph class, or none for an icon that is not a non-blank string. */
-  const glyphOf = (icon) =>
-    typeof icon === 'string' && icon.trim() !== '' ? `fas ${icon.trim()}` : undefined;
+  import {
+    OUTCOME_TONES,
+    actionsOf as readActions,
+    chipRun,
+    classesOf,
+    detailsOf,
+    glyphOf,
+    glyphInkOf,
+    tagOf,
+  } from '../util/logListEntries.js';
 
   let {
     entries = [],
@@ -41,6 +46,7 @@
     rowActions = undefined,
     onRowAction = null,
     idStem = '',
+    layout = 'cards',
     class: extraClass = '',
     ...rest
   } = $props();
@@ -48,47 +54,9 @@
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
   const id = $props.id();
   const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
+  const divided = $derived(layout === 'divided');
 
-  /** Font Awesome classes for a glyph named bare, as `fa-eye`, or in full; blank draws none. */
-  const classesOf = (icon) => {
-    const glyph = typeof icon === 'string' ? icon.trim() : '';
-    return /\s/u.test(glyph) || glyph === '' ? glyph : `fas ${glyph}`;
-  };
-
-  /** An entry's data actions, its own `actions` over the list's; `null` where neither is a list. */
-  function actionsOf(entry) {
-    const source = Array.isArray(entry.actions) ? entry.actions : rowActions;
-    return Array.isArray(source)
-      ? actionsCell(source).map((item) => ({ ...item, icon: classesOf(item.icon) }))
-      : null;
-  }
-
-  /** A chip run's drawable chips, each `chipCell`'s reading of `{ label, icon, tone }` with `struck`. */
-  const chipRun = (items) =>
-    (Array.isArray(items) ? items : []).flatMap((chip) => {
-      const read = chipCell({ text: chip?.label, tone: chip?.tone, icon: classesOf(chip?.icon) });
-      if (!read) return [];
-      const struck = chip.struck === true;
-      return [{ ...read, struck, struckLabel: struck ? trimString(chip.struckLabel) : '' }];
-    });
-
-  /** The entry's inline tag beside its name, or `null`; its `title` is a plain-text hint. */
-  function tagOf(entry) {
-    const [read] = chipRun([entry.tag]);
-    return read
-      ? { ...read, title: typeof entry.tag.title === 'string' ? entry.tag.title : '' }
-      : null;
-  }
-
-  /** The entry's detail lines, each a kicker `label` over a `text` sentence or a chip run. */
-  const detailsOf = (entry) =>
-    (Array.isArray(entry.details) ? entry.details : [])
-      .map((detail) => ({
-        label: trimString(detail?.label),
-        text: trimString(detail?.text),
-        chips: chipRun(detail?.chips),
-      }))
-      .filter((detail) => detail.text || detail.chips.length > 0);
+  const actionsOf = (entry) => readActions(entry, rowActions);
 
   const act = (entry, item) => onRowAction?.(entry.key, item.id);
 
@@ -112,47 +80,63 @@
   }
 </script>
 
-{#snippet line(entry, described)}
-  {#if entry.art}<Medallion
-      art={entry.art}
-      alt=""
-      size={26}
-    />{:else if classesOf(entry.icon)}<Medallion
-      icon={classesOf(entry.icon)}
-      ink={entry.ink}
-      size={26}
-    />{/if}
+{#snippet name(entry, described)}
   {@const tag = tagOf(entry)}
-  <div class="fab-log-list-copy">
-    <div class="fab-log-list-name">
-      <span class="fab-log-list-text" id={described ? textId(entry) : undefined} title={entry.text}
-        >{entry.text}</span
+  <div class="fab-log-list-name">
+    <span class="fab-log-list-text" id={described ? textId(entry) : undefined} title={entry.text}
+      >{entry.text}</span
+    >
+    {#if entry.outcome}
+      <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
+      <Chip
+        {...entry.outcome.props}
+        class="fab-log-list-outcome"
+        density="list"
+        tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
+        icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
       >
-      {#if entry.outcome}
-        <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
-        <Chip
-          {...entry.outcome.props}
-          class="fab-log-list-outcome"
-          density="list"
-          tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
-          icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
-        >
-      {/if}
-      {#if tag}
-        <Chip
-          class="fab-log-list-tag"
-          density="list"
-          tone={tag.tone}
-          icon={tag.icon || undefined}
-          title={tag.title || undefined}>{tag.text}</Chip
-        >
-      {/if}
-    </div>
-    <div class="fab-log-list-meta">
-      {#if entry.sub}<span class="fab-log-list-sub" title={entry.sub}>{entry.sub}</span>{/if}
-      {#if entry.when}<span class="fab-log-list-when" title={entry.when}>{entry.when}</span>{/if}
-    </div>
+    {/if}
+    {#if tag}
+      <Chip
+        class="fab-log-list-tag"
+        density="list"
+        tone={tag.tone}
+        icon={tag.icon || undefined}
+        title={tag.title || undefined}>{tag.text}</Chip
+      >
+    {/if}
   </div>
+{/snippet}
+
+<!-- The divided line leads with a bare glyph, then the name, the person and, at the far edge, the time. -->
+{#snippet line(entry, described)}
+  {#if divided}
+    {#if entry.art}<Medallion art={entry.art} alt="" size={22} />{:else if classesOf(entry.icon)}<i
+        class={[classesOf(entry.icon), 'fab-log-list-glyph']}
+        style:color={glyphInkOf(entry.ink)}
+        aria-hidden="true"
+      ></i>{/if}
+    {@render name(entry, described)}
+    {#if entry.sub}<span class="fab-log-list-sub" title={entry.sub}>{entry.sub}</span>{/if}
+    {#if entry.when}<span class="fab-log-list-when" title={entry.when}>{entry.when}</span>{/if}
+  {:else}
+    {#if entry.art}<Medallion
+        art={entry.art}
+        alt=""
+        size={26}
+      />{:else if classesOf(entry.icon)}<Medallion
+        icon={classesOf(entry.icon)}
+        ink={entry.ink}
+        size={26}
+      />{/if}
+    <div class="fab-log-list-copy">
+      {@render name(entry, described)}
+      <div class="fab-log-list-meta">
+        {#if entry.sub}<span class="fab-log-list-sub" title={entry.sub}>{entry.sub}</span>{/if}
+        {#if entry.when}<span class="fab-log-list-when" title={entry.when}>{entry.when}</span>{/if}
+      </div>
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet chipsIn(run)}
@@ -194,7 +178,12 @@
   {/if}
 {/snippet}
 
-<div class={['fab-log-list', extraClass]} role="list" aria-label={ariaLabel || undefined} {...rest}>
+<div
+  class={['fab-log-list', divided && 'is-divided', extraClass]}
+  role="list"
+  aria-label={ariaLabel || undefined}
+  {...rest}
+>
   {#each entries as entry (entry.key)}
     {@const selected = selectedKey !== '' && entry.key === selectedKey}
     {@const actions = actionsOf(entry)}
@@ -457,5 +446,54 @@
   .fab-log-list-entry.is-danger .fab-log-list-when,
   .fab-log-list-entry.is-danger :global(.fab-kicker) {
     color: var(--fab-text-secondary);
+  }
+  /* THE DIVIDED FORM, for a list inside a caller's frame: flush rows ruled apart, no card per row. */
+  .fab-log-list.is-divided {
+    gap: 0;
+  }
+
+  .fab-log-list.is-divided .fab-log-list-entry {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: var(--fab-space-1);
+    padding: var(--fab-space-2) var(--fab-space-3);
+    border: 0 solid var(--fab-border);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .fab-log-list.is-divided .fab-log-list-item + .fab-log-list-item > .fab-log-list-entry {
+    border-top-width: 1px;
+  }
+
+  .fab-log-list.is-divided .fab-log-list-entry.is-selected {
+    box-shadow: inset 2px 0 0 var(--fab-accent);
+  }
+
+  .fab-log-list.is-divided .fab-log-list-entry.is-danger {
+    background: var(--fab-danger-soft);
+  }
+
+  .fab-log-list.is-divided .fab-log-list-entry.is-hidden {
+    background: var(--fab-bg-0);
+  }
+
+  /* The line wraps whole parts, never a word: the person and the time drop under a long name. */
+  .fab-log-list.is-divided .fab-log-list-open {
+    flex-wrap: wrap;
+    row-gap: var(--fab-space-2xs);
+  }
+
+  .fab-log-list.is-divided .fab-log-list-when {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  .fab-log-list-glyph {
+    flex: none;
+    width: 14px;
+    color: var(--fab-text-secondary);
+    font-size: 12px;
+    text-align: center;
   }
 </style>

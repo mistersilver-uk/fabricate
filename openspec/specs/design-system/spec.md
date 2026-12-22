@@ -1566,6 +1566,9 @@ A log list caller that passes none of these renders the entry's line, its outcom
 A log list entry draws its outcome chip beside its name, then its `tag` (`{label, title?, icon?, tone?}`), an inline `Chip` such as Group, in the prototype's order; a `chips` item takes `struck` for a declined reward and `struckLabel`, final screen-reader text drawn visually hidden after the label, because the strike is drawn only, and `details` (`[{label?, text?, chips?}]`) draws kicker lines under the chip run, a `Kicker` before a sentence or a Chip run.
 A `hidden` entry is recessive, on `--fab-bg-1` with a dashed edge and its name in `--fab-text-secondary`, each ink clearing 4.5:1 there (`log-list-time-contrast.test.js`), and its open control and actions stay operable.
 The open control takes a zero flex basis, so the actions stay on the entry's line whatever the name's length, and the name is ellipsized instead.
+A log list's `layout: 'divided'` is the form for a list inside a caller's frame: its rows MUST draw no edge, corner or fill of their own and MUST be ruled apart by one 1px `--fab-border` rule, the first row unruled, so the frame's edge closes the list.
+A divided row leads with its `icon` as a bare glyph in its `ink`, then the name with its outcome and tag chips, then `sub` in `--fab-text-secondary`, and MUST draw `when` at the row's far edge beside its actions; the line wraps whole parts, so `sub` and `when` move under a long name with `when` still at the far edge, and nothing spills past the frame at 480px.
+It keeps every row state: the selected row on its resting ground with a 2px inset `--fab-accent` edge at its start, so the time keeps its 4.5:1, a failed row on its danger fill, a hidden row on `--fab-bg-0` with its name secondary, and its actions, struck chips, tag and details as the cards draw them; any other `layout` draws the cards (`log-list-divided-mounted.test.js`).
 A cross-reference list (`XrefList`) is a `list` named by its own visible label; a row that opens is a button named by its text, the item's name followed by its detail and quantity, and is never pressed, and a row that does not open holds nothing focusable.
 A view toggle (`ViewToggle`) is a radio group named by its required `ariaLabel`, and each of its two glyph options is a radio named by its own label prop, `listLabel` or `gridLabel`, and never by its glyph; each option is titled with the same word, the pointer half of that name.
 A tier track is an ordered list with an explicit `role="list"`, named by its required `ariaLabel`.
@@ -3528,6 +3531,7 @@ Where a player browse column closes with a pagination bar, the bar MUST be that 
 In the stacked layout (below the 960px container breakpoint) the bar MUST span the window and the next pane's top rule MUST sit directly beneath it.
 Where the browse column shows no bar, its own padding applies.
 A compact pager (`density="compact"`) is not a player browse column's footer and is not governed by this rule, except that a compact pager closing a pane section draws its rule across that section's full width and carries the section's inline inset itself.
+That closing form is the pager's `edge`, published so a companion's pager closes its own frame the same way; it takes effect only with `density="compact"` and the literal `true`.
 
 #### Scenario: A new GM browse surface is built
 
