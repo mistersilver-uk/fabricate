@@ -93,7 +93,7 @@ const geometryOf = (spot) =>
       host: rect(host),
       frame: rect(host.querySelector('.fabricate-data-table')),
       scroll: rect(scroll),
-      head: rect(host.querySelector('thead th')),
+      head: rect(host.querySelector(':scope thead th')),
       pager: rect(host.querySelector('.fabricate-pagination')),
       overflows: scroll.scrollHeight > scroll.clientHeight,
       scrollTop: scroll.scrollTop,
@@ -193,8 +193,8 @@ describe('a filled DataTable, rendered', () => {
         ([at, rowKey]) => {
           const host = document.querySelector(`[data-spot="${at}"]`);
           const scroll = host.querySelector('.fabricate-data-table-scroll');
-          const head = host.querySelector('thead th').getBoundingClientRect();
-          const row = host.querySelectorAll('tbody tr')[Number(rowKey.slice(1))];
+          const head = host.querySelector(':scope thead th').getBoundingClientRect();
+          const row = host.querySelectorAll(':scope tbody tr')[Number(rowKey.slice(1))];
           scroll.scrollTop += Math.round(row.getBoundingClientRect().top - head.top);
         },
         [spot, key]
@@ -220,7 +220,7 @@ describe('a filled DataTable, rendered', () => {
     const order = await tab.evaluate(() => {
       const host = document.querySelector('[data-spot="many-block"]');
       const scroll = host.querySelector('.fabricate-data-table-scroll');
-      const head = getComputedStyle(host.querySelector('thead th'));
+      const head = getComputedStyle(host.querySelector(':scope thead th'));
       return {
         head: Number(head.zIndex),
         before: Number(getComputedStyle(scroll, '::before').zIndex),
@@ -233,18 +233,21 @@ describe('a filled DataTable, rendered', () => {
 
 describe('the overflow watch, on real layout', () => {
   it('reports many rows as overflowing, few as fitting, and a box grown to fit them', async () => {
+    // ratchet-exempt(source-pin): the shipped action runs in the page as written, so it reads real layout
     const source = readFileSync(WATCH, 'utf8');
     await tab.addScriptTag({
       type: 'module',
       content: `${source}\nwindow.fabricateWatchOverflow = watchOverflow;`,
     });
-    await tab.waitForFunction(() => typeof window.fabricateWatchOverflow === 'function');
+    await tab.waitForFunction(() => typeof globalThis.fabricateWatchOverflow === 'function');
     const reports = await tab.evaluate(async () => {
       const seen = {};
       for (const spot of ['few-block', 'many-block']) {
         const scroll = document.querySelector(`[data-spot="${spot}"] .fabricate-data-table-scroll`);
         seen[spot] = [];
-        window.fabricateWatchOverflow(scroll, (overflowing) => seen[spot].push(overflowing));
+        globalThis.fabricateWatchOverflow(scroll, (overflowing) => {
+          seen[spot].push(overflowing);
+        });
       }
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       document.querySelector('[data-spot="many-block"]').style.height = '4000px';
@@ -314,13 +317,40 @@ describe('a hidden heading, rendered', () => {
     const named = tab.locator('[data-spot="hidden"]').getByRole('table', { name: 'Characters 3' });
     assert.equal(await named.count(), 1);
   });
+
+  it('gives the header row a spacing step above and below its labels, and leaves a drawn heading`s header as it was', async () => {
+    const room = (spot) =>
+      tab.evaluate((at) => {
+        const head = document.querySelector(`[data-spot="${at}"] thead th`);
+        const words = document.createRange();
+        words.selectNodeContents(head);
+        const cell = head.getBoundingClientRect();
+        const text = words.getBoundingClientRect();
+        const { paddingTop, paddingBottom } = getComputedStyle(head);
+        return {
+          above: Math.round(text.top - cell.top),
+          below: Math.round(cell.bottom - text.bottom),
+          paddingTop,
+          paddingBottom,
+        };
+      }, spot);
+    const hidden = await room('hidden');
+    assert.equal(hidden.paddingTop, '12px', 'the third spacing step above');
+    assert.equal(hidden.paddingBottom, '12px', 'and below');
+    assert.ok(
+      Math.abs(hidden.above - hidden.below) <= 1,
+      `labels centred: ${JSON.stringify(hidden)}`
+    );
+    const drawn = await room('few-block');
+    assert.deepEqual([drawn.paddingTop, drawn.paddingBottom], ['0px', '8px']);
+  });
 });
 
 describe('a text cell`s chip, rendered', () => {
   it('sits after the words on their line, inside the cell', async () => {
     const pair = await tab.evaluate(() => {
       const host = document.querySelector('[data-spot="few-block"]');
-      const cell = host.querySelectorAll('tbody tr')[1].querySelectorAll('td')[0];
+      const cell = host.querySelectorAll(':scope tbody tr')[1].querySelectorAll(':scope td')[0];
       const chip = cell.querySelector('.manager-chip').getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(cell.querySelector('.fabricate-data-table-text-chip').firstChild);

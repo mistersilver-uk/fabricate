@@ -461,6 +461,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedTabs.svelte',
   'tests/view-lab/fixtures/PublishedTabsFill.svelte',
   'tests/view-lab/fixtures/PublishedDataTableIdentity.svelte',
+  'tests/view-lab/fixtures/PublishedDataTableFill.svelte',
   'tests/view-lab/fixtures/PublishedOptionCards.svelte',
   'tests/view-lab/fixtures/PublishedSegmented.svelte',
   'tests/view-lab/fixtures/PublishedSegmentedForms.svelte',

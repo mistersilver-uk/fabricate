@@ -106,8 +106,10 @@ const scrollOf = (root) => root.querySelector('.fabricate-data-table-scroll');
 /** Gives the scroll box a scroll height past its own and reports the change, as a browser would. */
 async function overflow(root, extra) {
   const scroll = scrollOf(root);
-  Object.defineProperty(scroll, 'clientHeight', { configurable: true, value: 200 });
-  Object.defineProperty(scroll, 'scrollHeight', { configurable: true, value: 200 + extra });
+  Object.defineProperties(scroll, {
+    clientHeight: { configurable: true, value: 200 },
+    scrollHeight: { configurable: true, value: 200 + extra },
+  });
   const watching = observers.filter((observer) => observer.watched.has(scroll));
   assert.ok(watching.length > 0, 'the scroll box is observed');
   for (const observer of watching) observer.callback([]);
@@ -160,8 +162,10 @@ describe('a DataTable that fills its box', () => {
   it('counts a sideways overflow too', async () => {
     const root = await mountWatched(base({ fill: true }));
     const scroll = scrollOf(root);
-    Object.defineProperty(scroll, 'clientWidth', { configurable: true, value: 300 });
-    Object.defineProperty(scroll, 'scrollWidth', { configurable: true, value: 420 });
+    Object.defineProperties(scroll, {
+      clientWidth: { configurable: true, value: 300 },
+      scrollWidth: { configurable: true, value: 420 },
+    });
     for (const observer of observers) observer.callback([]);
     await harness.setProps({});
     assert.equal(scroll.getAttribute('tabindex'), '0');
@@ -253,12 +257,14 @@ describe('a text cell with a chip beside its words', () => {
       base({
         rows,
         selectedKey: 'r0',
-        onSelectRow: (row) => selected.push(row.id),
+        onSelectRow: (row) => {
+          selected.push(row.id);
+        },
         sort: { key: 'name', dir: 'asc' },
         onSort() {},
       })
     );
-    const header = root.querySelector('tbody th[scope="row"]');
+    const header = root.querySelector(':scope tbody th[scope="row"]');
     const button = header.querySelector('[data-data-table-select]');
     assert.equal(button.getAttribute('aria-current'), 'true');
     const pair = button.querySelector('.fabricate-data-table-text-chip');
@@ -267,17 +273,20 @@ describe('a text cell with a chip beside its words', () => {
     const chip = pair.querySelector('.manager-chip');
     assert.ok(chip, 'a chip follows the words');
     assert.ok(chip.textContent.includes(LIMIT.text));
-    assert.ok(root.querySelector('th[aria-sort="ascending"] button'), 'sorting is unchanged');
+    assert.ok(
+      root.querySelector(':scope th[aria-sort="ascending"] button'),
+      'sorting is unchanged'
+    );
     root.querySelectorAll('[data-data-table-select]')[1].click();
     assert.deepEqual(selected, ['r1']);
-    const plain = root.querySelectorAll('tbody th[scope="row"]')[1];
+    const plain = root.querySelectorAll(':scope tbody th[scope="row"]')[1];
     assert.ok(!plain.querySelector('.fabricate-data-table-text-chip'), 'a string draws no pair');
   });
 
   it('draws the words alone when the chip is blank', async () => {
     const rows = [{ id: 'a', name: 'A', underway: { text: '0', chip: { text: ' ' } } }];
     const root = await harness.mount(base({ rows }));
-    const cell = root.querySelector('tbody td');
+    const cell = root.querySelector(':scope tbody td');
     assert.equal(cell.textContent.trim(), '0');
     assert.ok(!cell.querySelector('.manager-chip'));
   });
@@ -290,7 +299,7 @@ describe('an empty DataTable`s action glyph', () => {
     const root = await harness.mount(
       base({ rows: [], empty: empty({ label: 'Clear', icon: 'fas fa-xmark' }), onEmptyAction() {} })
     );
-    const glyph = root.querySelector('.fabricate-data-table-status button i');
+    const glyph = root.querySelector(':scope .fabricate-data-table-status button i');
     assert.ok(glyph, 'the button draws a glyph');
     assert.ok(glyph.classList.contains('fa-xmark'));
     assert.equal(glyph.getAttribute('aria-hidden'), 'true');
@@ -301,8 +310,8 @@ describe('an empty DataTable`s action glyph', () => {
       const root = await harness.mount(
         base({ rows: [], empty: empty({ label: 'Clear', icon }), onEmptyAction() {} })
       );
-      assert.ok(root.querySelector('.fabricate-data-table-status button'));
-      assert.ok(!root.querySelector('.fabricate-data-table-status button i'), String(icon));
+      assert.ok(root.querySelector(':scope .fabricate-data-table-status button'));
+      assert.ok(!root.querySelector(':scope .fabricate-data-table-status button i'), String(icon));
       harness.remount();
     }
   });

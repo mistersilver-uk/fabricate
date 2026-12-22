@@ -1070,6 +1070,11 @@
   vertical-align: middle;
 }
 
+/* With no caption drawn above it, the header row holds its own room, equal above and below its labels, as the caption's padding gives a drawn one above. */
+.fabricate-data-table.fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ thead .fabricate-data-table-head {
+  padding-block: var(--fab-space-3);
+}
+
 /* `fill`: the table takes the height of the box it is placed in, which must have one, and its rows scroll between a header that stays at the top and the pager and footer, which stay at the bottom; few rows leave the frame full height. */
 .fabricate-data-table.is-fill {
   height: 100%;

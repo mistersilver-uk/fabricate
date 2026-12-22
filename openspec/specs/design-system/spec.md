@@ -3110,6 +3110,7 @@ A table whose rows hold controls — the drop rules' chance sliders, count field
 A column's cells are declarative: a column's `cell` is `text`, the default, `chip`, `figure`, `progress`, `identity` or `actions`, each read from the row's member under the column's `key`, so a table needs no snippet of its own for a status, a figure or a row's verbs.
 A chip cell is the shared `Chip` at the `row` density, on one of the tones a companion may pass, `positive`, `warning`, `info`, `danger`, `neutral` or `accent`, and any other tone draws the untoned chip.
 A figure cell sits at the column's end in the mono face, and the caller formats it.
+A text cell also takes `{ text, chip }`, a chip cell's value as `chip`, drawn after the words on their line at the chip cell's density and tones, so a count can carry its state; a blank chip draws the words alone, and a row header's selection button and the column's sorting are unchanged (`data-table-fill-mounted.test.js`).
 A progress cell is `{ bars: [{ label, value, tone, tag }], more, empty }`: it draws at most three compact `FillBar`s, each a `progressbar` named by `aria-labelledby` its label's own span, so the label is read once, that carries `aria-valuemin`, `aria-valuemax` and `aria-valuenow` as its whole-number percentage, `value` being 0 to 1 and clamped, with the percentage drawn after the track and hidden from assistive technology.
 A bar's optional `tag` is `{ label, title, tone }`: a `list`-density `Chip` before the label, neutral unless `tone` is a chip cell tone, whose `title` is its tooltip, and the bar's `aria-describedby` names a hidden line of the tag's label and title; a `tag` with a blank `label` draws nothing, and the chip MUST NOT overlap the track at any cell width, so the label gives way first.
 No bar part has a zero minimum, so the cell's min-content is each bar's chip, shortest track and percentage, and no percentage leaves its cell at any table width: the table scrolls first (`data-table-hide-below-rendered.test.js`).
@@ -3139,6 +3140,14 @@ Each action button's id is the table's `idStem`, the row's key and the action's 
 A row's attributes travel on its `data` member, spread on its `<tr>`, and its tone on its own `tone` member unless the caller passes `rowTone`; `rowKey` names the member keying each row, or is a function of the row and its index.
 Sorting is the header's alone: a sortable column's header is the sort control, and its `sortLabels` describe the order its press applies.
 `paginationLabels`, `sortLabels` and `actionsLabel` carry the table's copy, and every word the caller does not pass localizes through the app's localizer.
+The empty state's `{ label, icon }` action draws its glyph before the label, as `Button` draws one.
+`headingHidden` MUST keep the heading and count as the table's accessible name while drawing neither; a caption holding no search and no hint then takes no room.
+With no caption drawn, the header row MUST take the third spacing step above and below its labels, and a table that draws its heading MUST keep its header row as it was (`data-table-fill-rendered.test.js`).
+`pagerPersistent` MUST draw the pager while `perPage` is set however few rows there are, as `Pagination`'s `persistent` does.
+`fill` MUST make the table take the height of the box it is placed in, a block with a height, a flex column or a grid row, and set no height of its own: its rows scroll inside the frame between a header row that stays at the top and the pager and footer, which stay at the bottom, and few rows leave the frame full height with the pager at its foot, each row at its own height (`data-table-fill-rendered.test.js`).
+The header row MUST hold the frame's opaque ground over every row scrolled beneath it, selected and toned rows included, and the sideways edge cue MUST stay drawn over it.
+While its rows overflow, the scroll box MUST be a region named by the heading and count and a Tab stop drawing the accent ring inside the frame, so the keyboard scrolls it; while they fit it MUST add no Tab stop.
+A table that states none of `fill`, `pagerPersistent`, `headingHidden`, a text cell's chip or an action's glyph MUST render the HTML it rendered before (`data-table-mounted.test.js`).
 
 #### Scenario: A narrow window drops a spare column at its rung
 
@@ -3156,6 +3165,17 @@ Sorting is the header's alone: a sortable column's header is the sort control, a
 - **WHEN** the drawn columns' `minWidth` floors add up to more than the box the table scrolls in
 - **THEN** every drawn column keeps its floor and the table scrolls sideways
 - **AND** a long identity name cuts with an ellipsis inside its column's floor rather than widen it
+
+#### Scenario: A filled table keeps its frame and pager over few rows
+
+- **WHEN** a table with `fill`, `perPage` 10 and `pagerPersistent` holds three rows in a box 420px tall
+- **THEN** its frame is 420px tall, the pager sits on its bottom border and the rows keep their own height
+
+#### Scenario: A filled table scrolls many rows under its header
+
+- **WHEN** a filled table's rows overflow its box and are scrolled halfway
+- **THEN** the header row stays at the top on its opaque ground and the pager stays at the bottom
+- **AND** the scroll box is a Tab stop named as the table, which the keyboard scrolls
 
 ### Requirement: Validation is one screen everywhere
 

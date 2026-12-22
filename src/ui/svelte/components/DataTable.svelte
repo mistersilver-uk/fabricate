@@ -141,6 +141,11 @@
   });
 
   const isText = (value) => typeof value === 'string' && value.trim() !== '';
+  // A published `empty.action` is `{ label, icon }`, pressed through `onEmptyAction`; Fabricate's own is a snippet.
+  const emptyAction = $derived(
+    onEmptyAction && isText(empty?.action?.label) ? empty.action.label : ''
+  );
+  const pressEmpty = () => onEmptyAction();
 
   const keyOf = (row, index) => (typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey]);
 
@@ -186,6 +191,8 @@
     const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', hide];
     return [base, ALIGN_CLASSES[align], ...flags].filter(Boolean).join(' ');
   }
+
+  const act = (key, actionId) => onCellAction?.(key, actionId);
 
   // A press or focus anywhere in an actions cell, its padding included, is never the row's.
   function pick(event, row) {
@@ -236,17 +243,17 @@
       {value}
       {stem}
       rowKey={key}
-      describedBy={describedByRow(key)}
-      onAction={onCellAction}
+      ariaDescribedBy={describedByRow(key)}
+      onAction={act}
     />
   {:else if cell}{@render cell(row, column, index)}
   {:else}
-    {@const text = textCell(value)}
-    {#if text.chip}<span class="fabricate-data-table-text-chip"
-        >{text.text}<Chip density="row" tone={text.chip.tone} icon={text.chip.icon}
-          >{text.chip.text}</Chip
+    {@const words = textCell(value)}
+    {#if words.chip}<span class="fabricate-data-table-text-chip"
+        >{words.text}<Chip density="row" tone={words.chip.tone} icon={words.chip.icon}
+          >{words.chip.text}</Chip
         ></span
-      >{:else}{text.text}{/if}
+      >{:else}{words.text}{/if}
   {/if}
 {/snippet}
 
@@ -258,7 +265,7 @@
     role={scrollStop ? 'region' : undefined}
     tabindex={scrollStop ? 0 : undefined}
     aria-labelledby={scrollStop ? `${id}-heading ${id}-count` : undefined}
-    data-keyboard-focus={scrollStop ? 'true' : undefined}
+    data-keyboard-focus="true"
   >
     <table
       class="fabricate-data-table-table"
@@ -369,7 +376,13 @@
         {:else}
           <tr class="fabricate-data-table-status-row">
             <td class="fabricate-data-table-status" colspan={Math.max(1, columns.length)}>
-              <DataTableStatus {phase} {error} {empty} {onEmptyAction} />
+              <DataTableStatus
+                {phase}
+                {error}
+                {empty}
+                actionLabel={emptyAction}
+                onAction={pressEmpty}
+              />
             </td>
           </tr>
         {/if}

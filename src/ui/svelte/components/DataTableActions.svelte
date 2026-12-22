@@ -8,7 +8,7 @@
   | `value` | `[{ id, label, icon, role, disabled, disabledReason }]` | `[]` | Read by `actionsCell` in `util/dataTableCells.js`. |
   | `stem` | string | `''` | The table's id stem, which `actionElementId` joins with the row key and the action id. |
   | `rowKey` | any | — | The row's key, handed back on a press. |
-  | `describedBy` | string | `undefined` | The row header's id, which describes each action. |
+  | `ariaDescribedBy` | string | `undefined` | The row header's id, which describes each action. |
 
   Callbacks:
   - `onAction(rowKey, actionId)` — an action's press.
@@ -22,7 +22,7 @@
   import { actionElementId, actionsCell } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
 
-  let { value = [], stem = '', rowKey, describedBy = undefined, onAction = null } = $props();
+  let { value = [], stem = '', rowKey, ariaDescribedBy = undefined, onAction = null } = $props();
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
@@ -50,7 +50,7 @@
         unavailable={action.disabled}
         description={action.disabledReason}
         tooltip={iconTooltip(action)}
-        aria-describedby={describedBy}
+        aria-describedby={ariaDescribedBy}
         onclick={() => act(action)}
       />
     {:else}
@@ -61,7 +61,7 @@
         unavailable={action.disabled}
         description={action.disabledReason}
         tooltip={action.disabledReason}
-        aria-describedby={describedBy}
+        aria-describedby={ariaDescribedBy}
         onclick={() => act(action)}>{action.label}</Button
       >
     {/if}
