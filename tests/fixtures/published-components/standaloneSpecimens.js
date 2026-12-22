@@ -242,6 +242,7 @@ const LOG_LIST = Object.freeze({
 export const STANDALONE_SPECIMENS = Object.freeze({
   InspectorCard: Object.freeze({
     'card-filled': { props: { children: true }, reach: UNREACHABLE },
+    'card-fill': { props: { fill: true, title: 'Limits', children: true }, reach: UNREACHABLE },
     // Each published tone under the head it publishes.
     ...Object.fromEntries(
       [

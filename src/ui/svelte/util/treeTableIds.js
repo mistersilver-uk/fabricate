@@ -2,7 +2,13 @@
  * `TreeTable`'s element ids under one stem: each row's, the parts its name and its description
  * read, and its data cells'; and the grid's column template.
  */
-import { cellKind, encodeIdPart } from './dataTableCells.js';
+import {
+  HIDE_BELOW_RUNGS,
+  cellKind,
+  encodeIdPart,
+  hideBelowClass,
+  hideBelowOf,
+} from './dataTableCells.js';
 import { isParent } from './treeTableRows.js';
 import { ownText as own } from './treeTableWords.js';
 
@@ -44,13 +50,38 @@ export function treeTableIds(stem, drawn, treeColumn) {
   };
 }
 
-/** The grid's column template: the check track, the tree column's rest and each column's width. */
-export const gridColumnsOf = (drawn, treeColumn, checkable) =>
-  [
+/** A column's own `width` when it is a plain track size, else the 84px default; a width that can carry a declaration is none. */
+const trackOf = (width) => (/^[\w.%\s,()*+/-]+$/u.test(own(width)) ? own(width).trim() : '84px');
+
+/** The width of the tree column's readable minimum, below which the table scrolls instead. */
+export const TREE_COLUMN_MIN = '152px';
+
+/** The grid's column template at a table `width`: a column whose rung is above it has no track. */
+function tracksAt(drawn, treeColumn, checkable, width) {
+  return [
     checkable ? '36px' : '',
-    ...drawn.map((column, index) =>
-      index === treeColumn ? 'minmax(0, 1fr)' : own(column.width) || '84px'
-    ),
+    ...drawn.map((column, index) => {
+      if (index === treeColumn) return `minmax(${TREE_COLUMN_MIN}, 1fr)`;
+      return hideBelowOf(column, index) > width ? '' : trackOf(column.width);
+    }),
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/** Each column's `hideBelow` class, undefined for none, in column order. */
+export const rungClassesOf = (drawn) => drawn.map(hideBelowClass);
+
+/** The grid's templates by the rung that selects each, and `full` for a table wider than all. */
+export function gridTracksOf(drawn, treeColumn, checkable) {
+  const rung = (width) => tracksAt(drawn, treeColumn, checkable, width);
+  const hides = drawn.some(hideBelowOf);
+  return {
+    full: rung(Infinity),
+    ...Object.fromEntries(HIDE_BELOW_RUNGS.map((at) => [at, hides ? rung(at - 1) : undefined])),
+  };
+}
+
+/** The class an end-aligned column writes: its own `align`, else a figure's end. */
+export const endClassOf = (column) =>
+  (column.align ?? (cellKind(column) === 'figure' ? 'end' : '')) === 'end' && 'is-align-end';

@@ -658,7 +658,8 @@
       "why": [
         "The card shell, the library's `<Card>`, rendered as a `<section>` by every caller.",
         "Both applications render it, so it is shared.",
-        "Its head's unpublished `noteInline` draws the note on the title's line with the trailing controls centred on them, for the recipe Preview's Setup card."
+        "Its head's unpublished `noteInline` draws the note on the title's line with the trailing controls centred on them, for the recipe Preview's Setup card.",
+        "Its `fill` takes its container's height with a scrolling body, and its `footer` is pinned under a rule, for the published seam's editor inspectors."
       ]
     },
     {

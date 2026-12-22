@@ -2419,7 +2419,7 @@ The published components, in publication order:
 | `Kicker` | 1 | `any` | `as`, `tone`, `size`, `for`, `children` (text, required) | yes |
 | `Chip` | 1 | `any` | `tone`, `density`, `emphasis`, `icon`, `mono`, `struck`, `truncate`, `children` (text, required), `ariaLabel` | yes |
 | `Rail` | 1 | `any` | `label`, `children` (slot) | yes |
-| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot) | yes |
+| `InspectorCard` | 1 | `any` | `children` (slot), `tone`, `title` (text), `note` (text), `leading` (slot), `trailing` (slot), `fill`, `footer` (slot), `bodyLabel` | yes |
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
@@ -2815,7 +2815,20 @@ Colour is never the only carrier of the state: every tone's edge falls short of 
 The title's `--fab-text` ink clears 4.5:1 on every tone's fill over those four grounds in every palette, and not over `--fab-bg-3`; the note inks `--fab-text-muted` on an untoned card and `--fab-text-secondary` on a toned one, and clears 4.5:1 on the same fills over the same grounds.
 Your content in the slot keeps `target`'s ink: `--fab-text-muted` falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so ink small text you draw in a toned card `--fab-text` or `--fab-text-secondary`.
 A published `Button`'s keyboard ring clears 3:1 on every tone's fill over the four grounds.
-A Fabricate that predates `tone`, `title`, `note`, `leading` and `trailing` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
+`fill` is `false` by default, and `true` makes the card take the height of the box `target` sits in, which must have one.
+Only `true` fills: a string, a number, `null` and every other value draw the card at its content height, and nothing is coerced.
+A filled card draws its content slot's children in a body that scrolls under the head, with the same column and spacing.
+The body is a Tab stop only while it overflows, and stays one while it holds focus, so Tab reaches it before any control you draw in it and a body holding controls still scrolls from the keyboard.
+While it is a stop the body is a region named by the title, and Fabricate's focus ring is drawn around it, in the card's padding, on all four sides.
+`bodyLabel` is final display text naming a filled card's scrolling body while it is a stop and the card has no `title`.
+A blank or non-string `bodyLabel` gives the body no name, and then it is no region, so pass one whenever you pass no `title`.
+`footer` is a content slot whose element is a `<div>`, drawn after the body and pinned to the card's bottom edge under a 1px rule, for the action that closes the card.
+Mount a published [`Button`](#button) there to delete what the card shows.
+The footer keeps its own height, its children sit at the inline end and wrap among themselves, and with `false`, `undefined` or absence no host exists.
+With neither `fill` nor `footer` the card is drawn as it always was, and with a `footer` alone it follows the body at the card's content height.
+A string, a number or a function passed as `footer` is refused as `"footer" is a slot and takes true or false`.
+A malformed `footer` is refused because a slot must be a boolean for the seam to draw its host, while a malformed `fill` is ignored because an unknown height request has a safe reading, the content height.
+A Fabricate that predates `tone`, `title`, `note`, `leading`, `trailing`, `fill` and `footer` refuses each with `"<key>" is not a data attribute`, and `describe('InspectorCard').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 Never nest a card in a card: the design system has two container levels, and the second is the published [`Well`](#well), which you mount in the card's content slot.
 The card's padding, gap, corner and border figures, the head's own figures, and how Fabricate redraws a card inside its own Checks rail and inspectors are private.
 The card never moves its content slot while it is requested.
@@ -6071,7 +6084,16 @@ A row whose `parentId` names another row with no parent of its own draws after t
 A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
-An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell; a column's `hideBelow` and `minWidth` are ignored.
+An `'actions'` cell draws nothing, and so do a `'progress'` and an `'identity'` cell, and a column's `minWidth` is ignored.
+A column's `hideBelow`, `480`, `640`, `900` or `1024`, stops drawing the column, its header and its track while the box the table scrolls in is narrower than it, as `DataTable`'s does.
+The tree column and the first column never hide, and any other `hideBelow` value, a string or a number off the four included, is no rung and draws the column.
+A hidden column leaves the accessibility tree and the drawn ones are counted in order, as Fabricate writes no `aria-colindex`.
+A hidden column's value is still read in the row's description, so a value that must be seen at every width belongs in the tree column's `label` or `sub`.
+`hideBelow` measures the table's own scroll box and not the window, so a table in a narrow pane hides columns in a wide window.
+A column `width` that is not a plain track size, one that holds a semicolon, a brace or a colon, reads as the `84px` default.
+A row's `sub` gives way after its name does: the name shrinks to its floor first, and a `sub` is cut with an ellipsis only then, and never wider than 45% of the name box.
+A parent's child count chip is drawn whole or not at all: where the tree cell is under `200px` wide the chip is not drawn, and the row's name still reads the count.
+The tree column's track is never under `152px`, enough for a child's indent, its glyph and a readable name beside the check column, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
 A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
 A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
 `ariaLabel` is required final display text naming the treegrid.
@@ -6091,7 +6113,10 @@ Each callback receives `id`s as text, trimmed, whatever their type in `rows`, an
 `guides`, `true` by default, draws each child's guide line down from its parent's chevron, and `false` draws none.
 `heading` is final display text heading the table.
 `count` is final display text drawn on the heading line after `search`, such as "17 categories · 16 can be chosen".
-`search` is a slot: `true` requests a `<span>` host after the heading that fills the heading line, for a search field, which `handle.slot('search')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+`search` is a slot: `true` requests a `<span>` host after the heading that fills the heading line, for a search field, which `handle.slot('search')` returns.
+With `false`, `undefined` or absence no host exists, and it is never required.
+The host is never narrower than a published `SearchField`'s own `180px`, or the heading line's width when that is less.
+So `count` and `actions` wrap beneath the field and are never drawn over it.
 `actions` is a slot: `true` requests a `<span>` host after `count` at the end of the heading line, for the table's own verbs such as a New button, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
 `empty` is `{ icon, title, hint, action }`, the panel drawn when no row is, its `action` a `{ label }` drawn as a button only while `onEmptyAction` is passed.
 `onEmptyAction` is a callback, called with no argument on a press of that button.

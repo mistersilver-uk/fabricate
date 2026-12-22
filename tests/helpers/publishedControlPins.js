@@ -58,6 +58,8 @@ export const FOCUSABLE_REACH = Object.freeze({
   // The scroll box, which no guard hides; it takes a tabindex only beside `fill`, while its rows
   // overflow.
   'src/ui/svelte/components/DataTable.svelte: div': 'always',
+  // The filled card's body, drawn beside `fill` or `footer`; it takes a tabindex only beside `fill`.
+  'src/ui/svelte/components/InspectorCard.svelte: div': 'fill',
   // One focusable row for each drawn item of `rows`.
   'src/ui/svelte/components/TreeTable.svelte: div': 'rows',
   // The head, which no guard hides.
@@ -430,6 +432,13 @@ export const OWN_NAMES = Object.freeze({
     entry: 'DataTable',
     keys: ['columns'],
     heldBy: 'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+  },
+  // The filled body's region, named by the card's `title`, or by `bodyLabel` without one, as its group states.
+  'src/ui/svelte/components/InspectorCard.svelte: div': {
+    entry: 'InspectorCard',
+    vocabulary: true,
+    heldBy:
+      'tests/components/published-card-fill-mounted.test.js: the published InspectorCard body as a keyboard stop',
   },
   // The filled scroll box's region, named by `heading` and `count` as the table is.
   'src/ui/svelte/components/DataTable.svelte: div': {
