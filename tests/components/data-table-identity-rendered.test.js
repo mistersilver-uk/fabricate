@@ -126,7 +126,7 @@ const longAt = (spot) =>
     const label = host.querySelector('.fabricate-data-table-identity-label');
     const scroll = host.querySelector('.fabricate-data-table-scroll');
     return {
-      column: host.querySelector('tbody th').getBoundingClientRect().width,
+      column: host.querySelector(':scope tbody th').getBoundingClientRect().width,
       shown: label.clientWidth,
       full: label.scrollWidth,
       title: label.title,
@@ -216,7 +216,7 @@ describe('an identity’s second line on every row ground, rendered', () => {
       };
       return {
         rows: Object.fromEntries(
-          [...host.querySelectorAll('tbody tr')].map((tr, index) => [
+          [...host.querySelectorAll(':scope tbody tr')].map((tr, index) => [
             ['plain', 'selected', 'info', 'danger'][index],
             getComputedStyle(tr.querySelector('.fabricate-data-table-identity-sub')).color,
           ])
@@ -293,8 +293,17 @@ describe('the sideways scroll cue, rendered', () => {
     assert.deepEqual(await cuesAt('floor-1200', 'start'), { range: 0, before: 0, after: 0 });
   });
 
-  /** The spot's scroll box photographed, with the cue as shipped or with its rules taken away. */
+  /**
+   * The spot's scroll box photographed, with the cue as shipped or with its rules taken away. No
+   * element takes the pointer meanwhile, and the pointer the hover check left on a row is moved,
+   * so a hover ground Chromium re-applies on its own timer never differs between the two shots.
+   * The shot stops 12px short of the box's top and bottom, inside the frame's 11px radius, whose
+   * corners Chromium anti-aliases a few levels apart from one composite to the next; both side
+   * edges, where a cue would draw, are photographed down every row.
+   */
   async function shot(spot, cue) {
+    const still = await tab.addStyleTag({ content: '* { pointer-events: none !important; }' });
+    await tab.mouse.move(0, 0);
     const off = cue
       ? null
       : await tab.addStyleTag({
@@ -302,10 +311,12 @@ describe('the sideways scroll cue, rendered', () => {
             .fabricate-data-table .fabricate-data-table-scroll::before,
             .fabricate-data-table .fabricate-data-table-scroll::after { display: none !important; }`,
         });
-    const image = await tab
-      .locator(`[data-spot="${spot}"] .fabricate-data-table-scroll`)
-      .screenshot();
+    const box = tab.locator(`[data-spot="${spot}"] .fabricate-data-table-scroll`);
+    await box.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await box.boundingBox();
+    const image = await tab.screenshot({ clip: { x, y: y + 12, width, height: height - 24 } });
     await off?.evaluate((node) => node.remove());
+    await still.evaluate((node) => node.remove());
     return image;
   }
 
@@ -322,7 +333,7 @@ describe('the sideways scroll cue, rendered', () => {
         const scroll = document.querySelector(
           '[data-spot="grounds-300"] .fabricate-data-table-scroll'
         );
-        const box = scroll.querySelectorAll('tbody tr')[at].getBoundingClientRect();
+        const box = scroll.querySelectorAll(':scope tbody tr')[at].getBoundingClientRect();
         const edge = scroll.getBoundingClientRect().right;
         return { x: edge - 12, y: box.top + 2, width: 12, height: box.height - 4 };
       }, index);

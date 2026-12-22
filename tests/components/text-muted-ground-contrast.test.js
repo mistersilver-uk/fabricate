@@ -260,9 +260,11 @@ const TABLE_SECOND_LINES = Object.freeze([
 ]);
 
 test('a DataTable row ground under its muted lines holds the secondary ink, which the table re-inks them in', () => {
-  const reinked = rulesIn(styleTextOf(corpus, `${COMPONENTS}/DataTable.svelte`))
-    .filter((rule) => propertiesOf(rule).get('color') === 'var(--fab-text-secondary)')
-    .flatMap((rule) => splitSelectorList(rule.selector));
+  const reinked = rulesIn(styleTextOf(corpus, `${COMPONENTS}/DataTable.svelte`)).flatMap((rule) =>
+    propertiesOf(rule).get('color') === 'var(--fab-text-secondary)'
+      ? splitSelectorList(rule.selector)
+      : []
+  );
   for (const [state, ground] of Object.entries(TABLE_ROW_GROUNDS)) {
     const stack = [ground, '--fab-bg-2'];
     assert.notDeepEqual(shortfalls(themes, '--fab-text-muted', stack), [], `${state}: muted reads`);

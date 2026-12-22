@@ -75,5 +75,5 @@ export async function drawnDataTables(propsByKey, tmpPrefix) {
 
 /** A whole page holding `body` inside Fabricate's window classes, styled as the table is in Foundry. */
 export const dataTablePage = (body) =>
-  `${renderedPageHead([...TABLE_PARTS]).replace('</head>', `<style>${tableCss()}</style></head>`)}` +
+  renderedPageHead([...TABLE_PARTS]).replace('</head>', `<style>${tableCss()}</style></head>`) +
   `<body class="game"><div class="fabricate fabricate-app">${body}</div></body></html>`;
