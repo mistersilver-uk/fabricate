@@ -66,7 +66,7 @@
   const word = (pair, data) =>
     localizeOr(`FABRICATE.Admin.Manager.Recipe.${pair[0]}`, pair[1], data);
   const stand = $derived(
-    hidden ? localizeOr('FABRICATE.Labels.UnknownItem', 'Unknown item') : unitName
+    hidden ? localizeOr('FABRICATE.Labels.HiddenItem', 'Unknown item') : unitName
   );
 
   const named = $derived(String(label || '').trim());

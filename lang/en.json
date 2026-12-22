@@ -11239,6 +11239,7 @@
       "UnknownComponent": "Unknown Component",
       "UnknownTool": "Unknown Tool",
       "UnknownItem": "Unknown Item",
+      "HiddenItem": "Unknown item",
       "AllOfJoin": "{left} + {right}",
       "AllOfJoinSpoken": "{left} and {right}",
       "AllOfRewards": "{count} rewards"

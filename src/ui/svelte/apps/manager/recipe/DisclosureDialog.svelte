@@ -70,9 +70,7 @@
     };
   });
 
-  const name = $derived(
-    subject?.name || localizeOr('FABRICATE.Labels.UnknownItem', 'Unknown item')
-  );
+  const name = $derived(subject?.name || localizeOr('FABRICATE.Labels.HiddenItem', 'Unknown item'));
   const source = $derived(String(subject?.sourceText ?? '').trim());
   const heading = $derived(
     hidden
@@ -178,12 +176,16 @@
           aria-label={heading}
           data-recipe-disclosure-source
         >
-          {source || t('NoSourceText', 'This component has no description.')}
+          <p class="manager-disclosure-copy">
+            {source || t('NoSourceText', 'This component has no description.')}
+          </p>
         </Well>
       {:else}
-        <p class="manager-muted manager-disclosure-none" data-recipe-disclosure-none>
-          {t('NoneNote', 'Players see the picture and name, with no description.')}
-        </p>
+        <Well class="manager-disclosure-source" data-recipe-disclosure-none>
+          <p class="manager-disclosure-copy">
+            {t('NoneNote', 'Players see the picture and name, with no description.')}
+          </p>
+        </Well>
       {/if}
       <ToggleCard
         variant="manager-recipe-status-card"
@@ -230,9 +232,16 @@
   }
 
   .manager-disclosure-body :global(.manager-disclosure-source) {
+    display: block;
     min-height: 92px;
     overflow-y: auto;
+  }
+
+  .manager-disclosure-body :global(.manager-disclosure-copy) {
+    margin: 0;
     white-space: pre-wrap;
+    color: var(--fab-text-muted);
+    font-size: 12px;
     line-height: 1.5;
   }
 </style>

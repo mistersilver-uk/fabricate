@@ -1187,6 +1187,15 @@
   gap: var(--fab-space-1);
 }
 
+/* The line controls follow the name cell, which keeps its minimum width rather than growing, and the controls box takes the slack so the amount group stays at the end. */
+.fabricate-picker-row:has(> .manager-recipe-subject-controls) > .manager-recipe-option-name-field {
+  flex: 0 1 180px;
+}
+
+.fabricate-picker-row:has(> .manager-recipe-subject-controls) > .manager-recipe-option-controls {
+  margin-inline-start: auto;
+}
+
 /* An ingredient, Tool or stage row has no rule of its own: when its controls fall under the name and the line controls they end the second line, not start it. */
 .fabricate-picker-row.manager-recipe-ingredient-option-row:not(.is-result) > .manager-recipe-option-controls {
   margin-inline-start: auto;

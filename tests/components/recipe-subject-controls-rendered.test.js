@@ -144,6 +144,7 @@ async function markupOf(tab, { recipe = {}, props = {}, after: act } = {}) {
   target.querySelector(`[data-recipe-tab-button="${tab}"]`).click();
   await tick();
   if (act) await act(target);
+  for (const field of target.querySelectorAll('input')) field.setAttribute('value', field.value);
   const body = act ? target.ownerDocument.body.innerHTML : target.innerHTML;
   harness.remount();
   return body;
@@ -211,6 +212,8 @@ function auditRows() {
             `${node.tagName}.${node.className}[${node.getAttribute('type') ?? ''}]->${document.elementFromPoint(centre(node)[0], centre(node)[1])?.className}`
         );
       const hittable = blocked.length === 0 ? true : blocked;
+      const first = buttons[0].getBoundingClientRect().left;
+      const gap = first - name.getBoundingClientRect().right;
       const body = row.querySelector('[data-recipe-hidden-body]');
       const rowBox = row.getBoundingClientRect();
       const bodyBox = body?.getBoundingClientRect();
@@ -219,6 +222,7 @@ function auditRows() {
       return {
         id: row.closest('[data-recipe-option-id], [data-recipe-group-id]')?.id ?? '',
         line,
+        gap,
         hittable,
         overflow: row.scrollWidth > row.clientWidth + 1,
         bodyFull: body ? bodyBox.width >= inner - 2 : null,
@@ -279,6 +283,10 @@ describe('the line controls on the real editor at the 1024x640 floor', () => {
             [row.line, row.hittable, row.overflow, row.bodyFull],
             [true, true, false, row.bodyFull === null ? null : true],
             JSON.stringify(row)
+          );
+          assert.ok(
+            row.gap >= 0 && row.gap <= 12,
+            `controls follow the name cell: ${JSON.stringify(row)}`
           );
           assert.ok(row.right <= 1024, `inside the window: ${JSON.stringify(row)}`);
         }
