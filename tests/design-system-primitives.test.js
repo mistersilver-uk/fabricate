@@ -124,6 +124,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The data table, on the drop rules card and the crafting IO table.
   'src/ui/svelte/components/DataTable.svelte',
+  // The data table's identity cell, on the published identity specimen.
+  'src/ui/svelte/components/DataTableIdentity.svelte',
   // The data table's progress cell, on the published specimen's Tracking table.
   'src/ui/svelte/components/DataTableProgress.svelte',
   // The openable row's button, on the crafting item-details frames.

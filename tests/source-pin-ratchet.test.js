@@ -115,6 +115,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/publishedComponentCensus.js': 'ast',
   'tests/helpers/publishedComponentGate.js': 'ast',
   'tests/helpers/publishedComponentPublishable.js': 'ast',
+  'tests/helpers/publishedDataTablePage.js': 'fixture',
   'tests/helpers/publishedEntrySeam.js': 'fixture',
   'tests/helpers/publishedListRowSeam.js': 'fixture',
   'tests/helpers/publishedStepperFixture.js': 'fixture',

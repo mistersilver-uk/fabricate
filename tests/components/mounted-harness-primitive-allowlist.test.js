@@ -228,6 +228,7 @@ const ADJUDICATED_NON_MEMBERS = Object.freeze([
   'src/ui/svelte/components/SearchablePopoverFooterOffer.svelte', // compiled beside its panel
   'src/ui/svelte/components/SelectOptionLevel.svelte', // compiled beside its select
   'src/ui/svelte/components/DataTableProgress.svelte', // compiled beside its table
+  'src/ui/svelte/components/DataTableIdentity.svelte', // compiled beside its table
 ]);
 
 test('a component adjudicated OUT of the shared set is really out of it, and really exists', () => {

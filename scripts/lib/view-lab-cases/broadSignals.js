@@ -136,6 +136,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/DataTableProgress.svelte': Object.freeze([
     'manager-published-data-table-specimen',
   ]),
+  // The identity cell of the same table, on the identity specimen's five widths.
+  'src/ui/svelte/components/DataTableIdentity.svelte': Object.freeze([
+    'manager-published-data-table-identity-specimen',
+  ]),
   // The typeahead: the limits tab's two 38px fields, and each site's open list; then
   // the specimens that mount it through the published seam.
   'src/ui/svelte/components/Typeahead.svelte': Object.freeze([

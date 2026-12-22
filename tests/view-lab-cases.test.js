@@ -291,7 +291,7 @@ function navDeclarationScope(sources, template) {
  * The step keys `runCaseSteps` dispatches on. Hoisted out of the step test so the drift check
  * below can compare them against the runner's own lists.
  */
-const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover'];
+const VERBS = ['select', 'fill', 'scroll', 'upload', 'press', 'dragover', 'hover'];
 const PRESS_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ContextMenu', 'Enter', 'Space', 'Tab'];
 
 /**
@@ -460,6 +460,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedIconPickerForms.svelte',
   'tests/view-lab/fixtures/PublishedTabs.svelte',
   'tests/view-lab/fixtures/PublishedTabsFill.svelte',
+  'tests/view-lab/fixtures/PublishedDataTableIdentity.svelte',
   'tests/view-lab/fixtures/PublishedOptionCards.svelte',
   'tests/view-lab/fixtures/PublishedSegmented.svelte',
   'tests/view-lab/fixtures/PublishedSegmentedForms.svelte',
@@ -843,6 +844,9 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-overview-routing-multistep',
   // The published stage bars: each group's bars on one line, each caption whole.
   'manager-published-stage-bars-specimen',
+  // The published identity table: each copy's drawn headers on one line, and the 360px copy's
+  // Character column at its floor.
+  'manager-published-data-table-identity-specimen',
   // The iterative Counters table: each Fixed Start on one line, the removes aligned.
   'manager-recipe-edit-iterative',
   'manager-recipe-edit-iterative-counters-bounds',
