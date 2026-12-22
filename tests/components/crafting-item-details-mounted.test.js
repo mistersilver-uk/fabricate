@@ -262,4 +262,52 @@ describe('Crafting tab item details', () => {
     await press(notice.querySelector('button'));
     assert.ok(modal().textContent.includes('Horseshoe'));
   });
+
+  it('shows no discovery until the reloaded listing unveils the entry', async () => {
+    const reply = {
+      'recipe-1': {
+        success: true,
+        results: [],
+        discoveries: [{ resultId: 'r2', componentId: 'c-shoe', hiddenName: 'Unfinished shoe' }],
+      },
+    };
+    const veiled = fakeCraftingStore({
+      recipes: [detailed(entries())],
+      lastRollResult: reply,
+    });
+    const target = await harness.mount({ services: services(veiled) });
+    assert.equal(
+      target.querySelectorAll(':scope [data-crafting-discovery]').length,
+      0,
+      'the stand-in is never shown as the discovered name'
+    );
+    assert.ok(!target.textContent.includes(`${KEY}DiscoveredTitle`));
+    const reloaded = entries();
+    reloaded['result:r2'] = entry({ kind: 'result', name: 'Silver Horseshoe', resultId: 'r2' });
+    const unveiled = fakeCraftingStore({
+      recipes: [detailed(reloaded)],
+      lastRollResult: reply,
+    });
+    await harness.setProps({ services: services(unveiled) });
+    const notice = target.querySelector(':scope [data-crafting-discovery]');
+    assert.ok(notice, 'the notice appears once the real name arrives');
+    assert.ok(notice.textContent.includes(`${KEY}DiscoveredTitle`));
+  });
+
+  it('says where a result comes from by whether the recipe rolls a check', async () => {
+    const open = async (overrides) => {
+      const store = fakeCraftingStore({ recipes: [detailed(entries(), overrides)] });
+      const target = await harness.mount({ services: services(store) });
+      await press(target.querySelector(':scope [data-details-key="result:r1"]'));
+      const text = modal().textContent;
+      harness.remount();
+      return text;
+    };
+    const none = await open({});
+    assert.ok(none.includes(`${KEY}FromCraft`));
+    assert.ok(!none.includes(`${KEY}FromCheck`));
+    const checked = await open({ check: { dc: 12, mandatory: true } });
+    assert.ok(checked.includes(`${KEY}FromCheck`));
+    assert.ok(!checked.includes(`${KEY}FromCraft`));
+  });
 });

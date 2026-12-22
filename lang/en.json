@@ -1255,6 +1255,7 @@
           "ToolCanBreak": "Can break",
           "ToolNeeded": "Needed to craft",
           "FromCheck": "A successful check",
+          "FromCraft": "Crafting this recipe",
           "FromTier": "{tier} outcome",
           "IfChosen": "If you choose it",
           "OpenSheet": "Open item sheet",

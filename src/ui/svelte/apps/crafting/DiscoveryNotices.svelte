@@ -14,12 +14,14 @@
   const KEY = 'FABRICATE.App.Crafting.ItemDetails.';
   const host = getItemDetailsHost();
 
-  // A discovery whose entry the recipe no longer holds cannot be named, so it draws nothing.
+  // A discovery whose entry is gone, or still veiled, cannot be named, so it draws nothing until the reloaded listing unveils it.
   const notices = $derived(
     (Array.isArray(discoveries) ? discoveries : []).flatMap((discovery) => {
       const key = host?.keyForResult(discovery?.resultId) ?? '';
-      const name = host?.entry(key)?.name;
-      if (!key || !name) return [];
+      const entry = host?.entry(key);
+      const name = entry?.name;
+      // The listing reloads after the craft: until it unveils the entry, its name is the stand-in.
+      if (!key || !name || entry.veiled !== false) return [];
       const hidden = String(discovery.hiddenName ?? '').trim();
       return [
         {

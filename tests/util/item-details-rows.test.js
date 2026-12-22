@@ -71,6 +71,10 @@ test('the context section reads the row, and a breakable Tool is not "not used u
   assert.ok(result.row.name.includes(`${KEY}FromTier`));
   assert.ok(result.row.detail.includes(`${KEY}IfChosen`));
   assert.equal(contextSection(null, null), null);
+  const plain = contextSection({ kind: 'result', tier: '', amount: '×1', noCheck: true }, null);
+  assert.ok(plain.row.name.includes(`${KEY}FromCraft`), 'no check: crafting itself');
+  const checked = contextSection({ kind: 'result', tier: '', amount: '×1' }, null);
+  assert.ok(checked.row.name.includes(`${KEY}FromCheck`), 'a check: its success');
 });
 
 test('an Item resolves for the sheet only when found, permitted and carrying a sheet', async (t) => {

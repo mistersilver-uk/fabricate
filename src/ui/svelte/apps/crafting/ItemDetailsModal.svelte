@@ -10,7 +10,8 @@
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import Medallion from '../../components/Medallion.svelte';
-  import Well from '../../components/Well.svelte';
+  import Kicker from '../../components/Kicker.svelte';
+  import ListRow from '../../components/ListRow.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
   import { localize } from '../../util/foundryBridge.js';
   import { contextSection } from './itemDetailsContext.js';
@@ -59,6 +60,7 @@
   subtitle={t('Subtitle', { actor: actorName, recipe: recipeName })}
   closeLabel={t('Close')}
   scrim="dim"
+  size="sm"
   trapFocus
   dialogProps={{
     'aria-label': t('Dialog', { kind: kindLabel, name }),
@@ -85,7 +87,7 @@
               </span>
             {/if}
             {#if details?.discovered}<Chip tone="positive">{t('Discovered')}</Chip>{/if}
-            <Chip tone="neutral">{t(kind === 'tool' ? 'ChipTool' : 'ChipComponent')}</Chip>
+            <Chip tone="subtle">{t(kind === 'tool' ? 'ChipTool' : 'ChipComponent')}</Chip>
             {#each tags as tag (tag)}<Chip tone="neutral">{tag}</Chip>{/each}
           {/if}
         </div>
@@ -112,24 +114,26 @@
     {/if}
 
     {#if context}
-      <Well label={context.head} data-item-details-context>
-        <div class="item-details-row" class:is-short={!context.row.good}>
-          <i
-            class={[
-              'item-details-glyph',
-              context.row.good ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation',
-            ]}
-            aria-hidden="true"
-          ></i>
-          <span class="item-details-row-name">{context.row.name}</span>
-          {#if context.row.detail}
-            <span class="item-details-row-detail">{context.row.detail}</span>
-          {/if}
-          {#if context.row.qty}
-            <span class="item-details-row-qty">{context.row.qty}</span>
-          {/if}
-        </div>
-      </Well>
+      <div class="item-details-context" data-item-details-context>
+        <Kicker as="p">{context.head}</Kicker>
+        <ListRow
+          name={context.row.name}
+          detail={context.row.detail}
+          quantity={context.row.qty || null}
+          tone={context.row.good ? 'neutral' : 'danger'}
+          detailAlign="end"
+          truncateName
+        >
+          {#snippet leading()}
+            <Medallion
+              icon={context.row.good ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation'}
+              ink={context.row.good ? 'success' : 'danger'}
+              alt=""
+              size={22}
+            />
+          {/snippet}
+        </ListRow>
+      </div>
     {/if}
   </div>
 {/snippet}
@@ -184,7 +188,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
-    max-height: 40vh;
+    max-height: 240px;
     overflow-y: auto;
     font-size: 13px;
     line-height: 1.5;
@@ -196,34 +200,9 @@
     margin: 0;
   }
 
-  .item-details-row {
+  .item-details-context {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .item-details-glyph {
-    flex: 0 0 auto;
-    color: var(--fab-success-strong);
-  }
-
-  .item-details-row.is-short .item-details-glyph {
-    color: var(--fab-danger-text);
-  }
-
-  .item-details-row-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .item-details-row-detail,
-  .item-details-row-qty {
-    flex: 0 0 auto;
-    font-size: 12px;
-    color: var(--fab-text-muted);
-    font-variant-numeric: tabular-nums;
   }
 </style>

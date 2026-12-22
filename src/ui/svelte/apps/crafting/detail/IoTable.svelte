@@ -130,7 +130,12 @@
     return detailsOpener(host, item.detailsKey, {
       name: item.name,
       state: item.amountText ?? `×${item.qty ?? 1}`,
-      source: () => resultSource({ choice, amount: item.amountText ?? `×${item.qty ?? 1}` }),
+      source: () =>
+        resultSource({
+          choice,
+          amount: item.amountText ?? `×${item.qty ?? 1}`,
+          noCheck: host?.noCheck,
+        }),
     });
   }
 

@@ -120,6 +120,7 @@
               >
                 {#if onYield && item.openLabel}
                   <DetailsButton
+                    stretch
                     label={item.openLabel}
                     onclick={(event) => onYield(item, event)}
                     {...item.openProps}
@@ -241,6 +242,7 @@
 
   /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward. */
   .fab-outcome-yield {
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: baseline;

@@ -17,9 +17,9 @@ export function toolSource(tool) {
   return { kind: 'tool', available: tool?.available === true };
 }
 
-/** An output row's place in the craft: its outcome tier, whether it is offered as a choice, its amount. */
-export function resultSource({ tier = '', choice = false, amount = '' } = {}) {
-  return { kind: 'result', tier, choice, amount };
+/** An output row's place in the craft: its outcome tier, whether it is offered as a choice, its amount, and whether the recipe has no check. */
+export function resultSource({ tier = '', choice = false, amount = '', noCheck = false } = {}) {
+  return { kind: 'result', tier, choice, amount, noCheck };
 }
 
 const HOST_CONTEXT = Symbol('fabricate-item-details');
@@ -70,10 +70,16 @@ function toolRow(source, details) {
   return { good: true, name: t('ToolHeld'), detail };
 }
 
+// A tier names the outcome; a recipe with no check is simply crafted; any other result needs a check.
+function resultName(source) {
+  if (source.tier) return t('FromTier', { tier: source.tier });
+  return t(source.noCheck ? 'FromCraft' : 'FromCheck');
+}
+
 function resultRow(source) {
   return {
     good: true,
-    name: source.tier ? t('FromTier', { tier: source.tier }) : t('FromCheck'),
+    name: resultName(source),
     detail: source.choice ? t('IfChosen') : '',
     qty: source.amount,
   };

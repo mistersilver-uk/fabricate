@@ -8,6 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | already-localized string | `''` | The accessible name: the row's visible name, its state and the verb that opens it. |
+  | `stretch` | boolean | `false` | Extends the press target over the nearest positioned ancestor, so a row or chip with no other control opens on a press anywhere in it; the caller makes that ancestor `position: relative`. |
   | `onclick` | function | `undefined` | Called with the click event; the caller opens its modal from it. |
   | `children` | snippet | `undefined` | The row's identity. |
 
@@ -18,12 +19,19 @@
   - `{...rest}` lands on the button, after `class`, for a test or screenshot hook.
 -->
 <script>
-  let { label = '', onclick = undefined, children = undefined, ...rest } = $props();
+  let {
+    label = '',
+    stretch = false,
+    onclick = undefined,
+    children = undefined,
+    ...rest
+  } = $props();
 </script>
 
 <button
   type="button"
   class="fab-details-button"
+  class:is-stretched={stretch}
   aria-label={label || undefined}
   data-keyboard-focus="true"
   {onclick}
@@ -51,6 +59,12 @@
     line-height: inherit;
     text-align: start;
     cursor: pointer;
+  }
+
+  .fab-details-button.is-stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
 
   .fab-details-button:hover {

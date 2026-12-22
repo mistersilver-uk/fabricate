@@ -37,7 +37,7 @@
     detailsOpener(host, item?.detailsKey, {
       name: item?.name ?? '',
       state: amount,
-      source: () => resultSource({ choice, amount }),
+      source: () => resultSource({ choice, amount, noCheck: host?.noCheck }),
     })
   );
 </script>
@@ -57,7 +57,12 @@
 {:else}
   <li class={shape.base} data-award-kind={kind} data-io-output={kind}>
     {#if opener}
-      <DetailsButton label={opener.label} onclick={opener.open} data-details-key={item.detailsKey}>
+      <DetailsButton
+        stretch
+        label={opener.label}
+        onclick={opener.open}
+        data-details-key={item.detailsKey}
+      >
         {@render identity()}
       </DetailsButton>
     {:else}
@@ -70,6 +75,7 @@
 <style>
   /* The output pill draws no box: its group's Well is the only container, and the roll pill is a single line. */
   .crafting-io-output {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);

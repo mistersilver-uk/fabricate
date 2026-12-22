@@ -124,6 +124,7 @@
             <span class="consumption-plan-identity">
               {#if open}
                 <DetailsButton
+                  stretch
                   label={open.label}
                   onclick={open.open}
                   data-details-key={ingredientDetailsKey(row, stepId)}
@@ -209,6 +210,7 @@
   }
 
   .consumption-plan-row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);

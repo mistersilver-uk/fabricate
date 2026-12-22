@@ -58,6 +58,10 @@
     get sheet() {
       return sheet;
     },
+    /** True when the selected recipe rolls no check, so its results come from crafting alone. */
+    get noCheck() {
+      return recipe != null && !recipe.check;
+    },
     /** Whether the selected recipe holds an entry for `key`: only such a row opens. */
     has: (key) => Boolean(key) && Boolean(entries?.[key]),
     /** The key of the result entry for `resultId`, whichever step prefix it carries, else `''`. */
