@@ -165,10 +165,12 @@ export const CASES = Object.freeze([
   }),
   detailsCase({
     id: 'player-crafting-item-details-long-narrow',
-    label: 'long own text in a narrow window',
+    label: 'long own text scrolling above the sheet button in a narrow window',
     state: 'disclosure-details',
     recipe: ['sm-r-tidebound', 'Tidebound'],
     key: 'result:sm-r-tidebound-edge',
+    expect: '[data-item-details-sheet]',
+    expectScrollable: DESCRIPTION,
     position: NARROW,
     kinds: ['player', 'crafting', 'responsive'],
   }),

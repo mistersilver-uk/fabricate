@@ -27,6 +27,7 @@ const TIDEBOUND_TEXT = [
   'The harbourmaster at Saltreach keeps one of these above her door and has never said how she came by it. She will buy a second, no questions asked, and she will want to see it wet.',
   'The blade takes its edge from the quench, not the stone. Sharpen it on a whetstone and it goes dull; leave it overnight in seawater and it will take a hair off your arm by morning.',
   'It pulls gently towards the nearest open water. Most people never notice. Those who sleep with it under the bed tend to wake facing the coast.',
+  'Wrap it in oiled sailcloth between uses, never leather. Leather takes the damp out of the blade, and the blade will want it back from whatever it touches next.',
   'Carried inland for more than a month it begins to rust from the tip. The rust brushes off, but the pull gets stronger, and by the third month you will find yourself choosing roads that run downhill.',
 ].join('\n\n');
 
@@ -42,7 +43,13 @@ function componentOf(content, id) {
 }
 
 /** Item ids whose documents answer an Observer test and own a sheet, so their button draws. */
-const SHEET_DOCUMENT_IDS = Object.freeze(['rw-bar', 'rw-chalk', 'sm-horseshoe', 'rw-blade-master']);
+const SHEET_DOCUMENT_IDS = Object.freeze([
+  'rw-bar',
+  'rw-chalk',
+  'sm-horseshoe',
+  'rw-blade-master',
+  'sm-dagger',
+]);
 
 /** A Tool no actor holds, so its row reads Missing. */
 const QUENCH_TOOL = Object.freeze({
@@ -112,7 +119,7 @@ function seedTidebound(content) {
       id: 'sm-r-tidebound-edge',
       componentId: 'sm-dagger',
       quantity: 1,
-      disclosure: { description: 'own', text: TIDEBOUND_TEXT },
+      disclosure: { description: 'own', text: TIDEBOUND_TEXT, openSheet: true },
     },
   ];
 }

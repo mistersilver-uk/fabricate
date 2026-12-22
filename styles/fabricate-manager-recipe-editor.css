@@ -1187,10 +1187,10 @@
   gap: var(--fab-space-1);
 }
 
-/* The line controls follow the name cell, which grows to 180px at most and breaks its line only under 150px, because a wrapping row breaks by basis before anything shrinks, so the controls fit beside a still readable name; the controls box takes the slack so the amount group stays at the end. */
+/* The line controls follow the name cell, which grows to 180px at most and breaks its line only under 140px, because a wrapping row breaks by basis before anything shrinks, so the controls fit beside a still readable name; the controls box takes the slack so the amount group stays at the end. */
 .fabricate-picker-row:has(> .manager-recipe-subject-controls) > .manager-recipe-option-name-field {
-  flex: 1 1 150px;
-  min-width: 150px;
+  flex: 1 1 140px;
+  min-width: 140px;
   max-width: 180px;
 }
 
@@ -1230,7 +1230,7 @@
 }
 
 /* Under the width one line needs, the row takes two: the lead plate, kind and name, then the toggle, the amount and the remove at the end, with any error across the row below. The controls box steps aside so `order` places its children, and `::after` is the line break. */
-@container fabricate-result-rows (max-width: 734px) {
+@container fabricate-result-rows (max-width: 724px) {
   .fabricate-manager .manager-recipe-ingredient-set-groups > .manager-recipe-ingredient-option-row.is-result {
     align-items: center;
     row-gap: var(--fab-space-1);
@@ -1282,7 +1282,7 @@
 }
 
 /* An All-of box's rows wrap the same way as the members around it, against the same list. */
-@container fabricate-result-members (max-width: 826px) {
+@container fabricate-result-members (max-width: 816px) {
   .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) {
     row-gap: var(--fab-space-1);
   }

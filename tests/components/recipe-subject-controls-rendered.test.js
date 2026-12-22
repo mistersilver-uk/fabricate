@@ -420,9 +420,10 @@ describe('the result-row wrap rules over the real editor rows', () => {
         members: await page.evaluate(narrowestOneLine, MEMBERS),
       };
       assert.ok(fit.flat !== null && fit.members !== null, JSON.stringify(fit));
-      // The flat list is about 745px wide at the 1024px floor, so its rows hold one line there.
+      // A routed result set's list is 734px wide at the 1024px floor, the narrowest a flat row meets
+      // there, so the rule stays under it.
       assert.ok(
-        RULE.flat <= 740,
+        RULE.flat < 734,
         `the flat rule ${RULE.flat}px leaves the floor's rows on one line`
       );
       const name = await page.evaluate(
@@ -436,7 +437,7 @@ describe('the result-row wrap rules over the real editor rows', () => {
         },
         [FLAT, fit.flat]
       );
-      assert.ok(name >= 150, `the name keeps ${name}px at the narrowest one-line width`);
+      assert.ok(name >= 140, `the name keeps ${name}px at the narrowest one-line width`);
       // The rules sit 8 to 12 px above Arial's fit, which Signika's wider glyphs eat.
       for (const key of ['flat', 'members']) {
         const margin = RULE[key] - (fit[key] - 1);
