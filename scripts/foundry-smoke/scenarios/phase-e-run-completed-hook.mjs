@@ -15,7 +15,6 @@ import {
   giveHeld,
   grantKnowledge,
   heldCopy,
-  recipeData,
   restoreLearnedRecipes,
   seedWithRollback,
 } from '../pageOps/iterativeForge.mjs';
@@ -33,8 +32,8 @@ const PLAYER = 'Fabricate Gatherer';
 const HOOK = 'fabricate.crafting.runCompleted';
 const LOG = '__fabricateRunCompletedLog';
 const PICK_ID = 'smoke-award-pick';
-// One each for the player's craft, the timed craft and the salvage; the seed holds the choice's.
-const EXTRA_TOKENS = 3;
+// One each for the player's craft and the salvage; the seed holds the choice's.
+const EXTRA_TOKENS = 2;
 const TIMED_SECONDS = 60;
 const POLL_MS = 250;
 const DWELL_MS = 1500;
@@ -298,7 +297,7 @@ async function provePlayerSalvage(ctx, forge, player) {
 }
 
 /**
- * On top of the award forge: a timed recipe, knowledge of every recipe, three more held tokens,
+ * On top of the award forge: a timed recipe, knowledge of every recipe, two more held tokens,
  * and the token salvaging into one charm with no check. Answers the ids the cases read. The award
  * seed rolls itself back; a throw after it deletes what both made and restores the world.
  */
@@ -317,28 +316,36 @@ async function seedHookForge(ctx) {
   });
 }
 
+/**
+ * A minute at the bench for one charm. World time completes only a stage that takes no input, and
+ * only an explicit step may hold an ingredient set with nothing in it.
+ */
+export function timedRecipeData({ systemId, charmComponentId }, img) {
+  return {
+    name: 'Smoke run hook timed',
+    description: 'A minute at the bench, one charm.',
+    craftingSystemId: systemId,
+    img,
+    steps: [
+      {
+        name: 'Bench',
+        ingredientSets: [{ ingredientGroups: [] }],
+        resultGroups: [
+          { name: 'Charm', results: [{ componentId: charmComponentId, quantity: 1 }] },
+        ],
+        timeRequirement: { minutes: TIMED_SECONDS / 60, hours: 0, days: 0, months: 0, years: 0 },
+      },
+    ],
+  };
+}
+
 /** The timed recipe, the knowledge, the extra tokens and the salvage the cases need. */
 async function extendForge(page, forge, track) {
   const token = await page.evaluate((id) => {
     const { name, type, img, uuid } = game.items.get(id);
     return { name, type, img, uuid };
   }, forge.itemIds[0]);
-  forge.timedId = await createRecipe(
-    page,
-    {
-      ...recipeData({
-        name: 'Smoke run hook timed',
-        description: 'One token, a minute at the bench, one charm.',
-        systemId: forge.systemId,
-        img: token.img,
-        ingredientName: 'Token',
-        ingredientComponentId: forge.tokenComponentId,
-        result: { name: 'Charm', componentId: forge.charmComponentId },
-      }),
-      timeRequirement: { minutes: TIMED_SECONDS / 60, hours: 0, days: 0, months: 0, years: 0 },
-    },
-    track
-  );
+  forge.timedId = await createRecipe(page, timedRecipeData(forge, token.img), track);
   for (const recipeId of [forge.loreId, forge.timedId]) {
     await grantKnowledge(page, { actorId: forge.crafterId, recipeId });
   }

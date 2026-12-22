@@ -363,7 +363,6 @@ async function runReadyStartupSequence(io) {
   registerFabricateConfig();
   io.bindFabricateGlobal();
   await io.fabricate.initialize();
-  await io.processFabricateWorldTime();
   await io.runRecipeItemFlagAutoStamp();
   await io.runComponentFlagAutoStamp();
   // After the component stamp and `initialize()`'s `1.15.0` migration, whose tool refs it reads.
@@ -494,6 +493,8 @@ export async function registerReadyHooks(io) {
     registerDirectoryButtonHooks(io);
     registerSettingChangeBridge(io);
     registerJournalAuthorityHooks(io);
+    // After the socket router: a player's catch-up asks the GM and awaits the reply it carries.
+    await io.processFabricateWorldTime();
   } catch (error) {
     // The installer never runs after a failed step, so its `settled` waiters get an empty summary.
     settleSkippedPublications();
