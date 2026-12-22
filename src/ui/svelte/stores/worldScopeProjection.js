@@ -25,6 +25,8 @@
 import {
   COMPONENT_SCOPE,
   COMPONENT_SECTIONS,
+  indexInSystemComponents,
+  memberRecord,
   normalizeComponentEssenceMap,
 } from '../../../systems/componentScope.js';
 import { ESSENCE_SCOPE, ESSENCE_SECTIONS } from '../../../systems/essenceScope.js';
@@ -440,35 +442,6 @@ function indexMemberships(memberships) {
 }
 
 /**
- * Index every crafting system's IN-SYSTEM component rows, keyed `systemId` then component id.
- *
- * The one union fact this projection re-derives, and only for the component leg. The projection
- * publishes the corpus, but a world screen stating "which map does this system resolve" cannot
- * answer it from the corpus alone: an overriding system's map is its in-system row — the
- * membership record's stored block is the dormant copy and does not win while
- * `## CraftingSystem` requirement 36 holds — so the roster's rows are the other half of the
- * answer. One pass over the raw roster per publish, the same walk the vocabulary leg already
- * takes over `systems[].components`.
- *
- * @param {unknown} systems The RAW crafting-system roster.
- * @returns {Map<string, Map<string, object>>}
- */
-function indexInSystemComponents(systems) {
-  const bySystem = new Map();
-  for (const system of Array.isArray(systems) ? systems : []) {
-    const systemId = typeof system?.id === 'string' ? system.id : String(system?.id ?? '');
-    if (!systemId) continue;
-    const rows = new Map();
-    for (const component of Array.isArray(system?.components) ? system.components : []) {
-      const id = typeof component?.id === 'string' ? component.id.trim() : '';
-      if (id && !rows.has(id)) rows.set(id, component);
-    }
-    bySystem.set(systemId, rows);
-  }
-  return bySystem;
-}
-
-/**
  * Whether a descriptor's scope declares the component `essences` section — derived from the
  * section list rather than tested against the entity type, so a second type declaring the
  * section would answer the new shape without this file changing.
@@ -636,7 +609,7 @@ function entryHasSourceLink(entity) {
  * @param {Map<string, object>} membershipIndex
  * @param {Record<string, object>|null} [usage] World-wide reference counts per entity id.
  * @param {Map<string, Map<string, object>>} [inSystemIndex] Each system's in-system rows, from
- *   {@link indexInSystemComponents}; read for the component `essences` section alone.
+ *   {@link indexInSystemComponents}, on the component leg alone: its essence map and membership.
  * @returns {object}
  */
 function buildEntry(
@@ -646,7 +619,7 @@ function buildEntry(
   systems,
   membershipIndex,
   usage = null,
-  inSystemIndex = new Map()
+  inSystemIndex = null
 ) {
   const inheritCounts = {};
   for (const section of descriptor.sections) inheritCounts[section] = 0;
@@ -654,7 +627,8 @@ function buildEntry(
   const entityUsage = usage?.[entity.id] ?? null;
   let membershipCount = 0;
   for (const system of systems) {
-    const membership = membershipIndex.get(membershipKey(entity.id, system.id)) ?? null;
+    const inSystemRow = inSystemIndex?.get(system.id)?.get(entity.id) ?? null;
+    const membership = memberRecord(membershipIndex, inSystemIndex, entity.id, system.id);
     if (membership) {
       membershipCount += 1;
       for (const section of descriptor.sections) {
@@ -668,7 +642,7 @@ function buildEntry(
         membership,
         worldDefault,
         entityUsage?.recipeCountBySystem?.[system.id],
-        inSystemIndex.get(system.id)?.get(entity.id) ?? null
+        inSystemRow
       )
     );
   }
@@ -756,7 +730,7 @@ export function projectWorldScopeEntity({
   const membershipIndex = indexMemberships(corpus.membership);
   const projectedSystems = projectSystems(systems);
   // Walked only for a scope that resolves `essences`; the other two legs never touch the rows.
-  const inSystemIndex = resolvesEssences(descriptor) ? indexInSystemComponents(systems) : new Map();
+  const inSystemIndex = resolvesEssences(descriptor) ? indexInSystemComponents(systems) : null;
   const state = {
     entityType,
     sections: [...descriptor.sections],

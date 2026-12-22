@@ -1,6 +1,7 @@
 import {
   defineScope,
   isSectionInherited,
+  membershipKey,
   normalizeMemberships,
   normalizeWorldDefaults,
   resolveScopedDefinition,
@@ -159,4 +160,62 @@ export function resolveComponentScope(worldCorpus, systemId, systemComponents) {
     resolve: resolveComponent,
     entityType: 'components',
   });
+}
+
+/**
+ * The in-system component row a joined world component is seeded with: the world entity's
+ * identity and its three source-link fields, and nothing else.
+ */
+export function worldComponentAdoptionSeed(entity) {
+  const originItemUuid = entity?.originItemUuid ?? entity?.registeredItemUuid ?? null;
+  return {
+    id: String(entity?.id ?? ''),
+    name: entity?.name ?? null,
+    img: entity?.img ?? null,
+    description: entity?.description ?? '',
+    originItemUuid,
+    registeredItemUuid: entity?.registeredItemUuid ?? originItemUuid,
+    aliasItemUuids: Array.isArray(entity?.aliasItemUuids) ? [...entity.aliasItemUuids] : [],
+  };
+}
+
+/**
+ * Index every crafting system's IN-SYSTEM component rows, keyed `systemId` then component id.
+ *
+ * The one union fact the world-scope projection re-derives, and only for the component leg. It
+ * publishes the corpus, but a world screen stating "which map does this system resolve" cannot
+ * answer it from the corpus alone: an overriding system's map is its in-system row — the
+ * membership record's stored block is the dormant copy and does not win while
+ * `## CraftingSystem` requirement 36 holds — so the roster's rows are the other half of the
+ * answer. One pass over the raw roster per publish, the same walk the vocabulary leg already
+ * takes over `systems[].components`.
+ *
+ * @param {unknown} systems The RAW crafting-system roster.
+ * @returns {Map<string, Map<string, object>>}
+ */
+export function indexInSystemComponents(systems) {
+  const bySystem = new Map();
+  for (const system of Array.isArray(systems) ? systems : []) {
+    const systemId = typeof system?.id === 'string' ? system.id : String(system?.id ?? '');
+    if (!systemId) continue;
+    const rows = new Map();
+    // ratchet-exempt(world-scope): parameter, the projection's raw roster; kept beside the seed rule
+    for (const component of Array.isArray(system?.components) ? system.components : []) {
+      const id = typeof component?.id === 'string' ? component.id.trim() : '';
+      if (id && !rows.has(id)) rows.set(id, component);
+    }
+    bySystem.set(systemId, rows);
+  }
+  return bySystem;
+}
+
+/**
+ * The membership record that makes the entity a member of one system, or `null`. Where an
+ * in-system index is given, a record whose system holds no row is no membership: the read union
+ * draws nothing for it, so counting it would list a member no system read can find.
+ */
+export function memberRecord(membershipIndex, inSystemIndex, entityId, systemId) {
+  const membership = membershipIndex.get(membershipKey(entityId, systemId)) ?? null;
+  if (!inSystemIndex) return membership;
+  return inSystemIndex.get(systemId)?.has(entityId) ? membership : null;
 }

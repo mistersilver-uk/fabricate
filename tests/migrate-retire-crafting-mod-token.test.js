@@ -427,11 +427,11 @@ test('the runner applies 1.21.0 to craftingSystems and bumps the migration versi
   // both character libraries, `1.29.0` folds manual force lists into their picked lists,
   // `1.30.0` lifts components, essences and tools to world scope, `1.31.0` backfills each
   // system's own tool prerequisites and check bonus as its own override, through `1.34.0`'s
-  // essence merge, `1.35.0`'s alchemy break-tools-on-fail default and `1.36.0`'s identity
-  // reconciliation.
-  assert.equal(result.ran, 16);
+  // essence merge, `1.35.0`'s alchemy break-tools-on-fail default, `1.36.0`'s identity
+  // reconciliation and `1.37.0`'s component row seed.
+  assert.equal(result.ran, 17);
   assert.equal(store.get('craftingSystems')[0].craftingCheck.simple.rollFormula, '1d20');
-  assert.equal(store.get('migrationVersion'), '1.36.0');
+  assert.equal(store.get('migrationVersion'), '1.37.0');
 });
 
 // THE CHANNEL. The counts reach `main.js` ONLY through a transient field the runner

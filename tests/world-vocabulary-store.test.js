@@ -307,10 +307,11 @@ test('silentlyDeletable is COMPUTED from the corpus, and is narrower than the co
       'c2|sys-c': { entityId: 'c2', systemId: 'sys-c', inherit: {} },
     },
   });
+  const held = { 'sys-a': ['c1'], 'sys-b': ['c1'], 'sys-c': ['c2'] };
   const systems = ['sys-a', 'sys-b', 'sys-c', 'sys-d', 'sys-e'].map((id) => ({
     id,
     name: id,
-    components: [],
+    components: (held[id] ?? []).map((componentId) => ({ id: componentId })),
   }));
 
   const { worldScope } = buildWorldScopeState({

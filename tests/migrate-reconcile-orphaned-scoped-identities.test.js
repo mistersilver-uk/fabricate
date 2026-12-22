@@ -326,7 +326,7 @@ test('the runner captures the report into the summary, never persists it, and a 
   const summary = await runner.run();
   assert.deepEqual(ids(summary.scopedIdentityReconcileReport.created), ['sys-a/fire']);
   assert.deepEqual(writes, ['essenceScope', 'migrationVersion']);
-  assert.equal(store.get('migrationVersion'), '1.36.0');
+  assert.equal(store.get('migrationVersion'), '1.37.0');
   assert.ok(!JSON.stringify([...store.values()]).includes('_scopedIdentityReconcileReport'));
 
   store.set('migrationVersion', '1.35.0');

@@ -13,9 +13,9 @@ import {
 import {
   COMPONENT_SYSTEMS,
   componentCorpus,
+  componentScopeFor,
   recordingComponentActions,
 } from '../helpers/componentScopeMountModules.js';
-import { projectWorldScopeEntity } from '../../src/ui/svelte/stores/worldScopeProjection.js';
 import { installKeyedI18n, localized, localizedIn, mentions, rendered } from '../helpers/localizedCopy.js';
 // The category card's one control is the shared `<Select>`, so choosing a value is
 // an open-then-click on a panel portaled onto the mount target rather than a `change` event.
@@ -50,11 +50,7 @@ async function drain() {
 }
 
 function scopeFor(overrides) {
-  return projectWorldScopeEntity({
-    entityType: 'component',
-    corpus: componentCorpus(overrides),
-    systems: COMPONENT_SYSTEMS,
-  });
+  return componentScopeFor(overrides);
 }
 
 /** This system's own tag vocabulary, as `{tag, checked}` records. */
