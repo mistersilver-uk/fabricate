@@ -260,6 +260,8 @@ const SITES = Object.freeze([
         'src/ui/svelte/util/rollPromptOrigin.js',
         'src/ui/svelte/apps/inventory/detail/salvage/salvageAction.js',
         'src/systems/salvageMessages.js',
+        'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+        'src/ui/presenters/itemDetailsKeys.js',
       ],
       compiled: [
         ...PLAYER_APP_COMPILED_MODULES,
@@ -291,6 +293,7 @@ const SITES = Object.freeze([
         'src/ui/svelte/apps/inventory/detail/InventoryDetailPager.svelte',
         'src/ui/svelte/apps/inventory/detail/InventorySalvagePanel.svelte',
         'src/ui/svelte/apps/inventory/detail/InventorySystemSelector.svelte',
+        'src/ui/svelte/components/DetailsButton.svelte',
       ],
       rootClass: 'fabricate-app',
     }),

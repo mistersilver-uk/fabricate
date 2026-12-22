@@ -629,6 +629,14 @@ A partial or unconfirmed effect stays recovery-required with its confirmed prefi
 - **`fromUuidSync` answers a compendium INDEX entry for an unloaded compendium document, and an index entry carries no `documentName` and no `type`.**
 Core's compendium index is deliberately thin (`compendiumIndexFields` on `CompendiumCollection`, `client/documents/collections/compendium-collection.mjs`), and a Macro's index entry in particular carries no `type` at all (`common/documents/macro.mjs`).
 Code that resolves a macro reference synchronously — the additional-dice readiness row in `src/ui/svelte/apps/manager/checks/countReadiness.js` is one — must tell apart three answers: `null` (missing), a loaded Document (test `documentName`, then `type`), and an unloaded index entry with no `documentName` at all (unresolved rather than invalid, because its type cannot be known without loading it).
+- **A compendium Document's permission is its pack's role ownership, and an Item's sheet opens at LIMITED.**
+V13.351 `Document#getUserLevel` returns `this.compendium.getUserLevel(user)` for a packed document, and the pack takes the highest level among the roles the user holds in `pack.ownership`, whose default is `{ PLAYER: 'OBSERVER', ASSISTANT: 'OWNER' }`, so a player passes an Observer test on a compendium Item unless the GM narrowed the pack.
+A world or embedded Item reads `ownership[user.id] ?? ownership.default`, and an Item set to INHERIT defers to its parent Actor.
+`CompendiumCollection#testUserPermission` does not test `isBanned`, so a check over every user must drop banned users itself, as `findObserverHolders` (`src/ui/managerObserverServices.js`) does.
+Core's document sheets (V1 and V2) view at LIMITED, so a Fabricate gate of Observer on a button that opens one is stricter than the sheet, which is intended.
+`fromUuid` on a compendium uuid is a server round trip that answers `null` when no collection resolves and can reject, so a gate over it needs `try`/`catch` and an async read, never `fromUuidSync`, whose index entry has no `testUserPermission`.
+`Document#sheet` can be `null`, and `sheet.render(true)` is accepted by both application generations, so `src/ui/svelte/util/itemSheetAccess.js` calls it without a version branch.
+These were read from the V13.351 source and not re-read against V14.365.
 - **Foundry has no atomic increment or compare-and-set on a Document field.**
 Every write is read-then-`update`, so two clients writing the same path at nearly the same moment can both read the pre-write value, and one decrement is lost.
 The additional-dice spend queue (`additionalDice.js`, keyed by actor UUID plus path, or by the spend-macro UUID alone) only serializes spends issued from ONE client.

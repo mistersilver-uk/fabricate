@@ -13,6 +13,10 @@
       "reason": "domain-coupled: its options are crafting candidate records, and held, claimed and candidateReading are read while Fabricate renders."
     },
     {
+      "path": "src/ui/svelte/components/DetailsButton.svelte",
+      "reason": "no-consumer: it opens a modal only Fabricate's crafting detail holds, and a companion's own row opens through its own button."
+    },
+    {
       "path": "src/ui/svelte/components/EssencePool.svelte",
       "reason": "domain-coupled: its thresholds, allocation and sources are Fabricate essence records, and its readings run while Fabricate renders."
     },

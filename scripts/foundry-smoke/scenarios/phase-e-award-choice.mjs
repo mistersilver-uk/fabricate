@@ -458,7 +458,7 @@ async function chooseFrom(clientPage, { actorUuid, runId, expectedRevision, requ
 }
 
 /** Fail on any unwaived console or page error a joined client raised. */
-function assertCleanConsole(client, label) {
+export function assertCleanConsole(client, label) {
   const errors = client.errors();
   if (errors.length > 0) throw new Error(`the ${label} client logged: ${errors.join(' | ')}`);
 }

@@ -11,19 +11,42 @@
   import Kicker from '../../../components/Kicker.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
+  import { detailsOpener, getItemDetailsHost, resultSource } from '../itemDetailsContext.js';
 
   let { tiers = [], reachedId = null } = $props();
 
+  const host = getItemDetailsHost();
+
   /** One award as a chip: an item's count, a reward's own amount, a choice group's members. */
-  function awardRow(item) {
+  function awardRow(item, tierName) {
     const group = item?.kind === 'group';
+    const quantity = group ? null : (item?.amountText ?? `×${item?.qty ?? 1}`);
+    const opener = detailsOpener(host, item?.detailsKey, {
+      name: item?.name ?? '',
+      state: quantity ?? '',
+      source: () => resultSource({ tier: tierName, amount: quantity ?? '' }),
+    });
     return {
       name: item?.name,
+      id: item?.detailsKey || '',
       ...resolveCraftingArt(item?.img, item?.glyph),
-      quantity: group ? null : (item?.amountText ?? `×${item?.qty ?? 1}`),
+      quantity,
       detail: group ? (item.members ?? []).map((member) => member.name).join(' · ') : '',
       props: { 'data-award-kind': item?.kind ?? 'component' },
+      openLabel: opener?.label ?? '',
+      openKey: opener ? item.detailsKey : '',
+      open: opener?.open,
     };
+  }
+
+  /** Keys each yield by its entry, so an unveiled yield keeps focus; a repeat takes its position. */
+  function uniqueIds(yields) {
+    const seen = [];
+    return yields.map((item, index) => {
+      const id = item.id && !seen.includes(item.id) ? item.id : `${item.id || 'award'}#${index}`;
+      seen.push(id);
+      return { ...item, id };
+    });
   }
 
   const rows = $derived(
@@ -33,7 +56,9 @@
       name: (tier.names ?? []).join(', '),
       fail: !tier.success,
       props: { 'data-tier-success': tier.success ? 'true' : 'false' },
-      yields: (tier.awardedResults ?? []).map(awardRow),
+      yields: uniqueIds(
+        (tier.awardedResults ?? []).map((item) => awardRow(item, (tier.names ?? []).join(', ')))
+      ),
     }))
   );
 </script>
@@ -47,6 +72,7 @@
       tiers={rows}
       emptyTierText={localize('FABRICATE.App.Crafting.Detail.TierNoAward')}
       {reachedId}
+      onYield={(item) => item.open?.()}
       reachedLabel={localize('FABRICATE.App.Crafting.Detail.YourRoll')}
       successLabel={localize('FABRICATE.Check.Evidence.Success')}
       failureLabel={localize('FABRICATE.Check.Evidence.Failure')}

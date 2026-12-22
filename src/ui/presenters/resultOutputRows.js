@@ -14,6 +14,7 @@ import {
 } from '../../utils/scalars.js';
 
 import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
+import { failClosedVeil, veiledOutputRow } from './resultIdentity.js';
 import { RESULT_KIND_GLYPHS } from './resultKindGlyphs.js';
 
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
@@ -123,15 +124,22 @@ function rewardRow(result, { units, taughtName, localize }) {
   };
 }
 
+/** `row` with the `detailsKey` that opens `result`'s item details, where the caller keys one. */
+function withDetailsKey(row, result, context) {
+  const detailsKey = context.detailsKey?.(result) ?? null;
+  return detailsKey ? { ...row, detailsKey } : row;
+}
+
 /**
  * Flatten resolved result groups into `{ name, img, qty }` rows; a non-component row adds `kind`,
- * `glyph`, `amountText` and `reason`, so a component row is exactly the row it always was.
- * `currencyUnits()` answers the world's normalized units, read only when a currency row needs them,
- * and `taughtName(recipeId)` a taught recipe's name only where the viewer may read it.
+ * `glyph`, `amountText` and `reason`. `currencyUnits()` answers the world's normalized units, read
+ * only when a currency row needs them, and `taughtName(recipeId)` a taught recipe's name only where
+ * the viewer may read it. A component `veiled(result)` answers true for (every hidden one when the
+ * caller passes none) is its stand-in alone; `detailsKey(result)` adds the key its details open by.
  */
-export function resultOutputRows(groups, { system, currencyUnits, taughtName, localize }) {
+export function resultOutputRows(groups, context) {
+  const { system, currencyUnits, taughtName, localize, veiled = failClosedVeil } = context;
   const byId = new Map(resolvedComponentsFor(system).map((component) => [component.id, component]));
-  const context = { system, currencyUnits, taughtName, localize };
   return list(groups).flatMap((group) =>
     list(group?.results).map((result) => {
       if (isChoiceGroup(result)) return groupRow(result, context);
@@ -139,12 +147,14 @@ export function resultOutputRows(groups, { system, currencyUnits, taughtName, lo
       if (kindOf(result) !== 'component') {
         return rewardRow(result, { units: currencyUnits?.() ?? [], taughtName, localize });
       }
+      if (veiled(result)) return withDetailsKey(veiledOutputRow(result, localize), result, context);
       const component = result?.componentId ? byId.get(result.componentId) : null;
-      return {
+      const row = {
         name: stringOrEmpty(component?.name) || localize(UNKNOWN_COMPONENT_KEY),
         img: stringOrNull(component?.img),
         qty: Number(result?.quantity || 1),
       };
+      return withDetailsKey(row, result, context);
     })
   );
 }

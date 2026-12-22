@@ -1,0 +1,81 @@
+---
+layout: default
+title: Crafting Details
+nav_order: 4
+parent: Player App
+---
+
+# Crafting Details
+
+Select a recipe on the **Crafting** tab and press a component you will spend, a Tool you need or an item you will get.
+A window opens that says what the item is and what part it plays in this craft.
+Close it with **Close** or Escape, and focus returns to the row you pressed.
+
+{: .note }
+> Your GM decides how much each window says.
+> By default it shows the picture, the name, what you own and the item's tags, with no description.
+
+## What the window shows
+
+The window shows the item's picture and name, how many you own, and chips for its kind and tags.
+A description appears only when your GM chose to show one, either the item's own text or text written for this recipe.
+When your GM chose the item's own text and the item has none, the window says "This item has no description."
+
+Below that, a short section says what the row does in this craft.
+
+- An ingredient is headed **This craft will use**.
+  It says how many of your items the craft spends and how many are left after.
+  When you are short, it says how many you have and how many more you need.
+- A Tool is headed **This craft needs**.
+  It says whether you have it, and whether it is used up or can break.
+- An item you will get is headed **You get this from**.
+  It says which outcome awards it, such as a successful check, or "Crafting this recipe" when the recipe has no check.
+  A choice between rewards adds "If you choose it".
+
+## Rows that open
+
+You can open component and Tool rows in the consumption plan and the Tools table.
+You can open the items a recipe gives, in every step, in each outcome and on each progressive stage.
+The members of a choice and the parts of an **All of** reward open too.
+
+Tag, currency and essence rows do not open, and neither do currency and recipe-knowledge rewards or the Shopping List.
+Alchemy and Iterative recipes have their own screens and do not open this window.
+
+## Results kept secret
+
+Your GM can keep a result secret until your character has made it.
+Until then its row shows a question mark, a stand-in name and its quantity, and the window shows an **Undiscovered** chip and any hint your GM wrote.
+Without a hint it says "You’ll find out what this is once you’ve made it."
+It shows no picture, tags, description or item sheet for the real item.
+Where the GM wrote no name, the stand-in reads "Unknown item".
+
+A secret result may be one of several rewards you choose between.
+You then choose by its stand-in name, without knowing what it is.
+
+Each of your characters keeps its own record, and it applies to one recipe only.
+Making the item through another recipe does not reveal it here.
+Your GM always sees the real item.
+
+## When you discover a result
+
+When a craft makes a secret result for your character, the run summary shows a notice, "You discovered" and the item's name.
+It also says what you knew it as, and **View details** opens the item's window.
+From then on the row shows the real item for that character, with a **Discovered** chip in its window.
+
+The notice appears only for a craft you run yourself.
+When you discover a result another way, such as a timed craft that finishes later or a reward you choose in the [Journal]({% link player-app/journal.md %}), you see no notice.
+The Journal names the item, and the row shows the real item the next time you look.
+
+## Opening the item sheet
+
+When your GM allows it, the window offers **Open item sheet**.
+The details window closes and the item's sheet opens.
+
+The button appears only when all of these hold.
+
+- Your GM allowed the sheet for that line.
+- You have Observer access to the item, so ask your GM if the button is missing.
+- The item still exists.
+- The result is not still secret.
+
+Fabricate never raises anyone's access, and Foundry still decides what the sheet shows you.

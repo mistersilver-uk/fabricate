@@ -38,6 +38,8 @@
     canAddSet = false,
     // Forwarded to every set card: a snippet `(option, onChange)` beneath each ingredient row.
     optionDetail = null,
+    // Forwarded to every set card: a snippet `(entry, update)` after each row's name field.
+    subjectControls = null,
     // The system's resolution mode: only a mode whose recipes may offer an All-of Alternative
     // lets a member row offer `and`. `announce(message)` is the tab's polite region.
     resolutionMode = '',
@@ -105,6 +107,7 @@
         {currencyUnits}
         {currencyEnabled}
         {optionDetail}
+        {subjectControls}
         {allowAllOf}
         {announce}
         onChange={(nextSet) => onChange(withSoleEntry(sets, nextSet))}
@@ -142,6 +145,7 @@
             {currencyUnits}
             {currencyEnabled}
             {optionDetail}
+            {subjectControls}
             {allowAllOf}
             {announce}
             defaultName={defaultSetName(index)}

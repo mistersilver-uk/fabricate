@@ -189,6 +189,11 @@ const harness = createMountedComponentHarness({
     'src/utils/rollFormulaRollability.js',
     'src/utils/sourceReferenceUnion.js',
     'src/utils/sourceUuid.js',
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
+    'src/ui/svelte/actions/scrim.js',
+    'src/ui/svelte/util/modalFocus.js',
+    'src/ui/svelte/util/itemSheetAccess.js',
   ],
   compiledModules: [
     ...WORKPIECE_VIEW_COMPILED_MODULES,
@@ -334,6 +339,11 @@ const harness = createMountedComponentHarness({
     ...MARKS_AND_NOTICES_COMPILED_MODULES,
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/apps/FabricateAppRoot.svelte',
+    'src/ui/svelte/apps/crafting/ItemDetailsModal.svelte',
+    'src/ui/svelte/apps/crafting/DiscoveryNotices.svelte',
+    'src/ui/svelte/components/DetailsButton.svelte',
+    'src/ui/svelte/components/Modal.svelte',
+    'src/ui/svelte/apps/crafting/ItemDetailsProvider.svelte',
   ],
   // The real Actor selection store, for the companion's `selectActor` path.
   runeModules: ['src/ui/svelte/stores/actorBarStore.svelte.js'],
@@ -1232,6 +1242,11 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
             loads.push(['crafting', ...args]);
           },
         },
+        inventory: {
+          reloadOnDocumentChange: () => {
+            loads.push(['inventory']);
+          },
+        },
       });
       const fire = (id) => hooks.callAll('updateActor', { id }, runFlag);
       loads.length = 0;
@@ -1239,7 +1254,7 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       assert.deepEqual(loads, [['journal', true]]);
       loads.length = 0;
       fire('actor-C');
-      assert.deepEqual(loads, [['crafting', true]]);
+      assert.deepEqual(loads, [['crafting', true], ['inventory']]);
       loads.length = 0;
       craftingActor = 'actor-Z';
       journalActor = 'actor-C';

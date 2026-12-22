@@ -283,15 +283,13 @@
     if (!TAB_IDS.includes(activeTab)) activeTab = 'overview';
   });
 
-  // The editor's own root, so `focusValidationTarget` resolves a `data-validation-target`
-  // inside THIS editor rather than anywhere in the manager window.
+  // The editor's own root, so `focusValidationTarget` resolves targets inside THIS editor.
   let editorRoot = $state(null);
 
   // WHAT THE LIVE REGION SAYS: the ACTION'S OUTCOME rather than a count, which a row action keeps.
   let issueAnnouncement = $state('');
 
-  // The destination tab panel and the focus fallback for a route-only row, outside
-  // the tab chain so the reference survives the route change.
+  // The destination tab panel and the focus fallback for a route-only row, outside the tab chain.
   let tabPanel = $state(null);
 
   // Deep-link from a validation issue: switch tab, THEN move focus. THE ORDER IS THE MECHANISM —
@@ -484,6 +482,8 @@
             {toolIds}
             {toolAlternatives}
             {toolsLibrary}
+            {componentOptions}
+            {resolutionMode}
             {routingProvider}
             onUpdateIngredientSets={writes.sets}
             onChangeTools={changeTools}

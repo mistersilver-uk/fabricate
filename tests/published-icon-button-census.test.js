@@ -55,8 +55,8 @@ const ICON_BUTTON = Object.freeze({
     'is-size-26',
     'is-size-28',
   ]),
-  /** The class `unavailable` writes, which no published key reaches, so its rule never draws one. */
-  unwritten: new Set(['is-unavailable']),
+  /** The classes `unavailable` and `pressed` write, which no published key reaches, so their rules never draw one. */
+  unwritten: new Set(['is-unavailable', 'is-pressed']),
   ancestors: new Set([
     'fabricate-pagination',
     'manager-vocabulary-row',
@@ -119,14 +119,14 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published IconButton', () => {
-  // The 43: the twenty-seven family rules; nine on a class a Fabricate caller writes on the button,
+  // The 46: the twenty-seven family rules; twelve on a class a Fabricate caller writes on the button,
   // which no published key writes; and seven under a pinned ancestor, one of them in a component.
-  it('reaches a published icon button through its twenty-seven family rules, of 43 that name its root', () => {
+  it('reaches a published icon button through its twenty-seven family rules, of 46 that name its root', () => {
     const shipped = census();
     assert.deepEqual(writtenOf(reachingOf(shipped)), [...ICON_BUTTON_FAMILY_RULES].sort(byName));
-    assert.equal(shipped.length, 43, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 46, 'the census of every selector naming the root');
     const inPartials = shipped.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 39, 'the partials were read');
+    assert.equal(inPartials, 42, 'the partials were read');
     assert.deepEqual(
       staleAncestors(ICON_BUTTON, shipped, publishedManagerClasses()),
       [],

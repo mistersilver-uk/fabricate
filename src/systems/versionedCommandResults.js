@@ -1,4 +1,5 @@
 import { holdsUnsettledAwardChoice } from './choiceGroupAward.js';
+import { discoveryFields } from './discoveredResults.js';
 import { HISTORY_EFFECT_CODES } from './runHistoryEvidence.js';
 
 /** The answers a versioned crafting command returns: a transition, an authority outage, a refusal. */
@@ -15,6 +16,7 @@ export function versionedTransitionResult(run, outcome = {}) {
     createdResultUuids: Array.isArray(outcome?.createdResultUuids)
       ? [...outcome.createdResultUuids]
       : [],
+    ...discoveryFields(outcome?.discoveries),
     ...(Object.hasOwn(outcome || {}, 'consumed') && { consumed: outcome.consumed === true }),
     // The tier a successful routed roll went through, in the run record's shape.
     ...(outcome?.outcomeId && { checkResult: { data: { outcomeId: outcome.outcomeId } } }),

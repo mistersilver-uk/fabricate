@@ -216,6 +216,9 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/manager/library/LibraryShelf.svelte': {
     '<script': 1,
   },
+  'src/ui/svelte/apps/manager/recipe/DisclosureControls.svelte': {
+    '<script': 1,
+  },
   'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte': {
     '<script': 1,
   },

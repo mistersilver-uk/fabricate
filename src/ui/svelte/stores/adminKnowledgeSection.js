@@ -40,7 +40,7 @@ async function confirmKnowledgeReset(
   const note = knowledgeText(
     services,
     'FABRICATE.Admin.Manager.Knowledge.ResetDiscoveryNote',
-    'Erasing a single memory leaves discovery progress intact; a reset also clears it.'
+    'Erasing a single memory leaves discovery progress and discovered results intact; a reset also clears both.'
   );
   return services.confirmDialog?.({
     title: knowledgeText(services, titleKey, titleFallback),

@@ -15,7 +15,7 @@ const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const ladder = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-outcome-ladder-',
-  compiledModules: ['OutcomeLadder', 'Kicker', 'Medallion', 'Chip'].map(component),
+  compiledModules: ['OutcomeLadder', 'Kicker', 'Medallion', 'Chip', 'DetailsButton'].map(component),
   rawModules: OUTCOME_LADDER_RAW_MODULES,
   componentPath: component('OutcomeLadder'),
 });
@@ -203,6 +203,39 @@ describe('OutcomeLadder reached tier and pass-through', () => {
       root.classList.contains('fab-outcome-ladder') && root.classList.contains('extra-ladder')
     );
     assert.equal(target.querySelectorAll('button, input, select, a, [tabindex]').length, 0);
+  });
+});
+
+describe('OutcomeLadder openable yields', () => {
+  before(() => ladder.setup());
+  afterEach(() => ladder.remount());
+  after(() => ladder.teardown());
+
+  const yields = [
+    { id: 'open', name: 'Steel Ingot', quantity: '×2', openLabel: 'Steel Ingot, ×2. View details' },
+    { id: 'plain', name: 'Bronze Ingot', quantity: '×1' },
+  ];
+
+  it('draws a yield that has a label as a button inside its chip, and no other', async () => {
+    const presses = [];
+    const target = await ladder.mount({
+      tiers: [{ id: 'pass', name: 'Pass', yields }],
+      onYield: (item) => {
+        presses.push(item.id);
+      },
+    });
+    const buttons = [...target.querySelectorAll(':scope [data-outcome-yield] button')];
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].getAttribute('aria-label'), 'Steel Ingot, ×2. View details');
+    assert.equal(buttons[0].getAttribute('data-keyboard-focus'), 'true');
+    assert.ok(buttons[0].textContent.includes('Steel Ingot'), 'the chip text is the button');
+    buttons[0].click();
+    assert.deepEqual(presses, ['open']);
+  });
+
+  it('draws every yield plain without an onYield', async () => {
+    const target = await ladder.mount({ tiers: [{ id: 'pass', name: 'Pass', yields }] });
+    assert.equal(target.querySelectorAll('button').length, 0);
   });
 });
 

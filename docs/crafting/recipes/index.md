@@ -200,6 +200,7 @@ On the **Results** tab, each result set lists what a craft awards.
 The system's resolution mode decides how many result sets a recipe has and which one a craft awards.
 Choose **Result** at the bottom of a set to add a row, and remove a row to change what it awards.
 A progressive stage can only be a component.
+You can keep a result secret until a character has made it, as [What Players See]({% link crafting/recipes/what-players-see.md %}) describes.
 
 {% include screenshot.html case="manager-recipe-edit-results" %}
 
@@ -331,6 +332,7 @@ Tools on an unnamed set do nothing until it is named.
 The tab only chooses which tools are required.
 Each tool's prerequisites, bonus, wear and breakage are set on the tool itself.
 See [Tools]({% link tools.md %}).
+You can also choose what players read about each tool, as [What Players See]({% link crafting/recipes/what-players-see.md %}) describes.
 
 ## Multi-Step Recipes
 

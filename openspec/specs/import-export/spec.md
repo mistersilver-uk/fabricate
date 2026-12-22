@@ -99,6 +99,8 @@ That list of ordered result difficulties is an experiment a GM types on one auth
 The strip MUST DELETE the key rather than empty it, because an absent sandbox and an authored empty one are different states and an import must not be able to tell an exported experiment from one that was never run.
 When resetting the current-condition selection, export MUST preserve the authoring overrides (`conditions.<kind>.enabled` and `conditions.<kind>.values`) and reset only `current` to defaults.
 The `runtimeStateIncluded: false` marker MUST stay honest with this boundary.
+A character's discovered results (`data-models/spec.md` § Discovered Results Flag) are actor state, so export never carries them and import never writes them.
+The `disclosure` an authored result, ingredient option or All-of part carries, and a recipe's `toolDisclosures`, are authoring data and ARE exported with the recipe.
 
 ### Migration of older exports
 
@@ -417,6 +419,8 @@ Tool and essence identifiers are unaffected by COPY-MODE REBINDING — copy mode
 Binding is injective: a destination id already claimed by an earlier incoming Tool, or held by another incoming Tool, is not bound again, and that Tool keeps its incoming id.
 Source references are read by the registration accessor (`data-models/spec.md` -> Tool scope requirement 7), so the rebind and the destination's save chokepoint never decide one Tool differently.
 A matched incoming Tool's roster record is DROPPED rather than re-keyed, as for a component.
+A recipe's `toolDisclosures` is keyed by Tool id, so it is a remapped site of the same walk: its keys follow the Tool rebind.
+Where two keys land on one id the first is kept and the collision is REPORTED as `worldEntityCollision` on the recipe, because a second disclosure for one Tool in one recipe has no place to live.
 This is the only Tool re-key copy mode performs, and it supersedes the report-only handling of an id collision for that one case, so the collision report runs after it.
 Keep and replace modes never re-key a Tool; zero matches keep the incoming id, and a match against several world Tools keeps it and is reported as `worldEntityCollision`.
 That is a statement about REBINDING alone: the `1.34.0` upcast may MERGE two equivalent essences inside the bundle BEFORE copy mode runs, and such a merge is REPORTED rather than silent.
@@ -494,6 +498,8 @@ A bundle carrying the legacy `craftingCheck.checkModifiers`, the legacy `Craftin
 The two run in that order because it is observable: the merge reads only the system-level key, so running it first would merge an empty catalogue out of a bundle carrying only the per-check catalogue and then retire it.
 The gathering slice therefore carries NO `characterModifiers` on export, and a re-keyed entry's references inside the slice are rewritten with it.
 A legacy recipe-level `craftingModifier.policy` in a source bundle is inert and is not required to round-trip: `Recipe._normalizeCraftingModifier` drops it on read (see `data-models/spec.md` requirement 13a), and no resolver consults it.
+A `disclosure` on a result, an ingredient option or an All-of part, and a recipe's `toolDisclosures`, MUST round-trip through `export → import → export` in both keep and copy mode, and an ABSENT one MUST stay absent.
+Copy mode rewrites a `toolDisclosures` key only through the Tool rebind above, and a `disclosure` needs no remap because it names no id.
 The world `currencyConfig` slice MUST round-trip under keep mode into an UNCONFIGURED destination world — every unit, its `contains[]` breakdown, the spend strategy, the provider, and the macro set.
 Into an ALREADY-CONFIGURED destination the round trip is deliberately NOT identity, and that is the merge rule rather than a round-trip failure: a destination unit id wins over the incoming definition and the destination's scalars are left alone, so the re-export describes the destination's ladder.
 A bundle carrying the pre-`3` per-system currency block is upcast by the hoist above and is NOT required to round-trip in its legacy form.

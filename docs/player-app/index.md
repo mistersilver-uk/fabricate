@@ -36,6 +36,11 @@ The **Crafting**, **Alchemy** and **Inventory** tabs show **Component sources** 
 These are the characters whose items count toward a craft.
 The selected character is always included, and you can add other characters you own.
 
+## Read about what you craft
+
+Press a component, a Tool or an item you will get on the **Crafting** tab to open a window about it.
+See [Crafting Details]({% link player-app/crafting.md %}).
+
 ## Plan a craft
 
 Queue recipes in the **Shopping List**, in the right-hand column of the **Crafting** tab, to see everything you still need to gather or buy.

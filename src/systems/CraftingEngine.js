@@ -37,6 +37,7 @@ import {
 } from './alchemyStartSelection.js';
 import { automaticStageBlocker, stageIngredientSet } from './automaticStageBlocker.js';
 import { AWARD_CHOICE_PENDING, AwardChoiceSettler } from './awardChoiceSettle.js';
+import { resolveAwardGroups } from './awardGroupResolution.js';
 import { evaluatePrerequisite } from './characterPrerequisites.js';
 import { authoredOfferOptions } from './checkAdvantage.js';
 import { misconfiguredCheckRefusal } from './checkFormulaRefusal.js';
@@ -112,6 +113,7 @@ import {
   spendCurrencySpends,
 } from './currencyAffordance.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
+import { createDiscoveryTracker } from './discoveredResults.js';
 import {
   hasStackQuantity,
   readStoredStackQuantity,
@@ -2206,6 +2208,7 @@ export class CraftingEngine {
         success: succeeded,
         disposition: succeeded ? 'succeeded' : 'failed',
         createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
+        ...(state.discoveries?.length > 0 && { discoveries: state.discoveries }),
         ...(succeeded && checkResult.data?.outcomeId && { outcomeId: checkResult.data.outcomeId }),
       }),
     };
@@ -4815,29 +4818,17 @@ export class CraftingEngine {
     } = {}
   ) {
     const step = { ...sourceStep, resultGroups: linkResultGroups(sourceStep?.resultGroups) };
-    const resolutionService =
-      this.resolutionModeService || game.fabricate?.getResolutionModeService?.();
-
-    const resolved = resolutionService
-      ? resolutionService.resolveResultGroups({
-          recipe,
-          step,
-          ingredientSet,
-          checkResult,
-          selectedResultGroupId,
-        })
-      : {
-          groups: Array.isArray(step?.resultGroups) ? step.resultGroups : [],
-          meta: {},
-        };
-
-    const groupsToCreate = Array.isArray(resolved?.groups) ? resolved.groups : [];
+    const resolved = resolveAwardGroups(
+      this.resolutionModeService || game.fabricate?.getResolutionModeService?.(),
+      { recipe, step, ingredientSet, checkResult, selectedResultGroupId }
+    );
 
     const createdItems = [];
     const rolledAwards = [];
     const rewards = [];
     const seams = this._rewardSeams();
     const receiptCollector = createItemReceiptCollector();
+    const discovery = createDiscoveryTracker(receiptCollector);
     // A choice group's member awards through its own kind's path, keyed to its carrier.
     const awardOne = async (result, carrier) => {
       if (isRewardResult(result)) {
@@ -4846,6 +4837,7 @@ export class CraftingEngine {
         return;
       }
       const row = carrier ? memberResultRow(result, carrier) : result;
+      discovery.begin(row);
       const resultItem = await this._createSingleResult(
         craftingActor,
         row,
@@ -4869,14 +4861,16 @@ export class CraftingEngine {
     const award = { actor: craftingActor, Roll: diceEngine(), awardOne };
     let groups;
     try {
-      groups = await awardRoutedResults(groupsToCreate, award);
+      groups = await awardRoutedResults(resolved.groups, award);
     } catch (error) {
       throw receiptCollector.failure(error);
+    } finally {
+      await discovery.record(craftingActor, recipe);
     }
 
     const items = attachRewardPlan(
       attachRolledAwards(
-        attachAwardReceipts(createdItems, receiptCollector.snapshot()),
+        discovery.attach(attachAwardReceipts(createdItems, receiptCollector.snapshot())),
         rolledAwards
       ),
       rewards.map((reward) => reward.entry),
@@ -5886,7 +5880,7 @@ export class CraftingEngine {
         tierStep,
         check,
         failureReason: failureReason || '',
-        complications: complicationChatEntries(firedComplications, system),
+        complications: complicationChatEntries(firedComplications, system, recipe, localize),
       },
       localize
     );

@@ -1215,6 +1215,24 @@ A discovery feature layered alongside recipe visibility, not a `listMode` value.
 
 [Notes](docs/domain/terms.md#discovery-mode)
 
+#### Hidden Result
+
+A component **Result** kept secret until made, shown as a stand-in.
+
+[Notes](docs/domain/terms.md#hidden-result)
+
+#### Result Discovery
+
+A character's record of making a **Hidden Result** through one recipe.
+
+[Notes](docs/domain/terms.md#result-discovery)
+
+#### Veiled
+
+A **Hidden Result** read as its stand-in.
+
+[Notes](docs/domain/terms.md#veiled)
+
 #### Source UUID
 
 The compendium origin of an owned item, used for recipe-item and component matching.
@@ -1820,6 +1838,7 @@ Actor State (flags on the Actor document)
 |- salvageRuns (each active run carries resultOrder — the Player Result Order captured at START; see Result Order Asymmetry)
 |- gatheringRuns
 |- discoveredGatheringRealms ({ [realmId]: { discoveredAt, source, partyId?, sceneUuid?, sceneRegionUuid? } })
+|- discoveredResults
 `- discoveryProgress
 
 Owned Copy (flags on an actor-owned Foundry Item that IS one of a system's recipe items)

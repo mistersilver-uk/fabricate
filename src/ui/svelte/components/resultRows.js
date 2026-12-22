@@ -150,3 +150,26 @@ export function withAddedResult(results, componentId, id) {
     i === index ? { ...result, quantity: Math.min(9999, shownAmount(result.quantity) + 1) } : result
   );
 }
+
+const RANGE_PROBLEMS = {
+  fraction: [
+    'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeFraction',
+    'Its range must run between whole numbers.',
+  ],
+  inverted: [
+    'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeInverted',
+    'Its lowest roll is above its highest.',
+  ],
+};
+
+/** The sentence for one rolled-range problem, `nameAt(index)` naming the member an overlap meets; `''` for none. */
+export function rangeProblemText(problem, text, nameAt) {
+  const [key, fallback] = RANGE_PROBLEMS[problem?.code] ?? [];
+  if (key) return text(key, fallback);
+  if (problem?.code !== 'overlap') return '';
+  return text(
+    'FABRICATE.Admin.Manager.Recipe.ChoiceGroup.RangeOverlap',
+    'Its range overlaps the range of {name}.',
+    { name: nameAt(problem.with) }
+  );
+}

@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the option model's disclosure normalizer joins the raw module roster this suite's own mount lists
 /** The GM recipe library and its extracted inspector. */
 import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -100,6 +101,7 @@ const RECIPE_RAW_MODULES = [
   'src/models/match/matchTypes.js',
   'src/models/reconstructibleDefaults.js',
   'src/models/Ingredient.js',
+  'src/models/disclosure.js',
   'src/models/componentStartRules.js',
   'src/config/stackQuantityPathPresets.js',
   'src/models/IngredientGroup.js',

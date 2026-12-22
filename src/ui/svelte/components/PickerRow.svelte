@@ -18,6 +18,7 @@
   | `kindLabels` / `removeLabel` / `amountLabels` / `labels` | `{ [kind]: string }` / string / `{ ariaLabel, decrementLabel, incrementLabel, zeroLabel }` / `{ kind, clear, clearHint, search, empty, noMatches, anyLevel, unknown, unknownHint, missing, missingHint, or, addTag, tagPanel, tagCount, tagSearch, noTags, tagMatch, tagMatchAny, tagMatchAll, removeTag, tagComponents, tagComponentsOne }` | `{}` / `''` / `{}` / `{}` | The caller's own copy, each member winning over the row's localized words where non-empty: `removeLabel`, `labels.kind` and `labels.clear` fill `{name}`. A mount with no localizer, a published one, draws only these. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
   | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
+  | `hiddenResult` / `hiddenOf` / `subjectUpdate` | `{ name, hint, onChange(patch) }` / `(update) => hiddenResult` / `(nextEntry) => void` | `null` | A component result hidden until it is made opens its "Call it" and "Describe it" body beneath the row, `patch` being `{ label }` or `{ reason }`; `hiddenOf` builds it from the caller's `subjectUpdate`, which also reaches the `subjectControls(update)` snippet, drawn right after the name field and level cell on the first line. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
   | `allowAllOf` | boolean | `false` | Unpublished. The `and` kind menu in the same slot, never beside `or…` and never on a row whose own kind is no part kind, offering `allOfPartKinds(kinds)`, headed and named from the row's subject, in a result's words on a `reward` row. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
@@ -126,6 +127,10 @@
     menuHeading = '',
     menuHint = '',
     reward = false,
+    hiddenResult = null,
+    hiddenOf = null,
+    subjectUpdate = null,
+    subjectControls = null,
     trailing = null,
     detail = null,
     onChange = () => {},
@@ -175,12 +180,13 @@
       .filter((kind) => kinds.includes(kind) || kind === matchType)
       .map((kind) => ({ value: kind, label: kindWord(kind) }))
   );
-
+  const naming = $derived(hiddenResult ?? hiddenOf?.(subjectUpdate) ?? null);
   // The whole next value; each function the row hands a part calls `onChange` itself.
   const nextValue = (patch) => ({ ...value, ...patch });
   function emit(patch) {
     onChange(nextValue(patch));
   }
+  const nameBody = (patch) => (naming ? naming.onChange(patch) : onChange(nextValue(patch)));
   function selectKind(kind) {
     onSelect(kind);
   }
@@ -444,6 +450,7 @@
     />
   {/if}
 
+  {@render subjectControls?.(subjectUpdate)}
   <div class="manager-recipe-option-controls">
     {#if amountShown}
       {#key matchType}
@@ -477,16 +484,16 @@
     {@render trailing?.()}{#if removable}{@render remove()}{/if}
   </div>
 
-  {#if reward && (matchType === 'knowledge' || (matchType === 'currency' && chosen))}
+  {#if naming || (reward && (matchType === 'knowledge' || (matchType === 'currency' && chosen)))}
     <PickerRowRewardBody
-      kind={matchType}
-      label={value?.label}
-      reason={value?.reason}
+      kind={naming ? 'hidden' : matchType}
+      label={naming ? naming.name : value?.label}
+      reason={naming ? naming.hint : value?.reason}
       unitName={chosen?.label}
       disabled={disabled || readonly}
       {hintId}
       offHint={readonly && matchType === 'knowledge' ? faceWord(face.hint) : ''}
-      onChange={emit}
+      onChange={nameBody}
     />
   {/if}
   {@render detail?.()}

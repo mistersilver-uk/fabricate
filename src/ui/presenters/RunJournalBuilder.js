@@ -63,6 +63,15 @@ import {
   recordedNumber,
   taskCountNeed,
 } from './journalCheckText.js';
+import {
+  authoredResultsById,
+  compactPresentation,
+  normalizeName,
+  progressiveStageYield,
+  tierYield,
+  yieldEntry,
+} from './journalYieldRows.js';
+import { failClosedVeil, resultIdentityReader, resultVeil } from './resultIdentity.js';
 import { taughtNameReader } from './resultOutputRows.js';
 import { projectRetainedClaim } from './retainedClaimProjection.js';
 import {
@@ -367,6 +376,7 @@ export class RunJournalBuilder {
     });
 
     const authority = this._actionAvailability(resolvedViewer);
+    const identity = resultIdentityReader({ isGM: resolvedViewer?.isGM === true, actor });
     const dismissedRunKeys = this._dismissedRunKeys(actor, resolvedViewer);
     const activeRuns = this._buildRunModels({
       actor,
@@ -377,6 +387,7 @@ export class RunJournalBuilder {
       recipesByRunId,
       snapshot,
       authority,
+      identity,
     });
     const closed = this._buildRunModels({
       actor,
@@ -387,6 +398,7 @@ export class RunJournalBuilder {
       recipesByRunId,
       snapshot,
       authority,
+      identity,
     }).filter((run) => !dismissedRunKeys.has(run.key));
     // A closed run still owing a pick is listed, and counted, under Active until it is settled.
     activeRuns.push(...closed.filter((run) => run.awardChoicePending));
@@ -437,6 +449,7 @@ export class RunJournalBuilder {
     recipesByRunId = null,
     snapshot = null,
     authority = null,
+    identity = null,
   }) {
     const actorUuid = this._actorUuid(actor);
     const runs = iterableToArray(
@@ -474,6 +487,7 @@ export class RunJournalBuilder {
         snapshot,
         actorUuid,
         authority,
+        identity,
         access: accessByRun.get(run),
         // Native history is newest-first; its suffix establishes order for equal world times.
         entitledHistory: runs
@@ -554,6 +568,7 @@ export class RunJournalBuilder {
     authority = null,
     access = null,
     entitledHistory = [],
+    identity = null,
   }) {
     if (!run?.id) return null;
     if (run.isFizzle === true) {
@@ -598,6 +613,7 @@ export class RunJournalBuilder {
       shared: {
         system,
         recipe,
+        veiled: resultVeil(identity, recipe, system),
         systemId,
         actor,
         run,
@@ -728,7 +744,7 @@ export class RunJournalBuilder {
 
   /** `_craftingRunModel` with the run's award choices for this viewer. */
   _withAwardChoices(args) {
-    const { run, actor, viewer, authority, recipe, access } = args;
+    const { run, actor, viewer, authority, recipe, access, identity } = args;
     const model = this._craftingRunModel(args);
     if (!model || run.isFizzle === true) return model;
     const { _recipeManager: recipeManager, _recipeVisibility: recipeVisibility, localize } = this;
@@ -738,6 +754,7 @@ export class RunJournalBuilder {
     );
     const currencyUnits = () => recipeManager?._resolveNormalizedCurrencyUnits?.(recipe) ?? [];
     const system = this._getSystem(stringOrNull(run.craftingSystemId));
+    const veiled = resultVeil(identity, recipe, system);
     const claimability = () => this._awardChoiceClaimability({ run, actor });
     const fields = awardChoiceFields({
       run,
@@ -745,7 +762,7 @@ export class RunJournalBuilder {
       owner: actor?.isOwner === true,
       entitled: viewer?.isGM === true || access?.visible === true,
       authority,
-      describe: { system, currencyUnits, taughtName, localize },
+      describe: { system, currencyUnits, taughtName, localize, veiled },
       claimability,
     });
     const bolt = completesAsTimePasses({ run, recipe, getSystem: this._getSystem, claimability });
@@ -893,6 +910,7 @@ export class RunJournalBuilder {
     terminal = false,
     historyEntitled = false,
     entitledHistory = [],
+    veiled = failClosedVeil,
   }) {
     const evidence = historyEntitled ? craftingStepHistoryEvidence(runStep) : {};
     // The engine's own order: resolve the selection, THEN ask about tools excluding the items that
@@ -920,6 +938,7 @@ export class RunJournalBuilder {
           snapshot: availability?.snapshot ?? null,
           sourcesUnresolvable: availability?.sourcesUnresolvable === true,
           probeTools,
+          veiled,
         })
       : null;
     if (isCurrent && toolStates === null) probeTools();
@@ -939,7 +958,7 @@ export class RunJournalBuilder {
       completedAt: historyEntitled ? recordedNumber(runStep?.completedAt) : null,
       presentationSnapshot: evidence.presentationSnapshot ?? null,
       resolutionSnapshot: evidence.resolutionSnapshot ?? null,
-      ...(historyEntitled && stepAwardEvidence(runStep)),
+      ...(historyEntitled && stepAwardEvidence(runStep, veiled)),
       essenceSpend: evidence.essenceSpend ?? null,
       currencySpends:
         evidence.currencySpends ??
@@ -990,14 +1009,14 @@ export class RunJournalBuilder {
         cloneJson(runStep?.requirements) ??
         [],
       craftingYield: isCurrent
-        ? this._craftingYieldPreview({ runStep, recipeStep, system, recipe, index })
+        ? this._craftingYieldPreview({ runStep, recipeStep, system, recipe, index, veiled })
         : null,
       yieldPreview:
         historyEntitled &&
         !terminal &&
         Number.isInteger(run?.currentStepIndex) &&
         index > run.currentStepIndex
-          ? this._futureCraftingYieldPreview({ recipeStep, system, recipe, index })
+          ? this._futureCraftingYieldPreview({ recipeStep, system, recipe, index, veiled })
           : null,
       inputPreview:
         historyEntitled &&
@@ -1126,9 +1145,9 @@ export class RunJournalBuilder {
    * @private
    * @returns {object|null}
    */
-  _futureCraftingYieldPreview({ recipeStep, system, recipe, index }) {
+  _futureCraftingYieldPreview({ recipeStep, system, recipe, index, veiled }) {
     if (this._resolveMode(recipe, system) !== 'routedByIngredients') {
-      return this._craftingYieldPreview({ runStep: {}, recipeStep, system, recipe, index });
+      return this._craftingYieldPreview({ runStep: {}, recipeStep, system, recipe, index, veiled });
     }
     return {
       source: 'preview',
@@ -1145,6 +1164,7 @@ export class RunJournalBuilder {
             system,
             recipe,
             index,
+            veiled,
           })?.entries ?? [],
       })),
     };
@@ -1177,7 +1197,7 @@ export class RunJournalBuilder {
     };
   }
 
-  _craftingYieldPreview({ runStep, recipeStep, system, recipe, index }) {
+  _craftingYieldPreview({ runStep, recipeStep, system, recipe, index, veiled = failClosedVeil }) {
     if (!runStep || !recipeStep || !system || !recipe) return null;
     const mode = this._resolveMode(recipe, system);
     if (
@@ -1194,12 +1214,12 @@ export class RunJournalBuilder {
       progressive: null,
     };
     if (mode === 'progressive') {
-      const progressive = this._craftingProgressivePreview({ recipe, recipeStep, system });
+      const progressive = this._craftingProgressivePreview({ recipe, recipeStep, system, veiled });
       return progressive ? { ...base, presentation: 'progressive', progressive } : null;
     }
     const alchemyCheckMode = stringOrNull(system?.alchemy?.checkMode) || 'none';
     if (mode === 'routedByCheck' || (mode === 'alchemy' && alchemyCheckMode === 'tiered')) {
-      const tiers = this._craftingOutcomeTiers({ recipe, recipeStep, system, mode });
+      const tiers = this._craftingOutcomeTiers({ recipe, recipeStep, system, mode, veiled });
       return tiers ? { ...base, presentation: 'tiers', tiers } : null;
     }
     const groups = this._craftingDirectResultGroups({
@@ -1215,7 +1235,7 @@ export class RunJournalBuilder {
       presentation: 'entries',
       entries: groups.flatMap((group) =>
         iterableToArray(group?.results).map((result, resultIndex) =>
-          this._yieldEntry(result, systemId, resultIndex, 100)
+          this._yieldEntry(result, systemId, resultIndex, 100, veiled)
         )
       ),
     };
@@ -1256,7 +1276,7 @@ export class RunJournalBuilder {
     );
   }
 
-  _craftingOutcomeTiers({ recipe, recipeStep, system, mode }) {
+  _craftingOutcomeTiers({ recipe, recipeStep, system, mode, veiled }) {
     const resolve = this._resolutionModeService?.resolveResultGroups;
     if (typeof resolve !== 'function') return null;
     const routed = plainObjectOrNull(system?.craftingCheck?.routed) ?? {};
@@ -1288,7 +1308,7 @@ export class RunJournalBuilder {
           band: craftingOutcomeBand(outcome, routed, dc, this._bandLabels()),
           fail,
           yields: results.map((result, resultIndex) =>
-            this._tierYield(result, systemId, resultIndex)
+            this._tierYield(result, systemId, resultIndex, veiled)
           ),
         };
       });
@@ -1298,9 +1318,10 @@ export class RunJournalBuilder {
     }
   }
 
-  _craftingProgressivePreview({ recipe, recipeStep, system }) {
+  _craftingProgressivePreview({ recipe, recipeStep, system, veiled }) {
     const occurrences = this._resolutionModeService?.progressiveStageOccurrences;
     if (typeof occurrences !== 'function') return null;
+    const authored = authoredResultsById(recipe, recipeStep);
     try {
       return {
         awardMode: stringOrNull(system?.craftingCheck?.progressive?.awardMode) || 'equal',
@@ -1313,15 +1334,9 @@ export class RunJournalBuilder {
             (componentId
               ? this._getComponent(stringOrNull(recipe.craftingSystemId), componentId)
               : null);
-          return compactPresentation({
-            id: stringOrNull(occurrence?.resultId) || componentId || `stage-${index + 1}`,
-            name: stringOrEmpty(component?.name) || stringOrEmpty(componentId),
-            art: stringOrNull(component?.img),
-            icon: stringOrNull(component?.icon),
-            tint: stringOrNull(component?.tint ?? component?.colorToken),
-            quantity: '×1',
-            cost: laxNumberOrNull(component?.difficulty),
-          });
+          const result = authored.get(occurrence?.resultId) ?? { componentId };
+          const read = { veiled, localize: this.localize, component };
+          return progressiveStageYield(occurrence, index, result, read);
         }),
       };
     } catch {
@@ -1378,6 +1393,7 @@ export class RunJournalBuilder {
     snapshot,
     sourcesUnresolvable = false,
     probeTools = () => null,
+    veiled = failClosedVeil,
   }) {
     const plan = runStep?.selectionPlan;
     const sets = iterableToArray(recipeStep?.ingredientSets);
@@ -1453,6 +1469,7 @@ export class RunJournalBuilder {
         actor,
         items,
         system,
+        veiled,
       });
     }
     const toolStates = probeTools({
@@ -1496,7 +1513,18 @@ export class RunJournalBuilder {
   }
 
   /** Each alternative route's shortfall, unmade-pick state and yield, described in place. */
-  _describeRoutes({ routes, sets, setId, selection, recipe, recipeStep, actor, items, system }) {
+  _describeRoutes({
+    routes,
+    sets,
+    setId,
+    selection,
+    recipe,
+    recipeStep,
+    actor,
+    items,
+    system,
+    veiled,
+  }) {
     for (const route of routes) {
       const set = sets.find((candidate) => candidate.id === route.id);
       const probe =
@@ -1519,6 +1547,7 @@ export class RunJournalBuilder {
           recipe,
           system,
           index: 0,
+          veiled,
         })?.entries ?? [];
     }
   }
@@ -2284,23 +2313,13 @@ export class RunJournalBuilder {
     );
   }
 
-  _yieldEntry(result, systemId, index, chance) {
-    const mapped = this._mapResult(result, systemId);
-    return compactPresentation({
-      id:
-        stringOrNull(result?.id) ||
-        stringOrNull(mapped.componentId) ||
-        stringOrNull(mapped.itemUuid) ||
-        `yield-${index + 1}`,
-      name: stringOrEmpty(mapped.name) || stringOrEmpty(result?.name),
-      art: stringOrNull(mapped.img),
-      icon: stringOrNull(result?.icon),
-      tint: stringOrNull(result?.tint ?? result?.colorToken),
-      // The expression rides BESIDE the number: an absent `qty` reads as "not recorded" instead.
-      qty: laxNumberOrNull(result?.quantity) ?? 1,
-      amountLabel: mapped.amountLabel ?? null,
-      chance,
-    });
+  _yieldEntry(result, systemId, index, chance, veiled) {
+    const read = {
+      veiled,
+      localize: this.localize,
+      mapped: () => this._mapResult(result, systemId),
+    };
+    return yieldEntry(result, index, chance, read);
   }
 
   _gatheringActualRoll(run) {
@@ -2340,21 +2359,13 @@ export class RunJournalBuilder {
     return withCountBotch(tiers, routed, botch, taskCountRequired(routed, task));
   }
 
-  _tierYield(result, systemId, index) {
-    const mapped = this._mapResult(result, systemId);
-    const quantity = mapped.amountLabel ?? laxNumberOrNull(result?.quantity) ?? 1;
-    return compactPresentation({
-      id:
-        stringOrNull(result?.id) ||
-        stringOrNull(mapped.componentId) ||
-        stringOrNull(mapped.itemUuid) ||
-        `result-${index + 1}`,
-      name: stringOrEmpty(mapped.name) || stringOrEmpty(result?.name),
-      art: stringOrNull(mapped.img),
-      icon: stringOrNull(result?.icon),
-      tint: stringOrNull(result?.tint ?? result?.colorToken),
-      quantity: `×${quantity}`,
-    });
+  _tierYield(result, systemId, index, veiled) {
+    const read = {
+      veiled,
+      localize: this.localize,
+      mapped: () => this._mapResult(result, systemId),
+    };
+    return tierYield(result, index, read);
   }
 
   /**
@@ -2651,20 +2662,6 @@ function passthroughTimes(run, runType) {
 function safePrimitive(value) {
   if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) return value;
   return String(value);
-}
-
-function compactPresentation(value) {
-  return Object.fromEntries(
-    Object.entries(value).filter(
-      ([, entry]) => entry !== null && entry !== undefined && entry !== ''
-    )
-  );
-}
-
-function normalizeName(value) {
-  return String(value ?? '')
-    .trim()
-    .toLowerCase();
 }
 
 /**

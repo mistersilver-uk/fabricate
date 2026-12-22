@@ -18,6 +18,7 @@ import {
 } from './choiceGroupAward.js';
 import { isRecipeKnown } from './companionKnowledgeGrant.js';
 import { CraftingLifecycleExecutor } from './CraftingLifecycleExecutor.js';
+import { createDiscoveryTracker, discoveryFields } from './discoveredResults.js';
 import { iterativeMacroFacts } from './iterative/iterativeMacroContext.js';
 import {
   applyRewardPlan,
@@ -315,6 +316,7 @@ export class AwardChoiceSettler {
         createdResultUuids: list(settle.state.receipt?.createdResults)
           .map((record) => record.itemUuid)
           .filter(Boolean),
+        ...discoveryFields(settle.state.items?.discoveries),
       }),
     };
   }
@@ -404,18 +406,23 @@ export class AwardChoiceSettler {
   /** The resolved picks written: their Items, then their credits and grants. */
   async _awardPicks({ rows, plan }, { actor, recipe, run, stepIndex }) {
     const receiptCollector = createItemReceiptCollector();
+    const discovery = createDiscoveryTracker(receiptCollector);
     const macro = { iterative: iterativeMacroFacts(run.steps?.[stepIndex]?.iterative) };
     const items = [];
     try {
       for (const row of rows) {
         const options = { receiptCollector, macro };
+        discovery.begin(row);
         const item = await this.awardComponent(actor, markRunRecord(row), recipe, options);
         if (item && !items.includes(item)) items.push(item);
       }
     } catch (error) {
       throw receiptCollector.failure(error);
+    } finally {
+      // The picks are snapshots of the run's terms, so `hidden` is read as the run started.
+      await discovery.record(actor, recipe);
     }
-    attachAwardReceipts(items, receiptCollector.snapshot());
+    discovery.attach(attachAwardReceipts(items, receiptCollector.snapshot()));
     const context = { actor, recipe, runId: run.id, seams: this.seams };
     const rewards = await applyRewardPlan(plan, { ...context, effectId: AWARD_CHOICE_EFFECT_ID });
     return attachRewardAwards(items, rewards);

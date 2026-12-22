@@ -13,6 +13,7 @@ import {
   resultGroupRequired,
   stepIterativeEntry,
 } from './iterativeStepConfig.js';
+import { normalizeToolDisclosures } from './recipeToolDisclosures.js';
 import { isEmptyArray, isNull, omitReconstructibleDefaults } from './reconstructibleDefaults.js';
 import { Result } from './Result.js';
 import {
@@ -70,6 +71,7 @@ export const RECIPE_OMITTED_WHEN_DEFAULT = {
   steps: isEmptyArray,
   toolIds: isEmptyArray,
   toolAlternatives: isEmptyArray,
+  toolDisclosures: isNull,
   timeRequirement: isNull,
   isVariable: (value) => value === false,
   transferEffects: (value) => value === false,
@@ -139,6 +141,7 @@ export class Recipe {
 
     this.toolIds = this._normalizeToolIds(data.toolIds);
     this.toolAlternatives = normalizeToolAlternatives(data.toolAlternatives);
+    this.toolDisclosures = normalizeToolDisclosures(data.toolDisclosures, this);
 
     // The implicit single step's duration.
     this.timeRequirement = this._normalizeTimeRequirement(data.timeRequirement);
@@ -501,6 +504,7 @@ export class Recipe {
         ...group,
         toolIds: [...group.toolIds],
       })),
+      toolDisclosures: cloneJson(this.toolDisclosures),
       timeRequirement: this.timeRequirement,
       isVariable: this.isVariable,
       transferEffects: this.transferEffects,

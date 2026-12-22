@@ -456,7 +456,7 @@ describe('subscribeActorRunFlagChange', () => {
     );
   });
 
-  it('diffs the run containers and the Session Supply flag, the run list unchanged', () => {
+  it('diffs the run containers, the Session Supply and discovered results, the run list unchanged', () => {
     const byText = (left, right) => left.localeCompare(right);
     const supply = 'flags.fabricate.fabricate.sessionSupply';
     assert.deepEqual(
@@ -466,9 +466,23 @@ describe('subscribeActorRunFlagChange', () => {
         supply,
         'flags.fabricate.fabricate.-=sessionSupply',
         'flags.fabricate.fabricate.==sessionSupply',
+        'flags.fabricate.fabricate.discoveredResults',
+        'flags.fabricate.fabricate.-=discoveredResults',
+        'flags.fabricate.fabricate.==discoveredResults',
       ].sort(byText)
     );
     assert.ok(!RUN_FLAG_DIFF_PATHS.includes(supply), 'the drift-guarded run list stays run-only');
+  });
+
+  it("fires for another client's discovery write: a new leaf, a recipe deletion and a V14 operator", () => {
+    const leaf = { discoveredAt: 1 };
+    assert.ok(firesFor('flags.fabricate.fabricate.discoveredResults.r1.c1', leaf), 'a record');
+    assert.ok(firesFor('flags.fabricate.fabricate.discoveredResults.-=r1', null), 'V13 delete');
+    assert.ok(
+      firesFor('flags.fabricate.fabricate.discoveredResults.r1', new FakeForcedDeletion()),
+      'V14 delete'
+    );
+    assert.ok(!firesFor('flags.fabricate.discoveredResults.r1.c1', leaf), 'not at the wrong depth');
   });
 
   it('fires for a supply-only write: a grant, a V13 key deletion and a V14 operator', () => {

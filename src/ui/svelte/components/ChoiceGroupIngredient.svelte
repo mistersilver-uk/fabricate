@@ -56,6 +56,9 @@
     kindLabels = {},
     // A snippet `(option, index)` drawn beneath each row; absent, nothing is drawn.
     optionDetail = null,
+    // A snippet `(entry, update)` drawn right after each row's name field, a part's included;
+    // `update(nextEntry)` replaces that entry in the group. Absent, nothing is drawn.
+    subjectControls = null,
     // Whether a member row offers `and`, which makes it an All-of Alternative; an All-of already
     // held stays removable and ungroupable without it.
     allowAllOf = false,
@@ -316,7 +319,11 @@
 <!-- The caller's box, its rows offering the part kinds and neither convert control. -->
 {#snippet allOfBoxed(option, index)}
   {#snippet partRow(part, partIndex, empty, captionId)}
+    {#snippet partControls()}
+      {@render subjectControls(part, (next) => onChange(withPartAt(group, index, partIndex, next)))}
+    {/snippet}
     <PickerRow
+      subjectControls={subjectControls ? partControls : null}
       value={toValue(part)}
       kinds={partKinds}
       {catalogue}
@@ -382,11 +389,15 @@
     <div class="manager-recipe-ingredient-requirement-options">
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
+        {#snippet controlsOf()}
+          {@render subjectControls(option, (next) => updateOption(index, next))}
+        {/snippet}
         {#if allOfAt(option)}
           {@render allOf(option, index)}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
+            subjectControls={subjectControls ? controlsOf : null}
             value={valueOf(option)}
             {kinds}
             {catalogue}
@@ -408,11 +419,15 @@
     <div class="manager-recipe-ingredient-requirement-options">
       {#each options as option, index (index)}
         {#snippet detailOf()}{@render optionDetail(option, index)}{/snippet}
+        {#snippet controlsOf()}
+          {@render subjectControls(option, (next) => updateOption(index, next))}
+        {/snippet}
         {#if allOfAt(option)}
           {@render allOf(option, index)}
         {:else}
           <PickerRow
             detail={optionDetail ? detailOf : null}
+            subjectControls={subjectControls ? controlsOf : null}
             value={valueOf(option)}
             {kinds}
             {catalogue}

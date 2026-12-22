@@ -23,6 +23,9 @@
   import IngredientStartRules from './iterative/IngredientStartRules.svelte';
   import { countComponentsByTag } from '../../../../model/vocabularyUsage.js';
   import { ingredientStartRulesContext } from '../component/startRuleEdits.js';
+  import { readsDisclosure } from '../../../../../models/disclosure.js';
+  import DisclosureControls from './DisclosureControls.svelte';
+  import { componentSubject, withDisclosure } from './disclosureRows.js';
 
   let {
     // The resolution-mode callout, rendered in this tab's heading block.
@@ -95,6 +98,7 @@
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
   const tagComponentCounts = $derived(countComponentsByTag(componentTagOptions));
   const startRules = $derived(ingredientStartRulesContext(iterative, recipe, componentOptions));
+  const reads = $derived(readsDisclosure(resolutionMode));
 
   // Per-mode heading + intro outside any card, mirroring the Results tab.
   const heading = $derived(
@@ -133,6 +137,15 @@
 
 {#snippet startRulesOf(option, onChange)}
   <IngredientStartRules {option} context={startRules} {text} {onChange} />
+{/snippet}
+
+{#snippet disclosureOf(entry, update)}
+  <DisclosureControls
+    subject={componentSubject(entry, componentOptions)}
+    disclosure={entry?.disclosure ?? null}
+    recipeName={recipe?.name ?? ''}
+    onChange={(next) => update(withDisclosure(entry, next))}
+  />
 {/snippet}
 
 <section
@@ -191,6 +204,7 @@
             {resolutionMode}
             {announce}
             optionDetail={startRules ? startRulesOf : null}
+            subjectControls={reads ? disclosureOf : null}
             onChange={(nextSets) => onUpdateIngredientSets(step.id, nextSets)}
           />
         {/snippet}
@@ -211,6 +225,7 @@
       {resolutionMode}
       {announce}
       optionDetail={startRules ? startRulesOf : null}
+      subjectControls={reads ? disclosureOf : null}
       onChange={(nextSets) => onUpdateIngredientSets(null, nextSets)}
     />
   {/if}

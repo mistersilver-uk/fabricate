@@ -1,0 +1,110 @@
+/**
+ * The Journal's yield presentation leaves: the compacted row shape every yield entry projects, and
+ * the one `describeYield` an authored result is read through, so a veiled result carries its
+ * stand-in alone (`resultIdentity`).
+ */
+import { laxNumberOrNull, stringOrEmpty, stringOrNull } from '../../utils/scalars.js';
+
+import { failClosedVeil, hiddenIdentity, VEILED_GLYPH } from './resultIdentity.js';
+
+/** `value` without its null, undefined and empty-string fields. */
+export function compactPresentation(value) {
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([, entry]) => entry !== null && entry !== undefined && entry !== ''
+    )
+  );
+}
+
+/** A name lowercased and trimmed, for matching tiers to result groups. */
+export function normalizeName(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * The yield row `present(result)` builds for an authored result, or, where `veiled(result)`
+ * answers true, the same row's `keep` fields with the stand-in name and the question glyph.
+ */
+export function describeYield(result, { veiled = failClosedVeil, localize, keep = {} }, present) {
+  if (!veiled(result)) return present(result);
+  const { name } = hiddenIdentity(result, localize);
+  return compactPresentation({ ...keep, name, icon: VEILED_GLYPH, veiled: true });
+}
+
+/** The authored results a progressive stage list reads, by id: the step's groups, then the recipe's. */
+export function authoredResultsById(recipe, recipeStep) {
+  const groups = [recipeStep?.resultGroups, recipe?.resultGroups].flatMap((entry) =>
+    Array.isArray(entry) ? entry : []
+  );
+  const byId = new Map();
+  for (const result of groups.flatMap((group) => group?.results ?? [])) {
+    if (result?.id && !byId.has(result.id)) byId.set(result.id, result);
+  }
+  return byId;
+}
+
+/** A mapped result's display fields: `mapped` is `_mapResult`'s row, read only when not veiled. */
+function shownFields(result, mapped, fallbackId) {
+  return {
+    id:
+      stringOrNull(result?.id) ||
+      stringOrNull(mapped.componentId) ||
+      stringOrNull(mapped.itemUuid) ||
+      fallbackId,
+    name: stringOrEmpty(mapped.name) || stringOrEmpty(result?.name),
+    art: stringOrNull(mapped.img),
+    icon: stringOrNull(result?.icon),
+    tint: stringOrNull(result?.tint ?? result?.colorToken),
+  };
+}
+
+/** A direct or d100 yield entry; `read` is `{ veiled, localize, mapped() }`. */
+export function yieldEntry(result, index, chance, { veiled, localize, mapped }) {
+  // The expression rides BESIDE the number: an absent `qty` reads as "not recorded" instead.
+  const amounts = { qty: laxNumberOrNull(result?.quantity) ?? 1, chance };
+  const keep = { id: stringOrNull(result?.id) || `yield-${index + 1}`, ...amounts };
+  return describeYield(result, { veiled, localize, keep }, () => {
+    const row = mapped();
+    const shown = shownFields(result, row, `yield-${index + 1}`);
+    return compactPresentation({ ...shown, ...amounts, amountLabel: row.amountLabel ?? null });
+  });
+}
+
+/** An outcome tier's yield; `read` is `{ veiled, localize, mapped() }`. */
+export function tierYield(result, index, { veiled, localize, mapped }) {
+  const keep = {
+    id: stringOrNull(result?.id) || `result-${index + 1}`,
+    quantity: `×${laxNumberOrNull(result?.quantity) ?? 1}`,
+  };
+  return describeYield(result, { veiled, localize, keep }, () => {
+    const row = mapped();
+    const quantity = row.amountLabel ?? laxNumberOrNull(result?.quantity) ?? 1;
+    return compactPresentation({
+      ...shownFields(result, row, `result-${index + 1}`),
+      quantity: `×${quantity}`,
+    });
+  });
+}
+
+/** A progressive preview stage; a veiled one keeps its id, quantity and cost alone. */
+export function progressiveStageYield(occurrence, index, result, { veiled, localize, component }) {
+  const componentId = stringOrNull(occurrence?.componentId);
+  const resultId = stringOrNull(occurrence?.resultId);
+  const keep = {
+    id: resultId || `stage-${index + 1}`,
+    quantity: '×1',
+    cost: laxNumberOrNull(component?.difficulty),
+  };
+  return describeYield(result, { veiled, localize, keep }, () =>
+    compactPresentation({
+      ...keep,
+      id: resultId || componentId || keep.id,
+      name: stringOrEmpty(component?.name) || stringOrEmpty(componentId),
+      art: stringOrNull(component?.img),
+      icon: stringOrNull(component?.icon),
+      tint: stringOrNull(component?.tint ?? component?.colorToken),
+    })
+  );
+}

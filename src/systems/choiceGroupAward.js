@@ -3,6 +3,7 @@
  * rolled once per award against the crafting character and read off an ordered ladder, and a
  * player-chooser group becomes a pending choice. Pure but for the injected `Roll`.
  */
+import { normalizeDisclosure } from '../models/disclosure.js';
 import { GROUP_AWARD_STRATEGIES, GROUP_CHOOSERS, isChoiceGroup } from '../models/Result.js';
 import { alternativeLeaves, isAllOfAlternative } from '../utils/choiceGroupShape.js';
 import { trimStringOrNull } from '../utils/scalars.js';
@@ -94,7 +95,13 @@ const MEMBER_FIELDS = Object.freeze([
   'quantity',
   'quantityFormula',
   'propertyMacroUuid',
+  'disclosure',
 ]);
+
+const snapshotValue = (member, key) =>
+  key === 'disclosure'
+    ? normalizeDisclosure(member?.disclosure, { hideable: true })
+    : member?.[key];
 
 /** A member as a pending choice snapshots it: what it awards, never its range; an All-of
  *  Alternative as its id and each row's snapshot. */
@@ -104,8 +111,8 @@ export const memberSnapshot = (member) => {
     return { id: member.id, allOf };
   }
   return Object.fromEntries(
-    MEMBER_FIELDS.filter((key) => member?.[key] !== null && member?.[key] !== undefined).map(
-      (key) => [key, member[key]]
+    MEMBER_FIELDS.map((key) => [key, snapshotValue(member, key)]).filter(
+      ([, value]) => value !== null && value !== undefined
     )
   );
 };

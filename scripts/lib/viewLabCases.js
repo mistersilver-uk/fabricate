@@ -33,6 +33,7 @@ import { CASES as managerIterativeCases } from './view-lab-cases/managerIterativ
 import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
 import { CASES as managerRecipeAllOfCases } from './view-lab-cases/managerRecipeAllOf.js';
+import { CASES as managerRecipeDisclosureCases } from './view-lab-cases/managerRecipeDisclosure.js';
 import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
 import { CASES as managerRecipePreviewCases } from './view-lab-cases/managerRecipePreview.js';
 import { CASES as managerRecipeRosterCases } from './view-lab-cases/managerRecipeRoster.js';
@@ -47,6 +48,7 @@ import { CASES as managerWorldTravelCases } from './view-lab-cases/managerWorldT
 import { CASES as playerAllOfRailCases } from './view-lab-cases/playerAllOfRail.js';
 import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playerGatheringAndCrafting.js';
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
+import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDetails.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
@@ -176,6 +178,8 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerRecipeRoster', managerRecipeRosterCases),
   caseFile('managerRecipeTools', managerRecipeToolsCases),
   caseFile('managerRecipeAllOf', managerRecipeAllOfCases),
+  caseFile('managerRecipeDisclosure', managerRecipeDisclosureCases),
+  caseFile('playerItemDetails', playerItemDetailsCases),
 ]);
 
 export const VIEW_LAB_CASES = Object.freeze(VIEW_LAB_CASE_FILES.flatMap(({ cases }) => cases));

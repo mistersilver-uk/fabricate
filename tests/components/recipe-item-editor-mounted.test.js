@@ -72,6 +72,8 @@ const harness = createMountedComponentHarness({
     // The essence colour fold, reached through the embedded player inventory detail.
     'src/ui/svelte/util/essenceTint.js',
     // NOTE: the progressive order/threshold leaves are deliberately NOT listed.
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
@@ -142,6 +144,7 @@ const harness = createMountedComponentHarness({
     // The preview rail's two sections.
     'src/ui/svelte/components/Rail.svelte',
     'src/ui/svelte/apps/manager/RecipeItemEditor.svelte',
+    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/RecipeItemEditor.svelte',
 });

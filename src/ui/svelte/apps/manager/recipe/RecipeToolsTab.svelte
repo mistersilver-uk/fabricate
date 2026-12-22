@@ -21,6 +21,8 @@
   import SetCard from '../../../components/SetCard.svelte';
   import { uniqueRowKeys } from '../../../components/resultRows.js';
   import { localizeOr } from '../../../util/localizeOr.js';
+  import { readsDisclosure } from '../../../../../models/disclosure.js';
+  import { withToolDisclosure } from './disclosureRows.js';
 
   let {
     // The resolution-mode callout, rendered in this tab's heading block.
@@ -34,6 +36,10 @@
     toolIds = [],
     toolAlternatives = [],
     toolsLibrary = [],
+    // The system's components and resolution mode: a Tool's "What players see" reads its component's
+    // description, and only a mode that reads disclosures offers it.
+    componentOptions = [],
+    resolutionMode = '',
     routingProvider = null,
     onUpdateIngredientSets = () => {},
     // Each takes the scope's next `{ toolIds, toolAlternatives }`.
@@ -51,6 +57,22 @@
   }
 
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
+
+  // A Tool has one disclosure per recipe however many scopes name it, so every section writes the
+  // recipe's map, and an emptied map is written whole, since a missing key keeps the stored one.
+  const disclosure = $derived(
+    readsDisclosure(resolutionMode)
+      ? {
+          map: recipe?.toolDisclosures ?? {},
+          components: componentOptions,
+          recipeName: recipe?.name ?? '',
+          onChange: (toolId, next) =>
+            onChangeTools({
+              toolDisclosures: withToolDisclosure(recipe?.toolDisclosures, toolId, next),
+            }),
+        }
+      : null
+  );
 
   function stepToolIds(step) {
     return Array.isArray(step?.toolIds) ? step.toolIds : [];
@@ -115,6 +137,7 @@
       toolIds={set.toolIds ?? []}
       toolAlternatives={set.toolAlternatives ?? []}
       {toolsLibrary}
+      {disclosure}
       emptyLabel={text(
         'FABRICATE.Admin.Manager.Recipe.ToolsEmptyIngredientSet',
         'No tools needed for this ingredient set.'
@@ -178,6 +201,7 @@
         {toolIds}
         {toolAlternatives}
         {toolsLibrary}
+        {disclosure}
         emptyLabel={text(
           'FABRICATE.Admin.Manager.Recipe.ToolsEmptyGlobal',
           'No global tools — add one that every step needs.'
@@ -204,6 +228,7 @@
           toolIds={stepToolIds(step)}
           toolAlternatives={step.toolAlternatives ?? []}
           {toolsLibrary}
+          {disclosure}
           emptyLabel={text(
             'FABRICATE.Admin.Manager.Recipe.ToolsEmptyStep',
             'No tools needed for this step.'
@@ -222,6 +247,7 @@
       {toolIds}
       {toolAlternatives}
       {toolsLibrary}
+      {disclosure}
       emptyLabel={text('FABRICATE.Admin.Manager.Recipe.ToolsEmptyPanel', 'No tools required.')}
       onChange={onChangeTools}
     />

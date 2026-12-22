@@ -56,6 +56,8 @@
     // The system's resolution mode and the results tab's polite region, forwarded to each card.
     resolutionMode = '',
     announce = null,
+    // Forwarded to every group card: a snippet `(entry, update)` after each result row's name field.
+    subjectControls = null,
     // Progressive systems award this group's results in order; forwarded to the group card.
     progressive = false,
     // Whether this scope is the recipe, or the TERMINAL step of a multi-step recipe. Only a
@@ -221,6 +223,7 @@
         {surface}
         {resultKinds}
         {resolutionMode}
+        {subjectControls}
         {announce}
         {onOpenComponent}
         reservedRole="success"
@@ -234,6 +237,7 @@
           {surface}
           {resultKinds}
           {resolutionMode}
+          {subjectControls}
           {announce}
           {onOpenComponent}
           {failureResultsAllowed}
@@ -305,6 +309,7 @@
         {surface}
         {resultKinds}
         {resolutionMode}
+        {subjectControls}
         {announce}
         {progressive}
         {isTerminalStep}
@@ -349,6 +354,7 @@
             {surface}
             {resultKinds}
             {resolutionMode}
+            {subjectControls}
             {announce}
             {routingProvider}
             {progressive}

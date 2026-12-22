@@ -256,6 +256,7 @@ function awardResultsEffect(state, groups, createItems) {
       Object.assign(state, { resultItems: items, resolutionMeta, rewardPlan: items.rewardPlan });
       Object.assign(state, cloneJson(items.groupRecords));
       state.resultRecords = awardReceipts(items);
+      state.discoveries = items.discoveries ?? [];
       return {
         results: state.resultRecords,
         resolutionMeta: cloneJson(resolutionMeta) ?? null,
