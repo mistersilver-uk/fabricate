@@ -127,8 +127,7 @@
       onReorder: (id, parentId, index) => write({ rows: moved(id, parentId, index) }),
       empty: {
         icon: 'fas fa-magnifying-glass',
-        title: 'No categories match',
-        hint: 'Try fewer letters, or clear the search to see every category.',
+        title: `No category matches “${lab.filtered}”.`,
         action: { label: 'Clear the search' },
       },
       onEmptyAction: () => {

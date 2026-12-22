@@ -301,7 +301,7 @@ The grip is hidden from assistive technology and names itself by tooltip only, f
 A move MUST be reported as `onReorder(id, parentId, index)` and never applied by the component: a keyboard move's focus follows its row once the caller's update draws it there, and only then is it announced.
 Alt with Up or Down steps a row among its siblings; a cross-level move is offered only with `reparent`, Alt with Left taking a child to the top level after its parent and Alt with Right filing a top-level row last under the one above it.
 A drag selects its row and drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level.
-While a row that may not end the top level is dragged, the header zone MUST still draw, refused in subtle ink with its dashed border and no info fill, taking no drop and saying so in `topRefusedLabel`; the header zone's own words are `topDropHeadLabel` and the tail's `topDropLabel`.
+While a top-level row that may not end the top level is dragged, the header zone MUST still draw, refused in subtle ink with its dashed border and no info fill, taking no drop and saying so in `topRefusedLabel`; the header zone's own words are `topDropHeadLabel` and the tail's `topDropLabel`.
 With `reparent`, a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent, marked under the parent's last child.
 A row with children drops only at level 1.
 With `pinLocked`, a drop never lands before a locked sibling, and `index` counts only the unlocked siblings before it.
@@ -345,6 +345,7 @@ Its importer is the published-component seam's runtime adapter, through which a 
 
 - **WHEN** the last top-level row is dragged by its grip
 - **THEN** the header zone draws refused with the `topRefusedLabel` words, a dragover on it is not taken, and no zone draws under the last row
+- **AND** a child dragged in a table without `reparent` draws no zone, keeping the column header
 
 ### Requirement: Compact Journal geometry is owned by the existing primitives
 

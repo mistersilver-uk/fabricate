@@ -3249,7 +3249,7 @@ Each group states the accepted values of every key that entry publishes.
   - `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
   - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
   - `reorderable`, `false` by default, lets each row that is not `locked` move: a grip leads it, a drag from that grip selects the row and drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level, and Alt with Up or Down steps it among its siblings.
-    While a row that may not end the top level is dragged, the header zone draws refused, and with `reparent` a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent.
+    While a top-level row that may not end the top level is dragged, the header zone draws refused, and a child that may not draws no zone; with `reparent` a drop over a child row's check column or grip track takes the dragged row out to the top level after that child's parent.
     A locked row draws an empty grip track, and Alt with an arrow moves it nowhere.
   - `onReorder` is a callback, called with three arguments, the moved row's `id`, the `id` of the parent it lands under or `''` for the top level, and its `index` among that level's other rows, on a drop or on Alt with an arrow; the table moves nothing itself, so the new order comes back by `update`.
     Once it does, focus follows a row the keyboard moved and the move is announced; a drop is announced at once.

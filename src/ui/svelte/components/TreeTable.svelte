@@ -180,12 +180,17 @@
     return word('DropTop', topDropLabel, data);
   }
 
+  // The move's words and rows are read before the caller hears it, as its update may land at once.
   function report(move, byKey) {
     if (!move) return;
-    const parent = tree.find((node) => node.id === move.parentId);
+    const from = tree;
+    const sentence = moveSentence(localize, from, move, announcementTemplate);
+    const parent = from.find((node) => node.id === move.parentId);
     if (parent && !openIds.has(parent.id)) toggle(parent, true);
     onReorder(move.id, move.parentId, move.index);
-    drag.heard(move, byKey, moveSentence(localize, tree, move, announcementTemplate));
+    drag.heard(move, byKey, sentence, from);
+    const landed = drag.redrawn(tree);
+    if (landed && shown.some((node) => node.id === landed)) focusRow(landed);
   }
 
   // A key's move refocuses its row and speaks once the caller's rows put it where the move did.
@@ -339,7 +344,7 @@
 {/snippet}
 
 {#snippet dropZone(where, place)}
-  {#if drag.topMove || (where === 'top' && drag.dragId)}
+  {#if drag.topMove || (where === 'top' && drag.dragTop)}
     <div
       class={[
         'fabricate-tree-table-drop',

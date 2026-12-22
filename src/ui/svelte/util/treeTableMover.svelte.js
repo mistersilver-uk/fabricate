@@ -30,15 +30,15 @@ class TreeTableMover {
 
   /**
    * A reported move's sentence: spoken now for a drop, and for a key held with where the move
-   * puts the row and the nodes it was asked of, until `redrawn` reads the caller's next rows.
+   * puts the row and `from`, the nodes it was asked of, until `redrawn` reads other rows.
    */
-  heard(move, byKey, sentence) {
+  heard(move, byKey, sentence, from) {
     if (!byKey) {
       this.spoken = sentence;
       return;
     }
     const { id, parentId, position } = move;
-    this.pending = { id, parentId, place: position - 1, sentence, from: this.#read().nodes };
+    this.pending = { id, parentId, place: position - 1, sentence, from };
   }
 
   /** Alt and an arrow on `node`: a movable table takes every one, and an unlocked row may move. */
@@ -64,6 +64,11 @@ class TreeTableMover {
     if (level.indexOf(node) !== pending.place) return '';
     this.spoken = pending.sentence;
     return pending.id;
+  }
+
+  /** Whether the dragged row is a top-level one, which the header zone answers, if refused. */
+  get dragTop() {
+    return this.#read().nodes.some((node) => node.id === this.dragId && node.parentId === '');
   }
 
   /** The dragged row's label, for the zones' words. */

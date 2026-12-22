@@ -205,6 +205,35 @@ describe('TreeTable reorder', () => {
       assert.equal(statusOf(target), '');
     });
 
+    it('speaks at once for a caller whose update lands inside onReorder, then holds nothing', async () => {
+      let rows = ROWS;
+      const target = await mount({
+        reorderable: true,
+        reparent: true,
+        onReorder: (id, parentId) => {
+          rows = moved(rows, id, parentId, 'travel');
+          harness.setProps({ rows });
+        },
+      });
+      const row = rowOf(target, 'guild');
+      row.focus();
+      press(row, 'ArrowLeft');
+      await harness.setProps({});
+      assert.equal(rowOf(target, 'guild').getAttribute('aria-level'), '1');
+      assert.equal(focusedRow(target), 'guild');
+      const spoken = rendered(`${COPY}.MovedToTop`, {
+        name: 'Guild examination',
+        parent: '',
+        position: '3',
+        total: '5',
+      });
+      assert.equal(statusOf(target), spoken, 'the move across levels, read before it landed');
+      rowOf(target, 'misc').focus();
+      await harness.setProps({ rows: rows.map((entry) => ({ ...entry })) });
+      assert.equal(focusedRow(target), 'misc', 'a later update steals no focus');
+      assert.equal(statusOf(target), spoken);
+    });
+
     it('waits for an asynchronous caller filing a row under a closed parent', async () => {
       const toggles = recorder();
       let apply = () => {};
@@ -344,8 +373,8 @@ describe('TreeTable reorder', () => {
       assert.ok(!zoneOf('top').classList.contains('is-drop-end'));
       fire(gripOf(rowOf(target, 'misc')), 'dragend');
       fire(gripOf(rowOf(target, 'guild')), 'dragstart');
-      assert.deepEqual(zones(target), ['top'], 'a child needs reparent');
-      assert.ok(zoneOf('top').classList.contains('is-refused'));
+      assert.deepEqual(zones(target), [], 'a child needs reparent, which no zone can say');
+      assert.ok(target.querySelector('.fabricate-tree-table-header'), 'the column header stays');
     });
 
     it('fills the caller’s zone words', async () => {

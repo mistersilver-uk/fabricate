@@ -98,7 +98,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-tree-table-search-empty',
     label:
-      'Specimen, mounted through the published seam — the category tree table searched for "zzz", which no category holds: under the same head line, its search field holding the words, the rows give way to the empty panel, a magnifier, No categories match, the hint to try fewer letters, and a Clear the search button that empties the search and draws the tree again',
+      'Specimen, mounted through the published seam — the category tree table searched for "zzz", which no category holds: under the same head line, its search field holding the words, the rows give way to the empty panel, a magnifier, No category matches “zzz”., and a Clear the search button that empties the search and draws the tree again',
     reaches: 'beyond',
     smokeLabels: [],
     query: { specimen: 'published-tree-table' },
