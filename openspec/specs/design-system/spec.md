@@ -63,7 +63,7 @@ ListRow is shipped; a browse list's loading and error forms are `ListState`'s, n
 ListRow draws every form in one root and its `aside` by one render tag, so the seam's `aside` element is never moved while it is requested; `leading`, `badges` and `meta` move with `onOpen` and `trailing` with the selectable form, as that group states.
 HistoricalRunDetail and StageCard are the initial independent result-row callers.
 
-Pagination's opt-in `density="compact"` presentation MUST keep the range, arrows and page-size control in one row while retaining accessible page-position and page-size labels.
+Pagination's opt-in `density="compact"` presentation MUST keep the range, arrows and page-size control in one row while they fit, and when they do not MUST keep the range whole and wrap the controls under it, while retaining accessible page-position and page-size labels.
 The default presentation and arithmetic MUST remain unchanged for callers that do not opt in.
 Compact controls MUST retain at least 24px hit areas, and both landmarks MUST retain their caller-supplied names.
 The page-size control is a `SegmentedControl` (SegmentedControl `inline` density in a compact pager), named by the visible "Per page" caption through `aria-labelledby` (the caption stays visible in a compact pager, where only the page-position label is visually hidden), and is not rendered when the sorted union of `pageSizeOptions` and `pageSize` holds fewer than two values.
@@ -72,6 +72,7 @@ Pagination's region and navigation names, arrow names, Per page caption, and ran
 When an update disables or removes the arrow that holds focus, and focus has not moved elsewhere, the pager moves focus to its other arrow while that one is enabled, and otherwise to its checked page-size radio, while one is drawn, and it cancels a held Enter's repeats on the arrow or radio it moved focus to.
 Pagination is published through `game.fabricate.api.ui`.
 A pager given `landmarks="nav"` MUST leave its root `<section>` unnamed, so it is no region and its nav, named by `navLabel`, is its one landmark, and every other value draws both.
+A pager given `ruled` `false` MUST draw no top rule, at either density, and only the literal `false` does; the default draws it.
 A non-blank `perPageAriaLabel` MUST name the page-size radiogroup in place of the caption, which stays drawn and whose words the published seam holds the name to containing.
 Each default leaves Fabricate's own pagers unchanged, and `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks and reads the names in Chromium.
 Journal browse density uses the 38px search shell, named by `ariaLabel`, inline Select (the search and filter controls) and spacing tokens, and four default Active and four Finished entries still share the wide window's vertical budget.

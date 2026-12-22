@@ -207,7 +207,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published Pagination', () => {
-  it('describes the seventeen keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the eighteen keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('Pagination');
     assert.deepEqual(Object.keys(described.props), [
       'totalCount',
@@ -226,6 +226,7 @@ describe('the published Pagination', () => {
       'pageTemplate',
       'density',
       'landmarks',
+      'ruled',
       'perPageAriaLabel',
     ]);
     assert.deepEqual(described.props.onPageChange, { kind: 'callback', required: true });
@@ -248,6 +249,22 @@ describe('the published Pagination', () => {
     assert.equal(target.childNodes.length, 0, 'destroy leaves target empty');
     await settle();
     assert.deepEqual(reports, []);
+  });
+
+  it('writes is-unruled for the literal false ruled alone, and drops it on update', async () => {
+    for (const ruled of [undefined, true, 'false', 0]) {
+      const { handle, bar } = mountPager(ruled === undefined ? {} : { ruled });
+      await settle();
+      assert.ok(!bar().classList.contains('is-unruled'), `${String(ruled)} draws the rule`);
+      handle.destroy();
+    }
+    const { handle, props, bar } = mountPager({ ruled: false });
+    await settle();
+    assert.ok(bar().classList.contains('is-unruled'));
+    assert.equal(handle.update({ ...props, ruled: true }), true);
+    await settle();
+    assert.ok(!bar().classList.contains('is-unruled'));
+    handle.destroy();
   });
 
   it('draws nothing, and nothing focusable, while the list fits the smallest size', async () => {

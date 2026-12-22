@@ -16,6 +16,7 @@
   | `perPageAriaLabel` | resolved string | `''` | The page-size radiogroup's name in place of the caption, which stays drawn; blank, the caption names it. |
   | `rangeTemplate` / `pageTemplate` | resolved templates | `''` | The summary over `{first}` `{last}` `{total}` and the page label over `{page}` `{total}`; whoever supplies a template, it is filled here. |
   | `density` | `'default'` \| `'compact'` | `'default'` | `compact` keeps a browse rail's bar on one row: its page-size control takes SegmentedControl's `inline` rung (the default bar takes the default rung), the "Per page" caption stays visible, and the full page sentence stays in the accessibility tree. |
+  | `ruled` | boolean | `true` | Only the literal `false` takes the bar's top rule off, for a pager whose caller already frames it; nothing else about the bar changes, at either density. |
   | `edge` | boolean | `false` | With `compact`, the bar closes a pane section: its rule spans the section and it pads itself by `--fab-section-inset` (`--fab-space-2` by default) inline and below. |
 
   Invariants:
@@ -70,6 +71,7 @@
     pageTemplate = '',
     density = 'default',
     edge = false,
+    ruled = true,
   } = $props();
 
   const localize = getContext(APP_LOCALIZER);
@@ -186,6 +188,7 @@
     class="fabricate-pagination"
     class:is-compact={compact}
     class:is-edge={compact && edge}
+    class:is-unruled={ruled === false}
     data-pagination-compact={compact || undefined}
     onfocusin={() => (holdOpen = true)}
     onfocusout={(event) => {

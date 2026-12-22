@@ -806,6 +806,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           pageTemplate: required,
           density: optional,
           landmarks: optional,
+          ruled: optional,
           perPageAriaLabel: optional,
         },
         rest: false,

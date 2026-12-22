@@ -443,13 +443,18 @@
   border-radius: 7px;
 }
 
-/* Compact rails opt in; the default browse pager keeps its full three-part layout. */
+/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar given less width than its parts need wraps the controls under the range, which keeps its own width, instead of shrinking the range away. */
 .fabricate-pagination.fabricate-pagination.is-compact {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--fab-space-2);
   padding: var(--fab-space-2) 0 0;
   background: transparent;
   font-size: 9.5px;
+}
+
+/* `ruled: false`: the caller frames the pager, so the bar draws no rule of its own. */
+.fabricate-pagination.fabricate-pagination.is-unruled {
+  border-top: 0;
 }
 
 /* A compact pager closing a pane section spans it and carries the section's inset itself (`design-system`, a compact pager closes a pane section). */
