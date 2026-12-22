@@ -42,15 +42,21 @@
 </button>
 
 <style>
+  /* Foundry core's `button` rule fixes a height and width, centres and clips its content and
+     forbids wrapping; each is released here so the row's own identity keeps its geometry. */
   .fab-details-button {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--fab-space-2);
+    width: auto;
+    height: auto;
     min-width: 0;
     max-width: 100%;
     margin: 0;
     padding: 0;
+    overflow: visible;
     border: 0;
     border-radius: 0;
     background: none;
@@ -58,8 +64,14 @@
     color: inherit;
     font: inherit;
     line-height: inherit;
+    white-space: inherit;
     text-align: start;
     cursor: pointer;
+  }
+
+  /* A stretched button's target is its row, so only an inline one keeps the 24px floor. */
+  .fab-details-button:not(.is-stretched) {
+    min-height: 24px;
   }
 
   .fab-details-button.is-stretched::after {
@@ -68,7 +80,9 @@
     inset: 0;
   }
 
-  .fab-details-button:hover {
-    text-decoration: underline;
+  /* Hover raises the press target's ground, the row's for a stretched one; nothing moves. */
+  .fab-details-button:not(.is-stretched):hover,
+  .fab-details-button.is-stretched:hover::after {
+    background: var(--fab-surface-raised);
   }
 </style>

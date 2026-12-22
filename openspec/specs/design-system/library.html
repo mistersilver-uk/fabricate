@@ -5222,7 +5222,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>box</b> no padding, border, ground or shadow; an inline flex of its content at <code>--fab-space-2</code>, shrinking to its parent</li>
           <li><b>type</b> inherited from the row, never restated</li>
           <li><b>focus</b> the module ring on <code>:focus-visible</code>; <code>data-keyboard-focus="true"</code> so Foundry keeps the keys</li>
-          <li><b>hover</b> underlines the row&rsquo;s text; nothing else moves</li>
+          <li><b>hover</b> lays <code>--fab-surface-raised</code> over the press target, the whole row for a stretched one; nothing moves</li>
+          <li><b>core reset</b> Foundry&rsquo;s fixed button height, width, centring, clipping and <code>nowrap</code> are released; an inline one keeps a 24px floor, a stretched one none</li>
           <li><b>name</b> the row&rsquo;s visible name, its state and the verb &ldquo;View details&rdquo;</li>
         </ul>
       </div>

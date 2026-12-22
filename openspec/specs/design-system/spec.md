@@ -3806,6 +3806,8 @@ The Books & Scrolls creation zone, the component library's import zone and the T
 `DetailsButton` is the unstyled button that makes one row's art, name and amount open that row's details, the library's `<DetailsButton>`.
 It MUST render one native `<button type="button">` holding phrasing content, carrying `data-keyboard-focus="true"` so Foundry's keyboard manager treats focus on it as focus in a field, and it MUST NOT be placed inside another button.
 It draws nothing of its own, with no border, fill, radius or padding, so a row that gains it keeps the geometry it had.
+It releases Foundry core's button rule, its fixed height and width, centred and clipped content and `nowrap`, so its content keeps its own size; one that is not stretched keeps a 24px floor, and a stretched one takes none, because its target is its row.
+Its hover state lays `--fab-surface-raised` over the press target, the whole row for a stretched one, and moves nothing.
 Its accessible name is the caller's `label`: the row's visible name, its state and the verb that opens it.
 With `stretch`, its press target extends over the nearest positioned ancestor, so a row or chip with no other control opens on a press anywhere in it, and the caller makes that ancestor positioned.
 The caller opens its own modal from `onclick`, and `OutcomeLadder` draws every yield that opens through it.
