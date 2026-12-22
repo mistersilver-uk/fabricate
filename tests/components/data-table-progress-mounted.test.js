@@ -110,7 +110,7 @@ describe('the progress cell model', () => {
 
   it('draws nothing for a value that is not a progress value', () => {
     for (const value of [undefined, null, 4, 'x', {}, { bars: 'x' }, { bars: [] }]) {
-      assert.deepEqual(cells.progressCell(value), { bars: [], more: 0 });
+      assert.deepEqual(cells.progressCell(value), { bars: [], more: 0, empty: '' });
     }
   });
 
@@ -124,18 +124,32 @@ describe('the progress cell model', () => {
     );
   });
 
-  it('reads a bar’s tag as a label and an optional title, and drops one with no label', () => {
+  it('reads empty as the caller’s text, blank when it is not one', () => {
+    assert.equal(
+      cells.progressCell({ bars: [], empty: 'Nothing underway' }).empty,
+      'Nothing underway'
+    );
+    for (const empty of [undefined, null, '', '  ', {}]) {
+      assert.equal(cells.progressCell({ bars: [], empty }).empty, '', String(empty));
+    }
+  });
+
+  it('reads a bar’s tag as a label, an optional title and a chip tone, and drops one with no label', () => {
     const tags = (...tagged) =>
       cells
         .progressCell({ bars: tagged.map((tag) => ({ ...bar('a', 0.1), tag })) })
         .bars.map(({ tag }) => tag);
     assert.deepEqual(
       tags(
-        { label: 'Group', title: 'Group activity' },
-        { label: 'Party' },
+        { label: 'Group', title: 'Group activity', tone: 'info' },
+        { label: 'Party', tone: 'ember' },
         { label: '  ', title: 'x' }
       ),
-      [{ label: 'Group', title: 'Group activity' }, { label: 'Party', title: '' }, null]
+      [
+        { label: 'Group', title: 'Group activity', tone: 'info' },
+        { label: 'Party', title: '', tone: 'neutral' },
+        null,
+      ]
     );
     assert.deepEqual(tags('Group', undefined, null), [null, null, null]);
   });
@@ -234,11 +248,14 @@ describe('the DataTable progress cell', () => {
     ]);
   });
 
-  it('draws a bar’s tag as a neutral list chip after its label, its title the tooltip', async () => {
+  it('draws a bar’s tag as a list chip before its label, its title the tooltip, neutral unless toned', async () => {
     const target = await mountTable([
       row('a', {
         bars: [
-          { ...bar('Brew winter ale', 0.4), tag: { label: 'Group', title: 'Group activity' } },
+          {
+            ...bar('Brew winter ale', 0.4),
+            tag: { label: 'Group', title: 'Group activity', tone: 'info' },
+          },
           { ...bar('Rest', 0.8), tag: { label: 'Party' } },
           bar('Solo', 0.2),
         ],
@@ -247,10 +264,14 @@ describe('the DataTable progress cell', () => {
     const [grouped, untitled, plain] = barsIn(target);
     const chip = grouped.querySelector('[data-data-table-progress-tag]');
     assert.ok(chip.classList.contains('is-list'), 'the list density');
-    assert.ok(chip.classList.contains('is-neutral'), 'the neutral tone');
+    assert.ok(chip.classList.contains('is-info'), 'the tag’s own tone');
+    assert.ok(
+      untitled.querySelector('[data-data-table-progress-tag]').classList.contains('is-neutral'),
+      'neutral by default'
+    );
     assert.equal(chip.getAttribute('title'), 'Group activity');
     const label = grouped.querySelector('.fabricate-data-table-progress-label');
-    assert.ok(chip.parentElement.previousElementSibling === label, 'the chip follows the label');
+    assert.ok(label.previousElementSibling === chip.parentElement, 'the label follows the chip');
     assert.equal(
       untitled.querySelector('[data-data-table-progress-tag]').hasAttribute('title'),
       false
@@ -276,6 +297,31 @@ describe('the DataTable progress cell', () => {
     assert.equal(describedBy(grouped), 'Group: Group activity');
     assert.equal(describedBy(untitled), 'Party');
     assert.equal(plain.hasAttribute('aria-describedby'), false);
+  });
+
+  it('draws the empty text as one muted line when the cell draws no bar, and only then', async () => {
+    const target = await mountTable([
+      row('idle', { bars: [], empty: 'Nothing underway' }),
+      row('blank', { bars: [bar(' ', 0.5)], empty: 'Nothing underway' }),
+      row('busy', { bars: [bar('Rest', 0.5)], empty: 'Nothing underway' }),
+      row('none', { bars: [] }),
+    ]);
+    const lines = [...target.querySelectorAll(':scope tbody > tr')].map((tr) => ({
+      empty: tr.querySelectorAll('[data-data-table-progress-empty]').length,
+      note: tr
+        .querySelector('[data-data-table-progress-empty]')
+        ?.classList.contains('fabricate-data-table-progress-note'),
+    }));
+    assert.deepEqual(lines, [
+      { empty: 1, note: true },
+      { empty: 1, note: true },
+      { empty: 0, note: undefined },
+      { empty: 0, note: undefined },
+    ]);
+    assert.equal(
+      target.querySelector('[data-data-table-progress-empty]').textContent,
+      'Nothing underway'
+    );
   });
 
   it('draws no bar for a bar with a blank label, nor counts it as more', async () => {

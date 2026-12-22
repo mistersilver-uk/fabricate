@@ -1632,13 +1632,13 @@
           "work": {
             "bars": [
               { "label": "Tend the Herb Garden", "value": 0.25, "tone": "accent" },
-              { "label": "Forge blades for the guild caravan", "value": 0.5, "tone": "info" },
               {
-                "label": "Map the valley",
-                "value": 1,
-                "tone": "success",
-                "tag": { "label": "Group", "title": "Group activity" }
+                "label": "Forge blades for the guild caravan",
+                "value": 0.5,
+                "tone": "info",
+                "tag": { "label": "Group", "title": "Group activity", "tone": "info" }
               },
+              { "label": "Map the valley", "value": 1, "tone": "success" },
               { "label": "Mend the mill wheel", "value": 0.1, "tone": "info" },
               { "label": "Brew winter ale", "value": 0.7, "tone": "info" }
             ]
@@ -1648,6 +1648,11 @@
           "id": "idrin",
           "character": "Idrin",
           "work": { "bars": [{ "label": "Rest", "value": 0.8, "tone": "info" }] }
+        },
+        {
+          "id": "quill",
+          "character": "Quill",
+          "work": { "bars": [], "empty": "Nothing underway" }
         }
       ]
     }

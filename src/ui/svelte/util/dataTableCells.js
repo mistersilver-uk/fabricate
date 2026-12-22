@@ -82,10 +82,17 @@ export function actionsCell(value) {
 
 const unit = (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
 
-/** A bar's `tag`, `{ label, title }`: null when its `label` is blank, and a blank `title` is ''. */
+/**
+ * A bar's `tag`, `{ label, title, tone }`: null when its `label` is blank, a blank `title` is '',
+ * and a `tone` outside the chip cell's tones is `neutral`.
+ */
 const tagOf = (tag) =>
   isPlainObject(tag) && filled(tag.label)
-    ? { label: written(tag.label), title: filled(tag.title) ? written(tag.title) : '' }
+    ? {
+        label: written(tag.label),
+        title: filled(tag.title) ? written(tag.title) : '',
+        tone: CHIP_CELL_TONES.includes(tag.tone) ? tag.tone : 'neutral',
+      }
     : null;
 
 const barsOf = (value) =>
@@ -99,10 +106,11 @@ const barsOf = (value) =>
     }));
 
 /**
- * A progress cell's value, `{ bars: [{ label, value, tone, tag }], more }`, as the bars it draws and the
+ * A progress cell's value, `{ bars: [{ label, value, tone, tag }], more, empty }`, as the bars it draws and the
  * count it leaves to "+N more". Each bar's `value` is clamped to 0..1 and drawn as `percent`, 0..100,
- * a bar with a blank `label` is dropped because it would name nothing, a `tag` is `{ label, title }`
- * or null, and only the first three are drawn, so `more` is the caller's own `more` (a whole
+ * a bar with a blank `label` is dropped because it would name nothing, a `tag` is
+ * `{ label, title, tone }` or null, `empty` is the caller's text for a cell with no bar ('' when
+ * blank), and only the first three are drawn, so `more` is the caller's own `more` (a whole
  * number, else 0) plus the bars left undrawn.
  */
 export function progressCell(value) {
@@ -113,6 +121,7 @@ export function progressCell(value) {
       .slice(0, PROGRESS_CELL_BARS)
       .map((bar) => ({ ...bar, percent: Math.round(bar.value * 100) })),
     more: own + Math.max(0, bars.length - PROGRESS_CELL_BARS),
+    empty: filled(value?.empty) ? written(value.empty) : '',
   };
 }
 

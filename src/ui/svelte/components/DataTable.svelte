@@ -19,7 +19,7 @@
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
 
-  A progress cell is `{ bars: [{ label, value, tone, tag }], more }`, drawn by `DataTableProgress`: up to
+  A progress cell is `{ bars: [{ label, value, tone, tag }], more, empty }`, drawn by `DataTableProgress`: up to
   three compact `FillBar`s, then "+N more". The column's `moreTemplate` words that line (`{count}`
   is N), else the localized English. A sortable progress column's order is the caller's: the mean of every bar's `value`.
 
@@ -439,11 +439,11 @@
     background: var(--fab-danger-soft);
   }
 
-  /* A progress cell's percentage and "+N more" line ink in the secondary on a danger-toned row's fill. */
+  /* A progress cell's percentage, "+N more" and empty lines ink in the secondary on a danger-toned row's fill. */
   :global(
     .fabricate-data-table
       .fabricate-data-table-row.is-tone-danger:not(.is-selected)
-      :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-more)
+      :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note)
   ) {
     color: var(--fab-text-secondary);
   }

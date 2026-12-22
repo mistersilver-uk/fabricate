@@ -5654,15 +5654,17 @@ A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string 
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
-A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone, tag }` and `more` is a whole number of further bars you do not list.
+A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and `more` is a whole number of further bars you do not list.
 Each bar's `label` is final display text, its visible name and its accessible name, and an item that is not a plain object or whose `label` is blank is dropped.
 Its `value` is a number from 0 to 1, drawn as that share of the track and as a whole-number percentage after it, and a value outside that range is clamped and one that is not a number reads 0.
 Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.
-A bar's optional `tag` is `{ label, title }`, both final display text: it draws a neutral [`Chip`](#chip) at the `list` density after the label, the way a group-held task is marked "Group", and its `title` is the chip's tooltip; a `tag` with a blank `label` draws nothing.
+A bar's optional `tag` is `{ label, title, tone }`: `label` and `title` are final display text, and `tone` is a chip cell tone, `'neutral'` unless it is one of `'positive'`, `'warning'`, `'info'`, `'danger'` or `'accent'`.
+It draws a [`Chip`](#chip) at the `list` density before the label, the way a group-held task is marked "Group", and its `title` is the chip's tooltip; a `tag` with a blank `label` draws nothing, and the chip is never drawn over the track, whatever the width.
 Each bar is a compact 6px [`FillBar`](#fillbar) with `role="progressbar"`, named by `aria-labelledby` its label's own text, described by its tag's label and title when it has one, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
 The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar you list past the third; with N of 0 there is no line.
 The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so word it in the world's language.
-A `'progress'` column is not end-aligned; a value that is not an object draws nothing, and so does one with no bar.
+A `'progress'` value's optional `empty` is final display text drawn as one muted line, in the "+N more" line's ink, when the cell draws no bar, as `'Nothing underway'`; without it a cell with no bar is empty.
+A `'progress'` column is not end-aligned, and a value that is not an object draws nothing.
 Fabricate sorts nothing, so where the column is `sortable` you compute each row's mean of every bar's clamped `value`, bars past the third included and a row with no bar counting 0, and pass `rows` in that order, and the header's `aria-sort` and `onSort` are as for any column.
 A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `version` 1, refuses neither and draws a `'progress'` column as a `'text'` cell, which reads "[object Object]" for a bar object.
 `describe('DataTable')` lists only the `columns` key, not the kinds it takes, so check `describe('EditorTabs').props` for `fill`, which shipped with the progress cell, before you rely on the column, and draw the share in text where it is absent.

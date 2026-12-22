@@ -8,7 +8,7 @@
   header, a chip, a figure and the row's actions, the second row selected and the third toned
   danger, each row's actions a 28px icon button, a 28px worded button and an unavailable 28px icon
   button; then a Tracking table whose second column is a `progress` cell, one row holding five
-  bars, of which three are drawn, one tagged as group-held, and the rest are the "+2 more" line, and one holding a single bar;
+  bars, of which three are drawn, one tagged as group-held before its label, and the rest are the "+2 more" line, one holding a single bar and one with nothing underway;
   then a picker holding five members, three tokens and the count of the rest. A case addresses the
   ground by `data-lab-data-tables-ground` and a target by its `data-lab-data-table` key.
 -->
@@ -71,19 +71,20 @@
         work: {
           bars: [
             { label: 'Tend the Herb Garden', value: 0.25, tone: 'accent' },
-            { label: 'Forge blades for the guild caravan', value: 0.5, tone: 'info' },
             {
-              label: 'Map the valley',
-              value: 1,
-              tone: 'success',
-              tag: { label: 'Group', title: 'Group activity' },
+              label: 'Forge blades for the guild caravan',
+              value: 0.5,
+              tone: 'info',
+              tag: { label: 'Group', title: 'Group activity', tone: 'info' },
             },
+            { label: 'Map the valley', value: 1, tone: 'success' },
             { label: 'Mend the mill wheel', value: 0.1, tone: 'info' },
             { label: 'Brew winter ale', value: 0.7, tone: 'info' },
           ],
         },
       },
       { id: 'idrin', name: 'Idrin', work: { bars: [{ label: 'Rest', value: 0.8, tone: 'info' }] } },
+      { id: 'quill', name: 'Quill', work: { bars: [], empty: 'Nothing underway' } },
     ],
   });
   const OPTIONS = Object.freeze(

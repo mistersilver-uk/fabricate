@@ -21,7 +21,7 @@ const sheet = readStylesheet();
 
 const TABS = Object.freeze([
   { id: 'characters', label: 'Characters', count: 12 },
-  { id: 'groups', label: 'Group projects' },
+  { id: 'groups', label: 'Group projects', count: 3 },
   { id: 'history', label: 'Work history across every character and every project in the world' },
 ]);
 const WIDE = 900;
@@ -173,6 +173,17 @@ it('keeps the count mark its size while the label gives way', () => {
   const wide = stripOf('filled', WIDE).tabs[0].countWidth;
   const narrow = stripOf('filled', NARROW).tabs[0].countWidth;
   assert.ok(wide > 0 && near(wide, narrow), `the count is ${wide}px, then ${narrow}px`);
+});
+
+it('keeps a count its size beside a label that gives way, on the same tab', () => {
+  const wide = stripOf('filled', WIDE).tabs[1];
+  const narrow = stripOf('filled', NARROW).tabs[1];
+  assert.equal(wide.truncated, false, 'the label reads in full at the wide width');
+  assert.equal(narrow.truncated, true, 'the label gives way at the narrow width');
+  assert.ok(
+    wide.countWidth > 0 && near(wide.countWidth, narrow.countWidth),
+    'the count keeps its size'
+  );
 });
 
 it('leaves an unfilled strip sized to its labels, the long label wrapping the strip', () => {

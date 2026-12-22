@@ -66,6 +66,9 @@ const PLACES = Object.freeze([
   ['grid', '720px'],
 ]);
 
+/** A cell so narrow that its bar row cannot fit: the track gives way, never the chip. */
+const TINY = Object.freeze(['tiny', '160px']);
+
 let browser;
 let tab;
 
@@ -105,11 +108,13 @@ before(async () => {
     'EmptyState',
     'FillBar',
   ]).replace('</head>', `<style>${tableCss()}</style></head>`);
-  const hosts = PLACES.map(([place, width]) =>
-    place === 'grid'
-      ? `<div data-place="grid" style="display:grid;grid-template-columns:minmax(0,1fr);width:${width}">${markup}</div>`
-      : `<div data-place="${place}" style="width:${width}">${markup}</div>`
-  ).join('');
+  const hosts = [...PLACES, TINY]
+    .map(([place, width]) =>
+      place === 'grid'
+        ? `<div data-place="grid" style="display:grid;grid-template-columns:minmax(0,1fr);width:${width}">${markup}</div>`
+        : `<div data-place="${place}" style="width:${width}">${markup}</div>`
+    )
+    .join('');
   await tab.setContent(
     `${head}<body class="game"><div class="fabricate fabricate-app"><div style="padding:16px">${hosts}</div></div></body></html>`,
     { waitUntil: 'load' }
@@ -199,13 +204,13 @@ describe('the DataTable progress cell, rendered', () => {
         assert.equal(bars[0].labelCut, false, 'a short label is not');
       });
 
-      it('draws a tag chip after its label, in the bar’s own row, the label cut only in the 300px table', async () => {
+      it('draws a tag chip before its label, in the bar’s own row, the label cut only in the 300px table', async () => {
         const { bars } = await barsIn(place);
         const tagged = bars[2];
         assert.ok(tagged.tagBox, 'the tagged bar draws its chip');
         assert.equal(bars[0].tagBox, null);
         assert.equal(tagged.tagLineWidth, 0, "the tag's description line draws no box");
-        assert.ok(tagged.tagBox.left >= tagged.label.right - 0.01, 'the chip follows the label');
+        assert.ok(tagged.tagBox.right <= tagged.label.left + 0.01, 'the label follows the chip');
         assert.ok(tagged.tagBox.right <= tagged.track.left + 0.01, 'the chip clears the track');
         if (place === 'narrow') {
           // 300px leaves the label what the track, figure and chip leave it; it keeps its start.
@@ -234,6 +239,14 @@ describe('the DataTable progress cell, rendered', () => {
       });
     });
   }
+
+  it('never lets a tag chip overlap the track, at any cell width', async () => {
+    for (const place of [...PLACES.map(([name]) => name), TINY[0]]) {
+      const tagged = (await barsIn(place)).bars[2];
+      assert.ok(tagged.tagBox.right <= tagged.track.left + 0.01, `${place}: the chip overlaps`);
+      assert.ok(tagged.tagBox.width >= 40, `${place}: the chip is squeezed`);
+    }
+  });
 
   it('shrinks the track, never the figure, as the container narrows', async () => {
     const table = await barsIn('table');

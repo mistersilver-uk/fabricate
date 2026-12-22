@@ -2,8 +2,8 @@
   A View Lab specimen, not a Fabricate surface. It mounts two `EditorTabs` strips through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does, each with `fill`: a wide
   strip of three tabs, two with a `count`, whose tabs share the column equally and read in full,
-  and a narrow strip of three short tabs where one label, Group projects, is wider than its share
-  and truncates under a `title`. Each strip's `onSelect` passes the reached tab back as `activeTab` in its own `update`. Every word is a companion's final text, so none is localized.
+  and a narrow strip of three short tabs where one label, Group projects, which also carries a `count`,
+  is wider than its share and truncates under a `title` while its count keeps its size. Each strip's `onSelect` passes the reached tab back as `activeTab` in its own `update`. Every word is a companion's final text, so none is localized.
   `tests/view-lab/mount.js` mounts it for `?specimen=published-tabs-fill` only.
 
   The ground is one 480px column on `--fab-bg-1`; the wide strip's target is the column and the
@@ -20,7 +20,7 @@
   ]);
   const NARROW = Object.freeze([
     { id: 'party', label: 'Party' },
-    { id: 'groups', label: 'Group projects' },
+    { id: 'groups', label: 'Group projects', count: 3 },
     { id: 'log', label: 'Log' },
   ]);
 

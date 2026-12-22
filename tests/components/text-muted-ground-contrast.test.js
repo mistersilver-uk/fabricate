@@ -294,10 +294,10 @@ const MUTED_RULES = Object.freeze({
     '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
     '.manager-chip-remove': offFill('a cell chip draws no remove control'),
     '.fabricate-data-table-progress-figure': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-more) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note) )'
     ),
-    '.fabricate-data-table-progress-more': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-more) )'
+    '.fabricate-data-table-progress-note': overriddenBy(
+      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note) )'
     ),
     ...Object.fromEntries(
       [
