@@ -1628,6 +1628,24 @@
   border-bottom: 1px solid var(--fab-border);
 }
 
+/* A filled strip spans its container with every tab an equal share and never wraps, so a label wider than its share is cut with an ellipsis; the marks keep their size. */
+.fabricate-tabs.is-fill {
+  flex-wrap: nowrap;
+}
+
+.fabricate-tabs.is-fill > [role="tab"] {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+
+.fabricate-tabs.is-fill .fabricate-tabs-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* `height: auto` releases Foundry core's fixed button height, and `line-height` is stated because the font floor resets it to the host's: 12 + 20 + 12 over the 2px border is 46px in every host. */
 .fabricate-tabs .manager-editor-tab-button,
 .fabricate-tabs .manager-environment-tab-button {

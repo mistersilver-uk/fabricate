@@ -20,7 +20,8 @@
       },
       "DataTable": {
         "Actions": "Actions",
-        "ActionTooltip": "{name} — {reason}"
+        "ActionTooltip": "{name} — {reason}",
+        "ProgressMore": "+{count} more"
       },
       "SetPicker": {
         "Add": "Add",

@@ -5,7 +5,7 @@
 
 import { isPlainObject } from '../../../utils/scalars.js';
 
-export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions']);
+export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions', 'progress']);
 
 /** Chip's tones a companion may pass, which a chip cell draws; any other draws the untoned chip. */
 export const CHIP_CELL_TONES = Object.freeze([
@@ -16,6 +16,19 @@ export const CHIP_CELL_TONES = Object.freeze([
   'neutral',
   'accent',
 ]);
+
+/** `FillBar`'s semantic tones a progress bar may take; any other draws `FillBar`'s own default. */
+export const PROGRESS_CELL_TONES = Object.freeze([
+  'success',
+  'warning',
+  'danger',
+  'info',
+  'accent',
+  'neutral',
+]);
+
+/** The bars a progress cell draws before it counts the rest as "+N more". */
+export const PROGRESS_CELL_BARS = 3;
 
 const written = (value) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -65,6 +78,51 @@ export function actionsCell(value) {
       disabled: action.disabled === true,
       disabledReason: action.disabled === true ? written(action.disabledReason) : '',
     }));
+}
+
+const unit = (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
+
+/**
+ * A bar's `tag`, `{ label, title, tone }`: null when its `label` is blank, a blank `title` is '',
+ * and a `tone` outside the chip cell's tones is `neutral`.
+ */
+const tagOf = (tag) =>
+  isPlainObject(tag) && filled(tag.label)
+    ? {
+        label: written(tag.label),
+        title: filled(tag.title) ? written(tag.title) : '',
+        tone: CHIP_CELL_TONES.includes(tag.tone) ? tag.tone : 'neutral',
+      }
+    : null;
+
+const barsOf = (value) =>
+  (Array.isArray(value?.bars) ? value.bars : [])
+    .filter((bar) => isPlainObject(bar) && filled(bar.label))
+    .map((bar) => ({
+      label: written(bar.label),
+      value: unit(bar.value),
+      tone: PROGRESS_CELL_TONES.includes(bar.tone) ? bar.tone : '',
+      tag: tagOf(bar.tag),
+    }));
+
+/**
+ * A progress cell's value, `{ bars: [{ label, value, tone, tag }], more, empty }`, as the bars it draws and the
+ * count it leaves to "+N more". Each bar's `value` is clamped to 0..1 and drawn as `percent`, 0..100,
+ * a bar with a blank `label` is dropped because it would name nothing, a `tag` is
+ * `{ label, title, tone }` or null, `empty` is the caller's text for a cell with no bar ('' when
+ * blank), and only the first three are drawn, so `more` is the caller's own `more` (a whole
+ * number, else 0) plus the bars left undrawn.
+ */
+export function progressCell(value) {
+  const bars = barsOf(value);
+  const own = Number.isSafeInteger(value?.more) && value.more > 0 ? value.more : 0;
+  return {
+    bars: bars
+      .slice(0, PROGRESS_CELL_BARS)
+      .map((bar) => ({ ...bar, percent: Math.round(bar.value * 100) })),
+    more: own + Math.max(0, bars.length - PROGRESS_CELL_BARS),
+    empty: filled(value?.empty) ? written(value.empty) : '',
+  };
 }
 
 const SAFE = /[A-Za-z0-9]/;

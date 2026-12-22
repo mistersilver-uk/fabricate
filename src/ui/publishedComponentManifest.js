@@ -451,6 +451,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       badges: Object.freeze({ kind: 'data' }),
       annotated: Object.freeze({ kind: 'data' }),
       danger: Object.freeze({ kind: 'data' }),
+      fill: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

@@ -5948,6 +5948,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <div style="height:var(--fab-space-3)"></div>
       </div>
     </div>
+    <div class="stage col" style="border-top:1px solid var(--fab-border)">
+      <div class="unit" style="width:100%">
+        <span class="cap">fill &mdash; the tabs share the strip&rsquo;s width equally</span>
+        <div style="display:flex;flex-wrap:nowrap;gap:0;max-width:480px;border-bottom:1px solid var(--fab-border)">
+          <div style="padding:12px;font-size:12.5px;line-height:1.6;display:flex;gap:6px;align-items:center;justify-content:center;min-width:0;flex:1 1 0;margin-bottom:-1px;font-weight:600;color:var(--fab-accent);border-bottom:2px solid var(--fab-accent)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Characters</span> <span class="k-count" style="color:var(--fab-text-muted)">12</span></div>
+          <div style="padding:12px;font-size:12.5px;line-height:1.6;display:flex;gap:6px;align-items:center;justify-content:center;min-width:0;flex:1 1 0;margin-bottom:-1px;font-weight:500;color:var(--fab-text-muted);border-bottom:2px solid transparent"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Group projects</span> <span class="k-count" style="color:var(--fab-text-muted)">4</span></div>
+          <div style="padding:12px;font-size:12.5px;line-height:1.6;display:flex;gap:6px;align-items:center;justify-content:center;min-width:0;flex:1 1 0;margin-bottom:-1px;font-weight:500;color:var(--fab-text-muted);border-bottom:2px solid transparent"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Work history across every character and every project">Work history across every character and every project</span></div>
+        </div>
+        <span class="k-hint"><code>fill</code> stretches the strip to its container and gives each tab an equal share, centring what it holds and never wrapping, so a label wider than its share is cut with an ellipsis and carries its full text as its <code>title</code>; the count and marks keep their size.
+          Keys, roles, ids and names are as in the strip above.</span>
+      </div>
+    </div>
     <div class="notes">
       <div>
         <h5>Canonical spec</h5>
@@ -5960,7 +5972,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li>The <b>PREMIUM</b> chip is the family&rsquo;s fourth vehicle and belongs to the RAIL only; it is not offered here</li>
           <li>A tier-gated tab carries the <b>premium padlock</b> after its label instead, accent on the current tab and subtle otherwise: a STATE of the tab, not a mark, hidden from assistive technology and leaving the tab selectable</li>
           <li>The specimen draws no padlock and no description; the Downtime strip draws both on this same treatment.
-            Every strip wraps to a further row when narrow, rather than shrinking its tabs or collapsing them to icons</li>
+            Every strip wraps to a further row when narrow, rather than shrinking its tabs or collapsing them to icons, except a <b>filled</b> strip</li>
+          <li>A <b>filled</b> strip spans its container and its tabs take equal shares of it, content centred, with no wrap: a label wider than its share is cut with an ellipsis and carries its full text as a <code>title</code>, and the tab keeps its height, marks and keyboard pattern</li>
           <li>A strip that renders <b>one panel at a time</b> puts <code>aria-controls</code> on the SELECTED tab only, because the other IDREFs resolve to nothing</li>
         </ul>
       </div>
@@ -5973,6 +5986,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>badges</b> per tab id, one mark or an array of them; a mark is a plain value or {<b>vehicle</b> count | issue | dot = issue, <b>label</b>, <b>tone</b>, <b>name</b> <span class="req">required for dot</span>, <b>suppressZero</b> = true}; a mark with no readable text, the dot, needs <b>name</b> and is dropped without one, and a mark with no <b>tone</b> on the <code>validation</code> tab is danger, elsewhere neutral; a named issue chip speaks its <b>name</b> through Chip&rsquo;s <b>ariaLabel</b>, its label hidden</li>
           <li><b>idStem</b> builds both ids &middot; <b>buttonIdStem &middot; panelIdStem</b> override either half</li>
           <li><b>activePanelOnly</b> &middot; <b>ariaLabel</b></li>
+          <li><b>fill</b> = <code>false</code> &mdash; spans the container, each tab an equal share, no wrap, an overlong label cut with an ellipsis and a <code>title</code>; it changes no key, role, id or name</li>
           <li>an <b>annotated</b> strip reads a tab entry&rsquo;s <b>ariaLabel</b> (its name, containing the visible label), <b>tooltip</b> (its description) and <b>tierGated</b> (the padlock); without <b>annotated</b> a tab is drawn from <b>id</b>, <b>icon</b> and <b>label</b> alone</li>
           <li><b>tooltipIdStem</b> = <code>&lt;idStem&gt;-tooltip</code> &middot; <b>tooltipDataAttr</b> &mdash; a description is a <code>role="tooltip"</code> sibling AFTER the tablist, shown for the hovered tab, else the focused one, and placed above its tab, start-aligned to it, clamped inside the positioned ancestor, at most <code>min(260px, 100%)</code> wide, so the caller declares that ancestor; it stays shown while the pointer is over it</li>
           <li><b>tabDataAttr &middot; badgeDataAttr &middot; countDataAttr &middot; dotDataAttr</b> &mdash; the per-tab <code>data-*</code> hooks a site&rsquo;s harness and View Lab cases select on &middot; a rest spread on the root carrying the container&rsquo;s own, written <code>data-x=""</code></li>
@@ -6027,6 +6041,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>The selected tab keeps its indicator under forced colours.</b>
       Under forced colours the reader&rsquo;s colours repaint every tab&rsquo;s transparent bottom border in the text colour, so weight alone would tell the selected tab.
       Under <code>forced-colors: active</code> its indicator is <code>Highlight</code> and 4px thick against the others&rsquo; 2px, in a box of the same height, a danger-toned selected tab included.<span class="cite"><b>EditorTabs.svelte</b> &middot; <b>editor-tabs-forced-colours-rendered.test.js</b></span></div>
+    <div class="delta ok"><b>A strip can fill its container.</b>
+      <code>fill</code> gives every tab an equal share of the strip, so a section strip over a table reads as the table&rsquo;s own width; it is the one strip that does not wrap, because its tabs shrink to their share and cut an overlong label with an ellipsis and a <code>title</code>.<span class="cite"><b>EditorTabs.svelte</b> &middot; <b>editor-tabs-fill-mounted.test.js</b> &middot; <b>editor-tabs-fill-rendered.test.js</b></span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-ListRow="shipped" data-status-ViewToggle="shipped" data-status-XrefList="shipped" data-status-ListState="shipped">
@@ -7322,6 +7338,58 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           A press or focus anywhere in the actions cell, its padding included, never selects the row; in a selectable table with no cell snippet, the row header&rsquo;s words are a plain button carrying <code>aria-current</code>, the keyboard path to selection.</span>
       </div>
     </div>
+    <div class="stage col" style="border-top:1px solid var(--fab-border)">
+      <div class="unit" style="width:100%">
+        <span class="cap">progress cell &mdash; up to three labelled bars and a count of the rest</span>
+        <div style="border:1px solid var(--fab-border);border-radius:11px;background:var(--fab-bg-2);overflow:hidden">
+          <div style="overflow-x:auto">
+            <table style="border-collapse:collapse;width:100%">
+              <caption style="caption-side:top;text-align:left;padding:12px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600;color:var(--fab-text)">Tracking</span>
+                  <span class="k-count">3</span>
+                </span></caption>
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Character</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Work</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Wren</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span
+                    style="display:grid;gap:4px;min-width:0;line-height:1.4"><span
+                    style="display:grid;grid-template-columns:minmax(min-content,9rem) minmax(3.75rem,1fr) 2rem;gap:8px;align-items:center;min-width:0"><span
+                    style="display:flex;align-items:center;gap:4px;min-width:0"><span
+                    style="flex:1 1 0;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fab-text-secondary);font-size:11px" id="pc-label-0" title="Tend the Herb Garden">Tend the Herb Garden</span></span><span role="progressbar" aria-labelledby="pc-label-0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" style="position:relative;display:block;box-sizing:border-box;height:6px;overflow:hidden;border:1px solid var(--fab-border);border-radius:999px;background:var(--fab-surface-raised)"><i style="position:absolute;inset:0 auto 0 0;height:100%;width:25%;border-radius:999px;background:var(--fab-accent)"></i></span><span aria-hidden="true" style="color:var(--fab-text-muted);font-family:var(--fab-font-mono);font-size:10.5px;font-variant-numeric:tabular-nums;text-align:right">25%</span></span><span
+                    style="display:grid;grid-template-columns:minmax(min-content,9rem) minmax(3.75rem,1fr) 2rem;gap:8px;align-items:center;min-width:0"><span
+                    style="display:flex;align-items:center;gap:4px;min-width:0"><span title="Group activity" style="display:inline-flex;flex:none;align-items:center;box-sizing:border-box;padding:1px 8px;border:1px solid var(--fab-info-border);border-radius:999px;background:var(--fab-info-soft);color:var(--fab-info-text);font-size:9px;font-weight:600;line-height:1.6;white-space:nowrap">Group</span><span id="pc-tag-1" hidden>Group: Group activity</span><span
+                    style="flex:1 1 0;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fab-text-secondary);font-size:11px" id="pc-label-1" title="Forge blades for the guild caravan">Forge blades for the guild caravan</span></span><span role="progressbar" aria-labelledby="pc-label-1" aria-describedby="pc-tag-1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" style="position:relative;display:block;box-sizing:border-box;height:6px;overflow:hidden;border:1px solid var(--fab-border);border-radius:999px;background:var(--fab-surface-raised)"><i style="position:absolute;inset:0 auto 0 0;height:100%;width:50%;border-radius:999px;background:var(--fab-info)"></i></span><span aria-hidden="true" style="color:var(--fab-text-muted);font-family:var(--fab-font-mono);font-size:10.5px;font-variant-numeric:tabular-nums;text-align:right">50%</span></span><span
+                    style="display:grid;grid-template-columns:minmax(min-content,9rem) minmax(3.75rem,1fr) 2rem;gap:8px;align-items:center;min-width:0"><span
+                    style="display:flex;align-items:center;gap:4px;min-width:0"><span
+                    style="flex:1 1 0;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fab-text-secondary);font-size:11px" id="pc-label-2" title="Map the valley">Map the valley</span></span><span role="progressbar" aria-labelledby="pc-label-2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" style="position:relative;display:block;box-sizing:border-box;height:6px;overflow:hidden;border:1px solid var(--fab-border);border-radius:999px;background:var(--fab-surface-raised)"><i style="position:absolute;inset:0 auto 0 0;height:100%;width:100%;border-radius:999px;background:var(--fab-success)"></i></span><span aria-hidden="true" style="color:var(--fab-text-muted);font-family:var(--fab-font-mono);font-size:10.5px;font-variant-numeric:tabular-nums;text-align:right">100%</span></span><span
+                    style="color:var(--fab-text-muted);font-size:11px">+2 more</span></span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Idrin</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="display:grid;gap:4px;min-width:0;line-height:1.4"><span style="display:grid;grid-template-columns:minmax(min-content,9rem) minmax(3.75rem,1fr) 2rem;gap:8px;align-items:center;min-width:0"><span style="display:flex;align-items:center;gap:4px;min-width:0"><span style="flex:1 1 0;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fab-text-secondary);font-size:11px" id="pc-label-3" title="Rest">Rest</span></span><span role="progressbar" aria-labelledby="pc-label-3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" style="position:relative;display:block;box-sizing:border-box;height:6px;overflow:hidden;border:1px solid var(--fab-border);border-radius:999px;background:var(--fab-surface-raised)"><i style="position:absolute;inset:0 auto 0 0;height:100%;width:80%;border-radius:999px;background:var(--fab-info)"></i></span><span aria-hidden="true" style="color:var(--fab-text-muted);font-family:var(--fab-font-mono);font-size:10.5px;font-variant-numeric:tabular-nums;text-align:right">80%</span></span></span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Quill</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)"><span style="color:var(--fab-text-muted);font-size:11px;line-height:1.4">Nothing underway</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <span class="k-hint">A column&rsquo;s <code>progress</code> cell draws a task&rsquo;s bars without a snippet, from <code>{ bars: [{ label, value, tone, tag }], more }</code>: each bar is the shared compact <code>FillBar</code>, 6px, on one line between its label and a mono percentage, 8px apart, the label cut with an ellipsis before the bar gives up width.
+          Each track is a <code>progressbar</code> named by <code>aria-labelledby</code> its label and carrying its value, so the percentage after it is hidden from assistive technology and read once; the figure column is 2rem, which holds &ldquo;100%&rdquo; in the mono face.
+          A bar&rsquo;s optional <code>tag</code> <code>{ label, title, tone }</code> is a list-density <code>Chip</code> before the label, as the prototype&rsquo;s GROUP chip marks a task held by a group, neutral unless its <code>tone</code> is a chip cell tone (the prototype draws it info, to match an info bar); its <code>title</code> is the chip&rsquo;s tooltip, and the bar is described by the tag&rsquo;s label and title. The name column&rsquo;s floor is the chip, so at any cell width the track gives way and never the chip.
+          Only the first three bars are drawn, then &ldquo;+N more&rdquo; for <code>more</code> and every bar past the third, in the muted ink; a cell with no bar draws its optional <code>empty</code> text, as the prototype draws &ldquo;Nothing underway&rdquo;, as one line in the same muted ink, and nothing without it.
+          The cell stacks inside whatever width its column has, so it holds in a narrow pane and wherever the table is laid out.
+          A sortable progress column orders by the mean of its bars&rsquo; values, the order the caller passes the rows in.</span>
+      </div>
+    </div>
     <div class="notes">
       <div>
         <h5>Canonical spec</h5>
@@ -7332,6 +7400,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>footer</b> the standard pagination bar, full width</li>
         <li><b>hint</b> 11.5px <code>--fab-text-muted</code> on a line of its own under the heading line; <b>caller footer</b> a band inside the frame under the pager, on the pager&rsquo;s ground</li>
         <li><b>scroll</b> the table scrolls horizontally inside its own container; the page never does</li>
+        <li><b>progress cell</b> up to three compact (6px) bars, each a named <code>progressbar</code> with its label before it, an optional <code>tag</code> chip before the label and its mono percentage after; the rest are one muted &ldquo;+N more&rdquo; line; the table sorts nothing, so the caller orders the rows by the mean of its bars</li>
       </ul>
       </div>
       <div>
@@ -7340,7 +7409,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/DataTable.svelte</code> and read here from its <code>$props()</code>.
           Its importers: the gathering task editor&rsquo;s drop rules card and the crafting detail&rsquo;s IO table.
           The block&rsquo;s <code>caption</code> became <b>heading</b> and its <code>total</code> became <b>count</b>: the caption IS the heading and the count, so one string and one number name the table and drive its pager.</li>
-        <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, rowHeader?, ariaLabel?, cell?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon}, <code>figure</code> or <code>actions</code> [{id, label, icon, role, disabled, disabledReason}]</li>
+        <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, rowHeader?, ariaLabel?, cell?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code>; <code>cell</code> is <code>text</code> (default), <code>chip</code> {text, tone, icon}, <code>figure</code>, <code>progress</code> {bars: [{label, value 0&ndash;1, tone?, tag?: {label, title?, tone?}}], more?, empty?} or <code>actions</code> [{id, label, icon, role, disabled, disabledReason}]; a <code>progress</code> column may state <code>moreTemplate</code>, its &ldquo;+{count} more&rdquo; line&rsquo;s words</li>
         <li><b>rows</b> any[], a row&rsquo;s <code>data</code> its <code>&lt;tr&gt;</code>&rsquo;s attributes and its <code>tone</code> <code>info</code> | <code>danger</code> &middot; <b>rowKey</b> the member keying each row, or (row, index) <span class="req">required</span></li>
         <li><b>heading</b> &middot; <b>count</b>, defaulting to the row count &mdash; the visible caption and the table&rsquo;s name</li>
         <li><b>total</b> the pager&rsquo;s numeric row total, defaulting to <b>count</b> when that is a number, else to the row count &mdash; for a caption whose <b>count</b> is a string such as &ldquo;4 of 36 characters&rdquo;</li>
@@ -7363,6 +7432,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       Reach for this only when a reader compares the same field DOWN a column — a date, an amount, a name.
       A record with a portrait, a status and two actions is a <code>&lt;ListRow&gt;</code>; forcing it into columns costs the art and the affordances and buys nothing.
       The tell is whether the columns would be worth sorting.</div>
+    <div class="delta ok"><b>A cell can be a task&rsquo;s progress.</b>
+      The <code>progress</code> kind draws up to three compact <code>FillBar</code>s, each a named <code>progressbar</code> that may carry a <code>tag</code> chip, and &ldquo;+N more&rdquo; for the rest, so a Tracking row shows each task&rsquo;s bar without a cell snippet.
+      The table sorts nothing, so the column&rsquo;s order is the mean of its bars&rsquo; values, which a caller applies to the rows it passes.<span class="cite"><b>DataTable.svelte</b> &middot; <b>dataTableCells.js</b> &middot; <b>data-table-progress-mounted.test.js</b> &middot; <b>data-table-progress-rendered.test.js</b></span></div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-Pagination="shipped" data-status-FilterBar="shipped">

@@ -44,7 +44,7 @@ import {
  */
 const STRIP = Object.freeze({
   root: 'fabricate-tabs',
-  writable: new Set(['manager-editor-tabs']),
+  writable: new Set(['manager-editor-tabs', 'is-fill']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
@@ -58,12 +58,15 @@ const STRIP = Object.freeze({
 const TAB = Object.freeze({ writable: new Set(['manager-editor-tab-button', 'is-active']) });
 
 /**
- * The eleven sheet rules that draw a published strip, each with nothing above its root's compound:
- * the strip's eight, a `badges` dot's, and an `annotated` tab's description, at rest and shown.
+ * The fourteen sheet rules that draw a published strip, each with nothing above its root's compound:
+ * the strip's eleven, a `badges` dot's, and an `annotated` tab's description, at rest and shown.
  */
 const STRIP_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-shell.css: .fabricate-tabs button',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.manager-editor-tabs',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.is-fill',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.is-fill > [role="tab"]',
+  'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs.is-fill .fabricate-tabs-label',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs .manager-editor-tab-button',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs .manager-editor-tab-button:hover',
   'styles/fabricate-manager-tool-editor-environments.css: .fabricate-tabs .manager-editor-tab-button.is-active',
@@ -87,13 +90,13 @@ const shippedBareButtons = () =>
   everyStylesheet().flatMap(([file, css]) => bareButtonSelectors(file, css, TAB, TAB_ANCESTORS));
 
 describe('the module sheet and every component style against the published EditorTabs', () => {
-  // The 18: the eleven family rules, a tab's count, a dot and a description among them; four on the
+  // The 21: the fourteen family rules, a tab's count, a dot, a description and `fill` among them; four on the
   // environment vocabulary a Fabricate caller passes, which no published key writes; and three on
   // the padlock, which the seam drops.
-  it('reaches a published strip through its eleven family rules, of 18 that name its root', () => {
+  it('reaches a published strip through its fourteen family rules, of 21 that name its root', () => {
     const shipped = census();
     assert.deepEqual(writtenOf(reachingOf(shipped)), [...STRIP_FAMILY_RULES].sort(byName));
-    assert.equal(shipped.length, 18, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 21, 'the census of every selector naming the root');
     assert.deepEqual(
       staleAncestors(STRIP, shipped, publishedManagerClasses()),
       [],
@@ -112,6 +115,7 @@ describe('the module sheet and every component style against the published Edito
           'badges',
           'annotated',
           'danger',
+          'fill',
         ],
         'fabricate',
       ],

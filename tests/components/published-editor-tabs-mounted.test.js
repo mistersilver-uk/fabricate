@@ -151,7 +151,7 @@ function assertRefused(overrides, tail) {
 }
 
 describe('the published EditorTabs', () => {
-  it('describes the nine keys its manifest entry publishes, at the fabricate root', () => {
+  it('describes the ten keys its manifest entry publishes, at the fabricate root', () => {
     const described = ui().describe('EditorTabs');
     assert.deepEqual(Object.keys(described.props), [
       'tabs',
@@ -163,8 +163,9 @@ describe('the published EditorTabs', () => {
       'badges',
       'annotated',
       'danger',
+      'fill',
     ]);
-    for (const key of ['badges', 'annotated', 'danger']) {
+    for (const key of ['badges', 'annotated', 'danger', 'fill']) {
       assert.deepEqual(described.props[key], { kind: 'data', required: false }, key);
     }
     assert.deepEqual(described.props.onSelect, { kind: 'callback', required: true });

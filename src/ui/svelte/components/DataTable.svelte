@@ -6,7 +6,7 @@
   carrying `aria-current`, the keyboard path to selection. A row's `data` spreads on its `<tr>` as attributes, and `rowAction`
   runs on it. `rowKey` names the field keying each row, or is a function `(row, index)`.
 
-  A column's `cell` is `text` (the default), `chip`, `figure` or `actions`, read from
+  A column's `cell` is `text` (the default), `chip`, `figure`, `progress` or `actions`, read from
   `row[column.key]`: a chip is `{ text, tone, icon }` or its text, drawn as `Chip` on a tone a
   companion may pass; a figure is drawn end-aligned in the mono face; actions are
   `[{ id, label, icon, role, disabled, disabledReason }]`, one with an `icon` drawn as a 28px
@@ -18,6 +18,10 @@
   Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
+
+  A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
+  then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
+  A sortable progress column's order is the caller's: the mean of every bar's `value`.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
   `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
@@ -50,6 +54,7 @@
 
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
+  import DataTableProgress from './DataTableProgress.svelte';
   import EmptyState from './EmptyState.svelte';
   import IconButton from './IconButton.svelte';
   import Pagination from './Pagination.svelte';
@@ -248,6 +253,13 @@
     {@const chip = chipCell(value)}
     {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
   {:else if kind === 'figure'}{figureCell(value)}
+  {:else if kind === 'progress'}
+    <DataTableProgress
+      {value}
+      moreTemplate={isText(column.moreTemplate)
+        ? column.moreTemplate
+        : localizeOr('FABRICATE.Common.DataTable.ProgressMore', '+{count} more')}
+    />
   {:else if kind === 'actions'}
     {@const key = keyOf(row, index)}
     <span class="fabricate-data-table-actions">
@@ -425,6 +437,15 @@
       > .fabricate-data-table-cell
   ) {
     background: var(--fab-danger-soft);
+  }
+
+  /* A progress cell's percentage, "+N more" and empty lines ink in the secondary on a danger-toned row's fill. */
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
+      :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note)
+  ) {
+    color: var(--fab-text-secondary);
   }
 
   :global(

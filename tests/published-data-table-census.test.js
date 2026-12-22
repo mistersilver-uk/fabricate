@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `DataTable`: the 38 selectors
+ * The module sheet and every component style against the published `DataTable`: the 39 selectors
  * that name its root class, which of them a published table can match, that each one it can match
  * draws alike under any ancestor and reads no data hook, and the classes its file spells on the
  * root. The one selector kept off a published table needs a class the published keys cannot write.
@@ -43,11 +43,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TABLE, 'DataTable');
 
 describe('the module sheet and every component style against the published DataTable', () => {
-  it('names its root in 38 selectors, 37 of which a published table can match', () => {
+  it('names its root in 39 selectors, 38 of which a published table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 38);
+    assert.equal(shipped.length, 39);
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
-    assert.equal(reachingOf(shipped).length, 37);
+    assert.equal(reachingOf(shipped).length, 38);
     assert.deepEqual(staleAncestors(TABLE, shipped, publishedManagerClasses()), []);
   });
 

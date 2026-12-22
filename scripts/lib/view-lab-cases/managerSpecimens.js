@@ -515,6 +515,12 @@ const TABS_PANEL = `${TABS_GROUND} > [data-lab-tabs-panel]`;
 /** Sized to the fixture's 360px ground, its strip and its one panel. */
 const TABS_WINDOW = Object.freeze({ width: 480, height: 240 });
 
+/** The filled tabs fixture's ground and a strip's target by its key, wide and narrow. */
+const TABS_FILL_GROUND = '[data-lab-tabs-fill]';
+const TABS_FILL_TARGET = (key) => `${TABS_FILL_GROUND} > [data-lab-tabs-fill-target="${key}"]`;
+/** Sized to the fixture's 480px ground and its two strips. */
+const TABS_FILL_WINDOW = Object.freeze({ width: 560, height: 260 });
+
 /** The segmented fixture's filter ground and target, and a filter segment and its radio, by value. */
 const SEGMENTED_GROUND = '[data-lab-segmented-ground="filter"]';
 const SEGMENTED_TARGET = `${SEGMENTED_GROUND} > [data-lab-segmented="filter"]`;
@@ -993,8 +999,8 @@ const VALIDATION_WINDOW = Object.freeze({ width: 640, height: 720 });
 /** The table fixture's ground and a target by its key, the table and the picker. */
 const DATA_TABLES_GROUND = '[data-lab-data-tables-ground]';
 const DATA_TABLE_TARGET = (key) => `${DATA_TABLES_GROUND} > [data-lab-data-table="${key}"]`;
-/** The 640px ground: the three-row table over the picker's token run. */
-const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 520 });
+/** The 640px ground: the three-row table, the progress table and the picker's token run. */
+const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 760 });
 
 /** The published ordered fields fixture's ground and a target by its key. */
 const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
@@ -2459,6 +2465,29 @@ export const CASES = Object.freeze([
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
   managerCase({
+    id: 'manager-published-tabs-fill-specimen',
+    label:
+      'Specimen, mounted through the published seam — two tab strips mounted with fill on a 480px column of the window’s --fab-bg-1 ground, each tab taking an equal share of its strip. The wide strip, the whole column, holds Characters with a count of 4, Group projects, selected, with a count of 2, and History, each a third of the strip with its label centred and read in full. The narrow strip, 240px of the column, holds Party, Group projects, selected, with a count of 3, and Log, again a third each, and Group projects is wider than its share, so its label is cut with an ellipsis and carries its full words as a title while its count keeps its 10.5px size and Party and Log read in full. Every tab is 46px tall over the strip’s 1px rule, and the selected one is in the accent ink over its 2px accent underline. The frame cannot show the title text, which the mounted suites read',
+    // Beyond the smoke: a companion mounts it through `api.ui` with `fill`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-tabs-fill' },
+    steps: [],
+    // The narrow strip's cut label, which only a filled strip writes: its title.
+    expectSelector: `${TABS_FILL_TARGET('narrow')} > [role="tablist"].is-fill > [role="tab"] > span[title]`,
+    expectContained: [
+      ...['wide', 'narrow'].map((key) => ({
+        container: TABS_FILL_GROUND,
+        target: TABS_FILL_TARGET(key),
+      })),
+      { container: '.window-content', target: TABS_FILL_GROUND },
+    ],
+    position: TABS_FILL_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `EditorTabs.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
     id: 'manager-published-segmented-specimen',
     label:
       'Specimen, mounted through the published seam — two segmented controls, each on its own 360px column of the --fab-bg-1 ground: an ingredient filter of All, Owned with a check glyph and Missing with a cross glyph at the default density, and a page size of 10, 25, 50 and 100 at the inline density sharing its whole width, 25 selected and 100 dimmed as disabled, after one step: ArrowRight pressed on the checked All radio, which the platform moved to the next enabled radio, Owned, and checked, so Fabricate called onChange, whose update drew Owned selected. So the Owned segment is the raised selected tile in the primary ink at weight 600 and carries the accent keyboard ring, 2px wide with 2px of ground between ring and segment, and All is drawn at rest',
@@ -3723,7 +3752,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-data-table-specimen',
     label:
-      "Specimen, mounted through the published seam — a table and a set picker in a 640px column on the window's --fab-bg-1 ground, each a published component whose state the companion holds. The table is captioned Claims with its count 3 and four columns: Claim, the row header, each name a plain button drawn as its text; Standing, a row-density chip, Held on the positive tone, Open untoned and Lapsed on the neutral tone; Yield, a mono figure at the column's end reading 1,240, 86 and 0; and an unlabelled actions column whose header is named Actions. Each row ends with its three actions 4px apart, a 28px ghost icon button Release claim, a 28px worded button Renew and a 28px ghost icon button Transfer claim drawn unavailable, dimmed with no edge and no ground, as quiet as the live ghost beside it. Brinemoor is the selected row, its accent bar on the first cell, and Cinderreach is toned danger, its soft ground and bar, its neutral Lapsed chip on the chip's own ground. Below it the picker captioned Holdings draws three tokens, Ashfall, Brinemoor and Cinderreach, the count +2 more and the dashed Add a holding button. The frame cannot show the actions' names and tooltips, the unavailable one's reason, the row header each action is described by, the ids each action carries or the press each hands back, which the mounted suites read",
+      "Specimen, mounted through the published seam — a table and a set picker in a 640px column on the window's --fab-bg-1 ground, each a published component whose state the companion holds. The table is captioned Claims with its count 3 and four columns: Claim, the row header, each name a plain button drawn as its text; Standing, a row-density chip, Held on the positive tone, Open untoned and Lapsed on the neutral tone; Yield, a mono figure at the column's end reading 1,240, 86 and 0; and an unlabelled actions column whose header is named Actions. Each row ends with its three actions 4px apart, a 28px ghost icon button Release claim, a 28px worded button Renew and a 28px ghost icon button Transfer claim drawn unavailable, dimmed with no edge and no ground, as quiet as the live ghost beside it. Brinemoor is the selected row, its accent bar on the first cell, and Cinderreach is toned danger, its soft ground and bar, its neutral Lapsed chip on the chip's own ground. Below it the Tracking table's Work column is a progress cell: Wren's row stacks three compact bars, Tend the Herb Garden at 25%, Forge blades for the guild caravan at 50% and Map the valley at 100%, each a label, a 6px track and its mono percentage, the middle one led by an info-toned list-density GROUP chip before its label, then a muted +2 more line, and Idrin's row holds one bar, Rest at 80%, and Quill's row, with nothing underway, reads Nothing underway as one muted line. Below that the picker captioned Holdings draws three tokens, Ashfall, Brinemoor and Cinderreach, the count +2 more and the dashed Add a holding button. The frame cannot show the actions' names and tooltips, the unavailable one's reason, the row header each action is described by, the ids each action carries or the press each hands back, which the mounted suites read",
     // Beyond the smoke: a companion mounts each through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],
@@ -3732,7 +3761,7 @@ export const CASES = Object.freeze([
     // The unavailable action in the toned row, beside the picker's token run.
     expectSelector: `body:has(${DATA_TABLE_TARGET('picker')} .fabricate-set-picker) ${DATA_TABLE_TARGET('table')} .fabricate-data-table-row.is-tone-danger .fabricate-data-table-actions > .fabricate-icon-button.is-unavailable`,
     expectContained: [
-      ...['table', 'picker'].map((key) => ({
+      ...['table', 'tracking', 'picker'].map((key) => ({
         container: DATA_TABLES_GROUND,
         target: DATA_TABLE_TARGET(key),
       })),
