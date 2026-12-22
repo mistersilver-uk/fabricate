@@ -1,4 +1,4 @@
-/** `<LogList>`'s row actions and entry detail: `rowActions`, entry `actions`, `sub`, `chips`, `icon`. */
+/** `<LogList>` row actions and entry detail: `rowActions`, `actions`, `sub`, `chips`, `details`, `tag`, `hidden`, `icon`. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -62,6 +62,24 @@ async function mountActions(props = {}) {
     ...props,
   });
   return { root, opened: opened.calls, acted: acted.calls };
+}
+
+/** `root`'s markup drawn in Chromium at `width` under the sheet and the list's own styles; `read`'s answer. */
+async function inChromium(root, width, read) {
+  const { css } = scopedComponentCss(resolve(repoRoot, LOG_LIST));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 500, height: 400 } });
+    await page.setContent(
+      `<!doctype html><html><head><style>@layer modules { ${readStylesheet()} }</style>` +
+        `<style>${css}</style></head><body><div class="fabricate fabricate-app"` +
+        ` data-fabricate-theme="ironblood-forge" style="width:${width}px">${root.innerHTML}` +
+        '</div></body></html>'
+    );
+    return await page.evaluate(read);
+  } finally {
+    await browser.close();
+  }
 }
 
 describe('LogList row actions and entry detail', () => {
@@ -217,56 +235,171 @@ describe('LogList row actions and entry detail', () => {
       ENTRIES[1],
     ];
     const target = await mountActions({ entries });
-    const { css } = scopedComponentCss(resolve(repoRoot, LOG_LIST));
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage({ viewport: { width: 500, height: 300 } });
-      await page.setContent(
-        `<!doctype html><html><head><style>@layer modules { ${readStylesheet()} }</style>` +
-          `<style>${css}</style></head><body><div class="fabricate fabricate-app"` +
-          ` data-fabricate-theme="ironblood-forge" style="width:360px">${target.root.innerHTML}` +
-          '</div></body></html>'
-      );
-      const read = await page.evaluate(() => {
-        const box = (node) => node.getBoundingClientRect();
-        const hits = [...document.querySelectorAll('.fab-log-list-actions button')].map((node) => {
-          const rect = box(node);
-          const entry = box(node.closest('.fab-log-list-entry'));
-          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-          return {
-            size: [rect.width, rect.height],
-            inside: rect.top >= entry.top && rect.bottom <= entry.bottom,
-            hit: node === hit || node.contains(hit),
-          };
-        });
-        const plain = box(document.querySelectorAll('.fab-log-list-entry')[1]);
-        const run = box(document.querySelector('.fab-log-list-chips'));
-        const copy = box(document.querySelector('.fab-log-list-copy'));
-        const cursor = (selector) => getComputedStyle(document.querySelector(selector)).cursor;
+    const read = await inChromium(target.root, 360, () => {
+      const box = (node) => node.getBoundingClientRect();
+      const hits = [...document.querySelectorAll('.fab-log-list-actions button')].map((node) => {
+        const rect = box(node);
+        const entry = box(node.closest('.fab-log-list-entry'));
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
         return {
-          hits,
-          plain: plain.height,
-          under: run.top >= copy.bottom,
-          cursors: [cursor('.fab-log-list-open'), cursor('.fab-log-list-chips')],
+          size: [rect.width, rect.height],
+          inside: rect.top >= entry.top && rect.bottom <= entry.bottom,
+          hit: node === hit || node.contains(hit),
         };
       });
-      assert.ok(
-        read.hits.every(({ size }) => size[1] === 28),
-        'every action is a 28px rung'
-      );
-      assert.ok(
-        read.hits.every(({ inside }) => inside),
-        'every action sits inside its entry'
-      );
-      assert.ok(
-        read.hits.every(({ hit }) => hit),
-        'nothing covers an action at its centre'
-      );
-      assert.equal(read.plain, 44, 'an entry with actions keeps its 44px row');
-      assert.ok(read.under, 'the chip run is drawn under the line');
-      assert.deepEqual(read.cursors, ['pointer', 'auto'], 'only the open control looks clickable');
-    } finally {
-      await browser.close();
-    }
+      const plain = box(document.querySelectorAll('.fab-log-list-entry')[1]);
+      const run = box(document.querySelector('.fab-log-list-chips'));
+      const copy = box(document.querySelector('.fab-log-list-copy'));
+      const cursor = (selector) => getComputedStyle(document.querySelector(selector)).cursor;
+      return {
+        hits,
+        plain: plain.height,
+        under: run.top >= copy.bottom,
+        cursors: [cursor('.fab-log-list-open'), cursor('.fab-log-list-chips')],
+      };
+    });
+    assert.ok(
+      read.hits.every(({ size }) => size[1] === 28),
+      'every action is a 28px rung'
+    );
+    assert.ok(
+      read.hits.every(({ inside }) => inside),
+      'every action sits inside its entry'
+    );
+    assert.ok(
+      read.hits.every(({ hit }) => hit),
+      'nothing covers an action at its centre'
+    );
+    assert.equal(read.plain, 44, 'an entry with actions keeps its 44px row');
+    assert.ok(read.under, 'the chip run is drawn under the line');
+    assert.deepEqual(read.cursors, ['pointer', 'auto'], 'only the open control looks clickable');
+  });
+
+  it('keeps the actions on the line beside a long name at 300px, with chips and details under it', async () => {
+    const entries = [
+      {
+        ...ENTRIES[0],
+        text: 'The Apothecary’s Standing Order for the Lantern Company’s winter stores',
+        outcome: { icon: 'fa-xmark', label: 'Failed', tone: 'danger' },
+        tag: { label: 'Group' },
+        chips: [{ label: '50 gp' }],
+        details: [{ label: 'Cost', chips: [{ label: '2 days' }] }],
+      },
+    ];
+    const target = await mountActions({ entries });
+    const read = await inChromium(target.root, 300, () => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const actions = box('.fab-log-list-actions');
+      const open = box('.fab-log-list-open');
+      return {
+        sameLine: actions.top < open.bottom && actions.bottom > open.top,
+        above: actions.bottom <= box('.fab-log-list-chips').top,
+        inside: actions.right <= box('.fab-log-list-entry').right,
+        cut: (() => {
+          const text = document.querySelector('.fab-log-list-text');
+          return text.scrollWidth > text.clientWidth;
+        })(),
+      };
+    });
+    assert.ok(read.sameLine, 'the actions share the open control’s line');
+    assert.ok(read.above && read.inside, 'and sit above the chip run, inside the entry');
+    assert.ok(read.cut, 'the long name is ellipsized instead');
+  });
+
+  it('draws a hidden entry recessive, its open control and actions still operable', async () => {
+    const entries = [{ ...ENTRIES[0], hidden: true }, ENTRIES[1]];
+    const { root, opened, acted } = await mountActions({ entries });
+    const hidden = entryOf(root, 'a').closest('.fab-log-list-entry');
+    assert.ok(hidden.classList.contains('is-hidden'), 'the whole row is marked hidden');
+    assert.ok(
+      !entryOf(root, 'b').closest('.fab-log-list-entry').classList.contains('is-hidden'),
+      'and no other row'
+    );
+    assert.equal(entryOf(root, 'a').getAttribute('tabindex'), '0', 'its open control keeps focus');
+    entryOf(root, 'a').click();
+    byId(root, 'probe-a-hide').click();
+    assert.deepEqual(
+      opened.map(([entry]) => entry.key),
+      ['a'],
+      'it still opens'
+    );
+    assert.deepEqual(acted, [['a', 'hide']], 'and its action still acts');
+  });
+
+  it('strikes a chip whose struck is true, and no other', async () => {
+    const chips = [
+      { label: 'Sword', struck: true },
+      { label: 'Shield', struck: 'yes' },
+    ];
+    const { root } = await mountActions({ entries: [{ ...ENTRIES[0], chips }, ENTRIES[1]] });
+    const drawn = [
+      ...itemOf(root, 'a').querySelectorAll(':scope .fab-log-list-chips .manager-chip'),
+    ];
+    assert.deepEqual(
+      drawn.map((chip) => chip.classList.contains('is-struck')),
+      [true, false]
+    );
+  });
+
+  it('draws each detail under the chip run as a kicker over a sentence or a chip run', async () => {
+    const details = [
+      { text: 'They chose the silver ring.' },
+      { label: 'Cost', chips: [{ label: '2 days', struck: true }] },
+      { label: 'Notes', text: 'Ran Restock' },
+      { label: 'Empty' },
+    ];
+    const entries = [{ ...ENTRIES[0], chips: [{ label: '50 gp' }], details }, ENTRIES[1]];
+    const { root } = await mountActions({ entries });
+    const item = itemOf(root, 'a');
+    const block = item.querySelector('.fab-log-list-details');
+    const lines = [...block.querySelectorAll(':scope > .fab-log-list-detail')];
+    assert.equal(lines.length, 3, 'a detail with neither text nor chips is dropped');
+    assert.ok(
+      item.querySelector('.fab-log-list-chips').nextElementSibling === block,
+      'the details follow the chip run'
+    );
+    assert.deepEqual(
+      lines.map((line) => [
+        Boolean(line.querySelector('.fab-kicker')),
+        Boolean(line.querySelector('.fab-log-list-detail-text')),
+        line.querySelectorAll('.manager-chip').length,
+      ]),
+      [
+        [false, true, 0],
+        [true, false, 1],
+        [true, true, 0],
+      ]
+    );
+    assert.ok(lines[1].querySelector('.manager-chip.is-struck'), 'a detail chip may be struck');
+    assert.ok(!entryOf(root, 'a').contains(block), 'outside the open control');
+    assert.ok(
+      block.parentElement.classList.contains('has-details'),
+      'the entry grows to hold them'
+    );
+  });
+
+  it('draws the outcome and the tag beside the name, in that order, the tag titled and toned', async () => {
+    const entries = [
+      {
+        ...ENTRIES[0],
+        outcome: { icon: 'fa-xmark', label: 'Failed', tone: 'danger' },
+        tag: { label: 'Group', title: 'Shared by the party', icon: 'fa-users', tone: 'info' },
+      },
+      { ...ENTRIES[1], tag: { label: ' ' } },
+    ];
+    const { root } = await mountActions({ entries });
+    const name = entryOf(root, 'a').querySelector('.fab-log-list-name');
+    assert.deepEqual(
+      [...name.children].map((child) =>
+        ['fab-log-list-text', 'fab-log-list-outcome', 'fab-log-list-tag'].find((name) =>
+          child.classList.contains(name)
+        )
+      ),
+      ['fab-log-list-text', 'fab-log-list-outcome', 'fab-log-list-tag']
+    );
+    const tag = name.querySelector('.fab-log-list-tag');
+    assert.equal(tag.getAttribute('title'), entries[0].tag.title);
+    assert.ok(tag.classList.contains('is-info') && tag.querySelector('i.fas.fa-users'));
+    assert.ok(!entryOf(root, 'b').querySelector('.fab-log-list-tag'), 'a blank tag draws none');
   });
 });

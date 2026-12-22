@@ -400,6 +400,21 @@ describe('the published LogList actions', () => {
     assert.deepEqual(open.calls, [], 'a press never opens the entry');
   });
 
+  it('passes an entry’s hidden, tag, struck chips and details through the seam', () => {
+    const detail = { ...ENTRIES[1], hidden: true, tag: { label: 'Group', title: 'Shared' } };
+    const { target } = mountActions({
+      entries: [
+        { ...ENTRIES[0], chips: [{ label: 'Sword', struck: true }] },
+        { ...detail, details: [{ label: 'Cost', chips: [{ label: '2 days' }] }] },
+      ],
+    });
+    const [first, second] = target.querySelectorAll('.fab-log-list-entry');
+    assert.ok(first.querySelector(':scope .fab-log-list-chips .manager-chip.is-struck'));
+    assert.ok(second.classList.contains('is-hidden'));
+    assert.equal(second.querySelector('.fab-log-list-tag').getAttribute('title'), 'Shared');
+    assert.ok(second.querySelector(':scope .fab-log-list-detail .fab-kicker'));
+  });
+
   it('draws no action for an entry whose actions are empty, and refuses a non-function callback', () => {
     const { target } = mountActions({ rowActions: [], onRowAction: undefined });
     assert.equal(target.querySelectorAll('#runs-r1-hide').length, 0);

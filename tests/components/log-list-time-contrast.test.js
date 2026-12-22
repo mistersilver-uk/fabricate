@@ -134,3 +134,24 @@ test('the time on a hovered failed entry takes secondary and clears 4.5:1 on its
   );
   assert.deepEqual(shortfalls, []);
 });
+
+test('a hidden entry takes the deepest ground, and every ink drawn on it clears 4.5:1 there', () => {
+  const ground = paint(LOG_LIST, `${ENTRY}.is-hidden`, 'background');
+  assert.equal(ground, '--fab-bg-1', 'the recessive ground is the deepest one');
+  const inks = [
+    paint(LOG_LIST, `${ENTRY}.is-hidden .fab-log-list-text`, 'color'),
+    paint(LOG_LIST, '.fab-log-list-when', 'color'),
+    paint(LOG_LIST, '.fab-log-list-sub', 'color'),
+    paint(LOG_LIST, '.fab-log-list-detail-text', 'color'),
+  ];
+  assert.deepEqual(inks, [
+    '--fab-text-secondary',
+    '--fab-text-muted',
+    '--fab-text-secondary',
+    '--fab-text-secondary',
+  ]);
+  assert.deepEqual(
+    inks.flatMap((ink) => under(ink, ground)),
+    []
+  );
+});

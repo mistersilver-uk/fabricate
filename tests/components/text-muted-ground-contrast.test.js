@@ -261,7 +261,7 @@ const COMPOSED = Object.freeze({
     'IconButton',
     'Pagination',
   ].map((name) => `${COMPONENTS}/${name}.svelte`),
-  [`${COMPONENTS}/LogList.svelte`]: ['Button', 'Chip', 'IconButton', 'Medallion'].map(
+  [`${COMPONENTS}/LogList.svelte`]: ['Button', 'Chip', 'IconButton', 'Kicker', 'Medallion'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
   ),
 });
@@ -286,6 +286,7 @@ const MUTED_RULES = Object.freeze({
   [`${COMPONENTS}/Medallion.svelte`]: {},
   [`${COMPONENTS}/LogList.svelte`]: {
     '.fab-log-list-when': overriddenBy('.fab-log-list-entry.is-danger .fab-log-list-when'),
+    '.fab-kicker': overriddenBy('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
     '.manager-chip.is-neutral': offFill('the outcome chip paints its own ground over the fill'),
     '.manager-chip-remove': offFill('the outcome chip draws no remove control'),
   },

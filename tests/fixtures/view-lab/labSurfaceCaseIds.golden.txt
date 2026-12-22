@@ -123,6 +123,8 @@ published-standalone-icon-picker-open
 published-standalone-action-menu-open
 published-standalone-modal-open
 published-standalone-duration-field-open
+published-standalone-log-action-focus
+published-standalone-log-open-focus
 published-standalone-in-window
 player-gathering-environments
 fabricate-app-shell

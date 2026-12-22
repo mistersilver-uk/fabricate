@@ -209,7 +209,7 @@ export const IMPLIED_MODULES = Object.freeze(
         `${COMPONENTS}/IconButton.svelte`,
       ],
     ],
-    // The log list's row actions, read through the table's action model, and its chip run.
+    // The log list's row actions, read through the table's action model, its chip runs and kickers.
     [
       `${COMPONENTS}/LogList.svelte`,
       [
@@ -221,6 +221,7 @@ export const IMPLIED_MODULES = Object.freeze(
         `${COMPONENTS}/Chip.svelte`,
         CHIP_FRAME_MODULE,
         `${COMPONENTS}/IconButton.svelte`,
+        `${COMPONENTS}/Kicker.svelte`,
       ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.

@@ -1843,6 +1843,17 @@
             {
               "label": "Smithing +1",
               "tone": "info"
+            },
+            {
+              "label": "Rare hide",
+              "struck": true
+            }
+          ],
+          "details": [
+            { "text": "They chose the silver ring." },
+            {
+              "label": "Cost",
+              "chips": [{ "label": "2 days" }, { "label": "30 gp" }]
             }
           ],
           "actions": [
@@ -1868,11 +1879,21 @@
           "sub": "The Lantern Company",
           "when": "Day 2",
           "icon": "fa-circle-xmark",
-          "ink": "danger"
+          "ink": "danger",
+          "hidden": true,
+          "tag": { "label": "Group", "title": "Shared by the party", "tone": "info" },
+          "actions": [
+            {
+              "id": "hide",
+              "label": "Show entry",
+              "icon": "fa-eye",
+              "role": "ghost"
+            }
+          ]
         }
       ]
     },
-    "note": "Row actions, entry sub, chips and the leading glyph in its ink: the first entry overrides the list's Hide with its own two actions, one unavailable, and carries a reward chip run under its line."
+    "note": "Row actions, entry sub, chips, details, a hidden entry and a tag: the first entry overrides the list's Hide with its own two actions, one unavailable, and carries a reward chip run with a struck chip and two detail lines under its line; the second is hidden, tagged Group, and its Hide becomes Show under the same id. The library's glyph tile and chips are hand-drawn approximations: its chip is 18px at 10px where the list density draws 9px, and its tile's glyph is an SVG where the Medallion draws Font Awesome."
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",

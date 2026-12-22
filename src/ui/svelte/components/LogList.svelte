@@ -1,11 +1,12 @@
 <!--
   A named list of past entries a caller may open (`<LogList>`, `library.html`), drawn at the
   journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, sub, art, icon, ink,
-  tone, outcome: { icon, label, tone, props }, chips, actions, props }[]`), `ariaLabel` (required),
-  `selectedKey`, `onOpen(entry)` (absent, entries are inert). An outcome is a `Chip` saying its
-  `label`, in the secondary ink for a tone it does not map, and with no glyph for a blank `icon`.
-  `sub` is secondary text before the time; `chips` (`{ label, icon, tone }`) a Chip run under the line;
-  with no `art`, an `icon` leads as a `Medallion` glyph in `ink`. `rowActions` (`dataTableCells.js`
+  tone, hidden, outcome: { icon, label, tone, props }, tag, chips, details, actions, props }[]`),
+  `ariaLabel` (required), `selectedKey`, `onOpen(entry)` (absent, entries are inert). The outcome
+  and a `tag` (`{ label, title, icon, tone }`) are `Chip`s beside the name; `sub` is secondary text
+  before the time; `chips` (`{ label, icon, tone, struck }`) a Chip run under the line, and
+  `details` (`{ label, text, chips }`) kicker lines under it; with no `art`, an `icon` leads as a
+  `Medallion` glyph in `ink`; `hidden` draws the row recessive. `rowActions` (`dataTableCells.js`
   actions, an entry's own `actions` overriding them) draw beside the open control as 28px buttons
   pressing `onRowAction(key, actionId)`, never opening the entry, ids from `idStem`; given, they
   replace `action` (a snippet drawn beside each open control). `class` is an extra class.
@@ -17,6 +18,7 @@
   import Button from './Button.svelte';
   import Chip from './Chip.svelte';
   import IconButton from './IconButton.svelte';
+  import Kicker from './Kicker.svelte';
   import Medallion from './Medallion.svelte';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { actionElementId, actionsCell, chipCell, encodeIdPart } from '../util/dataTableCells.js';
@@ -59,10 +61,33 @@
       : null;
   }
 
-  const chipsOf = (entry) =>
-    (Array.isArray(entry.chips) ? entry.chips : [])
-      .map((chip) => chipCell({ text: chip?.label, tone: chip?.tone, icon: classesOf(chip?.icon) }))
-      .filter(Boolean);
+  /** A chip run's drawable chips, each `chipCell`'s reading of `{ label, icon, tone }` with `struck`. */
+  const chipRun = (items) =>
+    (Array.isArray(items) ? items : []).flatMap((chip) => {
+      const read = chipCell({ text: chip?.label, tone: chip?.tone, icon: classesOf(chip?.icon) });
+      return read ? [{ ...read, struck: chip.struck === true }] : [];
+    });
+
+  /** The entry's inline tag beside its name, or `null`; its `title` is a plain-text hint. */
+  function tagOf(entry) {
+    const [read] = chipRun([entry.tag]);
+    return read
+      ? { ...read, title: typeof entry.tag.title === 'string' ? entry.tag.title : '' }
+      : null;
+  }
+
+  /** A string member trimmed, or `''` for any other value. */
+  const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
+
+  /** The entry's detail lines, each a kicker `label` over a `text` sentence or a chip run. */
+  const detailsOf = (entry) =>
+    (Array.isArray(entry.details) ? entry.details : [])
+      .map((detail) => ({
+        label: trimmed(detail?.label),
+        text: trimmed(detail?.text),
+        chips: chipRun(detail?.chips),
+      }))
+      .filter((detail) => detail.text || detail.chips.length > 0);
 
   const act = (entry, item) => onRowAction?.(entry.key, item.id);
 
@@ -96,25 +121,46 @@
       ink={entry.ink}
       size={26}
     />{/if}
+  {@const tag = tagOf(entry)}
   <div class="fab-log-list-copy">
-    <span class="fab-log-list-text" id={described ? textId(entry) : undefined} title={entry.text}
-      >{entry.text}</span
-    >
+    <div class="fab-log-list-name">
+      <span class="fab-log-list-text" id={described ? textId(entry) : undefined} title={entry.text}
+        >{entry.text}</span
+      >
+      {#if entry.outcome}
+        <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
+        <Chip
+          {...entry.outcome.props}
+          class="fab-log-list-outcome"
+          density="list"
+          tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
+          icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
+        >
+      {/if}
+      {#if tag}
+        <Chip
+          class="fab-log-list-tag"
+          density="list"
+          tone={tag.tone}
+          icon={tag.icon || undefined}
+          title={tag.title || undefined}>{tag.text}</Chip
+        >
+      {/if}
+    </div>
     <div class="fab-log-list-meta">
       {#if entry.sub}<span class="fab-log-list-sub" title={entry.sub}>{entry.sub}</span>{/if}
       {#if entry.when}<span class="fab-log-list-when" title={entry.when}>{entry.when}</span>{/if}
     </div>
   </div>
-  {#if entry.outcome}
-    <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
-    <Chip
-      {...entry.outcome.props}
-      class="fab-log-list-outcome"
+{/snippet}
+
+{#snippet chipsIn(run)}
+  {#each run as chip, index (index)}<Chip
       density="list"
-      tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
-      icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
-    >
-  {/if}
+      tone={chip.tone}
+      struck={chip.struck}
+      icon={chip.icon || undefined}>{chip.text}</Chip
+    >{/each}
 {/snippet}
 
 {#snippet actionButton(entry, item)}
@@ -150,14 +196,17 @@
     {@const selected = selectedKey !== '' && entry.key === selectedKey}
     {@const actions = actionsOf(entry)}
     {@const described = Boolean(actions?.length)}
-    {@const chips = chipsOf(entry)}
+    {@const chips = chipRun(entry.chips)}
+    {@const details = detailsOf(entry)}
     <div class="fab-log-list-item" role="listitem">
       <div
         class="fab-log-list-entry"
         class:is-open={Boolean(onOpen)}
         class:is-selected={selected}
         class:is-danger={entry.tone === 'danger'}
+        class:is-hidden={entry.hidden === true}
         class:has-chips={chips.length > 0}
+        class:has-details={details.length > 0}
       >
         {#if onOpen}
           <div
@@ -186,9 +235,16 @@
           {@render action?.(entry)}
         {/if}
         {#if chips.length > 0}
-          <div class="fab-log-list-chips">
-            {#each chips as chip, index (index)}
-              <Chip density="list" tone={chip.tone} icon={chip.icon || undefined}>{chip.text}</Chip>
+          <div class="fab-log-list-chips">{@render chipsIn(chips)}</div>
+        {/if}
+        {#if details.length > 0}
+          <div class="fab-log-list-details">
+            {#each details as detail, index (index)}
+              <div class="fab-log-list-detail">
+                {#if detail.label}<Kicker as="span">{detail.label}</Kicker>{/if}
+                {#if detail.text}<span class="fab-log-list-detail-text">{detail.text}</span>{/if}
+                {@render chipsIn(detail.chips)}
+              </div>
             {/each}
           </div>
         {/if}
@@ -229,8 +285,8 @@
     cursor: pointer;
   }
 
-  /* The chip run wraps under the line, so the entry grows to hold it. */
-  .fab-log-list-entry.has-chips {
+  /* The chip run and the detail lines wrap under the line, so the entry grows to hold them. */
+  .fab-log-list-entry:is(.has-chips, .has-details) {
     flex-wrap: wrap;
     height: auto;
     row-gap: var(--fab-space-1);
@@ -243,19 +299,38 @@
     gap: var(--fab-space-1);
   }
 
-  .fab-log-list-chips {
+  .fab-log-list-chips,
+  .fab-log-list-detail {
     display: flex;
-    flex: 1 0 100%;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--fab-space-1);
     min-width: 0;
+  }
+
+  .fab-log-list-chips,
+  .fab-log-list-details {
+    flex: 1 0 100%;
+  }
+
+  .fab-log-list-details {
+    display: grid;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
+  .fab-log-list-detail-text {
+    min-width: 0;
+    color: var(--fab-text-secondary);
+    font-size: 10px;
   }
 
   .fab-log-list-open {
     display: flex;
     align-items: center;
     min-width: 0;
-    flex: 1 1 auto;
+    /* A zero basis keeps the actions on the line whatever the name's length, chips or none. */
+    flex: 1 1 0;
     gap: var(--fab-space-2);
   }
 
@@ -274,8 +349,18 @@
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
   }
 
-  /* The shared chip declares no flex, so its caller keeps it whole beside the copy. */
-  .fab-log-list-entry :global(.fab-log-list-outcome) {
+  /* A hidden entry is recessive: the deepest ground and a dashed edge, its name in secondary ink. */
+  .fab-log-list-entry.is-hidden {
+    border-style: dashed;
+    background: var(--fab-bg-1);
+  }
+
+  .fab-log-list-entry.is-hidden .fab-log-list-text {
+    color: var(--fab-text-secondary);
+  }
+
+  /* The shared chip declares no flex, so the name row keeps its chips whole beside the name. */
+  .fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) {
     flex: 0 0 auto;
   }
 
@@ -290,6 +375,13 @@
     flex-direction: column;
     gap: 1px;
     line-height: 1.2;
+  }
+
+  .fab-log-list-name {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-1);
+    min-width: 0;
   }
 
   .fab-log-list-text {
@@ -333,9 +425,10 @@
     color: var(--fab-text-secondary);
   }
 
-  /* A failed entry's time takes secondary too: a companion may draw the list over any ground, and
-     the muted ink falls short on the danger fill over the deepest one. */
-  .fab-log-list-entry.is-danger .fab-log-list-when {
+  /* A failed entry's time and detail kickers take secondary too: a companion may draw the list over
+     any ground, and the muted ink falls short on the danger fill over the deepest one. */
+  .fab-log-list-entry.is-danger .fab-log-list-when,
+  .fab-log-list-entry.is-danger :global(.fab-kicker) {
     color: var(--fab-text-secondary);
   }
 </style>

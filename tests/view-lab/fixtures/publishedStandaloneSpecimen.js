@@ -149,16 +149,26 @@ export function mountStandaloneSpecimen({ mount, targets }) {
             icon: 'fa-flask',
             ink: 'success',
             outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
+            tag: { label: 'Group', title: 'Shared by the party', icon: 'fa-users', tone: 'info' },
             chips: [
               { label: '50 gp', icon: 'fa-coins', tone: 'positive' },
               { label: 'Brewing +1', tone: 'info' },
+              { label: 'Moonpetal', struck: true },
+            ],
+            details: [
+              { text: 'They chose the silver flask.' },
+              { label: 'Cost', chips: [{ label: '2 days' }, { label: '30 gp', icon: 'fa-coins' }] },
             ],
           },
           {
             key: 'rest',
             text: 'Rested at the east quay',
             when: 'Day 4',
-            actions: [{ id: 'reopen', label: 'Reopen' }],
+            hidden: true,
+            actions: [
+              { id: 'hide', label: 'Show entry', icon: 'fa-eye', role: 'ghost' },
+              { id: 'reopen', label: 'Reopen' },
+            ],
           },
         ],
       },

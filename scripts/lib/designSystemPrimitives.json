@@ -939,7 +939,7 @@
       "scope": "shared",
       "why": [
         "The log list: a `list` named by its required `ariaLabel`, each entry a `listitem` whose open control is a pressed-while-selected button, an 11px line over a caller-formatted time and an optional 26px tile.",
-        "Its row actions are the table's action model (`dataTableCells.js` `actionsCell`), drawn as 28px `Button`s and `IconButton`s beside the open control, and an entry may add a `sub`, a `Chip` run and a `Medallion` glyph.",
+        "Its row actions are the table's action model (`dataTableCells.js` `actionsCell`), drawn as 28px `Button`s and `IconButton`s beside the open control, and an entry may add a `sub`, a `tag` beside its name, a `Chip` run, `Kicker` detail lines, a `Medallion` glyph and a recessive `hidden` face.",
         "Its callers are the Journal's Finished list `src/ui/svelte/apps/journal/HistoryList.svelte` and the published seam's adapter `src/ui/publishedComponents.svelte.js`, which offers it to a companion's downtime log, so it is shared.",
         "Its styles are its own scoped block rooted at `fab-log-list`, so it draws alike under any root, and its broad-signal override names the Finished frames and the standalone specimen that mounts it through the seam."
       ]
