@@ -273,6 +273,42 @@ describe('the overflow watch, on real layout', () => {
     });
     assert.deepEqual(reports, { first: false, grown: true, emptied: false });
   });
+
+  it('follows content swapped in after it began watching, and what that content grows to', async () => {
+    const reports = await tab.evaluate(async () => {
+      const painted = () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const sized = (height) => {
+        const part = document.createElement('div');
+        part.style.height = `${height}px`;
+        return part;
+      };
+      const box = sized(100);
+      box.style.overflow = 'auto';
+      box.append(sized(50));
+      document.body.append(box);
+      const seen = [];
+      const watch = globalThis.fabricateWatchOverflow(box, (overflowing) => {
+        seen.push(overflowing);
+      });
+      await painted();
+      const read = [seen.at(-1)];
+      const second = sized(300);
+      box.replaceChildren(second);
+      await painted();
+      read.push(seen.at(-1));
+      second.style.height = '60px';
+      await painted();
+      read.push(seen.at(-1));
+      watch.destroy();
+      const reported = seen.length;
+      box.replaceChildren(sized(300));
+      await painted();
+      box.remove();
+      return { read, afterDestroy: seen.length - reported };
+    });
+    assert.deepEqual(reports, { read: [false, true, false], afterDestroy: 0 });
+  });
 });
 
 /** The accent, and the drawn pixel just inside each edge of the focused scroll box. */
