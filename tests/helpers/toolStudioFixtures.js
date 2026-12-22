@@ -22,6 +22,7 @@ export const TOOL_STUDIO_MODULES = Object.freeze({
     ...STATUS_TONE_RAW_MODULES,
     'src/config/flags.js',
     'src/models/Ingredient.js',
+    'src/models/disclosure.js',
     // Ingredient filters its payload through the shared omitted-when-default machinery.
     // Same rule as every other entry here: omit it and the suite hangs.
     'src/models/reconstructibleDefaults.js',

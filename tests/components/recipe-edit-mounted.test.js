@@ -83,6 +83,8 @@ const RAW_MODULES = [
   // Shared currency label/icon helpers consumed by the ingredient option editor.
   'src/ui/presenters/recipeCurrency.js',
   'src/models/Recipe.js',
+  'src/models/recipeToolDisclosures.js',
+  'src/models/disclosure.js',
   'src/models/Ingredient.js',
   // Recipe, Ingredient and IngredientSet all filter their payloads through the shared
   // omitted-when-default machinery.

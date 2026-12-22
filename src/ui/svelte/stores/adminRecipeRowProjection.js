@@ -418,6 +418,7 @@ function _buildRecipeRowDetail(recipe, executionSteps, summary, context) {
     ingredients: new Array(summary.ingredientCount),
     tools: new Array(display.toolCount),
     iterative: raw.iterative,
+    toolDisclosures: raw.toolDisclosures,
   };
 }
 
@@ -581,9 +582,8 @@ function _createRecipeRow(recipe, context) {
     enableBlocked: _isRecipeEnableBlocked(context.recipeManager, recipe),
   }));
   // An iterative recipe's draft carries its Counter Instances and `Recipe.iterative.step`.
-  const detailFields = recipe.iterative
-    ? [...RECIPE_DETAIL_FIELDS, 'iterative']
-    : RECIPE_DETAIL_FIELDS;
+  const detailFields = [...RECIPE_DETAIL_FIELDS, ...(recipe.iterative ? ['iterative'] : [])];
+  if (recipe.toolDisclosures) detailFields.push('toolDisclosures');
   _defineLazyFields(row, detailFields, () =>
     _buildRecipeRowDetail(recipe, executionSteps, { isSimple, ...counts }, context)
   );

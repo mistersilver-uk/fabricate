@@ -2,6 +2,7 @@
 import { getFabricateFlag } from '../config/flags.js';
 
 import { startRulesOverride, withoutStartRules } from './componentStartRules.js';
+import { normalizeDisclosure } from './disclosure.js';
 import { getMatchHandler, normalizeMatch } from './match/matchTypes.js';
 import {
   isEmptyArray,
@@ -18,6 +19,7 @@ export const INGREDIENT_OMITTED_WHEN_DEFAULT = {
   alternatives: isEmptyArray,
   extractEffects: isFalse,
   effectFilter: isNull,
+  disclosure: isNull,
 };
 
 export class Ingredient {
@@ -38,6 +40,8 @@ export class Ingredient {
     this.extractEffects = data.extractEffects === undefined ? false : data.extractEffects;
     this.effectFilter = data.effectFilter || null; // Regex or array of effect names to extract
     this.startingCounterRules = startRulesOverride(data, this.match);
+    this.disclosure =
+      this.match?.type === 'component' ? normalizeDisclosure(data.disclosure) : null;
   }
 
   _normalizeMatch(data = {}) {
@@ -139,6 +143,7 @@ export class Ingredient {
         alternatives: this.alternatives.map((alt) => withoutStartRules(alt.toJSON())),
         extractEffects: this.extractEffects,
         effectFilter: this.effectFilter,
+        disclosure: this.disclosure && { ...this.disclosure },
         ...(this.startingCounterRules != null && {
           startingCounterRules: this.startingCounterRules,
         }),

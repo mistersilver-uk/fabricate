@@ -28,6 +28,7 @@ function maximalOption() {
     alternatives: [{ match: { type: 'currency', unit: 'gp', amount: 5 } }],
     extractEffects: true,
     effectFilter: 'Bless',
+    disclosure: { openSheet: true },
   });
 }
 

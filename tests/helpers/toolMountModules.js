@@ -6,6 +6,7 @@ import { FOUNDRY_BRIDGE_RAW_MODULES } from './foundryBridgeModules.js';
 export const TOOL_TREE_RAW_MODULES = Object.freeze([
   'src/config/flags.js',
   'src/models/Ingredient.js',
+  'src/models/disclosure.js',
   'src/models/IngredientGroup.js',
   'src/models/IngredientAllOf.js',
   'src/utils/ingredientOptionLeaves.js',
