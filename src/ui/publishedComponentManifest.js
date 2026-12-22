@@ -535,6 +535,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       landmarks: Object.freeze({ kind: 'data' }),
       ruled: Object.freeze({ kind: 'data' }),
       perPageAriaLabel: Object.freeze({ kind: 'data', contains: 'perPageLabel' }),
+      edge: Object.freeze({ kind: 'data' }),
     }),
     rest: false,
     root: 'any',

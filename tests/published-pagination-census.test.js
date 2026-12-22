@@ -1,6 +1,6 @@
 /**
  * The module sheet and every component style against the published `Pagination`: the
- * 26 selectors that name its root class, which of them a published pager can match, where those
+ * 27 selectors that name its root class, which of them a published pager can match, where those
  * sit and what they draw, the four that name it only inside a host's `:has()`, the classes its file
  * spells on the root, and the keyboard ring the family draws on its arrows, 2px wide and 2px clear,
  * which clears 3:1 on the default bar's `--fab-bg-1` and on the grounds a compact pager sits on.
@@ -32,13 +32,12 @@ const COMPONENT = 'src/ui/svelte/components/Pagination.svelte';
 const SHEET = 'styles/fabricate-list-primitives.css';
 
 /**
- * The published pager's root: the classes `density` and `ruled` write on it and on its page label, the seven
- * hosts a Fabricate rule redraws it under, and the class its file spells that no published key
- * draws, the pane-section edge.
+ * The published pager's root: the classes `density`, `edge` and `ruled` write on it and on its page
+ * label, and the seven hosts a Fabricate rule redraws it under.
  */
 const PAGER = Object.freeze({
   root: 'fabricate-pagination',
-  writable: new Set(['is-compact', 'is-unruled', 'manager-pagination-hidden']),
+  writable: new Set(['is-compact', 'is-edge', 'is-unruled', 'manager-pagination-hidden']),
   ancestors: new Set([
     'manager-travel-parties-pagination',
     'manager-tools-browser-pagination',
@@ -50,10 +49,10 @@ const PAGER = Object.freeze({
   ]),
   drawsChildren: true,
   disables: true,
-  undrawn: new Set(['is-edge']),
+  undrawn: new Set(),
 });
 
-/** The family's own 15 rules that reach a published pager, every one in its sheet. */
+/** The family's own 16 rules that reach a published pager, every one in its sheet. */
 const FAMILY = Object.freeze([
   '.fabricate-pagination .manager-pagination-hidden',
   '.fabricate-pagination .manager-pagination-nav',
@@ -66,6 +65,7 @@ const FAMILY = Object.freeze([
   '.fabricate-pagination.fabricate-pagination .fabricate-icon-button',
   '.fabricate-pagination.fabricate-pagination.is-compact',
   '.fabricate-pagination.fabricate-pagination.is-compact .fabricate-icon-button',
+  '.fabricate-pagination.fabricate-pagination.is-compact.is-edge',
   '.fabricate-pagination.fabricate-pagination.is-unruled',
   '.fabricate-pagination.is-compact .manager-pagination-nav',
   '.fabricate-pagination.is-compact .manager-pagination-size',
@@ -97,10 +97,10 @@ const drawingOf = (reaching) =>
   reaching.filter(({ written }) => !Object.hasOwn(HAS_HOSTS, written));
 
 describe('the module sheet and every component style against the published Pagination', () => {
-  it('reaches a published pager through 19 of the 27 selectors that name its root: the family’s 15 and four host rules', () => {
+  it('reaches a published pager through 20 of the 27 selectors that name its root: the family’s 16 and four host rules', () => {
     const shipped = census();
     assert.equal(shipped.length, 27, 'the census of every selector naming the root');
-    assert.equal(shipped.filter(({ safe }) => safe).length, 8, 'seven under a host, and the edge');
+    assert.equal(shipped.filter(({ safe }) => safe).length, 7, 'seven under a host');
     const reaching = reachingOf(shipped);
     assert.deepEqual(
       writtenOf(reaching),
@@ -134,10 +134,11 @@ describe('the module sheet and every component style against the published Pagin
           'landmarks',
           'ruled',
           'perPageAriaLabel',
+          'edge',
         ],
         'fabricate',
       ],
-      'a published edge, page-size switch, class or wider root reopens the census'
+      'a published page-size switch, class or wider root reopens the census'
     );
   });
 
@@ -187,7 +188,6 @@ describe('the pagination census, synthetic', () => {
   const reachingIn = (css) => writtenOf(reachingOf(syntheticCensus(PAGER, css)));
 
   for (const [claim, selector] of [
-    ['the pane-section edge', '.fabricate-pagination.is-edge'],
     ['a pinned host', '.manager-tools-browser-pagination .fabricate-pagination'],
   ]) {
     it(`admits a selector that needs ${claim}`, () => {
@@ -199,6 +199,7 @@ describe('the pagination census, synthetic', () => {
   for (const selector of [
     '.fabricate-pagination',
     '.fabricate-pagination.is-compact',
+    '.fabricate-pagination.is-edge',
     '.fabricate .fabricate-pagination',
     '.fabricate-pagination[data-x]',
   ]) {
