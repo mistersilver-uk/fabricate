@@ -728,6 +728,19 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-data-table-mounted.test.js: the published DataTable names',
     },
   },
+  // A row action's `label` member in `rowActions` or an entry's `actions`.
+  LogList: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      keys: ['entries'],
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published LogList actions',
+    },
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      keys: ['entries'],
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published LogList actions',
+    },
+  },
   // The Add by `addLabel`, and the staged footer's Clear and Apply, by Fabricate's own words.
   SetPicker: {
     'src/ui/svelte/components/Button.svelte: svelte:element': {
@@ -975,6 +988,15 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       as: 'onclick',
       heldBy:
         'tests/components/published-data-table-mounted.test.js: the published DataTable rows and states',
+    },
+  },
+  // A row action's press, handed to the action's button.
+  LogList: {
+    onRowAction: {
+      by: 'act',
+      as: 'onclick',
+      heldBy:
+        'tests/components/published-list-leaves-mounted.test.js: the published LogList actions',
     },
   },
   // The drop the `dragDrop` action hears, past the type guard, and the actions' presses, each

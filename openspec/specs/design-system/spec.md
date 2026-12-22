@@ -1439,6 +1439,13 @@ A rail section (`Rail`) is a `group` named by its kicker `label`, or an unnamed 
 A log list (`LogList`) is a `list` named by its required `ariaLabel`; an entry it opens is a button pressed while it is the selected entry, and an entry's outcome is a `Chip` saying its label as a visible word with its glyph, so an outcome is never told by colour alone.
 An entry's time MUST be set in the mono face at 9.5px and weight 400 in `--fab-text-muted`, and in `--fab-text-secondary` while an open, unselected entry is hovered, and each ink clears 4.5:1 on the ground it is drawn on; it is ellipsized on overflow with the whole time as its `title`.
 A failed entry that is open, unselected and hovered MUST keep its danger hue and rise a visible step, mixing `--fab-danger-soft` 90% toward the opaque `--fab-danger` rather than taking the neutral hover ground, and its time clears 4.5:1 on that ground in all seven themes.
+`LogList` takes `rowActions` (`{id, label, icon, role?: neutral|ghost|danger|ghost-danger, disabled?, disabledReason?}`), `onRowAction(key, actionId)` and `idStem`, plus entry `sub`, entry `chips` (`{label, icon?, tone?}`), drawn as a Chip run under the line, and entry `icon`/`ink`: with no `art`, the entry leads with a `Medallion` glyph in that ink.
+A log list's action is a button named by its `label` and described by the entry's text; a press MUST NOT open the entry, and a disabled action keeps focus as `aria-disabled` and says its reason.
+An entry's `actions` overrides `rowActions`, and `[]` draws none; when both the `action` snippet and `rowActions` are given, the data actions win.
+A log list caller that passes none of these renders the entry's line, its outcome chip beside the name, and its `action` snippet, and no action, chip run or detail (`log-list-row-actions-mounted.test.js`).
+A log list entry draws its outcome chip beside its name, then its `tag` (`{label, title?, icon?, tone?}`), an inline `Chip` such as Group, in the prototype's order; a `chips` item takes `struck` for a declined reward and `struckLabel`, final screen-reader text drawn visually hidden after the label, because the strike is drawn only, and `details` (`[{label?, text?, chips?}]`) draws kicker lines under the chip run, a `Kicker` before a sentence or a Chip run.
+A `hidden` entry is recessive, on `--fab-bg-1` with a dashed edge and its name in `--fab-text-secondary`, each ink clearing 4.5:1 there (`log-list-time-contrast.test.js`), and its open control and actions stay operable.
+The open control takes a zero flex basis, so the actions stay on the entry's line whatever the name's length, and the name is ellipsized instead.
 A cross-reference list (`XrefList`) is a `list` named by its own visible label; a row that opens is a button named by its text, the item's name followed by its detail and quantity, and is never pressed, and a row that does not open holds nothing focusable.
 A view toggle (`ViewToggle`) is a radio group named by its required `ariaLabel`, and each of its two glyph options is a radio named by its own label prop, `listLabel` or `gridLabel`, and never by its glyph; each option is titled with the same word, the pointer half of that name.
 A tier track is an ordered list with an explicit `role="list"`, named by its required `ariaLabel`.
@@ -1517,6 +1524,12 @@ The player rail's pip is `.fabricate-nav .fabricate-app-nav-count` in `styles/fa
 - **WHEN** a screen reader reaches a tile in the tint popover
 - **THEN** it announces the colour's name and selected state within a listbox named by the palette label
 - **AND** only the selected tile announces selected
+
+#### Scenario: A log list entry's action is pressed
+
+- **WHEN** a `LogList` entry draws a Hide action from `rowActions` and the user presses it
+- **THEN** `onRowAction` is called once with the entry's `key` and `hide`, and `onOpen` is not called
+- **AND** the action is named by its `label` and described by the entry's text
 
 #### Scenario: A named stage of several announces its position
 

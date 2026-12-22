@@ -1,14 +1,30 @@
 <!--
   A named list of past entries a caller may open (`<LogList>`, `library.html`), drawn at the
-  journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, art, tone, outcome:
-  { icon, label, tone, props }, props }[]`), `ariaLabel` (required), `selectedKey`, `onOpen(entry)`
-  (absent, entries are inert). An outcome is a `Chip` saying its `label`, in the secondary ink for a
-  tone it does not map, and with no glyph for a blank `icon`. `action` (a snippet drawn beside each open control) and `class`.
+  journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, sub, art, icon, ink,
+  tone, hidden, outcome: { icon, label, tone, props }, tag, chips, details, actions, props }[]`),
+  `ariaLabel` (required), `selectedKey`, `onOpen(entry)` (absent, entries are inert). The outcome
+  and a `tag` (`{ label, title, icon, tone }`) are `Chip`s beside the name; `sub` is secondary text
+  before the time; `chips` (`{ label, icon, tone, struck, struckLabel }`) a Chip run under the
+  line, a struck chip saying `struckLabel` as hidden text after its label, and `details`
+  (`{ label, text, chips }`) kicker lines under it; with no `art`, an `icon` leads as a
+  `Medallion` glyph in `ink`; `hidden` draws the row recessive. `rowActions` (`dataTableCells.js`
+  actions, an entry's own `actions` overriding them) draw beside the open control as 28px buttons
+  pressing `onRowAction(key, actionId)`, never opening the entry, ids from `idStem`; given, they
+  replace `action` (a snippet drawn beside each open control). `class` is an extra class.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
+  import { getContext } from 'svelte';
+
+  import Button from './Button.svelte';
   import Chip from './Chip.svelte';
+  import IconButton from './IconButton.svelte';
+  import Kicker from './Kicker.svelte';
   import Medallion from './Medallion.svelte';
+  import { APP_LOCALIZER } from '../util/appLocalizer.js';
+  import { actionElementId, actionsCell, chipCell, encodeIdPart } from '../util/dataTableCells.js';
+  import { localizeOrWith } from '../util/localizeOrWith.js';
+  import { trimString } from '../../../utils/scalars.js';
 
   const OUTCOME_TONES = { success: 'positive', danger: 'danger', warning: 'warning', info: 'info' };
 
@@ -22,9 +38,71 @@
     selectedKey = '',
     onOpen = null,
     action = undefined,
+    rowActions = undefined,
+    onRowAction = null,
+    idStem = '',
     class: extraClass = '',
     ...rest
   } = $props();
+
+  const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
+  const id = $props.id();
+  const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
+
+  /** Font Awesome classes for a glyph named bare, as `fa-eye`, or in full; blank draws none. */
+  const classesOf = (icon) => {
+    const glyph = typeof icon === 'string' ? icon.trim() : '';
+    return /\s/u.test(glyph) || glyph === '' ? glyph : `fas ${glyph}`;
+  };
+
+  /** An entry's data actions, its own `actions` over the list's; `null` where neither is a list. */
+  function actionsOf(entry) {
+    const source = Array.isArray(entry.actions) ? entry.actions : rowActions;
+    return Array.isArray(source)
+      ? actionsCell(source).map((item) => ({ ...item, icon: classesOf(item.icon) }))
+      : null;
+  }
+
+  /** A chip run's drawable chips, each `chipCell`'s reading of `{ label, icon, tone }` with `struck`. */
+  const chipRun = (items) =>
+    (Array.isArray(items) ? items : []).flatMap((chip) => {
+      const read = chipCell({ text: chip?.label, tone: chip?.tone, icon: classesOf(chip?.icon) });
+      if (!read) return [];
+      const struck = chip.struck === true;
+      return [{ ...read, struck, struckLabel: struck ? trimString(chip.struckLabel) : '' }];
+    });
+
+  /** The entry's inline tag beside its name, or `null`; its `title` is a plain-text hint. */
+  function tagOf(entry) {
+    const [read] = chipRun([entry.tag]);
+    return read
+      ? { ...read, title: typeof entry.tag.title === 'string' ? entry.tag.title : '' }
+      : null;
+  }
+
+  /** The entry's detail lines, each a kicker `label` over a `text` sentence or a chip run. */
+  const detailsOf = (entry) =>
+    (Array.isArray(entry.details) ? entry.details : [])
+      .map((detail) => ({
+        label: trimString(detail?.label),
+        text: trimString(detail?.text),
+        chips: chipRun(detail?.chips),
+      }))
+      .filter((detail) => detail.text || detail.chips.length > 0);
+
+  const act = (entry, item) => onRowAction?.(entry.key, item.id);
+
+  // The entry's text, which describes each of its actions; `-_` ends no encoded part, as in DataTable.
+  const textId = (entry) => `${stem}-${encodeIdPart(entry.key)}-_`;
+
+  // An icon action's tooltip is its only visible name, so an unavailable one adds its reason.
+  function iconTooltip(item) {
+    if (!item.disabledReason) return undefined;
+    return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
+      name: item.label,
+      reason: item.disabledReason,
+    });
+  }
 
   function openOnKey(event, entry) {
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
@@ -34,22 +112,84 @@
   }
 </script>
 
-{#snippet line(entry)}
-  {#if entry.art}<Medallion art={entry.art} alt="" size={26} />{/if}
+{#snippet line(entry, described)}
+  {#if entry.art}<Medallion
+      art={entry.art}
+      alt=""
+      size={26}
+    />{:else if classesOf(entry.icon)}<Medallion
+      icon={classesOf(entry.icon)}
+      ink={entry.ink}
+      size={26}
+    />{/if}
+  {@const tag = tagOf(entry)}
   <div class="fab-log-list-copy">
-    <span class="fab-log-list-text" title={entry.text}>{entry.text}</span>
+    <div class="fab-log-list-name">
+      <span class="fab-log-list-text" id={described ? textId(entry) : undefined} title={entry.text}
+        >{entry.text}</span
+      >
+      {#if entry.outcome}
+        <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
+        <Chip
+          {...entry.outcome.props}
+          class="fab-log-list-outcome"
+          density="list"
+          tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
+          icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
+        >
+      {/if}
+      {#if tag}
+        <Chip
+          class="fab-log-list-tag"
+          density="list"
+          tone={tag.tone}
+          icon={tag.icon || undefined}
+          title={tag.title || undefined}>{tag.text}</Chip
+        >
+      {/if}
+    </div>
     <div class="fab-log-list-meta">
+      {#if entry.sub}<span class="fab-log-list-sub" title={entry.sub}>{entry.sub}</span>{/if}
       {#if entry.when}<span class="fab-log-list-when" title={entry.when}>{entry.when}</span>{/if}
     </div>
   </div>
-  {#if entry.outcome}
-    <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
-    <Chip
-      {...entry.outcome.props}
-      class="fab-log-list-outcome"
+{/snippet}
+
+{#snippet chipsIn(run)}
+  {#each run as chip, index (index)}<Chip
       density="list"
-      tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
-      icon={glyphOf(entry.outcome.icon)}>{entry.outcome.label}</Chip
+      tone={chip.tone}
+      struck={chip.struck}
+      icon={chip.icon || undefined}
+      >{chip.text}{#if chip.struckLabel}<span class="fab-log-list-hidden">, {chip.struckLabel}</span
+        >{/if}</Chip
+    >{/each}
+{/snippet}
+
+{#snippet actionButton(entry, item)}
+  {#if item.icon}
+    <IconButton
+      id={actionElementId(stem, entry.key, item.id)}
+      icon={item.icon}
+      ariaLabel={item.label}
+      role={item.role}
+      size="28"
+      unavailable={item.disabled}
+      description={item.disabledReason}
+      tooltip={iconTooltip(item)}
+      aria-describedby={textId(entry)}
+      onclick={() => act(entry, item)}
+    />
+  {:else}
+    <Button
+      id={actionElementId(stem, entry.key, item.id)}
+      role={item.role}
+      size="28"
+      unavailable={item.disabled}
+      description={item.disabledReason}
+      tooltip={item.disabledReason}
+      aria-describedby={textId(entry)}
+      onclick={() => act(entry, item)}>{item.label}</Button
     >
   {/if}
 {/snippet}
@@ -57,12 +197,19 @@
 <div class={['fab-log-list', extraClass]} role="list" aria-label={ariaLabel || undefined} {...rest}>
   {#each entries as entry (entry.key)}
     {@const selected = selectedKey !== '' && entry.key === selectedKey}
+    {@const actions = actionsOf(entry)}
+    {@const described = Boolean(actions?.length)}
+    {@const chips = chipRun(entry.chips)}
+    {@const details = detailsOf(entry)}
     <div class="fab-log-list-item" role="listitem">
       <div
         class="fab-log-list-entry"
         class:is-open={Boolean(onOpen)}
         class:is-selected={selected}
         class:is-danger={entry.tone === 'danger'}
+        class:is-hidden={entry.hidden === true}
+        class:has-chips={chips.length > 0}
+        class:has-details={details.length > 0}
       >
         {#if onOpen}
           <div
@@ -76,12 +223,36 @@
             onclick={() => onOpen(entry)}
             onkeydown={(event) => openOnKey(event, entry)}
           >
-            {@render line(entry)}
+            {@render line(entry, described)}
           </div>
         {:else}
-          <div {...entry.props} class="fab-log-list-open">{@render line(entry)}</div>
+          <div {...entry.props} class="fab-log-list-open">{@render line(entry, described)}</div>
         {/if}
-        {@render action?.(entry)}
+        {#if actions}
+          {#if described}
+            <span class="fab-log-list-actions">
+              {#each actions as item (String(item.id))}{@render actionButton(entry, item)}{/each}
+            </span>
+          {/if}
+        {:else}
+          {@render action?.(entry)}
+        {/if}
+        {#if chips.length > 0}
+          <div class="fab-log-list-chips">{@render chipsIn(chips)}</div>
+        {/if}
+        {#if details.length > 0}
+          <div class="fab-log-list-details">
+            {#each details as detail, index (index)}
+              <div class="fab-log-list-detail">
+                {#if detail.label}<Kicker as="span">{detail.label}</Kicker>{/if}
+                {#if detail.text}<span class="fab-log-list-detail-text" title={detail.text}
+                    >{detail.text}</span
+                  >{/if}
+                {@render chipsIn(detail.chips)}
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
     </div>
   {/each}
@@ -114,19 +285,79 @@
     text-align: left;
   }
 
-  .fab-log-list-entry.is-open {
+  /* Only the open control is a pointer target: the chip run and the gaps around the actions open nothing. */
+  .fab-log-list-entry.is-open > .fab-log-list-open {
     cursor: pointer;
+  }
+
+  /* The chip run and the detail lines wrap under the line, so the entry grows to hold them. */
+  .fab-log-list-entry:is(.has-chips, .has-details) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: var(--fab-space-1);
+  }
+
+  .fab-log-list-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--fab-space-1);
+  }
+
+  .fab-log-list-chips,
+  .fab-log-list-detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
+  .fab-log-list-chips,
+  .fab-log-list-details {
+    flex: 1 0 100%;
+  }
+
+  .fab-log-list-details {
+    display: grid;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
+  /* A struck chip's spoken state, restating the visually hidden set: a published component may not
+     lean on `.visually-hidden`, which needs a Fabricate ancestor. */
+  .fab-log-list-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .fab-log-list-detail-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fab-text-secondary);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .fab-log-list-open {
     display: flex;
     align-items: center;
     min-width: 0;
-    flex: 1 1 auto;
+    /* A zero basis keeps the actions on the line whatever the name's length, chips or none. */
+    flex: 1 1 0;
     gap: var(--fab-space-2);
   }
 
-  .fab-log-list-entry.is-open:not(.is-selected):hover {
+  .fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover) {
     background: var(--fab-surface-raised);
   }
 
@@ -137,13 +368,27 @@
 
   /* A hovered failed entry deepens its danger ground toward the opaque danger, so it rises a visible
      step and keeps its hue; mixing toward a translucent ground would lower the alpha instead. */
-  .fab-log-list-entry.is-danger.is-open:not(.is-selected):hover {
+  .fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover) {
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
   }
 
-  /* The shared chip declares no flex, so its caller keeps it whole beside the copy. */
-  .fab-log-list-entry :global(.fab-log-list-outcome) {
+  /* A hidden entry is recessive: the deepest ground and a dashed edge, its name in secondary ink. */
+  .fab-log-list-entry.is-hidden {
+    border-style: dashed;
+    background: var(--fab-bg-1);
+  }
+
+  .fab-log-list-entry.is-hidden .fab-log-list-text {
+    color: var(--fab-text-secondary);
+  }
+
+  /* The shared chip declares no flex, so the name row keeps its chips whole beside the name; a
+     negative block margin gives each no more height than the name's own line, so the 44px row
+     keeps its padding (`log-list-row-actions-mounted.test.js`). */
+  .fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) {
     flex: 0 0 auto;
+    /* ratchet-exempt(design-system): a derived alignment, not spacing; it trims the list-density chip's box to the name's own line height */
+    margin-block: -3px;
   }
 
   .fab-log-list-entry.is-selected {
@@ -159,6 +404,13 @@
     line-height: 1.2;
   }
 
+  .fab-log-list-name {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
   .fab-log-list-text {
     font-size: 11px;
     min-width: 0;
@@ -171,6 +423,18 @@
   .fab-log-list-meta {
     display: flex;
     align-items: center;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .fab-log-list-sub {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fab-text-secondary);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .fab-log-list-when {
@@ -184,13 +448,14 @@
   }
 
   /* Hovered entries take secondary ink; each ink clears 4.5:1 on its ground (`log-list-time-contrast.test.js`). */
-  .fab-log-list-entry.is-open:not(.is-selected):hover .fab-log-list-when {
+  .fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover) .fab-log-list-when {
     color: var(--fab-text-secondary);
   }
 
-  /* A failed entry's time takes secondary too: a companion may draw the list over any ground, and
-     the muted ink falls short on the danger fill over the deepest one. */
-  .fab-log-list-entry.is-danger .fab-log-list-when {
+  /* A failed entry's time and detail kickers take secondary too: a companion may draw the list over
+     any ground, and the muted ink falls short on the danger fill over the deepest one. */
+  .fab-log-list-entry.is-danger .fab-log-list-when,
+  .fab-log-list-entry.is-danger :global(.fab-kicker) {
     color: var(--fab-text-secondary);
   }
 </style>

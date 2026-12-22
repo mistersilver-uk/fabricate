@@ -248,6 +248,7 @@ const ALLOWLIST = Object.freeze({
   },
   'src/ui/svelte/components/LogList.svelte': {
     '<Chip': 1,
+    '.fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) margin-block: -3px': 1,
   },
   'src/ui/svelte/components/ModifierPillSelect.svelte': {
     '<Field': 1,

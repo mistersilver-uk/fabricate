@@ -1276,6 +1276,7 @@ describe('each entry matches its component declaration', () => {
         'ArmedDangerButton.onDisarm: 0',
         'ArmedDangerButton.onConfirm: 0',
         'LogList.onOpen: 1',
+        'LogList.onRowAction: 2',
         'ListState.onRetry: 0',
         'SortableList.onReorder: 2',
         'SortableList.onRemove: 1',
