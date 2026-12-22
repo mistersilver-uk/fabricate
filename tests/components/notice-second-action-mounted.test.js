@@ -1,7 +1,9 @@
 /**
- * `<Notice secondAction>`: a second button beside the notice's action, the same face and shape,
- * drawn before it so the action keeps the trailing edge, the pair kept together when the notice
- * wraps. A notice with one action draws the markup it drew before.
+ * `<Notice secondAction>`: a second button beside the notice's action, of the same shape and
+ * drawn before it so the action keeps the trailing edge, the action then taking the primary
+ * button's filled success face as the main act and the second staying plain; the pair kept
+ * together when the notice wraps, and wrapping within a narrow notice. A notice with one action
+ * draws the markup it drew before.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -80,9 +82,26 @@ function readBoxes() {
     Number.parseFloat(style.borderRightWidth);
   const buttons = [...document.querySelectorAll('.fab-notice button')].map((node) => ({
     ...box(node),
-    face: [getComputedStyle(node).height, getComputedStyle(node).backgroundColor].join(' '),
+    height: getComputedStyle(node).height,
+    ground: getComputedStyle(node).backgroundColor,
+    ink: getComputedStyle(node).color,
   }));
-  return { inner, body: box(document.querySelector('.fab-notice-body')), buttons };
+  const probe = document.createElement('i');
+  probe.style.color = 'var(--fab-success)';
+  probe.style.backgroundColor = 'var(--fab-on-success)';
+  notice.append(probe);
+  const success = {
+    ground: getComputedStyle(probe).color,
+    ink: getComputedStyle(probe).backgroundColor,
+  };
+  probe.remove();
+  return {
+    inner,
+    left: box(notice).left + Number.parseFloat(style.paddingLeft),
+    body: box(document.querySelector('.fab-notice-body')),
+    buttons,
+    success,
+  };
 }
 
 describe('Notice — a second action', () => {
@@ -122,17 +141,31 @@ describe('Notice — a second action', () => {
 
   it('keeps the pair together after the body, and a lone action as it was', async () => {
     const { target } = await mountPair();
-    const pair = target.querySelector('.fab-notice-actions');
+    const pair = target.querySelector('.fab-notice-actions.is-pair');
     assert.ok(pair, 'the pair is held in one group');
     assert.equal(pair.children.length >= 2, true);
     assert.ok(target.querySelector('.fab-notice').classList.contains('is-single-line'));
     harness.remount();
     const lone = await harness.mount({ title: TITLE, action: { label: APPROVE }, onAction() {} });
-    assert.ok(!lone.querySelector('.fab-notice-actions'), 'one action draws no group');
+    assert.ok(!lone.querySelector('.fab-notice-actions.is-pair'), 'one action draws no pair');
     assert.ok(
-      lone.querySelector(':scope .fab-notice-body + [data-notice-action]'),
-      'it follows the body'
+      lone.querySelector(':scope .fab-notice-body + .fab-notice-actions > [data-notice-action]'),
+      'it follows the body, in the parent two actions share'
     );
+  });
+
+  it('keeps the focused action’s button as a second action comes and goes', async () => {
+    const target = await harness.mount({ title: TITLE, action: { label: APPROVE }, onAction() {} });
+    const focused = () =>
+      target.ownerDocument.activeElement?.hasAttribute('data-notice-action') === true;
+    target.querySelector('[data-notice-action]').focus();
+    assert.equal(focused(), true);
+    await harness.setProps({ secondAction: { label: RETURN }, onSecondAction() {} });
+    assert.deepEqual(labels(target), [RETURN, APPROVE]);
+    assert.equal(focused(), true, 'a second action added keeps the focus where it was');
+    await harness.setProps({ secondAction: null });
+    assert.deepEqual(labels(target), [APPROVE]);
+    assert.equal(focused(), true, 'and so does one taken away');
   });
 
   for (const [what, props] of [
@@ -143,21 +176,35 @@ describe('Notice — a second action', () => {
     it(`draws no second button for ${what}`, async () => {
       const { target } = await mountPair(props);
       assert.deepEqual(labels(target), [APPROVE]);
-      assert.ok(!target.querySelector('.fab-notice-actions'), 'and no group');
+      assert.ok(!target.querySelector('.fab-notice-actions.is-pair'), 'and no pair');
     });
   }
 
   it('draws a second action alone when there is no first', async () => {
     const { target } = await mountPair({ action: null });
     assert.deepEqual(labels(target), [RETURN]);
-    assert.ok(target.querySelector(':scope .fab-notice-body + [data-notice-second-action]'));
+    assert.ok(
+      target.querySelector(
+        ':scope .fab-notice-body + .fab-notice-actions > [data-notice-second-action]'
+      )
+    );
+    const read = await inChromium(target, 900, readBoxes);
+    assert.ok(Math.abs(read.buttons[0].right - read.inner) < 1, 'at the trailing edge');
+    assert.notEqual(
+      read.buttons[0].ground,
+      read.success.ground,
+      'plain, with no main act beside it'
+    );
   });
 
-  it('draws both buttons alike at the trailing edge, and wraps them together', async () => {
+  it('fills the action as the main act and keeps the second plain, at the trailing edge', async () => {
     const { target } = await mountPair();
     const wide = await inChromium(target, 900, readBoxes);
     const [second, first] = wide.buttons;
-    assert.equal(second.face, first.face, 'one face');
+    assert.equal(second.height, first.height, 'one shape');
+    assert.equal(first.ground, wide.success.ground, 'the main act on the success fill');
+    assert.equal(first.ink, wide.success.ink, 'in its ink');
+    assert.notEqual(second.ground, wide.success.ground, 'the other way out stays plain');
     assert.ok(Math.abs(first.right - wide.inner) < 1, 'the action keeps the trailing edge');
     assert.ok(second.right < first.left, 'the second sits before it');
     assert.equal(second.top, first.top, 'on one line');
@@ -167,5 +214,25 @@ describe('Notice — a second action', () => {
     assert.equal(low.top, high.top, 'the pair wraps as one');
     assert.ok(low.top >= narrow.body.bottom, 'under the body');
     assert.ok(Math.abs(high.right - narrow.inner) < 1, 'still at the trailing edge');
+  });
+
+  it('keeps one action’s face plain', async () => {
+    const { target } = await mountPair({ secondAction: null });
+    const read = await inChromium(target, 900, readBoxes);
+    assert.notEqual(read.buttons[0].ground, read.success.ground);
+  });
+
+  it('wraps two long labels inside a 260px notice', async () => {
+    const { target } = await mountPair({
+      action: { label: 'Confirm the hand-in' },
+      secondAction: { label: 'Send it back to Wren' },
+    });
+    const read = await inChromium(target, 260, readBoxes);
+    for (const button of read.buttons) {
+      assert.ok(button.right <= read.inner + 0.5, 'each button ends inside the notice');
+      assert.ok(button.left >= read.left - 0.5, 'and starts inside it');
+    }
+    const [second, first] = read.buttons;
+    assert.ok(first.top > second.top, 'the two wrap onto their own lines');
   });
 });

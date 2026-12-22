@@ -2895,11 +2895,11 @@ It repaints the edge, the fill, the glyph and the title; the glyph is hidden fro
 An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
 Pass no other member: one this line does not state is private, and a function in it throws `"action" must not hold a function`.
 `onAction` is an optional callback, called with no argument each time the action button is pressed.
-`secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same face before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+`secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same shape before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
 As with `action`, pass no other member: a function in it throws `"secondAction" must not hold a function`.
 `onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
-With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one.
-Pass the main act of a decision as `action` and the other way out as `secondAction`, such as Approve and Return it: both are drawn alike, so each `label` says what it does.
+With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one; where it is too narrow for both on one line, the action wraps under the second, still at the trailing edge.
+Beside a second action the action is the main act and takes the primary [`Button`](#button)'s filled `--fab-success` face, in `--fab-on-success` ink, and the second stays plain, so pass the main act of a decision as `action` and the other way out as `secondAction`, such as Approve and Return it, each `label` saying what it does; a notice with one action draws it plain, as before.
 The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so keep it short.
 The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
 `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
@@ -2924,7 +2924,7 @@ A Fabricate that predates `assertive` refuses it with `"assertive" is not a data
 A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
 Fabricate removes no notice on a timer, so if you do, give a notice that carries an action no time limit.
 The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so change it only to report a change of state.
-An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it.
+An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it, an update that adds or removes `secondAction` included.
 An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does, move focus first, as [Ownership and theme](#ownership-and-theme) states.
 The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
 Reach them by that order and not by a `data-notice-*` name, which is the notice's own and private.

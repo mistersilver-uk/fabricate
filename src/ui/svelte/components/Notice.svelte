@@ -9,7 +9,7 @@
   | `tone` | `'danger'` \| `'warning'` \| `'info'` \| `'success'` \| `'accent'` | `'danger'` | Changes the edge, the fill, the glyph's ink and the title's ink, NEVER the geometry or type scale. An unknown tone falls back to `danger`, the unmodified specimen. |
   | `title` / `detail` / `icon` | already-localized strings / Font Awesome classes | `''` | The sentence that names what happened, the optional second line saying what to do next, and a leading glyph whose per-tone default is used when unset. |
   | `action` | `{ label, onClick?, description? }` | `null` | Rendered as one button when its `label` is a string with non-blank text and there is a function to call, its own `onClick` or else `onAction`; an already-localized `description` becomes the button's accessible description. |
-  | `secondAction` | `{ label, onClick?, description? }` | `null` | A second button of the same shape and face, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge; with both drawn they are held in one group, which wraps as one. |
+  | `secondAction` | `{ label, onClick?, description? }` | `null` | A second button of the same shape, drawn under the same rule with `onSecondAction`, BEFORE the action so the action keeps the trailing edge and takes the primary success face as the main act; with both drawn they are held in one group, which wraps as one and between themselves. |
   | `dismissable` / `dismissLabel` / `blocking` | boolean / string / boolean | `false` / `''` / `false` | An opt-in dismiss control and its accessible name, where dismissal is this component's own state, final for the mount, and the notice leaves the DOM; and `role="alert"` when `blocking`, `role="status"` with `aria-live="polite"` otherwise. |
   | `assertive` | `true` | `false` | The published `role="alert"`: only `true` at the `danger` tone, read once at mount, so an update never swaps the role of a live node. |
 
@@ -114,8 +114,11 @@
   const pressOf = (onClick, fallback) =>
     [onClick, fallback].find((candidate) => typeof candidate === 'function');
 
-  /** Whether `act` draws a button: a non-blank label and a function of its own to call. */
-  const ownPress = (act) => isLabel(act?.label) && typeof act.onClick === 'function';
+  /** Whether `act` draws a button: a non-blank label and a function to call, its own or `fallback`. */
+  const draws = (act, fallback) =>
+    isLabel(act?.label) && pressOf(act.onClick, fallback) !== undefined;
+  const drawsFirst = $derived(draws(action, onAction));
+  const drawsSecond = $derived(draws(secondAction, onSecondAction));
   const secondId = `${uid}-second-description`;
 
   /** One dismissal per mount: a second press before the flush calls nothing. */
@@ -126,10 +129,8 @@
   }
 </script>
 
-<!-- Each button is drawn once, from the guards above its render; its own guard repeats the label
-     test so a reader of the snippet sees what draws it. -->
 {#snippet first()}
-  {#if isLabel(action?.label)}
+  {#if drawsFirst}
     <button
       type="button"
       class="fab-notice-button"
@@ -145,7 +146,7 @@
 {/snippet}
 
 {#snippet second()}
-  {#if isLabel(secondAction?.label)}
+  {#if drawsSecond}
     <button
       type="button"
       class="fab-notice-button"
@@ -164,9 +165,7 @@
 {#if !dismissed}
   <div
     class="fab-notice is-{resolvedTone}"
-    class:is-single-line={!detail &&
-      !evidence &&
-      (dismissable || isLabel(action?.label) || isLabel(secondAction?.label))}
+    class:is-single-line={!detail && !evidence && (dismissable || drawsFirst || drawsSecond)}
     role={interrupts ? 'alert' : 'status'}
     aria-live={interrupts ? undefined : 'polite'}
     data-notice-tone={resolvedTone}
@@ -177,14 +176,11 @@
       <div class="fab-notice-title">{title}</div>
       {#if detail}<div class="fab-notice-detail">{detail}</div>{/if}
     </div>
-    {#if ownPress(action) || (isLabel(action?.label) && typeof onAction === 'function')}
-      {#if ownPress(secondAction) || (isLabel(secondAction?.label) && typeof onSecondAction === 'function')}
-        <span class="fab-notice-actions">{@render second()}{@render first()}</span>
-      {:else}
-        {@render first()}
-      {/if}
-    {:else if ownPress(secondAction) || (isLabel(secondAction?.label) && typeof onSecondAction === 'function')}
-      {@render second()}
+    <!-- One parent for one action or two, so a second coming or going never redraws the first. -->
+    {#if drawsFirst || drawsSecond}
+      <span class="fab-notice-actions" class:is-pair={drawsFirst && drawsSecond}
+        >{@render second()}{@render first()}</span
+      >
     {/if}
     {#if dismissable}
       <button
@@ -265,16 +261,39 @@
   }
 
   .fab-notice-body + .fab-notice-button,
-  .fab-notice-body + .fab-notice-actions {
+  .fab-notice-body + .fab-notice-actions.is-pair,
+  .fab-notice-body + .fab-notice-actions:not(.is-pair) > .fab-notice-button {
     margin-left: auto;
   }
 
-  /* Two actions wrap as one group, the second before the action at the trailing edge. */
+  /* One action is the notice's own flex item, as it always was; the group holds it in place. */
+  .fab-notice-actions:not(.is-pair) {
+    display: contents;
+  }
+
+  /* Two actions wrap as one group, the second before the action at the trailing edge, and wrap
+     between themselves inside a notice too narrow for both. */
   .fab-notice-actions {
-    flex: none;
+    flex: 0 1 auto;
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  /* Beside a second action, the action is the main act, on the primary button's success face. */
+  .fab-notice-actions.is-pair > .fab-notice-button[data-notice-action],
+  .fab-notice-actions.is-pair > .fab-notice-button[data-notice-action]:hover {
+    border-color: var(--fab-success-border);
+    color: var(--fab-on-success);
+    background: var(--fab-success);
+    font-weight: 700;
+  }
+
+  .fab-notice-actions.is-pair > .fab-notice-button[data-notice-action]:hover {
+    background: var(--fab-success-strong);
   }
 
   .fab-notice-title {
