@@ -145,6 +145,8 @@ describe('the published InspectorCard body as a keyboard stop', () => {
     assert.deepEqual(state(), [null, null, false]);
     await overflowing(body, true);
     assert.deepEqual(state(), ['region', '0', true]);
+    // Without this mark, arrowing the body also pans Foundry's canvas.
+    assert.equal(body.dataset.keyboardFocus, 'true');
     await overflowing(body, false);
     assert.deepEqual(state(), [null, null, false]);
     handle.destroy();
