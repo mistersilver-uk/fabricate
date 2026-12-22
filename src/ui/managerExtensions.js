@@ -1,5 +1,10 @@
 import { MANAGER_HOOKS } from '../config/hooks.js';
-import { createExtensionRegistry, requireNonEmptyString } from './extensionRegistry.js';
+import {
+  createExtensionRegistry,
+  normalizeTabBadge,
+  refuseUnknownKeys,
+  requireNonEmptyString,
+} from './extensionRegistry.js';
 import { createNavTabBadgeStore } from './navTabBadgeStore.js';
 
 // The Manager's companion seam: the World navigation provider contract, its route chrome and
@@ -14,8 +19,6 @@ export const WORLD_DOWNTIME_SURFACE_ID = 'downtime';
 const REQUIRED_TAB_FIELDS = Object.freeze(['label', 'accessibleName', 'tooltip', 'icon']);
 // Route chrome. Every one is optional; Core keeps its own string when a tab omits it.
 const OPTIONAL_TAB_FIELDS = Object.freeze(['title', 'subtitle', 'breadcrumb', 'actionsLabel']);
-// Both required when a badge is present; nothing else is, so a `tone` fails at the call site.
-const TAB_BADGE_FIELDS = Object.freeze(['count', 'accessibleName']);
 // DERIVED rather than restated: a mirror would agree today and refuse the next optional field
 // added above, blaming the companion for Core's omission.
 const TAB_FIELDS = Object.freeze([
@@ -189,16 +192,6 @@ export function managerHeaderActionClass(action) {
   return modifier ? `${HEADER_ACTION_BASE_CLASSES} ${modifier}` : HEADER_ACTION_BASE_CLASSES;
 }
 
-// Applied to both sides of the seam — provider tab, badge and runtime chrome alike —
-// because a mistyped `subtile` otherwise produces no error, no warning and no visible effect. Only
-// when differs: a tab at registration, a chrome update on the drill-down click that sends it.
-function refuseUnknownKeys(value, allowed, label) {
-  for (const key of Object.keys(value)) {
-    if (allowed.includes(key)) continue;
-    throw new TypeError(`${label} does not accept "${key}"`);
-  }
-}
-
 function normalizeStatus(status) {
   if (!status || typeof status !== 'object' || Array.isArray(status)) {
     throw new TypeError(`${ROUTE_CHROME} status must be an object`);
@@ -255,19 +248,7 @@ export function normalizeRouteChrome(chrome) {
 // Exported beside `normalizeRouteChrome` for the same reason, and validated before anything is
 // stored, so a refused badge leaves the rail as it was.
 export function normalizeNavTabBadge(badge, label = NAV_TAB_BADGE) {
-  // `null` and `undefined` both mean "no badge"; on the runtime channel that is how one is CLEARED.
-  if (badge === null || badge === undefined) return null;
-  if (typeof badge !== 'object' || Array.isArray(badge)) {
-    throw new TypeError(`${label} must be an object, or null to clear it`);
-  }
-  refuseUnknownKeys(badge, TAB_BADGE_FIELDS, label);
-  // One guard for every wrong count: absent, negative, fractional, a string, `NaN`, `Infinity`, and
-  // beyond `Number.MAX_SAFE_INTEGER`, where a numeral stops being the number it was written as.
-  if (!Number.isSafeInteger(badge.count) || badge.count < 0) {
-    throw new TypeError(`${label} requires a non-negative integer count`);
-  }
-  requireNonEmptyString(badge.accessibleName, `${label} requires a non-empty accessibleName`);
-  return Object.freeze({ count: badge.count, accessibleName: badge.accessibleName });
+  return normalizeTabBadge(badge, label);
 }
 
 function validateTab(tab, index, seenIds) {

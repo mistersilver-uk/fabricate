@@ -169,8 +169,9 @@ While it shows it takes the parent's single trailing track, and the rail's muted
 - **The parent row is named by reference, not by an `aria-label`.**
 Its `aria-labelledby` points at the row's label and at whichever trailing mark shows — the rollup or the `PREMIUM` chip — so the name is the route name followed by that mark's name, "Downtime 5 updates" or "Downtime PREMIUM", on an expanded and on a collapsed rail alike.
 The row's `title` stays a description of the premium state and is never its name.
-- **The player navigation seam is unchanged by all of the above.**
-It gains no badge, its tab contract stays permissive, and §Player Navigation Extension's "no premium signal in any state" ruling is untouched.
+- **The player navigation seam shares the badge contract and nothing else above.**
+A provider tab MAY carry a work-count badge; the player window still carries no premium signal (no padlock, teaser, upgrade offer or subscription call to action).
+Its tab contract stays permissive, and §Player Navigation Extension states how its rail draws the badge.
 - **Entering the route in provider mode scrolls the active Downtime sub-item into view**, so the route's first visible state shows the current screen's rail item rather than none of the group; it scrolls by the smallest amount that reveals it, and repeats only when the active tab changes.
 - **Focus recovery on a provider change is mode-aware.**
 When a registration, deregistration or contained fault removes the node that held focus, and focus was inside the route's panel, Core focuses whichever element names the active tab in the mode now live: the panel region, in either mode.
@@ -249,7 +250,17 @@ The snapshot rather than the registry is what the player window renders, and it 
 The registry keys on it, Core has no player route of its own to name a surface independently, and the two are therefore always equal — including in the hook payloads, which carry both `surfaceId` and `providerId` so the payload shape matches the Manager seam's.
 - A provider is `{ apiVersion: 1, id, tabs, mount }`.
 It declares its own tabs: any ids, at least one of them, rendered in array order.
-- Core validates tab shape only — a non-empty id unique within the set, a `label`, a Font Awesome `icon`, and optional non-empty `accessibleName` and `tooltip` — and never tab membership, count or order.
+- Core validates tab shape only — a non-empty id unique within the set, a `label`, a Font Awesome `icon`, optional non-empty `accessibleName` and `tooltip`, an optional `badge`, and an optional boolean `ownsActorSelection` — and never tab membership, count or order.
+- **A provider tab MAY carry a work-count badge, under the Manager badge contract.**
+`badge` is `{ count, accessibleName }`, validated as the Manager's is, and `game.fabricate.api.playerExtensions.setPlayerNavTabBadge(surfaceId, tabId, badge)` changes it at runtime with no mount and no remount, answering `true` or `false` and throwing on a malformed badge exactly as `setWorldNavTabBadge` does.
+It resolves through the same three layers — runtime, registered, none — and a runtime badge is scoped to the registration and dropped with its provider.
+A registered badge is frozen at registration, so a companion changes a count only through `setPlayerNavTabBadge`.
+- **The player rail draws a resolved count of 1 or more and suppresses 0**, as the Manager rollup suppresses its zero.
+- **A player badge is announced as a DESCRIPTION, never as a name.**
+The badge element is the rail's own count pip on the tab's icon well and carries `role="img"` and the badge's `accessibleName`, and the rail button points `aria-describedby` at it beside any tooltip; the button's own accessible name remains the tab's `accessibleName`, or its visible label when it supplies none.
+No badge reference is present in `aria-describedby` when no badge is rendered.
+- **One character selector per window.**
+A tab that sets `ownsActorSelection: true` draws its own character selector, and while that tab is shown Core hides its Actor selection top bar; every other tab keeps the bar.
 - **Core addresses a provider tab by a composed route key `ext:<surfaceId>:<tabId>`** rather than by its bare tab id, which is what makes a collision with a Core tab id structurally impossible without Core learning a single provider id.
 The route key is what the active-tab state, the rail button's selection attribute and the window's tab query all carry.
 The provider id and every tab id match a lowercase alphanumeric-and-hyphen charset bounded in length, because that composed key is rendered into an HTML `id`, an IDREF token list, a `data-` attribute value and a query parameter.
@@ -264,8 +275,12 @@ It carries no route chrome and no header actions, because the player window has 
 - A conflicting provider on the same surface, an unsupported version, an empty or duplicated tab set, a malformed tab, an id outside the permitted shape, or an asynchronous mount fails with a deterministic error.
 - `mount({ target, tabId, context })` is synchronous and returns a cleanup function or nothing.
 `tabId` is always the provider's own bare tab id, never the route key.
-- `context` is frozen, replaced rather than mutated, and carries `{ schemaVersion, surface: 'player', surfaceId, tabId, actorId, isGM, revision, requestRemount }` and no Core store, document or component.
-`actorId` is the shared Actor selection top bar's current selection or `null`.
+- `context` is frozen, replaced rather than mutated, and carries `{ schemaVersion, surface: 'player', surfaceId, tabId, actorId, isGM, revision, requestRemount, selectActor }` and no Core store, document or component.
+`actorId` is the window's shared Actor selection or `null`, drawn by Core's top bar or, on a tab that sets `ownsActorSelection`, by the companion.
+`selectActor(id)` writes that window-wide selection, which every tab and the top bar share, and answers `true`.
+It answers `false` and changes nothing for an actor the user may not select — one the Actor selection top bar would not list for that user, read live when it is called — and for a context whose mount has ended, as the Manager's `navigateToTab` refuses a retired mount.
+The new selection reaches the companion as `actorId` through the remount below; there is no subscription and no setter on the context.
+Core re-reads the selectable list when a world actor is created or deleted, an actor's ownership changes, or a user changes, and reselects when the selected actor leaves it, so `actorId` never names an actor the user can no longer select.
 `isGM` is presentation and never an authorization gate, **and it is true for assistant GMs as well as GMs**.
 `requestRemount()` asks Core to run the current cleanup, clear the target, and call `mount` again with a fresh context whose `revision` has advanced.
 **A new context identity is produced when and only when one of those values changes**, so a republication that leaves a surface's values unchanged — opening the window, or any other companion registering, unregistering or re-registering — does not remount a live companion.
@@ -273,7 +288,7 @@ It carries no route chrome and no header actions, because the player window has 
 Unlike the Manager seam the player window has no GM gate, so every user who can open the window sees the same tabs as every other user: two players never see different rails.
 Any GM-only, owner-only or entitlement-scoped presentation happens inside the companion's own mount, and Core renders no per-user gating hook in v1.
 - **The player window carries no premium signal in any state.**
-No badge, no padlocked entry, no teaser tab, no upgrade offer and no subscription call to action, whether or not a companion is installed.
+A provider tab MAY carry a work-count badge; the player window still carries no premium signal (no padlock, teaser, upgrade offer or subscription call to action), whether or not a companion is installed.
 A companion tab exists only while its provider is registered; Core renders no placeholder for an absent companion, so a user without the companion installed sees no indication that the surface exists.
 A Core error state for a faulted surface is diagnostic, not promotional, and names no product.
 - Core calls cleanup exactly once while the target is still connected and before a tab switch, provider change, or window close removes it.

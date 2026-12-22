@@ -13,6 +13,7 @@ import {
   subscribeActorRunFlagChange,
   subscribeSelectedActorRunFlagChanges,
   subscribePlayerRosterChange,
+  subscribeSelectableActorsChange,
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
   RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
@@ -174,6 +175,45 @@ describe('subscribePlayerRosterChange', () => {
   });
 });
 
+describe('subscribeSelectableActorsChange', () => {
+  let env;
+  let hooks;
+  beforeEach(() => {
+    env = installFoundryBridgeEnv();
+    hooks = env.hooks;
+  });
+  afterEach(() => env.restore());
+
+  it('fires on a world actor created, deleted or re-owned and on a user change, and unsubscribes', () => {
+    let calls = 0;
+    const unsubscribe = subscribeSelectableActorsChange(() => {
+      calls += 1;
+    });
+    hooks.fire('createActor', { id: 'a2' });
+    hooks.fire('deleteActor', { id: 'a1' });
+    hooks.fire('updateActor', { id: 'a1' }, { ownership: { u1: 0 } });
+    hooks.fire('updateUser', { id: 'u1' }, { role: 4 });
+    assert.equal(calls, 4);
+    unsubscribe();
+    const names = ['createActor', 'deleteActor', 'updateActor', 'updateUser'];
+    assert.equal(
+      names.reduce((total, name) => total + hooks.count(name), 0),
+      0
+    );
+  });
+
+  it('ignores an update that leaves ownership alone, and a pack or token actor', () => {
+    let calls = 0;
+    subscribeSelectableActorsChange(() => {
+      calls += 1;
+    });
+    hooks.fire('updateActor', { id: 'a1' }, { name: 'Brenna' });
+    hooks.fire('createActor', { id: 'a1', pack: 'world.heroes' });
+    hooks.fire('deleteActor', { id: 'a1', isToken: true });
+    assert.equal(calls, 0);
+  });
+});
+
 describe('subscribeCraftingDataChange', () => {
   let env;
   let hooks;
@@ -230,8 +270,12 @@ describe('subscribeCraftingDataChange', () => {
 
   it('narrows on the RECOGNISED names when a change mixes known and unknown', () => {
     const seen = [];
-    subscribeCraftingDataChange(() => seen.push('labelling-subscriber'), { domains: ['labelling'] });
-    subscribeCraftingDataChange(() => seen.push('narrative-subscriber'), { domains: ['narrative'] });
+    subscribeCraftingDataChange(() => seen.push('labelling-subscriber'), {
+      domains: ['labelling'],
+    });
+    subscribeCraftingDataChange(() => seen.push('narrative-subscriber'), {
+      domains: ['narrative'],
+    });
 
     hooks.fire(CRAFTING_DATA_CHANGED_HOOK, change('labelling', 'a-domain-from-a-newer-build'));
 
@@ -401,7 +445,10 @@ describe('subscribeActorRunFlagChange', () => {
     const derived = RUN_CONTAINER_FLAG_PATHS.flatMap(({ flagPath }) =>
       runContainerDiffPaths(flagPath)
     );
-    assert.ok(derived.length >= 9, `the premise: the shared module derives paths (${derived.length})`);
+    assert.ok(
+      derived.length >= 9,
+      `the premise: the shared module derives paths (${derived.length})`
+    );
     assert.deepEqual(
       [...RUN_FLAG_DIFF_PATHS].sort(),
       [...derived].sort(),

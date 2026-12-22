@@ -9,6 +9,47 @@ export function requireNonEmptyString(value, message) {
   if (typeof value !== 'string' || value.trim() === '') throw new TypeError(message);
 }
 
+// A mistyped key otherwise produces no error, no warning and no visible effect.
+export function refuseUnknownKeys(value, allowed, label) {
+  for (const key of Object.keys(value)) {
+    if (allowed.includes(key)) continue;
+    throw new TypeError(`${label} does not accept "${key}"`);
+  }
+}
+
+// The immediate replay goes through the same `notify` guard as a later publication: a subscriber
+// that throws on its first snapshot must not take the subscribing caller down with it.
+export function addListener(set, listener, initialValue, notify) {
+  set.add(listener);
+  notify(listener, initialValue);
+  let subscribed = true;
+  return () => {
+    if (!subscribed) return;
+    subscribed = false;
+    set.delete(listener);
+  };
+}
+
+// Both required when a badge is present; nothing else is, so a `tone` fails at the call site.
+const TAB_BADGE_FIELDS = Object.freeze(['count', 'accessibleName']);
+
+// One tab-badge contract for both seams. Validated before anything is stored, so a refused badge
+// leaves the rail as it was; `null` and `undefined` both mean "no badge", which clears one at runtime.
+export function normalizeTabBadge(badge, label) {
+  if (badge === null || badge === undefined) return null;
+  if (typeof badge !== 'object' || Array.isArray(badge)) {
+    throw new TypeError(`${label} must be an object, or null to clear it`);
+  }
+  refuseUnknownKeys(badge, TAB_BADGE_FIELDS, label);
+  // One guard for every wrong count: absent, negative, fractional, a string, `NaN`, `Infinity`, and
+  // beyond `Number.MAX_SAFE_INTEGER`, where a numeral stops being the number it was written as.
+  if (!Number.isSafeInteger(badge.count) || badge.count < 0) {
+    throw new TypeError(`${label} requires a non-negative integer count`);
+  }
+  requireNonEmptyString(badge.accessibleName, `${label} requires a non-empty accessibleName`);
+  return Object.freeze({ count: badge.count, accessibleName: badge.accessibleName });
+}
+
 // Frozen because every listener receives the SAME object; a mutable payload would let one listener
 // rewrite what the next one reads.
 export function providerHookPayload(provider) {
@@ -23,8 +64,7 @@ export function providerHookPayload(provider) {
 // registry returns `getWorldNavProvider` and `listWorldNavSurfaceIds` and its suite pins both, so a
 // factory imposing its own names would be a public behaviour change dressed as a refactor.
 // `additionalPublicMethods` exists because one registry may own a page-session channel that is not
-// a registration and must not die with a mount (the Manager's `setWorldNavTabBadge`);
-// omitting it leaves `publicApi`'s key set exactly as it was, so the player seam is untouched.
+// a registration and must not die with a mount (`setWorldNavTabBadge`, `setPlayerNavTabBadge`).
 export function createExtensionRegistry({
   validateProvider,
   registeredHook,
@@ -59,19 +99,6 @@ export function createExtensionRegistry({
 
   function currentSurfaceIds() {
     return [...providers.keys()];
-  }
-
-  // The immediate replay goes through the SAME guard as a later publication: a subscriber that
-  // throws on its first snapshot must not take the subscribing caller down with it.
-  function addListener(set, listener, initialValue) {
-    set.add(listener);
-    notify(listener, initialValue);
-    let subscribed = true;
-    return () => {
-      if (!subscribed) return;
-      subscribed = false;
-      set.delete(listener);
-    };
   }
 
   function publish(surfaceId) {
@@ -129,7 +156,7 @@ export function createExtensionRegistry({
       surfaceListeners = new Set();
       listeners.set(surfaceId, surfaceListeners);
     }
-    return addListener(surfaceListeners, listener, providers.get(surfaceId) ?? null);
+    return addListener(surfaceListeners, listener, providers.get(surfaceId) ?? null, notify);
   }
 
   // Deliberately NOT keyed on a surface id, and it serves two questions: the Manager title bar's
@@ -140,7 +167,7 @@ export function createExtensionRegistry({
     if (typeof listener !== 'function') {
       throw new TypeError(`Fabricate ${errorNoun} subscriber must be a function`);
     }
-    return addListener(surfaceSetListeners, listener, Object.freeze(currentSurfaceIds()));
+    return addListener(surfaceSetListeners, listener, Object.freeze(currentSurfaceIds()), notify);
   }
 
   // Spread AFTER the registration method, so a specialisation cannot displace the one method every

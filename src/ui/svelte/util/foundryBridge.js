@@ -23,6 +23,7 @@ export {
   subscribeJournalDismissalsChange,
   subscribePlayerRosterChange,
   subscribeSceneChange,
+  subscribeSelectableActorsChange,
   subscribeSelectedActorRunFlagChanges,
   subscribeTravelMarkerMove,
   subscribeWorldTime,

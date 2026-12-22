@@ -174,6 +174,10 @@ function readParams() {
     playerProviderFault: params.get('playerProviderFault') === '1',
     // Evidence-only label stress for the rail's truncation rule.
     longPlayerLabels: params.get('longPlayerLabels') === '1',
+    // A runtime work-count badge on the stand-in's Board tab, set through `setPlayerNavTabBadge`.
+    playerProviderBadge: params.get('playerProviderBadge') === '1',
+    // The stand-in's Projects tab owns the Actor selection, so Core hides its top bar there.
+    playerOwnsActor: params.get('playerOwnsActor') === '1',
     // A stand-in companion's interactive count roll, prompting on the standalone overlay; the
     // `count-additional` request also offers additional dice.
     companionRoll: ['count', 'count-additional'].includes(params.get('companionRoll'))
@@ -267,10 +271,11 @@ const EXPECTED_PLAYER_FAULT_REPORT = 'Fabricate | Player extension mount failed:
  * @param {boolean} [options.longLabels] Use the worst-case labels the rail must truncate.
  * @returns {object} An API-v1 player navigation provider.
  */
-function labPlayerProvider({ fault = false, longLabels = false } = {}) {
+function labPlayerProvider({ fault = false, longLabels = false, ownsActor = false } = {}) {
   const tab = (id, short, long, icon) => {
     const label = longLabels ? long : short;
     return {
+      ...(ownsActor && id === 'projects' && { ownsActorSelection: true }),
       id,
       label,
       // An `aria-label` REPLACES the accessible name, so it must contain the visible label text
@@ -300,10 +305,36 @@ function labPlayerProvider({ fault = false, longLabels = false } = {}) {
       // companion rather than merely that something mounted.
       body.textContent = `Companion content for actor ${context.actorId ?? 'none selected'}.`;
       panel.append(heading, body);
+      if (ownsActor && tabId === 'projects')
+        panel.prepend(labCharacterSelect(mountTarget, context));
       mountTarget.append(panel);
       return () => panel.remove();
     },
   };
+}
+
+/**
+ * The stand-in companion's own character selector, drawn where Core's top bar would be on a tab
+ * that owns the Actor selection; a change writes the shared selection through `selectActor`.
+ *
+ * @param {HTMLElement} mountTarget The companion's mount target.
+ * @param {object} context The frozen player mount context.
+ * @returns {HTMLElement} A labelled native select.
+ */
+function labCharacterSelect(mountTarget, context) {
+  const doc = mountTarget.ownerDocument;
+  const label = doc.createElement('label');
+  label.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:12px';
+  label.textContent = 'Character';
+  const select = doc.createElement('select');
+  select.setAttribute('data-lab-character-select', '');
+  select.style.width = '200px';
+  for (const actor of globalThis.game?.fabricate?.listSelectableActors?.() ?? []) {
+    select.add(new Option(actor.name, actor.id, false, actor.id === context.actorId));
+  }
+  select.addEventListener('change', () => context.selectActor(select.value));
+  label.append(select);
+  return label;
 }
 // view-lab-region:end
 
@@ -337,8 +368,18 @@ async function mountPlayerApp(content, params) {
   // borrowed instance has no subscription to refresh it.
   if (params.playerProvider) {
     playerExtensions.publicApi.registerPlayerNavProvider(
-      labPlayerProvider({ fault: params.playerProviderFault, longLabels: params.longPlayerLabels })
+      labPlayerProvider({
+        fault: params.playerProviderFault,
+        longLabels: params.longPlayerLabels,
+        ownsActor: params.playerOwnsActor,
+      })
     );
+    if (params.playerProviderBadge) {
+      playerExtensions.publicApi.setPlayerNavTabBadge('downtime', 'projects', {
+        count: 3,
+        accessibleName: '3 need you',
+      });
+    }
   }
 
   const activeTab = params.tab ?? 'crafting';
@@ -369,6 +410,7 @@ async function mountPlayerApp(content, params) {
     scopedActorId: null,
     // DERIVED, and not `playerExtensions` alone.
     extensionSurfaces: deriveExtensionSurfaces(playerExtensions),
+    extensionNavTabBadges: playerExtensions.allNavTabBadges(),
     // The registry itself, carried only so the mount host emits its surface hooks through the
     // same injectable edge the registry's own hooks travel on.
     playerExtensions,

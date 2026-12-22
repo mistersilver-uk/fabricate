@@ -28,7 +28,6 @@ import {
 } from '../src/config/playerCharacterTypesMenu.js';
 import { handleFabricateSettingChange } from '../src/config/settingChangeBridge.js';
 import { SETTING_KEYS, WORLD_SCOPED_SETTING_KEYS } from '../src/config/settings.js';
-import { withProductionApplication } from './helpers/extension-composition-harness.js';
 import { setupDOM, teardownDOM } from './helpers/svelte-dom.js';
 import { makeSettingsSeam } from './helpers/settings.js';
 
@@ -831,42 +830,4 @@ describe('empty-state copy', () => {
       assert.notEqual(copy.trim(), '');
     }
   });
-});
-
-// live propagation wiring. The GM ticks the box; every consuming surface must re-project WITHOUT a
-// reload. The shared `createSetting`/`updateSetting` listener is driven after a real boot by
-// `tests/setting-change-bridge.test.js`, and the manager's roster republish by
-// `tests/ui/manager-services-equivalence.test.js`; the player app is driven here.
-
-test('the player app refreshes its actor bar on the hook, and releases it on close', { timeout: 300000 }, async () => {
-  const registered = [];
-  const released = [];
-  const hooks = {
-    on: (hook, handler) => registered.push([hook, handler]),
-    off: (hook, id) => released.push([hook, id]),
-    once: () => 0,
-  };
-  await withProductionApplication(
-    {
-      modulePath: '/src/ui/SvelteFabricateApp.svelte.js',
-      exportName: 'SvelteFabricateApp',
-      ApplicationV2: class {},
-      hooks,
-    },
-    (app) => {
-      const refreshed = [];
-      app._services = { actorBar: { refreshSelectableActors: () => refreshed.push('refresh') } };
-      app._refreshExtensionSurfaces = () => {};
-      app._registerHooks();
-      const id = registered.findIndex(([hook]) => hook === 'fabricate.playerCharacterTypesChanged');
-      assert.ok(id >= 0, 'the app subscribes to the player-character-types hook');
-      registered[id][1]();
-      assert.deepEqual(refreshed, ['refresh'], 'and re-seeds the actor bar when it fires');
-      app._removeHooks();
-      assert.ok(
-        released.some(([hook, handle]) => hook === 'fabricate.playerCharacterTypesChanged' && handle === id + 1),
-        'closing releases the SAME subscription'
-      );
-    }
-  );
 });

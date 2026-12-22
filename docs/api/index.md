@@ -2195,7 +2195,7 @@ Call it when disabling the companion; its tabs leave the rail, and Fabricate ren
 
 The player seam recognises **no** route chrome and **no** header actions.
 The player window has no route header, breadcrumb trail or header-action group, so `title`, `subtitle`, `breadcrumb`, `actionsLabel` and `actions` are not validated and not read.
-Fabricate reads only the documented tab fields below: any other field on a tab is ignored, including a `count` — a nav count badge is Core's own and is not offered to a provider.
+Fabricate reads only the documented tab fields below: any other field on a tab is ignored, including a `count` — a provider states a work count through `badge` instead.
 
 Each entry in `tabs`:
 
@@ -2208,10 +2208,33 @@ Each entry in `tabs`:
 | `icon` | yes | The full Font Awesome class list, for example `fas fa-scroll`, rendered verbatim. Fabricate prefixes the family only for its own tabs, so do not omit it. |
 | `accessibleName` | no | Accessible name for the rail button. It REPLACES the visible label as the accessible name, so it must contain the label's text. |
 | `tooltip` | no | Description exposed through `aria-describedby`. |
+| `badge` | no | `{ count, accessibleName }`, a work count drawn on the tab's rail icon. The Manager's [Tab Badges](#tab-badges) contract; see below. |
+| `ownsActorSelection` | no | `true` when this tab draws its own character selector. While it is shown, Fabricate hides its Actor selection top bar, so the window draws one selector. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 The visible rail label truncates with an ellipsis inside its fixed-width button; the untruncated wording is what `accessibleName` and `tooltip` are for.
+
+### Player Tab Badges
+
+A player tab badge follows the Manager's [Tab Badges](#tab-badges) contract: the same `{ count, accessibleName }` shape and validation, the same three layers (runtime, then registered, then none), and the same registration-scoped lifetime.
+Change one at runtime, with no mount and no remount:
+
+```javascript
+game.fabricate.api.playerExtensions.setPlayerNavTabBadge('downtime', 'board', {
+  count: 3,
+  accessibleName: '3 need you',
+});
+```
+
+`setPlayerNavTabBadge(surfaceId, tabId, badge)` returns `true` when your provider holds `surfaceId` and declares `tabId`, and `false` otherwise, storing nothing; a malformed badge throws a `TypeError`.
+`null` clears the runtime layer.
+A registered `badge` is frozen when you register, so change a count with `setPlayerNavTabBadge` rather than by writing to the object.
+
+Two things differ on the player rail.
+A resolved count of `0` draws **nothing**, so state `0` when nothing needs the player.
+The badge is drawn as the rail's count pip on the tab's icon with `role="img"` and your `accessibleName`, and the tab points `aria-describedby` at it; a badged tab with no `accessibleName` of its own is named by its visible label, so the badge never becomes part of the name.
+The player window still carries no premium signal: a badge is a work count, never a padlock, teaser or upgrade offer.
 
 ### The Player Mount Context
 
@@ -2243,6 +2266,7 @@ The window falls back to its Crafting tab when the key names a tab no registered
 | `isGM` | Whether the current Foundry user holds a GM role. This is presentation information, not authorization — it is also true for assistant GMs, and this window has no role gate at all, so gate your own writes. |
 | `revision` | Increments on every `requestRemount()` call. |
 | `requestRemount()` | Ask Fabricate to re-render this surface. It runs the current cleanup, clears the target, and calls `mount` again with a fresh context. |
+| `selectActor(id)` | Write the window's shared Actor selection, which every tab and the top bar share. Returns `true`, or `false` and changes nothing for an actor this user may not select right now (one the Actor selection top bar would not list), and for a context whose mount has ended. The new selection reaches you as `actorId` through a remount; there is no subscription. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 

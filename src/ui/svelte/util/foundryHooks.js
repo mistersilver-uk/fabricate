@@ -41,6 +41,26 @@ export function subscribePlayerRosterChange(handler) {
   };
 }
 
+// Whatever can change which actors the player window's Actor selection may list: a world actor
+// created or deleted, an actor's ownership, or a user (role or character). Token and compendium
+// actors are never listed, so they are skipped.
+export function subscribeSelectableActorsChange(handler) {
+  const hooks = globalThis.Hooks;
+  if (!hooks?.on || typeof handler !== 'function') return () => {};
+  const worldActor = (actor) => !actor?.pack && actor?.isToken !== true;
+  const listeners = {
+    createActor: (actor) => worldActor(actor) && handler(),
+    deleteActor: (actor) => worldActor(actor) && handler(),
+    updateActor: (actor, changed) =>
+      worldActor(actor) && 'ownership' in (changed || {}) && handler(),
+    updateUser: () => handler(),
+  };
+  const ids = Object.entries(listeners).map(([name, listener]) => [name, hooks.on(name, listener)]);
+  return () => {
+    for (const [name, id] of ids) hooks.off?.(name, id);
+  };
+}
+
 // Owned-item changes, for inventory-derived views. `isRelevantActor` is load-bearing: the item
 // hooks fire on every connected client, and world/sidebar items have no actor parent at all.
 // Item mutations arrive in BURSTS — crafting deletes N ingredients and creates the product — so the

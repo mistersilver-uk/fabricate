@@ -612,6 +612,47 @@ export const CASES = Object.freeze([
     sourceMatches: PLAYER_EXTENSION_SOURCES,
   }),
   playerCase({
+    id: 'player-test-companion-badge',
+    label:
+      'Player app — TEST companion tab with a runtime work-count badge, on the open tab so its pip shows on the active tile',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerProviderBadge: '1' },
+    steps: [],
+    expectSelector: '[data-player-nav-badge="ext:downtime:projects"]',
+    expectAttributes: [
+      // The badge is a described image, never part of the tab's name.
+      { selector: '[data-player-nav-badge="ext:downtime:projects"]', name: 'role', value: 'img' },
+      {
+        selector: '[data-player-nav-badge="ext:downtime:projects"]',
+        name: 'aria-label',
+        value: '3 need you',
+      },
+      {
+        selector: '[data-player-nav-tab="ext:downtime:projects"]',
+        name: 'aria-describedby',
+        value: 'player-nav-tooltip-ext:downtime:projects player-nav-badge-ext:downtime:projects',
+      },
+    ],
+    expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
+    kinds: ['player', 'extension'],
+    sourceMatches: [...PLAYER_EXTENSION_SOURCES, /^src\/ui\/navTabBadgeStore\.js$/],
+  }),
+  playerCase({
+    id: 'player-test-companion-owns-actor',
+    label: 'Player app — TEST companion tab that owns the character selection',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerOwnsActor: '1' },
+    steps: [],
+    // One character selector per window: the companion's, with Core's top bar gone on this tab.
+    expectSelector:
+      '.fabricate-app-shell:not(:has(.fabricate-app-topbar)) [data-player-extension-mounted="downtime"] [data-lab-character-select]',
+    expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
+    kinds: ['player', 'extension'],
+    sourceMatches: PLAYER_EXTENSION_SOURCES,
+  }),
+  playerCase({
     id: 'player-test-companion-fault',
     label: 'Player app — TEST companion surface fault state',
     smokeLabels: [],

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { measureImporters } from '../../scripts/lib/componentImporters.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { buildPlayerNavItems } from '../../src/ui/playerNavModel.js';
 import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/presenters/journalRunReasons.js';
 import { calledName, parseModule, walkNodes } from '../helpers/moduleAst.js';
 import { importsModule, parseComponent } from '../helpers/svelteStructureContract.js';
@@ -48,7 +49,10 @@ describe('FabricateAppRoot Journal wiring', () => {
 
   it('feeds an active-run count badge from the shared store navCount', () => {
     assert.ok(rootSource.includes('services?.journal?.navCount'), 'badge count comes from the store navCount getter');
-    assert.ok(rootSource.includes('tab.count > 0'), 'badge only renders for a positive count');
+    const markersFor = (count) =>
+      buildPlayerNavItems([{ routeKey: 'journal', count, badge: null }], 'journal')[0].markers;
+    assert.deepEqual(markersFor(0), [], 'badge only renders for a positive count');
+    assert.equal(markersFor(2)[0].value, 2);
   });
 
   it('registers shell-level Journal refresh so the badge stays fresh while the tab is closed', () => {

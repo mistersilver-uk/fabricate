@@ -783,8 +783,8 @@ test('the two registries publish exactly the methods each of them owns', () => {
   // stayed on one side of the seam. Both, or neither is evidence.
   assert.deepEqual(
     Object.keys(createPlayerExtensionsRegistry({ emitHook: () => {} }).publicApi),
-    ['registerPlayerNavProvider'],
-    'the player seam is untouched by a Manager-only feature'
+    ['registerPlayerNavProvider', 'setPlayerNavTabBadge'],
+    'the player seam gains its own badge setter, and no Manager method'
   );
 });
 
