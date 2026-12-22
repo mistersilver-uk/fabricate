@@ -181,13 +181,25 @@ describe('TreeTable', () => {
       assert.deepEqual(shownIds(target), ['work', 'bounty', 'escort', 'learn', 'guild', 'travel']);
     });
 
-    it('names a row by its label, lock, count and note, never by its chevron’s verb', async () => {
-      const target = await mount({ idStem: 'cats' });
-      const names = (id) =>
+    it('names a row by its label, lock, count and note, never by its chevron’s verb, and describes it by its other cells', async () => {
+      const columns = COLUMNS.map((column) =>
+        column.key === 'uses'
+          ? { ...column, cellLabel: { one: '{count} activity', other: '{count} activities' } }
+          : column
+      );
+      const target = await mount({ idStem: 'cats', columns });
+      const read = (id, attribute) =>
         rowOf(target, id)
-          .getAttribute('aria-labelledby')
+          .getAttribute(attribute)
           .split(' ')
           .map((part) => textOf(target.ownerDocument.querySelector(`#${part}`)));
+      const names = (id) => read(id, 'aria-labelledby');
+      assert.deepEqual(
+        read('travel', 'aria-describedby'),
+        [ROWS[5].state.text, '4 activities'],
+        'the state chip, then the figure with its unit'
+      );
+      assert.deepEqual(names('travel'), [ROWS[5].label], 'the compared cells stay out of the name');
       assert.deepEqual(names('work'), [
         ROWS[0].label,
         rendered('FABRICATE.Common.TreeTable.Locked'),
@@ -217,18 +229,29 @@ describe('TreeTable', () => {
       assert.equal(glyph('work'), ROWS[0].icon);
     });
 
-    it('reads a figure with its column’s hidden unit, by the count', async () => {
-      const columns = COLUMNS.map((column) =>
-        column.key === 'uses'
-          ? { ...column, cellLabel: { one: 'activity', other: 'activities' } }
-          : column
-      );
-      const target = await mount({ columns });
-      const figure = (id) => textOf(rowOf(target, id).querySelectorAll('[role="gridcell"]')[1]);
-      assert.equal(figure('travel'), '4 activities');
-      assert.equal(figure('bounty'), '1 activity');
-      const unit = rowOf(target, 'travel').querySelector(':scope .is-mono .visually-hidden');
-      assert.ok(unit, 'the unit is hidden text');
+    it('reads a figure by its column’s cellLabel, filling {count} and hiding the words', async () => {
+      const mountWith = (cellLabel) =>
+        mount({
+          columns: COLUMNS.map((column) =>
+            column.key === 'uses' ? { ...column, cellLabel } : column
+          ),
+        });
+      const cellOf = (target, id) => rowOf(target, id).querySelectorAll('[role="gridcell"]')[1];
+      const reads = (target, id) => textOf(cellOf(target, id));
+      const drawn = (target, id) => {
+        const copy = cellOf(target, id).cloneNode(true);
+        for (const hidden of copy.querySelectorAll('.visually-hidden')) hidden.remove();
+        return textOf(copy);
+      };
+      const pair = await mountWith({ one: '{count} activity', other: '{count} activities' });
+      assert.equal(reads(pair, 'travel'), '4 activities');
+      assert.equal(reads(pair, 'bounty'), '1 activity');
+      assert.equal(drawn(pair, 'travel'), '4', 'only the figure is drawn');
+      const around = await mountWith('used {count} times');
+      assert.equal(reads(around, 'travel'), 'used 4 times');
+      assert.equal(drawn(around, 'travel'), '4');
+      const bare = await mountWith('activities');
+      assert.equal(reads(bare, 'travel'), '4 activities', 'a bare word reads after the figure');
     });
 
     it('counts a parent’s children in a chip, by the caller’s template or the localized one', async () => {
@@ -340,6 +363,22 @@ describe('TreeTable', () => {
       assert.ok(rowOf(target, 'learn').classList.contains('is-selected'));
       rowOf(target, 'guild').querySelector('.fabricate-tree-table-label').click();
       assert.deepEqual(calls, [['guild']]);
+    });
+
+    it('reads a numeric id, selectedKey and checkedIds as trimmed text', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({
+        rows: [{ id: 7, label: 'Seven', uses: 1 }],
+        selectedKey: ' 7',
+        checkedIds: [7],
+        checkable: true,
+        onSelectRow: record,
+      });
+      const row = rowOf(target, '7');
+      assert.equal(row.getAttribute('aria-selected'), 'true');
+      assert.equal(boxOf(row).checked, true);
+      row.querySelector('.fabricate-tree-table-label').click();
+      assert.deepEqual(calls, [['7']], 'the callback receives text');
     });
 
     it('writes no aria-selected without onSelectRow', async () => {

@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. |
-  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure`; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a string or `{ one, other }`, is its hidden unit. An `actions` cell draws nothing. |
+  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure`; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
   | `ariaLabel` | string | — | Required: the treegrid's name. |
   | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
   | `selectedKey` | id | `''` | The selected row, `aria-selected` while `onSelectRow` is passed. |
@@ -138,8 +138,24 @@
       .filter(Boolean)
       .join(' ');
   const glyphOf = (node) => (openIds.has(node.id) && own(node.row.iconOpen)) || own(node.row.icon);
-  // A figure column's hidden unit, read after the figure: `cellLabel` by the figure's count.
-  const unitOf = (column, value) => own(countTemplateFor(column.cellLabel, Number(value)));
+  // A data cell's id, so the row's description reads its compared columns after its name.
+  const cellId = (key, index) => `${rowId(key)}-c${index}`;
+  const rowDescriptionIds = (node) =>
+    drawn
+      .map(
+        (column, index) =>
+          index !== treeColumn && kindOf(column) !== 'actions' && cellId(node.id, index)
+      )
+      .filter(Boolean)
+      .join(' ') || undefined;
+  // A figure's reading: `cellLabel` by the figure's count, `{count}` the drawn figure and the words around it hidden, or a bare template read after it.
+  function figureWords(column, value) {
+    const template = own(countTemplateFor(column.cellLabel, Number(value)));
+    if (!template) return { before: '', after: '' };
+    const at = template.indexOf('{count}');
+    if (at < 0) return { before: '', after: ` ${template}` };
+    return { before: template.slice(0, at), after: template.slice(at + '{count}'.length) };
+  }
 
   function childCount(node) {
     const total = node.childIds.length;
@@ -314,9 +330,11 @@
   {#if kind === 'chip'}
     {@const chip = chipCell(value)}
     {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
-  {:else if kind === 'figure'}{figureCell(value)}{#if unitOf(column, value)}<span
-        class="visually-hidden">{` ${unitOf(column, value)}`}</span
-      >{/if}
+  {:else if kind === 'figure'}
+    {@const words = figureWords(column, value)}
+    {#if words.before}<span class="visually-hidden">{words.before}</span>{/if}{figureCell(
+      value
+    )}{#if words.after}<span class="visually-hidden">{words.after}</span>{/if}
   {:else if kind === 'text'}{value ?? ''}{/if}
 {/snippet}
 
@@ -380,6 +398,7 @@
             aria-expanded={isParent(node) ? openIds.has(node.id) : undefined}
             aria-selected={onSelectRow ? isSelected : undefined}
             aria-labelledby={rowNameIds(node)}
+            aria-describedby={rowDescriptionIds(node)}
             onclick={(event) => press(event, node)}
             onfocusin={() => noteFocus(node)}
             onkeydown={(event) => keydown(event, index)}
@@ -411,6 +430,7 @@
                     alignOf(column) === 'end' && 'is-align-end',
                     kindOf(column) === 'figure' && 'is-mono',
                   ]}
+                  id={cellId(node.id, columnIndex)}
                   role="gridcell">{@render cellContent(node, column)}</span
                 >
               {/if}

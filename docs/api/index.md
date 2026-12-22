@@ -5977,7 +5977,8 @@ A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `ico
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
 An `'actions'` cell draws nothing.
-A `'figure'` column's `cellLabel`, a string or a pair `{ one, other }` chosen by the figure, is its unit, read after the figure and not drawn, so a figure of 2 reads "2 activities".
+A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
+A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
 `ariaLabel` is required final display text naming the treegrid.
 `expandedIds` is an array of the open parents' `id`s, and absent opens every parent.
 The table opens and closes a parent itself and keeps that across every `update`, a new `rows` included, until one passes `expandedIds` again.

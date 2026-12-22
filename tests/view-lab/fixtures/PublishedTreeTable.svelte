@@ -59,7 +59,7 @@
       key: 'uses',
       label: 'Activities',
       cell: 'figure',
-      cellLabel: { one: 'activity', other: 'activities' },
+      cellLabel: { one: '{count} activity', other: '{count} activities' },
     },
   ]);
 
