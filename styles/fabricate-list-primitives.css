@@ -443,13 +443,18 @@
   border-radius: 7px;
 }
 
-/* Compact rails opt in; the default browse pager keeps its full three-part layout. */
+/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar short of room shortens its range to 60px, still a readable count, and only then wraps the page-size control, then the arrows, under it. */
 .fabricate-pagination.fabricate-pagination.is-compact {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--fab-space-2);
   padding: var(--fab-space-2) 0 0;
   background: transparent;
   font-size: 9.5px;
+}
+
+/* `ruled: false`: the caller frames the pager, so the bar draws no rule of its own. */
+.fabricate-pagination.fabricate-pagination.is-unruled {
+  border-top: 0;
 }
 
 /* A compact pager closing a pane section spans it and carries the section's inset itself (`design-system`, a compact pager closes a pane section). */
@@ -459,8 +464,8 @@
 }
 
 .fabricate-pagination.is-compact .manager-pagination-summary {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 60px;
+  min-width: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -960,9 +965,20 @@
   background: var(--fab-surface-active);
 }
 
-/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. */
+/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell grounds on --fab-bg-2, important, and draws the wash as a layer behind its content, so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. The cell is a stacking context, so a panel opened from it is portaled, never drawn past it. */
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child {
   position: relative;
+  isolation: isolate;
+  background: var(--fab-bg-2) !important;
+}
+
+.fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fab-surface-active);
 }
 
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child::before {

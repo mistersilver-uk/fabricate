@@ -222,6 +222,55 @@ describe('the published Button, description beside aria-describedby and busy', (
     handle.destroy();
   });
 
+  it('names the description alone beside an open tooltip of the same text, and Foundry’s when they differ', async () => {
+    const tooltip = withTooltip();
+    const { handle, update, control } = mountControl('Button', {
+      description: DESCRIPTION,
+      tooltip: ` ${DESCRIPTION} `,
+      'aria-describedby': HINT_ID,
+    });
+    await settle();
+    const node = control();
+    const composed = node.getAttribute('aria-describedby');
+    tooltip.activate(node, { text: DESCRIPTION });
+    await settle();
+    assert.equal(node.getAttribute('aria-describedby'), composed, 'no `tooltip` id beside it');
+    tooltip.deactivate();
+    await settle();
+    assert.equal(node.getAttribute('aria-describedby'), composed, 'restored on close');
+    assert.equal(
+      update({
+        description: DESCRIPTION,
+        tooltip: 'Rewinds the clock',
+        'aria-describedby': HINT_ID,
+      }),
+      true
+    );
+    await settle();
+    const updated = control();
+    const recomposed = updated.getAttribute('aria-describedby');
+    tooltip.activate(updated, { text: 'Rewinds the clock' });
+    await settle();
+    assert.equal(
+      updated.getAttribute('aria-describedby'),
+      `tooltip ${recomposed}`,
+      'differing texts'
+    );
+    const words = (text) =>
+      update({ description: DESCRIPTION, tooltip: text, 'aria-describedby': HINT_ID });
+    words(DESCRIPTION);
+    await settle();
+    assert.equal(updated.getAttribute('aria-describedby'), recomposed, 'made equal while open');
+    words('Rewinds the clock');
+    await settle();
+    assert.equal(
+      updated.getAttribute('aria-describedby'),
+      `tooltip ${recomposed}`,
+      'made to differ while open'
+    );
+    handle.destroy();
+  });
+
   it('writes nothing back once an update has dropped the description', async () => {
     const tooltip = withTooltip();
     const { handle, update, control } = mountControl('Button', {

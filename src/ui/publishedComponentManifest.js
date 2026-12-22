@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): two optional data keys, Select's icon and Pagination's ruled, join the one registry that lists every published component; no logic was added.
 /**
  * The primitives published through `game.fabricate.api.ui`, in publication order: each entry is
  * appended and never interleaved, and a breaking change to one bumps its own `version`. The shape
@@ -341,6 +342,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       placeholder: Object.freeze({ kind: 'data' }),
       size: Object.freeze({ kind: 'data' }),
       fill: Object.freeze({ kind: 'data' }),
+      icon: Object.freeze({ kind: 'data' }),
       showSearch: Object.freeze({ kind: 'data' }),
       searchLabel: Object.freeze({ kind: 'data', requiredWhen: 'showSearch' }),
       searchPlaceholder: Object.freeze({ kind: 'data' }),
@@ -528,6 +530,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       pageTemplate: Object.freeze({ kind: 'data', required: true }),
       density: Object.freeze({ kind: 'data' }),
       landmarks: Object.freeze({ kind: 'data' }),
+      ruled: Object.freeze({ kind: 'data' }),
       perPageAriaLabel: Object.freeze({ kind: 'data', contains: 'perPageLabel' }),
     }),
     rest: false,

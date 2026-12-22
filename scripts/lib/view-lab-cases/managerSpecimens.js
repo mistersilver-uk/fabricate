@@ -890,8 +890,8 @@ const BROWSE_PREVIOUS = `${pagerGround('browse')} [data-pagination-prev]`;
 const compactSegment = (value) =>
   `${pagerGround('compact')} label.manager-segment:has(> input[value="${value}"])`;
 
-/** Sized to the fixture's two 600px grounds, one above the other. */
-const PAGER_WINDOW = Object.freeze({ width: 720, height: 240 });
+/** Sized to the fixture's two 600px grounds and its 240px one, one above another. */
+const PAGER_WINDOW = Object.freeze({ width: 720, height: 340 });
 
 /** The icon picker fixture's ground, which is also its overlay host, its target, trigger and list. */
 const ICON_GROUND = '[data-lab-icon-picker]';
@@ -3181,7 +3181,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-pagination-size-specimen',
     label:
-      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment',
+      'Specimen, mounted through the published seam — a compact reagent rail pager on a 600px column of the --fab-bg-2 ground, 40 records at 10 a page, its sizes 10 and 25 on the inline rung, one transparent row whose Per page caption shows and whose page label is visually hidden, after one step: ArrowRight pressed on the checked 10 radio, which the platform moved to 25 and checked, so Fabricate called onPageSizeChange, whose update drew 25 a page from the first page. So the summary reads 1–25 of 40 reagents and the 25 segment is the raised selected tile carrying the accent keyboard ring, 2px wide with 2px of ground between ring and segment. Under it the same rail at 10 a page on a 240px column, unruled, so it draws no line above itself: its whole range and its arrows on one row, and its page-size control on the next',
     // Beyond the smoke: a companion mounts it through `api.ui` and is told of each size chosen.
     reaches: 'beyond',
     smokeLabels: [],
@@ -3194,6 +3194,11 @@ export const CASES = Object.freeze([
     expectContained: [
       { container: pagerGround('compact'), target: pagerTarget('compact') },
       { container: '.window-content', target: pagerGround('compact') },
+      {
+        container: pagerGround('narrow'),
+        target: `${pagerTarget('narrow')} .manager-pagination-size`,
+      },
+      { container: '.window-content', target: pagerGround('narrow') },
     ],
     expectLayout: {
       controls: [

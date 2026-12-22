@@ -16,7 +16,7 @@
   | `unavailable` | boolean | `false` | The readable disabled form: writes `aria-disabled` and `is-unavailable`, never `disabled`, so the control stays focusable and in the tab order, draws the disabled face and swallows the press as `busy` does. The caller states why through `description`. |
   | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the `is-pressed` face; any other value writes neither. |
   | `ariaLabel` / `tooltip` | pre-localized strings | `''` / `''` | The name that replaces the label, which the published seam holds to containing it, and hint text written as `data-tooltip-text` and opened on keyboard focus as `IconButton`'s is; a blank string writes neither. |
-  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button and named after the caller's own `aria-describedby`; held there beside Foundry's open tooltip, and a blank string writes none. |
+  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button and named after the caller's own `aria-describedby`; held there beside Foundry's open tooltip unless that tooltip's text is the description's, and a blank string writes none. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own, never a replacement. |
   | `element` / `children` | bindable / snippet | `null` / `undefined` | The rendered DOM node, since `bind:this` on a component yields the INSTANCE and a caller that must measure or focus the button has no other way to reach it; and the label, a snippet rather than a string because call sites wrap the label in their own spans. |
 
@@ -174,7 +174,9 @@
   );
 
   $effect(() => {
-    if (descriptionText && element) return tooltips?.holdDescribedBy?.(element, () => describedBy);
+    if (descriptionText && element) {
+      return tooltips?.holdDescribedBy?.(element, () => describedBy, repeatsTooltip);
+    }
   });
 
   const pressedState = $derived(
@@ -189,6 +191,11 @@
       )
       ? tooltip
       : ''
+  );
+
+  // Foundry's tooltip says this text, so a description that is the same text is not said again.
+  const repeatsTooltip = $derived(
+    descriptionText.trim() === String(dataTooltipText ?? tooltipText).trim()
   );
 
   const tip = createFocusTooltip(tooltips, {

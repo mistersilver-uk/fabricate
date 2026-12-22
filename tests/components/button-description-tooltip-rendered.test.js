@@ -23,6 +23,7 @@ const HINT = 'Credits are kept in the ledger.';
 const CASES = Object.freeze([
   ['icon', `${LABEL} ${DESCRIPTION}`, DESCRIPTION],
   ['button-tooltip', `${TIP} ${DESCRIPTION}`, DESCRIPTION],
+  ['button-same', DESCRIPTION, DESCRIPTION],
   ['button-hinted', `${TIP} ${HINT} ${DESCRIPTION}`, `${HINT} ${DESCRIPTION}`],
 ]);
 
