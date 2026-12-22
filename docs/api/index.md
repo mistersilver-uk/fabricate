@@ -2426,7 +2426,7 @@ The published components, in publication order:
 | `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required) | yes |
 | `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
 | `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text) | yes |
-| `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback) | no |
+| `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `icon`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback) | no |
 | `StageBars` | 1 | `any` | `stages` (required), `currentIndex`, `numbered`, `gap`, `track`, `ariaLabel` (required) | yes |
 | `Field` | 1 | `any` | `as` (required), `children` (slot), `size`, `face`, `type`, `invalid`, `align`, `readOnly` | yes |
 | `Well` | 1 | `any` | `label`, `children` (slot), `tone`, `title` | yes |
@@ -3556,6 +3556,8 @@ Under `fill` a label longer than the trigger ends in an ellipsis and the chevron
 Fabricate coerces nothing to `fill`: only `true` stretches the trigger, and `'true'` or `1` draws it hugging its label.
 `fill` replaces sizing the trigger with a descendant rule of your own wrapper, which names a part of the component and so is outside the contract; no `width` is published, because the column's width is yours, on `target`, and `fill` makes the trigger take it.
 Under `fill` the trigger's edge is `target`'s, so a keyboard focus mark drawn outside the trigger falls outside `target`; leave room for it there, unclipped.
+`icon` is optional Font Awesome classes, as `fas fa-gem`, drawn as a hidden glyph before the label in the closed trigger at every `size`; absent or blank draws none, and it is not an option's own `icon`, which draws in the list.
+It takes classes from the sheet the running Foundry ships, so a class absent from that build draws an empty box.
 `showSearch` is `true` or `false`, and `false` when absent: a truthy value draws a query field at the top of the list, and the trigger then announces a `dialog` with `aria-haspopup` and drops `role="combobox"`, which the query field takes.
 `searchLabel` is final display text naming the query field, as "Search factions", and is required while `showSearch` is truthy.
 `searchPlaceholder` is optional final display text the empty query field shows, and is not its name.
