@@ -163,7 +163,7 @@ describe('a DataTable that fills its box', () => {
     const root = await mountWatched(base({ fill: true }));
     const scroll = scrollOf(root);
     const watching = observers.find((observer) => observer.watched.has(scroll));
-    assert.ok(watching.watched.has(scroll.querySelector('table')));
+    assert.ok(watching.watched.has(scroll.firstElementChild));
   });
 
   it('takes one pixel for rounding, not for an overflow', async () => {
@@ -179,7 +179,7 @@ describe('a DataTable that fills its box', () => {
     scroll.focus();
     await overflow(root, 0);
     assert.equal(scroll.getAttribute('tabindex'), '0', 'focus keeps its place');
-    assert.equal(scroll.ownerDocument.activeElement, scroll);
+    assert.ok(scroll.ownerDocument.activeElement === scroll);
     scroll.blur();
     await harness.setProps({});
     assert.ok(!scroll.hasAttribute('tabindex'), 'no stop once focus has left');

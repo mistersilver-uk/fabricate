@@ -259,7 +259,9 @@ describe('the overflow watch, on real layout', () => {
       const scroll = document.querySelector('[data-spot="few-block"] .fabricate-data-table-scroll');
       const body = scroll.querySelector('tbody');
       const seen = [];
-      globalThis.fabricateWatchOverflow(scroll, (overflowing) => seen.push(overflowing));
+      globalThis.fabricateWatchOverflow(scroll, (overflowing) => {
+        seen.push(overflowing);
+      });
       await painted();
       const added = Array.from({ length: 20 }, () => body.rows[0].cloneNode(true));
       body.append(...added);
@@ -275,12 +277,13 @@ describe('the overflow watch, on real layout', () => {
 
 /** The accent, and the drawn pixel just inside each edge of the focused scroll box. */
 async function ringPixels() {
+  // eslint-disable-next-line unicorn/prefer-uint8array-base64 -- Node 22 has no Uint8Array#toBase64.
   const shot = (await tab.screenshot()).toString('base64');
   return tab.evaluate(async (data) => {
     const scroll = document.activeElement;
     const { left, right, top, bottom } = scroll.getBoundingClientRect();
     // Under the frame's rounded corner, which clips the ring's outermost pixel.
-    const header = scroll.querySelector('thead th').getBoundingClientRect().height - 3;
+    const header = scroll.querySelector(':scope thead th').getBoundingClientRect().height - 3;
     const canvas = document.createElement('canvas');
     canvas.width = innerWidth;
     canvas.height = innerHeight;

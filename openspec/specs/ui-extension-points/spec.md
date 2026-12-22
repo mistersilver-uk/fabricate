@@ -3024,7 +3024,8 @@ Each group states the accepted values of every key that entry publishes.
   - `fill` `true` makes the table take the height of the box it is placed in, which the companion gives a height: a block with a set height, a flex column or a grid row with one; in a box with none the table draws at its rows' height.
     Its rows scroll inside the frame between a header row that stays at the top, on the frame's opaque ground over every row scrolled beneath it, and the pager and `footer`, which stay at the bottom, and few rows leave the frame full height with the pager at its foot.
     The caption, when drawn, scrolls with the rows.
-    While the rows overflow the box, the scrolling region is a Tab stop and a region named by the heading and count, drawing the focus ring inside the frame, so the keyboard scrolls it; while they fit it adds no Tab stop, so the companion wraps a filled table in no scrolling box of its own; where they come to fit while the region holds focus, it stays a stop until focus leaves it.
+    While the rows overflow the box, the scrolling region is a Tab stop and a region named by the heading and count, drawing the focus ring inside the frame, so the keyboard scrolls it; while they fit it adds no Tab stop, so the companion wraps a filled table in no scrolling box of its own.
+    Where they come to fit while the region holds focus, it stays a stop until focus leaves it.
     Fabricate coerces nothing to `fill`, `pagerPersistent` or `headingHidden`: any value but `true` reads as off.
   - `loading` `true` draws a status line in place of the rows.
     `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
