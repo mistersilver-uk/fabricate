@@ -75,9 +75,9 @@ const PROGRESS_FLOOR = '15rem';
 /** The Note column sits mid-table, so a floor it left behind would push the later columns along. */
 const trackingColumns = ({ floor = true, note = true } = {}) => [
   { key: 'who', label: 'Character', cell: 'identity', rowHeader: true },
-  { key: 'underway', label: 'Underway', cell: 'figure' },
-  ...(note ? [{ key: 'note', label: 'Note', hideBelow: 640, minWidth: '20rem' }] : []),
-  { key: 'awaiting', label: 'Awaiting action' },
+  { key: 'underway', label: 'Now', cell: 'figure' },
+  ...(note ? [{ key: 'note', label: 'Note', hideBelow: 640, minWidth: '15rem' }] : []),
+  { key: 'awaiting', label: 'Awaits' },
   {
     key: 'work',
     label: 'Progress',
@@ -176,7 +176,11 @@ before(async () => {
     'EmptyState',
     'FillBar',
     'Medallion',
-  ]).replace('</head>', `<style>${tableCss()}</style></head>`);
+  ]).replace(
+    '</head>',
+    // The headings' monospace fallback differs in width by machine, so this page pins it.
+    `<style>${tableCss()}</style><style>.fabricate{--fab-font-mono:Arial,sans-serif !important}</style></head>`
+  );
   const hosts = [
     ...WIDTHS.map((width) => `<div data-width="${width}" style="width:${width}px">${markup}</div>`),
     ...Object.entries(tracking).flatMap(([key, html]) =>
