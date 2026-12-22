@@ -35,6 +35,7 @@ globalThis.game = { fabricate: { ready: true }, tooltip };
 const CASES = Object.freeze([
   ['icon', 'IconButton', { icon: 'fas fa-backward', ariaLabel: LABEL }],
   ['button-tooltip', 'Button', { children: LABEL, tooltip: TIP }],
+  ['button-same', 'Button', { children: LABEL, tooltip: DESCRIPTION }],
   ['button-hinted', 'Button', { children: LABEL, tooltip: TIP, 'aria-describedby': 'hint' }],
 ]);
 
