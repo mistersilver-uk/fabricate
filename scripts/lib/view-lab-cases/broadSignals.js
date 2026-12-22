@@ -156,9 +156,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'player-inventory-xref-tool',
     'player-inventory-xref-essence',
   ]),
-  // The published tier track: its column ladder mounted through the seam.
+  // The published tier track: its column ladder and its bar layout mounted through the seam.
   'src/ui/svelte/components/TierTrack.svelte': Object.freeze([
     'manager-published-tier-track-specimen',
+    'manager-published-tier-track-bar-specimen',
   ]),
   // The published tree table: the category tree mounted through the seam, searched, searched for
   // nothing, and with one drag held over each kind of target.

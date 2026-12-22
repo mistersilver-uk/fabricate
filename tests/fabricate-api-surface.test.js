@@ -373,6 +373,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           reachedLabel: required,
           aheadLabel: required,
           hint: optional,
+          progress: optional,
         },
         rest: true,
         root: 'any',

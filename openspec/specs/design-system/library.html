@@ -7928,6 +7928,76 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           Figures sit in the mono face at the 500 rung, and every ink clears 4.5:1.</span>
         </div>
       <div class="unit" style="width:250px">
+        <span class="cap">tier bars</span>
+        <div style="position:relative">
+          <ol role="list" aria-label="Standing with the Wardens" style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:start;gap:var(--fab-space-chip);list-style:none">
+            <li style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Stranger 0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="Reached" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"><span style="display:block;width:100%;height:100%;border-radius:999px;background:var(--fab-text-subtle)"></span></span>
+              </span>
+              <span aria-hidden="true" title="Stranger 0" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;color:var(--fab-text-secondary)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Stranger</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">0</span></span>
+            </li>
+            <li aria-current="step" style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Ally +5" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="You are here" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"><span style="display:block;width:40%;height:100%;border-radius:999px;background:var(--fab-success)"></span></span>
+              </span>
+              <span aria-hidden="true" title="Ally +5" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;font-weight:700;color:var(--fab-text)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Ally</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">+5</span></span>
+            </li>
+            <li style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Sworn friend +12" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ahead" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"></span>
+              </span>
+              <span aria-hidden="true" title="Sworn friend +12" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;color:var(--fab-text-muted)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Sworn friend</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">+12</span></span>
+            </li>
+            <li style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Champion +20" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ahead" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"></span>
+              </span>
+              <span aria-hidden="true" title="Champion +20" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;color:var(--fab-text-muted)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Champion</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">+20</span></span>
+            </li>
+          </ol>
+          <p class="k-hint" style="margin-top:var(--fab-space-1);color:var(--fab-text-muted)">7 more to Sworn friend</p>
+        </div>
+        <span class="k-hint">The <code>bar</code> layout: one 6px <code>FillBar</code> per tier in equal columns over a caption reading the name and the figure.
+          A reached tier is full, the current tier is filled to <code>progress</code> and its caption is bold, and an ahead tier is empty.
+          Each bar is a <code>progressbar</code> named &ldquo;name figure&rdquo; whose value text is the tier&rsquo;s state, the caption is hidden from assistive technology because the name already says it, and the hint beneath states the distance remaining.
+          Here the base tier is <code>neutral</code>, so its full bar draws in the subtle ink, and the reached tier above it is <code>positive</code>.</span>
+        </div>
+      <div class="unit" style="width:250px">
+        <span class="cap">tier bars, a hostile ladder</span>
+        <div style="position:relative">
+          <ol role="list" aria-label="Standing with the Ashen Court" style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:start;gap:var(--fab-space-chip);list-style:none">
+            <li style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Ally +5" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ahead" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"></span>
+              </span>
+              <span aria-hidden="true" title="Ally +5" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;color:var(--fab-text-muted)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Ally</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">+5</span></span>
+            </li>
+            <li style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Stranger 0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ahead" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"></span>
+              </span>
+              <span aria-hidden="true" title="Stranger 0" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;color:var(--fab-text-muted)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Stranger</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">0</span></span>
+            </li>
+            <li aria-current="step" style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Wary &minus;5" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" aria-valuetext="You are here" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"><span style="display:block;width:60%;height:100%;border-radius:999px;background:var(--fab-danger)"></span></span>
+              </span>
+              <span aria-hidden="true" title="Wary &minus;5" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;font-weight:700;color:var(--fab-text)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Wary</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">&minus;5</span></span>
+            </li>
+            <li style="display:flex;flex-direction:column;gap:var(--fab-space-1);min-width:0">
+              <span role="progressbar" aria-label="Hunted &minus;12" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="Reached" style="display:block;min-width:0">
+                <span style="display:block;box-sizing:border-box;height:6px;border-radius:999px;border:1px solid var(--fab-border);background:var(--fab-surface-raised);overflow:hidden"><span style="display:block;width:100%;height:100%;border-radius:999px;background:var(--fab-danger)"></span></span>
+              </span>
+              <span aria-hidden="true" title="Hunted &minus;12" style="display:flex;min-width:0;white-space:nowrap;font-size:10px;line-height:1.5;color:var(--fab-text-secondary)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Hunted</span><span style="flex:none;margin-inline-start:var(--fab-space-1);color:inherit;font-family:var(--fab-font-mono);font-size:9.5px;font-weight:500">&minus;12</span></span>
+            </li>
+          </ol>
+          <p class="k-hint" style="margin-top:var(--fab-space-1);color:var(--fab-text-muted)">2 more to Stranger</p>
+        </div>
+        <span class="k-hint">The same layout listed highest first with <code>direction: 'descending'</code>: the current tier and every tier after it are reached, and a reached <code>negative</code> tier draws in the danger tone.
+          A caller colours a faction ladder by each tier&rsquo;s sign &mdash; <code>positive</code>, <code>neutral</code> at zero and <code>negative</code> below &mdash; because an absent valence draws success.</span>
+        </div>
+      <div class="unit" style="width:250px">
         <span class="cap">avatar, stack, member row</span>
         <div style="display:flex;gap:12px;align-items:center">
           <div style="width:32px;height:32px;border-radius:999px;background:color-mix(in oklab,var(--fab-tag-rose) 30%,var(--fab-bg-3));display:grid;place-items:center;font-family:var(--page-ui-face);font-weight:700;font-size:10px;box-shadow:0 0 0 1px var(--fab-tag-rose)">BK</div>
@@ -8022,20 +8092,28 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>TierTrack API</h5>
         <ul>
-          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>components/TierTrack.svelte</code>&rsquo;s <code>$props()</code>, with the third and fourth units above drawn to it.
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>components/TierTrack.svelte</code>&rsquo;s <code>$props()</code>, with the third, fourth and fifth units above drawn to it.
             A DISCRETE ladder: neither &lt;RangeBar&gt;&rsquo;s continuous axis nor a &lt;Meter&gt;.
             Its <code>row</code> badges are <code>Chip</code>, and it is published through <code>game.fabricate.api.ui</code>, which the premium companion&rsquo;s player faction ladder draws it through; its caller is the seam&rsquo;s runtime adapter, so it is a non-member with a single caller.</li>
-          <li><b>Props:</b> <b>tiers</b> each <code>{ id?, name, figure?, notes?, valence? }</code> in drawn order, <code>figure</code> and <code>notes</code> drawn in <code>column</code> only; a non-array draws empty and a tier that is not a plain object is skipped but keeps its index &middot; <b>currentIndex</b> an index into <b>tiers</b> as passed, where anything not an in-range integer reaches nothing &middot; <b>direction</b> <code>ascending</code> or <code>descending</code> (highest first) &middot; <b>layout</b> <code>row</code> or <code>column</code>, an unknown value of either reading its default
-            &middot; <b>ariaLabel</b>, <b>currentLabel</b>, <b>reachedLabel</b> and <b>aheadLabel</b>, REQUIRED and already localized &middot; <b>hint</b> a caller-formatted sentence beneath the track &middot; <b>class</b> declared for Fabricate&rsquo;s own callers and not published.</li>
+          <li><b>Props:</b> <b>tiers</b> each <code>{ id?, name, figure?, notes?, valence? }</code> in drawn order, <code>figure</code> drawn in <code>column</code> and <code>bar</code> and <code>notes</code> in <code>column</code> only; a non-array draws empty and a tier that is not a plain object is skipped but keeps its index &middot; <b>currentIndex</b> an index into <b>tiers</b> as passed, where anything not an in-range integer reaches nothing &middot; <b>direction</b> <code>ascending</code> or <code>descending</code> (highest first) &middot; <b>layout</b> <code>row</code>, <code>column</code> or <code>bar</code>, an unknown value reading its default
+            &middot; <b>ariaLabel</b>, <b>currentLabel</b>, <b>reachedLabel</b> and <b>aheadLabel</b>, REQUIRED and already localized &middot; <b>progress</b> 0&ndash;100, read in <code>bar</code> alone: how far the current tier&rsquo;s bar is filled, clamped, and anything that is not a number reads 0; a caller passes 100 for the top tier &middot; <b>hint</b> a caller-formatted sentence beneath the track, the distance remaining in <code>bar</code> &middot; <b>class</b> declared for Fabricate&rsquo;s own callers and not published.</li>
           <li><b>Valence:</b> a tier&rsquo;s <code>valence</code> is <code>positive</code>, <code>negative</code> or <code>neutral</code>; an absent one reads <code>positive</code> and any other value <code>neutral</code>.
             Position decides which tiers are reached, and valence colours only a reached tier&rsquo;s mark, so an unreached tier can never read as reached.
             In <code>row</code> a reached tier&rsquo;s badge takes Chip&rsquo;s tone of the same name, and <code>neutral</code> takes Chip&rsquo;s <code>secondary</code>; in <code>column</code> an ahead dot is a hollow ring.
             The current tier is reached and keeps its valence, marked by a location-pin glyph in <code>row</code> and by its visible <b>currentLabel</b> and an accent edge in <code>column</code>.
             A tier&rsquo;s valence restates what its name already says and is never the only carrier of it: it is drawn in colour alone and reaches no assistive technology.</li>
+          <li><b>Bar:</b> each tier is one <code>FillBar</code> at the compact 6px track over a caption reading its name and figure, in equal columns.
+            A reached tier fills 100, the current tier fills <b>progress</b> and an ahead tier 0, and a reached tier&rsquo;s fill takes its valence&rsquo;s tone while an ahead tier takes the neutral ink.
+            No accent fill is offered, so a caller who wants another tone needs a new valence, never an override, and one colours a faction ladder by each tier&rsquo;s sign because an absent valence draws success.
+            The top tier has no next tier to fill towards, so a caller passes <b>progress</b> 100 for it.
+            The current tier&rsquo;s name is bold, and a figure draws in its caption&rsquo;s ink at the mono face&rsquo;s 500.
+            A name that does not fit takes the ellipsis while the figure stays whole, and the caption&rsquo;s <code>title</code> reads the full name and figure.
+            A nameless tier is named by its figure.</li>
           <li><b>Passthrough:</b> a rest spread on the root <code>&lt;div&gt;</code>, written after the class &mdash; the spread carries the <code>data-*</code> hook a harness or a capture step selects on, so the attribute is genuinely absent when unset.</li>
           <li><b>Event contract:</b> none.
             A ladder is stated, not operated; the tier a record sits at is a consequence of its own figures.</li>
-          <li><b>Accessible naming:</b> an ordered list with an explicit <code>role="list"</code>, named by <b>ariaLabel</b>; the current tier carries <code>aria-current="step"</code> and <b>currentLabel</b>, every other tier its visually hidden <b>reachedLabel</b> or <b>aheadLabel</b> after its name, and the chevrons, dots and glyph are decorative because the order is the list&rsquo;s own.</li>
+          <li><b>Accessible naming:</b> an ordered list with an explicit <code>role="list"</code>, named by <b>ariaLabel</b>; the current tier carries <code>aria-current="step"</code> and <b>currentLabel</b>, every other tier its visually hidden <b>reachedLabel</b> or <b>aheadLabel</b> after its name, and the chevrons, dots and glyph are decorative because the order is the list&rsquo;s own.
+            In <code>bar</code> each tier&rsquo;s bar is a <code>progressbar</code> named &ldquo;name figure&rdquo; whose value text is <b>currentLabel</b>, <b>reachedLabel</b> or <b>aheadLabel</b>, and the caption is hidden from assistive technology because the name already says it.</li>
         </ul>
       </div>
     </div>

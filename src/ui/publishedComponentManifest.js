@@ -24,6 +24,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       reachedLabel: Object.freeze({ kind: 'data', required: true }),
       aheadLabel: Object.freeze({ kind: 'data', required: true }),
       hint: Object.freeze({ kind: 'data' }),
+      progress: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

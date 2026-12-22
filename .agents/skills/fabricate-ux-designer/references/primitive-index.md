@@ -54,7 +54,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 | A value against a maximum | `<Meter>` | `src/ui/svelte/components/Meter.svelte` | `value`/`max`, toned `segments`, `marks`, `valueText`, accent fill | Naming, announcement and hit targets are component obligations |
 | Ordered bands of a distribution | `<BandedBar>` | `src/ui/svelte/components/BandedBar.svelte` | `rows`, `direction` ascending/descending, `density` default/compact | Naming, announcement and hit targets are component obligations |
 | Progress through stages as bars | `<StageBars>` | `src/ui/svelte/components/StageBars.svelte` | `stages`, `currentIndex`, `gap` default/tight, `track` default/thin, `numbered` | Naming, announcement and hit targets are component obligations |
-| A position along named tiers | `<TierTrack>` | `src/ui/svelte/components/TierTrack.svelte` | `tiers`, `currentIndex`, `direction`, `layout` row/column, accent/success/danger marks | A position along an ordered set of named tiers renders through TierTrack |
+| A position along named tiers | `<TierTrack>` | `src/ui/svelte/components/TierTrack.svelte` | `tiers`, `currentIndex`, `direction`, `layout` row/column/bar, `progress` 0-100 for the current tier's FillBar, accent/success/danger marks | A position along an ordered set of named tiers renders through TierTrack |
 
 ## Containers and notices
 

@@ -2136,6 +2136,61 @@
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "tier bars",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TierTrack.svelte",
+    "props": {
+      "tiers": [
+        { "name": "Stranger", "figure": "0", "valence": "neutral" },
+        { "name": "Ally", "figure": "+5", "valence": "positive" },
+        { "name": "Sworn friend", "figure": "+12", "valence": "positive" },
+        { "name": "Champion", "figure": "+20", "valence": "positive" }
+      ],
+      "currentIndex": 1,
+      "layout": "bar",
+      "progress": 40,
+      "ariaLabel": "Standing with the Wardens",
+      "currentLabel": "You are here",
+      "reachedLabel": "Reached",
+      "aheadLabel": "Ahead",
+      "hint": "7 more to Sworn friend"
+    },
+    "undrawn": {
+      "You are here": "the current bar's value text; the drawing draws the bars alone",
+      "Reached": "a reached bar's value text, announced and never drawn",
+      "Ahead": "an ahead bar's value text, announced and never drawn"
+    }
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "tier bars, a hostile ladder",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TierTrack.svelte",
+    "props": {
+      "tiers": [
+        { "name": "Ally", "figure": "+5", "valence": "positive" },
+        { "name": "Stranger", "figure": "0", "valence": "neutral" },
+        { "name": "Wary", "figure": "−5", "valence": "negative" },
+        { "name": "Hunted", "figure": "−12", "valence": "negative" }
+      ],
+      "currentIndex": 2,
+      "direction": "descending",
+      "layout": "bar",
+      "progress": 60,
+      "ariaLabel": "Standing with the Ashen Court",
+      "currentLabel": "You are here",
+      "reachedLabel": "Reached",
+      "aheadLabel": "Ahead",
+      "hint": "2 more to Stranger"
+    },
+    "undrawn": {
+      "You are here": "the current bar's value text; the drawing draws the bars alone",
+      "Reached": "a reached bar's value text, announced and never drawn",
+      "Ahead": "an ahead bar's value text, announced and never drawn"
+    }
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "avatar, stack, member row",
     "draws": ":scope > div > div:nth-child(1)",
     "path": "src/ui/svelte/components/Avatar.svelte",
