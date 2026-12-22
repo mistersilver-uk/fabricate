@@ -68,6 +68,7 @@ const CONTEXT_LOCALIZED_NAMES = [
   'SortableList',
   'ItemDropZone',
   'LogList',
+  'TreeTable',
 ];
 /** The components a root hands its localizer to, so a harness mounting one supplies that context. */
 export const CONTEXT_LOCALIZED_COMPONENTS = Object.freeze(
@@ -222,6 +223,22 @@ export const IMPLIED_MODULES = Object.freeze(
         CHIP_FRAME_MODULE,
         `${COMPONENTS}/IconButton.svelte`,
         `${COMPONENTS}/Kicker.svelte`,
+      ],
+    ],
+    // The tree table's row model, the table's cell readers and the primitives each row draws.
+    [
+      `${COMPONENTS}/TreeTable.svelte`,
+      [
+        ...CONTEXT_LOCALIZER_MODULES,
+        'src/ui/svelte/util/dataTableCells.js',
+        'src/ui/svelte/util/treeTableRows.js',
+        'src/utils/scalars.js',
+        `${COMPONENTS}/Button.svelte`,
+        `${COMPONENTS}/Chip.svelte`,
+        `${COMPONENTS}/EmptyState.svelte`,
+        `${COMPONENTS}/IconButton.svelte`,
+        `${COMPONENTS}/Medallion.svelte`,
+        `${COMPONENTS}/SelectionCheckbox.svelte`,
       ],
     ],
     // The select's tree level, drawn in every row of every tree that draws the select.

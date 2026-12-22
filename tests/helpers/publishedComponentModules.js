@@ -77,6 +77,7 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/actions/dropListener.js',
   'src/ui/svelte/util/dragPayload.js',
   'src/ui/svelte/util/dropUtils.js',
+  'src/ui/svelte/util/treeTableRows.js',
 ]);
 
 export const PUBLISHED_RUNE_MODULES = Object.freeze([
@@ -151,6 +152,7 @@ export const PUBLISHED_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/components/SortableList.svelte',
   'src/ui/svelte/components/ItemDropZone.svelte',
+  'src/ui/svelte/components/TreeTable.svelte',
 ]);
 
 /** Past Svelte's flush and the boundary's `onerror` microtask, and the deferred unmount after it. */

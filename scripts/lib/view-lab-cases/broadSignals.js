@@ -160,6 +160,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   'src/ui/svelte/components/TierTrack.svelte': Object.freeze([
     'manager-published-tier-track-specimen',
   ]),
+  // The published tree table: the category tree mounted through the seam.
+  'src/ui/svelte/components/TreeTable.svelte': Object.freeze([
+    'manager-published-tree-table-specimen',
+  ]),
   // The control caption, mounted through the published seam in the leaves specimen.
   'src/ui/svelte/components/Caption.svelte': Object.freeze(['manager-published-leaves-specimen']),
   // The log list: the Finished list with a failed entry open, and a cancelled one open; then the

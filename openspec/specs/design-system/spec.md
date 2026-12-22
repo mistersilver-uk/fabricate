@@ -281,6 +281,38 @@ Its importer is the published-component seam's runtime adapter, through which th
 - **WHEN** a companion draws a `<button>` inside a published `Disclosure`'s `head` slot
 - **THEN** the mount faults, its `onFault` is told with a `TypeError` naming the `button`, and `target` is left empty
 
+### Requirement: A parent-and-child hierarchy compared down columns renders through TreeTable
+
+A screen whose rows nest, two levels deep, and are compared down the same columns MUST render through `TreeTable`, the library's `<TreeTable>`, whose one implementation is `src/ui/svelte/components/TreeTable.svelte`.
+It MUST be a `role="treegrid"` named by its required `ariaLabel`, its rows `role="row"` and its tree cell `role="rowheader"`.
+Each row MUST carry `aria-level`, 1 or 2, with `aria-posinset` and `aria-setsize` among its siblings, and a row with children MUST carry `aria-expanded`.
+A row is level 2 only when its `parentId` names a row that has no parent of its own; any other row, an orphan or a grandchild included, draws at level 1, so the tree never reaches a third level.
+A checked row's state is its box's: the check column's native checkbox carries it, named by the column's `checkLabel` and the row's label, because `role="row"` takes no `aria-checked`.
+A locked row MUST say it is locked in text, `lockedLabel`, beside its lock glyph and in its tooltip, never by the glyph alone.
+A parent states its number of children in a row chip, from `childCountTemplate`, and a child draws a guide line down from its parent's chevron that the last child closes, unless `guides` is false.
+The rows keep one tab stop, on the selected row while it shows, else the first: Up and Down move between rows, Home and End reach the first and the last, Right opens a closed parent or moves to the first child of an open one, Left closes an open parent or moves from a child to its parent, Space checks and Enter selects.
+A key aimed at a control inside a row is that control's, and an arrow on a row never scrolls the page.
+Opening and closing report through `onToggle(id, expanded)`, the table keeping the state it was asked for until `expandedIds` is passed again; the check reports through `onCheck(id, checked)` and selection through `onSelectRow(id)`, and the caller passes `checkedIds` and `selectedKey` back.
+A press on a box or a chevron never selects its row.
+Its frame, heading line, column header and selected row are the `DataTable`'s, a 3px accent bar marking the selected row, and its rows are 38px, 30px compact.
+Moving a row and filtering the tree are a later increment of the same primitive.
+Its importer is the published-component seam's runtime adapter, through which a companion draws it, so it is recorded as a non-member on the `TierTrack` precedent until a core caller exists.
+
+#### Scenario: A parent opens from the keyboard
+
+- **WHEN** focus is on a closed parent row and Right is pressed
+- **THEN** `onToggle` is called once with the row's `id` and `true`, the row carries `aria-expanded="true"` and its children draw after it at `aria-level` 2
+
+#### Scenario: A checked row is not selected
+
+- **WHEN** a row's box is pressed in a table given `onSelectRow`
+- **THEN** `onCheck` is called once with the row's `id` and the state asked for, and `onSelectRow` is not called
+
+#### Scenario: A locked row
+
+- **WHEN** a row is given `locked: true`
+- **THEN** it draws the lock glyph and the `lockedLabel` text, which its accessible content reads
+
 ### Requirement: Compact Journal geometry is owned by the existing primitives
 
 WorldClockChip MUST compose Chip's opt-in `presentation="clock"` around one baseline-aligned line of icon, label and value, centred inside a 28px border-box, 28px minimum height, radius 7, space-2 horizontal padding and gap.
@@ -674,6 +706,7 @@ Conflating the two would make an unmeasured row look like a passing proof, which
 The two do meet at one place, and that place is asserted: a row whose family THIS PROGRAMME re-rooted carries `shared` and has an entry in that gate, so neither half can land without the other.
 `TierTrack` is rooted at `fab-tier-track`; it portals nothing, and its row badges keep `Chip`'s own family.
 `Disclosure` is rooted at `fabricate-disclosure` in the module sheet; it portals nothing, and its heading, head, content, chevron and body classes sit beneath that root.
+`TreeTable` is rooted at `fabricate-tree-table` in the module sheet; it portals nothing, and its head line, header, row, cell, name and guide classes sit beneath that root.
 
 One measured instance was declined rather than shipped: relocating `Chip`'s `list` and `inspector` densities to caller context, because it would size a shared primitive's own geometry from an area scope; the densities stay in the primitive's own scoped block.
 
@@ -1838,6 +1871,7 @@ A `Search` narrows a list already on screen and never commits a choice; a field 
 A search field never submits the form it is in: Enter in its input, outside IME composition, cancels the form's implicit submission.
 `Rail` is ONE SECTION of a right-hand inspector column, the library's inspector rail section: never the column itself, never the nav rail's `.manager-rail-block`, which carries the Rail Marker Family, and never `NavSidebar`'s `icon` variant.
 `DataTable` is for records compared down columns and `ListRow` for records scanned one at a time; a ladder of tiers is `OutcomeLadder`, never a table.
+`TreeTable` is for nested rows compared down columns, `DataTable` for flat records, and `SortableList` `expandable` for a reorderable list with no columns or check.
 A BROWSE CARD is a `ListRow` at `layout="card"`, the same row model on one track, and the grid around the cards owns their track.
 `NavSidebar`'s variants are routed by shape, never by consumer, and its ARIA follows the variant.
 The `icon` variant MUST render a vertical tablist that keeps one tab stop, consistent with "A tab strip always keeps a tab stop", with `aria-selected` on the current tab, `aria-controls` naming the panel, each tooltip a sibling of the tablist referenced by `aria-describedby`, and Up, Down, Home and End moving the selection and focus.
@@ -2976,6 +3010,7 @@ A compact pager closes the table's frame as its `edge`, so it carries the sectio
 `hint` is a second caption line, outside the table's accessible name, that describes the table through `aria-describedby`.
 `footer` draws inside the frame after the scroll container and, when the table pages, after the pager, so an adder and its notes sit under the rows.
 Both are painted from the component's own style block, as `:global` rules rooted at `fabricate-data-table`, so the root's class and the family in the module sheet do not move.
+`TreeTable` is the shape where the rows nest to two levels; a flat record list is a `DataTable`.
 The gathering task editor's drop rules are a table, paged, searchable, selectable, ranked under highest-ranked rewards and a drop target per row, and so are `IoTable`'s essence, tool and output groups in the crafting detail, which are bounded and carry no pager.
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.
 A table whose rows hold controls — the drop rules' chance sliders, count fields and rank rockers — keeps a taller row than the specimen's text rows, because its controls set the row's height.

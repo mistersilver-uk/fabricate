@@ -3194,6 +3194,55 @@ Each group states the accepted values of every key that entry publishes.
 - **Private:** `SortableList`'s classes, its row, badge and chevron figures beyond what its group states, its `data-sortable-*` hooks, and its `itemLabel`, `itemKey`, `rowClass`, `rowData`, `removeData`, `announcement`, `onReorderSettled` and `class` and its `row` and `footer` snippets, which a mount refuses (M8).
   `LinkField`'s classes, its `data-item-drop-zone-*` hooks, and its `kind`, `hookAttrs` and `unlinkDataAttr`, which a mount refuses (M8).
 
+### TreeTable
+
+- **`TreeTable`.**
+  - It is the design system's tree table (`<TreeTable>` in the library): parent and child rows two levels deep compared down columns, a `role="treegrid"` whose parents open and close, whose rows may carry a check, and whose locked rows say so in words.
+    It is one `<div>` element, the only element Fabricate draws directly in `target`.
+  - Its rows come from Fabricate's module sheet, rooted at `.fabricate-tree-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
+  - `rows` is a required array of `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub? }`, flat and in drawn order, each row also holding its value under each column's `key`.
+  - A row whose `parentId` names another row with no parent of its own draws after that row as its child, at level 2, and any other row draws at level 1; a row that is not a plain object, or whose `id` is blank or repeats an earlier one's, is not drawn.
+  - A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
+  - `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
+    The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
+    An `'actions'` cell draws nothing.
+    A `'figure'` column's `cellLabel` is how its figure reads, a `{count}` string or a pair `{ one, other }` chosen by the figure, as `childCountTemplate` is: `{count}` is the drawn figure and the words around it are read and not drawn, so `'{count} activities'` reads "2 activities", and a template without `{count}` is read after the figure.
+    A row is named by its `label`, its lock text, its child count and its `sub`, and described by its other cells in column order, so a focused row also reads the values it is compared by.
+  - `ariaLabel` is required final display text naming the treegrid.
+  - `expandedIds` is an array of the open parents' `id`s, and absent opens every parent.
+    The table opens and closes a parent itself and keeps that across every `update`, a new `rows` included, until one passes `expandedIds` again.
+    With it absent, a parent the viewer closed stays closed and a parent `rows` newly carries opens.
+  - `onToggle` is a callback, called with two arguments, the parent's `id` and `true` when it opens or `false` when it closes, on a press of its chevron or on Right or Left on its row; it is not called by `mount`, `update` or `destroy`.
+  - Each callback receives `id`s as text, trimmed, whatever their type in `rows`, and `selectedKey` and `checkedIds` are read the same way.
+  - `selectedKey` is the selected row's `id`, `''` by default.
+  - `onSelectRow` is a callback, called with one argument, the row's `id`, on a press of the row or on Enter on it; the table selects nothing itself, so `selectedKey` comes back by `update`, and while it is passed each row carries `aria-selected`.
+  - `checkable` draws a check column, a box at the start of each row.
+  - `checkedIds` is an array of the checked rows' `id`s.
+  - `onCheck` is a callback, called with two arguments, the row's `id` and the checked state asked for, on a press of its box or on Space on its row; the box's press never selects the row, and the box shows `checkedIds` until an `update` passes the new one.
+  - `checkLabel` is final display text naming the check column, which with each row's `label` names its box; `''` keeps Fabricate's own words.
+  - `childCountTemplate` is a final display text template for a parent's child count chip, `{count}` filled with its number of children, as "{count} children", or a pair `{ one, other }` whose `one` is drawn for a single child; `''` keeps Fabricate's own words.
+  - `lockedLabel` is final display text a locked row says beside its lock glyph; `''` keeps Fabricate's own words.
+  - `guides`, `true` by default, draws each child's guide line down from its parent's chevron, and `false` draws none.
+  - `heading` is final display text heading the table.
+  - `count` is final display text drawn on the heading line after `search`, such as "17 categories · 16 can be chosen".
+  - `search` is a slot: `true` requests a `<span>` host after the heading that fills the heading line, for a search field, which `handle.slot('search')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+  - `actions` is a slot: `true` requests a `<span>` host after `count` at the end of the heading line, for the table's own verbs such as a New button, which `handle.slot('actions')` returns; with `false`, `undefined` or absence no host exists, and it is never required.
+  - `empty` is `{ icon, title, hint, action }`, the panel drawn when no row is, its `action` a `{ label }` drawn as a button only while `onEmptyAction` is passed.
+  - `onEmptyAction` is a callback, called with no argument on a press of that button.
+  - `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
+  - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
+  - The table is as tall as its rows; to hold it to a pane, make `target` a column flex box of that height, and its rows scroll under the heading line and the column header, which hold.
+  - An `update` that removes or hides the focused row moves focus to its parent, else to the row holding the tab stop.
+  - One row holds the tab stop: Up and Down move between rows, Home and End reach the first and the last, Right opens a closed parent or moves into an open one, Left closes an open parent or moves from a child to its parent, Space checks and Enter selects.
+  - Fabricate's own words are:
+    - the check column, "Included";
+    - a locked row, "Locked";
+    - a child count, "{count} children" and "{count} child";
+    - each chevron, "Show the children of {name}" and "Hide the children of {name}", filled with its row's `label`.
+  - Its rest keys land on the root `<div>`, so the companion hooks the table with a `data-*` key.
+  - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TreeTable" is not published` (M3), so the companion draws its own table there.
+- **Private:** `TreeTable`'s classes, its `data-tree-table-*` hooks, and its `class`, which a mount refuses (M8).
+
 ### The publishable subset
 
 Each term is defined here and used in this sense throughout.

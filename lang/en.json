@@ -23,6 +23,14 @@
         "ActionTooltip": "{name} — {reason}",
         "ProgressMore": "+{count} more"
       },
+      "TreeTable": {
+        "Check": "Included",
+        "Locked": "Locked",
+        "ChildCount": "{count} children",
+        "ChildCountOne": "{count} child",
+        "Expand": "Show the children of {name}",
+        "Collapse": "Hide the children of {name}"
+      },
       "SetPicker": {
         "Add": "Add",
         "Search": "Search…",
