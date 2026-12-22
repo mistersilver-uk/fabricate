@@ -298,7 +298,11 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       onclick: press,
     }),
     'toggle-label': button({ on: false, label: 'Required', onclick: press }),
-    'toggle-unavailable': button({ on: true, label: 'Offered', unavailable: true, onclick: press }),
+    // An unavailable switch keeps its Tab stop and draws the disabled face under the pointer.
+    'toggle-unavailable': {
+      props: { on: true, label: 'Offered', unavailable: true, onclick: press },
+      reach: reach('button', 'button', { inert: true }),
+    },
   }),
   Stepper: Object.freeze({
     'stepper-mid': { props: stepper({}), reach: reach('[data-stepper-decrement]') },
