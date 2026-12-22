@@ -27,7 +27,7 @@ const recipe = () =>
 
 const OPEN = {
   open: true,
-  key: 'ingredient:g:0',
+  key: 'ingredient:s:g:0',
   description: INGREDIENT_DISCLOSURE.text,
   veiled: false,
   sheetOffered: false,

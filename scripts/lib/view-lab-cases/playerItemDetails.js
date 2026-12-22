@@ -87,7 +87,7 @@ export const CASES = Object.freeze([
     label: 'an ingredient the character is short of',
     state: 'disclosure-short',
     recipe: RUNEBLADE,
-    key: 'ingredient:rw-set-stock-g1:0',
+    key: 'ingredient:rw-set-stock:rw-set-stock-g1:0',
     expect: SHORT,
   }),
   detailsCase({
@@ -95,7 +95,7 @@ export const CASES = Object.freeze([
     label: 'the line’s own text with the Item sheet permitted',
     state: 'disclosure-details',
     recipe: RUNEBLADE,
-    key: 'ingredient:rw-set-stock-g2:0',
+    key: 'ingredient:rw-set-stock:rw-set-stock-g2:0',
     expect: '[data-item-details-sheet]',
   }),
   detailsCase({
@@ -159,7 +159,7 @@ export const CASES = Object.freeze([
     label: 'a component with the Item sheet permitted, in the light colour scheme',
     state: 'disclosure-details',
     recipe: RUNEBLADE,
-    key: 'ingredient:rw-set-stock-g2:0',
+    key: 'ingredient:rw-set-stock:rw-set-stock-g2:0',
     expect: '[data-item-details-sheet]',
     query: { colorScheme: 'light' },
   }),

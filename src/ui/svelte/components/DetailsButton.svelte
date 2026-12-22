@@ -58,7 +58,7 @@
     padding: 0;
     overflow: visible;
     border: 0;
-    border-radius: 0;
+    border-radius: inherit;
     background: none;
     box-shadow: none;
     color: inherit;
@@ -78,6 +78,7 @@
     content: '';
     position: absolute;
     inset: 0;
+    border-radius: inherit;
   }
 
   /* Hover raises the press target's ground, the row's for a stretched one; nothing moves. */

@@ -119,14 +119,14 @@ const shippedBareButtons = () =>
   );
 
 describe('the module sheet and every component style against the published IconButton', () => {
-  // The 45: the twenty-seven family rules; eleven on a class a Fabricate caller writes on the button,
+  // The 46: the twenty-seven family rules; twelve on a class a Fabricate caller writes on the button,
   // which no published key writes; and seven under a pinned ancestor, one of them in a component.
-  it('reaches a published icon button through its twenty-seven family rules, of 45 that name its root', () => {
+  it('reaches a published icon button through its twenty-seven family rules, of 46 that name its root', () => {
     const shipped = census();
     assert.deepEqual(writtenOf(reachingOf(shipped)), [...ICON_BUTTON_FAMILY_RULES].sort(byName));
-    assert.equal(shipped.length, 45, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 46, 'the census of every selector naming the root');
     const inPartials = shipped.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 41, 'the partials were read');
+    assert.equal(inPartials, 42, 'the partials were read');
     assert.deepEqual(
       staleAncestors(ICON_BUTTON, shipped, publishedManagerClasses()),
       [],
