@@ -186,8 +186,8 @@ export const ALLOWED_ITEM_MEMBERS = Object.freeze({
     'text',
     'viewLabel',
   ]),
-  // An empty table's published action is its label alone; the press is `onEmptyAction`.
-  'DataTable.empty.action': Object.freeze(['label']),
+  // An empty table's published action is its label and glyph; the press is `onEmptyAction`.
+  'DataTable.empty.action': Object.freeze(['label', 'icon']),
   'FillBar.shares': Object.freeze(['weight', 'tone']),
   'Select.options': Object.freeze(['value', 'label', 'hint', 'icon', 'level']),
   'SortableList.items': Object.freeze(['id', 'label', 'detail']),

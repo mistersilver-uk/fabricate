@@ -94,6 +94,15 @@ export function chipCell(value) {
   return { text: label, tone: CHIP_CELL_TONES.includes(chip.tone) ? chip.tone : '', icon };
 }
 
+/**
+ * A text cell's value as `{ text, chip }`: a plain object's `text` as written, '' when it is not
+ * text, and its `chip` read as a chip cell's; any other value is the text itself, with no chip.
+ */
+export function textCell(value) {
+  if (!isPlainObject(value)) return { text: value ?? '', chip: null };
+  return { text: written(value.text), chip: chipCell(value.chip) };
+}
+
 /** A figure cell's text: a string or a number as written, anything else blank. */
 export const figureCell = written;
 

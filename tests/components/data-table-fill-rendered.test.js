@@ -1,0 +1,339 @@
+/**
+ * The published `DataTable` filling its box, measured in Chromium on the markup the seam draws:
+ * the frame taking a block's, a flex column's and a grid row's height, few rows leaving it full
+ * height with the pager at its foot, many rows scrolling beneath a header that stays at the top on
+ * an opaque ground over selected and toned rows while the pager and footer stay at the bottom,
+ * the overflow watch reading real layout, the scroll box's inset focus ring, a hidden heading
+ * drawing nothing while naming the table, and a text cell's chip on its words' line.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+
+import { chromium } from 'playwright';
+
+import { dataTablePage, drawnDataTables } from '../helpers/publishedDataTablePage.js';
+
+const repoRoot = resolve(import.meta.dirname, '../..');
+const WATCH = resolve(repoRoot, 'src/ui/svelte/actions/watchOverflow.js');
+
+const COLUMNS = Object.freeze([
+  { key: 'who', label: 'Character', cell: 'identity', rowHeader: true },
+  { key: 'underway', label: 'Underway' },
+  { key: 'awaiting', label: 'Awaiting action' },
+]);
+const LIMIT = Object.freeze({ text: 'At limit', tone: 'warning' });
+const rowsOf = (length) =>
+  Array.from({ length }, (_, index) => ({
+    id: `r${index}`,
+    who: { label: `Character ${index}`, sub: 'Ashfall Company' },
+    underway: index === 1 ? { text: '3', chip: LIMIT } : String(index % 4),
+    awaiting: 'Reported done',
+    ...(index % 5 === 2 && { tone: index % 10 === 2 ? 'info' : 'danger' }),
+  }));
+const table = (length, extra = {}) => ({
+  columns: COLUMNS,
+  rows: rowsOf(length),
+  rowKey: 'id',
+  heading: 'Characters',
+  count: length,
+  fill: true,
+  perPage: 50,
+  pagerPersistent: true,
+  ...extra,
+});
+
+const TABLES = {
+  few: table(3),
+  many: table(40, { selectedKey: 'r7', onSelectRow() {} }),
+  hidden: table(3, { headingHidden: true }),
+  plain: table(3, { fill: false, pagerPersistent: false }),
+};
+
+const BOX = 420;
+/** Each spot by its key: the table, and the box it is placed in. */
+const SPOTS = {
+  'few-block': ['few', `height:${BOX}px`],
+  'few-flex': ['few', `height:${BOX}px;display:flex;flex-direction:column`],
+  'few-grid': ['few', `height:${BOX}px;display:grid;grid-template-rows:60px 1fr`],
+  'many-block': ['many', `height:${BOX}px`],
+  'many-flex': ['many', `height:${BOX}px;display:flex;flex-direction:column`],
+  hidden: ['hidden', `height:${BOX}px`],
+  plain: ['plain', `height:${BOX}px`],
+};
+/** A grid box's first row and a flex box's first item: a toolbar above the table. */
+const TOOLBAR = '<div style="flex:none;height:60px"></div>';
+
+let browser;
+let tab;
+
+before(async () => {
+  const drawn = await drawnDataTables(TABLES, 'fabricate-data-table-fill-rendered-');
+  const hosts = Object.entries(SPOTS).map(([spot, [key, style]]) => {
+    const toolbar = /flex|grid/u.test(style) ? TOOLBAR : '';
+    return `<div data-spot="${spot}" style="width:900px;margin:8px 0;${style}">${toolbar}${drawn[key]}</div>`;
+  });
+  browser = await chromium.launch();
+  tab = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  await tab.setContent(dataTablePage(hosts.join('')), { waitUntil: 'load' });
+});
+
+after(async () => {
+  await browser?.close();
+});
+
+/** The spot's box, frame, scroll box, header row, pager and footer edges, as drawn. */
+const geometryOf = (spot) =>
+  tab.evaluate((at) => {
+    const host = document.querySelector(`[data-spot="${at}"]`);
+    const rect = (node) => node?.getBoundingClientRect().toJSON() ?? null;
+    const scroll = host.querySelector('.fabricate-data-table-scroll');
+    return {
+      host: rect(host),
+      frame: rect(host.querySelector('.fabricate-data-table')),
+      scroll: rect(scroll),
+      head: rect(host.querySelector('thead th')),
+      pager: rect(host.querySelector('.fabricate-pagination')),
+      overflows: scroll.scrollHeight > scroll.clientHeight,
+      scrollTop: scroll.scrollTop,
+      range: scroll.scrollHeight - scroll.clientHeight,
+    };
+  }, spot);
+
+const scrollTo = (spot, share) =>
+  tab.evaluate(
+    ([at, part]) => {
+      const scroll = document.querySelector(`[data-spot="${at}"] .fabricate-data-table-scroll`);
+      scroll.scrollTop = Math.round((scroll.scrollHeight - scroll.clientHeight) * part);
+    },
+    [spot, share]
+  );
+
+describe('a filled DataTable, rendered', () => {
+  it('takes the height of a block, and of the room a flex column or grid row leaves it', async () => {
+    const block = await geometryOf('few-block');
+    assert.equal(block.frame.height, BOX, 'a block of 420px');
+    for (const spot of ['few-flex', 'few-grid']) {
+      const { frame, host } = await geometryOf(spot);
+      assert.equal(frame.height, BOX - 60, `${spot}: the room under a 60px toolbar`);
+      assert.equal(frame.bottom, host.bottom, `${spot}: down to the box's foot`);
+    }
+  });
+
+  it('leaves the frame full height over few rows, its pager at the foot', async () => {
+    const { frame, scroll, pager, overflows } = await geometryOf('few-block');
+    assert.ok(!overflows, 'three rows fit');
+    assert.ok(pager, 'the persistent pager is drawn');
+    assert.equal(pager.bottom, frame.bottom - 1, 'the pager sits on the frame`s bottom border');
+    assert.equal(scroll.bottom, pager.top, 'the scroll box takes all the room above it');
+    const heights = (spot) =>
+      tab.evaluate(
+        (at) =>
+          [...document.querySelectorAll(`[data-spot="${at}"] tbody tr`)].map(
+            (row) => row.getBoundingClientRect().height
+          ),
+        spot
+      );
+    assert.deepEqual(await heights('few-block'), await heights('plain'), 'rows keep their height');
+  });
+
+  it('draws an unfilled table at its content`s height, whatever its box', async () => {
+    const { frame } = await geometryOf('plain');
+    assert.ok(frame.height < BOX - 50, `${frame.height}px is the rows' own height`);
+  });
+
+  it('scrolls many rows beneath a header that stays at the top, the pager staying at the bottom', async () => {
+    for (const spot of ['many-block', 'many-flex']) {
+      const unscrolled = await geometryOf(spot);
+      assert.ok(unscrolled.overflows, `${spot}: forty rows overflow`);
+      assert.ok(unscrolled.frame.bottom <= unscrolled.host.bottom, `${spot}: inside its box`);
+      await scrollTo(spot, 0.5);
+      const scrolled = await geometryOf(spot);
+      assert.ok(scrolled.scrollTop > 0, `${spot}: it scrolled`);
+      assert.equal(scrolled.head.top, scrolled.scroll.top, `${spot}: the header holds the top`);
+      assert.equal(scrolled.pager.bottom, scrolled.frame.bottom - 1, `${spot}: the pager holds`);
+      assert.deepEqual(scrolled.frame, unscrolled.frame, `${spot}: the frame never moves`);
+      await scrollTo(spot, 0);
+    }
+  });
+
+  it('draws its header on an opaque ground over every row scrolled beneath it', async () => {
+    const spot = 'many-block';
+    // A clip of the page where the header cells are drawn now, since an element screenshot would
+    // scroll the rows back to rest.
+    const header = async () => {
+      const clip = await tab.evaluate(
+        ([at, CORNER]) => {
+          const cells = [...document.querySelectorAll(`[data-spot="${at}"] thead th`)];
+          const first = cells[0].getBoundingClientRect();
+          const last = cells.at(-1).getBoundingClientRect();
+          // Whole pixels inside the frame's 11px corners: a fractional edge, and the corner's
+          // anti-aliased clip, blend with the row drawn past them.
+          const top = Math.ceil(first.top);
+          const left = Math.ceil(first.left) + CORNER;
+          return {
+            x: left,
+            y: top,
+            width: Math.floor(last.right) - CORNER - left,
+            height: Math.floor(first.bottom) - top,
+          };
+        },
+        [spot, 11]
+      );
+      return tab.screenshot({ clip });
+    };
+    await tab.evaluate(
+      (at) => document.querySelector(`[data-spot="${at}"]`).scrollIntoView(),
+      spot
+    );
+    // Scrolls the row keyed `key` up under the header, which then stands over its top.
+    const underHeader = (key) =>
+      tab.evaluate(
+        ([at, rowKey]) => {
+          const host = document.querySelector(`[data-spot="${at}"]`);
+          const scroll = host.querySelector('.fabricate-data-table-scroll');
+          const head = host.querySelector('thead th').getBoundingClientRect();
+          const row = host.querySelectorAll('tbody tr')[Number(rowKey.slice(1))];
+          scroll.scrollTop += Math.round(row.getBoundingClientRect().top - head.top);
+        },
+        [spot, key]
+      );
+    // An untoned row under the header is the reference, so each image is taken stuck at one place.
+    await underHeader('r4');
+    const resting = await header();
+    // Each of the selected, info- and danger-toned rows in turn sits under the header.
+    for (const key of ['r7', 'r2', 'r12']) {
+      await underHeader(key);
+      const hit = await tab.evaluate((at) => {
+        const head = document.querySelector(`[data-spot="${at}"] thead th`);
+        const box = head.getBoundingClientRect();
+        return document.elementFromPoint(box.left + 4, box.top + box.height / 2) === head;
+      }, spot);
+      assert.ok(hit, `${key}: the header, not the row, is under the pointer`);
+      assert.ok((await header()).equals(resting), `${key}: the header draws as over a plain row`);
+    }
+    await scrollTo(spot, 0);
+  });
+
+  it('keeps the sideways edge cue over the header it scrolls beneath', async () => {
+    const order = await tab.evaluate(() => {
+      const host = document.querySelector('[data-spot="many-block"]');
+      const scroll = host.querySelector('.fabricate-data-table-scroll');
+      const head = getComputedStyle(host.querySelector('thead th'));
+      return {
+        head: Number(head.zIndex),
+        before: Number(getComputedStyle(scroll, '::before').zIndex),
+        after: Number(getComputedStyle(scroll, '::after').zIndex),
+      };
+    });
+    assert.ok(order.before > order.head && order.after > order.head, JSON.stringify(order));
+  });
+});
+
+describe('the overflow watch, on real layout', () => {
+  it('reports many rows as overflowing, few as fitting, and a box grown to fit them', async () => {
+    const source = readFileSync(WATCH, 'utf8');
+    await tab.addScriptTag({
+      type: 'module',
+      content: `${source}\nwindow.fabricateWatchOverflow = watchOverflow;`,
+    });
+    await tab.waitForFunction(() => typeof window.fabricateWatchOverflow === 'function');
+    const reports = await tab.evaluate(async () => {
+      const seen = {};
+      for (const spot of ['few-block', 'many-block']) {
+        const scroll = document.querySelector(`[data-spot="${spot}"] .fabricate-data-table-scroll`);
+        seen[spot] = [];
+        window.fabricateWatchOverflow(scroll, (overflowing) => seen[spot].push(overflowing));
+      }
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      document.querySelector('[data-spot="many-block"]').style.height = '4000px';
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return seen;
+    });
+    assert.equal(reports['few-block'].at(-1), false);
+    assert.equal(reports['many-block'][0], true);
+    assert.equal(reports['many-block'].at(-1), false, 'a box tall enough for every row fits');
+    await tab.evaluate(() => {
+      document.querySelector('[data-spot="many-block"]').style.height = '420px';
+    });
+  });
+});
+
+describe('a filled DataTable`s scroll box, focused from the keyboard', () => {
+  it('draws the accent ring inside the frame, where nothing clips it', async () => {
+    // The component writes the stop while it overflows (`data-table-fill-mounted.test.js`).
+    await tab.evaluate(() => {
+      const scroll = document.querySelector(
+        '[data-spot="many-block"] .fabricate-data-table-scroll'
+      );
+      scroll.setAttribute('tabindex', '0');
+      for (const control of document.querySelectorAll('button, input, [tabindex]')) {
+        if (control !== scroll) control.setAttribute('tabindex', '-1');
+      }
+    });
+    await tab.keyboard.press('Tab');
+    const ring = await tab.evaluate(() => {
+      const scroll = document.activeElement;
+      const style = getComputedStyle(scroll);
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--fab-accent)';
+      scroll.append(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        focused: scroll.classList.contains('fabricate-data-table-scroll'),
+        visible: scroll.matches(':focus-visible'),
+        style: style.outlineStyle,
+        width: style.outlineWidth,
+        offset: style.outlineOffset,
+        colour: style.outlineColor === accent,
+      };
+    });
+    assert.deepEqual(ring, {
+      focused: true,
+      visible: true,
+      style: 'solid',
+      width: '2px',
+      offset: '-2px',
+      colour: true,
+    });
+    assert.equal((await geometryOf('many-block')).scrollTop, 0, 'at rest before the key');
+    await tab.keyboard.press('PageDown');
+    // The keyboard scrolls it: the wait fails the test if it never moves.
+    await tab.waitForFunction(() => document.activeElement.scrollTop > 0, undefined, {
+      timeout: 2000,
+    });
+  });
+});
+
+describe('a hidden heading, rendered', () => {
+  it('draws no caption band, and still names the table', async () => {
+    const { scroll, head } = await geometryOf('hidden');
+    assert.equal(head.top, scroll.top, 'the header row opens the frame');
+    const named = tab.locator('[data-spot="hidden"]').getByRole('table', { name: 'Characters 3' });
+    assert.equal(await named.count(), 1);
+  });
+});
+
+describe('a text cell`s chip, rendered', () => {
+  it('sits after the words on their line, inside the cell', async () => {
+    const pair = await tab.evaluate(() => {
+      const host = document.querySelector('[data-spot="few-block"]');
+      const cell = host.querySelectorAll('tbody tr')[1].querySelectorAll('td')[0];
+      const chip = cell.querySelector('.manager-chip').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(cell.querySelector('.fabricate-data-table-text-chip').firstChild);
+      const words = range.getBoundingClientRect();
+      const box = cell.getBoundingClientRect();
+      return {
+        after: chip.left - words.right,
+        middle: Math.abs(chip.top + chip.height / 2 - (words.top + words.height / 2)),
+        inside: chip.right <= box.right && chip.left >= box.left,
+      };
+    });
+    assert.ok(pair.after >= 4 && pair.after <= 12, `${pair.after}px between the words and chip`);
+    assert.ok(pair.middle <= 2, 'on one line');
+    assert.ok(pair.inside);
+  });
+});

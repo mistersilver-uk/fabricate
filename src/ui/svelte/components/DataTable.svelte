@@ -17,7 +17,8 @@
   and neither a press nor focus in an actions cell selects the row.
   Each action button's id is `idStem` (default an instance id), the encoded row key and the encoded
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
-  when passed, else the text.
+  when passed, else the text: a value or `{ text, chip }`, the chip read as a chip cell's and drawn
+  after the words, a row header's button and the column's sorting unchanged.
 
   A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
   then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
@@ -28,13 +29,19 @@
   `minWidth` is a floor the table scrolls to keep, which a hidden column does not.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
-  `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
+  `{ label, icon }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,
   whose press calls `onEmptyAction()`, drawn only with a non-blank label and a handler.
 
   `hint` is a second caption line, outside the table's accessible name, that describes the table
   through `aria-describedby`. `footer` is a snippet drawn inside the frame after the scroll container
   and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
   `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
+  `pagerPersistent: true` draws the pager however few rows there are, as `Pagination`'s `persistent`.
+  `headingHidden: true` keeps the heading and count as the table's name and draws neither.
+
+  `fill: true` takes the height of the box the table is placed in, which must have one: its rows
+  scroll under a header on an opaque ground, the pager and footer stay at the bottom, and the
+  scroll box is a region named as the table and a Tab stop only while it overflows.
 
   Copy: `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel,
   perPageLabel, rangeTemplate, pageTemplate }`, the pager's own copy, a blank or missing one keeping
@@ -54,23 +61,22 @@
 <script>
   import { getContext } from 'svelte';
 
-  import Button from './Button.svelte';
   import Chip from './Chip.svelte';
+  import DataTableActions from './DataTableActions.svelte';
   import DataTableIdentity from './DataTableIdentity.svelte';
   import DataTableProgress from './DataTableProgress.svelte';
-  import EmptyState from './EmptyState.svelte';
-  import IconButton from './IconButton.svelte';
+  import DataTableStatus from './DataTableStatus.svelte';
   import Pagination from './Pagination.svelte';
+  import { watchOverflow } from '../actions/watchOverflow.js';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import {
-    actionElementId,
-    actionsCell,
     cellKind,
     chipCell,
     encodeIdPart,
     figureCell,
     hideBelowClass,
     hideBelowOf,
+    textCell,
   } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
 
@@ -79,6 +85,7 @@
     rows = [],
     rowKey,
     heading = '',
+    headingHidden = false,
     count = null,
     total = null,
     search = undefined,
@@ -94,6 +101,7 @@
     onPageChange = () => {},
     onPerPageChange = () => {},
     pagerDensity = 'default',
+    pagerPersistent = false,
     paginationLabels = {},
     loading = false,
     error = '',
@@ -105,6 +113,7 @@
     onCellAction = null,
     actionsLabel = '',
     rowTone = undefined,
+    fill = false,
     rowAction = () => {},
     class: extraClass = '',
     ...rest
@@ -115,7 +124,11 @@
   const id = $props.id();
   const hasRungs = $derived(columns.some(hideBelowOf));
   const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
-  const rootFlags = $derived([onSelectRow && 'is-selectable', hasRungs && 'has-hide-below']);
+  const rootFlags = $derived([
+    onSelectRow && 'is-selectable',
+    hasRungs && 'has-hide-below',
+    fill === true && 'is-fill',
+  ]);
   const classes = $derived(
     ['fabricate-data-table', ...rootFlags, extraClass].filter(Boolean).join(' ')
   );
@@ -128,11 +141,6 @@
   });
 
   const isText = (value) => typeof value === 'string' && value.trim() !== '';
-  // A published `empty.action` is `{ label }`, pressed through `onEmptyAction`; Fabricate's own is a snippet.
-  const emptyAction = $derived(
-    onEmptyAction && isText(empty?.action?.label) ? empty.action.label : ''
-  );
-  const pressEmpty = () => onEmptyAction();
 
   const keyOf = (row, index) => (typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey]);
 
@@ -185,8 +193,6 @@
     onSelectRow(row);
   }
 
-  const act = (key, action) => onCellAction?.(key, action.id);
-
   // The row header's id, written only beside an actions column, describes each action in its row, so a user tabbing through the actions hears whose they are.
   // It ends `-_`, which no encoded part spells, so it never meets an action's id or the table's own.
   const hasRowHeader = $derived(columns.some((column) => column.rowHeader));
@@ -194,49 +200,20 @@
   const rowHeaderId = (key) => `${stem}-${encodeIdPart(key)}-_`;
   const describedByRow = (key) => (hasRowHeader ? rowHeaderId(key) : undefined);
 
-  // An icon action's tooltip is its only visible name, so an unavailable one shows the name and then the reason; a worded action shows its name, so its tooltip is the reason alone.
-  function iconTooltip(action) {
-    if (!action.disabledReason) return undefined;
-    return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
-      name: action.label,
-      reason: action.disabledReason,
-    });
-  }
-
   // Without a `cell` snippet, a selectable table's row header is a button carrying `aria-current`, the keyboard path to selection; its press and focus reach the row's own handlers.
   const selectsByHeader = (c) => !cell && c.rowHeader && ['text', 'identity'].includes(cellKind(c));
+
+  // A filled table's scroll box is a named region and a Tab stop only while it overflows, so the keyboard scrolls it.
+  let overflowing = $state(false);
+  const scrollStop = $derived(fill === true && overflowing);
+  const reportOverflow = (next) => (overflowing = next);
+  // With no search or hint beside them, a hidden heading and count take the caption's band too.
+  const hidesCaption = $derived(headingHidden === true && !search && !hint);
+  const hiddenClass = (base) => (headingHidden === true ? `${base} visually-hidden` : base);
 
   const turnPage = (next) => onPageChange(next);
   const changePerPage = (size) => onPerPageChange(size);
 </script>
-
-{#snippet actionButton(key, action)}
-  {#if action.icon}
-    <IconButton
-      id={actionElementId(stem, key, action.id)}
-      icon={action.icon}
-      ariaLabel={action.label}
-      role={action.role}
-      size="28"
-      unavailable={action.disabled}
-      description={action.disabledReason}
-      tooltip={iconTooltip(action)}
-      aria-describedby={describedByRow(key)}
-      onclick={() => act(key, action)}
-    />
-  {:else}
-    <Button
-      id={actionElementId(stem, key, action.id)}
-      role={action.role}
-      size="28"
-      unavailable={action.disabled}
-      description={action.disabledReason}
-      tooltip={action.disabledReason}
-      aria-describedby={describedByRow(key)}
-      onclick={() => act(key, action)}>{action.label}</Button
-    >
-  {/if}
-{/snippet}
 
 {#snippet content(row, column, index)}
   {@const kind = cellKind(column)}
@@ -255,27 +232,52 @@
     />
   {:else if kind === 'actions'}
     {@const key = keyOf(row, index)}
-    <span class="fabricate-data-table-actions">
-      {#each actionsCell(value) as action (String(action.id))}{@render actionButton(
-          key,
-          action
-        )}{/each}
-    </span>
-  {:else if cell}{@render cell(row, column, index)}{:else}{value ?? ''}{/if}
+    <DataTableActions
+      {value}
+      {stem}
+      rowKey={key}
+      describedBy={describedByRow(key)}
+      onAction={onCellAction}
+    />
+  {:else if cell}{@render cell(row, column, index)}
+  {:else}
+    {@const text = textCell(value)}
+    {#if text.chip}<span class="fabricate-data-table-text-chip"
+        >{text.text}<Chip density="row" tone={text.chip.tone} icon={text.chip.icon}
+          >{text.chip.text}</Chip
+        ></span
+      >{:else}{text.text}{/if}
+  {/if}
 {/snippet}
 
 <div class={classes} {...rest}>
-  <div class="fabricate-data-table-scroll">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div
+    class="fabricate-data-table-scroll"
+    use:watchOverflow={fill === true ? reportOverflow : null}
+    role={scrollStop ? 'region' : undefined}
+    tabindex={scrollStop ? 0 : undefined}
+    aria-labelledby={scrollStop ? `${id}-heading ${id}-count` : undefined}
+    data-keyboard-focus={scrollStop ? 'true' : undefined}
+  >
     <table
       class="fabricate-data-table-table"
       aria-labelledby={`${id}-heading ${id}-count`}
       aria-describedby={hint ? `${id}-hint` : undefined}
       aria-busy={loading || undefined}
     >
-      <caption class="fabricate-data-table-caption">
+      <caption
+        class={hidesCaption
+          ? 'fabricate-data-table-caption visually-hidden'
+          : 'fabricate-data-table-caption'}
+      >
         <span class="fabricate-data-table-caption-line">
-          <span class="fabricate-data-table-heading" id={`${id}-heading`}>{heading}</span>
-          <span class="fabricate-data-table-count" id={`${id}-count`}>{shownCount}</span>
+          <span class={hiddenClass('fabricate-data-table-heading')} id={`${id}-heading`}
+            >{heading}</span
+          >
+          <span class={hiddenClass('fabricate-data-table-count')} id={`${id}-count`}
+            >{shownCount}</span
+          >
           {#if search}<span class="fabricate-data-table-search">{@render search()}</span>{/if}
         </span>
         {#if hint}<span class="fabricate-data-table-hint" id={`${id}-hint`}>{hint}</span>{/if}
@@ -367,20 +369,7 @@
         {:else}
           <tr class="fabricate-data-table-status-row">
             <td class="fabricate-data-table-status" colspan={Math.max(1, columns.length)}>
-              {#if phase === 'loading'}
-                <p role="status">{localizeOr('FABRICATE.Common.Picker.Loading', 'Loading…')}</p>
-              {:else if phase === 'error'}
-                <p role="alert">{error}</p>
-              {:else}
-                <EmptyState
-                  icon={empty?.icon ?? ''}
-                  title={empty?.title ?? ''}
-                  hint={empty?.hint ?? ''}
-                  >{#if typeof empty?.action === 'function'}{@render empty.action()}{:else if emptyAction}<Button
-                      onclick={pressEmpty}>{emptyAction}</Button
-                    >{/if}</EmptyState
-                >
-              {/if}
+              <DataTableStatus {phase} {error} {empty} {onEmptyAction} />
             </td>
           </tr>
         {/if}
@@ -395,6 +384,7 @@
       pageSizeOptions={perPageOptions}
       onPageChange={turnPage}
       onPageSizeChange={changePerPage}
+      persistent={pagerPersistent === true}
       density={pagerDensity === 'compact' ? 'compact' : 'default'}
       edge={pagerDensity === 'compact'}
       ariaLabel={paginationLabels?.ariaLabel ?? ''}
