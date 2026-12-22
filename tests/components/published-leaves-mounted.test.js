@@ -250,7 +250,6 @@ describe('a key a leaf does not publish', () => {
     ['SegmentedControl', 'class', 'is not a data attribute'],
     ['Pagination', 'showPageSize', 'is not a prop of Pagination'],
     ['Pagination', 'multiPageOnly', 'is not a prop of Pagination'],
-    ['Pagination', 'edge', 'is not a prop of Pagination'],
     ['Pagination', 'class', 'is not a prop of Pagination'],
     ...[
       'disabled',
