@@ -34,10 +34,23 @@ before(async () => {
       ['danger', 'ArmedDangerButton', PROPS],
       ['accent', 'ArmedDangerButton', { ...PROPS, tone: 'accent', armedLabel: 'Confirm award' }],
       ['narrow', 'ArmedDangerButton', PROPS],
+      ['narrow-field', 'ArmedDangerButton', { ...PROPS, field: true }],
+      ['tight', 'ArmedDangerButton', PROPS],
+      ['wide-field', 'ArmedDangerButton', { ...PROPS, field: true }],
+      ['check', 'ArmedDangerButton', { ...PROPS, tone: 'accent', armedIcon: '' }],
       ['busy', 'ArmedDangerButton', { ...PROPS, busy: true, busyLabel: 'Failing…' }],
     ],
-    css: '[data-case]{width:520px}[data-case="narrow"]{width:240px}',
+    css: '[data-case]{width:520px}[data-case="narrow"],[data-case="narrow-field"]{width:240px}[data-case="tight"]{width:140px}',
     components: ['ArmedDangerButton'],
+  });
+  await page.tab.evaluate(() => {
+    for (const id of ['narrow-field', 'wide-field']) {
+      const host = document.querySelector(`[data-case="${id}"] .fab-armed-row-field`);
+      const chip = document.createElement('span');
+      chip.style.cssText =
+        'display:inline-block;width:150px;height:28px;box-sizing:border-box;border:1px solid';
+      host.append(chip);
+    }
   });
 });
 
@@ -53,8 +66,9 @@ const layoutOf = (id) =>
       const { left, right, top, bottom, height } = element.getBoundingClientRect();
       return { left, right, top, bottom, height };
     };
-    const [keep, confirm] = row.querySelectorAll('button');
+    const [keep, confirm] = row.querySelector('.fab-armed-row-pair').querySelectorAll('button');
     const sentence = row.querySelector('.fab-armed-row-consequence');
+    const field = row.querySelector('.fab-armed-row-field');
     const style = getComputedStyle(sentence);
     return {
       row: box(row),
@@ -63,6 +77,7 @@ const layoutOf = (id) =>
       sentence: box(sentence),
       font: [style.fontSize, style.lineHeight],
       overflows: row.scrollWidth > row.clientWidth,
+      field: field ? box(field) : null,
     };
   }, id);
 
@@ -77,7 +92,7 @@ describe('the published ArmedDangerButton as a confirm row in Chromium', () => {
   it('keeps the two controls together at the end of a wide row, beside the sentence', async () => {
     const { row, keep, confirm, sentence } = await layoutOf('danger');
     assert.equal(Math.round(confirm.right), Math.round(row.right), 'the confirm ends the row');
-    assert.equal(Math.round(confirm.left - keep.right), 4, 'the keep control is 4px before it');
+    assert.equal(Math.round(confirm.left - keep.right), 8, 'the keep control is 8px before it');
     assert.ok(sentence.right <= keep.left, 'the sentence stands before the controls');
     assert.ok(Math.abs(sentence.top + sentence.bottom - (keep.top + keep.bottom)) < 20);
   });
@@ -88,6 +103,45 @@ describe('the published ArmedDangerButton as a confirm row in Chromium', () => {
     assert.equal(keep.top, confirm.top, 'and stay on one line');
     assert.ok(confirm.right <= row.right + 0.5 && keep.left >= row.left - 0.5);
     assert.equal(overflows, false);
+  });
+
+  it('drops a field to its own line first in a narrow row, and overflows nothing', async () => {
+    const { row, field, keep, confirm, sentence, overflows } = await layoutOf('narrow-field');
+    assert.ok(field.bottom <= keep.top, 'the field stands above the keep control and the confirm');
+    assert.ok(sentence.bottom <= field.top, 'under the sentence');
+    assert.equal(keep.top, confirm.top, 'the keep control and the confirm stay on one line');
+    assert.ok(field.right <= row.right + 0.5 && confirm.right <= row.right + 0.5);
+    assert.equal(overflows, false);
+  });
+
+  it('keeps a field beside the keep control and the confirm in a wide row', async () => {
+    const { row, field, keep, confirm } = await layoutOf('wide-field');
+    assert.ok(field.right <= keep.left && field.top < keep.bottom, 'one line');
+    assert.equal(Math.round(confirm.right), Math.round(row.right));
+    assert.equal(
+      Math.round(keep.left - field.right),
+      8,
+      'the field is 8px before the keep control'
+    );
+  });
+
+  it('never splits the keep control from the confirm, even where the row cannot hold them', async () => {
+    const { keep, confirm } = await layoutOf('tight');
+    assert.equal(keep.top, confirm.top);
+  });
+
+  it('draws a check on an accent confirm that names no glyph, and the triangle on a danger one', async () => {
+    const glyphs = await page.tab.evaluate(() =>
+      Object.fromEntries(
+        ['check', 'danger'].map((id) => [
+          id,
+          document.querySelector(`[data-case="${id}"] .fab-armed-row-pair button:last-child i`)
+            .className,
+        ])
+      )
+    );
+    assert.match(glyphs.check, /fa-check/);
+    assert.match(glyphs.danger, /fa-circle-xmark/);
   });
 
   it('fills the confirm in the danger family by default and in the primary family in the accent tone', async () => {

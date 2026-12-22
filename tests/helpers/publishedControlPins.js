@@ -823,6 +823,7 @@ export const FORWARDED_CALLBACKS = Object.freeze({
     },
     onDisarm: {
       by: ['handleKeydown', 'handleBlur', 'keep', 'handleRowKeydown', 'handleRowFocusout'],
+      listeners: ['handleDocumentFocusin'],
       as: ['onkeydown', 'onblur', 'onclick'],
       events: ['onkeydown', 'onfocusout'],
       heldBy:

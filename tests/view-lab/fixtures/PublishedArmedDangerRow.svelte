@@ -1,9 +1,11 @@
 <!--
-  A View Lab specimen, not a Fabricate surface. It mounts the published `ArmedDangerButton`, armed with a keep label so it draws as a confirm row, through
-  the page-session seam `game.fabricate.api.ui` binds, as a companion does, in the three rows an
-  ending arms: a danger row (Fail), an accent row (Award) and an accent row whose `field` slot holds
-  a popover-form `DurationField` the companion mounts into `handle.slot('field')` (Extend). Every
-  word is a companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it for
+  A View Lab specimen, not a Fabricate surface. It mounts the published `ArmedDangerButton` through
+  the page-session seam `game.fabricate.api.ui` binds, as a companion does, in six states: idle (the
+  single button, with a keep label stated), and armed as a confirm row, a danger row (Fail), an
+  accent row (Award), a busy row, and an accent row whose `field` slot holds a popover-form
+  `DurationField` the companion mounts into `handle.slot('field')` (Extend), once at the column's
+  width and once in a 240px well. Every word is a
+  companion's final text, so none is localized. `tests/view-lab/mount.js` mounts it for
   `?specimen=published-armed-danger-row` only.
 
   The ground is one 520px column on `--fab-bg-2`, each row a target a case addresses by its
@@ -15,6 +17,13 @@
   function ignore() {}
 
   const ROWS = Object.freeze({
+    // Armed in place later, so at rest it is the single button and draws no row.
+    idle: {
+      idleLabel: 'Fail',
+      keepLabel: 'Keep it',
+      armedLabel: 'Confirm failure',
+      armedIcon: 'fas fa-circle-xmark',
+    },
     fail: {
       idleLabel: 'Fail',
       consequence: 'It ends as failed. Nothing is paid and the holder loses 2 standing.',
@@ -33,7 +42,29 @@
       armedIcon: 'fas fa-trophy',
       tone: 'accent',
     },
+    // The write in flight: the confirm shows its busy words and the keep control is dimmed.
+    busy: {
+      idleLabel: 'Fail',
+      consequence: 'It ends as failed. Nothing is paid and the holder loses 2 standing.',
+      keepLabel: 'Keep it',
+      armedLabel: 'Confirm failure',
+      armedIcon: 'fas fa-circle-xmark',
+      armed: true,
+      busy: true,
+      busyLabel: 'Failing…',
+    },
     extend: {
+      idleLabel: 'Extend',
+      consequence: 'Give them more time. Nothing else changes.',
+      keepLabel: 'Keep it',
+      armed: true,
+      armedLabel: 'Extend',
+      armedIcon: 'fas fa-clock',
+      tone: 'accent',
+      field: true,
+    },
+    // The same row in a 240px well: the field drops to its own line above Keep it and Extend.
+    narrow: {
       idleLabel: 'Extend',
       consequence: 'Give them more time. Nothing else changes.',
       keepLabel: 'Keep it',
@@ -54,6 +85,7 @@
       props: { ...ROWS[key], onArm: ignore, onConfirm: ignore, onDisarm: ignore },
     });
     if (!ROWS[key].field) return [handle];
+
     const host = target.ownerDocument.createElement('span');
     handle.slot('field').append(host);
     const field = mount('DurationField', {
@@ -86,6 +118,10 @@
 </div>
 
 <style>
+  [data-lab-armed-row='narrow'] {
+    width: 240px;
+  }
+
   .published-armed-row-ground {
     box-sizing: border-box;
     display: grid;

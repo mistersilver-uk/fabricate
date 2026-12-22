@@ -1,4 +1,3 @@
-// ratchet-exempt(file-size): the harness closure list gains the one raw module the shared armed control now imports
 /** Mounted behaviour of the GM Knowledge surface. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,12 +52,10 @@ const harness = createMountedComponentHarness({
     'src/systems/companionCheckEvaluation.js',
     'src/systems/normalize/checkEvaluation.js',
   ],
-  // Both lists are inlined here, following the tool-studio-mounted precedent. A `.svelte` the
-  // tree renders but the allowlist omits HANGS this file (reported as `# cancelled`) rather
-  // than failing it — except for `Medallion`, which is on `SHARED_PRIMITIVES`, so
-  // its omission is the named failure of `mounted-harness-primitive-allowlist.test.js`. It
-  // is still listed here rather than reached through `CRAFTING_APP_COMPILED_MODULES`, which
-  // this suite does not spread.
+  // Both lists are inlined here, following the tool-studio-mounted precedent. A `.svelte` the tree
+  // renders but the allowlist omits HANGS this file (`# cancelled`) rather than failing it, except
+  // `Medallion`, on `SHARED_PRIMITIVES`, which `mounted-harness-primitive-allowlist.test.js` names.
+  // It is listed here, not reached through `CRAFTING_APP_COMPILED_MODULES`, which this suite does not spread.
   compiledModules: [
     'src/ui/svelte/components/Medallion.svelte',
     // The actor portrait. The roster row and the detail header render it.

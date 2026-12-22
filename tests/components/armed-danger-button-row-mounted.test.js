@@ -153,6 +153,12 @@ function focusout(from, to = null) {
   flushSync();
 }
 
+/** A focus arriving on `to`, as the document hears it whatever its row heard. */
+function focusin(to) {
+  to.dispatchEvent(new document.defaultView.FocusEvent('focusin', { bubbles: true }));
+  flushSync();
+}
+
 /** Past the microtask focus moves on and one animation frame, where focus returns. */
 const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
 
@@ -176,6 +182,16 @@ describe('ArmedDangerButton as a confirm row draws its sentence, its keep contro
     assert.ok(!confirm.classList.contains('is-danger'));
   });
 
+  it('draws a check on an accent confirm that names no glyph, and the triangle on a danger one', async () => {
+    const accent = await mountRow({ tone: 'accent', armedIcon: '' });
+    assert.ok(accent.confirm.querySelector('i.fa-check'), 'a check, not a warning');
+    assert.ok(!accent.confirm.querySelector('i.fa-triangle-exclamation'));
+    const danger = await mountRow({ armedIcon: '' });
+    assert.ok(danger.confirm.querySelector('i.fa-triangle-exclamation'));
+    const named = await mountRow({ tone: 'accent' });
+    assert.ok(named.confirm.querySelector('i.fa-clock'), 'a named glyph wins');
+  });
+
   it('reads any other tone as danger, and draws the 28 rung whatever the size', async () => {
     const { confirm } = await mountRow({ tone: 'loud', size: '38' });
     assert.ok(confirm.classList.contains('is-danger'));
@@ -187,6 +203,18 @@ describe('ArmedDangerButton as a confirm row draws its sentence, its keep contro
     const id = row.getAttribute('aria-labelledby');
     assert.equal(row.getAttribute('role'), 'group');
     assert.equal(document.querySelector(`#${id}`).textContent, PROPS.consequence);
+  });
+
+  it('names a row with no sentence by armedAriaLabel, and leaves it no group with neither', async () => {
+    const named = await mountRow({ consequence: '', armedAriaLabel: 'Extend the work' });
+    assert.equal(named.row.getAttribute('role'), 'group');
+    assert.equal(named.row.getAttribute('aria-label'), 'Extend the work');
+    assert.equal(named.row.getAttribute('aria-labelledby'), null);
+    const bare = await mountRow({ consequence: '' });
+    assert.equal(bare.row.getAttribute('role'), null);
+    assert.equal(bare.row.getAttribute('aria-label'), null);
+    const sentenced = await mountRow({ armedAriaLabel: 'Extend the work' });
+    assert.equal(sentenced.row.getAttribute('aria-label'), null, 'the sentence names it');
   });
 });
 
@@ -229,6 +257,19 @@ describe('ArmedDangerButton as a confirm row disarms on Escape, keep and focus l
     assert.equal(disarmed.length, 0);
   });
 
+  it('leaves an Escape that ends an IME composition alone', async () => {
+    const { confirm, disarmed } = await mountRow();
+    confirm.dispatchEvent(
+      new document.defaultView.KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+      })
+    );
+    assert.equal(disarmed.length, 0);
+  });
+
   it('calls onDisarm for the keep control, and never onConfirm', async () => {
     const { keep, confirmed, disarmed } = await mountRow();
     keep.click();
@@ -263,6 +304,7 @@ describe('ArmedDangerButton as a confirm row disarms on Escape, keep and focus l
     const { row, keep, disarmed } = await mountRow();
     row.dispatchEvent(new document.defaultView.MouseEvent('pointerdown', { bubbles: true }));
     focusout(keep);
+    focusin(document.body);
     assert.equal(disarmed.length, 0, 'a press never disarms');
     await settle();
     focusout(keep);
@@ -288,6 +330,7 @@ describe('ArmedDangerButton as a confirm row keeps the confirm focused and inert
     const { confirm, keep, disarmed } = await mountRow({ busy: true, busyLabel: 'Extending…' });
     escape(confirm);
     focusout(confirm);
+    focusin(document.body);
     keep.click();
     flushSync();
     assert.equal(disarmed.length, 0);
@@ -349,6 +392,38 @@ describe('ArmedDangerButton as a confirm row counts a panel opened from its fiel
     assert.ok(document.activeElement === trigger, 'focus returned to the chip');
   });
 
+  it('disarms when focus moves from inside the panel to a page control', async () => {
+    const { panel, disarmed } = await openedField();
+    focusin(panel.querySelector('input, button'));
+    assert.equal(disarmed.length, 0, 'focus within the panel is inside');
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    focusin(outside);
+    outside.remove();
+    assert.equal(disarmed.length, 1, 'the panel is outside the row, so only the document hears it');
+  });
+
+  it('reports one focus move once, whether the row’s focusout or the document’s focusin heard it', async () => {
+    const { confirm, disarmed } = await mountRow();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    focusout(confirm, outside);
+    focusin(outside);
+    outside.remove();
+    assert.equal(disarmed.length, 1);
+  });
+
+  it('stops listening to the document once the row is put away', async () => {
+    const { update, disarmed } = await mountRow();
+    await update({ armed: false });
+    assert.equal(disarmed.length, 0, 'putting the row away reports nothing');
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    focusin(outside);
+    outside.remove();
+    assert.equal(disarmed.length, 0, 'nothing hears a focus move now');
+  });
+
   it('disarms on the next Escape, which no panel holds', async () => {
     const { trigger, panel, disarmed } = await openedField();
     escape(panel.querySelector('input, button'));
@@ -389,10 +464,7 @@ describe('ArmedDangerButton as a confirm row is refused what the seam requires',
 
 describe('ArmedDangerButton as a confirm row arms in place', () => {
   it('draws the single idle button until armed, then the row with focus on its confirm', async () => {
-    const { target, row, update, confirmed } = await (async () => {
-      const mounted = await mountRow({ armed: false });
-      return { ...mounted, row: mounted.row };
-    })();
+    const { target, row, update, confirmed } = await mountRow({ armed: false });
     assert.equal(row, null, 'no row at rest');
     assert.equal(target.querySelectorAll('button').length, 1);
     await update({ armed: true });
@@ -402,6 +474,22 @@ describe('ArmedDangerButton as a confirm row arms in place', () => {
     confirm.click();
     flushSync();
     assert.equal(confirmed.length, 1, 'the confirm reaches onConfirm');
+  });
+
+  it('returns focus to the idle face when a row is put away with focus inside it', async () => {
+    const { target, update } = await mountRow();
+    await update({ armed: false });
+    assert.ok(document.activeElement === target.querySelector('button'), 'the idle face has focus');
+  });
+
+  it('leaves focus alone when the row is put away after focus left it', async () => {
+    const { update } = await mountRow();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    await update({ armed: false });
+    assert.ok(document.activeElement === outside, 'focus stays where the user put it');
+    outside.remove();
   });
 
   it('puts the row away when the caller disarms it', async () => {
@@ -439,19 +527,43 @@ describe('ArmedDangerButton as a confirm row leaves a control with no keep label
   const ARMED =
     '<button class="fabricate-button is-danger is-armed" data-keyboard-focus="true" type="button" title="Confirm delete" data-armed="true" data-busy="false" data-arm-token=""><i aria-hidden="true" class="fas fa-triangle-exclamation"></i><span>Confirm delete</span></button>';
 
-  it('draws the idle face exactly as before', async () => {
-    assert.equal(await legacyMarkup({}), IDLE);
-  });
+  const FACES = {
+    idle: [{}, IDLE],
+    armed: [{ armed: true }, ARMED],
+    size38: [
+      { size: '38' },
+      '<button class="fabricate-button is-danger is-size-38" data-keyboard-focus="true" type="button" title="Delete" data-armed="false" data-busy="false" data-arm-token=""><i aria-hidden="true" class="fas fa-trash"></i><span>Delete</span></button>',
+    ],
+    idleAriaLabel: [
+      { idleAriaLabel: 'Delete the Iron ingot' },
+      '<button class="fabricate-button is-danger" data-keyboard-focus="true" type="button" aria-label="Delete the Iron ingot" title="Delete the Iron ingot" data-armed="false" data-busy="false" data-arm-token=""><i aria-hidden="true" class="fas fa-trash"></i><span>Delete</span></button>',
+    ],
+    armedAriaLabel: [
+      { armed: true, armedAriaLabel: 'Confirm delete the Iron ingot' },
+      '<button class="fabricate-button is-danger is-armed" data-keyboard-focus="true" type="button" aria-label="Confirm delete the Iron ingot" title="Confirm delete the Iron ingot" data-armed="true" data-busy="false" data-arm-token=""><i aria-hidden="true" class="fas fa-triangle-exclamation"></i><span>Confirm delete</span></button>',
+    ],
+    busy: [
+      { armed: true, busy: true, busyLabel: 'Deleting…' },
+      '<button class="fabricate-button is-danger" data-keyboard-focus="true" type="button" aria-busy="true" aria-disabled="true" aria-label="Deleting…" title="Deleting…" data-armed="true" data-busy="true" data-arm-token=""><i aria-hidden="true" class="fas fa-spinner fa-spin"></i><span>Deleting…</span></button>',
+    ],
+    disabled: [
+      { disabled: true },
+      '<button class="fabricate-button is-danger" data-keyboard-focus="true" type="button" disabled="" title="Delete" data-armed="false" data-busy="false" data-arm-token=""><i aria-hidden="true" class="fas fa-trash"></i><span>Delete</span></button>',
+    ],
+    disabledArmed: [
+      { armed: true, disabled: true },
+      '<button class="fabricate-button is-danger is-armed" data-keyboard-focus="true" type="button" disabled="" title="Confirm delete" data-armed="true" data-busy="false" data-arm-token=""><i aria-hidden="true" class="fas fa-triangle-exclamation"></i><span>Confirm delete</span></button>',
+    ],
+    // What only the row reads is ignored where no row is drawn.
+    accentArmed: [{ armed: true, tone: 'accent' }, ARMED],
+    extras: [{ consequence: 'Never drawn', field: true, tone: 'accent' }, IDLE],
+    keepWhileIdle: [{ keepLabel: 'Keep it', tone: 'accent' }, IDLE],
+  };
 
-  it('draws the armed face exactly as before, a keep label apart', async () => {
-    assert.equal(await legacyMarkup({ armed: true }), ARMED);
-  });
-
-  it('ignores a consequence, a field and a tone it draws no row for', async () => {
-    assert.equal(await legacyMarkup({ consequence: 'Never drawn', field: true }), IDLE);
-  });
-
-  it('draws the idle face as before even with a keep label', async () => {
-    assert.equal(await legacyMarkup({ keepLabel: 'Keep it' }), IDLE);
-  });
+  for (const [name, [props, expected]] of Object.entries(FACES)) {
+    it(`draws the ${name} face exactly as before`, async () => {
+      const markup = await legacyMarkup(props);
+      assert.equal(markup, expected);
+    });
+  }
 });
