@@ -2083,7 +2083,9 @@ Spec reference: issue #119
 
 A GM marks a component result as hidden until crafted, and may give it a stand-in name and a hint.
 Until a character has made it through the recipe, a player reads the stand-in, the question glyph and the quantity, and nothing of the component.
-The stand-in name defaults to "Unknown item".
+The stand-in is the name, hint and question glyph a player reads in place of the component; its name defaults to "Unknown item", in chat as well as in the Crafting tab.
+Showing a hidden result again keeps its stand-in words in the draft until the recipe is saved, and a saved shown result stores none.
+A disclosure is what a recipe line tells players about its component, Tool or result, of which hiding is one part; it is unrelated to **Realm Disclosure**.
 Only a component result can be hidden, and it is offered only in the modes whose recipes the Crafting tab's standard body draws: simple, both routed modes and progressive.
 Hiding is a disclosure guarantee in Fabricate's own windows and projections and is not confidentiality, because the recipe definitions and each character's discoveries replicate to every client.
 
@@ -2097,6 +2099,7 @@ The record that this character has made this component through this recipe.
 The secret is that the recipe makes the component, and not what the component is, so the key is the recipe and the component and never a result id: a character may own the component from elsewhere, and converting a row to a choice group mints a new id for the same reward.
 Recording happens in every resolution mode, wherever an award runs, and only for an award made while the result is hidden, so hiding a result later hides it again from a character who made it before.
 A knowledge reset that clears discovery clears these entries, and erasing one recipe leaves them.
+The flag is keyed by recipe id, then component id, and each entry holds a `discoveredAt` time.
 It is not recipe discovery: **Discovery Mode** and `discoveryProgress` decide whether a character can see a recipe, and nothing here does.
 
 Canonical mapping: `Actor.flags.fabricate.discoveredResults`; `recordDiscoveredResults` (`src/systems/discoveredResults.js`)
@@ -2107,6 +2110,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibi
 
 A **Hidden Result** is veiled for one reader when the reader's character has not made it through this recipe, the reader is not a GM and the system's mode reads disclosures.
 A veiled row carries the stand-in only, with no id, name, image, tags, essences, complications, description or uuid of the component.
+One predicate decides it for every projection, the Crafting tab, the Journal and chat alike.
 The reader that answers the question fails closed: a projection built without one veils every hidden result.
 
 Canonical mapping: `resultIdentityReader` (`src/ui/presenters/resultIdentity.js`)
