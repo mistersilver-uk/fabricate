@@ -1031,11 +1031,10 @@ const dividedLogListCase = (width, label) =>
     reaches: 'beyond',
     smokeLabels: [],
     query: { specimen: 'published-log-list-divided' },
-    // The divided list drawn, and the pager closing the frame at its edge.
-    expectSelector: `${DIVIDED_FRAME}:has(.fab-log-list.is-divided) > [data-lab-log-list-divided-target="pager"] .fabricate-pagination.is-edge`,
+    // The divided list in a filled flush card, and the pager closing the card at its foot.
+    expectSelector: `${DIVIDED_TARGET('card')} > .fabricate-card.is-fill.is-flush:has(.fab-log-list.is-divided) > .fab-card-footer .fabricate-pagination.is-edge`,
     expectContained: [
-      { container: DIVIDED_FRAME, target: DIVIDED_TARGET('list') },
-      { container: DIVIDED_FRAME, target: DIVIDED_TARGET('pager') },
+      { container: DIVIDED_FRAME, target: DIVIDED_TARGET('card') },
       { container: '.window-content', target: DIVIDED_FRAME },
     ],
     position: Object.freeze({ width, height: 640 }),
@@ -3901,11 +3900,15 @@ export const CASES = Object.freeze([
   }),
   dividedLogListCase(
     1280,
-    "Specimen, mounted through the published seam — a companion's History frame, a 1px border at radius 9 on the window's --fab-bg-1 ground, holding a divided log list of five ended pieces of work and, under it, a compact pager closing the frame at its full width, its rule spanning the frame. The rows draw no card each: they sit flush in the frame, ruled apart by one hairline, the first unruled. Each row leads with a bare outcome glyph in its ink, a green check, a red cross or a grey walking figure, then the name in bold, any outcome or Group chip beside it, then the person in the secondary ink, and the date in mono at the row's far edge just before its eye-slash Hide button, or the eye Show button on the hidden row. Under the line: The Apothecary's Standing Order's 60 gp reward chip; Charcoal for the Forge on its danger fill with a Failed chip and a REASON line; Rebuild the Tavern on the darkest ground, its name secondary, a Group chip, a Raven feather reward and a struck Raven ink; Tend the Herb Garden's long name on one line with its Medicinal herbs chip; Clear the Old Well with a Given up chip and nothing under it. The pager reads Showing 1–5 of 9 with its arrows and the 5, 10 and 25 sizes. The frame cannot show the spoken declined after the struck chip"
+    "Specimen, mounted through the published seam — a companion's History in a published card that is fill and flush, 440px tall: the card's 1px border at radius 11 on --fab-bg-2, holding a divided log list of five ended pieces of work that runs to the card's edges and, at the card's foot, a compact pager at its edge, its rule spanning the card. The rows draw no card each, ruled apart by one hairline, the first unruled. Each row leads with a bare outcome glyph in its ink, a green check, a red cross or a grey walking figure, then the name in bold, any outcome or Group chip beside it, then the person in the secondary ink, and the date in mono at the row's far edge just before its eye-slash Hide button, or the eye Show button on the hidden row. Under the line: The Apothecary's Standing Order's 60 gp reward chip; Charcoal for the Forge on its danger fill with a Failed chip and a REASON line; Rebuild the Tavern on the darkest ground, its name secondary, a Group chip, a Raven feather reward and a struck Raven ink; Tend the Herb Garden's long name with its Medicinal herbs chip; Clear the Old Well with a Given up chip. The page is short, so blank card lies between the last row and the pager, which reads Showing 1–5 of 9 with its arrows and the 5, 10 and 25 sizes. The frame cannot show the spoken declined after the struck chip"
   ),
   dividedLogListCase(
     480,
-    "Specimen, mounted through the published seam — the same divided History frame and edge pager in a 480px window. The rows still draw no card and stay ruled apart; where a name and its chips leave no room, the person and the date drop onto a second line: Tend the Herb Garden's long name takes the first line whole, and Wren of the Long Road sits under it with Day 6 at the far edge beside the Hide button. The shorter rows keep the person and the date on the name's line. Nothing spills past the frame, and the pager keeps its range, arrows and sizes on one row"
+    "Specimen, mounted through the published seam — the same filled flush card in a 480px window. The rows still run to the card's edges, ruled apart; where a name and its chips leave no room, the person and the date drop onto a second line: Tend the Herb Garden's long name wraps beside its check, and Wren of the Long Road sits under it with Day 6 at the far edge beside the Hide button. Nothing spills past the card, and the pager stays at its foot"
+  ),
+  dividedLogListCase(
+    260,
+    "Specimen, mounted through the published seam — the same card in a 260px window, a column as narrow as a 480px Manager's. Every glyph stays beside its name, each name wraps there and is never cut, its chips wrap under it, and only the person and the date move to the next line. The rows overflow the card's body, so they scroll under the pager, which stays at the card's foot with its rule across the full width, its range, arrows and sizes wrapping inside it"
   ),
   managerCase({
     id: 'manager-published-ordered-fields-specimen',

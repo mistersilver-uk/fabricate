@@ -201,6 +201,7 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'fabricate-journal-lifecycle-finished-cancelled',
     'manager-published-log-list-divided-specimen',
     'manager-published-log-list-divided-specimen-480',
+    'manager-published-log-list-divided-specimen-260',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',
@@ -498,6 +499,8 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'manager-world-travel-map-normal',
     'manager-world-travel-map-empty',
     'manager-published-card-tones-specimen',
+    // The flush card filled round a divided list and an edge pager.
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

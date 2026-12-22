@@ -1,7 +1,7 @@
 /**
  * The module sheet and every component style against the published `Pagination`: the
- * 27 selectors that name its root class, which of them a published pager can match, where those
- * sit and what they draw, the four that name it only inside a host's `:has()`, the classes its file
+ * 28 selectors that name its root class, which of them a published pager can match, where those
+ * sit and what they draw, the five that name it only inside a host's `:has()`, the classes its file
  * spells on the root, and the keyboard ring the family draws on its arrows, 2px wide and 2px clear,
  * which clears 3:1 on the default bar's `--fab-bg-1` and on the grounds a compact pager sits on.
  * Limit: the census shares `published-component-manifest.test.js`'s sheet-reach limits, and takes on
@@ -87,24 +87,36 @@ const HAS_HOSTS = Object.freeze({
     'manager-task-required-tools-footer',
 });
 
+/**
+ * The one host rule whose host a published entry draws: a flush `InspectorCard`'s footer holding
+ * an edge pager hands it the rule and the inset, so it draws the footer and never the pager.
+ */
+const PUBLISHED_HAS_HOSTS = Object.freeze({
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-card.is-flush > .fab-card-footer:has(.fabricate-pagination.is-edge)':
+    'fab-card-footer',
+});
+const ALL_HAS_HOSTS = Object.freeze({ ...HAS_HOSTS, ...PUBLISHED_HAS_HOSTS });
+
 const OWN_RING = '.fabricate-pagination button:focus-visible';
 
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(PAGER, 'Pagination');
-/** The reaching selectors that draw on the pager: all but the four `HAS_HOSTS` names. */
+/** The reaching selectors that draw on the pager: all but the five host rules. */
 const drawingOf = (reaching) =>
-  reaching.filter(({ written }) => !Object.hasOwn(HAS_HOSTS, written));
+  reaching.filter(({ written }) => !Object.hasOwn(ALL_HAS_HOSTS, written));
 
 describe('the module sheet and every component style against the published Pagination', () => {
-  it('reaches a published pager through 20 of the 27 selectors that name its root: the family’s 16 and four host rules', () => {
+  it('reaches a published pager through 21 of the 28 selectors that name its root: the family’s 16 and five host rules', () => {
     const shipped = census();
-    assert.equal(shipped.length, 27, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 28, 'the census of every selector naming the root');
     assert.equal(shipped.filter(({ safe }) => safe).length, 7, 'seven under a host');
     const reaching = reachingOf(shipped);
     assert.deepEqual(
       writtenOf(reaching),
-      [...FAMILY.map((selector) => `${SHEET}: ${selector}`), ...Object.keys(HAS_HOSTS)].sort(byName)
+      [...FAMILY.map((selector) => `${SHEET}: ${selector}`), ...Object.keys(ALL_HAS_HOSTS)].sort(
+        byName
+      )
     );
     assert.deepEqual(
       staleAncestors(PAGER, shipped, publishedManagerClasses()),
@@ -144,12 +156,14 @@ describe('the module sheet and every component style against the published Pagin
 
   it('draws the host, never the pager, in each rule that names the root only inside :has()', () => {
     const tokens = publishedTokens();
-    for (const [written, host] of Object.entries(HAS_HOSTS)) {
+    for (const [written, host] of Object.entries(ALL_HAS_HOSTS)) {
       const { complex } = census().find((row) => row.written === written);
       const subject = compoundsOf(complex).at(-1);
       assert.ok(classesOf(subject).includes(host), `${written} draws ${host}`);
       assert.ok(!classesOf(subject).includes(PAGER.root), `${written} does not draw the pager`);
-      assert.ok(!tokens.has(host), `no published closure spells ${host}`);
+      // The published card's footer is the one host a companion draws, on purpose.
+      const published = Object.hasOwn(PUBLISHED_HAS_HOSTS, written);
+      assert.equal(tokens.has(host), published, `${host} is spelled only by the published card`);
     }
   });
 

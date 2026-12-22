@@ -1,15 +1,17 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts a divided `LogList` and a compact
   `Pagination` at its `edge` through the page-session seam `game.fabricate.api.ui` binds, as a
-  companion's History draws them: one frame of the companion's own, a 1px `--fab-border` edge at
-  radius 9 on `--fab-bg-1`, holding the list and, under it, the pager closing the frame at its
-  full width. The list holds five ended pieces of work: a completion with a reward, a failure
-  with its reason, a hidden group project with a struck reward, a long-named completion and a
-  given-up job, each with its Hide or Show action. Every word is a companion's final text, so
-  none is localized. `tests/view-lab/mount.js` mounts it for `?specimen=published-log-list-divided`.
+  companion's History draws them: in a published `InspectorCard` that is `fill` and `flush`, the
+  list in its content slot, running to the card's edges and scrolling, and the pager in its
+  footer, closing the card at its foot with its rule across the card's full width. The list holds
+  five ended pieces of work: a completion with a reward, a failure with its reason, a hidden group
+  project with a struck reward, a long-named completion and a given-up job, each with its Hide or
+  Show action. Every word is a companion's final text, so none is localized.
+  `tests/view-lab/mount.js` mounts it for `?specimen=published-log-list-divided`.
 
-  The frame fills the window's width less a 16px inset; a case addresses it by
-  `data-lab-log-list-divided` and each target by `data-lab-log-list-divided-target`.
+  The frame fills the window's width less a 16px inset and is 440px tall, the height the card
+  fills; a case addresses it by `data-lab-log-list-divided` and the card's target by
+  `data-lab-log-list-divided-target="card"`.
 -->
 <script>
   import { publishedComponentSeam } from '../../../src/ui/publishedComponentSeam.js';
@@ -98,35 +100,42 @@
     onPageSizeChange: () => {},
   });
 
-  const targets = $state({ list: null, pager: null });
+  let target = $state(null);
 
-  for (const [key, name, props] of [
-    ['list', 'LogList', LIST],
-    ['pager', 'Pagination', PAGER],
-  ]) {
-    $effect(() => {
-      const target = targets[key];
-      if (!target) return undefined;
-      const handle = publishedComponentSeam.publicApi.mount(name, { target, props });
-      return () => handle.destroy();
+  $effect(() => {
+    if (!target) return undefined;
+    const { mount } = publishedComponentSeam.publicApi;
+    const card = mount('InspectorCard', {
+      target,
+      props: { fill: true, flush: true, bodyLabel: 'Ended work', children: true, footer: true },
     });
-  }
+    const list = mount('LogList', { target: card.slot('children'), props: LIST });
+    const pager = mount('Pagination', { target: card.slot('footer'), props: PAGER });
+    return () => {
+      for (const handle of [pager, list, card]) handle.destroy();
+    };
+  });
 </script>
 
 <div class="lab-log-list-divided" data-lab-log-list-divided>
-  <div bind:this={targets.list} data-lab-log-list-divided-target="list"></div>
-  <div bind:this={targets.pager} data-lab-log-list-divided-target="pager"></div>
+  <div
+    bind:this={target}
+    class="lab-log-list-divided-card"
+    data-lab-log-list-divided-target="card"
+  ></div>
 </div>
 
 <style>
   .lab-log-list-divided {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: 440px;
     margin: var(--fab-space-4);
-    overflow: hidden;
-    border: 1px solid var(--fab-border);
-    border-radius: 9px;
-    background: var(--fab-bg-1);
+  }
+
+  .lab-log-list-divided-card {
+    display: grid;
+    min-height: 0;
   }
 </style>

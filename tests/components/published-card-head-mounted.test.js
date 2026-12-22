@@ -36,7 +36,7 @@ async function mountCard(props) {
 }
 
 describe('the published InspectorCard describes its head and tone', () => {
-  it('lists tone, title, note, leading, trailing, fill and footer after children', () => {
+  it('lists tone, title, note, leading, trailing, fill, footer, bodyLabel and flush after children', () => {
     assert.deepEqual(ui().describe('InspectorCard').props, {
       children: { kind: 'slot', required: false },
       tone: { kind: 'data', required: false },
@@ -47,6 +47,7 @@ describe('the published InspectorCard describes its head and tone', () => {
       fill: { kind: 'data', required: false },
       footer: { kind: 'slot', required: false },
       bodyLabel: { kind: 'data', required: false },
+      flush: { kind: 'data', required: false },
     });
     assert.deepEqual(ui().describe('Well').props.tone, { kind: 'data', required: false });
   });

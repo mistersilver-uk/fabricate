@@ -1036,6 +1036,7 @@ test('(a) an InspectorCard change publishes its frames, then the specimen of its
     'manager-world-travel-map-normal',
     'manager-world-travel-map-empty',
     'manager-published-card-tones-specimen',
+    'manager-published-log-list-divided-specimen',
     'published-standalone',
     'published-standalone-light',
     'published-standalone-in-window',

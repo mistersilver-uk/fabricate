@@ -510,7 +510,7 @@ const CHIP = Object.freeze({
 const CARD_TONES = Object.freeze(['warning', 'success', 'accent', 'info']);
 const CARD = Object.freeze({
   root: 'fabricate-card',
-  writable: new Set(CARD_TONES.map((tone) => `is-tone-${tone}`)),
+  writable: new Set([...CARD_TONES.map((tone) => `is-tone-${tone}`), 'is-flush']),
   ancestors: new Set(['manager-checks-rail', 'manager-inspector']),
   drawsChildren: true,
 });
@@ -564,13 +564,19 @@ const CARD_SHEET = (selector) => `styles/fabricate-manager-rail-gathering.css: $
 const CARD_TONED = (tone) => `.fabricate-card.fabricate-card.is-tone-${tone}`;
 /**
  * The card's own family rules, which draw all of it under a Fabricate window: its two base rules,
- * then each tone's edge and fill and its forced-colours edge, the body's and the footer's, the
+ * its six flush rules, then each tone's edge and fill and its forced-colours edge, the body's and the footer's, the
  * head's seven rules and each tone's note ink.
  */
 const CARD_FAMILY_RULES = Object.freeze(
   [
     '.fabricate-card.fabricate-card',
     '.fabricate-card.fabricate-card',
+    '.fabricate-card.fabricate-card.is-flush',
+    '.fabricate-card.fabricate-card.is-flush:has',
+    '.fabricate-card.is-flush > .fab-card-head',
+    '.fabricate-card.is-flush > .fab-card-body[tabindex]:focus-visible',
+    '.fabricate-card.is-flush > .fab-card-footer',
+    '.fabricate-card.is-flush > .fab-card-footer:has',
     ...CARD_TONES.map(CARD_TONED),
     ...CARD_TONES.map(CARD_TONED),
     '.fabricate-card > .fab-card-body',
@@ -3235,13 +3241,13 @@ describe('the module sheet against the published Chip', () => {
 });
 
 describe('the module sheet and every component style against the published InspectorCard', () => {
-  it('names the card root in 40 selectors: its 23 family rules, two data-hook rules, and fifteen no published card can match', () => {
+  it('names the card root in 45 selectors: its 29 family rules, two data-hook rules, and fourteen no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      40,
+      45,
       'the census of the card family, its tones, head, body and footer, less the essences inspector’s four shared-definition rules, which a `Well` draws'
     );
     assert.deepEqual(
@@ -3293,7 +3299,18 @@ describe('the module sheet and every component style against the published Inspe
     assert.deepEqual(
       publishedShapeOf('InspectorCard'),
       [
-        ['children', 'tone', 'title', 'note', 'leading', 'trailing', 'fill', 'footer', 'bodyLabel'],
+        [
+          'children',
+          'tone',
+          'title',
+          'note',
+          'leading',
+          'trailing',
+          'fill',
+          'footer',
+          'bodyLabel',
+          'flush',
+        ],
         'fabricate',
       ],
       'a published key that writes a class, or a wider root, reopens cannotMatchPublished'
@@ -3335,17 +3352,17 @@ describe('the module sheet and every component style against the published Inspe
     });
   }
 
-  it('refuses the flush rule once a published key could write is-flush', () => {
+  it('refuses the flush rule now that the published flush writes is-flush', () => {
     const css = '.fabricate-card.fabricate-card.is-flush { padding: 0 }';
-    assert.deepEqual(
-      unsafeCardSelectors(css),
-      [],
-      'flush is unpublished, so is-flush is unwritable'
-    );
-    const flushPublished = { ...CARD, writable: new Set(['is-flush']) };
-    assert.deepEqual(unsafeOf(syntheticCensus(flushPublished, css, { spelled: SPELLED })), [
+    assert.deepEqual(unsafeCardSelectors(css), [
       'sheet.css: .fabricate-card.fabricate-card.is-flush',
     ]);
+    const flushUnpublished = { ...CARD, writable: new Set() };
+    assert.deepEqual(
+      unsafeOf(syntheticCensus(flushUnpublished, css, { spelled: SPELLED })),
+      [],
+      'a card no published key could make flush keeps the rule off'
+    );
   });
 
   it('admits a class a published closure spells once the shape calls it undrawn', () => {
