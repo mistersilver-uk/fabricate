@@ -6,8 +6,7 @@
  * choice with the one argument each callback takes, a declined size put back, the focus Fabricate
  * moves off an arrow an update disables, in a second document too, the held Enter it cancels there
  * and the tooltip that focus opens, the return-focus selector, what an enclosing form reads, when
- * the bar is drawn, the clipped radios and page label, every refusal the entry adds, and both View
- * Lab specimens.
+ * the bar is drawn, the clipped radios and page label, every refusal the entry adds, and both View Lab specimens.
  * Limit: happy-dom activates no button on a key and runs no radio arrow navigation, so a page turn
  * is a click and a size key is the platform's simulated check; the View Lab cases press the keys.
  * Limit: happy-dom does not tell a keyboard focus from a pointer one, so the tooltip clause answers
@@ -249,22 +248,6 @@ describe('the published Pagination', () => {
     assert.equal(target.childNodes.length, 0, 'destroy leaves target empty');
     await settle();
     assert.deepEqual(reports, []);
-  });
-
-  it('writes is-unruled for the literal false ruled alone, and drops it on update', async () => {
-    for (const ruled of [undefined, true, 'false', 0]) {
-      const { handle, bar } = mountPager(ruled === undefined ? {} : { ruled });
-      await settle();
-      assert.ok(!bar().classList.contains('is-unruled'), `${String(ruled)} draws the rule`);
-      handle.destroy();
-    }
-    const { handle, props, bar } = mountPager({ ruled: false });
-    await settle();
-    assert.ok(bar().classList.contains('is-unruled'));
-    assert.equal(handle.update({ ...props, ruled: true }), true);
-    await settle();
-    assert.ok(!bar().classList.contains('is-unruled'));
-    handle.destroy();
   });
 
   it('draws nothing, and nothing focusable, while the list fits the smallest size', async () => {

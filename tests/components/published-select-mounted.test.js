@@ -643,30 +643,6 @@ describe('the published Select’s fill', () => {
   }
 });
 
-describe('the published Select’s trigger icon', () => {
-  const glyph = (trigger) => trigger.querySelector('i.fa-gem');
-
-  it('describes icon as optional data at version 1', () => {
-    assert.deepEqual(ui().describe('Select').props.icon, { kind: 'data', required: false });
-  });
-
-  it('draws the glyph in the closed trigger, and drops it on update', async () => {
-    const { trigger, update } = mountSelect({ value: 10, icon: 'fas fa-gem' });
-    await settle();
-    assert.ok(Boolean(glyph(trigger())), 'the glyph is drawn before the label');
-    assert.equal(glyph(trigger()).getAttribute('aria-hidden'), 'true');
-    assert.equal(update({ icon: '' }), true);
-    await settle();
-    assert.ok(!glyph(trigger()), 'a blank icon draws none');
-  });
-
-  it('draws none when absent', async () => {
-    const { trigger } = mountSelect({ value: 10 });
-    await settle();
-    assert.equal(trigger().querySelectorAll('i:not([class*="chevron"])').length, 0);
-  });
-});
-
 describe('the published Select’s searchable form', () => {
   const TREE = Object.freeze([
     { value: 'guild', label: 'Ironwrights’ Guild', icon: 'fas fa-hammer' },

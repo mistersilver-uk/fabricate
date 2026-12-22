@@ -30,6 +30,8 @@ const CASES = Object.freeze([
   ['unruled', 'Pagination', { ...COMPACT, ruled: false }],
   ['default-unruled', 'Pagination', { ...PAGER, ruled: false }],
   ['default-ruled', 'Pagination', PAGER],
+  ['text-false', 'Pagination', { ...COMPACT, ruled: 'false' }],
+  ['zero', 'Pagination', { ...COMPACT, ruled: 0 }],
   ['wide', 'Pagination', COMPACT],
   ['narrow', 'Pagination', COMPACT],
   ['tight', 'Pagination', COMPACT],
@@ -77,6 +79,7 @@ describe('the published Pagination’s top rule in Chromium', () => {
   it('draws the rule by default at either density', async () => {
     assert.equal((await measure('ruled')).rule, '1px');
     assert.equal((await measure('default-ruled')).rule, '1px');
+    for (const id of ['text-false', 'zero']) assert.equal((await measure(id)).rule, '1px', id);
   });
 
   it('draws none under ruled: false, at either density', async () => {
