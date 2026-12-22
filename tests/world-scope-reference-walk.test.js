@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): one `toolAlternatives` site sits beside each of the four `toolIds` sites the walk must reach in its produced recipe and gathering task
+// ratchet-exempt(file-size): one `toolAlternatives` site sits beside each of the four `toolIds` sites the walk must reach in its produced recipe and gathering task, and the produced recipe carries a disclosure on every carrier, its Tool-keyed map the walk re-keys included
 /** THE DERIVED MARKER FIXTURE and its completeness closures. */
 
 import assert from 'node:assert/strict';
@@ -31,6 +31,10 @@ const ESSENCE_VALUE_REWRITTEN = 'REWRITTEN-ESSENCE-VALUE';
 const ESSENCE_KEY_REWRITTEN = 'REWRITTEN-ESSENCE-KEY';
 
 /** One essence-typed ingredient option, with an essence-typed alternative. */
+/** A result's disclosure with every key, and the shape an option or a Tool holds. */
+const SHOWN = { description: 'own', text: 'Ash', openSheet: true };
+const HIDDEN = { ...SHOWN, hidden: true, hiddenName: 'Salt', hiddenHint: 'Grey' };
+
 const essenceOption = () => ({
   quantity: 1,
   match: { type: 'essence', essenceId: ESSENCE_KEY, amount: 3 },
@@ -160,12 +164,19 @@ const choiceGroup = (id) => ({
   selectionFormula: '1d9',
   alternatives: [
     { id: `${id}-a`, componentId: 'comp-1', quantity: 1, selectionRange: { from: 1, to: 3 } },
-    { id: `${id}-b`, componentId: 'comp-1', quantity: 1, selectionRange: { from: 4, to: 6 } },
+    // A member and an All-of row each keep their own disclosure.
+    {
+      id: `${id}-b`,
+      componentId: 'comp-1',
+      quantity: 1,
+      disclosure: HIDDEN,
+      selectionRange: { from: 4, to: 6 },
+    },
     // An All-of Alternative's rows each name a component.
     {
       id: `${id}-c`,
       allOf: [
-        { id: `${id}-c1`, componentId: 'comp-1', quantity: 1 },
+        { id: `${id}-c1`, componentId: 'comp-1', quantity: 1, disclosure: HIDDEN },
         { id: `${id}-c2`, componentId: 'comp-1', quantity: 2 },
       ],
       selectionRange: { from: 7, to: 9 },
@@ -192,6 +203,7 @@ function producedRecipe() {
             quantity: 1,
             match: { type: 'component', componentId: 'comp-1' },
             alternatives: [{ quantity: 1, match: { type: 'component', componentId: 'comp-1' } }],
+            disclosure: SHOWN,
             // A recipe's override names no component of its own: its option's match does.
             startingCounterRules: [
               { id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'once' },
@@ -202,7 +214,11 @@ function producedRecipe() {
           {
             allOf: [
               { quantity: 1, match: { type: 'component', componentId: 'comp-1' } },
-              { quantity: 2, match: { type: 'component', componentId: 'comp-1' } },
+              {
+                quantity: 2,
+                match: { type: 'component', componentId: 'comp-1' },
+                disclosure: SHOWN,
+              },
             ],
           },
         ],
@@ -210,7 +226,13 @@ function producedRecipe() {
     ],
   };
   const resultGroups = [
-    { id: 'rg-1', results: [choiceGroup('choice-1'), { componentId: 'comp-1', quantity: 1 }] },
+    {
+      id: 'rg-1',
+      results: [
+        choiceGroup('choice-1'),
+        { componentId: 'comp-1', quantity: 1, disclosure: HIDDEN },
+      ],
+    },
   ];
   return new Recipe({
     id: 'recipe-1',
@@ -218,6 +240,7 @@ function producedRecipe() {
     name: 'Recipe',
     toolIds: ['tool-1'],
     toolAlternatives: [{ id: 'ta-201', toolIds: ['tool-1'] }],
+    toolDisclosures: { 'tool-1': SHOWN },
     ingredientSets: [ingredientSet],
     resultGroups,
     steps: [
@@ -335,7 +358,7 @@ function keySetPaths(value, path = '', collected = new Map()) {
   return collected;
 }
 
-/** The paths of every object whose own key set the walk moved. */
+/** The paths of every object whose own key set the walk moved, less those below a moved one. */
 function reKeyedPaths(beforeRoot, afterRoot) {
   const beforeKeys = keySetPaths(beforeRoot);
   const afterKeys = keySetPaths(afterRoot);
@@ -344,7 +367,7 @@ function reKeyedPaths(beforeRoot, afterRoot) {
     const after = [...(afterKeys.get(path) ?? [])].sort().join('|');
     if ([...keys].sort().join('|') !== after) moved.add(path);
   }
-  return moved;
+  return new Set([...moved].filter((path) => !movedAncestor(moved, path)));
 }
 
 /** The object path a leaf path hangs off, or `''` for a leaf on the root. */
@@ -352,6 +375,9 @@ function parentPath(path) {
   const cut = path.lastIndexOf('.');
   return cut === -1 ? '' : path.slice(0, cut);
 }
+
+/** Whether a leaf hangs anywhere below a re-keyed map: a disclosure's leaves sit one level down. */
+const movedAncestor = (moved, path) => [...moved].some((map) => path.startsWith(`${map}.`));
 
 function buildMarkedCorpus() {
   return {
@@ -393,16 +419,17 @@ function diffMarkedCorpus(remappers) {
       allLeaves.set(full(path), value);
       // A leaf of a re-keyed map is already reported as its container's key-position site;
       // counting it again as a vanished leaf would double-report the one rewrite.
-      if (moved.has(parentPath(path))) continue;
+      if (movedAncestor(moved, path)) continue;
       if (afterLeaves.get(path) !== value) touched.add(full(path));
     }
   }
   return { touched, keyMaps, allLeaves };
 }
 
+// The Tool remapper also maps the authored Tool id, which `toolDisclosures` holds in key position.
 const componentAndToolLeg = diffMarkedCorpus({
   remapComponent: keyedRemapper({ [MARKER]: REWRITTEN }),
-  remapTool: keyedRemapper({ [MARKER]: REWRITTEN }),
+  remapTool: keyedRemapper({ [MARKER]: REWRITTEN, 'tool-1': REWRITTEN }),
 });
 const essenceLeg = diffMarkedCorpus({
   remapEssence: keyedRemapper({
@@ -434,7 +461,7 @@ test('the derived corpus is genuinely maximal — the premise every assertion be
 
 test('the touched set is SET-EQUAL to the enumerated site list, in BOTH directions', () => {
   const enumerated = [...WORLD_SCOPE_REFERENCE_SITES].sort();
-  const actual = [...touched].sort();
+  const actual = [...touched, ...componentAndToolLeg.keyMaps].sort();
   assert.deepEqual(
     actual,
     enumerated,
@@ -454,9 +481,9 @@ test('the ESSENCE leg is SET-EQUAL to its own enumerated site list, in BOTH dire
   );
 });
 
-test('the COMPONENT-AND-TOOL leg re-keys NOTHING — key-position rewriting is the essence leg alone', () => {
-  // The negative half of the key-set closure.
-  assert.deepEqual([...componentAndToolLeg.keyMaps].sort(), []);
+test('the COMPONENT-AND-TOOL leg re-keys only the Tool disclosures, and the essence leg them never', () => {
+  assert.deepEqual([...componentAndToolLeg.keyMaps], ['recipes[].toolDisclosures{}']);
+  assert.ok([...essenceLeg.keyMaps].every((site) => !site.includes('toolDisclosures')));
 });
 
 /**
@@ -554,6 +581,9 @@ const NON_SITE_KEY_NAMES = new Set([
   'gateMode',
   'gathering',
   'gatheringModifier',
+  'hidden',
+  'hiddenHint',
+  'hiddenName',
   'icon',
   'id',
   'img',
@@ -574,6 +604,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'name',
   'offerDisadvantage',
   'offerSituationalBonus',
+  'openSheet',
   'op',
   'originItemUuid',
   'outcomeRouting',
@@ -602,6 +633,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'staminaCost',
   'successesOverride',
   'tags',
+  'text',
   'thresholdMode',
   'tier',
   'timeRequirement',

@@ -59,6 +59,8 @@ const harness = createMountedComponentHarness({
     'src/utils/progressiveStageComplications.js',
     'src/utils/complicationPlan.js',
     'src/utils/componentComplications.js',
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
   ],
   runeModules: [
     'src/ui/svelte/stores/browseListing.svelte.js',
@@ -123,6 +125,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkReport.svelte',
     'src/ui/svelte/apps/inventory/bulk/InventoryBulkPanel.svelte',
     'src/ui/svelte/apps/inventory/InventoryView.svelte',
+    'src/ui/svelte/components/DetailsButton.svelte',
   ],
   // The production host is the player window. This tree renders a
   // picker, which resolves its portal host by walking up to the nearest Fabricate application

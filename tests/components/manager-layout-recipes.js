@@ -1335,8 +1335,8 @@ function mountedGroupPage(body) {
       </head><body>${body}</body></html>`;
 }
 
-// Arial, not Signika: its natural wrap (flat about 706-710, members about 799-800) sits 7-11px under
-// the rules, so this test pins the rule values and not the real-font fit, which View Lab measures.
+// Arial, not Signika: this pins the rule values, which leave room for the two line controls that
+// these rows do not draw. `recipe-subject-controls-rendered` measures the rows that draw them.
 test('the widest result rows hold one line just over each wrap rule, and wrap by rule at it', async () => {
   const ranged = (entry, from, to) => ({ ...entry, selectionRange: { from, to } });
   const markup = await resultGroupMarkup([
@@ -1411,8 +1411,8 @@ test('the widest result rows hold one line just over each wrap rule, and wrap by
     const FLAT = '.manager-recipe-ingredient-set-groups';
     const MEMBERS = '.manager-recipe-result-group-members';
     for (const [list, rule, removeLine] of [
-      [FLAT, 719, 2],
-      [MEMBERS, 809, 1],
+      [FLAT, 724, 2],
+      [MEMBERS, 816, 1],
     ]) {
       const over = await layoutAt(list, rule + 1);
       assert.equal(over.length, 2, `${list}: two rows measured`);

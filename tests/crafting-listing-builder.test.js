@@ -1222,6 +1222,8 @@ describe('CraftingListingBuilder — progressive stages', () => {
       img: 'icons/sword.webp',
       difficulty: 3,
       threshold: 3,
+      detailsKey: 'result:r1',
+      qty: 1,
     });
   });
 
@@ -1462,14 +1464,8 @@ describe('CraftingListingBuilder — progressive complication forecast', () => {
     const none = stagesFor([]);
     const gmOnly = stagesFor([authoredComplication({ visibility: 'gmOnly' })]);
     assert.equal(JSON.stringify(gmOnly), JSON.stringify(none));
-    assert.deepEqual(Object.keys(none[0]), [
-      'id',
-      'componentId',
-      'name',
-      'img',
-      'difficulty',
-      'threshold',
-    ]);
+    const keys = 'id,componentId,name,img,difficulty,threshold,detailsKey,qty';
+    assert.equal(Object.keys(none[0]).join(','), keys);
   });
 
   it('REDACTION: a teaser that hides results surfaces no forecast either', () => {

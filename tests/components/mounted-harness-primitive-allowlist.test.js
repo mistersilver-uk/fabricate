@@ -191,6 +191,9 @@ const SHARED_PRIMITIVES = [
   // The routed ladder: crafting's routed tiers and salvage's routed body draw it, and
   // the recipe-item preview carries that salvage body into the manager tree.
   'src/ui/svelte/components/OutcomeLadder.svelte',
+  // The openable row identity: the crafting detail's rows and the ladder's yield draw it, and the
+  // ladder is the salvage body's too.
+  'src/ui/svelte/components/DetailsButton.svelte',
   // The dense row: the yield scale, the recipe list and the Journal draw it.
   'src/ui/svelte/components/ListRow.svelte',
   // The single-choice candidates: the crafting stack picker and the Journal's action

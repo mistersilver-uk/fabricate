@@ -10,9 +10,10 @@
   | `role` | `'neutral'` \| `'primary'` \| `'ghost'` \| `'danger'` \| `'ghost-danger'` | `'neutral'` | A closed subset of `Button`'s verb roles plus the ghost-danger compound; an unrecognised value renders neutral. Never an ARIA role. |
   | `size` | `''` \| `'20'` \| `'22'` \| `'24'` \| `'26'` \| `'28'` | `''` | The rung, named as a string as `Button`'s is: `''` is 34, `'26'` the banded Modal's close, `'28'` a table row's action; `'20'` and `'22'` widen their pointer target to 24px; an unrecognised value draws 34. |
   | `tooltip` | pre-localized string | `ariaLabel` | The plain-text name shown on hover and keyboard focus; `''` shows none. |
-  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is. |
+  | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button as `Button`'s is; one equal to the tooltip is announced once while that tooltip is open. |
   | `disabled` | boolean | `false` | Forwarded to the `<button>`. |
   | `unavailable` | boolean | `false` | `Button`'s readable disabled form: `aria-disabled` and `is-unavailable`, never `disabled`, so the button keeps its tab stop and tooltip, draws the disabled face and swallows the press; the caller states why through `description`. |
+  | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the lit `is-pressed` face; any other value writes neither. A button that opens a dialog and only reads as set passes `class="is-pressed"` instead, so it claims no toggle. |
   | `onclick` | function | no-op | Forwarded, so a call site keeps its `event.stopPropagation()`. |
   | `children` | snippet | `undefined` | Content after the glyph, for a caller whose label is not an icon. |
   | `class` | class string | `''` | An extra class — a state such as `is-locked`, never a role — appended to the primitive's own. |
@@ -35,7 +36,7 @@
     that changes the text or disables the button, and unmounting it, close its own tooltip.
   - A caller's `title`, `data-tooltip`, `data-tooltip-html` or raw `data-tooltip-text` wins: the
     primitive writes no tooltip beside it and opens none on focus, so a hint belongs in `tooltip`.
-  - Class order is the root, the rung, the role, `is-unavailable`, then the caller's extra; the root
+  - Class order is the root, the rung, the role, `is-unavailable`, `is-pressed`, then the caller's extra; the root
     is the array's only literal, which `re-rooted-controls-host-independence.test.js` reads. No
     scoped `<style>`.
 -->
@@ -54,6 +55,7 @@
     description = '',
     disabled = false,
     unavailable = false,
+    pressed = undefined,
     onclick = () => {},
     children = undefined,
     class: extraClass = '',
@@ -98,6 +100,7 @@
       sizeClass,
       roleClass,
       unavailable === true ? 'is-unavailable' : '',
+      pressed === true ? 'is-pressed' : '',
       extraClass,
     ]
       .filter(Boolean)
@@ -117,7 +120,9 @@
   );
 
   $effect(() => {
-    if (descriptionText && element) return tooltips?.holdDescribedBy?.(element, () => describedBy);
+    if (descriptionText && element) {
+      return tooltips?.holdDescribedBy?.(element, () => describedBy, repeatsTooltip);
+    }
   });
 
   const callerTooltip = $derived(
@@ -125,6 +130,11 @@
   );
 
   const tooltipText = $derived(callerTooltip ? '' : (tooltip ?? ariaLabel));
+
+  // As `Button`: the open tooltip already says this text, so the facade says it once.
+  const repeatsTooltip = $derived(
+    descriptionText.trim() === String(dataTooltipText ?? tooltipText ?? '').trim()
+  );
 
   const tip = createFocusTooltip(tooltips, {
     current: () => ({ text: tooltipText, off: disabled }),
@@ -161,6 +171,7 @@
   aria-label={accessibleName}
   aria-describedby={describedBy}
   aria-disabled={unavailable === true ? 'true' : undefined}
+  aria-pressed={pressed === true || pressed === false ? String(pressed) : undefined}
   data-tooltip-text={dataTooltipText ?? (tooltipText || undefined)}
   {disabled}
   {title}

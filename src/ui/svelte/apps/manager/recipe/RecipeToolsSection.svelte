@@ -14,6 +14,7 @@
   | `heading` | localized string | `''` | a Kicker above the rows (the step-scoped instances) |
   | `idPrefix` | string | `''` | namespaces the `data-recipe-section` marker |
   | `emptyLabel` / `addLabel` | localized strings | `''` | the context's empty copy and adder label |
+  | `disclosure` | `{ map, components, recipeName, onChange(toolId, disclosure) }` \| `null` | `null` | the recipe's `toolDisclosures` and what its rows' "What players see" controls need; `null` draws none |
   | `onChange(patch)` | function | no-op | the scope's next `{ toolIds, toolAlternatives }` |
 
   A row still choosing its Tool is not data: `toolRequirementRows.js` holds it in `pending`.
@@ -27,6 +28,8 @@
   import Kicker from '../../../components/Kicker.svelte';
   import KindAdder from '../../../components/KindAdder.svelte';
   import { randomId } from '../../../../../utils/randomId.js';
+  import DisclosureControls from './DisclosureControls.svelte';
+  import { toolSubject } from './toolDisclosureSubject.js';
   import { localize } from '../../../util/foundryBridge.js';
 
   import {
@@ -43,6 +46,7 @@
     emptyLabel = '',
     addLabel = '',
     heading = '',
+    disclosure = null,
     onChange = () => {},
     idPrefix = '',
   } = $props();
@@ -112,6 +116,16 @@
   }
 </script>
 
+{#snippet disclosureOf(entry)}
+  {@const subject = toolSubject(entry, toolsLibrary, disclosure.components, toolDisplayLabel)}
+  <DisclosureControls
+    {subject}
+    disclosure={subject ? (disclosure.map?.[subject.id] ?? null) : null}
+    recipeName={disclosure.recipeName}
+    onChange={(next) => disclosure.onChange(subject.id, next)}
+  />
+{/snippet}
+
 <div class="manager-recipe-tools-section" data-recipe-section={`${idPrefix}tools`} bind:this={root}>
   {#if heading}
     <Kicker data-recipe-tools-heading="">{heading}</Kicker>
@@ -142,6 +156,7 @@
         'FABRICATE.Admin.Manager.Recipe.OrToolHint',
         'Accept another tool in place of this one.'
       )}
+      subjectControls={disclosure ? disclosureOf : null}
       onChange={(next) => edit(group.id, next)}
       onRemove={() => edit(group.id, { options: [] })}
     />

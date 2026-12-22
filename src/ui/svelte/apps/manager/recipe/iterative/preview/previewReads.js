@@ -9,6 +9,7 @@ import { isAllOfAlternative } from '../../../../../../../utils/choiceGroupShape.
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { labelReader } from '../../../../../../presenters/iterative/iterativeLabels.js';
 import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
+import { resultIdentityReader } from '../../../../../../presenters/resultIdentity.js';
 import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.js';
 
 import { dryRunReadyState } from './iterativeDryRun.js';
@@ -62,9 +63,11 @@ export function previewRow(result, row, localize) {
   return { ...base, text: localize(K.item, { amount, name: row.name }), amount, quantity: null };
 }
 
-/** `rows(groups)`: each authored result of `groups` as a Preview row, in authored order. */
+/** `rows(groups)`: each authored result of `groups` as a Preview row, in authored order, read as
+ *  the GM reads it, so nothing is veiled. */
 export function rowReader({ system, currencyUnits, taughtName, localize }) {
-  const context = { system, currencyUnits, taughtName, localize };
+  const veiled = resultIdentityReader({ isGM: true }).forRecipe();
+  const context = { system, currencyUnits, taughtName, localize, veiled };
   const one = (result) => {
     const [row] = resultOutputRows([{ results: [result] }], context);
     return previewRow(result, row, localize);

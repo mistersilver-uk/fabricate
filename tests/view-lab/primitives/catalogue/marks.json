@@ -1100,5 +1100,15 @@
       "text": "A set is offered to players once its activity is published.",
       "id": "lab-caption-reward-set"
     }
+  },
+  {
+    "spec": "<DetailsButton>",
+    "cap": "an openable row identity",
+    "draws": ".k-details",
+    "path": "src/ui/svelte/components/DetailsButton.svelte",
+    "props": {
+      "label": "Binding Chalk, 2 needed. View details"
+    },
+    "content": ["Binding Chalk"]
   }
 ]

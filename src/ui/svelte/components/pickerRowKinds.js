@@ -354,8 +354,9 @@ export function toValue(entry) {
   };
 }
 
-/** `entry` without its Starting Counter Rules override, which belongs to the component it named. */
-const withoutOverride = ({ startingCounterRules: _dropped, ...entry } = {}) => entry;
+/** `entry` without what belonged to the component it named: its rules override and disclosure. */
+const withoutOverride = ({ startingCounterRules: _dropped, disclosure: _shown, ...entry } = {}) =>
+  entry;
 
 function retyped(held, kind) {
   const entry = withoutOverride(held);
@@ -434,7 +435,10 @@ function resultFrom(entry, before, value) {
   }
   const next = { ...entry };
   const subject = RESULT_SUBJECT_KEY[before.kind];
-  if (subject && value.id !== before.id) next[subject] = value.id || null;
+  if (subject && value.id !== before.id) {
+    next[subject] = value.id || null;
+    delete next.disclosure;
+  }
   if (value.quantity !== before.quantity) next.quantity = writtenAmount(value.quantity);
   if (value.label !== before.label) withText(next, 'label', value.label);
   if (value.reason !== before.reason) withText(next, 'reason', value.reason);

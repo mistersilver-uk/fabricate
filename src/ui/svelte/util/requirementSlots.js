@@ -69,7 +69,14 @@ function stateOf(kind, state, chosen) {
   return state?.satisfied === true ? SLOT_STATE.MET : SLOT_STATE.SHORT;
 }
 
-function buildSlot(state, index, chosenGroupIds, bandGroupIds) {
+// The option the engine would consume for a group: the state's own, else the chosen one of its
+// alternatives, else the only one.
+function optionIndexOf(state, selectedByGroup) {
+  if (Number.isInteger(state?.optionIndex)) return state.optionIndex;
+  return selectedByGroup.get(state?.groupId ?? null) ?? 0;
+}
+
+function buildSlot(state, index, chosenGroupIds, bandGroupIds, selectedByGroup) {
   const groupId = state?.groupId ?? null;
   const kind = kindOf(state);
   // A band is always on a pick, the solver's or the player's, and draws no openable slot.
@@ -77,6 +84,7 @@ function buildSlot(state, index, chosenGroupIds, bandGroupIds) {
   return {
     key: groupId ?? `requirement-${index}`,
     groupId,
+    optionIndex: optionIndexOf(state, selectedByGroup),
     // Fixed slots are not selectable, so they open nothing.
     slotId: band ? null : pickSlotId(kind, groupId, state?.hasChoice === true),
     kind,
@@ -135,7 +143,10 @@ export function buildRequirementSlots(craftability, { chosenGroupIds = [] } = {}
   const states = Array.isArray(craftability?.ingredientStates) ? craftability.ingredientStates : [];
   const chosen = new Set(chosenGroupIds);
   const bands = bandGroupIdsOf(craftability);
-  return states.map((state, index) => buildSlot(state, index, chosen, bands));
+  const selectedByGroup = new Map(
+    optionChoicesOf(craftability).map((choice) => [choice.groupId, choice.selectedOptionIndex])
+  );
+  return states.map((state, index) => buildSlot(state, index, chosen, bands, selectedByGroup));
 }
 
 // A null scope or slot means "closed".
@@ -186,6 +197,9 @@ export function resolveOpenSlotId({ slots = [], scopeKey = null, rememberedKey =
 function allOfPlanRows(slot) {
   return slot.parts.map((part, index) => ({
     key: `${slot.key}:${index}`,
+    groupId: slot.groupId,
+    optionIndex: slot.optionIndex,
+    partIndex: index,
     name: toText(part?.name),
     img: part?.img ?? null,
     isEssence: false,
@@ -200,6 +214,9 @@ function allOfPlanRows(slot) {
 function planRowFor(slot) {
   return {
     key: slot.key,
+    groupId: slot.groupId,
+    optionIndex: slot.optionIndex,
+    partIndex: null,
     name: slot.name,
     img: slot.img,
     isEssence: false,

@@ -24,6 +24,7 @@ const EVIDENCE = 'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte';
 const CHIP = 'src/ui/svelte/components/Chip.svelte';
 const CHIP_FRAME = 'src/ui/svelte/components/ChipFrame.svelte';
 const AWARD_PILL = 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte';
+const DETAILS_BUTTON = 'src/ui/svelte/components/DetailsButton.svelte';
 const RESULT_BOX = 'src/ui/svelte/apps/crafting/detail/RollResultBox.svelte';
 
 const harness = createMountedComponentHarness({
@@ -33,6 +34,8 @@ const harness = createMountedComponentHarness({
     ...CHECK_EVIDENCE_RAW_MODULES,
     'src/ui/svelte/util/craftingArtResolution.js',
     'src/ui/svelte/util/craftingImageDefaults.js',
+    'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+    'src/ui/presenters/itemDetailsKeys.js',
   ],
   rootClass: 'fabricate fabricate-app',
   tmpPrefix: 'fabricate-roll-result-award-chips-',
@@ -45,6 +48,7 @@ const harness = createMountedComponentHarness({
     CHIP,
     CHIP_FRAME,
     AWARD_PILL,
+    DETAILS_BUTTON,
     RESULT_BOX,
   ],
   componentPath: RESULT_BOX,

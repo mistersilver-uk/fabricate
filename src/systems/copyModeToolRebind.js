@@ -94,7 +94,13 @@ export function rebindCopyToolIds(
     if (isPlainObject(tool)) tool.id = remapTool(tool.id);
   }
   const remappers = { remapComponent: (value) => value, remapTool };
-  for (const recipe of arrayOf(recipes)) rewriteRecipeReferences(recipe, remappers);
+  const onToolKeyCollision = (recipe, toolId) => {
+    if (!Array.isArray(report)) return;
+    report.push(reportEntry(REFERENCE_KINDS.WORLD_ENTITY_COLLISION, 'recipe', recipe, toolId));
+  };
+  for (const recipe of arrayOf(recipes)) {
+    rewriteRecipeReferences(recipe, { ...remappers, onToolKeyCollision });
+  }
   rewriteSystemReferences(system, remappers);
   rewriteGatheringSliceReferences(systemSlice(gatheringConfig), remappers);
   rewriteToolScopeSlice(prepared, idMap, remapTool);

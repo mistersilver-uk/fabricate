@@ -366,6 +366,7 @@ The owner of the crafting actor or a GM may settle it, and anyone else sees read
 An All-of Alternative is one tile under the All-of glyph, named by its rows' joined names, its pip the number of rewards it awards.
 Its title and accessible name join each row's name with its amount, and once claimed the notice lists each row with its amount.
 An unclaimable All-of Alternative's tile is disabled, and its reading names the row that blocks it.
+A tile for a veiled result is offered by its own stand-in, so the player may choose blind, as the GM authored it, and once claimed the notice names the item the pick awarded.
 A viewer not entitled to the run's evidence sees no tiles, and the notice tells them the GM can choose the reward; the notice and attention ask only a viewer who can pick to choose.
 One settle runs at a time: while one is in flight another is refused and changes nothing.
 A settle interrupted before it applied anything is discarded when the GM reconciles it or Fabricate reloads, so the choice can be made again; one interrupted after it applied anything reads as recovery, which the run may then be dismissed from.
@@ -490,6 +491,11 @@ A stage that owes a route or option pick also says so in an info notice.
 A redacted run's begin prompt and reasons are worded for a viewer who sees no route, material or tool.
 A refused command on a redacted run is reported by its localized reason, never by the engine's sentence, which can name a hidden tool or ingredient.
 A redacted run shows no resolution-mode label, and an unstarted stage's required time reads as hidden rather than none.
+- **A veiled result reads its stand-in, by the run's crafting actor.**
+  A result hidden until crafted (`recipe-visibility/spec.md` § Results hidden until crafted) that the run's crafting actor has not made through the run's recipe reads as its stand-in name and the question glyph, with no image, in the run's future yields, routes, tiers and progressive preview.
+  The Journal reads the crafting actor's discoveries for every viewer, not the viewer's own, and a GM viewer reads the real result.
+  What a run owns, its future yields and an owed pick, reads `hidden` from the terms the run started under, so a pick owed under a hidden term stays masked after the GM shows the live result.
+  One yield presentation, `describeYield`, reads every authored result, so a veiled one carries its stand-in alone.
 - Because a redacted model carries no `recipeId`, `Fabricate#advanceCraftingRun` resolves the recipe from the PERSISTED RUN rather than from its caller.
 The client-supplied `recipeId` is ignored; trusting it also allowed advancing one run while naming another run's recipe.
 - The initial versioned secret-check prompt MUST remain generic, omitting protected subject names, artwork, formula, DC and modifier details before any reply leaves the GM.

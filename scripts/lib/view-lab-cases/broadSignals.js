@@ -73,6 +73,13 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
     'published-standalone-in-window',
   ]),
   // The read-only row, and every frame that paints a partly delivered essence.
+  // The openable row's button: a Tool, an ingredient and a result, and a veiled progressive stage.
+  'src/ui/svelte/components/DetailsButton.svelte': Object.freeze([
+    'player-crafting-item-details-default',
+    'player-crafting-item-details-tool',
+    'player-crafting-item-details-choice',
+    'player-crafting-progressive-hidden',
+  ]),
   'src/ui/svelte/components/SlotRow.svelte': Object.freeze([
     'fabricate-journal-lifecycle-waiting-open-choice',
     'fabricate-journal-lifecycle-material-shortage',

@@ -14,6 +14,7 @@ import {
   quantityFormulaProblem,
 } from '../utils/rollFormulaRollability.js';
 
+import { normalizeDisclosure } from './disclosure.js';
 import { isNull, omitReconstructibleDefaults } from './reconstructibleDefaults.js';
 
 /** What a result awards; an absent `kind` is `component`. */
@@ -46,6 +47,7 @@ export const RESULT_OMITTED_WHEN_DEFAULT = {
   withReplacement: isNull,
   selectionFormula: isNull,
   selectionRange: isNull,
+  disclosure: isNull,
 };
 
 /** A stored property macro uuid: a string trimmed, blank as `null`; any other falsy value is
@@ -309,6 +311,10 @@ export class Result {
     this.allOf = isAllOfAlternative(data)
       ? data.allOf.map((row) => new Result({ ...row, selectionRange: null }))
       : null;
+
+    // Only a component leaf holds one: a group or All-of carrier's members hold their own.
+    const leaf = this.kind === 'component' && !group && !this.allOf;
+    this.disclosure = leaf ? normalizeDisclosure(data.disclosure, { hideable: true }) : null;
   }
 
   /** `Roll` is INJECTED: with none, nothing is reported about `quantityFormula`, because a missing
@@ -367,6 +373,7 @@ export class Result {
         withReplacement: this.withReplacement,
         selectionFormula: this.selectionFormula,
         selectionRange: this.selectionRange,
+        disclosure: this.disclosure && { ...this.disclosure },
       },
       RESULT_OMITTED_WHEN_DEFAULT
     );

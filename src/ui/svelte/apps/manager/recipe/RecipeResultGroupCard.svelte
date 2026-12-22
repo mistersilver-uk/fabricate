@@ -41,6 +41,7 @@
     complicationMacroNames,
     complicationTriggerLabels,
   } from '../complicationVocabularies.js';
+  import { hiddenResultFor } from './disclosureRows.js';
   import { defaultSetName } from './setDrafts.js';
 
   let {
@@ -78,6 +79,9 @@
     // `and` on a player-chooses member. `announce(message)` is the results tab's polite region.
     resolutionMode = '',
     announce = null,
+    // A recipe's snippet `(entry, update)` drawn after each component row's name field, which also
+    // opens a hidden result's body beneath its row; absent, nothing is drawn.
+    subjectControls = null,
     // Progressive systems award the group's results in ORDER — the award loop spends the check
     // budget down the list — so each row grows a reorder affordance. Other modes render as-is.
     progressive = false,
@@ -156,6 +160,8 @@
   });
 
   const recipeSurface = $derived(surface === 'recipe');
+  const controls = $derived(recipeSurface ? subjectControls : null);
+  const hiddenOf = $derived(controls ? hiddenResultFor : null);
   const offer = $derived(
     recipeSurface && resultKinds
       ? resultKinds
@@ -339,6 +345,10 @@
       {macroNames}
       {triggerLabels}
       adderClass="fabricate-set-card-adder"
+      subjectControls={controls ? stageControls : null}
+      hiddenResultOf={hiddenOf
+        ? (item, index) => hiddenOf(item, (next) => updateItem(index, next))
+        : null}
       onItemChange={(item, index, value) => updateItem(index, fromValue(item, value))}
       onReorder={(from, to) => reorderItem(from, to)}
       onRemove={(item) => removeItem(results.indexOf(item))}
@@ -356,6 +366,8 @@
           mintId={newId}
           {allowAllOf}
           allOfBox={ChoiceGroupAllOf}
+          subjectControls={controls}
+          hiddenResultOf={hiddenOf}
           {announce}
           onChange={(next) => updateItem(index, next)}
           onRemove={() => removeItem(index)}
@@ -363,6 +375,11 @@
       {/each}
     </div>
   {/if}
+{/snippet}
+
+<!-- A stage's controls: the same snippet a flat row gets, writing the stage through the card. -->
+{#snippet stageControls(item, index)}
+  {@render controls(item, (next) => updateItem(index, next))}
 {/snippet}
 
 <!-- The adder follows the empty message: a footer of a list that is not rendered

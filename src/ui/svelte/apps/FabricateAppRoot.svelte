@@ -373,16 +373,16 @@
       },
     })
   );
-  // Cross-client run refresh: a run created/advanced/archived by
-  // another client (or the primary-GM world-time resume) writes the selected actor's
-  // run flags. main.js drops the stale run-manager cache on the same updateActor hook,
-  // so this quiet re-fetch reads the freshly-persisted runs without a full app reload.
-  // Gated to each store's selected actor so unrelated actors' updates are ignored.
-  // The Crafting tab reads an iterative recipe's workpiece from those same runs.
+  // Cross-client run refresh: another client (or the primary-GM world-time resume) writes the
+  // selected actor's run flags. main.js drops the stale run-manager cache on the same updateActor
+  // hook, so this quiet re-fetch reads the fresh runs. Gated to each store's selected actor. The
+  // Crafting tab reads a workpiece from those runs, and the Inventory tab what a character
+  // discovered, which names what a recipe makes.
   $effect(() =>
     subscribeSelectedActorRunFlagChanges([
       [() => services?.journal?.load?.(true), () => services?.getSelectedActorId?.()],
       [() => services?.crafting?.load?.(true), () => services?.getSelectedCraftingActorId?.()],
+      [() => storeReloads.inventory(), () => services?.getSelectedCraftingActorId?.()],
     ])
   );
 

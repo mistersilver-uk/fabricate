@@ -201,6 +201,7 @@ a{color:var(--fab-accent)}
 input[type=number]{appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .k-hint{font-size:10.5px;line-height:1.5;color:var(--fab-text-subtle)}
+.k-details{display:inline-flex;align-items:center;gap:var(--fab-space-2);margin:0;padding:0;border:0;background:none;color:var(--fab-text);font:inherit;text-align:start;cursor:pointer}
 /* `KickerHeading`: a kicker and its hint on one baseline row, the hint in the first ink that clears 4.5:1. */
 .k-khead{display:flex;align-items:baseline;gap:var(--fab-space-2);min-height:20px}
 .k-khead .k-hint{color:var(--fab-text-muted)}
@@ -1775,6 +1776,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint">the stepper&rsquo;s 28 beside it, at radius 7</span>
       </div>
       <div class="unit">
+        <span class="cap">icon 26 &middot; pressed &middot; a toggle beside its unpressed self</span>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button aria-label="Players can see this" aria-pressed="false" style="box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-surface-soft);color:var(--fab-text-muted)"><svg class="i"><use href="#i-eye"/></svg></button>
+          <button aria-label="Hidden until crafted" aria-pressed="true" style="box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--fab-accent);border-radius:7px;background:var(--fab-accent);color:var(--fab-on-accent)"><svg class="i"><use href="#i-eye"/></svg></button>
+        </div>
+        <span class="k-hint">the recipe line&rsquo;s eye: pressed is the lit face and <code>aria-pressed</code>, never an outline</span>
+      </div>
+      <div class="unit">
         <span class="cap">30 · a trigger beside inline selects</span>
         <button class="k-btn r30">Any action</button>
         <span class="k-hint">level with the row&rsquo;s 30px inline selects, at radius 7</span>
@@ -1823,6 +1832,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>icon</b> a Font Awesome class drawn as a hidden glyph; empty draws none</li>
           <li><b>role</b> neutral | primary | ghost | danger | ghost-danger = neutral — a <b>closed subset</b> of <code>Button</code>&rsquo;s roles plus the ghost-danger compound, which rests quiet and draws its edge and fill on hover and keyboard focus; <code>role</code> is never an ARIA role; a state such as <code>is-locked</code> travels on <code>class</code></li>
           <li><b>size</b> &lsquo;&rsquo; | 20 | 22 | 24 | 26 | 28 = &lsquo;&rsquo; — &lsquo;&rsquo; draws 34, 28 a table row&rsquo;s action at radius 7, 26 the Modal close, 24 a dense row&rsquo;s control, 22 and 20 a dense grid&rsquo;s cell and a log&rsquo;s dismiss at radius 6, each widened to a 24px pointer target by a <code>::before</code> that moves no layout; an unrecognised value draws 34</li>
+          <li><b>pressed</b> true | false | absent — a toggle: writes <code>aria-pressed</code>, and <code>true</code> draws the lit <code>is-pressed</code> face; a button that opens a dialog and only reads as set passes <code>class="is-pressed"</code> instead and claims no toggle</li>
           <li><b>tooltip</b> = <code>ariaLabel</code> — the plain-text name shown on hover and keyboard focus; an information-bearing hint passes it, <code>''</code> shows none; no native <code>title</code></li>
           <li><b>onclick</b> = a no-op · <b>disabled</b> · <b>class</b> an EXTRA class, appended · <b>element</b> bindable · a rest spread carrying every <code>data-*</code> hook</li>
           <li><b>unavailable</b> = false — the readable disabled form, as <code>Button</code>&rsquo;s: <code>aria-disabled</code> and <code>is-unavailable</code>, never <code>disabled</code>, so the button stays focusable, draws the disabled face and swallows the press; the caller says why through <b>description</b></li>
@@ -5181,6 +5191,58 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>Shipped.</b>
       The shape was recorded as a bare line until a second independent caller named it, and the premium companion&rsquo;s Rewards tab is that caller, drawing it through the published seam; Fabricate&rsquo;s own captions are still bare lines in this face.</div>
   </div>
+
+  <div class="spec" data-status="shipped" data-status-DetailsButton="shipped">
+    <div class="spec-head">
+      <h4>&lt;DetailsButton&gt;</h4>
+      <span class="st st-shipped">shipped</span>
+      <p class="why">The unstyled button that makes one row&rsquo;s whole identity open its details.
+        It draws nothing of its own, so a row that gains it keeps the geometry it had.</p>
+    </div>
+    <div class="stage">
+      <div class="unit">
+        <span class="cap">an openable row identity</span>
+        <div style="display:flex;align-items:center;gap:var(--fab-space-2)">
+          <button class="k-details" type="button" aria-label="Binding Chalk, 2 needed. View details">Binding Chalk</button>
+        </div>
+        <span class="k-hint">Whatever the row draws as its identity, art and name, is the button; the amount beside it stays outside, so the button names the item and the row keeps its layout.</span>
+      </div>
+      <div class="unit">
+        <span class="cap">stretch &mdash; a chip with no other control</span>
+        <div style="position:relative;display:inline-flex;align-items:center;gap:var(--fab-space-2);padding:6px 10px;border:1px solid var(--fab-border);border-radius:7px;background:var(--fab-bg-1)">
+          <button class="k-details" type="button" aria-label="Masterwork Runeblade, 1. View details">Masterwork Runeblade</button><span>&times;1</span>
+        </div>
+        <span class="k-hint">The press target covers the whole chip, amount included, while the button still names only the item; the chip is the positioned ancestor.</span>
+      </div>
+    </div>
+    <div class="notes">
+      <div>
+        <h5>Canonical spec</h5>
+        <ul>
+          <li><b>box</b> no padding, border, ground or shadow; an inline flex of its content at <code>--fab-space-2</code>, shrinking to its parent</li>
+          <li><b>type</b> inherited from the row, never restated</li>
+          <li><b>focus</b> the module ring on <code>:focus-visible</code>; <code>data-keyboard-focus="true"</code> so Foundry keeps the keys</li>
+          <li><b>hover</b> lays <code>--fab-surface-raised</code> over the press target, the whole row for a stretched one; nothing moves</li>
+          <li><b>core reset</b> Foundry&rsquo;s fixed button height, width, centring, clipping and <code>nowrap</code> are released; an inline one keeps a 24px floor, a stretched one none</li>
+          <li><b>name</b> the row&rsquo;s visible name, its state and the verb &ldquo;View details&rdquo;</li>
+        </ul>
+      </div>
+      <div>
+        <h5>Svelte API</h5>
+        <ul>
+          <li class="k-hint"><b>Read from <code>DetailsButton.svelte</code>&rsquo;s <code>$props()</code>.</b></li>
+          <li><b>label</b> &mdash; the already-localized accessible name</li>
+          <li><b>stretch</b> = false &mdash; <code>true</code> extends the press target over the nearest positioned ancestor, so a row or chip with no other control opens on a press anywhere in it; the caller makes that ancestor <code>position:relative</code></li>
+          <li><b>class</b> &mdash; an extra class, written before the rest spread</li>
+          <li><b>onclick</b> &mdash; called with the click event</li>
+          <li><b>children</b> &mdash; the row&rsquo;s identity</li>
+          <li><b>...rest</b> on the <code>&lt;button&gt;</code>, written after its own attributes, for a <code>data-*</code> hook</li>
+        </ul>
+      </div>
+    </div>
+    <div class="delta ok"><b>Shipped.</b>
+      The crafting detail&rsquo;s plan, tool, output and stage rows, and <code>&lt;OutcomeLadder&gt;</code>&rsquo;s openable yield, draw it.</div>
+  </div>
 </section>
 
 <section id="surfaces">
@@ -8334,6 +8396,23 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           Typing opens the suggestions beneath the search; an empty query opens nothing.</span>
         </div>
       <div class="unit">
+        <span class="cap">result side &mdash; hidden until crafted, with its subject controls and body</span>
+        <div style="display:grid;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border)">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-success);background:var(--fab-success-soft)"><svg class="i" style="width:12px;height:12px"><use href="#i-grid"/></svg></span>
+            <div class="k-field inline" style="width:150px;flex:none">Masterwork Runeblade</div>
+            <button aria-label="Masterwork Runeblade hidden until crafted" aria-pressed="true" style="box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--fab-accent);border-radius:7px;background:var(--fab-accent);color:var(--fab-on-accent)"><svg class="i"><use href="#i-eye"/></svg></button>
+            <span style="flex:1;min-width:8px"></span>
+            <div class="k-pair" style="flex:none"><div class="k-step"><button><svg class="i"><use href="#i-minus"/></svg></button><input aria-label="Result quantity" value="1" readonly><button><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+          </div>
+          <div style="display:grid;gap:6px;padding:8px;border-radius:7px;background:var(--fab-bg-2)">
+            <span class="k-kicker">Call it</span><div class="k-field" style="width:auto">Unfinished rune</div>
+            <span class="k-kicker">Describe it</span><div class="k-field" style="width:auto">A sketch in the margin shows the rune growing past the guard.</div>
+          </div>
+        </div>
+        <span class="k-hint">The subject controls sit right after the name field on the first line; only a hidden component result opens the body beneath the row.</span>
+      </div>
+      <div class="unit">
         <span class="cap">ingredient side &mdash; the kinds this context offers</span>
         <div style="display:grid;gap:6px">
           <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
@@ -9460,6 +9539,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>allowAny</b> — shows &ldquo;or&hellip;&rdquo; and opens the Menu, headed <b>menuHeading</b></li>
           <li><b>allowAllOf</b> — unpublished, the recipe editor&rsquo;s alone: shows <b>and</b> on a choice-group member and opens the Menu headed &ldquo;Needed with&rdquo;, or on a <b>reward</b> row &ldquo;Awarded with&rdquo;, the row&rsquo;s name, over the offered kinds less essence and tool; <b>allowAny</b> wins when both are set</li>
           <li><b>removable</b> = true; <b>trailing</b> snippet, where a rolled member&rsquo;s range cell sits</li>
+          <li><b>subjectControls</b> snippet &mdash; the line&rsquo;s own controls, drawn right after the name field on the first line (a recipe line&rsquo;s &ldquo;what players see&rdquo; button and its eye); <b>trailing</b> and <b>detail</b> stay their owners&rsquo;, and <code>ChoiceGroup</code> forwards it to members and All-of parts</li>
+          <li><b>hiddenResult</b> <code>{ name, hint, onChange(patch) }</code> &mdash; a component result hidden until it is made opens the reward body&rsquo;s &ldquo;Call it&rdquo; and &ldquo;Describe it&rdquo; fields beneath the row, <code>patch</code> being <code>{ label }</code> or <code>{ reason }</code>; every other kind keeps the body closed</li>
           <li><b>onCreate</b>(kind, name) &middot; <b>createTemplates</b> <code>{ [kind]: template }</code> &mdash; the tag catalogue&rsquo;s new-tag footer, <code>{name}</code> the typed name; an absent <b>onCreate</b> draws none</li>
         </ul>
       </div>

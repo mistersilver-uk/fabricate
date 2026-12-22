@@ -184,6 +184,7 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/config/flags.js',
   'src/config/stackQuantityPathPresets.js',
   'src/models/Ingredient.js',
+  'src/models/disclosure.js',
   // Ingredient filters its payload through the shared omitted-when-default machinery,
   // like every other entry in this block.
   'src/models/reconstructibleDefaults.js',

@@ -102,6 +102,7 @@ import { matchRecipeItemDefinition, resolveToolForItem } from '../../utils/sourc
 import { GENERIC_ITEM_IMAGE } from '../svelte/util/craftingImageDefaults.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
+import { failClosedVeil, resultIdentityReader, resultVeil } from './resultIdentity.js';
 import { salvageCheckTarget, salvageDisplayDc, withSalvageBands } from './salvageCheckNeed.js';
 
 // A shared empty set for the GM path, where no entity is visibility-hidden — avoids
@@ -243,14 +244,14 @@ export class InventoryListingBuilder {
   buildListing({ craftingActor = null, componentSourceActors = [], viewer = null } = {}) {
     const resolvedViewer = viewer ?? this._getViewer?.() ?? null;
     const isGM = resolvedViewer?.isGM === true;
+    const identity = resultIdentityReader({ isGM, actor: craftingActor });
     const knowledgeSources = Array.isArray(componentSourceActors)
       ? componentSourceActors.filter(Boolean)
       : [];
     const sources = this._dedupeActors([craftingActor, ...knowledgeSources]);
 
-    // Restrict the used-by list to recipes a non-GM viewer has actually discovered
-    // (never a teaser), so browsing owned materials cannot reveal hidden recipes.
-    // null = no restriction (GM, or no visibility service wired — e.g. unit tests).
+    // Used-by lists only recipes a non-GM viewer has discovered (never a teaser); null is no
+    // restriction (a GM, or no visibility service wired).
     const allowedRecipeIds = this._resolveAllowedRecipeIds({
       isGM,
       viewer: resolvedViewer,
@@ -274,7 +275,13 @@ export class InventoryListingBuilder {
     const systems = this.craftingSystemManager?.getSystems?.() ?? [];
     const systemList = Array.isArray(systems) ? systems : [];
     for (const [order, system] of systemList.entries()) {
-      const built = this._buildSystemParticipations(system, sources, allowedRecipeIds, isGM, order);
+      const built = this._buildSystemParticipations(
+        system,
+        sources,
+        allowedRecipeIds,
+        identity,
+        order
+      );
       participations.push(...built.participations);
       essenceRows.push(...built.essenceRows);
       recipeItemRows.push(
@@ -351,12 +358,12 @@ export class InventoryListingBuilder {
    * @param {object} system The owning crafting system.
    * @param {object[]} sources Source actors (crafting actor first).
    * @param {Set<string>|null} allowedRecipeIds Teaser-redaction allowlist, or null.
-   * @param {boolean} isGM Whether the viewer is a GM.
+   * @param {object|null} identity The viewer's `resultIdentityReader` (none: GM gate, all veiled).
    * @param {number} order The system's index in `getSystems()` order (primary tie-break).
    * @returns {{participations: object[], essenceRows: object[]}}
    * @private
    */
-  _buildSystemParticipations(system, sources, allowedRecipeIds = null, isGM = true, order = 0) {
+  _buildSystemParticipations(system, sources, allowedRecipeIds = null, identity = null, order = 0) {
     const components = resolvedComponentsFor(system);
     const tools = resolvedToolsFor(system);
     // A system with tools and zero components must still project its owned tools, so the
@@ -395,7 +402,7 @@ export class InventoryListingBuilder {
       system,
       sources,
       allowedRecipeIds,
-      isGM,
+      identity,
       components,
       toolLookup,
     });
@@ -855,15 +862,13 @@ export class InventoryListingBuilder {
    * and the System-Validity Gate's entity tier — never re-queried per row.
    * @private
    */
-  _systemRowContext({ system, sources, allowedRecipeIds, isGM, components, toolLookup }) {
+  _systemRowContext({ system, sources, allowedRecipeIds, identity, components, toolLookup }) {
     const systemId = stringOrNull(system?.id);
     const systemName = stringOrEmpty(system?.name);
     const essencesEnabled = system?.enableEssences === true;
     const essenceDefs = essencesEnabled ? resolvedEssencesFor(system) : [];
     const essenceDefById = new Map(essenceDefs.map((def) => [def.id, def]));
 
-    // The system's recipes, fetched ONCE per owned system and shared by the used-by
-    // index and the System-Validity Gate's entity tier — never re-queried per row.
     const systemRecipes = this.recipeManager?.getRecipes?.({ craftingSystemId: system?.id }) ?? [];
 
     // System-Validity Gate entity tier (spec §Listing Algorithm step 0): drop entities
@@ -871,9 +876,10 @@ export class InventoryListingBuilder {
     // components whose salvage config is invalid). Computed once per system; GMs bypass.
     // This is a viewer-scoped projection filter — it NEVER mutates the stored `enabled`
     // flag.
-    const hiddenEntityIds = isGM
-      ? NO_HIDDEN_ENTITIES
-      : this._hiddenEntityIdsForSystem(system, systemRecipes);
+    const hiddenEntityIds =
+      identity?.isGM === false
+        ? this._hiddenEntityIdsForSystem(system, systemRecipes)
+        : NO_HIDDEN_ENTITIES;
 
     const {
       componentUsedBy,
@@ -881,7 +887,7 @@ export class InventoryListingBuilder {
       toolRequiredFor,
       essenceUsedBy,
       componentProducedBy,
-    } = this._buildRecipeIndexes(system, allowedRecipeIds, systemRecipes);
+    } = this._buildRecipeIndexes(system, allowedRecipeIds, systemRecipes, identity);
     // Component ids registered as a Tool in the system library — a tool reads as a
     // tool even when no recipe references it.
     //
@@ -2121,21 +2127,17 @@ export class InventoryListingBuilder {
   }
 
   /**
-   * Build the recipe-derived reverse indexes for a system in a single pass over its
-   * recipes, plus the salvage/gathering producers:
-   *  - `componentUsedBy` / `essenceUsedBy` — a component/essence CONSUMED by a recipe
-   *    (an ingredient option references its id).
-   *  - `componentRequiredFor` — a recipe that requires the component as a `tool` (a
-   *    recipe/set tool resolves, via the system Tool library, to its id): it must be
-   *    present but is not consumed.
-   *  - `componentProducedBy` — everything that produces a component: recipes (a
-   *    result references its id), salvage (a component whose salvage yields it), and
-   *    gathering (a task drop yields it). Recipe producers respect `allowedRecipeIds`
-   *    (teaser redaction) and carry a navigable `recipeId`; salvage/gathering
-   *    producers are display-only (`recipeId: null`). One entry per producer.
+   * The recipe-derived reverse indexes for a system, in one pass over its recipes, plus the
+   * salvage and gathering producers:
+   *  - `componentUsedBy` / `essenceUsedBy`: a component or essence an ingredient option consumes.
+   *  - `componentRequiredFor`: a recipe needing the component as a Tool, present but not consumed.
+   *  - `componentProducedBy`: what produces a component, one entry per producer. A recipe
+   *    producer respects `allowedRecipeIds` (teaser redaction), carries a navigable `recipeId`,
+   *    and is left out for a result veiled to `identity`; salvage and gathering producers are
+   *    display-only (`recipeId: null`).
    * @private
    */
-  _buildRecipeIndexes(system, allowedRecipeIds = null, systemRecipes = null) {
+  _buildRecipeIndexes(system, allowedRecipeIds = null, systemRecipes = null, identity = null) {
     const componentUsedBy = new Map();
     const componentRequiredFor = new Map();
     // Required-for keyed by tool id, in parallel with the componentId-keyed map above.
@@ -2159,6 +2161,7 @@ export class InventoryListingBuilder {
       systemRecipes ?? this.recipeManager?.getRecipes?.({ craftingSystemId: system?.id }) ?? [];
     const recipeCtx = {
       system,
+      identity,
       toolComponentById,
       componentUsedBy,
       essenceUsedBy,
@@ -2213,6 +2216,7 @@ export class InventoryListingBuilder {
     recipe,
     {
       system,
+      identity,
       toolComponentById,
       componentUsedBy,
       essenceUsedBy,
@@ -2262,8 +2266,8 @@ export class InventoryListingBuilder {
       this._indexRecipeTools(allToolIdsOf(step), setCtx);
     }
 
-    // Produced-by (recipe): every output result component id.
-    for (const componentId of this._recipeResultComponentIds(recipe)) {
+    const veiled = resultVeil(identity, recipe, system);
+    for (const componentId of this._recipeResultComponentIds(recipe, veiled)) {
       addProduced(componentId, recipeSourceKey, recipeSourceValue);
     }
   }
@@ -2425,16 +2429,12 @@ export class InventoryListingBuilder {
     }
   }
 
-  /**
-   * The set of component ids a recipe outputs, gathered from its top-level result
-   * groups and every explicit step's result groups, a choice group's alternatives included.
-   * @private
-   * @returns {Set<string>}
-   */
-  _recipeResultComponentIds(recipe) {
+  /** The component ids a recipe outputs, its steps' and choice groups' included, less those
+   *  `veiled` answers true for. @private @returns {Set<string>} */
+  _recipeResultComponentIds(recipe, veiled = failClosedVeil) {
     const groups = arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.resultGroups));
     const lists = [recipe?.results, ...groups.map((group) => group?.results)];
-    const results = lists.flatMap(arrayOrEmpty);
-    return new Set(results.flatMap(resultLeaves).flatMap((result) => result?.componentId || []));
+    const results = lists.flatMap(arrayOrEmpty).flatMap(resultLeaves);
+    return new Set(results.flatMap((result) => (!veiled(result) && result?.componentId) || []));
   }
 }

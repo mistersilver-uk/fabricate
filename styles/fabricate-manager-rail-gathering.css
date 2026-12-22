@@ -953,6 +953,27 @@
   background: var(--fab-success-soft);
 }
 
+/* The lit face of an icon button that states a setting: the selected ground behind an accent edge, held under the pointer. */
+.fabricate-icon-button.fabricate-icon-button.is-pressed.is-pressed:not(:disabled, .is-unavailable) {
+  border-color: var(--fab-accent);
+  color: var(--fab-text);
+  background: var(--fab-surface-active);
+}
+
+/* Forced colours: the lit icon button takes the pressed Button's face below, Highlight behind HighlightText, opting out of the repaint so lit and unlit stay distinct; the opt-out reaches the keyboard ring, so the ring is named CanvasText. */
+@media (forced-colors: active) {
+  .fabricate-icon-button.fabricate-icon-button.is-pressed.is-pressed:not(:disabled, .is-unavailable) {
+    forced-color-adjust: none;
+    border-color: highlight;
+    color: highlighttext;
+    background: highlight;
+  }
+
+  .fabricate-icon-button.fabricate-icon-button.is-pressed.is-pressed:focus-visible {
+    outline-color: canvastext;
+  }
+}
+
 .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover,
 .fabricate-icon-button.fabricate-icon-button.is-danger:not(:disabled, .is-unavailable):hover {
   border-color: var(--fab-danger-border);

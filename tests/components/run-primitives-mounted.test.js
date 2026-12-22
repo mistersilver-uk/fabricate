@@ -90,7 +90,7 @@ const stageCardHarness = createHarness('StageCard', [...resultModules, component
 const yieldHarness = createHarness('YieldScale', [...resultModules, component('Kicker')]);
 const outcomeHarness = createHarness(
   'OutcomeLadder',
-  ['Medallion', 'Chip', 'Kicker'].map(component),
+  ['Medallion', 'Chip', 'Kicker', 'DetailsButton'].map(component),
   OUTCOME_LADDER_RAW_MODULES
 );
 const pagerHarness = createHarness('Pagination', PAGINATION_COMPILED_MODULES, [

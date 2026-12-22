@@ -19,7 +19,28 @@ const RESULT_ALL_OF_READERS = [
   'src/ui/presenters/runAwardChoiceProjection.js',
   'src/ui/model/recipeBrowserModel.js',
 ];
-const RESULT_ALL_OF_MODULES = [...ALL_OF_NAME_MODULES, 'src/utils/choiceGroupShape.js'];
+// The viewer's veiled-result reader, which every result reader masks a hidden result through.
+const RESULT_IDENTITY_MODULES = [
+  'src/ui/presenters/resultIdentity.js',
+  'src/systems/discoveredResults.js',
+  'src/models/disclosure.js',
+];
+const RESULT_ALL_OF_MODULES = [
+  ...ALL_OF_NAME_MODULES,
+  'src/utils/choiceGroupShape.js',
+  ...RESULT_IDENTITY_MODULES,
+];
+// The Crafting detail's item details and the Journal's yield rows, read through the same reader.
+const ITEM_DETAILS_MODULES = [
+  ...RESULT_IDENTITY_MODULES,
+  'src/ui/presenters/craftingDetailReaders.js',
+  'src/ui/presenters/itemDetailsProjection.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+  'src/models/recipeToolDisclosures.js',
+  'src/models/toolDisplay.js',
+  'src/utils/plainTextDescription.js',
+];
+const JOURNAL_YIELD_MODULES = [...RESULT_IDENTITY_MODULES, 'src/ui/presenters/journalYieldRows.js'];
 // The manual radio keys a radio group of frames or cards roams by.
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
 // A Choose one band's presenter and frame, drawn wherever a requirement rail is.
@@ -110,6 +131,12 @@ const CHOICE_GROUP_INGREDIENT_MODULES = [
   `${COMPONENTS}/Well.svelte`,
   `${COMPONENTS}/Kicker.svelte`,
 ];
+// What a Crafting row that opens its item's details reads: the button and the tab's details host.
+const ITEM_OPENING_MODULES = [
+  `${COMPONENTS}/DetailsButton.svelte`,
+  'src/ui/svelte/apps/crafting/itemDetailsContext.js',
+  'src/ui/presenters/itemDetailsKeys.js',
+];
 export const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Stepper'].map((name) => [
@@ -118,6 +145,12 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
+    ...['AwardPill', 'ProgressiveStageRow'].map((name) => [
+      `src/ui/svelte/apps/crafting/detail/${name}.svelte`,
+      ITEM_OPENING_MODULES,
+    ]),
+    // An openable yield's button.
+    [`${COMPONENTS}/OutcomeLadder.svelte`, [`${COMPONENTS}/DetailsButton.svelte`]],
     [`${COMPONENTS}/ChoiceBand.svelte`, [RADIO_ROAM_MODULE, KICKER_HEADING_MODULE]],
     [`${COMPONENTS}/SlotRow.svelte`, [KICKER_HEADING_MODULE]],
     // The `multiple` group's box and count template, and the manual radio keys, in every tree that
@@ -141,6 +174,9 @@ export const IMPLIED_MODULES = Object.freeze(
     ]),
     [RUN_DETAIL, [HEADER_META_MODULE, ...ALL_OF_LABEL_MODULES]],
     ...RESULT_ALL_OF_READERS.map((path) => [path, RESULT_ALL_OF_MODULES]),
+    ['src/ui/presenters/CraftingListingBuilder.js', ITEM_DETAILS_MODULES],
+    ['src/ui/presenters/RunJournalBuilder.js', JOURNAL_YIELD_MODULES],
+    ['src/ui/presenters/InventoryListingBuilder.js', RESULT_IDENTITY_MODULES],
     ['src/ui/presenters/awardChoiceRows.js', ALL_OF_NAME_MODULES],
     ...CONTEXT_LOCALIZED_COMPONENTS.map((path) => [path, CONTEXT_LOCALIZER_MODULES]),
     // The ordered list's reorder sentence, which the list and the host-bridge announcement share,

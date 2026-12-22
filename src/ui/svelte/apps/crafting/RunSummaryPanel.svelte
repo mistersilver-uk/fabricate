@@ -6,7 +6,7 @@
   store.craft for the same recipe — used to advance a progressive run or craft
   another). A visible/keyboard Back affordance returns to the shopping list. While
   `awardPending`, the outcome's reward still to pick is named, and `onOpenRun(runId)`
-  opens that run in the Journal.
+  opens that run in the Journal. The craft reply's `discoveries` each get a notice naming the item.
 -->
 <script>
   import Button from '../../components/Button.svelte';
@@ -15,6 +15,7 @@
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
   import { localize } from '../../util/foundryBridge.js';
   import CraftButton from './CraftButton.svelte';
+  import DiscoveryNotices from './DiscoveryNotices.svelte';
   import RollResultBox from './detail/RollResultBox.svelte';
 
   let {
@@ -60,6 +61,8 @@
   </div>
 
   <RollResultBox result={rollResult} />
+
+  <DiscoveryNotices discoveries={rollResult?.discoveries} />
 
   {#if awardPending}
     <Notice

@@ -28,6 +28,7 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/StageNav.svelte',
   'src/ui/svelte/components/YieldScale.svelte',
   'src/ui/svelte/components/OutcomeLadder.svelte',
+  'src/ui/svelte/components/DetailsButton.svelte',
   'src/ui/svelte/components/ArmedDangerButton.svelte',
   'src/ui/svelte/components/Avatar.svelte',
   'src/ui/svelte/components/Callout.svelte',

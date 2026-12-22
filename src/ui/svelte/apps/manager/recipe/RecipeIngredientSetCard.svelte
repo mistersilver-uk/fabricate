@@ -48,6 +48,8 @@
     // A snippet `(option, onChange)` drawn beneath each ingredient row, `onChange(nextOption)`
     // replacing that option; `null` draws none.
     optionDetail = null,
+    // Forwarded to every choice group: a snippet `(entry, update)` after each row's name field.
+    subjectControls = null,
     // Forwarded to every choice group: whether a member offers `and`, and the editor's announcer.
     allowAllOf = false,
     announce = null,
@@ -223,6 +225,7 @@
           allOfBox={ChoiceGroupAllOf}
           {announce}
           optionDetail={optionDetail ? detailOf : null}
+          {subjectControls}
           onChange={(nextGroup) => updateGroup(index, nextGroup)}
           onRemove={() => removeGroup(index)}
         />

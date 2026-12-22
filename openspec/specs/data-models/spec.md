@@ -1737,6 +1737,7 @@ Recipe = {
   transferEffects: boolean,
   toolIds: string[], // references library Tools that apply to all ingredient sets across all steps in this recipe
   toolAlternatives?: ToolAlternatives[], // any-one-of Tool groups beside `toolIds`; see IngredientSet requirement 4
+  toolDisclosures?: { [toolId: string]: Disclosure }, // what players see per Tool; see requirement 20
 
   // RETIRED result-group selection. `resultSelection.provider` is no longer a live
   // routing basis for any mode: alchemy now routes on the system-level
@@ -1959,6 +1960,10 @@ StepIterative = {
       A `producedWhen` line does not parse when it is not an object, its `end` is not `success` or `failure`, a present `rules` is not an array, or `rules` holds more than one rule or a rule that reads the session count, the previous action, a status or a circumstance: a line is an end and at most one counter comparison, and only counters decide which result set is produced.
       A step's `success` or `failure` list that holds a rule reading the session count or the previous action is kept as authored and raises `iterativeInvalidEntry`.
     - The record follows CraftingSystem requirement 37's rules for unknown keys, defaults, ids and `CounterRule`.
+
+20. `toolDisclosures`, when present, is `{ [toolId]: Disclosure }` over the Tools the recipe names, none hideable (see `## Disclosure`).
+    A key naming no Tool the recipe lists is dropped, and the field is omitted when empty, so a recipe written before it reads and serializes unchanged.
+    It is rewritten with the Tool ids when a Tool is remapped.
 
 ### Validation Guidance
 
@@ -2238,6 +2243,8 @@ Ingredient = {
   extractEffects: boolean,
   // A component option's override of its component's Starting Counter Rules; absent unless authored.
   startingCounterRules?: StartRule[],
+  // What players see of a component option; see requirement 11.
+  disclosure?: Disclosure,
 
   match: {
     type: "component" | "tags" | "currency" | "essence",
@@ -2290,6 +2297,10 @@ Ingredient = {
 10. A component option may hold `startingCounterRules`, which replaces its component's Starting Counter Rules (CraftingSystem requirement 37) for this recipe; any other option, and any entry of `alternatives[]`, holds none, so the key is dropped there.
     A present list, even an empty one, is an override, and an empty one means no change; a present non-array is kept as authored and blocks.
     It needs no copy-mode remap, because the option's own `match.componentId` names the component.
+
+11. A component option, and a part of an All-of option, may hold `disclosure`, a Disclosure that is never hideable (see `## Disclosure`).
+    Any other option holds none, `Ingredient.toJSON()` omits it when it is the default, and it needs no copy-mode remap, because the option's own `match.componentId` names the component.
+    Picking a different component, or retyping the option, drops it.
 
 ### Currency-Alternative Spend (Craft-Time)
 
@@ -3470,6 +3481,9 @@ Result = {
   // AN ALTERNATIVE'S OWN selecting range, read only on a member of a rolled group; an All-of
   // Alternative carries it, never its rows.
   selectionRange?: { from: number, to: number },
+
+  // WHAT PLAYERS SEE, on a component leaf only; see requirement 18.
+  disclosure?: Disclosure,
 };
 ```
 
@@ -3540,6 +3554,77 @@ This section states only what is persisted.
     `id`, `componentId` where the kind is a component, and `quantity` are never omitted.
     Absence is the pre-change on-disk state for all of them, so no reader gains a case it did not already have.
 17. The addition is LOSSLESS FORWARD and LOSSY BACKWARD: a payload written by an older build carries none of these keys and reads identically, while a downgrade either drops a group's settings or, where the older build requires a `componentId`, fails the recipe's validation until the result is removed, and the release's upgrade note says so, because an older build cannot.
+
+18. `disclosure`, present only on a component leaf, is a Disclosure (see `## Disclosure`) read with the hidden fields allowed.
+    A choice-group carrier and an All-of carrier carry none, and `Result.toJSON()` omits it when it is the default.
+    A result retyped away from a component, or re-pointed at another component, drops it.
+
+## Disclosure
+
+### Purpose
+
+Represent what a player may read about one recipe line: the description shown, whether the Item sheet may open and, on a result, whether it stays hidden until the character has made it.
+
+### Properties
+
+```js
+Disclosure = {
+  description?: "component" | "own",  // absent = no description
+  text?: string,                      // "own" only
+  openSheet?: true,
+  hidden?: true,                      // a component Result only
+  hiddenName?: string,                // hidden only
+  hiddenHint?: string,                // hidden only
+}
+```
+
+A component `Result`, a component `Ingredient` option and an All-of part carry it as `disclosure`.
+A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure }`.
+
+### Requirements
+
+1. The default is no description, no sheet and not hidden, so no recipe written before this change discloses anything new and no migration runs.
+   `normalizeDisclosure(raw, { hideable })` in `src/models/disclosure.js` answers the canonical object or `null` for the default.
+   Every raw disclosure passes through it, one read back from a run record included.
+2. The normalizer trims every string, and it treats `own` with blank `text` as no description.
+   It drops `text` unless `description` is `own`, and keeps `openSheet` and `hidden` only as `true`.
+   It drops `hidden`, `hiddenName` and `hiddenHint` unless the caller says the carrier is hideable and `hidden` is `true`.
+   It drops every unknown key.
+3. Only a component leaf carries a disclosure.
+   A currency or knowledge result, a choice-group carrier and an All-of carrier hold none, and their component members hold their own.
+   An ingredient option holds one only where its `match.type` is `component`.
+   An ingredient or a Tool disclosure is never hideable, so `hidden` is read on a component `Result` alone.
+4. `description: "component"` shows the component's own stored description, and `"own"` shows `text` written for this recipe.
+   A Tool shows its component's description, else its own `description`.
+   Nothing is enriched, so the description a player reads is plain text.
+5. `toJSON` omits a disclosure that is the default.
+   `Recipe.toolDisclosures` keeps only the Tools the recipe names, in `toolIds` or in `toolAlternatives[].toolIds` at the recipe, step or ingredient-set level, and is absent when none is left.
+   One Tool has one disclosure per recipe, however many steps name it.
+6. `readsDisclosure(resolutionMode)` is the one mode rule.
+   `simple`, `routedByIngredients`, `routedByCheck` and `progressive` read disclosures, because the Crafting tab's standard body draws their recipes.
+   `alchemy` and `iterative` do not: a disclosure stored on such a recipe is kept as written, offers no control, shows no details and hides nothing.
+   The mode decides what is read and what is offered, and never what is stored or recorded.
+7. Picking a different component on a row, or retyping it, drops the row's disclosure, as it drops `startingCounterRules`.
+   Moving a row into a choice group or an All-of keeps it.
+8. `rewriteRecipeReferences` remaps the `toolDisclosures` keys through the Tool-id remap.
+   Where two keys land on one id the first is kept, and the collision is reported.
+9. The field is additive and every key is absent on a recipe written before it, so an older build reads such a recipe unchanged.
+   A downgrade drops the disclosures, which an older build does not know.
+
+#### Scenario: A blank own description is the default
+
+- **WHEN** a disclosure is read with `description` `own` and a blank `text`
+- **THEN** it normalizes to no description, and to `null` where nothing else is set
+
+#### Scenario: Hidden fields on a carrier that cannot hide
+
+- **WHEN** an ingredient's or a Tool's disclosure carries `hidden`, `hiddenName` and `hiddenHint`
+- **THEN** the normalizer drops all three
+
+#### Scenario: A Tool named in two steps
+
+- **WHEN** two steps of one recipe name the same Tool
+- **THEN** the recipe holds one `toolDisclosures` entry for it
 
 ## Versioned Run Lifecycle
 
@@ -3769,6 +3854,7 @@ CraftingRun = {
    It is written once, at run creation, and is never updated by a later edit to the live recipe or system.
    Its `recipe.craftingSystemId` records the system the run began under and selects nothing while the live recipe exists: resolution takes the live recipe's system, and uses the recorded one only for a deleted recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 7).
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
+   Each result in `recipe` keeps its `disclosure`, so what a run records and owes reads `hidden` as the run began.
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
    `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach plus the counters its circumstance rolls read while circumstances are on, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
    `actionAdjustments` holds those whose `from` can match a reachable action (by the `resolution-modes` § Action Adjustments match), plus every one kept as authored; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
@@ -3945,7 +4031,7 @@ CraftingRunStepState = {
   pendingAwardChoices?: Array<{
     choiceId: string, resultGroupId: string | null, resultRowId?: string,
     awardStrategy: "anyOne" | "upTo", count: number, countRoll?: { formula: string, total: number },
-    alternatives: Array<object>, // the alternatives as snapshotted at award time, without ranges;
+    alternatives: Array<object>, // the alternatives as snapshotted at award time, without ranges, each keeping its disclosure;
                                  // an All-of Alternative as `{ id, allOf }`, its rows snapshotted
     picks?: string[], settledAt?: number, outcome?: "awarded" | "forfeited",
   }>,
@@ -4008,6 +4094,7 @@ CraftingRunStepState = {
    A pending All-of Alternative is claimable only when every row is; an older build reads its snapshot, which holds no `kind` of its own, as unclaimable.
    An N of 0 records an empty `groupAwards` entry and leaves no pending choice.
    A pending choice records the carrier's linked `resultRowId`, so an Item its settle awards carries the same `resultRowId` a stage draw does.
+   A member's snapshot keeps its `disclosure`, normalized as a hideable one, so a pick owed under a hidden term stays hidden and is recorded when it is settled, whatever the live recipe says by then.
    A pending choice is settled exactly once, writing `picks`, `settledAt` and `outcome` onto its entry and appending the award's receipts and a `groupAwards` entry to the same step.
    For a settled choice whose chooser is the player, that entry's `selections` lists the picks in pick order, none carrying a `roll`, and its `count` is the resolved N; a forfeited choice's entry lists none.
    A settled entry stays in `pendingAwardChoices` as the record of its choice.
@@ -4306,6 +4393,57 @@ Requirements:
 6. On a collision between two legacy buckets the EARLIEST `discoveredAt` wins.
    Discovery records the first time a character saw a place; a later duplicate recorded under another crafting system is not a re-discovery.
 7. Discovery semantics are defined in `gathering-and-harvesting` (_Actor Realm Discovery_).
+
+### Discovered Results Flag
+
+```js
+Actor.flags.fabricate.discoveredResults = {
+  [recipeId: string]: {
+    [componentId: string]: { discoveredAt: number },
+  },
+}
+```
+
+Requirements:
+
+1. The flag records which hidden results (see `## Disclosure`) a character has made, per recipe and per component.
+   The secret is that this recipe makes this component, not what the component is, because a character may own one from elsewhere.
+   Making a component through one recipe therefore unveils it in that recipe alone.
+   A result id would be the wrong key: converting a row to a choice group mints a new id for the same reward, and re-pointing a row keeps the id for a different one.
+2. `recordDiscoveredResults(actor, recipe, awarded)` in `src/systems/discoveredResults.js` is the one writer.
+   Its input is what was awarded: each result with its component and a positive amount.
+   It keeps the hidden results not yet recorded, writes only their new `<recipeId>.<componentId>` leaves in one `actor.update`, and answers `[{ resultId, componentId, hiddenName }]` for what it wrote.
+   The flag's object field deep-merges, so concurrent awards never drop each other's entries.
+3. It is called once from `CraftingEngine._createResultItems` and once from `AwardChoiceSettler._awardPicks`, each in a `finally`.
+   A partly failed award therefore records what it created, and the results of a failure award count.
+   It is never called from `_createSingleResult`, which salvage shares, so a craft that awards nothing, a zero amount and salvage record nothing.
+4. It runs wherever the award runs: on the active GM for a versioned run and a settled pick, and on the owning client for a legacy run.
+   A failed write is logged and answers `[]`, and never fails the craft.
+5. Recording happens in every resolution mode, though only the modes that read disclosures veil.
+   Only an award made while the result is hidden is recorded, and the hidden term is read from the terms the run started under, so hiding a result later hides it again from a character who made it before.
+6. A result whose recipe id or component id is not a writable flag-key segment is never recorded.
+   It stays veiled and is logged once.
+7. The flag is stored and read through `getFabricateFlag`, at the doubly nested path `flags.fabricate.fabricate.discoveredResults`.
+   It replicates to every client with the rest of the actor (see `recipe-visibility` § Results hidden until crafted).
+8. Recipe deletion and the startup prune delete `discoveredResults.<recipeId>` through `forcedDeletionEntry`, as part of the learned-recipes clean-up.
+   They never read the entry through the `discoveryProgress` reader, whose marker field `discoveredAt` it shares.
+   A knowledge reset that clears discovery clears the scoped recipes' entries, and a per-recipe erase leaves them (see `recipe-visibility` § Knowledge Reset / Erase).
+9. The flag is actor state, so it is never exported and no migration rewrites it (see `import-export` § Authoring-versus-runtime boundary).
+
+#### Scenario: A craft makes a hidden result
+
+- **WHEN** a character's craft awards a positive amount of a hidden result not yet recorded
+- **THEN** one update writes `discoveredResults.<recipeId>.<componentId>` and the reply carries `{ resultId, componentId, hiddenName }`
+
+#### Scenario: Nothing is awarded
+
+- **WHEN** a craft awards nothing, awards a zero amount, or is a salvage
+- **THEN** no discovery is recorded
+
+#### Scenario: The write fails
+
+- **WHEN** the actor update is refused
+- **THEN** the failure is logged and the craft still succeeds
 
 ## Run Journal Projection
 
@@ -5188,6 +5326,11 @@ Those ids are positively known, and no missing corpus can make a just-deleted id
 Without it the gate trades a data-loss defect for a flag leak: the actor flags the mutation itself orphaned are the reason the cleanup path exists, nothing else re-derives them, and nothing would detect their absence.
 What a refusal gives up is therefore only the hunt for orphans of UNKNOWN origin, which the startup pass reconciles on the next known-complete boot.
 A mutation that removed nothing — an import, or the public orphaned-flag entry point called with no id set — has no fallback and needs none: an omitted sweep there removes nothing and leaks nothing.
+
+**The discovered-results prune is not a pass of its own.**
+It rides the learned-recipes clean-up, so it is declared on the `recipes` entity kind that pass declares, and it is omitted with that pass when the basis is not known-complete.
+Its subject-targeted fallback is the learned-recipes fallback, which deletes `discoveredResults.<recipeId>` for exactly the recipe ids a mutation removed.
+The entries are actor-scoped durable state, so the requirement above to name a fallback applies to them.
 
 **A pass that prunes only world- or user-scoped PREFERENCES is exempt from the fallback requirement, and the exemption is stated because the obvious justification for it is false.**
 "Nothing there names a subject" is not true of the preference sweep: a crafting-system deletion holds the removed system id and the removed recipe ids, and `lastManagedCraftingSystem`, `lastAlchemySystem` and the `recipe:` / `salvage:` keys of the progressive-order map are all targetable from them.
