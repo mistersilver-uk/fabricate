@@ -312,7 +312,6 @@ function labPlayerProvider({ fault = false, longLabels = false, ownsActor = fals
     },
   };
 }
-// view-lab-region:end
 
 /**
  * The stand-in companion's own character selector, drawn where Core's top bar would be on a tab
@@ -337,6 +336,7 @@ function labCharacterSelect(mountTarget, context) {
   label.append(select);
   return label;
 }
+// view-lab-region:end
 
 // view-lab-region:mount-player-app
 async function mountPlayerApp(content, params) {

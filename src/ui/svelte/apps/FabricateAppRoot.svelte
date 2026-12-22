@@ -192,8 +192,8 @@
   }
 
   // The context's VARYING keys, in the order the contract lists them. `schemaVersion` and
-  // `surface` are constants, `requestRemount` is stable and `selectActor` is bound to its own
-  // context, so none of the four can differ between two recomputes and comparing them would only add noise. Named
+  // `surface` are constants, `requestRemount` is stable, and `selectActor` is bound to its own
+  // context, so none of them is compared. Named
   // once because a key the projection below sets but this list omits would be a value change
   // the memoization silently swallowed.
   const CONTEXT_VALUE_KEYS = ['surfaceId', 'tabId', 'actorId', 'isGM', 'revision'];
