@@ -260,7 +260,7 @@
   }
 
   .is-bar .fab-tier-track-name + .fab-tier-track-figure {
-    margin-inline-start: 0.3em;
+    margin-inline-start: var(--fab-space-1);
   }
 
   .is-bar .is-reached .fab-tier-track-caption {
