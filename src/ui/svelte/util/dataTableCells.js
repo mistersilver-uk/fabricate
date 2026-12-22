@@ -64,12 +64,12 @@ export const hideBelowClass = (column) =>
  */
 export function identityCell(value) {
   if (!isPlainObject(value) || !filled(value.label)) return null;
-  const text = (member) => (typeof member === 'string' ? member.trim() : '');
+  const trimmed = (member) => (typeof member === 'string' ? member.trim() : '');
   return {
     label: written(value.label).trim(),
     sub: filled(value.sub) ? written(value.sub).trim() : '',
-    art: text(value.art),
-    icon: text(value.icon),
+    art: trimmed(value.art),
+    icon: trimmed(value.icon),
   };
 }
 

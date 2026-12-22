@@ -26,7 +26,7 @@ function createRecipeBrowserHarness({ rawModules = CRAFTING_APP_RAW_MODULES, com
 
 /**
  * Both fixtures are a module the chain really reaches: `craftingRecipeStatus.js` and the shared
- * `Medallion`. If a fixture path matched nothing, neither `.filter()` would remove anything and
+ * `ListRow`, which no other listed module implies. If a fixture path matched nothing, neither `.filter()` would remove anything and
  * `assert.rejects` would wait on a setup that SUCCEEDS, which fails these two cases rather than
  * silently passing them. This diagnostic is what turns every other mounted suite's
  * missing-module HANG into a named error, so it is the last guard in the repository that
@@ -55,7 +55,7 @@ describe('createMountedComponentHarness dependency validation', () => {
 
   it('reports the full importer chain for an omitted indirect compiled component before component import', async () => {
     const harness = createRecipeBrowserHarness({
-      compiledModules: CRAFTING_APP_COMPILED_MODULES.filter((modulePath) => modulePath !== 'src/ui/svelte/components/Medallion.svelte')
+      compiledModules: CRAFTING_APP_COMPILED_MODULES.filter((modulePath) => modulePath !== 'src/ui/svelte/components/ListRow.svelte')
     });
 
     await assert.rejects(
@@ -63,7 +63,7 @@ describe('createMountedComponentHarness dependency validation', () => {
       (error) => {
         assert.match(
           error.message,
-          /src\/ui\/svelte\/apps\/crafting\/RecipeBrowser\.svelte -> src\/ui\/svelte\/apps\/crafting\/RecipeListRow\.svelte -> src\/ui\/svelte\/components\/Medallion\.svelte/
+          /src\/ui\/svelte\/apps\/crafting\/RecipeBrowser\.svelte -> src\/ui\/svelte\/apps\/crafting\/RecipeListRow\.svelte -> src\/ui\/svelte\/components\/ListRow\.svelte/
         );
         assert.match(error.message, /compiledModules/);
         return true;
@@ -85,7 +85,7 @@ describe('createMountedComponentHarness dependency validation', () => {
       'the raw fixture must be a member of the roster the case filters, or it removes nothing'
     );
     assert.ok(
-      CRAFTING_APP_COMPILED_MODULES.includes('src/ui/svelte/components/Medallion.svelte'),
+      CRAFTING_APP_COMPILED_MODULES.includes('src/ui/svelte/components/ListRow.svelte'),
       'and so must the compiled one'
     );
   });
