@@ -3095,7 +3095,7 @@ Each group states the accepted values of every key that entry publishes.
     Given it, the armed face is an inline confirm row instead of one button: a `role="group"` element named by the `consequence`, holding the `field` slot, a ghost keep control and the confirm, all at the 28 rung.
     Absent or `''`, the control is the single button above, drawn exactly as before.
     The row draws no card or well of its own: the caller sets it in its own.
-    In a narrow row the sentence wraps above the controls, and the `field` drops to its own line before the keep control and the confirm, which stay together on one line, so the row overflows nothing.
+    In a narrow row the sentence wraps above the controls, and the `field` drops to its own line before the keep control and the confirm, which stay together on one line while the row can hold both and stack, the keep control first, where it cannot, so the row overflows nothing.
   - `consequence` is final display text, the row's visible sentence saying what the confirm does, as "Give them more time, nothing else changes"; it is drawn only in the row, and names its group, so a row without one takes `armedAriaLabel` as the group's `aria-label`, and with neither it carries no `role` and is a plain element.
   - `field` is a content slot whose element is a `<span>`, drawn in the row before the keep control, for one control the ending needs, such as a published `DurationField` you mount into `handle.slot('field')`.
     Focus in a panel opened from the slot counts as inside the row, and an Escape that panel consumes does not disarm it.

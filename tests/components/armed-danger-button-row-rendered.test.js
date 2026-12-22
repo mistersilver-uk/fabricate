@@ -2,7 +2,7 @@
  * The published `ArmedDangerButton` as a confirm row in Chromium, on the markup the seam draws, under the module sheet
  * and the component's scoped style: both controls at the 28 rung, the sentence in the caption's
  * face, the controls together at the row's end in a wide row and under a wrapped sentence in a
- * narrow one without overflow, each tone's confirm in its own fill, a real pointer landing on each
+ * narrow one without overflow, stacked where the row cannot hold both, each tone's confirm in its own fill, a real pointer landing on each
  * control, and the group named by its sentence in Chromium's own accessibility tree.
  * Limit: the page is the seam's markup as static HTML, so focus and the disarms are read by
  * `armed-danger-button-row-mounted.test.js`.
@@ -125,9 +125,14 @@ describe('the published ArmedDangerButton as a confirm row in Chromium', () => {
     );
   });
 
-  it('never splits the keep control from the confirm, even where the row cannot hold them', async () => {
-    const { keep, confirm } = await layoutOf('tight');
-    assert.equal(keep.top, confirm.top);
+  it('stacks the keep control above the confirm where the row cannot hold both, inside it', async () => {
+    const { row, keep, confirm, overflows } = await layoutOf('tight');
+    assert.ok(keep.bottom <= confirm.top, 'the keep control stands first');
+    for (const control of [keep, confirm]) {
+      assert.ok(control.left >= row.left - 0.5 && control.right <= row.right + 0.5);
+    }
+    assert.equal(Math.round(keep.right), Math.round(confirm.right), 'both at the row’s end');
+    assert.equal(overflows, false);
   });
 
   it('draws a check on an accent confirm that names no glyph, and the triangle on a danger one', async () => {
