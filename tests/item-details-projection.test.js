@@ -39,15 +39,14 @@ const step = (id, extra = {}) => ({
 const RECIPE = {
   id: 'recipe-1',
   toolIds: ['tongs', 'anvil'],
-  toolDisclosures: { anvil: { description: 'component' } },
 };
 
-const build = (steps) =>
+const build = (steps, { veiled = () => false } = {}) =>
   buildItemDetails({
     recipe: RECIPE,
     system: SYSTEM,
     steps,
-    veiled: () => false,
+    veiled,
     discovered: () => false,
     owned: (componentId) => (componentId === 'ore' ? 4 : 0),
     localize: localized,
@@ -85,7 +84,7 @@ describe('buildItemDetails', () => {
       img: 'ore.webp',
       tags: ['metal'],
       owned: 4,
-      description: { mode: 'none', paragraphs: [] },
+      description: { mode: 'component', paragraphs: ['Raw.'] },
       hint: '',
     });
   });
@@ -101,6 +100,15 @@ describe('buildItemDetails', () => {
       mode: 'component',
       paragraphs: ['Its own words.'],
     });
+  });
+
+  it('keeps a hidden result’s description back though a line shows it by default', () => {
+    const hidden = { id: 'res', componentId: 'ore', quantity: 1, disclosure: { hidden: true } };
+    const steps = [step('s1', { resultGroups: [{ id: 'g', results: [hidden] }] })];
+    const read = (veiled) => build(steps, { veiled: () => veiled }).itemDetails['result:res'];
+    assert.deepEqual(read(true).description, { mode: 'none', paragraphs: [] });
+    assert.doesNotMatch(JSON.stringify(read(true)), /Raw|Ore|ore/);
+    assert.deepEqual(read(false).description, { mode: 'component', paragraphs: ['Raw.'] });
   });
 
   it('prefixes every key by its step where the recipe has several', () => {
@@ -119,7 +127,7 @@ describe('buildItemDetails', () => {
         ingredientGroups: [
           {
             id: 'grp',
-            options: [{ ...oreOption, disclosure: index ? { description: 'component' } : null }],
+            options: [{ ...oreOption, disclosure: index ? null : { description: 'none' } }],
           },
         ],
       })),

@@ -110,11 +110,11 @@ The settings are a `disclosure` on the line, or a recipe's `toolDisclosures` for
   In `alchemy` and `iterative` they are absent, so a GM who moves a system to one of those modes stops hiding its results.
 - **The row's controls.**
   They sit on the row's first line, right after the name field, as two 26px icon buttons.
-  "What players see" opens the dialog and reads lit while the line says anything, and its tooltip summarises the setting.
+  "What players see" opens the dialog and reads lit while the line departs from the default (None, Yours or an open Item sheet), and its tooltip summarises the setting.
   On a component result the eye hides it until crafted, carries `aria-pressed`, and names its row.
 - **The dialog.**
   "What players see" edits a copy that Done hands back whole and Cancel drops, so nothing reaches the draft before Done.
-  A segmented None, Component, Yours chooses the description: None shows the picture and name, Component shows the component's own text, and Yours shows text written for this recipe.
+  A segmented None, Component, Yours chooses the description, and Component is chosen on a line nobody has set: None shows the picture and name, Component shows the component's own text, and Yours shows text written for this recipe.
   Yours with no text leaves Done unavailable rather than disabled, described by "Write a description first.", which the footer status says too.
   A toggle lets players open the Item sheet, and its note names the players who hold Observer access.
   The dialog resolves the Item with async `fromUuid` when it opens, tests each user who is neither a GM nor banned by the rule the player's sheet button follows (`ui-crafting-app/spec.md` § Item details), names their character or, where they have none, the user, and says when nobody qualifies.

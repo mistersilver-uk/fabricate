@@ -14,7 +14,7 @@ const { createAdminStore } = await import('../../src/ui/svelte/stores/adminStore
 const { RecipeManager } = await import('../../src/systems/RecipeManager.js');
 const { Recipe } = await import('../../src/models/Recipe.js');
 
-const SHOWN = Object.freeze({ description: 'component', openSheet: true });
+const SHOWN = Object.freeze({ description: 'none', openSheet: true });
 const HIDDEN = Object.freeze({ hidden: true, hiddenName: 'Strange draught' });
 
 const RECIPE = Object.freeze({
