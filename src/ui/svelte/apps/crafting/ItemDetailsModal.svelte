@@ -57,7 +57,7 @@
 <Modal
   {open}
   title={kindLabel}
-  subtitle={t('Subtitle', { actor: actorName, recipe: recipeName })}
+  subtitle={actorName ? t('Subtitle', { actor: actorName, recipe: recipeName }) : recipeName}
   closeLabel={t('Close')}
   scrim="dim"
   size="sm"
@@ -74,7 +74,7 @@
 {#snippet body()}
   <div class="item-details">
     <header class="item-details-head">
-      <Medallion art={artwork.art} icon={artwork.icon} alt="" size={40} />
+      <Medallion art={artwork.art} icon={artwork.icon} alt="" size={38} />
       <div class="item-details-identity">
         <h4 class="item-details-name">{name}</h4>
         <div class="item-details-chips">
@@ -168,6 +168,7 @@
 
   .item-details-name {
     margin: 0;
+    font-family: var(--fab-font-serif);
     font-size: 18px;
     overflow-wrap: anywhere;
   }

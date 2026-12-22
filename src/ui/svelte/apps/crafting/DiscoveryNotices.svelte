@@ -38,7 +38,7 @@
 
 {#each notices as notice (notice.key)}
   <Notice
-    tone="accent"
+    tone="info"
     icon="fas fa-eye"
     title={localize(`${KEY}DiscoveredTitle`, { name: notice.name })}
     detail={notice.detail}

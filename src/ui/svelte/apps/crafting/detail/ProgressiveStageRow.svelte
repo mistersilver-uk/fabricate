@@ -93,10 +93,6 @@
   {/if}
 {/snippet}
 
-{#snippet face(size)}
-  <Medallion art={mark.art} icon={mark.icon || undefined} alt="" {size} />
-{/snippet}
-
 {#snippet nameText()}
   <span class="progressive-stage-name" title={stacked ? undefined : stage?.name || undefined}
     >{stage?.name}</span
@@ -105,14 +101,14 @@
 
 {#snippet button()}
   <DetailsButton label={opener.label} onclick={opener.open} data-details-key={stage.detailsKey}>
-    {#if !stacked}{@render face(22)}{/if}
+    {#if !stacked}<Medallion art={mark.art} icon={mark.icon || undefined} alt="" size={22} />{/if}
     {@render nameText()}
   </DetailsButton>
 {/snippet}
 
 <div class="progressive-stage" class:is-stacked={stacked}>
   {#if stacked}
-    {@render face(30)}
+    <Medallion art={mark.art} icon={mark.icon || undefined} alt="" size={30} />
     <span class="progressive-stage-identity">
       {#if opener}{@render button()}{:else}{@render nameText()}{/if}
       <span class="progressive-stage-numbers">{@render numbers()}</span>
@@ -122,7 +118,7 @@
     {#if opener}
       <span class="progressive-stage-identity-inline">{@render button()}</span>
     {:else}
-      {@render face(22)}
+      <Medallion art={mark.art} icon={mark.icon || undefined} alt="" size={22} />
       {@render nameText()}
     {/if}
     <span class="progressive-stage-numbers">
