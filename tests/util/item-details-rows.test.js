@@ -8,7 +8,11 @@ import {
   toolDetailsKey,
   useSource,
 } from '../../src/ui/svelte/apps/crafting/itemDetailsContext.js';
-import { openItemSheet, resolveOpenableItem } from '../../src/ui/svelte/util/itemSheetAccess.js';
+import {
+  mayOpenItemSheet,
+  openItemSheet,
+  resolveOpenableItem,
+} from '../../src/ui/svelte/util/itemSheetAccess.js';
 import { buildConsumptionPlan } from '../../src/ui/svelte/util/requirementSlots.js';
 
 const KEY = 'FABRICATE.App.Crafting.ItemDetails.';
@@ -19,10 +23,13 @@ test('a key is built from its kind, ids and optional step prefix', () => {
   assert.equal(itemDetailsKey({ kind: 'result', id: 'r1' }), 'result:r1');
   assert.equal(itemDetailsKey({ kind: 'tool', id: 't1', stepId: 's2' }), 'step:s2:tool:t1');
   assert.equal(
-    itemDetailsKey({ kind: 'ingredient', id: 'g', optionIndex: 1, partIndex: 0 }),
-    'ingredient:g:1:0'
+    itemDetailsKey({ kind: 'ingredient', setId: 'set', id: 'g', optionIndex: 1, partIndex: 0 }),
+    'ingredient:set:g:1:0'
   );
-  assert.equal(itemDetailsKey({ kind: 'ingredient', id: 'g', optionIndex: 2 }), 'ingredient:g:2');
+  assert.equal(
+    itemDetailsKey({ kind: 'ingredient', setId: 'set', id: 'g', optionIndex: 2 }),
+    'ingredient:set:g:2'
+  );
 });
 
 test('plan rows carry the group, the consumed option and the All-of part their key names', () => {
@@ -43,11 +50,12 @@ test('plan rows carry the group, the consumed option and the All-of part their k
   };
   const rows = buildConsumptionPlan(craftability).rows;
   assert.deepEqual(
-    rows.map((row) => ingredientDetailsKey(row)),
-    ['ingredient:a:0', 'ingredient:b:0:0', 'ingredient:c:2']
+    rows.map((row) => ingredientDetailsKey(row, '', 'set')),
+    ['ingredient:set:a:0', 'ingredient:set:b:0:0', 'ingredient:set:c:2']
   );
-  assert.equal(ingredientDetailsKey(rows[0], 's1'), 'step:s1:ingredient:a:0');
-  assert.equal(ingredientDetailsKey({ name: 'carrier' }), '', 'a row with no group opens nothing');
+  assert.equal(ingredientDetailsKey(rows[0], 's1', 'set'), 'step:s1:ingredient:set:a:0');
+  assert.equal(ingredientDetailsKey(rows[0]), '', 'a row with no set names no entry');
+  assert.equal(ingredientDetailsKey({ name: 'carrier' }, '', 'set'), '', 'nor one with no group');
 });
 
 test('a Tool key comes from its tool id, and a state without one has none', () => {
@@ -130,4 +138,35 @@ test('opening the sheet renders it forced', () => {
   });
   assert.deepEqual(calls, [true]);
   assert.doesNotThrow(() => openItemSheet(null));
+});
+
+test('the sheet rule reads the permission before the sheet, and a compendium Item its pack', () => {
+  const reads = [];
+  const doc = (permitted) => ({
+    get sheet() {
+      reads.push('sheet');
+      return {};
+    },
+    testUserPermission: () => {
+      reads.push('permission');
+      return permitted;
+    },
+  });
+  assert.equal(mayOpenItemSheet(doc(false), {}), false);
+  assert.deepEqual(reads, ['permission'], 'a refused user never constructs the sheet');
+  assert.equal(mayOpenItemSheet(doc(true), {}), true);
+  const asked = [];
+  const packed = {
+    sheet: {},
+    testUserPermission: () => true,
+    compendium: {
+      testUserPermission: (user, level) => {
+        asked.push([user.id, level]);
+        return false;
+      },
+    },
+  };
+  assert.equal(mayOpenItemSheet(packed, { id: 'u2' }), false, 'the pack decides');
+  assert.deepEqual(asked, [['u2', 'OBSERVER']]);
+  assert.equal(mayOpenItemSheet(null, {}), false);
 });

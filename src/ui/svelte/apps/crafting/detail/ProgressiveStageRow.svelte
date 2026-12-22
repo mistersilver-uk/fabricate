@@ -50,7 +50,7 @@
   const opener = $derived(
     detailsOpener(host, stage?.detailsKey, {
       name: stage?.name ?? '',
-      source: () => resultSource(),
+      source: () => resultSource({ amount: stage?.qty == null ? '' : `×${stage.qty}` }),
     })
   );
   // A veiled stage draws the question glyph its projection names, never a picture.

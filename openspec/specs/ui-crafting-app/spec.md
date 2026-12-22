@@ -1096,33 +1096,36 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   | Currency and recipe-knowledge results | no |
 
 - **The model.**
-  Each entry is `{ kind, veiled, discovered, name, img, tags, owned, description: { mode, paragraphs }, hint, sheetUuid? }`, and a Tool entry also carries `breakable`, a result entry its `resultId`.
-  The key is `result:<resultId>`, `ingredient:<groupId>:<optionIndex>[:<partIndex>]` or `tool:<toolId>`, prefixed `step:<stepId>:` where the recipe has several steps.
+  Each entry is `{ kind, veiled, discovered, name, img, tags, owned, description: { mode, paragraphs }, hint, sheetUuid? }`, and a Tool entry also carries `breakable`, a result entry its `resultId`, and an unveiled result entry its `componentId`.
+  The key is `result:<resultId>`, `ingredient:<setId>:<groupId>:<optionIndex>[:<partIndex>]` or `tool:<toolId>`, prefixed `step:<stepId>:` where the recipe has several steps; the ingredient key names its set because group ids are unique only within one.
+  Two steps may share a result id: `resultDetailsKey` answers one key for it, the entry whose component the caller names, else the last step's, and both the output rows and the discovery notice read it.
   The `component` text is the stored component description scrubbed to one plain-text paragraph, a Tool reads its component's else its own description, and the `own` text is split into paragraphs at blank lines.
   Nothing is enriched on the player's client.
 - **The modal.**
   It is a dialog named "{kind}: {name}" with a subtitle naming the character and the recipe.
-  It shows the item's art and name, what the character owns (or "None owned"), a chip for its kind, a chip for each tag and a "Discovered" chip on a hidden result the character has made.
+  Its head is the player detail header at heading level 4: the item's art and name, what the character owns (or "None owned"), a chip for its kind, a chip for each tag and a "Discovered" chip on a hidden result the character has made.
   It sets `trapFocus`, and Escape closes it before anything beneath it.
 - **The description.**
-  It is a focusable region named "Description", shown only when there is something to read.
+  It is a region named "Description", shown only when there is something to say, and a Tab stop only when it holds text to read.
   Mode `none` draws nothing.
-  Mode `component` over a component with no text says "This item has no description.", and mode `own` shows the GM's paragraphs.
+  Mode `component` over a component with no text says "This item has no description.", which is no Tab stop, and mode `own` shows the GM's paragraphs.
 - **The context section** is computed from the pressed row and the live craftability, so changing a choice cannot leave it stale.
   An ingredient says "This craft will use" and then "{need} of your {owned}" with "{n} left after" or "None left after", or, when short, "You have {have} of {need}" or "You have none" with "{n} more needed".
   A Tool says "This craft needs" and then "You have this" with "Not used up", or with "Can break" where its breakage can end its use, or "You don't have this" with "Needed to craft".
-  A result says "You get this from" and then "{tier} outcome", "A successful check" or, for a recipe with no check, "Crafting this recipe", with "If you choose it" on a choice member and its amount.
+  A result says "You get this from" and then "{tier} outcome", "A successful check" or, for a recipe with no check, "Crafting this recipe", with "If you choose it" on a choice member and its amount; a progressive stage states its amount too.
 - **An undiscovered result** shows its stand-in name, the question glyph, an "Undiscovered" chip and the GM's hint, or "You'll find out what this is once you've made it." where there is none.
   It carries no owned count, tags, description, context of the real item or Item sheet, and the GM's text is not sent to the client.
 - **The Item sheet button.**
   `sheetUuid` is the component's or Tool's registered Item, else its origin, and is sent only when the GM allowed it and the entry is not veiled.
-  The player's client resolves it with `fromUuid` inside `try`/`catch` when the modal opens, and a rejection or `null` is absence.
-  "Open item sheet" renders only when the Item resolves, the user holds Observer permission on it (for a compendium Item, the pack's role ownership) and the Item has a sheet.
+  The player's client resolves it with `fromUuid` inside `try`/`catch` whenever the open entry's `sheetUuid` changes, and a rejection or `null` is absence; a lookup that settles after the modal moved to another entry is dropped.
+  "Open item sheet", a ghost button, renders only while the open entry still carries that `sheetUuid` and is not veiled, the Item resolves, the user holds Observer permission on it (for a compendium Item, its pack's permission for that user) and the Item has a sheet; the permission is read before the sheet, and the GM's dialog names players by the same rule.
   Pressing it closes the modal, returns focus to the row and calls `sheet.render(true)`, which both application generations accept.
   Foundry still enforces its own permission, and Fabricate never raises anyone's.
 - **Keyboard and names.**
-  An openable row is named by its visible name, its state and "View details".
-  Rows are keyed by `detailsKey`, so focus returns to the same row after a craft re-renders it.
+  An openable row is named by its visible name, its state and "View details", the state in its own lower-case wording where it falls mid-sentence ("Tongs, available. View details").
+  Rows are keyed by `detailsKey`, so focus returns to the same row after a craft re-renders it; two yields of one tier that share a key are keyed apart by position.
+  Escape, and opening the sheet, return focus to the row that opened the modal, after a reload that keeps the key too.
+  The modal closes when the selected recipe changes or vanishes, or the key does, and does not reopen when the recipe returns.
 
 ##### Scenario: A player opens a shortfall
 

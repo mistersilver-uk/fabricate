@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
-import { flushSync } from '../../node_modules/svelte/src/index-client.js';
-import { craftability, fakeCraftingStore, recipe } from '../helpers/crafting-fixtures.js';
+import { fakeCraftingStore } from '../helpers/crafting-fixtures.js';
+import {
+  detailed,
+  entries,
+  entry,
+  modal,
+  press,
+  services,
+} from '../helpers/itemDetailsFixtures.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
@@ -20,81 +27,6 @@ const harness = createMountedComponentHarness({
   compiledModules: CRAFTING_APP_COMPILED_MODULES,
   componentPath: 'src/ui/svelte/apps/crafting/CraftingView.svelte',
 });
-
-const entry = (overrides = {}) => ({
-  kind: 'ingredient',
-  veiled: false,
-  discovered: false,
-  name: 'Binding Chalk',
-  img: null,
-  tags: ['reagent'],
-  owned: 4,
-  description: { mode: 'component', paragraphs: ['Use it dry.'] },
-  hint: '',
-  ...overrides,
-});
-
-function detailed(itemDetails, overrides = {}) {
-  const ingredient = {
-    groupId: 'g1',
-    componentId: 'c-chalk',
-    name: 'Binding Chalk',
-    need: 2,
-    have: 4,
-    satisfied: true,
-  };
-  const tool = { toolId: 't1', name: 'Anvil', available: true, img: null };
-  return recipe({
-    ingredientSets: [
-      {
-        id: 'set-a',
-        label: 'Option A',
-        craftability: craftability({ ingredientStates: [ingredient], toolStates: [tool] }),
-        products: [],
-      },
-    ],
-    result: {
-      items: [
-        { name: 'Horseshoe', img: null, qty: 4, detailsKey: 'result:r1' },
-        {
-          name: 'Unknown item',
-          img: null,
-          glyph: 'fa-solid fa-question',
-          qty: 1,
-          veiled: true,
-          detailsKey: 'result:r2',
-        },
-        { name: 'Plain', img: null, qty: 1 },
-      ],
-    },
-    itemDetails,
-    ...overrides,
-  });
-}
-
-const entries = () => ({
-  'ingredient:g1:0': entry(),
-  'tool:t1': entry({ kind: 'tool', name: 'Anvil', owned: 1, breakable: true, tags: [] }),
-  'result:r1': entry({ kind: 'result', name: 'Horseshoe', owned: 0, resultId: 'r1' }),
-  'result:r2': entry({
-    kind: 'result',
-    name: 'Unknown item',
-    veiled: true,
-    owned: null,
-    tags: [],
-    description: { mode: 'none', paragraphs: [] },
-    hint: 'A sketch in the margin.',
-    resultId: 'r2',
-  }),
-});
-
-const services = (store) => ({ crafting: store, craftingSources: null, actorBar: null });
-const modal = () => document.documentElement.querySelector(':scope [data-manager-modal]');
-const press = async (button) => {
-  button.click();
-  await new Promise((done) => setTimeout(done, 0));
-  flushSync();
-};
 
 describe('Crafting tab item details', () => {
   before(harness.setup);
@@ -157,13 +89,13 @@ describe('Crafting tab item details', () => {
   it('closes when a reload drops the key, and stays open when it keeps it', async () => {
     const full = fakeCraftingStore({ recipes: [detailed(entries())] });
     const target = await harness.mount({ services: services(full) });
-    await press(target.querySelector('[data-details-key="ingredient:g1:0"]'));
+    await press(target.querySelector('[data-details-key="ingredient:set-a:g1:0"]'));
     assert.ok(modal());
     await harness.setProps({
       services: services(fakeCraftingStore({ recipes: [detailed(entries())] })),
     });
     assert.ok(modal(), 'a reload that keeps the key leaves it open');
-    const { 'ingredient:g1:0': _dropped, ...rest } = entries();
+    const { 'ingredient:set-a:g1:0': _dropped, ...rest } = entries();
     await harness.setProps({
       services: services(fakeCraftingStore({ recipes: [detailed(rest)] })),
     });

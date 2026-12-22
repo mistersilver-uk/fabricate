@@ -51,6 +51,8 @@
     nested = false,
     // The step the plan belongs to when the recipe has several, which prefixes its details keys.
     stepId = '',
+    // The ingredient set the plan spends, which its details keys name.
+    setId = '',
   } = $props();
 
   const rows = $derived(Array.isArray(plan?.rows) ? plan.rows : []);
@@ -65,7 +67,7 @@
       return live ? useSource(live) : null;
     };
     const state = localize('FABRICATE.App.Crafting.ItemDetails.Needed', { count: row.quantity });
-    return detailsOpener(host, ingredientDetailsKey(row, stepId), {
+    return detailsOpener(host, ingredientDetailsKey(row, stepId, setId), {
       name: row.name,
       state,
       source,
@@ -127,7 +129,7 @@
                   stretch
                   label={open.label}
                   onclick={open.open}
-                  data-details-key={ingredientDetailsKey(row, stepId)}
+                  data-details-key={ingredientDetailsKey(row, stepId, setId)}
                 >
                   {@render identity(row)}
                 </DetailsButton>

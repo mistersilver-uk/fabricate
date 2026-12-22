@@ -66,7 +66,8 @@ export function veiledOutputRow(result, localize) {
 /**
  * Progressive stage rows read through `readers`: a veiled stage keeps its id, difficulty and
  * threshold, which play needs, and carries its stand-in in place of its component and
- * complications; `stages[i]` is `results[i]`'s row. Answers `stages` itself when nothing changes.
+ * complications; `stages[i]` is `results[i]`'s row. An openable stage carries its amount as `qty`,
+ * which its details read. Answers `stages` itself when nothing changes.
  */
 export function veilStages(stages, results, readers, localize) {
   const { veiled = failClosedVeil, detailsKey = null } = readers ?? {};
@@ -74,7 +75,7 @@ export function veilStages(stages, results, readers, localize) {
   const rows = stages.map((stage, index) => {
     const result = results[index];
     const key = detailsKey?.(result) ?? null;
-    const keyed = key ? { detailsKey: key } : {};
+    const keyed = key ? { detailsKey: key, qty: Number(result?.quantity || 1) } : {};
     if (!veiled(result)) {
       changed ||= Boolean(key);
       return key ? { ...stage, ...keyed } : stage;

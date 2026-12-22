@@ -1221,7 +1221,9 @@ describe('CraftingListingBuilder — progressive stages', () => {
       name: 'Iron Sword',
       img: 'icons/sword.webp',
       difficulty: 3,
-      threshold: 3, detailsKey: 'result:r1',
+      threshold: 3,
+      detailsKey: 'result:r1',
+      qty: 1,
     });
   });
 
@@ -1468,7 +1470,9 @@ describe('CraftingListingBuilder — progressive complication forecast', () => {
       'name',
       'img',
       'difficulty',
-      'threshold', 'detailsKey',
+      'threshold',
+      'detailsKey',
+      'qty',
     ]);
   });
 

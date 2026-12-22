@@ -13,7 +13,7 @@ import { alternativeLeaves, resultLeaves } from '../../utils/choiceGroupShape.js
 import { plainTextDescription } from '../../utils/plainTextDescription.js';
 import { arrayOrEmpty as list, stringOrEmpty, stringOrNull } from '../../utils/scalars.js';
 
-import { itemDetailsKey } from './itemDetailsKeys.js';
+import { itemDetailsKey, resultDetailsKey } from './itemDetailsKeys.js';
 import { hiddenIdentity } from './resultIdentity.js';
 
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
@@ -73,6 +73,7 @@ function resultDetails(result, context) {
     ...componentDetails('result', component, disclosure, context),
     discovered: isHiddenResult(result) && context.discovered(result?.componentId),
     resultId,
+    componentId: stringOrEmpty(result?.componentId),
   };
 }
 
@@ -109,12 +110,14 @@ function ingredientParts(group) {
 }
 
 function addIngredients(details, step, stepId, context) {
-  const groups = list(step?.ingredientSets).flatMap((set) => list(set?.ingredientGroups));
-  for (const group of groups) {
+  const groups = list(step?.ingredientSets).flatMap((set) =>
+    list(set?.ingredientGroups).map((group) => ({ setId: stringOrEmpty(set?.id), group }))
+  );
+  for (const { setId, group } of groups) {
     for (const { part, optionIndex, partIndex, componentId } of ingredientParts(group)) {
       if (part?.match?.type !== 'component' || !componentId) continue;
       const kind = 'ingredient';
-      const key = itemDetailsKey({ stepId, kind, id: group.id, optionIndex, partIndex });
+      const key = itemDetailsKey({ stepId, kind, setId, id: group.id, optionIndex, partIndex });
       const component = context.componentById.get(componentId) ?? null;
       details[key] = componentDetails(kind, component, part.disclosure, context);
     }
@@ -136,7 +139,7 @@ function addTools(details, toolIds, stepId, recipe, context) {
 
 /**
  * `recipe`'s item details over its execution `steps`, and `keyOf(result)`, the key a result row
- * opens by (`null` for a row with none). `veiled(result)` and `discovered(componentId)` are the
+ * opens by (`null` for a row with none), read through `resultDetailsKey` as the discovery notice is. `veiled(result)` and `discovered(componentId)` are the
  * viewer's reader bound to this recipe; `owned(componentId)` what the character holds, or `null`.
  */
 export function buildItemDetails({ recipe, system, steps, veiled, discovered, owned, localize }) {
@@ -149,7 +152,6 @@ export function buildItemDetails({ recipe, system, steps, veiled, discovered, ow
     toolById: new Map(resolvedToolsFor(system).map((entry) => [entry.id, entry])),
   };
   const details = {};
-  const keyByResultId = new Map();
   const several = list(steps).length > 1;
   for (const step of list(steps)) {
     const stepId = several ? stringOrNull(step?.id) : null;
@@ -161,7 +163,6 @@ export function buildItemDetails({ recipe, system, steps, veiled, discovered, ow
       if ((result?.kind ?? 'component') !== 'component' || !result?.id) continue;
       const key = itemDetailsKey({ stepId, kind: 'result', id: result.id });
       details[key] = resultDetails(result, context);
-      keyByResultId.set(result.id, key);
     }
     addIngredients(details, step, stepId, context);
     const toolIds = several
@@ -173,5 +174,5 @@ export function buildItemDetails({ recipe, system, steps, veiled, discovered, ow
       : recipeToolIds(recipe);
     addTools(details, toolIds, stepId, recipe, context);
   }
-  return { itemDetails: details, keyOf: (result) => keyByResultId.get(result?.id) ?? null };
+  return { itemDetails: details, keyOf: (result) => resultDetailsKey(details, result?.id) || null };
 }

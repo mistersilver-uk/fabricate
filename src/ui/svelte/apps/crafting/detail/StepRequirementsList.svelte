@@ -116,6 +116,7 @@
               nested
               stepId={step.id ?? ''}
               {...railFor(step)}
+              setId={step.ingredientSets?.[0]?.id ?? ''}
             />
           </div>
         </InspectorCard>

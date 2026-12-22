@@ -238,18 +238,18 @@ const EARLIER_STEP_RESULTS = [
  * but the last, which the inputs-only step cards never draw although the projection holds them.
  */
 const UNOPENED = {
-  'r-single/iron': ['ingredient:g1-a:0:0', 'ingredient:g1-a:0:1'],
-  'r-single/all-of': ['ingredient:g1-a:1'],
+  'r-single/iron': ['ingredient:set-a:g1-a:0:0', 'ingredient:set-a:g1-a:0:1'],
+  'r-single/all-of': ['ingredient:set-a:g1-a:1'],
   'r-multi/iron': [
-    'step:step-1:ingredient:g1-a:0:0',
-    'step:step-1:ingredient:g1-a:0:1',
-    'step:step-2:ingredient:g1-b:0:0',
-    'step:step-2:ingredient:g1-b:0:1',
+    'step:step-1:ingredient:set-a:g1-a:0:0',
+    'step:step-1:ingredient:set-a:g1-a:0:1',
+    'step:step-2:ingredient:set-b:g1-b:0:0',
+    'step:step-2:ingredient:set-b:g1-b:0:1',
     ...EARLIER_STEP_RESULTS,
   ],
   'r-multi/all-of': [
-    'step:step-1:ingredient:g1-a:1',
-    'step:step-2:ingredient:g1-b:1',
+    'step:step-1:ingredient:set-a:g1-a:1',
+    'step:step-2:ingredient:set-b:g1-b:1',
     ...EARLIER_STEP_RESULTS,
   ],
 };

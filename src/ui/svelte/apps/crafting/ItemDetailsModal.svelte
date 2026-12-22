@@ -10,6 +10,7 @@
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import Medallion from '../../components/Medallion.svelte';
+  import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import Kicker from '../../components/Kicker.svelte';
   import ListRow from '../../components/ListRow.svelte';
   import { resolveCraftingArt } from '../../util/craftingArtResolution.js';
@@ -25,6 +26,7 @@
   const open = $derived(Boolean(details));
   const kind = $derived(details?.kind ?? 'result');
   const veiled = $derived(details?.veiled === true);
+  const discovered = $derived(!veiled && details?.discovered === true);
   const kindLabel = $derived(
     t(kind === 'tool' ? 'KindTool' : kind === 'ingredient' ? 'KindIngredient' : 'KindResult')
   );
@@ -65,6 +67,8 @@
   dialogProps={{
     'aria-label': t('Dialog', { kind: kindLabel, name }),
     'data-item-details': details ? host.openKey : undefined,
+    'data-item-details-veiled': veiled ? 'true' : undefined,
+    'data-item-details-discovered': discovered ? 'true' : undefined,
   }}
   onClose={() => host.close()}
   {body}
@@ -73,48 +77,50 @@
 
 {#snippet body()}
   <div class="item-details">
-    <header class="item-details-head">
-      <Medallion art={artwork.art} icon={artwork.icon} alt="" size={38} />
-      <div class="item-details-identity">
-        <h4 class="item-details-name">{name}</h4>
-        <div class="item-details-chips">
-          {#if veiled}
-            <Chip tone="info">{t('Undiscovered')}</Chip>
-          {:else}
-            {#if owned !== null && owned !== undefined}
-              <span class="item-details-owned" data-item-details-owned>
-                {owned > 0 ? t('Owned', { count: owned }) : t('NoneOwned')}
-              </span>
-            {/if}
-            {#if details?.discovered}<Chip tone="positive">{t('Discovered')}</Chip>{/if}
-            <Chip tone="subtle">{t(kind === 'tool' ? 'ChipTool' : 'ChipComponent')}</Chip>
-            {#each tags as tag (tag)}<Chip tone="neutral">{tag}</Chip>{/each}
-          {/if}
-        </div>
-      </div>
-    </header>
+    <PlayerDetailHeader
+      class="item-details-head"
+      {name}
+      headingLevel={4}
+      art={artwork.art}
+      icon={artwork.icon}
+      {meta}
+      {chips}
+    />
 
     {#if lines.length > 0 || noDescription}
-      <!-- A long description scrolls, so its region takes a Tab stop for the keyboard to reach it. -->
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div
-        class="item-details-description"
-        role="region"
-        tabindex="0"
-        data-keyboard-focus="true"
-        aria-label={t('DescriptionLabel')}
-        data-item-details-description
-      >
-        {#if noDescription}
+      {#if noDescription}
+        <div
+          class="item-details-description"
+          role="region"
+          aria-label={t('DescriptionLabel')}
+          data-item-details-description
+          data-item-details-empty="true"
+        >
           <p>{t('NoDescription')}</p>
-        {:else}
+        </div>
+      {:else}
+        <!-- A long description scrolls, so its region takes a Tab stop for the keyboard to reach it. -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div
+          class="item-details-description"
+          role="region"
+          tabindex="0"
+          data-keyboard-focus="true"
+          aria-label={t('DescriptionLabel')}
+          data-item-details-description
+        >
           {#each lines as line, index (index)}<p>{line}</p>{/each}
-        {/if}
-      </div>
+        </div>
+      {/if}
     {/if}
 
     {#if context}
-      <div class="item-details-context" data-item-details-context>
+      <div
+        class="item-details-context"
+        data-item-details-context
+        data-tone={context.row.good ? 'good' : 'short'}
+        data-context={context.kind}
+      >
         <Kicker as="p">{context.head}</Kicker>
         <ListRow
           name={context.row.name}
@@ -138,9 +144,27 @@
   </div>
 {/snippet}
 
+{#snippet meta()}
+  {#if !veiled && owned !== null && owned !== undefined}
+    <span class="item-details-owned" data-item-details-owned>
+      {owned > 0 ? t('Owned', { count: owned }) : t('NoneOwned')}
+    </span>
+  {/if}
+{/snippet}
+
+{#snippet chips()}
+  {#if veiled}
+    <Chip tone="info">{t('Undiscovered')}</Chip>
+  {:else}
+    {#if discovered}<Chip tone="positive">{t('Discovered')}</Chip>{/if}
+    <Chip tone="subtle">{t(kind === 'tool' ? 'ChipTool' : 'ChipComponent')}</Chip>
+    {#each tags as tag (tag)}<Chip tone="neutral">{tag}</Chip>{/each}
+  {/if}
+{/snippet}
+
 {#snippet footer()}
-  <Button role="primary" data-item-details-sheet="" onclick={() => host.showSheet()}>
-    <i class="fas fa-up-right-from-square" aria-hidden="true"></i>
+  <Button role="ghost" data-item-details-sheet="" onclick={() => host.showSheet()}>
+    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
     <span>{t('OpenSheet')}</span>
   </Button>
 {/snippet}
@@ -150,34 +174,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
-  }
-
-  .item-details-head {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-3);
-    min-width: 0;
-  }
-
-  .item-details-identity {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-chip);
-    min-width: 0;
-  }
-
-  .item-details-name {
-    margin: 0;
-    font-family: var(--fab-font-serif);
-    font-size: 18px;
-    overflow-wrap: anywhere;
-  }
-
-  .item-details-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fab-space-2);
   }
 
   .item-details-owned {

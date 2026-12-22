@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
 import { findObserverHolders } from '../src/ui/managerObserverServices.js';
+import { mayOpenItemSheet } from '../src/ui/svelte/util/itemSheetAccess.js';
 
 const setGlobal = (name, value) =>
   Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
@@ -37,7 +38,7 @@ describe('findObserverHolders', () => {
         player('Bo', true),
         player('Cy', false),
       ],
-      { testUserPermission: (user) => user.testUserPermission() }
+      { sheet: {}, testUserPermission: (user) => user.testUserPermission() }
     );
     assert.deepEqual(await findObserverHolders('Item.x'), ['Thorn', 'Bo']);
   });
@@ -49,16 +50,40 @@ describe('findObserverHolders', () => {
         player('Banned', true, { role: 0 }),
         player('Ok', true),
       ],
-      { testUserPermission: (user) => user.testUserPermission() }
+      { sheet: {}, testUserPermission: (user) => user.testUserPermission() }
     );
     assert.deepEqual(await findObserverHolders('Item.x'), ['Ok']);
   });
 
-  it('reads a compendium Item through its pack’s level', async () => {
+  it('reads a compendium Item through its pack, for the user it names', async () => {
+    const asked = [];
     world([player('Ann', false), player('Bo', false)], {
-      compendium: { getUserLevel: (user) => (user.name === 'Bo' ? 2 : 1) },
+      sheet: {},
+      compendium: {
+        testUserPermission: (user, level) => {
+          asked.push([user.name, level]);
+          return user.name === 'Bo';
+        },
+      },
     });
     assert.deepEqual(await findObserverHolders('Compendium.p.Item.x'), ['Bo']);
+    assert.deepEqual(asked, [
+      ['Ann', 'OBSERVER'],
+      ['Bo', 'OBSERVER'],
+    ]);
+  });
+
+  it('names exactly the players the sheet button would show for', async () => {
+    const users = [player('Ann', true), player('Bo', false)];
+    const doc = { sheet: {}, testUserPermission: (user) => user.testUserPermission() };
+    world(users, doc);
+    const named = await findObserverHolders('Item.x');
+    assert.deepEqual(
+      users.filter((user) => mayOpenItemSheet(doc, user)).map((user) => user.name),
+      named
+    );
+    world(users, { sheet: null, testUserPermission: () => true });
+    assert.deepEqual(await findObserverHolders('Item.x'), [], 'no sheet, no one to name');
   });
 
   it('answers none for a blank, unresolved or rejecting uuid', async () => {

@@ -71,6 +71,8 @@
     nested = false,
     // The step this table belongs to when the recipe has several, which prefixes its details keys.
     stepId = '',
+    // The ingredient set `craftability` evaluates, which the plan rows' details keys name.
+    setId = '',
   } = $props();
 
   const host = getItemDetailsHost();
@@ -116,8 +118,9 @@
     const available = tool.available === true;
     return detailsOpener(host, toolDetailsKey(tool, stepId), {
       name: tool.name,
+      // The name's own lower-case wording, since the state sits mid-sentence after the name.
       state: localize(
-        available ? 'FABRICATE.App.Crafting.Io.Available' : 'FABRICATE.App.Crafting.Io.Unavailable'
+        `FABRICATE.App.Crafting.ItemDetails.${available ? 'StateAvailable' : 'StateUnavailable'}`
       ),
       source: () => {
         const live = liveTool(tool.toolId);
@@ -316,7 +319,7 @@
         {onPickForMe}
         chooser={openStacks.length > 0 || poolOpen ? chooser : null}
       />
-      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} {stepId} />
+      <ConsumptionPlanPanel {plan} {overshoots} {formatList} {nested} {stepId} {setId} />
     </div>
   {/if}
 

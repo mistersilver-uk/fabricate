@@ -28,6 +28,7 @@
     });
     return {
       name: item?.name,
+      id: item?.detailsKey || '',
       ...resolveCraftingArt(item?.img, item?.glyph),
       quantity,
       detail: group ? (item.members ?? []).map((member) => member.name).join(' · ') : '',
@@ -38,6 +39,16 @@
     };
   }
 
+  /** Keys each yield by its entry, so an unveiled yield keeps focus; a repeat takes its position. */
+  function uniqueIds(yields) {
+    const seen = [];
+    return yields.map((item, index) => {
+      const id = item.id && !seen.includes(item.id) ? item.id : `${item.id || 'award'}#${index}`;
+      seen.push(id);
+      return { ...item, id };
+    });
+  }
+
   const rows = $derived(
     (Array.isArray(tiers) ? tiers : []).map((tier) => ({
       id: tier.id,
@@ -45,8 +56,8 @@
       name: (tier.names ?? []).join(', '),
       fail: !tier.success,
       props: { 'data-tier-success': tier.success ? 'true' : 'false' },
-      yields: (tier.awardedResults ?? []).map((item) =>
-        awardRow(item, (tier.names ?? []).join(', '))
+      yields: uniqueIds(
+        (tier.awardedResults ?? []).map((item) => awardRow(item, (tier.names ?? []).join(', ')))
       ),
     }))
   );

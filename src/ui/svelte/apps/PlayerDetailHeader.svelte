@@ -7,7 +7,8 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `name` | string | `''` | The record's name, drawn on the row's one `h2`. |
+  | `name` | string | `''` | The record's name, drawn on the row's one heading. |
+  | `headingLevel` | `1`–`6` | `2` | The level of that heading, so a pane nested under another heading keeps the outline; any other value draws `h2`. |
   | `art` / `icon` / `tint` | resolved image path / Font Awesome classes / bare `--fab-tag-*` key | `''` / the tile's own / `''` | Forwarded to the tile: a 38px record tile. The caller resolves the image. |
   | `artDimmed` | boolean | `false` | Fades the artwork beneath `tileOverlay`, never the overlay itself. |
   | `primaryLabel` | string | `''` | The primary's visible text. Empty renders no primary at all. |
@@ -36,6 +37,7 @@
 
   let {
     name = '',
+    headingLevel = 2,
     art = '',
     icon = undefined,
     tint = '',
@@ -52,6 +54,12 @@
     class: extraClass = '',
     ...rest
   } = $props();
+
+  const heading = $derived(
+    Number.isInteger(headingLevel) && headingLevel >= 1 && headingLevel <= 6
+      ? `h${headingLevel}`
+      : 'h2'
+  );
 </script>
 
 <div
@@ -66,7 +74,7 @@
     {@render tileOverlay?.()}
   </span>
   <div class="player-detail-header-copy">
-    <h2 class="player-detail-header-name">{name}</h2>
+    <svelte:element this={heading} class="player-detail-header-name">{name}</svelte:element>
     {#if meta || chips}
       <div class="player-detail-header-meta">
         {@render meta?.()}

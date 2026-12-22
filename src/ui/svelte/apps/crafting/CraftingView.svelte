@@ -144,6 +144,7 @@
     inProgress:
       selectedRecipe?.activeStepTimeGateArmed === true && activeStepId === displayedStepId,
     announcement: store?.slotAnnouncement ?? '',
+    setId: store?.selectedSet?.id ?? '',
     onChooseOption,
     onOpenSlot,
     onPickForMe,

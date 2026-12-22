@@ -35,11 +35,11 @@ export function getItemDetailsHost() {
   return getContext(HOST_CONTEXT) ?? null;
 }
 
-/** A plan row's entry key: its group, the option it consumes and, for an All-of, the part. */
-export function ingredientDetailsKey(row, stepId = '') {
-  if (!row?.groupId) return '';
+/** A plan row's entry key: its set, its group, the option it consumes and, for an All-of, the part. */
+export function ingredientDetailsKey(row, stepId = '', setId = '') {
+  if (!row?.groupId || !setId) return '';
   const { groupId: id, optionIndex, partIndex } = row;
-  return itemDetailsKey({ stepId, kind: 'ingredient', id, optionIndex, partIndex });
+  return itemDetailsKey({ stepId, kind: 'ingredient', setId, id, optionIndex, partIndex });
 }
 
 /** The tool entry's key for a craftability tool state, or an alternative of it. */
@@ -85,12 +85,18 @@ function resultRow(source) {
   };
 }
 
-/** The section heading and its one row, or `null` when the row stated nothing. */
+/**
+ * The section's `kind` (`use`, `tool`, `result`, or `choice` for an alternative offered to choose),
+ * its heading and its one row, or `null` when the row stated nothing.
+ */
 export function contextSection(source, details) {
   if (!source) return null;
-  if (source.kind === 'use') return { head: t('SectionUse'), row: useRow(source) };
-  if (source.kind === 'tool') return { head: t('SectionNeeds'), row: toolRow(source, details) };
-  return { head: t('SectionResult'), row: resultRow(source) };
+  if (source.kind === 'use') return { kind: 'use', head: t('SectionUse'), row: useRow(source) };
+  if (source.kind === 'tool') {
+    return { kind: 'tool', head: t('SectionNeeds'), row: toolRow(source, details) };
+  }
+  const kind = source.choice ? 'choice' : 'result';
+  return { kind, head: t('SectionResult'), row: resultRow(source) };
 }
 
 /** The accessible name of an openable row: its visible name, its state and the verb. */

@@ -17,7 +17,7 @@
   // A discovery whose entry is gone, or still veiled, cannot be named, so it draws nothing until the reloaded listing unveils it.
   const notices = $derived(
     (Array.isArray(discoveries) ? discoveries : []).flatMap((discovery) => {
-      const key = host?.keyForResult(discovery?.resultId) ?? '';
+      const key = host?.keyForResult(discovery?.resultId, discovery?.componentId) ?? '';
       const entry = host?.entry(key);
       const name = entry?.name;
       // The listing reloads after the craft: until it unveils the entry, its name is the stand-in.

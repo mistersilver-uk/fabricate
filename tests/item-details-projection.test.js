@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { itemDetailsKey } from '../src/ui/presenters/itemDetailsKeys.js';
+import { itemDetailsKey, resultDetailsKey } from '../src/ui/presenters/itemDetailsKeys.js';
 import { buildItemDetails } from '../src/ui/presenters/itemDetailsProjection.js';
 
 import { localized } from './helpers/localizedCopy.js';
@@ -56,10 +56,13 @@ const build = (steps) =>
 describe('itemDetailsKey', () => {
   it('keys results, ingredient options and parts, and tools, prefixed by step only when asked', () => {
     assert.equal(itemDetailsKey({ kind: 'result', id: 'r' }), 'result:r');
-    assert.equal(itemDetailsKey({ kind: 'ingredient', id: 'g', optionIndex: 0 }), 'ingredient:g:0');
     assert.equal(
-      itemDetailsKey({ kind: 'ingredient', id: 'g', optionIndex: 1, partIndex: 0 }),
-      'ingredient:g:1:0'
+      itemDetailsKey({ kind: 'ingredient', setId: 'a', id: 'g', optionIndex: 0 }),
+      'ingredient:a:g:0'
+    );
+    assert.equal(
+      itemDetailsKey({ kind: 'ingredient', setId: 'a', id: 'g', optionIndex: 1, partIndex: 0 }),
+      'ingredient:a:g:1:0'
     );
     assert.equal(itemDetailsKey({ stepId: 's2', kind: 'tool', id: 't' }), 'step:s2:tool:t');
   });
@@ -70,11 +73,11 @@ describe('buildItemDetails', () => {
     const { itemDetails, keyOf } = build([step('s1')]);
     assert.deepEqual(
       Object.keys(itemDetails).toSorted((a, b) => a.localeCompare(b)),
-      ['ingredient:grp:0', 'ingredient:grp:1:0', 'result:res', 'tool:anvil', 'tool:tongs']
+      ['ingredient:set:grp:0', 'ingredient:set:grp:1:0', 'result:res', 'tool:anvil', 'tool:tongs']
     );
     assert.equal(keyOf({ id: 'res' }), 'result:res');
     assert.equal(keyOf({ id: 'none' }), null);
-    assert.deepEqual(itemDetails['ingredient:grp:0'], {
+    assert.deepEqual(itemDetails['ingredient:set:grp:0'], {
       kind: 'ingredient',
       veiled: false,
       discovered: false,
@@ -103,8 +106,39 @@ describe('buildItemDetails', () => {
   it('prefixes every key by its step where the recipe has several', () => {
     const { itemDetails, keyOf } = build([step('s1'), step('s2', { toolIds: [] })]);
     assert.ok(Object.hasOwn(itemDetails, 'step:s1:result:res'));
-    assert.ok(Object.hasOwn(itemDetails, 'step:s2:ingredient:grp:1:0'));
+    assert.ok(Object.hasOwn(itemDetails, 'step:s2:ingredient:set:grp:1:0'));
     assert.ok(Object.hasOwn(itemDetails, 'step:s2:tool:tongs'));
     assert.equal(keyOf({ id: 'res' }), 'step:s2:result:res');
+  });
+
+  it("keys two sets that share a group id apart, so one set never reads the other's words", () => {
+    const shared = {
+      id: 's1',
+      ingredientSets: ['a', 'b'].map((id, index) => ({
+        id,
+        ingredientGroups: [
+          {
+            id: 'grp',
+            options: [{ ...oreOption, disclosure: index ? { description: 'component' } : null }],
+          },
+        ],
+      })),
+      resultGroups: [],
+    };
+    const { itemDetails } = build([shared]);
+    assert.equal(itemDetails['ingredient:a:grp:0'].description.mode, 'none');
+    assert.equal(itemDetails['ingredient:b:grp:0'].description.mode, 'component');
+  });
+
+  it('answers one key for a result id two steps share, by the component a discovery names', () => {
+    const first = step('s1', {
+      resultGroups: [{ id: 'g', results: [{ id: 'res', componentId: 'tongs-c', quantity: 1 }] }],
+    });
+    const { itemDetails, keyOf } = build([first, step('s2')]);
+    assert.equal(keyOf({ id: 'res' }), 'step:s2:result:res', 'a row reads the step it is drawn in');
+    assert.equal(resultDetailsKey(itemDetails, 'res', 'tongs-c'), 'step:s1:result:res');
+    assert.equal(resultDetailsKey(itemDetails, 'res', 'ore'), 'step:s2:result:res');
+    assert.equal(resultDetailsKey(itemDetails, 'res', 'other'), 'step:s2:result:res');
+    assert.equal(resultDetailsKey(itemDetails, 'none'), '');
   });
 });

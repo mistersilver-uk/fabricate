@@ -1262,6 +1262,8 @@
           "ViewDetails": "View details",
           "RowLabel": "{name}. View details",
           "RowLabelState": "{name}, {state}. View details",
+          "StateAvailable": "available",
+          "StateUnavailable": "not available",
           "DiscoveredTitle": "You discovered {name}",
           "KnewAs": "You knew it as “{name}”.",
           "WasUnknown": "It was the unknown item.",
