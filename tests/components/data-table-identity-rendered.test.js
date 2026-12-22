@@ -104,7 +104,8 @@ before(async () => {
   );
   hosts.push(
     `<div data-spot="flex" style="display:flex;width:900px"><div style="flex:none;width:200px"></div>${drawn.rung}</div>`,
-    `<div data-spot="block" style="width:900px">${drawn.rung}</div>`
+    `<div data-spot="block" style="width:900px">${drawn.rung}</div>`,
+    `<div data-spot="shrink" style="display:flex;width:900px"><div style="flex:0 1 auto">${drawn.grounds}</div></div>`
   );
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 1300, height: 900 } });
@@ -293,6 +294,24 @@ describe('the sideways scroll cue, rendered', () => {
     assert.deepEqual(await cuesAt('floor-1200', 'start'), { range: 0, before: 0, after: 0 });
   });
 
+  it('starts the cue only where the engine can drive it, or its last keyframe would never leave', async () => {
+    const parents = await tab.evaluate(() => {
+      const found = [];
+      const walk = (rules) => {
+        for (const rule of rules) {
+          if (rule.style?.animationTimeline.startsWith('scroll')) {
+            const parent = rule.parentRule;
+            found.push(parent instanceof CSSSupportsRule ? parent.conditionText : 'unguarded');
+          }
+          if (rule.cssRules) walk(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules);
+      return [...new Set(found)];
+    });
+    assert.deepEqual(parents, ['(animation-timeline: scroll())']);
+  });
+
   /**
    * The spot's scroll box photographed, with the cue as shipped or with its rules taken away. No
    * element takes the pointer meanwhile, and the pointer the hover check left on a row is moved,
@@ -321,7 +340,7 @@ describe('the sideways scroll cue, rendered', () => {
   }
 
   it('leaves a table that fits pixel for pixel as it was', async () => {
-    for (const spot of ['floor-1200', 'grounds-900', 'plain-420', 'first-300']) {
+    for (const spot of ['floor-1200', 'grounds-900', 'plain-420', 'first-300', 'shrink']) {
       assert.ok((await shot(spot, true)).equals(await shot(spot, false)), spot);
     }
   });

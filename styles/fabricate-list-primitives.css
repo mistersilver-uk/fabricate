@@ -800,46 +800,48 @@
 
 .fabricate-data-table .fabricate-data-table-scroll {
   display: grid;
-  grid-template-columns: minmax(100%, min-content);
+  grid-template-columns: minmax(min-content, 1fr);
   min-width: 0;
   overflow-x: auto;
 }
 
-/* The table and both edge cues share the one grid cell; the track is the wider of the box and the table's min-content, so a table that fits lays out as a block would. */
+/* The table and both edge cues share the one grid cell; the track fills the box and is never under the table's min-content, so a table that fits lays out as it would in a block, in a box that shrinks to its content too. */
 .fabricate-data-table .fabricate-data-table-scroll > .fabricate-data-table-table {
   grid-area: 1 / 1;
 }
 
-/* The sideways scroll cue: a shade held at each edge while content is hidden past it. Each is driven by the wrapper's own scroll, so a table that fits, whose scroll range is empty, runs no animation and draws neither; drawn over the rows, so a selected or toned row never covers it. */
-.fabricate-data-table .fabricate-data-table-scroll::before,
-.fabricate-data-table .fabricate-data-table-scroll::after {
-  content: "";
-  position: sticky;
-  z-index: 1;
-  grid-area: 1 / 1;
-  width: var(--fab-space-3);
-  opacity: 0;
-  pointer-events: none;
-  animation-duration: auto;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-  animation-timeline: scroll(nearest inline);
-}
+/* The sideways scroll cue: a shade held at each edge while content is hidden past it. Each is driven by the wrapper's own scroll, so a table that fits, whose scroll range is empty, runs no animation and draws neither; drawn over the rows, so a selected or toned row never covers it. An engine without scroll-driven animations would hold the last keyframe instead, a shade that never leaves, so it is given no cue. */
+@supports (animation-timeline: scroll()) {
+  .fabricate-data-table .fabricate-data-table-scroll::before,
+  .fabricate-data-table .fabricate-data-table-scroll::after {
+    content: "";
+    position: sticky;
+    z-index: 1;
+    grid-area: 1 / 1;
+    width: var(--fab-space-3);
+    opacity: 0;
+    pointer-events: none;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest inline);
+  }
 
-.fabricate-data-table .fabricate-data-table-scroll::before {
-  left: 0;
-  justify-self: start;
-  background: linear-gradient(to right, var(--fab-overlay-dark-24), transparent);
-  animation-name: fabricate-data-table-edge-in;
-  animation-range: 0 var(--fab-space-3);
-}
+  .fabricate-data-table .fabricate-data-table-scroll::before {
+    left: 0;
+    justify-self: start;
+    background: linear-gradient(to right, var(--fab-overlay-dark-24), transparent);
+    animation-name: fabricate-data-table-edge-in;
+    animation-range: 0 var(--fab-space-3);
+  }
 
-.fabricate-data-table .fabricate-data-table-scroll::after {
-  right: 0;
-  justify-self: end;
-  background: linear-gradient(to left, var(--fab-overlay-dark-24), transparent);
-  animation-name: fabricate-data-table-edge-out;
-  animation-range: calc(100% - var(--fab-space-3)) 100%;
+  .fabricate-data-table .fabricate-data-table-scroll::after {
+    right: 0;
+    justify-self: end;
+    background: linear-gradient(to left, var(--fab-overlay-dark-24), transparent);
+    animation-name: fabricate-data-table-edge-out;
+    animation-range: calc(100% - var(--fab-space-3)) 100%;
+  }
 }
 
 @keyframes fabricate-data-table-edge-in {

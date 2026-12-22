@@ -34,9 +34,10 @@
     if (identity?.art !== failed) failed = '';
   });
 
-  // The failed image's own path, so a late error from a path already replaced marks nothing drawn.
-  function fallBack(event) {
-    if (event.target instanceof HTMLImageElement) failed = event.target.getAttribute('src') ?? '';
+  // An image that has drawn is not failed: the error is a late one, from a path already replaced.
+  function fallBack({ target }) {
+    if (!(target instanceof HTMLImageElement) || target.naturalWidth > 0) return;
+    failed = target.getAttribute('src') ?? '';
   }
 </script>
 

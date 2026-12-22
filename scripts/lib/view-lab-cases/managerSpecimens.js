@@ -3832,11 +3832,6 @@ export const CASES = Object.freeze([
       minInlineSize: { selector: `${IDENTITY_COPY(360)} thead th:first-child`, pixels: 240 },
     },
     position: IDENTITY_WINDOW,
-    // Quill's art names a file the lab does not serve, so its tile falls back to the initials.
-    allowedConsoleErrors: [
-      /fabricate-view-lab-missing-portrait\.webp/,
-      /Failed to load resource: the server responded with a status of 404/,
-    ],
     kinds: ['manager', 'specimen'],
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),

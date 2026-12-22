@@ -3327,14 +3327,12 @@ test('the capture runner threads the per-case console allowance into the render'
     // a warning. The GM complication card's skipped macro is reported as a warning beside the card
     // that names it. A refused Tool save raises the store's own failure toast. A thrown Iterative
     // Attempt command is logged by the attempt store before it reads as unanswered. A refused
-    // iterative enable is logged as the plain refused enable is. The published identity table's
-    // missing portrait is a 404 the browser logs, which its tile answers by drawing the initials.
+    // iterative enable is logged as the plain refused enable is.
     [
       'manager-recipes-iterative-enable-refused',
       'manager-recipes-blocked-enable-flash',
       'manager-tool-editor-save-failed',
       'manager-knowledge-error',
-      'manager-published-data-table-identity-specimen',
       'player-salvage-under-result-fail',
       'player-crafting-roll-result-under-fail',
       'player-crafting-chat-card-under-fail',

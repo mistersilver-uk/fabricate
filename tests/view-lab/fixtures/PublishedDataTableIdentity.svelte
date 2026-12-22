@@ -55,7 +55,7 @@
       },
       {
         id: 'quill',
-        who: { label: 'Quill', art: 'icons/fabricate-view-lab-missing-portrait.webp' },
+        who: { label: 'Quill', art: 'data:image/webp;base64,AAAA' },
         party: 'Ashfall Company',
         underway: '0',
         awaiting: 'Nothing',
