@@ -8,9 +8,8 @@ import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 installFoundryUtilsEnv();
 globalThis.game = { user: { isGM: true, name: 'GM' } };
 
-const { Recipe, RECIPE_OMITTED_WHEN_DEFAULT, DEFAULT_RECIPE_IMAGE } = await import(
-  '../src/models/Recipe.js'
-);
+const { Recipe, RECIPE_OMITTED_WHEN_DEFAULT, DEFAULT_RECIPE_IMAGE } =
+  await import('../src/models/Recipe.js');
 
 const METADATA = { created: 1, modified: 2, author: 'GM', version: '1.0.0' };
 
@@ -191,15 +190,10 @@ test('a fully defaulted recipe omits every key in the table', () => {
 test('a fully defaulted recipe emits EXACTLY the un-omittable field set', () => {
   // The table-driven assertions above are both scoped BY the table, so neither can see a key
   // DELETED from it: the field silently returns to every payload and the guards stay green.
-  assert.deepEqual(Object.keys(minimalRecipe().toJSON()).sort((a, b) => a.localeCompare(b)), [
-    'complex',
-    'enabled',
-    'id',
-    'ingredientSets',
-    'metadata',
-    'name',
-    'resultGroups',
-  ]);
+  assert.deepEqual(
+    Object.keys(minimalRecipe().toJSON()).sort((a, b) => a.localeCompare(b)),
+    ['complex', 'enabled', 'id', 'ingredientSets', 'metadata', 'name', 'resultGroups']
+  );
 });
 
 test('a defaulted recipe rebuilds every omitted field to the value that was omitted', () => {
