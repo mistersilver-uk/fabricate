@@ -14,8 +14,9 @@ export async function resolveOpenableItem(uuid) {
   if (!uuid || typeof globalThis.fromUuid !== 'function') return null;
   try {
     const doc = await globalThis.fromUuid(uuid);
-    if (!doc || !doc.sheet) return null;
-    return permitted(doc, globalThis.game?.user) ? doc : null;
+    // The permission is read first: `sheet` constructs the application on its first read.
+    if (!doc || !permitted(doc, globalThis.game?.user) || !doc.sheet) return null;
+    return doc;
   } catch {
     return null;
   }

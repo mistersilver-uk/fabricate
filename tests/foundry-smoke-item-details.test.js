@@ -30,6 +30,7 @@ const OPEN = {
   key: 'ingredient:g:0',
   description: INGREDIENT_DISCLOSURE.text,
   veiled: false,
+  sheetOffered: false,
 };
 const VEILED = {
   row: true,
@@ -73,6 +74,7 @@ describe('the details step', () => {
     ['another kind of key', { key: 'tool:t' }],
     ['other text', { description: 'x' }],
     ['a veiled ingredient', { veiled: true }],
+    ['a sheet offered without permission', { sheetOffered: true }],
   ]) {
     it(`names ${name}`, () => assert.ok(detailsFault({ ...OPEN, ...patch })));
   }

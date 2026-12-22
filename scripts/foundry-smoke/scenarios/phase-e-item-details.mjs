@@ -1,7 +1,7 @@
 /**
  * Phase E's item details and hidden results, from a client joined as the crafter's owning player:
- * the player opens an ingredient's details on the Crafting tab and reads the GM's own text, then
- * crafts a recipe whose result is hidden until made and finds the `discoveredResults` flag written
+ * the player opens an ingredient's details on the Crafting tab, reads the GM's own text and opens
+ * its Item sheet once the GM grants Observer, then crafts a recipe whose result is hidden until made and finds the `discoveredResults` flag written
  * under the recipe and the row unveiled. Asserted in every profile; nothing is captured.
  */
 
@@ -24,7 +24,7 @@ import { awaitPageResponsive } from '../pageOps/joinedClient.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
 import { openPlayerApp } from '../parity/nav.mjs';
 
-import { joinAs, runStep } from './phase-e-award-choice.mjs';
+import { assertCleanConsole, joinAs, runStep } from './phase-e-award-choice.mjs';
 
 const DETAILS_FORGE = Object.freeze({
   name: 'Smoke Item Details Forge',
@@ -47,8 +47,12 @@ const DETAILS_SYSTEM_PATCH = Object.freeze({
   }),
 });
 
-/** The disclosure the ingredient carries: the GM's own text, no sheet. */
-export const INGREDIENT_DISCLOSURE = Object.freeze({ description: 'own', text: OWN_TEXT });
+/** The disclosure the ingredient carries: the GM's own text, and the sheet allowed. */
+export const INGREDIENT_DISCLOSURE = Object.freeze({
+  description: 'own',
+  text: OWN_TEXT,
+  openSheet: true,
+});
 
 /** The disclosure the result carries: hidden until made, under a stand-in and a hint. */
 export const RESULT_DISCLOSURE = Object.freeze({
@@ -97,6 +101,7 @@ export function detailsFault(read) {
     [read.key.startsWith('ingredient:'), `the dialog is keyed ${read.key}`],
     [read.description === OWN_TEXT, `the dialog reads ${JSON.stringify(read.description)}`],
     [!read.veiled, 'the ingredient dialog is veiled'],
+    [!read.sheetOffered, 'the sheet is offered to a player without Observer on the Item'],
   ]);
 }
 
@@ -178,6 +183,7 @@ export async function seedDetailsForge(page, crafterId, forge, register) {
       recipeId,
       prizeId,
       prizeName: forge.prizeName,
+      tokenId: token.id,
       itemIds: [token.id, prize.id],
     };
   });
@@ -196,7 +202,8 @@ async function readDiscovered(page, { crafterId, recipeId }) {
   );
 }
 
-const RECIPE_ROW = (recipeId) => `.crafting-recipe-row[data-recipe-id="${recipeId}"]`;
+const RECIPE_ROW = (recipeId) =>
+  `.crafting-recipe-row[data-recipe-id="${recipeId}"] .crafting-recipe-row-main`;
 const RESULT_ROW = '[data-details-key^="result:"]';
 
 /** The player's Crafting tab opened on the forge's recipe. */
@@ -230,16 +237,56 @@ async function readRow(clientPage) {
   }, RESULT_ROW);
 }
 
-/** The details step: press the ingredient, read the dialog the player is shown, and close it. */
+const DETAILS_DIALOG = '[data-item-details]';
+const SHEET_BUTTON = '[data-item-details-sheet]';
+
+/** Press the ingredient row and answer its open dialog. */
+async function openIngredientDetails(clientPage) {
+  await clientPage.locator('#fabricate-app [data-details-key^="ingredient:"]').first().click();
+  const dialog = clientPage.locator(DETAILS_DIALOG).first();
+  await dialog.waitFor({ state: 'visible', timeout: 15_000 });
+  return dialog;
+}
+
+/** Wait until the GM's Observer grant has reached the player's client. */
+async function waitForObserver(clientPage, tokenId) {
+  await clientPage.waitForFunction(
+    (id) => game.items.get(id)?.testUserPermission(game.user, 'OBSERVER') === true,
+    tokenId,
+    { timeout: 15_000 }
+  );
+}
+
+/** Grant Observer as the GM, then open the token's sheet from the dialog and close it. */
+async function proveSheetOpens(page, clientPage, tokenId) {
+  await page.evaluate(async (id) => {
+    await game.items.get(id).update({ 'ownership.default': 2 });
+  }, tokenId);
+  await waitForObserver(clientPage, tokenId);
+  const dialog = await openIngredientDetails(clientPage);
+  await clientPage.locator(SHEET_BUTTON).first().click({ timeout: 15_000 });
+  await dialog.waitFor({ state: 'hidden', timeout: 10_000 });
+  await clientPage.waitForFunction((id) => game.items.get(id)?.sheet?.rendered === true, tokenId, {
+    timeout: 15_000,
+  });
+  await clientPage.evaluate(async (id) => {
+    await game.items.get(id).sheet.close();
+  }, tokenId);
+}
+
+/**
+ * The details step: press the ingredient, read the dialog the player is shown and close it, then
+ * open the Item sheet from it once the GM grants Observer.
+ */
 async function proveDetailsOpen(ctx, forge) {
   const { crafterId } = ctx.shared.cleanup;
   const player = await joinAs(ctx.page, PLAYER);
   try {
     const { clientPage } = player;
     await openRecipe(clientPage, { crafterId, ...forge });
-    await clientPage.locator('#fabricate-app [data-details-key^="ingredient:"]').first().click();
-    const dialog = clientPage.locator('[data-item-details]').first();
-    await dialog.waitFor({ state: 'visible', timeout: 15_000 });
+    const dialog = await openIngredientDetails(clientPage);
+    // The sheet lookup is asynchronous, so an unwanted button is given time to appear.
+    await clientPage.waitForTimeout(1000);
     const read = await dialog.evaluate((element) => ({
       open: true,
       key: element.dataset.itemDetails ?? '',
@@ -247,10 +294,14 @@ async function proveDetailsOpen(ctx, forge) {
         element.querySelector('[data-item-details-description]')?.textContent?.trim() ?? '',
       veiled: Boolean(element.querySelector('.fa-question')),
     }));
+    // The button is the dialog's footer, outside the element read above.
+    read.sheetOffered = (await clientPage.locator(SHEET_BUTTON).count()) > 0;
     const fault = detailsFault(read);
     if (fault) throw new Error(fault);
     await clientPage.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden', timeout: 10_000 });
+    await proveSheetOpens(ctx.page, clientPage, forge.tokenId);
+    assertCleanConsole(player, 'player');
     return { key: read.key };
   } finally {
     await player.context.close().catch(() => {});
@@ -265,6 +316,7 @@ async function proveDiscovery(ctx, forge) {
   try {
     const { clientPage } = player;
     await openRecipe(clientPage, { crafterId, ...forge });
+    await clientPage.locator(`#fabricate-app ${RESULT_ROW}`).first().waitFor({ timeout: 15_000 });
     const before = {
       ...(await readRow(clientPage)),
       discovered: await readDiscovered(page, { crafterId, ...forge }),
@@ -282,6 +334,7 @@ async function proveDiscovery(ctx, forge) {
     );
     const fault = discoveryFault(read, { prizeName: forge.prizeName, componentId: forge.prizeId });
     if (fault) throw new Error(fault);
+    assertCleanConsole(player, 'player');
     return { componentIds: Object.keys(read.discovered) };
   } finally {
     await player.context.close().catch(() => {});
