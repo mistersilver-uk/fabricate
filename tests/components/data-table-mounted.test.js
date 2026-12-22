@@ -547,4 +547,36 @@ describe('DataTable', () => {
     root = await harness.mount(base({ rows: rowsOf(7), perPage: 6, perPageOptions: [6, 12] }));
     assert.match(pagerText(root), /of 7/, 'neither count nor total: the rows passed');
   });
+
+  it('marks an idle sortable header with its own glyph, and each direction with its caret', async () => {
+    const columns = [
+      { ...COLUMNS[0], sortable: true },
+      { ...COLUMNS[1], sortable: true },
+    ];
+    const glyphs = [];
+    for (const sort of [{ key: 'name', dir: 'asc' }, { key: 'name', dir: 'desc' }, null]) {
+      const root = await harness.mount(base({ columns, sort, onSort: noop }));
+      glyphs.push(
+        [...root.querySelectorAll(':scope thead th')].map((th) => [
+          th.getAttribute('aria-sort'),
+          th.querySelector('i').className,
+        ])
+      );
+      harness.remount();
+    }
+    assert.deepEqual(glyphs, [
+      [
+        ['ascending', 'fas fa-caret-up'],
+        ['none', 'fas fa-sort'],
+      ],
+      [
+        ['descending', 'fas fa-caret-down'],
+        ['none', 'fas fa-sort'],
+      ],
+      [
+        ['none', 'fas fa-sort'],
+        ['none', 'fas fa-sort'],
+      ],
+    ]);
+  });
 });

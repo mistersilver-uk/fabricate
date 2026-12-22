@@ -3044,6 +3044,7 @@ Each group states the accepted values of every key that entry publishes.
   - `sort` is `{ key, dir }`, the column the rows are sorted by and `'asc'` or `'desc'`; Fabricate sorts nothing, so the companion passes `rows` in that order.
     `onSort` is a callback, called with one argument, `{ key, dir }`, the column a sort button's press chooses and the order it applies, `'desc'` on the sorted column while it is `'asc'` and `'asc'` otherwise.
     A sortable header writes `aria-sort` while `onSort` is passed, `'ascending'` or `'descending'` on the sorted column and `'none'` on every other.
+    Its glyph follows `aria-sort`: a caret up on the ascending column, a caret down on the descending one, and on every other sortable header the idle double caret, so a header not yet sorted never reads as ascending.
   - `sortLabels` is `{ ascending, descending }`, final display text describing the order a sort button's press applies, as "Sorts A to Z", written as the button's accessible description; a member that is blank draws none.
   - `perPage` is a whole number, the rows on a page, and the pager is drawn while it is 1 or more.
     `page` is the zero-based index of the page shown and defaults to `0`.

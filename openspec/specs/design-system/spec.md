@@ -3151,6 +3151,7 @@ A press or focus anywhere in an actions cell, its padding included, is the actio
 Each action button's id is the table's `idStem`, the row's key and the action's id joined by `-`, each key writing every byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits, the underscore included, so no two actions collide and each id is a CSS selector as written.
 A row's attributes travel on its `data` member, spread on its `<tr>`, and its tone on its own `tone` member unless the caller passes `rowTone`; `rowKey` names the member keying each row, or is a function of the row and its index.
 Sorting is the header's alone: a sortable column's header is the sort control, and its `sortLabels` describe the order its press applies.
+A sortable header's glyph MUST follow its `aria-sort`: a caret up when ascending, a caret down when descending, and an idle double caret (`fa-sort`) while the column is not the sorted one, so an idle header never reads as ascending (`data-table-mounted.test.js`).
 `paginationLabels`, `sortLabels` and `actionsLabel` carry the table's copy, and every word the caller does not pass localizes through the app's localizer.
 The empty state's `{ label, icon }` action draws its glyph before the label, as `Button` draws one.
 `headingHidden` MUST keep the heading and count as the table's accessible name while drawing neither; a caption holding no search and no hint then takes no room.
