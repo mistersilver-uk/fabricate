@@ -980,6 +980,34 @@
   margin: 0;
 }
 
+/* A column's `hideBelow` rung: while the table's wrapper is narrower than it, the column's `col`, header and cells are not drawn, so the whole column leaves the layout and the accessibility tree together. Only a table with a rung makes its wrapper a size container, so every other table keeps its content width. */
+.fabricate-data-table .fabricate-data-table-scroll.has-hide-below {
+  container: fabricate-data-table / inline-size;
+}
+
+@container fabricate-data-table (width < 1024px) {
+  .fabricate-data-table .is-hide-below-1024 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 900px) {
+  .fabricate-data-table .is-hide-below-900 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 640px) {
+  .fabricate-data-table .is-hide-below-640 {
+    display: none;
+  }
+}
+
+@container fabricate-data-table (width < 480px) {
+  .fabricate-data-table .is-hide-below-480 {
+    display: none;
+  }
+}
 
 /* The tree table: parent and child rows compared down columns, on the data table's frame, heading and count, which are written with the data table's rules above. Rooted at the class `TreeTable.svelte` writes. */
 .fabricate-tree-table .fabricate-tree-table-head-line {

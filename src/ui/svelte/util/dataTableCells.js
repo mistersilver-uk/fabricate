@@ -5,7 +5,17 @@
 
 import { isPlainObject } from '../../../utils/scalars.js';
 
-export const CELL_KINDS = Object.freeze(['text', 'chip', 'figure', 'actions', 'progress']);
+export const CELL_KINDS = Object.freeze([
+  'text',
+  'chip',
+  'figure',
+  'actions',
+  'progress',
+  'identity',
+]);
+
+/** The table widths below which a column's `hideBelow` stops drawing it; any other value is none. */
+export const HIDE_BELOW_RUNGS = Object.freeze([480, 640, 900, 1024]);
 
 /** Chip's tones a companion may pass, which a chip cell draws; any other draws the untoned chip. */
 export const CHIP_CELL_TONES = Object.freeze([
@@ -37,6 +47,30 @@ const filled = (value) => written(value).trim() !== '';
 /** The kind a column draws: one of `CELL_KINDS`, `text` for anything else. */
 export function cellKind(column) {
   return CELL_KINDS.includes(column?.cell) ? column.cell : 'text';
+}
+
+/** A column's `hideBelow` rung, or 0 for an unlisted value and for the row header, never hidden. */
+export function hideBelowOf(column) {
+  return !column?.rowHeader && HIDE_BELOW_RUNGS.includes(column?.hideBelow) ? column.hideBelow : 0;
+}
+
+/** The class a column's `hideBelow` rung writes on its `col`, header and cells; undefined for none. */
+export const hideBelowClass = (column) =>
+  hideBelowOf(column) ? `is-hide-below-${hideBelowOf(column)}` : undefined;
+
+/**
+ * An identity cell's value, `{ label, sub, art, icon }`, each a trimmed string, '' when blank or not
+ * text; `null` when it is not a plain object with a label, so it draws nothing.
+ */
+export function identityCell(value) {
+  if (!isPlainObject(value) || !filled(value.label)) return null;
+  const text = (member) => (typeof member === 'string' ? member.trim() : '');
+  return {
+    label: written(value.label).trim(),
+    sub: filled(value.sub) ? written(value.sub).trim() : '',
+    art: text(value.art),
+    icon: text(value.icon),
+  };
 }
 
 /**
