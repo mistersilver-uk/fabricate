@@ -2,7 +2,13 @@
  * `TreeTable`'s element ids under one stem: each row's, the parts its name and its description
  * read, and its data cells'; and the grid's column template.
  */
-import { HIDE_BELOW_RUNGS, cellKind, encodeIdPart, hideBelowOf } from './dataTableCells.js';
+import {
+  HIDE_BELOW_RUNGS,
+  cellKind,
+  encodeIdPart,
+  hideBelowClass,
+  hideBelowOf,
+} from './dataTableCells.js';
 import { isParent } from './treeTableRows.js';
 import { ownText as own } from './treeTableWords.js';
 
@@ -75,3 +81,17 @@ export const gridColumnsBelow = (drawn, treeColumn, checkable) =>
       tracksAt(drawn, treeColumn, checkable, rung - 1),
     ])
   );
+
+/** Each column's `hideBelow` class, undefined for none, in column order. */
+export const rungClassesOf = (drawn) => drawn.map(hideBelowClass);
+
+/** The grid's inline custom properties: its template, and each rung's when a column has one. */
+export function gridStyleOf(drawn, treeColumn, checkable) {
+  const rungs = drawn.some(hideBelowOf) ? gridColumnsBelow(drawn, treeColumn, checkable) : {};
+  return Object.entries({
+    '--fab-tree-table-columns': gridColumnsOf(drawn, treeColumn, checkable),
+    ...rungs,
+  })
+    .map(([name, value]) => `${name}:${value}`)
+    .join(';');
+}

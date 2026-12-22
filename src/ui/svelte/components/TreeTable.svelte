@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. |
-  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
+  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); `hideBelow` hides a column and its track as `DataTable`'s does, never the tree column, whose track is never under 152px; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
   | `ariaLabel` | string | — | Required: the treegrid's name. |
   | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
   | `selectedKey` | id | `''` | The selected row, `aria-selected` while `onSelectRow` is passed. |
@@ -35,16 +35,6 @@
   Rest spread:
   - `{...rest}` lands on the root `<div>`, written after `class={…}`.
 
-  Narrow tables:
-  - A column's `hideBelow` (480, 640, 900, 1024) stops drawing it, and its track, while the box the
-    table scrolls in is narrower, as `DataTable`'s does. The tree column and the first column
-    never hide, and any other value is no rung. A hidden column leaves the accessibility tree, and
-    no `aria-colindex` is written, so the drawn ones are counted in order.
-  - The tree column's track is never under 152px, which holds a child's indent, its glyph and a
-    readable name beside the check; the other columns keep their widths and the box scrolls.
-  - The search slot is never narrower than the search field's 180px, or the head line's width
-    when that is less, so the count and actions wrap beneath it.
-
   Height:
   - As tall as its rows; in a set-height column flex parent, its rows scroll under its head.
 
@@ -62,13 +52,7 @@
   import Medallion from './Medallion.svelte';
   import SelectionCheckbox from './SelectionCheckbox.svelte';
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
-  import {
-    cellKind,
-    chipCell,
-    figureCell,
-    hideBelowClass,
-    hideBelowOf,
-  } from '../util/dataTableCells.js';
+  import { cellKind, chipCell, figureCell } from '../util/dataTableCells.js';
   import { formatOrWith } from '../util/localizeOrWith.js';
   import {
     filteredNodesOf,
@@ -82,7 +66,7 @@
     treeKeyMove,
     treeNodesOf,
   } from '../util/treeTableRows.js';
-  import { gridColumnsBelow, gridColumnsOf, treeTableIds } from '../util/treeTableIds.js';
+  import { gridStyleOf, rungClassesOf, treeTableIds } from '../util/treeTableIds.js';
   import { createTreeTableMover } from '../util/treeTableMover.svelte.js';
   import { figureWords, ownText as own, treeTableWords } from '../util/treeTableWords.js';
   import { isMovable, moveSentence, moveShortcuts } from '../util/treeTableMoves.js';
@@ -254,10 +238,6 @@
     }
   }
 
-  function pressEmpty() {
-    onEmptyAction();
-  }
-
   function keydown(event, index) {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey) return;
     const node = shown[index];
@@ -278,21 +258,17 @@
     else if (move?.focus) focusRow(move.focus);
   }
 
+  function pressEmpty() {
+    onEmptyAction();
+  }
+
   const kindOf = (column) => cellKind(column);
   const alignOf = (column) => column.align ?? (kindOf(column) === 'figure' ? 'end' : '');
+  const endClass = (column) => alignOf(column) === 'end' && 'is-align-end';
   const emptyAction = $derived(
     onEmptyAction && own(empty?.action?.label) ? empty.action.label : ''
   );
-  const gridColumns = $derived(gridColumnsOf(drawn, treeColumn, checkable));
-  const hasRungs = $derived(drawn.some(hideBelowOf));
-  const rungColumns = $derived(
-    hasRungs ? gridColumnsBelow(drawn, treeColumn, checkable) : {}
-  );
-  const gridStyle = $derived(
-    Object.entries({ '--fab-tree-table-columns': gridColumns, ...rungColumns })
-      .map(([name, value]) => `${name}:${value}`)
-      .join(';')
-  );
+  const rungs = $derived(rungClassesOf(drawn));
   const showsHead = $derived(
     Boolean(own(heading) || own(String(count ?? '')) || search || actions)
   );
@@ -407,7 +383,7 @@
     density === 'compact' && 'is-compact',
     moving && 'is-reorderable',
     onSelectRow && 'is-selectable',
-    hasRungs && 'has-hide-below',
+    rungs.some(Boolean) && 'has-hide-below',
     extraClass,
   ]}
   {...rest}
@@ -426,7 +402,7 @@
         class="fabricate-tree-table-grid"
         role="treegrid"
         aria-label={ariaLabel}
-        style={gridStyle}
+        style={gridStyleOf(drawn, treeColumn, checkable)}
         bind:this={body}
       >
         <div class="fabricate-tree-table-header" role="row">
@@ -437,11 +413,7 @@
           {/if}
           {#each drawn as column, index (index)}
             <span
-              class={[
-                'fabricate-tree-table-column',
-                alignOf(column) === 'end' && 'is-align-end',
-                hideBelowClass(column, index),
-              ]}
+              class={['fabricate-tree-table-column', endClass(column), rungs[index]]}
               role="columnheader">{column.label ?? ''}</span
             >
           {/each}
@@ -502,9 +474,9 @@
                 <span
                   class={[
                     'fabricate-tree-table-cell',
-                    alignOf(column) === 'end' && 'is-align-end',
+                    endClass(column),
                     kindOf(column) === 'figure' && 'is-mono',
-                    hideBelowClass(column, columnIndex),
+                    rungs[columnIndex],
                   ]}
                   id={ids.cell(node.id, columnIndex)}
                   role="gridcell">{@render cellContent(node, column)}</span
