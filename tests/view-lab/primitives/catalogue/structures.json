@@ -2181,7 +2181,7 @@
       "currentLabel": "You are here",
       "reachedLabel": "Reached",
       "aheadLabel": "Ahead",
-      "hint": "4 more to Hunted"
+      "hint": "2 more to Stranger"
     },
     "undrawn": {
       "You are here": "the current bar's value text; the drawing draws the bars alone",

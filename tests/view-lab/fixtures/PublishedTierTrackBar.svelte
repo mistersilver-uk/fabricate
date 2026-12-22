@@ -38,7 +38,7 @@
     currentIndex: 2,
     progress: 60,
     ariaLabel: 'Standing with the Ashen Court',
-    hint: '4 more to Hunted',
+    hint: '2 more to Stranger',
     tiers: [
       { name: 'Ally', figure: '+5', valence: 'positive' },
       { name: 'Stranger', figure: '0', valence: 'neutral' },
