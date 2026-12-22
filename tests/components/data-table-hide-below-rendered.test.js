@@ -81,7 +81,7 @@ const trackingColumns = ({ floor = true, note = true } = {}) => [
     label: 'Progress',
     cell: 'progress',
     width: PROGRESS_FLOOR,
-    ...(floor ? { minWidth: PROGRESS_FLOOR } : {}),
+    ...(floor && { minWidth: PROGRESS_FLOOR }),
   },
   ...(note ? [{ key: 'note', label: 'Note', hideBelow: 640, minWidth: '20rem' }] : []),
 ];
