@@ -24,10 +24,13 @@ import { SHIPPED, byName, gatedRoot } from './helpers/publishedComponentGate.js'
 
 const COMPONENT = 'src/ui/svelte/components/DataTable.svelte';
 
-/** The published table's root: the class `onSelectRow` writes beside it, and no ancestor above it. */
+/**
+ * The published table's root: the classes `onSelectRow` and a column's `hideBelow` write beside it,
+ * and no ancestor above it.
+ */
 const TABLE = Object.freeze({
   root: 'fabricate-data-table',
-  writable: new Set(['is-selectable']),
+  writable: new Set(['is-selectable', 'has-hide-below']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
@@ -45,18 +48,18 @@ const RUNG_RULES = Object.freeze(
   )
 );
 const CONTAINER_RULE =
-  'styles/fabricate-list-primitives.css: .fabricate-data-table .fabricate-data-table-scroll.has-hide-below';
+  'styles/fabricate-list-primitives.css: .fabricate-data-table.has-hide-below .fabricate-data-table-scroll';
 
 const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TABLE, 'DataTable');
 
 describe('the module sheet and every component style against the published DataTable', () => {
-  it('names its root in 44 selectors, 43 of which a published table can match', () => {
+  it('names its root in 54 selectors, 53 of which a published table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 44);
+    assert.equal(shipped.length, 54);
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
-    assert.equal(reachingOf(shipped).length, 43);
+    assert.equal(reachingOf(shipped).length, 53);
     assert.deepEqual(staleAncestors(TABLE, shipped, publishedManagerClasses()), []);
   });
 
@@ -103,6 +106,7 @@ describe('the module sheet and every component style against the published DataT
     );
     assert.deepEqual([...tokens].filter((token) => onRoot.has(token)).sort(byName), [
       'fabricate-data-table',
+      'has-hide-below',
       'is-selectable',
     ]);
   });

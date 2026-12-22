@@ -1,10 +1,10 @@
 <!--
   A View Lab specimen, not a Fabricate surface. It mounts one `DataTable` six times through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does: a selectable Characters
-  table whose row header is an `identity` cell with a 14rem floor (a portrait, a record glyph, art
+  table whose row header is an `identity` cell with a 240px floor (a portrait, a record glyph, art
   that fails to load and falls back to the initials, and a danger-toned row with a long name and a
   long second line), whose later columns state `hideBelow` 1024, 900, 640 and 480, and whose last,
-  a chip column with a 9rem floor, states none.
+  a chip column with a 160px floor, states none.
   Each copy sits in a column of its own width, 1060, 960, 760, 600, 440 and 360px, so each draws
   one rung fewer than the copy above it, and the 360px copy, under its two floors, scrolls sideways.
   Every word is a companion's final text, so none is localized.
@@ -23,12 +23,12 @@
     rowKey: 'id',
     selectedKey: 'idrin',
     columns: [
-      { key: 'who', label: 'Character', cell: 'identity', rowHeader: true, minWidth: '14rem' },
+      { key: 'who', label: 'Character', cell: 'identity', rowHeader: true, minWidth: '240px' },
       { key: 'party', label: 'Party', hideBelow: 1024 },
       { key: 'underway', label: 'Underway', cell: 'figure', hideBelow: 900 },
       { key: 'awaiting', label: 'Awaiting', hideBelow: 640 },
       { key: 'last', label: 'Last seen', hideBelow: 480 },
-      { key: 'state', label: 'State', cell: 'chip', minWidth: '9rem' },
+      { key: 'state', label: 'State', cell: 'chip', minWidth: '160px' },
     ],
     rows: [
       {
