@@ -12,7 +12,8 @@
   pressing `onRowAction(key, actionId)`, never opening the entry, ids from `idStem`; given, they
   replace `action` (a snippet drawn beside each open control). `class` is an extra class.
   `layout: 'divided'` draws flush rows ruled apart for a caller's frame: a bare glyph, the name,
-  `sub` and, at the far edge, `when` on one wrapping line; any other value draws the cards.
+  `sub` and, at the far edge, `when` on one wrapping line, the name wrapping beside the glyph;
+  any other value draws the cards.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
@@ -34,6 +35,8 @@
     detailsOf,
     glyphOf,
     glyphInkOf,
+    iconTooltipOf,
+    openOnKey,
     tagOf,
   } from '../util/logListEntries.js';
 
@@ -62,22 +65,6 @@
 
   // The entry's text, which describes each of its actions; `-_` ends no encoded part, as in DataTable.
   const textId = (entry) => `${stem}-${encodeIdPart(entry.key)}-_`;
-
-  // An icon action's tooltip is its only visible name, so an unavailable one adds its reason.
-  function iconTooltip(item) {
-    if (!item.disabledReason) return undefined;
-    return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
-      name: item.label,
-      reason: item.disabledReason,
-    });
-  }
-
-  function openOnKey(event, entry) {
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
-      event.preventDefault();
-      onOpen?.(entry);
-    }
-  }
 </script>
 
 {#snippet name(entry, described)}
@@ -160,7 +147,7 @@
       size="28"
       unavailable={item.disabled}
       description={item.disabledReason}
-      tooltip={iconTooltip(item)}
+      tooltip={iconTooltipOf(item, localizeOr)}
       aria-describedby={textId(entry)}
       onclick={() => act(entry, item)}
     />
@@ -210,7 +197,7 @@
             aria-pressed={selected}
             data-selected={selected ? 'true' : 'false'}
             onclick={() => onOpen(entry)}
-            onkeydown={(event) => openOnKey(event, entry)}
+            onkeydown={(event) => openOnKey(event, () => onOpen?.(entry))}
           >
             {@render line(entry, described)}
           </div>
@@ -478,10 +465,21 @@
     background: var(--fab-bg-0);
   }
 
-  /* The line wraps whole parts, never a word: the person and the time drop under a long name. */
+  /* The line wraps whole parts: the person and the time drop under a long name, which wraps
+     beside its lead, a 22px tile at most, rather than leaving it on a line of its own. */
   .fab-log-list.is-divided .fab-log-list-open {
     flex-wrap: wrap;
     row-gap: var(--fab-space-2xs);
+  }
+
+  .fab-log-list.is-divided .fab-log-list-name {
+    flex-wrap: wrap;
+    max-width: calc(100% - 22px - var(--fab-space-2));
+  }
+
+  .fab-log-list.is-divided .fab-log-list-text {
+    overflow-wrap: break-word;
+    white-space: normal;
   }
 
   .fab-log-list.is-divided .fab-log-list-when {

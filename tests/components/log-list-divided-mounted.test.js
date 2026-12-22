@@ -228,4 +228,39 @@ describe('LogList divided', () => {
       assert.ok(row.whenAtEdge, `${key} keeps the time at the far edge on that line`);
     }
   });
+
+  it('keeps the glyph beside a wrapping name in a 480px Manager’s column', async () => {
+    const { root } = await mountDivided();
+    // The History column of a Manager 480px wide hands the list about 224px.
+    const read = await inChromium(root, 224, () => {
+      const box = (node) => node.getBoundingClientRect();
+      return [...document.querySelectorAll('.fab-log-list-entry')].map((entry) => {
+        const at = (selector) => entry.querySelector(selector);
+        const [glyph, name, text, sub, when] = [
+          '.fab-log-list-glyph',
+          '.fab-log-list-name',
+          '.fab-log-list-text',
+          '.fab-log-list-sub',
+          '.fab-log-list-when',
+        ].map((selector) => box(at(selector)));
+        // One line of the 11px name is under 16px tall, so two make a box over 20px.
+        const line = 16;
+        return {
+          text: at('.fab-log-list-text').textContent,
+          beside: glyph.right <= name.left && glyph.top >= name.top && glyph.bottom <= name.bottom,
+          whole: at('.fab-log-list-text').scrollWidth <= at('.fab-log-list-text').clientWidth,
+          wraps: text.height > line + 4,
+          under: sub.top >= name.bottom - 0.5 && Math.abs(when.top - sub.top) < 4,
+          whenAtEnd: when.left > sub.right,
+        };
+      });
+    });
+    for (const row of read) {
+      assert.ok(row.beside, `${row.text}: the glyph stays beside the name`);
+      assert.ok(row.whole, `${row.text}: the name is never cut`);
+      assert.ok(row.under, `${row.text}: the person and the day share the next line`);
+      assert.ok(row.whenAtEnd, `${row.text}: the day after the person`);
+    }
+    assert.ok(read[0].wraps, 'a name too long for the line wraps rather than being cut');
+  });
 });

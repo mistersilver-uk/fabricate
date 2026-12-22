@@ -72,3 +72,21 @@ const GLYPH_INKS = Object.freeze({
 /** A divided entry's glyph colour, `undefined` for `neutral` or an ink outside the set. */
 export const glyphInkOf = (ink) =>
   typeof ink === 'string' && Object.hasOwn(GLYPH_INKS, ink) ? GLYPH_INKS[ink] : undefined;
+
+/** An icon action's tooltip, its only visible name: an unavailable one adds its reason. */
+export const iconTooltipOf = (item, localizeOr) =>
+  item.disabledReason
+    ? localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
+        name: item.label,
+        reason: item.disabledReason,
+      })
+    : undefined;
+
+const OPENING_KEYS = Object.freeze(['Enter', ' ', 'Spacebar']);
+
+/** An open control's key press: Enter and Space open it, and nothing else does. */
+export function openOnKey(event, open) {
+  if (!OPENING_KEYS.includes(event.key)) return;
+  event.preventDefault();
+  open();
+}
