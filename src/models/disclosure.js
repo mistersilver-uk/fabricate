@@ -18,8 +18,8 @@ export function readsDisclosure(resolutionMode) {
 
 function descriptionEntry(raw) {
   if (raw.description === 'component') return { description: 'component' };
-  const text = trimString(raw.text);
-  return raw.description === 'own' && text ? { description: 'own', text } : {};
+  const ownText = trimString(raw.text);
+  return raw.description === 'own' && ownText ? { description: 'own', text: ownText } : {};
 }
 
 function hiddenEntry(raw) {
