@@ -619,7 +619,7 @@ A recorded decision to LOCATE a component outside the shared directory rests on 
 The component then moves, rather than keeping a location whose stated reason no longer holds, and the docblock that recorded the premise is restated rather than left to contradict the tree.
 `ToggleCard` recorded exactly that premise — that it wears classes styled only under `.fabricate-manager` and would render as an unstyled div anywhere else — and the change that rooted those classes at `fabricate-toggle-card` is the change that moved it.
 A component may also be MOVED into the shared directory WITHOUT gaining a root of its own, when the family it writes is ANOTHER primitive's already-rooted one.
-`ArmedDangerButton` is the worked case: it sits in the shared directory, and it renders `Button` at `role="danger"`, so the `Button` entry roots every rule that paints it.
+`ArmedDangerButton` is the worked case: it sits in the shared directory, and it renders `Button` at `role="danger"`, or at `role="primary"` in `accent` tone, so the `Button` entry roots every rule that paints it.
 Giving such a component a root would create a class owning NO rule, which the gate's family and owned floors correctly refuse, and which is an application root BY NAME to the entry that does own them.
 The ASYMMETRY belongs beside that corollary, because the two are related without being converse: one is about a component's LOCATION, the other about a family's OWNERSHIP AT SCALE despite partial primitive authorship.
 A class family WRITTEN BY a shared primitive is still not the primitive's to root while hand-written callers carry the same family at scale.
@@ -1324,6 +1324,13 @@ It draws its face only while enabled, is repainted as a plain button under `forc
 `tests/components/button-confirm-tinted-rendered.test.js` measures it in Chromium.
 Every role's label, edge and tile over the five tinted fills on the four grounds is measured in Chromium by the same suite.
 `ArmedDangerButton` draws its busy face through that prop, so a confirmed write keeps the control focused and refuses a second press, and only its own `disabled` disables it natively.
+`ArmedDangerButton` has two armed faces: one button, and, when it is given a `keepLabel`, an inline confirm row.
+The row holds an optional visible `consequence` sentence, an optional `field` slot, a ghost keep control and the confirm, all at `Button`'s 28 rung (`size` gains `'28'`), and the confirm is `Button` at `role="danger"` or, with `tone="accent"`, at `role="primary"`.
+The caller drives `armed`: the row draws while it is armed, and `onDisarm` reports Escape, the keep control and focus leaving the row.
+Focus MUST move to the row's confirm when the control arms.
+A panel opened from the `field` slot counts as inside the row, and an Escape that panel consumes MUST NOT disarm it.
+A busy row MUST disarm nothing, and a disabled confirm MUST draw `Button`'s unavailable face, never native `disabled`, so the row keeps its focus.
+A control given no `keepLabel` MUST draw exactly the single-button markup it drew before the row existed.
 A disabled `ArmedDangerButton` MUST draw `Button`'s disabled face whether or not it is armed; the armed fill MUST paint only an enabled control, and an armed control's hover ink MUST reach 4.5:1 against the fill it hovers on.
 Any surface rendered from an asynchronous store — a browse list, a table, a rail section — declares LOADING and ERROR, because a store-fed surface reaches both states in ordinary use and a component that renders neither shows an empty list for a failure.
 Focus MUST be expressed as `:focus-visible` and never `:focus`, so a pointer activation does not ring.
@@ -1415,6 +1422,22 @@ An adoption that moves a panel MUST enumerate them, and a retained declaration w
 - **WHEN** a GM confirms an armed `ArmedDangerButton` and its caller sets `busy`
 - **THEN** the control keeps keyboard focus, carries `aria-busy` and `aria-disabled` and no `disabled`, and its label and accessible name read its `busyLabel`
 - **AND** a press while it is busy confirms nothing
+
+#### Scenario: An armed control with a keep label draws a confirm row
+
+- **WHEN** an `ArmedDangerButton` is armed with a `keepLabel`, a `consequence` and a `tone` of `accent`
+- **THEN** it draws a group named by the sentence, holding a ghost keep control and a primary confirm at the 28 rung, and focus is on the confirm
+- **AND** Escape, the keep control, or focus leaving the row calls `onDisarm`, and focus in a panel opened from the `field` slot does not
+
+#### Scenario: An Escape a field panel consumes leaves the row armed
+
+- **WHEN** the panel opened from the row's `field` slot closes on an Escape it consumes
+- **THEN** `onDisarm` is not called, and the next Escape, which no panel holds, calls it
+
+#### Scenario: A control with no keep label is unchanged
+
+- **WHEN** an `ArmedDangerButton` is armed with no `keepLabel`
+- **THEN** it draws the single `Button` it always drew, with no group and no keep control
 
 #### Scenario: A disabled armed control draws the disabled face
 

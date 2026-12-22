@@ -7,6 +7,8 @@
 // One quoted path per line, so the primitive guard can read these rosters: it follows a suite's
 // `compiledExtras` and checks the shared scope tier, its `componentPath` and these extras together.
 export const WORLD_COMPONENT_ENTRY_RAW_MODULES = Object.freeze([
+  // `ArmedDangerButton`'s confirm row asks which overlays a node opened.
+  'src/ui/svelte/util/overlayHost.js',
   'src/ui/svelte/actions/dragDrop.js',
   'src/ui/svelte/util/dropUtils.js',
   'src/ui/svelte/apps/manager/scoped/scopedEntryDraft.js',

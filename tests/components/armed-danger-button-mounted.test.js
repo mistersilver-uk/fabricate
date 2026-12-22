@@ -12,6 +12,8 @@ const componentPath = 'src/ui/svelte/components/ArmedDangerButton.svelte';
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-armed-danger-button-',
+  // The row's overlay-ownership rule.
+  rawModules: ['src/ui/svelte/util/overlayHost.js'],
   compiledModules: ['src/ui/svelte/components/Button.svelte', componentPath],
   componentPath,
 });

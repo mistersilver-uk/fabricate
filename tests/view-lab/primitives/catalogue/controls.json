@@ -479,6 +479,59 @@
     }
   },
   {
+    "spec": "<ArmedDangerButton>",
+    "cap": "as a confirm row, danger — Fail, Cancel",
+    "draws": "[data-armed-row]",
+    "path": "src/ui/svelte/components/ArmedDangerButton.svelte",
+    "props": {
+      "armed": true,
+      "idleLabel": "Fail",
+      "keepLabel": "Keep it",
+      "armedLabel": "Confirm failure",
+      "armedIcon": "fas fa-triangle-exclamation",
+      "consequence": "It ends as failed. Nothing is paid and the holder loses 2 standing."
+    }
+  },
+  {
+    "spec": "<ArmedDangerButton>",
+    "cap": "as a confirm row, accent — Award",
+    "draws": "[data-armed-row]",
+    "path": "src/ui/svelte/components/ArmedDangerButton.svelte",
+    "props": {
+      "tone": "accent",
+      "armed": true,
+      "idleLabel": "Award",
+      "keepLabel": "Keep it",
+      "armedLabel": "Confirm award",
+      "armedIcon": "fas fa-check",
+      "consequence": "The rewards are paid and the work ends as completed."
+    }
+  },
+  {
+    "spec": "<ArmedDangerButton>",
+    "cap": "as a confirm row, accent with the field slot — Extend",
+    "draws": "[data-armed-row]",
+    "path": "src/ui/svelte/components/ArmedDangerButton.svelte",
+    "props": {
+      "tone": "accent",
+      "armed": true,
+      "idleLabel": "Extend",
+      "keepLabel": "Keep it",
+      "armedLabel": "Extend",
+      "armedIcon": "fas fa-clock",
+      "consequence": "Give them more time. Nothing else changes."
+    },
+    "undrawn": {
+      "28": "the rung the field’s chip is drawn at, which the drawing’s r28 chip states by its height alone"
+    },
+    "fixture": "ArmedDangerButtonField",
+    "data": {
+      "fieldLabel": "2 days",
+      "fieldIcon": "fas fa-clock",
+      "fieldSize": "28"
+    }
+  },
+  {
     "spec": "<Toggle>",
     "cap": "on · accent",
     "draws": ".k-tog",

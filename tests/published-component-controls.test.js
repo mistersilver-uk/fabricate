@@ -155,6 +155,19 @@ const CALLED_OUTSIDE_AN_EVENT = Object.freeze({
  * one tag it is admitted on there, and the mounted clause that presses the keys the group names.
  */
 const ENTRY_EVENTS = Object.freeze({
+  // The confirm row hears Escape and focus leaving its controls, which bubble to the group.
+  ArmedDangerButton: {
+    onkeydown: {
+      tag: 'div',
+      heldBy:
+        'tests/components/armed-danger-button-row-mounted.test.js: ArmedDangerButton as a confirm row disarms on Escape, keep and focus leaving, and no other way',
+    },
+    onfocusout: {
+      tag: 'div',
+      heldBy:
+        'tests/components/armed-danger-button-row-mounted.test.js: ArmedDangerButton as a confirm row disarms on Escape, keep and focus leaving, and no other way',
+    },
+  },
   // Focus entering a row's control selects the row.
   DataTable: {
     onfocusin: {

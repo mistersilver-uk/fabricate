@@ -14,7 +14,7 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-card-',
   // The card's one shared leaf.
-  rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
+  rawModules: ['src/ui/svelte/util/announceAfterFocus.js', 'src/ui/svelte/util/overlayHost.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -256,7 +256,11 @@ describe('BulkDeleteCard — the accessibility wiring', () => {
     assert.ok(document.activeElement !== button(root), 'the write really did drop focus');
 
     await harness.setProps(
-      props({ armed: false, busy: false, outcomeAnnouncement: 'Failed to delete the selected recipes.' })
+      props({
+        armed: false,
+        busy: false,
+        outcomeAnnouncement: 'Failed to delete the selected recipes.',
+      })
     );
 
     // ── And in that order ────────────────────────────────
@@ -294,14 +298,18 @@ describe('BulkDeleteCard — the accessibility wiring', () => {
     assert.ok(document.activeElement === elsewhere, 'pre-condition: the GM is in the field');
 
     await harness.setProps(
-      props({ armed: false, busy: false, outcomeAnnouncement: 'Failed to delete the selected recipes.' })
+      props({
+        armed: false,
+        busy: false,
+        outcomeAnnouncement: 'Failed to delete the selected recipes.',
+      })
     );
     assert.equal(
       live(root).textContent.trim(),
       'Failed to delete the selected recipes.',
-      'the outcome is still announced — the guard is about focus, not about speech — and it is '
-        + 'announced IMMEDIATELY, because a sentence with no focus utterance to queue behind has '
-        + 'nothing to wait for'
+      'the outcome is still announced — the guard is about focus, not about speech — and it is ' +
+        'announced IMMEDIATELY, because a sentence with no focus utterance to queue behind has ' +
+        'nothing to wait for'
     );
 
     await Promise.resolve();
@@ -338,7 +346,11 @@ describe('BulkDeleteCard — the accessibility wiring', () => {
     document.body.focus();
 
     await harness.setProps(
-      props({ armed: false, busy: false, outcomeAnnouncement: 'Failed to delete the selected recipes.' })
+      props({
+        armed: false,
+        busy: false,
+        outcomeAnnouncement: 'Failed to delete the selected recipes.',
+      })
     );
     // Inside the delay, before the sentence has been written: the GM arms again.
     await harness.setProps(props({ armed: true, outcomeAnnouncement: '' }));
@@ -390,9 +402,7 @@ describe('BulkDeleteCard — the two-step arm', () => {
     assert.deepEqual(armed, ['delete-recipes'], 'the first click ARMS');
     assert.deepEqual(confirmed, [], 'and writes nothing — this is the whole point of the pattern');
 
-    await harness.setProps(
-      props({ armed: true, onConfirm: (token) => confirmed.push(token) })
-    );
+    await harness.setProps(props({ armed: true, onConfirm: (token) => confirmed.push(token) }));
     button(root).click();
     flushSync();
     assert.deepEqual(confirmed, ['delete-recipes'], 'the second click executes');
@@ -401,7 +411,9 @@ describe('BulkDeleteCard — the two-step arm', () => {
 
   it('is inert, and stays a real button, when the caller disables it', async () => {
     const armed = [];
-    const root = await harness.mount(props({ disabled: true, onArm: (token) => armed.push(token) }));
+    const root = await harness.mount(
+      props({ disabled: true, onArm: (token) => armed.push(token) })
+    );
 
     assert.equal(button(root).tagName, 'BUTTON');
     assert.equal(button(root).getAttribute('type'), 'button', 'and never submits a host form');
@@ -418,7 +430,11 @@ describe('BulkDeleteCard — the busy face', () => {
     const root = await harness.mount(props({ armed: true, busy: true }));
 
     assert.equal(button(root).querySelector('span').textContent.trim(), 'Deleting…');
-    assert.equal(button(root).disabled, false, 'busy keeps the tab stop, so focus survives the write');
+    assert.equal(
+      button(root).disabled,
+      false,
+      'busy keeps the tab stop, so focus survives the write'
+    );
     assert.equal(button(root).getAttribute('aria-disabled'), 'true');
     assert.equal(button(root).getAttribute('aria-busy'), 'true');
     assert.equal(
@@ -455,14 +471,14 @@ describe('BulkDeleteCard — the busy face', () => {
     assert.equal(
       button(root).querySelector('span').textContent.trim(),
       'Deleting…',
-      'the busy face is the caller\'s own flag, so a disarm underneath it changes nothing'
+      "the busy face is the caller's own flag, so a disarm underneath it changes nothing"
     );
     assert.equal(button(root).getAttribute('data-armed'), 'false', 'and it really is disarmed');
     assert.equal(button(root).getAttribute('data-busy'), 'true');
     harness.remount();
   });
 
-  it('ignores a blur while busy, so an in-flight write cannot clear the owner\'s arm token', async () => {
+  it("ignores a blur while busy, so an in-flight write cannot clear the owner's arm token", async () => {
     // A blur during the write, from the GM or from a caller's native `disabled`, is not a disarm.
     const disarmed = [];
     const root = await harness.mount(
@@ -471,7 +487,7 @@ describe('BulkDeleteCard — the busy face', () => {
 
     button(root).dispatchEvent(new window.FocusEvent('blur'));
     flushSync();
-    assert.deepEqual(disarmed, [], 'a blur during the write keeps the owner\'s arm token');
+    assert.deepEqual(disarmed, [], "a blur during the write keeps the owner's arm token");
     harness.remount();
   });
 

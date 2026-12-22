@@ -111,6 +111,7 @@ manager-published-data-table-specimen
 manager-published-ordered-fields-specimen
 manager-published-choice-groups-specimen
 manager-published-validation-surface-specimen
+manager-published-armed-danger-row-specimen
 manager-published-option-cards-specimen
 manager-published-option-cards-manual
 manager-published-option-cards-multiple

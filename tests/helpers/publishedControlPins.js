@@ -457,7 +457,9 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-editor-validation-surface-mounted.test.js: the published EditorValidationSurface names',
     },
   },
-  // Each face's visible words, which the face's consequence name must contain.
+  // Each face's visible words, which the face's consequence name must contain. The confirm row's
+  // keep control is named by `keepLabel`, which only the row draws and states, so it is pinned by
+  // the row's mounted suite rather than here.
   ArmedDangerButton: {
     'src/ui/svelte/components/Button.svelte: svelte:element': {
       keys: ['idleLabel', 'armedLabel'],
@@ -803,7 +805,9 @@ export const NESTED_NAMES = Object.freeze({
  * its function to no child, and its listeners alone call it.
  */
 export const FORWARDED_CALLBACKS = Object.freeze({
-  // The press arms or confirms, and Escape or a blur disarms, each handed to the danger `Button`.
+  // The press arms or confirms, and Escape or a blur disarms, each handed to the danger `Button`;
+  // in the confirm row the keep control disarms too, and Escape and a focus leaving are heard on
+  // the group.
   ArmedDangerButton: {
     onArm: {
       by: 'handleClick',
@@ -812,16 +816,17 @@ export const FORWARDED_CALLBACKS = Object.freeze({
         'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
     },
     onConfirm: {
-      by: 'handleClick',
+      by: ['handleClick', 'pressConfirm'],
       as: 'onclick',
       heldBy:
-        'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
+        'tests/components/armed-danger-button-row-mounted.test.js: ArmedDangerButton as a confirm row moves focus to the confirm',
     },
     onDisarm: {
-      by: ['handleKeydown', 'handleBlur'],
-      as: ['onkeydown', 'onblur'],
+      by: ['handleKeydown', 'handleBlur', 'keep', 'handleRowKeydown', 'handleRowFocusout'],
+      as: ['onkeydown', 'onblur', 'onclick'],
+      events: ['onkeydown', 'onfocusout'],
       heldBy:
-        'tests/components/published-list-leaves-mounted.test.js: the published ArmedDangerButton',
+        'tests/components/armed-danger-button-row-mounted.test.js: ArmedDangerButton as a confirm row disarms on Escape, keep and focus leaving, and no other way',
     },
   },
   ListState: {

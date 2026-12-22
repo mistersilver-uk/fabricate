@@ -3033,7 +3033,7 @@ Each group states the accepted values of every key that entry publishes.
 
 - **`ArmedDangerButton`.**
   - It is the design system's armed danger button (`<ArmedDangerButton>` in the library): an inline two-step destructive control whose first press arms it and whose second confirms, for a removal confirmed in place rather than in a dialog.
-    It is one danger `Button`, a `<button type="button">`, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, so a press never submits a form around it.
+    It is one danger `Button`, or one primary `Button` when `tone` is `'accent'`, a `<button type="button">`, the only element Fabricate draws directly in `target` while the control has no `keepLabel`, inside the standalone style root in a target with no Fabricate root, so a press never submits a form around it.
   - `armed` is a boolean: `true` draws the armed face and any other value the idle face.
     The button never arms itself, so the companion passes `true` from `onArm` and `false` from `onDisarm` and once `onConfirm` has run, and keeps at most one button of a list armed.
   - `idleLabel` and `armedLabel` are required final display text, the visible words of the idle and the armed face, as "Delete" and "Confirm delete"; a `mount` without either, or with `''`, is refused with `ArmedDangerButton requires a non-empty "<key>"`.
@@ -3046,10 +3046,19 @@ Each group states the accepted values of every key that entry publishes.
     Disabling a focused button drops its focus in Chromium and Firefox, which disarms an armed one, so the companion moves focus first.
   - `busy` is a boolean for the companion's own write in flight: `true` draws the busy face, which writes `aria-busy` and `aria-disabled` and never `disabled`, so the button keeps focus and refuses a press, and neither Escape nor a blur disarms it.
   - `busyLabel` is final display text, the busy face's words and its name, as "Deleting"; it is required while `busy` is truthy, and a `mount` without it is refused with `ArmedDangerButton requires a non-empty "busyLabel" when "busy" is truthy`.
-  - `size` is `''` or `'38'`: `'38'` stands the button among a header's 38px actions, and any other value draws the 34px rung.
+  - `size` is `''`, `'38'` or `'28'`: `'38'` stands the button among a header's 38px actions, `'28'` draws the compact rung, and any other value draws the 34px rung.
+  - `tone` is `'danger'` or `'accent'`: `'accent'` draws the confirming button as a primary `Button`, for an ending that is not destructive, and any other value reads `'danger'`.
+  - `keepLabel` is final display text, the words of the keep control, as "Keep it".
+    Given it, the armed face is an inline confirm row instead of one button: a `role="group"` element named by the `consequence`, holding the `field` slot, a ghost keep control and the confirm, all at the 28 rung.
+    Absent or `''`, the control is the single button above, drawn exactly as before.
+  - `consequence` is final display text, the row's visible sentence saying what the confirm does, as "Give them more time, nothing else changes"; it is drawn only in the row.
+  - `field` is a content slot whose element is a `<span>`, drawn in the row before the keep control, for one control the ending needs, such as a published `DurationField` you mount into `handle.slot('field')`.
+    Focus in a panel opened from the slot counts as inside the row, and an Escape that panel consumes does not disarm it.
   - `onArm` is a required callback, called with no argument on a press of the idle face.
   - `onConfirm` is a required callback, called with no argument on a press of the armed face.
   - `onDisarm` is a required callback, called with no argument when Escape is pressed on the armed face, whose `keydown` stops at the button, or when the armed face loses focus; neither calls it while `busy`.
+    In the row it is also called by the keep control, and by focus leaving the row, which a panel opened from `field` does not count as.
+    Focus moves to the row's confirm when `armed` becomes `true`, and returning it to the control that armed the row is yours.
     No callback is called by `mount`, `update` or `destroy`, or while `disabled`.
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ArmedDangerButton" is not published` (M3), so the companion confirms in a dialog of its own there.

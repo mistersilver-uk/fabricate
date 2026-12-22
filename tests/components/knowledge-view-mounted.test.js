@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the harness closure list gains the one raw module the shared armed control now imports
 /** Mounted behaviour of the GM Knowledge surface. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,6 +32,7 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-knowledge-view-',
   rawModules: [
+    'src/ui/svelte/util/overlayHost.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     // The editor tab strip's severity names localize through the app root's context.
