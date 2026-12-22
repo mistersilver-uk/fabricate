@@ -254,9 +254,11 @@ It declares its own tabs: any ids, at least one of them, rendered in array order
 - **A provider tab MAY carry a work-count badge, under the Manager badge contract.**
 `badge` is `{ count, accessibleName }`, validated as the Manager's is, and `game.fabricate.api.playerExtensions.setPlayerNavTabBadge(surfaceId, tabId, badge)` changes it at runtime with no mount and no remount, answering `true` or `false` and throwing on a malformed badge exactly as `setWorldNavTabBadge` does.
 It resolves through the same three layers — runtime, registered, none — and a runtime badge is scoped to the registration and dropped with its provider.
+A registered badge is frozen at registration, so a companion changes a count only through `setPlayerNavTabBadge`.
 - **The player rail draws a resolved count of 1 or more and suppresses 0**, as the Manager rollup suppresses its zero.
-Core draws it as the rail's own count pip on the tab's icon well, with `role="img"` and the badge's `accessibleName`, and the rail button points `aria-describedby` at it beside any tooltip.
-A badge is announced as a description and never as a name: a badged tab that supplies no `accessibleName` is named by its visible label.
+- **A player badge is announced as a DESCRIPTION, never as a name.**
+The badge element is the rail's own count pip on the tab's icon well and carries `role="img"` and the badge's `accessibleName`, and the rail button points `aria-describedby` at it beside any tooltip; the button's own accessible name remains the tab's `accessibleName`, or its visible label when it supplies none.
+No badge reference is present in `aria-describedby` when no badge is rendered.
 - **One character selector per window.**
 A tab that sets `ownsActorSelection: true` draws its own character selector, and while that tab is shown Core hides its Actor selection top bar; every other tab keeps the bar.
 - **Core addresses a provider tab by a composed route key `ext:<surfaceId>:<tabId>`** rather than by its bare tab id, which is what makes a collision with a Core tab id structurally impossible without Core learning a single provider id.
@@ -275,8 +277,10 @@ It carries no route chrome and no header actions, because the player window has 
 `tabId` is always the provider's own bare tab id, never the route key.
 - `context` is frozen, replaced rather than mutated, and carries `{ schemaVersion, surface: 'player', surfaceId, tabId, actorId, isGM, revision, requestRemount, selectActor }` and no Core store, document or component.
 `actorId` is the window's shared Actor selection or `null`, drawn by Core's top bar or, on a tab that sets `ownsActorSelection`, by the companion.
-`selectActor(id)` writes that shared selection and answers `true`, or answers `false` and changes nothing for an actor the user may not select — one the Actor selection top bar would not list for that user.
+`selectActor(id)` writes that window-wide selection, which every tab and the top bar share, and answers `true`.
+It answers `false` and changes nothing for an actor the user may not select — one the Actor selection top bar would not list for that user, read live when it is called — and for a context whose mount has ended, as the Manager's `navigateToTab` refuses a retired mount.
 The new selection reaches the companion as `actorId` through the remount below; there is no subscription and no setter on the context.
+Core re-reads the selectable list when a world actor is created or deleted, an actor's ownership changes, or a user changes, and reselects when the selected actor leaves it, so `actorId` never names an actor the user can no longer select.
 `isGM` is presentation and never an authorization gate, **and it is true for assistant GMs as well as GMs**.
 `requestRemount()` asks Core to run the current cleanup, clear the target, and call `mount` again with a fresh context whose `revision` has advanced.
 **A new context identity is produced when and only when one of those values changes**, so a republication that leaves a surface's values unchanged — opening the window, or any other companion registering, unregistering or re-registering — does not remount a live companion.

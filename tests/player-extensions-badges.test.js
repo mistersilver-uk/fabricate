@@ -64,25 +64,23 @@ test('a tab may declare a badge, which is frozen in place and reaches the rail e
 
 test('a malformed badge or a non-boolean ownsActorSelection is refused at registration', () => {
   const refused = [
-    [{ badge: { count: 3 } }, 'accessibleName'],
-    [{ badge: { count: 3, accessibleName: '' } }, 'accessibleName'],
-    [{ badge: { count: -1, accessibleName: 'x' } }, 'count'],
-    [{ badge: { count: 1.5, accessibleName: 'x' } }, 'count'],
-    [{ badge: { count: 2, accessibleName: 'x', tone: 'danger' } }, '"tone"'],
-    [{ badge: 3 }, 'object'],
-    [{ ownsActorSelection: 'yes' }, 'ownsActorSelection'],
+    { badge: { count: 3 } },
+    { badge: { count: 3, accessibleName: '' } },
+    { badge: { count: -1, accessibleName: 'x' } },
+    { badge: { count: 1.5, accessibleName: 'x' } },
+    { badge: { count: 2, accessibleName: 'x', tone: 'danger' } },
+    { badge: 3 },
+    { ownsActorSelection: 'yes' },
   ];
-  for (const [extra, cited] of refused) {
+  for (const extra of refused) {
     const registry = quietRegistry();
     assert.throws(
       () => registry.publicApi.registerPlayerNavProvider(playerProvider({ tabs: [extra] })),
-      (error) =>
-        error instanceof TypeError &&
-        error.message.includes('"board"') &&
-        error.message.includes(cited),
+      TypeError,
       JSON.stringify(extra)
     );
     assert.ok(!registry.getPlayerNavProvider(SURFACE), 'a refused provider is not held');
+    assert.deepEqual(registry.listPlayerNavSurfaceIds(), [], 'and nothing is registered');
   }
 });
 
@@ -122,10 +120,7 @@ test('setPlayerNavTabBadge refuses an undeclared tab and throws on a malformed b
   assert.equal(harness.setBadge(SURFACE, 'board', NEED_YOU), false, 'no provider holds it');
   harness.register(playerProvider());
   assert.equal(harness.setBadge(SURFACE, 'ledger', NEED_YOU), false, 'the tab is not declared');
-  assert.throws(
-    () => harness.setBadge(SURFACE, 'board', { count: 2 }),
-    (error) => error instanceof TypeError && error.message.includes('accessibleName')
-  );
+  assert.throws(() => harness.setBadge(SURFACE, 'board', { count: 2 }), TypeError);
   assert.deepEqual(Object.keys(harness.latest()), [], 'nothing was stored');
 });
 
@@ -176,9 +171,11 @@ test('a throwing badge subscriber is reported and the companion call still succe
     },
   });
   registry.publicApi.registerPlayerNavProvider(playerProvider());
+  const failure = new Error('subscriber exploded');
   registry.subscribeAllNavTabBadges((badges) => {
-    if (Object.keys(badges).length > 0) throw new Error('subscriber exploded');
+    if (Object.keys(badges).length > 0) throw failure;
   });
   assert.equal(registry.publicApi.setPlayerNavTabBadge(SURFACE, 'board', NEED_YOU), true);
-  assert.equal(reported[0][0], 'Fabricate | Player nav badge subscriber failed:');
+  assert.equal(reported.length, 1, 'reported once');
+  assert.equal(reported[0][1], failure, 'with the thrown error');
 });

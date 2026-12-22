@@ -644,9 +644,9 @@ export const CASES = Object.freeze([
     reaches: 'beyond',
     query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerOwnsActor: '1' },
     steps: [],
-    // One character selector per window: Core's top bar is gone while this tab is shown.
+    // One character selector per window: the companion's, with Core's top bar gone on this tab.
     expectSelector:
-      '.fabricate-app-shell:not(:has(.fabricate-app-topbar)) [data-player-extension-mounted="downtime"]',
+      '.fabricate-app-shell:not(:has(.fabricate-app-topbar)) [data-player-extension-mounted="downtime"] [data-lab-character-select]',
     expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
     kinds: ['player', 'extension'],
     sourceMatches: PLAYER_EXTENSION_SOURCES,

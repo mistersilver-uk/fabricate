@@ -14,14 +14,14 @@ function makeServices(overrides = {}) {
     setSelectedActorId: (id) => {
       calls.setSelectedActorId.push(id);
     },
-    getGatheringConditions: () => overrides.conditions ?? null
+    getGatheringConditions: () => overrides.conditions ?? null,
   };
   return { services, calls };
 }
 
 const ACTORS = [
   { id: 'a1', uuid: 'Actor.a1', name: 'Aria', img: 'icons/a.webp' },
-  { id: 'a2', uuid: 'Actor.a2', name: 'Borin', img: null }
+  { id: 'a2', uuid: 'Actor.a2', name: 'Borin', img: null },
 ];
 
 describe('actorBarStore', () => {
@@ -176,7 +176,7 @@ describe('actorBarStore', () => {
     assert.deepEqual(calls.setSelectedActorId, ['a1'], 'through selectActor, so it persists');
   });
 
-  it('refresh does not throw, index, or persist when the list becomes empty', () => {
+  it('refresh does not throw or index, and clears the vanished pick, when the list becomes empty', () => {
     const overrides = { actors: ACTORS, seededId: 'a1' };
     const { services, calls } = makeServices(overrides);
     const store = createActorBarStore({ services });
@@ -191,7 +191,8 @@ describe('actorBarStore', () => {
     });
 
     assert.equal(store.selectableActors.length, 0);
-    assert.deepEqual(calls.setSelectedActorId, [], 'nothing persisted on an empty list');
+    assert.deepEqual(calls.setSelectedActorId, [''], 'the vanished pick is cleared once');
+    assert.equal(store.selectedActorId, '');
     assert.equal(store.selectedActor, null, 'the derived selection resolves to nothing');
   });
 
@@ -271,6 +272,68 @@ describe('actorBarStore', () => {
 
     assert.equal(store.selectedActorId, 'a1', 'unselectable scoped id leaves the seed in place');
     assert.deepEqual(calls.setSelectedActorId, [], 'nothing persisted for an unselectable id');
+  });
+
+  it('selectScopedActor answers from the LIVE list: deleted and revoked are refused', () => {
+    const overrides = { actors: ACTORS, seededId: 'a1' };
+    const { services, calls } = makeServices(overrides);
+    const store = createActorBarStore({ services });
+    store.loadSelectableActors();
+    flushSync();
+
+    overrides.actors = [ACTORS[0]];
+    assert.equal(store.selectScopedActor('a2'), false, 'deleted or revoked since the seed');
+    assert.equal(store.selectedActorId, 'a1', 'the live read does not reseed the selection');
+    assert.deepEqual(calls.setSelectedActorId, []);
+  });
+
+  it('selectScopedActor accepts an actor owned or created since the seed', () => {
+    const overrides = { actors: [ACTORS[0]], seededId: 'a1' };
+    const { services } = makeServices(overrides);
+    const store = createActorBarStore({ services });
+    store.loadSelectableActors();
+    flushSync();
+
+    overrides.actors = ACTORS;
+    assert.equal(store.selectScopedActor('a2'), true, 'newly owned, or created by the GM');
+    flushSync();
+    assert.equal(store.selectedActorId, 'a2');
+  });
+
+  it('selectScopedActor loads the list itself when nothing has loaded it yet', () => {
+    const { services } = makeServices({ actors: ACTORS, seededId: 'a1' });
+    const store = createActorBarStore({ services });
+    assert.equal(store.selectScopedActor('a2'), true, 'a companion first mount can select');
+    flushSync();
+    assert.equal(store.selectedActorId, 'a2');
+    store.loadSelectableActors();
+    flushSync();
+    assert.equal(store.selectedActorId, 'a2', 'a later load does not overwrite it');
+  });
+
+  it('refresh reseeds when the selected actor is deleted or loses ownership', () => {
+    const overrides = { actors: ACTORS, seededId: 'a2' };
+    const { services, calls } = makeServices(overrides);
+    const store = createActorBarStore({ services });
+    store.loadSelectableActors();
+    flushSync();
+
+    overrides.actors = [ACTORS[0]];
+    store.refreshSelectableActors();
+    flushSync();
+    assert.equal(store.selectedActorId, 'a1', 'the bar never names a vanished actor');
+    assert.deepEqual(calls.setSelectedActorId, ['a1']);
+  });
+
+  it('selecting the current actor again persists nothing', () => {
+    const { services, calls } = makeServices({ actors: ACTORS, seededId: 'a1' });
+    const store = createActorBarStore({ services });
+    store.loadSelectableActors();
+    flushSync();
+
+    store.selectActor('a1');
+    assert.equal(store.selectScopedActor('a1'), true);
+    assert.deepEqual(calls.setSelectedActorId, [], 'an unchanged id is not re-persisted');
   });
 
   it('setConditionVisibility defaults to shown and reflects pushed flags', () => {

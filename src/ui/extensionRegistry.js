@@ -17,6 +17,19 @@ export function refuseUnknownKeys(value, allowed, label) {
   }
 }
 
+// The immediate replay goes through the same `notify` guard as a later publication: a subscriber
+// that throws on its first snapshot must not take the subscribing caller down with it.
+export function addListener(set, listener, initialValue, notify) {
+  set.add(listener);
+  notify(listener, initialValue);
+  let subscribed = true;
+  return () => {
+    if (!subscribed) return;
+    subscribed = false;
+    set.delete(listener);
+  };
+}
+
 // Both required when a badge is present; nothing else is, so a `tone` fails at the call site.
 const TAB_BADGE_FIELDS = Object.freeze(['count', 'accessibleName']);
 
@@ -88,19 +101,6 @@ export function createExtensionRegistry({
     return [...providers.keys()];
   }
 
-  // The immediate replay goes through the SAME guard as a later publication: a subscriber that
-  // throws on its first snapshot must not take the subscribing caller down with it.
-  function addListener(set, listener, initialValue) {
-    set.add(listener);
-    notify(listener, initialValue);
-    let subscribed = true;
-    return () => {
-      if (!subscribed) return;
-      subscribed = false;
-      set.delete(listener);
-    };
-  }
-
   function publish(surfaceId) {
     const provider = providers.get(surfaceId) ?? null;
     for (const listener of listeners.get(surfaceId) ?? []) {
@@ -156,7 +156,7 @@ export function createExtensionRegistry({
       surfaceListeners = new Set();
       listeners.set(surfaceId, surfaceListeners);
     }
-    return addListener(surfaceListeners, listener, providers.get(surfaceId) ?? null);
+    return addListener(surfaceListeners, listener, providers.get(surfaceId) ?? null, notify);
   }
 
   // Deliberately NOT keyed on a surface id, and it serves two questions: the Manager title bar's
@@ -167,7 +167,7 @@ export function createExtensionRegistry({
     if (typeof listener !== 'function') {
       throw new TypeError(`Fabricate ${errorNoun} subscriber must be a function`);
     }
-    return addListener(surfaceSetListeners, listener, Object.freeze(currentSurfaceIds()));
+    return addListener(surfaceSetListeners, listener, Object.freeze(currentSurfaceIds()), notify);
   }
 
   // Spread AFTER the registration method, so a specialisation cannot displace the one method every

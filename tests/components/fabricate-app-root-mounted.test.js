@@ -335,6 +335,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/Stepper.svelte',
     'src/ui/svelte/apps/FabricateAppRoot.svelte',
   ],
+  // The real Actor selection store, for the companion's `selectActor` path.
+  runeModules: ['src/ui/svelte/stores/actorBarStore.svelte.js'],
   componentPath: 'src/ui/svelte/apps/FabricateAppRoot.svelte',
 });
 
@@ -1548,24 +1550,21 @@ describe('FabricateAppRoot companion context stability (mounted)', () => {
 
 describe('FabricateAppRoot companion badge and actor selection (mounted)', () => {
   const BADGE_ID = 'player-nav-badge-ext:downtime:board';
+  const NEED_YOU = Object.freeze({ count: 3, accessibleName: '3 need you' });
 
   it('draws a runtime badge as a described role=img count, with no remount', async () => {
-    const { registry, calls, host, root } = await mountOnCompanionTab({ tabId: 'ledger' });
-    assert.equal(
-      registry.publicApi.setPlayerNavTabBadge('downtime', 'board', {
-        count: 3,
-        accessibleName: '3 need you',
-      }),
-      true
-    );
+    const { registry, provider, calls, host, root } = await mountOnCompanionTab({
+      tabId: 'ledger',
+    });
+    assert.equal(registry.publicApi.setPlayerNavTabBadge('downtime', 'board', NEED_YOU), true);
     await harness.setProps(host.props());
 
     const badge = root.querySelector('[data-player-nav-badge="ext:downtime:board"]');
     assert.ok(Boolean(badge), 'the badge is drawn on its rail tab');
     assert.ok(badge.classList.contains('fabricate-app-nav-count'), 'through the rail count pip');
-    assert.equal(badge.textContent, '3');
+    assert.equal(badge.textContent, String(NEED_YOU.count));
     assert.equal(badge.getAttribute('role'), 'img');
-    assert.equal(badge.getAttribute('aria-label'), '3 need you');
+    assert.equal(badge.getAttribute('aria-label'), NEED_YOU.accessibleName);
     assert.equal(badge.id, BADGE_ID);
     const button = railButton(root, 'ext:downtime:board');
     assert.equal(
@@ -1575,7 +1574,7 @@ describe('FabricateAppRoot companion badge and actor selection (mounted)', () =>
     );
     assert.equal(
       button.getAttribute('aria-label'),
-      'Open the Downtime board',
+      provider.tabs[0].accessibleName,
       'and never names it'
     );
     assert.equal(calls.mounts.length, 1, 'a badge never remounts the live companion');
@@ -1584,7 +1583,7 @@ describe('FabricateAppRoot companion badge and actor selection (mounted)', () =>
 
   it('suppresses a count of 0 and drops the description with it', async () => {
     const { registry, host, root } = await mountOnCompanionTab();
-    registry.publicApi.setPlayerNavTabBadge('downtime', 'board', { count: 0, accessibleName: 'x' });
+    registry.publicApi.setPlayerNavTabBadge('downtime', 'board', { ...NEED_YOU, count: 0 });
     await harness.setProps(host.props());
 
     assert.ok(!root.querySelector('[data-player-nav-badge]'), 'a zero draws no badge');
@@ -1595,15 +1594,16 @@ describe('FabricateAppRoot companion badge and actor selection (mounted)', () =>
   });
 
   it('names a badged tab with no accessibleName by its visible label', async () => {
-    const { registry, host, root } = await mountOnCompanionTab();
-    registry.publicApi.setPlayerNavTabBadge('downtime', 'ledger', {
-      count: 2,
-      accessibleName: '2 need you',
-    });
+    const { registry, provider, host, root } = await mountOnCompanionTab();
+    registry.publicApi.setPlayerNavTabBadge('downtime', 'ledger', NEED_YOU);
     await harness.setProps(host.props());
 
     const ledger = railButton(root, 'ext:downtime:ledger');
-    assert.equal(ledger.getAttribute('aria-label'), 'Ledger', 'the badge stays out of the name');
+    assert.equal(
+      ledger.getAttribute('aria-label'),
+      provider.tabs[1].label,
+      'the badge stays out of the name'
+    );
     assert.equal(ledger.getAttribute('aria-describedby'), 'player-nav-badge-ext:downtime:ledger');
   });
 
@@ -1629,6 +1629,68 @@ describe('FabricateAppRoot companion badge and actor selection (mounted)', () =>
     await harness.setProps(host.props());
     assert.equal(calls.mounts.at(-1).context.actorId, 'actor-7');
     assert.equal(calls.mounts.length, 2, 'through the existing remount');
-    assert.equal(calls.mounts[1].context.selectActor, selectActor, 'a stable function identity');
+  });
+
+  it('refuses selectActor from a context whose mount has ended', async () => {
+    const { calls, host } = await mountOnCompanionTab();
+    const retired = calls.mounts[0].context.selectActor;
+
+    host.props().onSelectTab('ext:downtime:ledger');
+    await harness.setProps(host.props());
+    assert.equal(retired('actor-7'), false, 'a retired mount selects nobody');
+    assert.equal(calls.mounts.at(-1).context.selectActor('actor-7'), true, 'the live one can');
+
+    host.props().onSelectTab('crafting');
+    await harness.setProps(host.props());
+    assert.equal(calls.mounts.at(-1).context.selectActor('actor-7'), false, 'nor after cleanup');
+  });
+
+  it('refuses selectActor once the window has disposed the shell', async () => {
+    const { calls } = await mountOnCompanionTab();
+    const { selectActor } = calls.mounts[0].context;
+    harness.component.disposePlayerProvidersBeforeRemoval();
+    assert.equal(selectActor('actor-7'), false, 'a closing window selects nobody');
+  });
+
+  it('selects through the real store during the companion first mount', async () => {
+    const { createActorBarStore } = await harness.loadRuneModule(
+      'src/ui/svelte/stores/actorBarStore.svelte.js'
+    );
+    const owned = [
+      { id: 'a1', name: 'Aria', img: null },
+      { id: 'a2', name: 'Borin', img: null },
+    ];
+    let persisted = 'a1';
+    const actorBar = createActorBarStore({
+      services: {
+        listSelectableActors: () => owned,
+        getSelectedActorId: () => persisted,
+        setSelectedActorId: (id) => {
+          persisted = id;
+        },
+        getGatheringConditions: () => null,
+      },
+    });
+    const answers = [];
+    const mounts = [];
+    const registry = createPlayerExtensionsRegistry({ emitHook: () => {} });
+    registry.publicApi.registerPlayerNavProvider({
+      apiVersion: 1,
+      id: 'downtime',
+      tabs: [{ id: 'board', label: 'Board', icon: 'fas fa-b' }],
+      mount({ context }) {
+        mounts.push(context.actorId);
+        answers.push(context.selectActor('stranger'), context.selectActor('a2'));
+      },
+    });
+    const host = makeHost(registry, 'ext:downtime:board');
+    const props = () => ({ ...host.props(), services: { ...host.props().services, actorBar } });
+    await harness.mount(props());
+    await harness.setProps(props());
+
+    assert.deepEqual(answers.slice(0, 2), [false, true], 'refused, then selected, on first mount');
+    assert.equal(actorBar.selectedActorId, 'a2', 'the real store holds the selection');
+    assert.equal(persisted, 'a2', 'and persisted it');
+    assert.deepEqual(mounts, ['a1', 'a2'], 'the companion is remounted once with the new actor');
   });
 });

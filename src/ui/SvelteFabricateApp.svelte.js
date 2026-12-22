@@ -11,6 +11,7 @@ import {
   parseRouteKey,
   resolveActiveTab,
 } from './playerNavModel.js';
+import { subscribeSelectableActorsChange } from './svelte/util/foundryBridge.js';
 
 const CORE_TABS = new Set(['crafting', 'alchemy', 'gathering', 'journal', 'inventory']);
 const DEFAULT_TAB = 'crafting';
@@ -79,6 +80,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   _playerExtensionsUnsubscribe = null;
   // The registry's runtime tab-badge channel: a badge re-renders the rail and never remounts.
   _playerNavBadgesUnsubscribe = null;
+  _selectableActorsUnsubscribe = null;
   // Session-scoped: a granted Tool-station activation injects the station Tool here as a
   // VIRTUAL-PRESENT tool, which prerequisite checks treat as satisfied without the actor owning the
   // item and which is excluded from breakage and usage. Cleared on close.
@@ -229,7 +231,8 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
   }
 
   // The bar seeds ONCE at load, so without this a player whose only owned actor just became a
-  // player character keeps an empty bar until reload.
+  // player character, was created, deleted or had its ownership changed keeps a stale bar, and
+  // `actorId` could name an actor that is gone.
   _refreshSelectableActors() {
     this._services?.actorBar?.refreshSelectableActors?.();
   }
@@ -258,6 +261,9 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
     this._playerNavBadgesUnsubscribe = playerExtensions.subscribeAllNavTabBadges(
       (extensionNavTabBadges) => this.updateProps({ extensionNavTabBadges })
     );
+    this._selectableActorsUnsubscribe = subscribeSelectableActorsChange(() =>
+      this._refreshSelectableActors()
+    );
   }
 
   _removeHooks() {
@@ -265,6 +271,8 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
     this._playerExtensionsUnsubscribe = null;
     this._playerNavBadgesUnsubscribe?.();
     this._playerNavBadgesUnsubscribe = null;
+    this._selectableActorsUnsubscribe?.();
+    this._selectableActorsUnsubscribe = null;
     if (!this._hookIds) {
       return;
     }

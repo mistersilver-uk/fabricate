@@ -1,4 +1,4 @@
-import { requireNonEmptyString } from './extensionRegistry.js';
+import { addListener, requireNonEmptyString } from './extensionRegistry.js';
 
 // The runtime side of a navigation tab badge, for the Manager's World rail and the player rail. A registration-time count
 // is stale the moment the thing it counts changes, and restating one by re-registering flashes
@@ -110,7 +110,7 @@ export function createNavTabBadgeStore({
   // this store owes the registry, and a composed key would make it a string-prefix scan.
   const badgesBySurface = new Map();
   const listenersBySurface = new Map();
-  // Listeners to EVERY surface at once: the player window renders any number of surfaces and
+  // Listeners to every surface at once: the player window renders any number of surfaces and
   // keeps one subscription per channel, so it cannot know which surface ids to subscribe to.
   const allSurfaceListeners = new Set();
 
@@ -130,19 +130,6 @@ export function createNavTabBadgeStore({
     if (allSurfaceListeners.size === 0) return;
     const all = allSnapshots(badgesBySurface);
     for (const listener of allSurfaceListeners) notify(listener, all);
-  }
-
-  function addListener(set, listener, initialValue) {
-    set.add(listener);
-    // The immediate replay takes the same guard as a later publication: a subscriber throwing on
-    // its first snapshot must not take the subscribing caller down with it.
-    notify(listener, initialValue);
-    let subscribed = true;
-    return () => {
-      if (!subscribed) return;
-      subscribed = false;
-      set.delete(listener);
-    };
   }
 
   return Object.freeze({
@@ -173,14 +160,19 @@ export function createNavTabBadgeStore({
         surfaceListeners = new Set();
         listenersBySurface.set(surfaceId, surfaceListeners);
       }
-      return addListener(surfaceListeners, listener, snapshotOf(badgesBySurface.get(surfaceId)));
+      return addListener(
+        surfaceListeners,
+        listener,
+        snapshotOf(badgesBySurface.get(surfaceId)),
+        notify
+      );
     },
 
     subscribeAll(listener) {
       if (typeof listener !== 'function') {
         throw new TypeError(`${label} subscriber must be a function`);
       }
-      return addListener(allSurfaceListeners, listener, allSnapshots(badgesBySurface));
+      return addListener(allSurfaceListeners, listener, allSnapshots(badgesBySurface), notify);
     },
 
     snapshotAll: () => allSnapshots(badgesBySurface),

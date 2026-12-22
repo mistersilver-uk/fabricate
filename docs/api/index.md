@@ -2229,6 +2229,7 @@ game.fabricate.api.playerExtensions.setPlayerNavTabBadge('downtime', 'board', {
 
 `setPlayerNavTabBadge(surfaceId, tabId, badge)` returns `true` when your provider holds `surfaceId` and declares `tabId`, and `false` otherwise, storing nothing; a malformed badge throws a `TypeError`.
 `null` clears the runtime layer.
+A registered `badge` is frozen when you register, so change a count with `setPlayerNavTabBadge` rather than by writing to the object.
 
 Two things differ on the player rail.
 A resolved count of `0` draws **nothing**, so state `0` when nothing needs the player.
@@ -2265,7 +2266,7 @@ The window falls back to its Crafting tab when the key names a tab no registered
 | `isGM` | Whether the current Foundry user holds a GM role. This is presentation information, not authorization — it is also true for assistant GMs, and this window has no role gate at all, so gate your own writes. |
 | `revision` | Increments on every `requestRemount()` call. |
 | `requestRemount()` | Ask Fabricate to re-render this surface. It runs the current cleanup, clears the target, and calls `mount` again with a fresh context. |
-| `selectActor(id)` | Write the window's shared Actor selection. Returns `true`, or `false` and changes nothing for an actor this user may not select (one the Actor selection top bar would not list). The new selection reaches you as `actorId` through a remount; there is no subscription. |
+| `selectActor(id)` | Write the window's shared Actor selection, which every tab and the top bar share. Returns `true`, or `false` and changes nothing for an actor this user may not select right now (one the Actor selection top bar would not list), and for a context whose mount has ended. The new selection reaches you as `actorId` through a remount; there is no subscription. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 

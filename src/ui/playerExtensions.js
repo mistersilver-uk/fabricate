@@ -66,7 +66,7 @@ function validateTab(tab, index, seenIds) {
   }
   if (tab.badge !== undefined) {
     normalizeTabBadge(tab.badge, `${PROVIDER} tab "${tab.id}" badge`);
-    // Frozen IN PLACE: the registry stores the companion's own object by reference.
+    // Frozen in place, because the registry stores the companion's own object by reference.
     Object.freeze(tab.badge);
   }
   if (tab.ownsActorSelection !== undefined && typeof tab.ownsActorSelection !== 'boolean') {

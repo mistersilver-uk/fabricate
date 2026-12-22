@@ -1,8 +1,8 @@
 import { resolveNavTabBadge } from './navTabBadgeStore.js';
 
-// Every derivation the player window's nav rail needs. A UI-FREE LEAF, and it must stay one: no
-// Svelte, Foundry or Svelte-store import (the badge resolver is plain JS), and `localize` is a parameter rather than reached for. Three
-// callers need the same answers — the shell, the application host, the View Lab harness — and each
+// Every derivation the player window's nav rail needs. A UI-free leaf, and it must stay one: no
+// Svelte, Foundry or Svelte-store import (the badge resolver is plain JS), and `localize` is a
+// parameter rather than reached for. Three callers need the same answers — the shell, the application host, the View Lab harness — and each
 // deriving its own would be three mirrors of one contract.
 
 // A colon rather than a slash, which reads as a path. The composed key is safe in a `data-` value,
@@ -83,9 +83,9 @@ function playerTabBadge(tab, runtimeBadges) {
 }
 
 function extensionNavEntry(surfaceId, tab, runtimeBadges) {
-  // EXPLICIT ALLOWLIST PROJECTION, never a spread: the rail badges any entry with a positive
+  // An explicit allowlist projection, never a spread: the rail badges any entry with a positive
   // `count`, so a spread would hand a provider declaring `count: 12` an unvalidated badge. A
-  // provider's work count travels as the validated `badge` instead, never as `count`.
+  // provider's work count travels as the validated `badge` instead.
   return Object.freeze({
     routeKey: buildRouteKey(surfaceId, tab.id),
     tabId: tab.id,

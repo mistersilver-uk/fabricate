@@ -47,6 +47,7 @@ export function createActorBarStore({ services } = {}) {
    * @param {string} id Actor id.
    */
   function selectActor(id) {
+    if ((id ?? '') === selectedActorId) return;
     selectedActorId = id ?? '';
     services?.setSelectedActorId?.(selectedActorId);
   }
@@ -58,11 +59,14 @@ export function createActorBarStore({ services } = {}) {
    * characters (the bar is player-character-only). When the id is absent from
    * `selectableActors` (e.g. a non-PC owned actor) this no-ops so the default
    * seed from {@link loadSelectableActors} stays in place rather than leaving the
-   * bar with an unselectable, portrait-less selection.
+   * bar with an unselectable, portrait-less selection. The list is re-read first, and seeded
+   * when nothing has loaded it yet, so a companion's `selectActor` works during its first mount.
    * @param {string} id Interacting actor id; the answer backs a companion's `selectActor`.
    * @returns {boolean} Whether `id` is selectable and is now the selection.
    */
   function selectScopedActor(id) {
+    loadSelectableActors();
+    selectableActors = readSelectableActors(services);
     if (!id || !selectableActors.some((actor) => actor?.id === id)) return false;
     selectActor(id);
     return true;
@@ -84,8 +88,7 @@ export function createActorBarStore({ services } = {}) {
     if (loaded) return;
     loaded = true;
 
-    const actors = services?.listSelectableActors?.() ?? [];
-    selectableActors = Array.isArray(actors) ? actors : [];
+    selectableActors = readSelectableActors(services);
 
     const seededId = services?.getSelectedActorId?.() ?? '';
     const isPresent = seededId
@@ -125,22 +128,16 @@ export function createActorBarStore({ services } = {}) {
    *   - A pick that is STILL PRESENT is left untouched and is not re-persisted.
    *   - A pick that VANISHED (its actor type stopped counting) re-seeds to the first
    *     entry.
-   *   - An EMPTY list sets nothing, persists nothing, and never indexes `[0]`.
+   *   - An EMPTY list clears a pick that vanished and never indexes `[0]`.
    *
    * Re-seeding routes through {@link selectActor} rather than assigning
    * `selectedActorId`, so the store and the persisted preference converge.
    */
   function refreshSelectableActors() {
-    const actors = services?.listSelectableActors?.() ?? [];
-    selectableActors = Array.isArray(actors) ? actors : [];
-
-    if (selectableActors.length === 0) return;
-
-    const isPresent =
-      selectedActorId && selectableActors.some((actor) => actor?.id === selectedActorId);
-    if (isPresent) return;
-
-    selectActor(selectableActors[0].id);
+    selectableActors = readSelectableActors(services);
+    // `''` is never present, so an empty pick seeds; an empty list clears a vanished one.
+    if (selectableActors.some((actor) => actor?.id === selectedActorId)) return;
+    selectActor(selectableActors[0]?.id ?? '');
   }
 
   /**
@@ -223,4 +220,10 @@ export function createActorBarStore({ services } = {}) {
     setConditionVisibility,
     setRealmContext
   };
+}
+
+// The live list, so a refusal never rests on a list read before an ownership change.
+function readSelectableActors(services) {
+  const actors = services?.listSelectableActors?.() ?? [];
+  return Array.isArray(actors) ? actors : [];
 }
