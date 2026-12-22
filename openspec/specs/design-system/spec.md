@@ -295,7 +295,15 @@ A key aimed at a control inside a row is that control's, and an arrow on a row n
 Opening and closing report through `onToggle(id, expanded)`, the table keeping the state it was asked for until `expandedIds` is passed again; the check reports through `onCheck(id, checked)` and selection through `onSelectRow(id)`, and the caller passes `checkedIds` and `selectedKey` back.
 A press on a box or a chevron never selects its row.
 Its frame, heading line, column header and selected row are the `DataTable`'s, a 3px accent bar marking the selected row, and its rows are 38px, 30px compact.
-Moving a row and filtering the tree are a later increment of the same primitive.
+Reorder is offered only for unlocked rows of a `reorderable` table, by pointer grip or by Alt with an arrow, and each move is announced through a polite live region by the shared reorder sentence.
+The grip is 14px wide and pulled 4px into the space before it, a locked row keeping its empty track: a top-level row draws it before its chevron or gutter and a child after its indent, so a child's grip stands in its parent's chevron column and every glyph stays in one column.
+A move MUST be reported as `onReorder(id, parentId, index)` and never applied by the component: a keyboard move's focus follows its row once the caller's update draws it there, and only then is it announced.
+Alt with Up or Down steps a row among its siblings; a cross-level move is offered only with `reparent`, Alt with Left taking a child to the top level after its parent and Alt with Right filing a top-level row last under the one above it.
+A drag drops beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level.
+A row with children drops only at level 1.
+With `pinLocked`, a drop never lands before a locked sibling, and `index` counts only the unlocked siblings before it.
+A locked row draws no grip and takes no move, and the table holds every Alt and arrow from the page while it is `reorderable`.
+A non-blank `filtered` search MUST draw a flat list of the matching rows with no chevron, guide or grip, each child's `sub` naming its parent so the row's name reads it.
 Its importer is the published-component seam's runtime adapter, through which a companion draws it, so it is recorded as a non-member on the `TierTrack` precedent until a core caller exists.
 
 #### Scenario: A parent opens from the keyboard
@@ -312,6 +320,18 @@ Its importer is the published-component seam's runtime adapter, through which a 
 
 - **WHEN** a row is given `locked: true`
 - **THEN** it draws the lock glyph and the `lockedLabel` text, which its accessible content reads
+- **AND** in a `reorderable` table it draws no grip and Alt with an arrow reports no move
+
+#### Scenario: A row is moved by keyboard
+
+- **WHEN** focus is on an unlocked row of a `reorderable` table and Alt and Down is pressed
+- **THEN** `onReorder` is called once with the row's `id`, its parent's `id` and its new `index`
+- **AND** once the caller's update draws the row in its new place, focus is on it and the new position is announced
+
+#### Scenario: A search draws a flat list
+
+- **WHEN** `filtered` holds a word one parent's child matches
+- **THEN** the child draws at `aria-level` 1 with no grip, and its `sub` names the parent
 
 ### Requirement: Compact Journal geometry is owned by the existing primitives
 
@@ -706,7 +726,7 @@ Conflating the two would make an unmeasured row look like a passing proof, which
 The two do meet at one place, and that place is asserted: a row whose family THIS PROGRAMME re-rooted carries `shared` and has an entry in that gate, so neither half can land without the other.
 `TierTrack` is rooted at `fab-tier-track`; it portals nothing, and its row badges keep `Chip`'s own family.
 `Disclosure` is rooted at `fabricate-disclosure` in the module sheet; it portals nothing, and its heading, head, content, chevron and body classes sit beneath that root.
-`TreeTable` is rooted at `fabricate-tree-table` in the module sheet; it portals nothing, and its head line, header, row, cell, name and guide classes sit beneath that root.
+`TreeTable` is rooted at `fabricate-tree-table` in the module sheet; it portals nothing, and its head line, header, row, cell, name, guide, grip and drop-zone classes sit beneath that root.
 
 One measured instance was declined rather than shipped: relocating `Chip`'s `list` and `inspector` densities to caller context, because it would size a shared primitive's own geometry from an area scope; the densities stay in the primitive's own scoped block.
 

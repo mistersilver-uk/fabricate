@@ -1021,9 +1021,10 @@
   overflow: auto;
 }
 
-/* `--fab-tree-table-lead` is the chevron's track: a leaf's gutter, a child's indent and its guide's axis derive from it. */
+/* `--fab-tree-table-lead` is the chevron's track: a leaf's gutter, a child's indent and its guide's axis derive from it. A reorderable row's `--fab-tree-table-grip` widens the lead before every glyph alike: a top-level row draws it before its chevron or gutter, a child after its indent, so the indent and the guide keep their axis. */
 .fabricate-tree-table .fabricate-tree-table-grid {
   --fab-tree-table-lead: 22px;
+  --fab-tree-table-grip: 14px;
 
   min-width: 0;
 }
@@ -1200,6 +1201,91 @@
 .fabricate-tree-table .fabricate-tree-table-row:focus-visible {
   outline: 2px solid var(--fab-accent);
   outline-offset: -2px;
+}
+
+/* The grip, pulled into the space before it; a locked row keeps the empty track so every glyph stands in one column. */
+.fabricate-tree-table .fabricate-tree-table-grip {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  width: var(--fab-tree-table-grip);
+  margin-left: calc(var(--fab-space-1) * -1);
+  color: var(--fab-text-subtle);
+  font-size: 11px;
+  cursor: grab;
+}
+
+.fabricate-tree-table .fabricate-tree-table-grip:hover {
+  color: var(--fab-text);
+}
+
+.fabricate-tree-table .fabricate-tree-table-grip.is-fixed {
+  cursor: default;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-dragging {
+  opacity: 0.45;
+}
+
+/* Where a drop would land: the row it files under lights up, and a line marks the edge a row would land beside. */
+.fabricate-tree-table .fabricate-tree-table-row.is-drop-into {
+  background: var(--fab-info-soft);
+  box-shadow: inset 0 0 0 1px var(--fab-info);
+}
+
+/* The landing line is its own 2px bar on the row's edge, so a selected row keeps its accent bar beside it. */
+.fabricate-tree-table .fabricate-tree-table-row.is-drop-before::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--fab-info);
+  content: '';
+  pointer-events: none;
+  top: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-drop-after::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--fab-info);
+  content: '';
+  pointer-events: none;
+  bottom: 0;
+}
+
+/* The top-level drop zones, drawn only while a dragged row may end the top level: one over the column header, one under the last row. */
+.fabricate-tree-table .fabricate-tree-table-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fab-space-2);
+  border: 1px dashed var(--fab-border-strong);
+  border-radius: 7px;
+  color: var(--fab-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fabricate-tree-table .fabricate-tree-table-drop.is-top {
+  position: absolute;
+  inset: 1px 8px 2px;
+  background: var(--fab-bg-2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-drop.is-tail {
+  height: 44px;
+  margin: var(--fab-space-1) var(--fab-space-2) var(--fab-space-chip);
+}
+
+.fabricate-tree-table .fabricate-tree-table-drop.is-drop-end {
+  border-style: solid;
+  border-color: var(--fab-info);
+  color: var(--fab-text);
+  background: var(--fab-info-soft);
 }
 
 .fabricate-tree-table .fabricate-tree-table-empty {

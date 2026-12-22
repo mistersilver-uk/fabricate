@@ -39,9 +39,9 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TREE, 'TreeTable');
 
 describe('the module sheet and every component style against the published TreeTable', () => {
-  it('names its root in 38 selectors, each of which a published tree table can match', () => {
+  it('names its root in 49 selectors, each of which a published tree table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 38);
+    assert.equal(shipped.length, 49);
     assert.deepEqual(writtenOf(reachingOf(shipped)), writtenOf(shipped));
     assert.deepEqual(staleAncestors(TREE, shipped, publishedManagerClasses()), []);
   });

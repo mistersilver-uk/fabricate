@@ -1,1 +1,2 @@
 manager-published-tree-table-specimen
+manager-published-tree-table-search

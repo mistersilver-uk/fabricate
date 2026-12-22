@@ -16,6 +16,9 @@
   | `lockedLabel` | string | localized | A locked row's text, beside its lock glyph. |
   | `guides` / `density` | boolean / `'default'` \| `'compact'` | `true` / `'default'` | Child guide lines; 38px or 30px rows. |
   | `heading` / `count` / `empty` / `idStem` | strings / `{ icon, title, hint, action }` / string | `''` / `null` / instance id | As `DataTable`'s; each row's id is `idStem` and its encoded id. |
+  | `reorderable` / `reparent` / `pinLocked` | booleans | `false` | Unlocked rows move by grip or Alt+arrow; `reparent` lets a move change level; `pinLocked` keeps every move after a level's locked rows. Rules: `util/treeTableMoves.js`. |
+  | `announcementTemplate` / `topDropLabel` | `{name}`, `{position}`, `{total}`, `{parent}` / `{name}` strings | localized | The move's live sentence; the top-level drop zones' words. |
+  | `filtered` / `parentTemplate` | string / `{parent}` string | `''` / localized | A non-blank search draws the rows whose label holds it as one flat list with no grip, each child's `sub` naming its parent. |
 
   Snippets:
   - `search` — drawn after the heading, filling the heading line, before the count.
@@ -26,13 +29,13 @@
   - `onSelectRow(id)` — a row's press, or Enter on it; the caller passes `selectedKey`.
   - `onCheck(id, checked)` — a box's press, or Space on its row; the caller passes `checkedIds`.
   - `onEmptyAction()` — the empty panel's `{ label }` action.
+  - `onReorder(id, parentId, index)` — a move, never applied: `index` counts the level's other rows.
 
   Rest spread:
   - `{...rest}` lands on the root `<div>`, written after `class={…}`.
 
   Height:
-  - As tall as its rows; in a column flex parent of a set height it shrinks to it, and its rows
-    scroll under the heading line and the column header, which hold.
+  - As tall as its rows; in a set-height column flex parent, its rows scroll under its head.
 
   Invariants:
   - One row holds the tab stop and carries `data-keyboard-focus="true"`; keys reach the row only
@@ -51,17 +54,20 @@
   import { cellKind, chipCell, encodeIdPart, figureCell } from '../util/dataTableCells.js';
   import { formatOrWith } from '../util/localizeOrWith.js';
   import {
-    countTemplateFor,
+    filteredNodesOf,
     idSetOf,
     idText,
     isParent,
     openIdsOf,
+    queryText,
     shownNodesOf,
     toggledIds,
     treeKeyMove,
     treeNodesOf,
   } from '../util/treeTableRows.js';
-  import { fill } from '../../../utils/fillPlaceholders.js';
+  import { createTreeTableMover } from '../util/treeTableMover.svelte.js';
+  import { figureWords, ownText as own, treeTableWords } from '../util/treeTableWords.js';
+  import { isMovable, moveSentence, moveShortcuts } from '../util/treeTableMoves.js';
 
   let {
     rows = [],
@@ -86,17 +92,30 @@
     onEmptyAction = null,
     idStem = '',
     density = 'default',
+    reorderable = false,
+    onReorder = () => {},
+    reparent = false,
+    pinLocked = false,
+    announcementTemplate = '',
+    topDropLabel = '',
+    filtered = '',
+    parentTemplate = '',
     class: extraClass = '',
     ...rest
   } = $props();
 
-  const localizeOr = formatOrWith(getContext(APP_LOCALIZER));
-  const own = (value) => (typeof value === 'string' && value.trim() !== '' ? value : '');
-  const labelOr = (key, fallback, value) => own(value) || localizeOr(key, fallback);
+  const localize = getContext(APP_LOCALIZER);
+  const localizeOr = formatOrWith(localize);
+  const { word, childCount, chevronName } = treeTableWords(localizeOr);
 
   const id = $props.id();
   const stem = $derived(own(idStem) || id);
-  const nodes = $derived(treeNodesOf(rows));
+  const tree = $derived(treeNodesOf(rows));
+  const flat = $derived(queryText(filtered) !== '');
+  const inParent = (parent) => word('InParent', parentTemplate, { parent });
+  const nodes = $derived(flat ? filteredNodesOf(tree, filtered, inParent) : tree);
+  const moving = $derived(Boolean(reorderable) && !flat);
+  const moveRules = $derived({ reparent: Boolean(reparent), pinLocked: Boolean(pinLocked) });
   // Controlled: the caller's open ids, which a toggle overrides until `expandedIds` is passed again.
   let controlledIds = $derived(Array.isArray(expandedIds) ? idSetOf(expandedIds) : null);
   // Uncontrolled: the parents the viewer closed, so a parent the rows newly carry draws open.
@@ -110,19 +129,15 @@
   let focusWasInside = false;
   let body = $state(null);
 
-  const treeColumn = $derived(
-    Math.max(
-      0,
-      columns.findIndex((column) => column?.rowHeader)
-    )
-  );
+  const isRowHeader = (column) => Boolean(column?.rowHeader);
+  const treeColumn = $derived(Math.max(0, columns.findIndex(isRowHeader)));
   const drawn = $derived(columns.length > 0 ? columns : [{ key: '', label: '' }]);
   const tabStop = $derived(
     [focusedId, selected].find((key) => shown.some((node) => node.id === key)) ?? shown[0]?.id ?? ''
   );
 
-  const checkName = $derived(labelOr('FABRICATE.Common.TreeTable.Check', 'Included', checkLabel));
-  const lockedName = $derived(labelOr('FABRICATE.Common.TreeTable.Locked', 'Locked', lockedLabel));
+  const checkName = $derived(word('Check', checkLabel));
+  const lockedName = $derived(word('Locked', lockedLabel));
   const rowId = (key) => `${stem}-${encodeIdPart(key)}`;
   const labelId = (key) => `${rowId(key)}-_`;
   const lockId = (key) => `${rowId(key)}-lock`;
@@ -137,7 +152,8 @@
     ]
       .filter(Boolean)
       .join(' ');
-  const glyphOf = (node) => (openIds.has(node.id) && own(node.row.iconOpen)) || own(node.row.icon);
+  const glyphOf = (node) =>
+    (!flat && openIds.has(node.id) && own(node.row.iconOpen)) || own(node.row.icon);
   // A data cell's id, so the row's description reads its compared columns after its name.
   const cellId = (key, index) => `${rowId(key)}-c${index}`;
   const rowDescriptionIds = (node) =>
@@ -148,38 +164,6 @@
       )
       .filter(Boolean)
       .join(' ') || undefined;
-  // A figure's reading: `cellLabel` by the figure's count, `{count}` the drawn figure and the words around it hidden, or a bare template read after it.
-  function figureWords(column, value) {
-    if (value === undefined || value === null || String(value).trim() === '')
-      return { before: '', after: '' };
-    const template = own(countTemplateFor(column.cellLabel, Number(value)));
-    if (!template) return { before: '', after: '' };
-    const at = template.indexOf('{count}');
-    if (at < 0) return { before: '', after: ` ${template}` };
-    return { before: template.slice(0, at), after: template.slice(at + '{count}'.length) };
-  }
-
-  function childCount(node) {
-    const total = node.childIds.length;
-    const template =
-      countTemplateFor(childCountTemplate, total) ||
-      (total === 1
-        ? localizeOr('FABRICATE.Common.TreeTable.ChildCountOne', '{count} child')
-        : localizeOr('FABRICATE.Common.TreeTable.ChildCount', '{count} children'));
-    return fill(template, { count: total });
-  }
-
-  function chevronName(node, open) {
-    const data = { name: node.row.label };
-    return open
-      ? localizeOr('FABRICATE.Common.TreeTable.Collapse', 'Hide the children of {name}', data)
-      : localizeOr('FABRICATE.Common.TreeTable.Expand', 'Show the children of {name}', data);
-  }
-
-  function noteFocus(node) {
-    focusedId = node.id;
-    focusedParent = node.parentId;
-  }
 
   function focusRow(key) {
     focusedId = key;
@@ -195,7 +179,18 @@
     onToggle(node.id, expanded);
   }
 
-  // An update that removes or hides the focused row hands focus to its parent, else the tab stop.
+  const drag = createTreeTableMover(() => ({ nodes: tree, openIds, rules: moveRules, moving }));
+
+  function report(move, byKey) {
+    if (!move) return;
+    const parent = tree.find((node) => node.id === move.parentId);
+    if (parent && !openIds.has(parent.id)) toggle(parent, true);
+    onReorder(move.id, move.parentId, move.index);
+    drag.heard(move, byKey, moveSentence(localize, tree, move, announcementTemplate));
+  }
+
+  // A key's move refocuses its row once redrawn and then speaks. Otherwise an update that removes
+  // or hides the focused row hands focus to its parent, else the tab stop.
   $effect.pre(() => {
     void shown;
     focusWasInside = Boolean(body?.contains(body.ownerDocument.activeElement));
@@ -203,6 +198,12 @@
 
   $effect(() => {
     const shownIds = shown.map((node) => node.id);
+    const moved = untrack(() => drag.pending);
+    if (moved && shownIds.includes(moved.id)) {
+      untrack(() => focusRow(moved.id));
+      drag.settle();
+      return;
+    }
     if (!focusWasInside || !body || body.contains(body.ownerDocument.activeElement)) return;
     untrack(() => {
       const next = shownIds.includes(focusedParent) ? focusedParent : tabStop;
@@ -238,9 +239,12 @@
   }
 
   function keydown(event, index) {
-    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey)
-      return;
+    if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey) return;
     const node = shown[index];
+    if (event.altKey) {
+      report(drag.key(event, node), true);
+      return;
+    }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       if (event.key === ' ') check(node);
@@ -274,6 +278,21 @@
   );
 </script>
 
+{#snippet grip(node)}
+  {#if moving}
+    {@const movable = isMovable(node, true)}
+    <span
+      class={['fabricate-tree-table-grip', !movable && 'is-fixed']}
+      draggable={movable}
+      aria-hidden="true"
+      data-tree-table-grip={movable ? '' : undefined}
+      ondragstart={(event) => drag.start(event, node)}
+      ondragend={() => drag.end()}
+      >{#if movable}<i class="fas fa-grip-vertical"></i>{/if}</span
+    >
+  {/if}
+{/snippet}
+
 {#snippet treeCell(node)}
   {@const open = openIds.has(node.id)}
   <span class="fabricate-tree-table-name">
@@ -287,10 +306,11 @@
         aria-hidden="true"
       ></span>
     {/if}
+    {#if node.level === 1}{@render grip(node)}{/if}
     {#if isParent(node)}
       <IconButton
         icon={open ? 'fas fa-chevron-down' : 'fas fa-chevron-right'}
-        ariaLabel={chevronName(node, open)}
+        ariaLabel={chevronName(node.row.label, open)}
         role="ghost"
         size="22"
         tabindex="-1"
@@ -298,9 +318,10 @@
         aria-expanded={open}
         data-tree-table-chevron=""
       />
-    {:else}
+    {:else if !flat}
       <span class="fabricate-tree-table-gutter" aria-hidden="true"></span>
     {/if}
+    {#if node.level === 2}{@render grip(node)}{/if}
     {#if glyphOf(node)}
       <Medallion
         icon={glyphOf(node)}
@@ -318,12 +339,29 @@
         ></span
       >
     {/if}
-    {#if isParent(node)}<Chip density="row" mono id={countId(node.id)}>{childCount(node)}</Chip
+    {#if isParent(node)}<Chip density="row" mono id={countId(node.id)}
+        >{childCount(node.childIds.length, childCountTemplate)}</Chip
       >{/if}
     {#if own(node.row.sub)}<span class="fabricate-tree-table-sub" id={subId(node.id)}
         >{node.row.sub}</span
       >{/if}
   </span>
+{/snippet}
+
+{#snippet dropZone(where, place)}
+  {#if drag.topMove}
+    <div
+      class={['fabricate-tree-table-drop', place, drag.mark?.at === '' && 'is-drop-end']}
+      aria-hidden="true"
+      data-tree-table-drop={where}
+      ondragover={(event) => drag.over(event)}
+      ondrop={(event) => report(drag.drop(event), false)}
+    >
+      {#if where === 'top'}<i class="fas fa-layer-group"></i>{/if}{word('DropTop', topDropLabel, {
+        name: drag.dragLabel,
+      })}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet cellContent(node, column)}
@@ -333,7 +371,7 @@
     {@const chip = chipCell(value)}
     {#if chip}<Chip density="row" tone={chip.tone} icon={chip.icon}>{chip.text}</Chip>{/if}
   {:else if kind === 'figure'}
-    {@const words = figureWords(column, value)}
+    {@const words = figureWords(column.cellLabel, value)}
     {#if words.before}<span class="visually-hidden">{words.before}</span>{/if}{figureCell(
       value
     )}{#if words.after}<span class="visually-hidden">{words.after}</span>{/if}
@@ -378,6 +416,7 @@
               role="columnheader">{column.label ?? ''}</span
             >
           {/each}
+          {@render dropZone('top', 'is-top')}
         </div>
         {#each shown as node, index (node.id)}
           {@const isSelected = node.id === selected}
@@ -387,6 +426,8 @@
               node.level === 2 && 'is-child',
               isSelected && 'is-selected',
               node.row.muted === true && 'is-muted',
+              node.id === drag.dragId && 'is-dragging',
+              drag.markOf(node),
             ]}
             data-keyboard-focus="true"
             role="row"
@@ -401,8 +442,11 @@
             aria-selected={onSelectRow ? isSelected : undefined}
             aria-labelledby={rowNameIds(node)}
             aria-describedby={rowDescriptionIds(node)}
+            aria-keyshortcuts={isMovable(node, moving) ? moveShortcuts(reparent) : undefined}
+            ondragover={(event) => drag.over(event, node)}
+            ondrop={(event) => report(drag.drop(event, node), false)}
             onclick={(event) => press(event, node)}
-            onfocusin={() => noteFocus(node)}
+            onfocusin={() => ([focusedId, focusedParent] = [node.id, node.parentId])}
             onkeydown={(event) => keydown(event, index)}
           >
             {#if checkable}
@@ -439,6 +483,7 @@
             {/each}
           </div>
         {/each}
+        {@render dropZone('tail', 'is-tail')}
       </div>
     </div>
   {:else}
@@ -448,4 +493,5 @@
       >
     </div>
   {/if}
+  <p class="visually-hidden" aria-live="polite" data-tree-table-status>{drag.spoken}</p>
 </div>

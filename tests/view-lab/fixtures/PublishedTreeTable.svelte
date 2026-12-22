@@ -2,9 +2,10 @@
   A View Lab specimen, not a Fabricate surface. It mounts the published `TreeTable` through the
   page-session seam `game.fabricate.api.ui` binds, as a companion does: a downtime category tree
   with locked parents, a custom child, a switched-off child and a collapsed parent, its search
-  slot holding a published search field and its actions slot a published button. Every word is a
-  companion's final text.
-  Each callback writes its change back through `update`, so a case can press, check and open.
+  slot holding a published search field that filters it and its actions slot a published button.
+  Every word is a companion's final text. The custom row moves, after the built-ins of its level.
+  Each callback writes its change back through `update`, so a case can press, check, open, search
+  and move.
   `tests/view-lab/mount.js` mounts it for `?specimen=published-tree-table` only.
 -->
 <script>
@@ -64,6 +65,8 @@
   ]);
 
   const lab = {
+    rows: ROWS,
+    filtered: '',
     expandedIds: ['work', 'learning'],
     checkedIds: ROWS.filter((row) => row.id !== 'escort').map((row) => row.id),
     selectedKey: 'work',
@@ -76,7 +79,7 @@
       handle.current?.update(propsOf(handle));
     };
     return {
-      rows: ROWS,
+      rows: lab.rows,
       columns: COLUMNS,
       ariaLabel: 'Categories',
       count: '17 categories · 16 can be chosen',
@@ -101,7 +104,21 @@
           checkedIds: checked ? [...lab.checkedIds, id] : lab.checkedIds.filter((on) => on !== id),
         }),
       onSelectRow: (id) => write({ selectedKey: id }),
+      reorderable: true,
+      reparent: true,
+      pinLocked: true,
+      filtered: lab.filtered,
+      onReorder: (id, parentId, index) => write({ rows: moved(id, parentId, index) }),
     };
+  }
+
+  /** The rows with `id` filed under `parentId` at `index` among the level's other unlocked rows. */
+  function moved(id, parentId, index) {
+    const row = { ...lab.rows.find((entry) => entry.id === id), parentId };
+    const rest = lab.rows.filter((entry) => entry.id !== id);
+    const level = rest.filter((entry) => (entry.parentId ?? '') === parentId && !entry.locked);
+    const at = level[index] ? rest.indexOf(level[index]) : rest.length;
+    return [...rest.slice(0, at), row, ...rest.slice(at)];
   }
 
   $effect(() => {
@@ -122,7 +139,14 @@
     const inner = [
       mount('SearchField', {
         target: into('search'),
-        props: { ariaLabel: 'Search categories', placeholder: 'Search categories' },
+        props: {
+          ariaLabel: 'Search categories',
+          placeholder: 'Search categories',
+          onValueChange: (filtered) => {
+            lab.filtered = filtered;
+            handle.current?.update(propsOf(handle));
+          },
+        },
       }),
       mount('Button', {
         target: into('actions'),

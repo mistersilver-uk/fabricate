@@ -1659,7 +1659,7 @@
   },
   {
     "spec": "<TreeTable>",
-    "draws": ".spec-head + .stage.col > div",
+    "draws": ".spec-head + .stage.col > div:nth-of-type(1)",
     "path": "src/ui/svelte/components/TreeTable.svelte",
     "note": "The category tree: an open, selected, built-in parent, a switched-off child, a custom child closing the guide, a closed parent and a leaf; the search field and New category are the caller's search and actions slots, which a JSON row cannot fill.",
     "partial": "without the search and actions slots",
@@ -1753,7 +1753,72 @@
       "checkable": true,
       "checkedIds": ["work", "commission", "special", "making", "forging", "brewing", "travel"],
       "checkLabel": "Can be chosen",
-      "lockedLabel": "Built in"
+      "lockedLabel": "Built in",
+      "reorderable": true,
+      "reparent": true,
+      "pinLocked": true
+    }
+  },
+  {
+    "spec": "<TreeTable>",
+    "draws": ".spec-head + .stage.col > div:nth-of-type(2)",
+    "path": "src/ui/svelte/components/TreeTable.svelte",
+    "note": "The same tree searched for \"in\": a reorderable table drawn as one flat list of matches, each child's note naming its parent, with no chevron, guide or grip.",
+    "undrawn": {
+      "Categories": "the treegrid's accessible name",
+      "Can be chosen": "the check column's name, visually hidden"
+    },
+    "props": {
+      "ariaLabel": "Categories",
+      "columns": [
+        {
+          "key": "category",
+          "label": "Category",
+          "rowHeader": true
+        },
+        {
+          "key": "uses",
+          "label": "Activities",
+          "cell": "figure"
+        }
+      ],
+      "rows": [
+        {
+          "id": "learning",
+          "label": "Learning",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 0
+        },
+        {
+          "id": "training",
+          "parentId": "learning",
+          "label": "Training",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 1
+        },
+        {
+          "id": "exam",
+          "parentId": "learning",
+          "label": "Guild examination",
+          "icon": "fas fa-tag",
+          "uses": 1
+        },
+        {
+          "id": "making",
+          "label": "Making",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 5
+        }
+      ],
+      "checkable": true,
+      "checkedIds": ["learning", "training", "exam", "making"],
+      "checkLabel": "Can be chosen",
+      "lockedLabel": "Built in",
+      "reorderable": true,
+      "filtered": "in"
     }
   },
   {

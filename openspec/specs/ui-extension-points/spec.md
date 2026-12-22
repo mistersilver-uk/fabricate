@@ -3248,14 +3248,30 @@ Each group states the accepted values of every key that entry publishes.
   - `onEmptyAction` is a callback, called with no argument on a press of that button.
   - `idStem` begins each row's element id, the stem and the row's `id` joined by `-`, the `id` writing each byte of a character outside `[A-Za-z0-9]` as `_` and two hex digits; with none, Fabricate's own instance id is the stem.
   - `density` is `'default'`, 38px rows, or `'compact'`, 30px rows.
+  - `reorderable`, `false` by default, lets each row that is not `locked` move: a grip leads it, a drag from that grip drops it beside a row, into a top-level row, or on the top-level zones drawn over the column header and under the last row while the dragged row may end the top level, and Alt with Up or Down steps it among its siblings.
+    A locked row draws an empty grip track, and Alt with an arrow moves it nowhere.
+  - `onReorder` is a callback, called with three arguments, the moved row's `id`, the `id` of the parent it lands under or `''` for the top level, and its `index` among that level's other rows, on a drop or on Alt with an arrow; the table moves nothing itself, so the new order comes back by `update`.
+    Once it does, focus follows a row the keyboard moved and the move is announced; a drop is announced at once.
+  - `reparent`, `false` by default, lets a move change level: Alt with Left takes a child to the top level after its parent, Alt with Right files a top-level row last under the top-level row above it and opens that parent, and a drop may land under another parent.
+    A row with children only ever moves at the top level.
+  - `pinLocked`, `false` by default, holds a level's locked rows at its head: no move lands before a locked sibling, and `index` counts only the unlocked rows before the landing place.
+  - `announcementTemplate` is a final display text template for a move's announcement, `{name}`, `{position}` and `{total}` filled with the row's `label` and its place among its new level's rows, and `{parent}` with the new parent's `label`; `''` keeps Fabricate's own words.
+  - `topDropLabel` is a final display text template for the top-level drop zones, `{name}` filled with the dragged row's `label`; `''` keeps Fabricate's own words.
+  - `filtered` is a search: while it holds a non-blank string the table draws only the rows whose `label` holds it, ignoring case, as one flat list in drawn order with no chevron, guide or grip, and a child's `sub` names its parent ahead of its own note.
+  - `parentTemplate` is a final display text template for that parent's name, `{parent}` filled with the parent's `label`; `''` keeps Fabricate's own words.
   - The table is as tall as its rows; to hold it to a pane, make `target` a column flex box of that height, and its rows scroll under the heading line and the column header, which hold.
   - An `update` that removes or hides the focused row moves focus to its parent, else to the row holding the tab stop.
   - One row holds the tab stop: Up and Down move between rows, Home and End reach the first and the last, Right opens a closed parent or moves into an open one, Left closes an open parent or moves from a child to its parent, Space checks and Enter selects.
+    In a `reorderable` table Alt with an arrow is the move's and never reaches the page.
   - Fabricate's own words are:
     - the check column, "Included";
     - a locked row, "Locked";
     - a child count, "{count} children" and "{count} child";
-    - each chevron, "Show the children of {name}" and "Hide the children of {name}", filled with its row's `label`.
+    - each chevron, "Show the children of {name}" and "Hide the children of {name}", filled with its row's `label`;
+    - a match's parent, "In {parent}";
+    - the top-level drop zones, "Drop here to make {name} the last top-level row";
+    - a move within a level, "Moved {name} to position {position} of {total}.";
+    - a move across levels, "Moved {name} into {parent}, position {position} of {total}." and "Moved {name} to the top level, position {position} of {total}.".
   - Its rest keys land on the root `<div>`, so the companion hooks the table with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"TreeTable" is not published` (M3), so the companion draws its own table there.
 - **Private:** `TreeTable`'s classes, its `data-tree-table-*` hooks, and its `class`, which a mount refuses (M8).
