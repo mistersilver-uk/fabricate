@@ -37,6 +37,8 @@ const harness = createMountedComponentHarness({
 });
 
 const RUNGS = Object.freeze([480, 640, 900, 1024]);
+/** Each column's own width, so a hidden column's `col` left behind would shift a later one's. */
+const WIDTH_OF = Object.freeze({ r480: 70, r640: 80, r900: 100, r1024: 110, note: 120 });
 /** The row header states a rung it must ignore; each later column hides at its own rung. */
 const COLUMNS = Object.freeze([
   { key: 'who', label: 'Character', cell: 'identity', rowHeader: true, hideBelow: 480 },
@@ -44,9 +46,9 @@ const COLUMNS = Object.freeze([
     key: `r${rung}`,
     label: `Below ${rung}`,
     hideBelow: rung,
-    width: '90px',
+    width: `${WIDTH_OF[`r${rung}`]}px`,
   })),
-  { key: 'note', label: 'Note' },
+  { key: 'note', label: 'Note', width: `${WIDTH_OF.note}px` },
 ]);
 const cellsOf = (id) => Object.fromEntries(RUNGS.map((rung) => [`r${rung}`, `${id} ${rung}`]));
 const ROWS = Object.freeze([
@@ -157,7 +159,15 @@ describe('a DataTable column’s hideBelow, rendered', () => {
     });
   }
 
-  it('keeps every drawn cell under its own header when columns are hidden', async () => {
+  it('keeps every drawn cell under its own header, at its own width, when columns are hidden', async () => {
+    for (const width of WIDTHS.filter((frame) => frame > 400)) {
+      const { heads } = await columnsAt(width);
+      for (const [index, column] of COLUMNS.entries()) {
+        if (!heads[index].drawn || !WIDTH_OF[column.key]) continue;
+        const drawnWidth = heads[index].right - heads[index].left;
+        assert.ok(Math.abs(drawnWidth - WIDTH_OF[column.key]) < 1, `${width}: ${column.key}`);
+      }
+    }
     for (const width of WIDTHS) {
       const { heads, rows } = await columnsAt(width);
       for (const cells of rows) {
