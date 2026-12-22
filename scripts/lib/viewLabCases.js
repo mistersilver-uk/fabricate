@@ -53,6 +53,7 @@ import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/pla
 import { CASES as publishedOptionCardsCases } from './view-lab-cases/publishedOptionCards.js';
 import { CASES as publishedSelectTreeCases } from './view-lab-cases/publishedSelectTree.js';
 import { CASES as publishedStandaloneSpecimensCases } from './view-lab-cases/publishedStandaloneSpecimens.js';
+import { CASES as publishedTreeTableCases } from './view-lab-cases/publishedTreeTable.js';
 import { CASES as worldCataloguesCases } from './view-lab-cases/worldCatalogues.js';
 import { CASES as worldToolCatalogueCases } from './view-lab-cases/worldToolCatalogue.js';
 import { CASES as worldToolEntryCases } from './view-lab-cases/worldToolEntry.js';
@@ -161,6 +162,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerSpecimens', managerSpecimensCases),
   caseFile('publishedOptionCards', publishedOptionCardsCases),
   caseFile('publishedSelectTree', publishedSelectTreeCases),
+  caseFile('publishedTreeTable', publishedTreeTableCases),
   caseFile('publishedStandaloneSpecimens', publishedStandaloneSpecimensCases),
   caseFile('playerInventory', playerInventoryCases),
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),

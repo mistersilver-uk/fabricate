@@ -254,6 +254,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   // The swatch strip, on the frames that draw the inline strip.
   'src/ui/svelte/components/TintSwatches.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
+  // The tree table, on its published specimen, which draws every state the primitive has.
+  'src/ui/svelte/components/TreeTable.svelte',
   // The typeahead, on the limits tab and each site's open list.
   'src/ui/svelte/components/Typeahead.svelte',
   // The list and grid switch, on the essence browser's list and its grid.

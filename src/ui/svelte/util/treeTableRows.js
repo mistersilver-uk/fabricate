@@ -1,0 +1,118 @@
+/**
+ * `TreeTable`'s row model: a caller's flat rows as a two-level tree in drawn order, the rows a
+ * collapse leaves showing, and what each navigation key does. Plain data in, plain data out.
+ */
+
+import { isPlainObject } from '../../../utils/scalars.js';
+
+const idText = (value) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+
+/**
+ * The tree in drawn order: each level-1 row in the order given, followed by its children in the
+ * order given. A row that is not a plain object, or whose `id` is blank or repeats an earlier one,
+ * is dropped. A row draws at level 2 only when its `parentId` names another row that has no
+ * parent of its own; any other row draws at level 1. Each node is `{ id, parentId, level, row,
+ * childIds, posinset, setsize, last }`, `parentId` `''` at level 1, and `last` true on a
+ * parent's last child.
+ */
+export function treeNodesOf(rows) {
+  const kept = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const id = isPlainObject(row) ? idText(row.id) : '';
+    if (id && !kept.has(id)) kept.set(id, row);
+  }
+  const ownParent = (id) => {
+    const parentId = idText(kept.get(id).parentId);
+    return parentId && parentId !== id && kept.has(parentId) ? parentId : '';
+  };
+  const parentOf = (id) => {
+    const parentId = ownParent(id);
+    return parentId && !ownParent(parentId) ? parentId : '';
+  };
+  const childrenOf = new Map();
+  const roots = [];
+  for (const id of kept.keys()) {
+    const parentId = parentOf(id);
+    if (parentId) childrenOf.set(parentId, [...(childrenOf.get(parentId) ?? []), id]);
+    else roots.push(id);
+  }
+  const node = (id, parentId, index, siblings) => ({
+    id,
+    parentId,
+    level: parentId ? 2 : 1,
+    row: kept.get(id),
+    childIds: parentId ? [] : (childrenOf.get(id) ?? []),
+    posinset: index + 1,
+    setsize: siblings.length,
+    last: Boolean(parentId) && index === siblings.length - 1,
+  });
+  return roots.flatMap((id, index) => {
+    const children = childrenOf.get(id) ?? [];
+    return [
+      node(id, '', index, roots),
+      ...children.map((childId, at) => node(childId, id, at, children)),
+    ];
+  });
+}
+
+/**
+ * The ids of the open parents: every parent when `expandedIds` is not an array, else the ids it
+ * lists, as text.
+ */
+export function openIdsOf(nodes, expandedIds) {
+  if (!Array.isArray(expandedIds)) {
+    return new Set(nodes.filter((node) => node.childIds.length > 0).map((node) => node.id));
+  }
+  return new Set(expandedIds.map(idText).filter(Boolean));
+}
+
+/** The nodes drawn while `openIds` are open: a child shows only while its parent is open. */
+export function shownNodesOf(nodes, openIds) {
+  return nodes.filter((node) => !node.parentId || openIds.has(node.parentId));
+}
+
+/** Whether a node opens and closes: a level-1 row with at least one child. */
+export const isParent = (node) => Boolean(node) && node.childIds.length > 0;
+
+const STEPS = Object.freeze({ ArrowDown: 1, ArrowUp: -1 });
+
+function sideways(shown, index, key, openIds) {
+  const node = shown[index];
+  const open = isParent(node) && openIds.has(node.id);
+  if (key === 'ArrowRight') {
+    if (isParent(node) && !open) return { toggle: node.id, expanded: true };
+    return open ? { focus: shown[index + 1].id } : null;
+  }
+  if (open) return { toggle: node.id, expanded: false };
+  return node.parentId ? { focus: node.parentId } : null;
+}
+
+/**
+ * What `key` does on the shown row at `index`: `{ focus: id }` moves the cursor, `{ toggle: id,
+ * expanded }` opens or closes a parent, and `null` does nothing. Up and Down move one row and stop
+ * at the ends; Home and End reach the first and last row; Right opens a closed parent or moves to
+ * an open one's first child; Left closes an open parent or moves to a child's parent.
+ */
+export function treeKeyMove(shown, index, key, openIds) {
+  if (!Number.isInteger(index) || index < 0 || index >= shown.length) return null;
+  if (key === 'Home') return { focus: shown[0].id };
+  if (key === 'End') return { focus: shown.at(-1).id };
+  if (Object.hasOwn(STEPS, key)) {
+    const next = shown[index + STEPS[key]];
+    return next ? { focus: next.id } : null;
+  }
+  if (key === 'ArrowRight' || key === 'ArrowLeft') return sideways(shown, index, key, openIds);
+  return null;
+}
+
+/**
+ * A child count's template for `count`: a string template as it is, or `{ one, other }`'s `one`
+ * for a count of 1 and `other` for any other; `''` when the template has no such member.
+ */
+export function countTemplateFor(template, count) {
+  if (typeof template === 'string') return template;
+  if (!isPlainObject(template)) return '';
+  const member = count === 1 ? template.one : template.other;
+  return typeof member === 'string' ? member : '';
+}

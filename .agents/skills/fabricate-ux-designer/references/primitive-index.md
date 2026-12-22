@@ -1,9 +1,8 @@
 # Design-system primitive index
 
 Navigational only: `openspec/specs/design-system/spec.md` decides, [design-system.md](design-system.md) holds the tokens and theming, and this index routes.
-Find the need, build it with the primitive the row names, and read the row's `### Requirement:` heading in the spec before writing UI code.
-A need with no row is a gap to raise with the driver, never a licence to hand-roll a look-alike.
-Near-neighbour pairs (Well vs Card, InfoStrip vs Callout vs Notice, Chip vs Kicker vs IconChip, Segmented vs OptionCards vs Toggle, ListRow vs DataTable, LinkField vs DropTarget) follow the spec's "Near-neighbour primitives are routed by a stated rule" requirement.
+Find the need, build it with the primitive the row names, and read the row's `### Requirement:` heading in the spec before writing UI code; a need with no row is a gap to raise with the driver, never a licence to hand-roll a look-alike.
+Near-neighbour pairs (Well vs Card, InfoStrip vs Callout vs Notice, Chip vs Kicker vs IconChip, Segmented vs OptionCards vs Toggle, ListRow vs DataTable vs TreeTable, LinkField vs DropTarget) follow the spec's "Near-neighbour primitives are routed by a stated rule" requirement.
 Token roles name `--fab-*` families: ground is the fill, ink the text, edge the border and rung a height from the published ladders; a primitive marked target is specified in the library but not yet shipped.
 
 ## Actions
@@ -96,6 +95,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 | A list's own loading and error | `<ListState>` | `src/ui/svelte/components/ListState.svelte` | `loading`, `skeletonRows`, `density` default/dense, `error`, `retryLabel`/`onRetry`, bg-1 ground; published through `api.ui` | A browse list that loads separately from its view draws its loading and error through ListState |
 | Columns compared across rows | `<DataTable>` | `src/ui/svelte/components/DataTable.svelte` | `columns` with `cell` text/chip/figure/progress (up to three `FillBar`s, each with an optional `tag` chip before its label, then "+N more" or the `empty` text, `moreTemplate`)/actions, `rows` with `data` and `tone`, `sort`/`sortLabels`, `page`/`perPage`, `selectedKey` (a row-header button with `aria-current`), `idStem`/`onCellAction`, `loading`/`error`/`empty` with an `action` and `onEmptyAction`; published | A table is used only where columns are compared |
 | An outcome log | `<LogList>` | `src/ui/svelte/components/LogList.svelte` | required `ariaLabel`, `entries` (`sub`, outcome and `tag` beside the name, `chips` with `struck`, `details`, `hidden`, `icon`/`ink`, own `actions`), `selectedKey`, `onOpen`, `rowActions` + `onRowAction(key, actionId)` + `idStem` (28px row actions that never open the entry), bg-2 ground, danger edge on a failed entry; published through `api.ui` | Naming, announcement and hit targets are component obligations |
+| Nested rows compared across columns | `<TreeTable>` | `src/ui/svelte/components/TreeTable.svelte` | `rows` with `parentId` (two levels), `locked`/`muted`/`sub`, `columns` (DataTable shape), `expandedIds`/`onToggle`, `selectedKey`/`onSelectRow`, `checkable`/`checkedIds`/`onCheck`, `childCountTemplate`, `lockedLabel`, `guides`, `search` snippet; a `role="treegrid"` with one tab stop; published | A parent-and-child hierarchy compared down columns renders through TreeTable |
 | A reorderable or expandable list | `<SortableList>` | `src/ui/svelte/components/SortableList.svelte` | `items`, `onReorder`, `numbered`, `removable`, `expandable`/`onToggle`, `gripLabel`/`removeLabel`/`announcementTemplate`, `row`/`body` snippets; published through `api.ui` with a `body` item slot | An ordered row opens in place to its editing body |
 
 ## Selection and bulk

@@ -231,6 +231,7 @@ function specifiedComponentGroups() {
     'DataTable and SetPicker',
     'ArmedDangerButton, LogList, WorldClockChip, FilterBar, ListState and Caption',
     'SortableList and LinkField',
+    'TreeTable',
   ].flatMap((heading) => {
     const start = SPECIFIED.indexOf(`\n### ${heading}\n`);
     const end = SPECIFIED.indexOf('\n### ', start + 1);
@@ -353,6 +354,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       'Caption',
       'SortableList',
       'LinkField',
+      'TreeTable',
     ]);
     const optional = { kind: 'data', required: false };
     const required = { kind: 'data', required: true };
@@ -1297,6 +1299,35 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           ),
         },
         rest: false,
+        root: 'fabricate',
+        overlays: false,
+      },
+      TreeTable: {
+        version: 1,
+        props: {
+          rows: required,
+          columns: optional,
+          ariaLabel: required,
+          expandedIds: optional,
+          onToggle: { kind: 'callback', required: false },
+          selectedKey: optional,
+          onSelectRow: { kind: 'callback', required: false },
+          checkable: optional,
+          checkedIds: optional,
+          onCheck: { kind: 'callback', required: false },
+          ...Object.fromEntries(
+            ['checkLabel', 'childCountTemplate', 'lockedLabel', 'guides', 'heading', 'count'].map(
+              (key) => [key, optional]
+            )
+          ),
+          empty: optional,
+          onEmptyAction: { kind: 'callback', required: false },
+          idStem: optional,
+          density: optional,
+          search: slot,
+          actions: slot,
+        },
+        rest: true,
         root: 'fabricate',
         overlays: false,
       },

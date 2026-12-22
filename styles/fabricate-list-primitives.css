@@ -977,3 +977,247 @@
   margin: 0;
 }
 
+
+/* The tree table: parent and child rows compared down columns, on the data table's frame, head and row faces. Rooted at the class `TreeTable.svelte` writes. */
+.fabricate-tree-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--fab-border);
+  border-radius: 11px;
+  background: var(--fab-bg-2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-head-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+  padding: var(--fab-space-3);
+  border-bottom: 1px solid var(--fab-border);
+}
+
+.fabricate-tree-table .fabricate-tree-table-heading {
+  color: var(--fab-text);
+  font-family: var(--fab-font-serif);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fabricate-tree-table .fabricate-tree-table-count {
+  color: var(--fab-text-muted);
+  font-family: var(--fab-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.fabricate-tree-table .fabricate-tree-table-search {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-search > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--fab-space-2);
+  margin-left: auto;
+}
+
+.fabricate-tree-table .fabricate-tree-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.fabricate-tree-table .fabricate-tree-table-grid {
+  min-width: 0;
+}
+
+/* The header and every row lay the same tracks: the check, the tree cell's free track, then each column's width. */
+.fabricate-tree-table .fabricate-tree-table-header {
+  display: grid;
+  grid-template-columns: var(--fab-tree-table-columns, 1fr);
+  align-items: stretch;
+}
+
+.fabricate-tree-table .fabricate-tree-table-column {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--fab-space-3) 0 0;
+  color: var(--fab-text-subtle);
+  font-family: var(--fab-font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--fab-tree-table-columns, 1fr);
+  align-items: stretch;
+  min-height: 38px;
+  border-top: 1px solid var(--fab-border);
+}
+
+.fabricate-tree-table.is-compact .fabricate-tree-table-row {
+  min-height: 30px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--fab-space-3) 0 0;
+  color: var(--fab-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.fabricate-tree-table .fabricate-tree-table-column:first-child,
+.fabricate-tree-table .fabricate-tree-table-cell:first-child {
+  padding-left: var(--fab-space-2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell.is-check {
+  justify-content: center;
+  padding-right: 0;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell.is-mono {
+  font-family: var(--fab-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fabricate-tree-table .fabricate-tree-table-column.is-align-end,
+.fabricate-tree-table .fabricate-tree-table-cell.is-align-end {
+  justify-content: flex-end;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell.is-tree {
+  position: relative;
+}
+
+/* The tree cell's one line: chevron or gutter, glyph tile, label, lock, child count and sub; the label and the sub give way first. */
+.fabricate-tree-table .fabricate-tree-table-name {
+  display: flex;
+  align-items: center;
+  gap: var(--fab-space-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.fabricate-tree-table .fabricate-tree-table-name > * {
+  flex: none;
+}
+
+/* A child's glyph stands under its parent's, past the chevron's track and the name's gap. */
+.fabricate-tree-table .fabricate-tree-table-row.is-child .fabricate-tree-table-name {
+  /* ratchet-exempt(design-system): a derived alignment, the chevron's 22px track plus the name's 8px gap, so a child's glyph stands under its parent's */
+  padding-left: 30px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-gutter {
+  width: 22px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fab-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-muted .fabricate-tree-table-label {
+  color: var(--fab-text-secondary);
+}
+
+.fabricate-tree-table .fabricate-tree-table-lock {
+  color: var(--fab-text-subtle);
+  font-size: 10px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fab-text-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+}
+
+/* A child's guide: a line down from its parent's chevron, an elbow to its own tile, and on past it to the next sibling unless it is the last; the first child's line starts in its parent's row. */
+.fabricate-tree-table .fabricate-tree-table-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 12px;
+  border-left: 1px solid var(--fab-border-strong);
+  pointer-events: none;
+}
+
+.fabricate-tree-table .fabricate-tree-table-cell:first-child > .fabricate-tree-table-name > .fabricate-tree-table-guide {
+  left: 19px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-guide.is-first {
+  top: -50%;
+}
+
+.fabricate-tree-table .fabricate-tree-table-guide.is-last {
+  bottom: 50%;
+  border-bottom: 1px solid var(--fab-border-strong);
+  border-bottom-left-radius: 6px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-guide:not(.is-last)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: 100%;
+  border-top: 1px solid var(--fab-border-strong);
+}
+
+.fabricate-tree-table.is-selectable .fabricate-tree-table-row {
+  cursor: pointer;
+}
+
+.fabricate-tree-table .fabricate-tree-table-row:not(.is-selected):hover {
+  background: var(--fab-surface-raised);
+}
+
+/* The selected row's 3px accent bar, an inset shadow over its edge so the row's geometry never moves. */
+.fabricate-tree-table .fabricate-tree-table-row.is-selected {
+  background: var(--fab-surface-active);
+  box-shadow: inset 3px 0 0 var(--fab-accent);
+}
+
+.fabricate-tree-table .fabricate-tree-table-row:focus-visible {
+  outline: 2px solid var(--fab-accent);
+  outline-offset: -2px;
+}
+
+.fabricate-tree-table .fabricate-tree-table-empty {
+  padding: var(--fab-space-3);
+}

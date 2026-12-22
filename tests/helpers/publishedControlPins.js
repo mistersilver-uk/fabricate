@@ -55,6 +55,8 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/DataTable.svelte: button': 'onSort',
   // A selectable table's row-header button, drawn only beside `onSelectRow`.
   'src/ui/svelte/components/DataTable.svelte: button[data-data-table-select]': 'onSelectRow',
+  // One focusable row for each drawn item of `rows`.
+  'src/ui/svelte/components/TreeTable.svelte: div': 'rows',
   // The head, which no guard hides.
   'src/ui/svelte/components/Disclosure.svelte: button': 'always',
   // One tab button for each item of `tabs`.
@@ -318,6 +320,13 @@ export const OWN_NAMES = Object.freeze({
     entry: 'LogList',
     keys: ['entries'],
     heldBy: 'tests/components/published-list-leaves-mounted.test.js: the published LogList',
+  },
+  // Each row, by its own content: the row's `label` in `rows`, which the entry's group states.
+  'src/ui/svelte/components/TreeTable.svelte: div': {
+    entry: 'TreeTable',
+    keys: ['rows'],
+    heldBy:
+      'tests/components/tree-table-mounted.test.js: the TreeTable names, checks and selection',
   },
   // Each tint's `labels` text, or else Fabricate's own name for it.
   'src/ui/svelte/components/TintSwatches.svelte: button': {
@@ -709,6 +718,25 @@ export const NESTED_NAMES = Object.freeze({
         'tests/components/published-duration-field-mounted.test.js: the published DurationField names',
     },
   },
+  // Each chevron by Fabricate's own words and its row's `label`, each box by `checkLabel` or
+  // Fabricate's own word with the row's `label`, and the empty panel's action by `empty`.
+  TreeTable: {
+    'src/ui/svelte/components/IconButton.svelte: button': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/tree-table-mounted.test.js: the TreeTable names, checks and selection',
+    },
+    'src/ui/svelte/components/SelectionCheckbox.svelte: input': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/tree-table-mounted.test.js: the TreeTable names, checks and selection',
+    },
+    'src/ui/svelte/components/Button.svelte: svelte:element': {
+      vocabulary: true,
+      heldBy:
+        'tests/components/tree-table-mounted.test.js: the TreeTable empty panel, head line and root',
+    },
+  },
   // An action's `label` member in `rows`, the pager's arrows by `paginationLabels` or else
   // Fabricate's own words, and each page size's numeral, as its group states.
   DataTable: {
@@ -997,6 +1025,15 @@ export const FORWARDED_CALLBACKS = Object.freeze({
       as: 'onclick',
       heldBy:
         'tests/components/published-list-leaves-mounted.test.js: the published LogList actions',
+    },
+  },
+  // The empty state's action, handed to its `Button`.
+  TreeTable: {
+    onEmptyAction: {
+      by: 'pressEmpty',
+      as: 'onclick',
+      heldBy:
+        'tests/components/tree-table-mounted.test.js: the TreeTable empty panel, head line and root',
     },
   },
   // The drop the `dragDrop` action hears, past the type guard, and the actions' presses, each

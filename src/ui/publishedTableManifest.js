@@ -73,3 +73,44 @@ export const TABLE_AND_SET_ENTRIES = Object.freeze([
     overlays: true,
   }),
 ]);
+
+/**
+ * The tree table's published entry, the tail of `PUBLISHED_COMPONENT_MANIFEST` in its publication
+ * order: a companion's parent and child rows compared down columns.
+ */
+export const TREE_TABLE_ENTRIES = Object.freeze([
+  Object.freeze({
+    name: 'TreeTable',
+    path: 'src/ui/svelte/components/TreeTable.svelte',
+    version: 1,
+    props: Object.freeze({
+      rows: Object.freeze({ kind: 'data', required: true }),
+      columns: Object.freeze({ kind: 'data' }),
+      ariaLabel: Object.freeze({ kind: 'data', required: true }),
+      expandedIds: Object.freeze({ kind: 'data' }),
+      onToggle: Object.freeze({ kind: 'callback', args: 2 }),
+      selectedKey: Object.freeze({ kind: 'data' }),
+      onSelectRow: Object.freeze({ kind: 'callback', args: 1 }),
+      checkable: Object.freeze({ kind: 'data' }),
+      checkedIds: Object.freeze({ kind: 'data' }),
+      onCheck: Object.freeze({ kind: 'callback', args: 2 }),
+      checkLabel: Object.freeze({ kind: 'data' }),
+      childCountTemplate: Object.freeze({ kind: 'data' }),
+      lockedLabel: Object.freeze({ kind: 'data' }),
+      guides: Object.freeze({ kind: 'data' }),
+      heading: Object.freeze({ kind: 'data' }),
+      count: Object.freeze({ kind: 'data' }),
+      empty: Object.freeze({
+        kind: 'data',
+        onlyMembers: Object.freeze(['icon', 'title', 'hint', 'action']),
+      }),
+      onEmptyAction: Object.freeze({ kind: 'callback' }),
+      idStem: Object.freeze({ kind: 'data' }),
+      density: Object.freeze({ kind: 'data' }),
+      search: Object.freeze({ kind: 'slot', element: 'span' }),
+      actions: Object.freeze({ kind: 'slot', element: 'span' }),
+    }),
+    rest: true,
+    root: 'fabricate',
+  }),
+]);

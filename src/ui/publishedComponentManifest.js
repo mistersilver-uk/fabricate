@@ -7,7 +7,7 @@
 import { LIST_ENTRIES } from './publishedListManifest.js';
 import { ORDERED_AND_LINK_ENTRIES } from './publishedOrderedManifest.js';
 import { REQUIREMENT_EDITOR_ENTRIES } from './publishedRequirementEditorManifest.js';
-import { TABLE_AND_SET_ENTRIES } from './publishedTableManifest.js';
+import { TABLE_AND_SET_ENTRIES, TREE_TABLE_ENTRIES } from './publishedTableManifest.js';
 
 export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   Object.freeze({
@@ -795,4 +795,5 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
   ...TABLE_AND_SET_ENTRIES,
   ...LIST_ENTRIES,
   ...ORDERED_AND_LINK_ENTRIES,
+  ...TREE_TABLE_ENTRIES,
 ]);

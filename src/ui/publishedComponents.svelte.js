@@ -60,6 +60,7 @@ import Stepper from './svelte/components/Stepper.svelte';
 import TierTrack from './svelte/components/TierTrack.svelte';
 import TintSwatches from './svelte/components/TintSwatches.svelte';
 import ToggleCard from './svelte/components/ToggleCard.svelte';
+import TreeTable from './svelte/components/TreeTable.svelte';
 import Typeahead from './svelte/components/Typeahead.svelte';
 import Well from './svelte/components/Well.svelte';
 import WorldClockChip from './svelte/components/WorldClockChip.svelte';
@@ -122,6 +123,7 @@ export const COMPONENTS = Object.freeze({
   'src/ui/svelte/components/Caption.svelte': Caption,
   'src/ui/svelte/components/SortableList.svelte': SortableList,
   'src/ui/svelte/components/ItemDropZone.svelte': ItemDropZone,
+  'src/ui/svelte/components/TreeTable.svelte': TreeTable,
 });
 
 // Keyed by lazy manifest `path`, each resolving its component; only `import()` reaches its module.

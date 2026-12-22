@@ -1,0 +1,368 @@
+/**
+ * `<TreeTable>`: parent and child rows in a treegrid, opened and closed, selected and checked, by
+ * pointer and by keyboard, with locked rows and child counts told in words.
+ */
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { createRawSnippet, flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { installKeyedI18n, rendered } from '../helpers/localizedCopy.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+const repoRoot = resolve(import.meta.dirname, '../..');
+const TREE_TABLE = 'src/ui/svelte/components/TreeTable.svelte';
+
+const harness = createMountedComponentHarness({
+  repoRoot,
+  tmpPrefix: 'fabricate-tree-table-',
+  compiledModules: [
+    'Button',
+    'Chip',
+    'EmptyState',
+    'IconButton',
+    'Medallion',
+    'SelectionCheckbox',
+    'TreeTable',
+  ].map((name) => `src/ui/svelte/components/${name}.svelte`),
+  componentPath: TREE_TABLE,
+});
+
+const ROWS = Object.freeze([
+  { id: 'work', label: 'Work for others', icon: 'fas fa-folder', locked: true, uses: 0 },
+  { id: 'bounty', parentId: 'work', label: 'Bounty', icon: 'fas fa-tag', locked: true, uses: 1 },
+  { id: 'escort', parentId: 'work', label: 'Escort', locked: true, muted: true, sub: 'Off' },
+  { id: 'learn', label: 'Learning', icon: 'fas fa-folder', locked: true, uses: 0 },
+  { id: 'guild', parentId: 'learn', label: 'Guild examination', uses: 1 },
+  { id: 'travel', label: 'Travel', uses: 4, state: { text: 'Hidden', tone: 'warning' } },
+]);
+const COLUMNS = Object.freeze([
+  { key: 'label', label: 'Category', rowHeader: true },
+  { key: 'state', label: 'State', cell: 'chip' },
+  { key: 'uses', label: 'Activities', cell: 'figure' },
+]);
+
+function recorder() {
+  const calls = [];
+  const record = (...args) => {
+    calls.push(args);
+  };
+  return { calls, record };
+}
+
+const mount = (props = {}) =>
+  harness.mount({ rows: ROWS, columns: COLUMNS, ariaLabel: 'Categories', ...props });
+
+const grid = (target) => target.querySelector('[role="treegrid"]');
+const rowsOf = (target) => [
+  ...target.querySelectorAll(':scope [role="treegrid"] > [data-tree-table-row]'),
+];
+const rowOf = (target, id) => rowsOf(target).find((row) => row.dataset.treeTableRow === id);
+const shownIds = (target) => rowsOf(target).map((row) => row.dataset.treeTableRow);
+const textOf = (node) => node.textContent.replaceAll(/\s+/g, ' ').trim();
+const chevronOf = (row) => row.querySelector('button[aria-expanded]');
+const boxOf = (row) => row.querySelector('input[type="checkbox"]');
+
+/** The focused row's key, so a failing assertion prints a word rather than a DOM element. */
+const focusedRow = (target) => target.ownerDocument.activeElement?.dataset?.treeTableRow ?? '';
+
+function press(row, key) {
+  row.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  flushSync();
+}
+
+describe('TreeTable', () => {
+  let restoreI18n = () => {};
+  before(async () => {
+    await harness.setup();
+    restoreI18n = installKeyedI18n({ fillSlots: true });
+  });
+  afterEach(() => harness.remount());
+  after(() => {
+    restoreI18n();
+    harness.teardown();
+  });
+
+  describe('the TreeTable rows and states', () => {
+    it('is a treegrid named by ariaLabel, each parent followed by its children', async () => {
+      const target = await mount();
+      assert.equal(grid(target).getAttribute('aria-label'), 'Categories');
+      assert.deepEqual(shownIds(target), ['work', 'bounty', 'escort', 'learn', 'guild', 'travel']);
+      assert.deepEqual(
+        rowsOf(target).map((row) => [
+          row.getAttribute('aria-level'),
+          row.getAttribute('aria-posinset'),
+          row.getAttribute('aria-setsize'),
+        ]),
+        [
+          ['1', '1', '3'],
+          ['2', '1', '2'],
+          ['2', '2', '2'],
+          ['1', '2', '3'],
+          ['2', '1', '1'],
+          ['1', '3', '3'],
+        ]
+      );
+      const header = rowOf(target, 'work').querySelector('[role="rowheader"]');
+      assert.ok(header.textContent.includes(ROWS[0].label), 'the tree cell is the row header');
+      assert.deepEqual(
+        [...target.querySelectorAll('[role="columnheader"]')].map((th) => textOf(th)),
+        COLUMNS.map((column) => column.label)
+      );
+    });
+
+    it('marks a parent expanded or collapsed, and a row with no children neither', async () => {
+      const target = await mount({ expandedIds: ['learn'] });
+      assert.deepEqual(shownIds(target), ['work', 'learn', 'guild', 'travel']);
+      assert.equal(rowOf(target, 'work').getAttribute('aria-expanded'), 'false');
+      assert.equal(rowOf(target, 'learn').getAttribute('aria-expanded'), 'true');
+      assert.ok(!rowOf(target, 'travel').hasAttribute('aria-expanded'));
+      assert.ok(!chevronOf(rowOf(target, 'travel')), 'a leaf draws no chevron');
+    });
+  });
+
+  describe('the TreeTable names, checks and selection', () => {
+    it('opens a closed parent from its chevron, reporting the state asked for', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({ expandedIds: [], onToggle: record });
+      const chevron = chevronOf(rowOf(target, 'work'));
+      assert.equal(
+        chevron.getAttribute('aria-label'),
+        rendered('FABRICATE.Common.TreeTable.Expand', { name: ROWS[0].label })
+      );
+      assert.equal(chevron.getAttribute('tabindex'), '-1', 'the chevron is no tab stop');
+      chevron.click();
+      flushSync();
+      assert.deepEqual(calls, [['work', true]]);
+      assert.deepEqual(shownIds(target), ['work', 'bounty', 'escort', 'learn', 'travel']);
+      assert.equal(rowOf(target, 'work').getAttribute('aria-expanded'), 'true');
+    });
+
+    it('counts a parent’s children in a chip, by the caller’s template or the localized one', async () => {
+      const own = await mount({ childCountTemplate: { one: 'one: {count}', other: 'n: {count}' } });
+      const chipText = (target, id) => textOf(rowOf(target, id).querySelector('.manager-chip'));
+      assert.equal(chipText(own, 'work'), 'n: 2');
+      assert.equal(chipText(own, 'learn'), 'one: 1');
+      assert.ok(
+        !rowOf(own, 'travel').querySelector(':scope .is-tree .manager-chip'),
+        'a leaf has none'
+      );
+      await harness.remount();
+      const localizedCount = await mount();
+      assert.equal(
+        chipText(localizedCount, 'work'),
+        rendered('FABRICATE.Common.TreeTable.ChildCount', { count: 2 })
+      );
+      assert.equal(
+        chipText(localizedCount, 'learn'),
+        rendered('FABRICATE.Common.TreeTable.ChildCountOne', { count: 1 })
+      );
+    });
+
+    it('says a locked row is locked in text, and an unlocked row says nothing', async () => {
+      const target = await mount({ lockedLabel: 'Built in' });
+      const lock = rowOf(target, 'work').querySelector('.fabricate-tree-table-lock');
+      assert.equal(textOf(lock), 'Built in');
+      assert.equal(lock.querySelector('i').getAttribute('aria-hidden'), 'true');
+      assert.ok(!rowOf(target, 'guild').querySelector('.fabricate-tree-table-lock'));
+      assert.ok(!rowOf(target, 'travel').querySelector('.fabricate-tree-table-lock'));
+      await harness.remount();
+      const fallback = await mount();
+      const word = fallback.querySelector('.fabricate-tree-table-lock');
+      assert.equal(textOf(word), rendered('FABRICATE.Common.TreeTable.Locked'));
+    });
+
+    it('draws a muted row and its sub beside the label', async () => {
+      const target = await mount();
+      const escort = rowOf(target, 'escort');
+      assert.ok(escort.classList.contains('is-muted'));
+      assert.equal(textOf(escort.querySelector('.fabricate-tree-table-sub')), ROWS[2].sub);
+      assert.ok(!rowOf(target, 'bounty').classList.contains('is-muted'));
+    });
+
+    it('draws a guide on each child, the last one closing it, and none without guides', async () => {
+      const target = await mount();
+      const guide = (id) => rowOf(target, id).querySelector('.fabricate-tree-table-guide');
+      assert.ok(!guide('work'), 'a parent draws no guide');
+      assert.ok(guide('bounty').classList.contains('is-first'));
+      assert.ok(!guide('bounty').classList.contains('is-last'));
+      assert.ok(guide('escort').classList.contains('is-last'));
+      assert.equal(guide('escort').getAttribute('aria-hidden'), 'true');
+      await harness.remount();
+      const bare = await mount({ guides: false });
+      assert.equal(bare.querySelectorAll('.fabricate-tree-table-guide').length, 0);
+    });
+
+    it('draws chip and figure cells from the row by the column key', async () => {
+      const target = await mount();
+      const cells = rowOf(target, 'travel').querySelectorAll('[role="gridcell"]');
+      assert.equal(textOf(cells[0].querySelector('.manager-chip')), ROWS[5].state.text);
+      assert.equal(textOf(cells[1]), String(ROWS[5].uses));
+      assert.ok(
+        cells[1].classList.contains('is-mono') && cells[1].classList.contains('is-align-end')
+      );
+    });
+
+    it('checks a row from its box, never selecting it, and names the box by column and row', async () => {
+      const checks = recorder();
+      const selects = recorder();
+      const target = await mount({
+        checkable: true,
+        checkedIds: ['work', 'bounty'],
+        checkLabel: 'Can be chosen',
+        onCheck: checks.record,
+        onSelectRow: selects.record,
+      });
+      assert.deepEqual(
+        rowsOf(target).map((row) => boxOf(row).checked),
+        [true, true, false, false, false, false]
+      );
+      const box = boxOf(rowOf(target, 'escort'));
+      assert.equal(box.getAttribute('tabindex'), '-1', 'the box is no tab stop');
+      const names = box
+        .getAttribute('aria-labelledby')
+        .split(' ')
+        .map((id) => textOf(target.ownerDocument.querySelector(`#${id}`)));
+      assert.deepEqual(names, ['Can be chosen', ROWS[2].label]);
+      box.click();
+      flushSync();
+      assert.deepEqual(checks.calls, [['escort', true]]);
+      assert.deepEqual(selects.calls, [], 'a check never selects');
+      assert.equal(box.checked, false, 'the box waits for the caller');
+    });
+
+    it('selects a row by pointer and marks it aria-selected', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({ selectedKey: 'learn', onSelectRow: record });
+      assert.deepEqual(
+        rowsOf(target).map((row) => row.getAttribute('aria-selected')),
+        ['false', 'false', 'false', 'true', 'false', 'false']
+      );
+      assert.ok(rowOf(target, 'learn').classList.contains('is-selected'));
+      rowOf(target, 'guild').querySelector('.fabricate-tree-table-label').click();
+      assert.deepEqual(calls, [['guild']]);
+    });
+
+    it('writes no aria-selected without onSelectRow', async () => {
+      const target = await mount();
+      assert.ok(rowsOf(target).every((row) => !row.hasAttribute('aria-selected')));
+    });
+  });
+
+  describe('the keyboard on the TreeTable', () => {
+    it('holds one tab stop, on the selected row when it shows, else the first', async () => {
+      const tabStops = (target) =>
+        rowsOf(target)
+          .filter((row) => row.getAttribute('tabindex') === '0')
+          .map((row) => row.dataset.treeTableRow);
+      const first = await mount();
+      assert.deepEqual(tabStops(first), ['work']);
+      assert.ok(rowsOf(first).every((row) => row.dataset.keyboardFocus === 'true'));
+      await harness.remount();
+      const chosen = await mount({ selectedKey: 'guild', onSelectRow: () => {} });
+      assert.deepEqual(tabStops(chosen), ['guild']);
+    });
+
+    it('moves focus with Up, Down, Home and End, and carries the tab stop with it', async () => {
+      const target = await mount();
+      const work = rowOf(target, 'work');
+      work.focus();
+      press(work, 'ArrowDown');
+      assert.equal(focusedRow(target), 'bounty');
+      press(rowOf(target, 'bounty'), 'End');
+      assert.equal(focusedRow(target), 'travel');
+      assert.equal(rowOf(target, 'travel').getAttribute('tabindex'), '0');
+      assert.equal(rowOf(target, 'work').getAttribute('tabindex'), '-1');
+      press(rowOf(target, 'travel'), 'ArrowUp');
+      assert.equal(focusedRow(target), 'guild');
+      press(rowOf(target, 'guild'), 'Home');
+      assert.equal(focusedRow(target), 'work');
+    });
+
+    it('closes with Left, opens with Right, and moves between a parent and its child', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({ onToggle: record });
+      const work = rowOf(target, 'work');
+      work.focus();
+      press(work, 'ArrowRight');
+      assert.equal(focusedRow(target), 'bounty', 'into the child');
+      press(rowOf(target, 'bounty'), 'ArrowLeft');
+      assert.equal(focusedRow(target), 'work', 'back to the parent');
+      press(work, 'ArrowLeft');
+      assert.deepEqual(calls, [['work', false]]);
+      assert.equal(work.getAttribute('aria-expanded'), 'false');
+      assert.deepEqual(shownIds(target), ['work', 'learn', 'guild', 'travel']);
+      press(work, 'ArrowRight');
+      assert.deepEqual(calls.at(-1), ['work', true]);
+      assert.equal(work.getAttribute('aria-expanded'), 'true');
+    });
+
+    it('checks with Space and selects with Enter on the focused row', async () => {
+      const checks = recorder();
+      const selects = recorder();
+      const target = await mount({
+        checkable: true,
+        checkedIds: ['travel'],
+        onCheck: checks.record,
+        onSelectRow: selects.record,
+      });
+      const travel = rowOf(target, 'travel');
+      travel.focus();
+      press(travel, ' ');
+      press(travel, 'Enter');
+      assert.deepEqual(checks.calls, [['travel', false]]);
+      assert.deepEqual(selects.calls, [['travel']]);
+    });
+
+    it('leaves a key aimed at a control inside the row to that control', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({ checkable: true, onCheck: record });
+      press(boxOf(rowOf(target, 'work')), ' ');
+      assert.deepEqual(calls, [], 'Space on the box is the box’s own');
+    });
+  });
+
+  describe('the TreeTable empty panel, head line and root', () => {
+    it('draws the empty panel and its action when no row is passed', async () => {
+      const { calls, record } = recorder();
+      const target = await mount({
+        rows: [],
+        empty: { icon: 'fas fa-magnifying-glass', title: 'No match', action: { label: 'Clear' } },
+        onEmptyAction: record,
+      });
+      assert.ok(!grid(target), 'no treegrid');
+      const button = target.querySelector(':scope .fabricate-tree-table-empty button');
+      assert.equal(textOf(button), 'Clear');
+      button.click();
+      assert.equal(calls.length, 1);
+    });
+
+    it('draws the heading, the search, the count and the actions on one line, in that order', async () => {
+      const search = createRawSnippet(() => ({ render: () => '<input data-probe-search="" />' }));
+      const actions = createRawSnippet(() => ({
+        render: () => '<button data-probe-new="">New</button>',
+      }));
+      const target = await mount({ heading: 'Categories', count: '6 categories', search, actions });
+      const line = target.querySelector('.fabricate-tree-table-head-line');
+      assert.equal(textOf(line.querySelector('.fabricate-tree-table-heading')), 'Categories');
+      assert.equal(textOf(line.querySelector('.fabricate-tree-table-count')), '6 categories');
+      assert.deepEqual(
+        [...line.children].map((part) => part.className.replace('fabricate-tree-table-', '')),
+        ['heading', 'search', 'count', 'actions']
+      );
+      assert.ok(line.querySelector(':scope .fabricate-tree-table-search [data-probe-search]'));
+      assert.ok(line.querySelector(':scope .fabricate-tree-table-actions [data-probe-new]'));
+      await harness.remount();
+      const bare = await mount();
+      assert.ok(!bare.querySelector('.fabricate-tree-table-head-line'), 'nothing to head');
+    });
+
+    it('keys each row id by the idStem and spreads the rest on the root', async () => {
+      const target = await mount({ idStem: 'cats', 'data-probe': 'tree', density: 'compact' });
+      const root = target.querySelector('.fabricate-tree-table');
+      assert.equal(root.dataset.probe, 'tree');
+      assert.ok(root.classList.contains('is-compact'));
+      assert.equal(rowOf(target, 'work').id, 'cats-work');
+    });
+  });
+});

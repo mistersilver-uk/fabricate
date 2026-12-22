@@ -1475,6 +1475,16 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/TreeTable.svelte",
+      "library": "<TreeTable>",
+      "evidence": "broad",
+      "callers": ["src/ui/publishedComponents.svelte.js"],
+      "why": [
+        "The tree table: a `role=\"treegrid\"` named by its required `ariaLabel`, parent and child rows two levels deep compared down `DataTable`'s columns, with a roving row, a check column, child counts and locked rows told in words.",
+        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`; no core screen holds parent and child rows yet."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/Caption.svelte",
       "library": "<Caption>",
       "evidence": "broad",

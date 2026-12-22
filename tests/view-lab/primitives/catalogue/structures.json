@@ -1658,6 +1658,105 @@
     }
   },
   {
+    "spec": "<TreeTable>",
+    "draws": ".spec-head + .stage.col > div",
+    "path": "src/ui/svelte/components/TreeTable.svelte",
+    "note": "The category tree: an open, selected, built-in parent, a switched-off child, a custom child closing the guide, a closed parent and a leaf; the search field and New category are the caller's search and actions slots, which a JSON row cannot fill.",
+    "partial": "without the search and actions slots",
+    "undrawn": {
+      "Categories": "the treegrid's accessible name",
+      "Can be chosen": "the check column's name, visually hidden",
+      "Forging": "a child of Making, which the drawing draws closed",
+      "Brewing": "a child of Making, which the drawing draws closed"
+    },
+    "props": {
+      "ariaLabel": "Categories",
+      "count": "17 categories · 16 can be chosen",
+      "columns": [
+        {
+          "key": "category",
+          "label": "Category",
+          "rowHeader": true
+        },
+        {
+          "key": "uses",
+          "label": "Activities",
+          "cell": "figure"
+        }
+      ],
+      "rows": [
+        {
+          "id": "work",
+          "label": "Work for others",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 9
+        },
+        {
+          "id": "commission",
+          "parentId": "work",
+          "label": "Commission",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 4
+        },
+        {
+          "id": "escort",
+          "parentId": "work",
+          "label": "Escort",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "muted": true,
+          "sub": "Off",
+          "uses": 0
+        },
+        {
+          "id": "special",
+          "parentId": "work",
+          "label": "Special assignment",
+          "icon": "fas fa-tag",
+          "uses": 1
+        },
+        {
+          "id": "making",
+          "label": "Making",
+          "icon": "fas fa-folder",
+          "locked": true,
+          "uses": 5
+        },
+        {
+          "id": "forging",
+          "parentId": "making",
+          "label": "Forging",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 3
+        },
+        {
+          "id": "brewing",
+          "parentId": "making",
+          "label": "Brewing",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 2
+        },
+        {
+          "id": "travel",
+          "label": "Travel",
+          "icon": "fas fa-tag",
+          "locked": true,
+          "uses": 2
+        }
+      ],
+      "expandedIds": ["work"],
+      "selectedKey": "work",
+      "checkable": true,
+      "checkedIds": ["work", "commission", "special", "making", "forging", "brewing", "travel"],
+      "checkLabel": "Can be chosen",
+      "lockedLabel": "Built in"
+    }
+  },
+  {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "inspector rail section",
     "draws": ":scope > div > section:nth-child(1)",

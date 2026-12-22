@@ -191,6 +191,13 @@ const ENTRY_EVENTS = Object.freeze({
         'tests/components/published-tint-swatches-mounted.test.js: the keyboard on the published TintSwatches',
     },
   },
+  // A key on a focused row moves, opens, checks or selects.
+  TreeTable: {
+    onkeydown: {
+      tag: 'div',
+      heldBy: 'tests/components/tree-table-mounted.test.js: the keyboard on the TreeTable',
+    },
+  },
   SelectionCheckbox: {
     onchange: {
       tag: 'input',

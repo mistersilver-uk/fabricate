@@ -621,4 +621,13 @@ export const LEAVES = Object.freeze([
     read: (root) => root.querySelector('strong').textContent,
     drawn: (given) => given.title,
   },
+  {
+    name: 'TreeTable',
+    under: 'fabricate',
+    root: '.fabricate-tree-table',
+    props: { rows: [{ id: 'work', label: 'Work for others' }], ariaLabel: 'Categories' },
+    next: { rows: [{ id: 'work', label: 'Special assignment' }], ariaLabel: 'Categories' },
+    read: (root) => root.querySelector('.fabricate-tree-table-label').textContent,
+    drawn: (given) => given.rows[0].label,
+  },
 ]);

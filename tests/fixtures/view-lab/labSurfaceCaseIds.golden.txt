@@ -116,6 +116,7 @@ manager-published-option-cards-manual
 manager-published-option-cards-multiple
 manager-published-select-tree-search
 manager-published-select-tree-inline
+manager-published-tree-table-specimen
 published-standalone
 published-standalone-light
 published-standalone-select-open
