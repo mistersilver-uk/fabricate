@@ -1,5 +1,10 @@
 import { PLAYER_HOOKS } from '../config/hooks.js';
-import { createExtensionRegistry, requireNonEmptyString } from './extensionRegistry.js';
+import {
+  createExtensionRegistry,
+  normalizeTabBadge,
+  requireNonEmptyString,
+} from './extensionRegistry.js';
+import { createNavTabBadgeStore } from './navTabBadgeStore.js';
 
 // The player window's companion seam: the provider contract Core validates and the page-session
 // registry it publishes as `playerExtensions`. The companion-facing contract is
@@ -18,6 +23,7 @@ const REQUIRED_TAB_FIELDS = Object.freeze(['label', 'icon']);
 // an unnamed control rather than a default one, which is why it is still refused.
 const OPTIONAL_TAB_FIELDS = Object.freeze(['accessibleName', 'tooltip']);
 const PROVIDER = 'Fabricate player navigation provider';
+const NAV_TAB_BADGE = 'Fabricate player navigation tab badge';
 
 // A player provider ADDS tabs and never replaces Core content, which is the structural difference
 // from a Manager provider and why the two shapes are deliberately not identical. There is NO route
@@ -58,6 +64,19 @@ function validateTab(tab, index, seenIds) {
     if (tab[field] === undefined) continue;
     requireNonEmptyString(tab[field], `${PROVIDER} tab "${tab.id}" requires a non-empty ${field}`);
   }
+  if (tab.badge !== undefined) {
+    normalizeTabBadge(tab.badge, `${PROVIDER} tab "${tab.id}" badge`);
+    // Frozen IN PLACE: the registry stores the companion's own object by reference.
+    Object.freeze(tab.badge);
+  }
+  if (tab.ownsActorSelection !== undefined && typeof tab.ownsActorSelection !== 'boolean') {
+    throw new TypeError(`${PROVIDER} tab "${tab.id}" ownsActorSelection must be a boolean`);
+  }
+}
+
+// The Manager's badge contract with the player's own error label.
+export function normalizePlayerNavTabBadge(badge, label = NAV_TAB_BADGE) {
+  return normalizeTabBadge(badge, label);
 }
 
 function validateProvider(provider) {
@@ -85,12 +104,22 @@ function validateProvider(provider) {
 }
 
 // Everything structural comes from the shared factory in `extensionRegistry.js`, which the Manager
-// registry is built from too; what stays here is player-specific.
+// registry is built from too; what stays here is player-specific. The tab badges are the Manager's
+// runtime channel (`navTabBadgeStore.js`), scoped to the registration and dropped with it.
 export function createPlayerExtensionsRegistry({
   reportError = console.error,
   emitHook = emitPlayerHook,
 } = {}) {
-  return createExtensionRegistry({
+  // `findProvider` is a deferred read, so the store and the registry can name each other.
+  let registry = null;
+  const badges = createNavTabBadgeStore({
+    normalizeBadge: normalizePlayerNavTabBadge,
+    findProvider: (surfaceId) => registry?.getPlayerNavProvider(surfaceId) ?? null,
+    label: NAV_TAB_BADGE,
+    subscriberFailureMessage: 'Fabricate | Player nav badge subscriber failed:',
+    reportError,
+  });
+  registry = createExtensionRegistry({
     validateProvider,
     registeredHook: PLAYER_HOOKS.NAV_PROVIDER_REGISTERED,
     unregisteredHook: PLAYER_HOOKS.NAV_PROVIDER_UNREGISTERED,
@@ -103,6 +132,13 @@ export function createPlayerExtensionsRegistry({
     subscriberFailureMessage: 'Fabricate | Player extension subscriber failed:',
     reportError,
     emitHook,
+    additionalPublicMethods: { setPlayerNavTabBadge: badges.setBadge },
+  });
+  registry.subscribeSurfaceIds(badges.retainSurfaces);
+  return Object.freeze({
+    ...registry,
+    subscribeAllNavTabBadges: badges.subscribeAll,
+    allNavTabBadges: badges.snapshotAll,
   });
 }
 

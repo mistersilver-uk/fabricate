@@ -1,5 +1,7 @@
+import { resolveNavTabBadge } from './navTabBadgeStore.js';
+
 // Every derivation the player window's nav rail needs. A UI-FREE LEAF, and it must stay one: no
-// Svelte, Foundry or store import, and `localize` is a parameter rather than reached for. Three
+// Svelte, Foundry or Svelte-store import (the badge resolver is plain JS), and `localize` is a parameter rather than reached for. Three
 // callers need the same answers — the shell, the application host, the View Lab harness — and each
 // deriving its own would be three mirrors of one contract.
 
@@ -62,13 +64,28 @@ function coreNavEntry(tab, journalNavCount, localize) {
     count: tab.id === JOURNAL_TAB_ID ? journalNavCount : 0,
     accessibleName: null,
     tooltip: null,
+    badge: null,
+    ownsActorSelection: false,
   });
 }
 
-function extensionNavEntry(surfaceId, tab) {
+// The surface's runtime layer, read with `Object.hasOwn` because a surface id such as
+// `constructor` is a permitted id and must not resolve to an inherited member.
+function runtimeBadgesFor(navTabBadges, surfaceId) {
+  if (!navTabBadges || typeof navTabBadges !== 'object') return null;
+  return Object.hasOwn(navTabBadges, surfaceId) ? navTabBadges[surfaceId] : null;
+}
+
+// The Manager's three layers, but a count of 0 draws nothing on the player rail.
+function playerTabBadge(tab, runtimeBadges) {
+  const badge = resolveNavTabBadge(tab, runtimeBadges);
+  return badge && badge.count > 0 ? badge : null;
+}
+
+function extensionNavEntry(surfaceId, tab, runtimeBadges) {
   // EXPLICIT ALLOWLIST PROJECTION, never a spread: the rail badges any entry with a positive
-  // `count`, so a spread would hand a provider declaring `count: 12` an unvalidated badge this
-  // seam does not offer. Projection makes that unrepresentable.
+  // `count`, so a spread would hand a provider declaring `count: 12` an unvalidated badge. A
+  // provider's work count travels as the validated `badge` instead, never as `count`.
   return Object.freeze({
     routeKey: buildRouteKey(surfaceId, tab.id),
     tabId: tab.id,
@@ -81,6 +98,8 @@ function extensionNavEntry(surfaceId, tab) {
     count: 0,
     accessibleName: typeof tab.accessibleName === 'string' ? tab.accessibleName : null,
     tooltip: typeof tab.tooltip === 'string' ? tab.tooltip : null,
+    badge: playerTabBadge(tab, runtimeBadges),
+    ownsActorSelection: tab.ownsActorSelection === true,
   });
 }
 
@@ -96,6 +115,8 @@ export function buildPlayerNavTabs({
   showAlchemy = false,
   journalNavCount = 0,
   extensionSurfaces = [],
+  // `{ [surfaceId]: { [tabId]: badge } }`, the registry's runtime badge layer.
+  extensionNavTabBadges = null,
   localize,
 } = {}) {
   if (typeof localize !== 'function') {
@@ -106,11 +127,51 @@ export function buildPlayerNavTabs({
     .filter((tab) => tab.requires !== 'alchemy' || showAlchemy)
     .map((tab) => coreNavEntry(tab, count, localize));
   for (const { surfaceId, provider } of extensionSurfaces) {
+    const runtimeBadges = runtimeBadgesFor(extensionNavTabBadges, surfaceId);
     for (const tab of provider?.tabs ?? []) {
-      entries.push(extensionNavEntry(surfaceId, tab));
+      entries.push(extensionNavEntry(surfaceId, tab, runtimeBadges));
     }
   }
   return Object.freeze(entries);
+}
+
+function navMarkers(tab, badgeId) {
+  // A provider's badge is a DESCRIPTION of its tab, so it carries a name and an id; Core's own
+  // count stays the bare numeral it always was.
+  if (tab.badge) {
+    return [
+      {
+        kind: 'count',
+        value: tab.badge.count,
+        name: tab.badge.accessibleName,
+        domId: badgeId,
+        hooks: { 'data-player-nav-badge': tab.routeKey },
+      },
+    ];
+  }
+  if (tab.count > 0) {
+    return [{ kind: 'count', value: tab.count, hooks: { 'data-nav-count': tab.routeKey } }];
+  }
+  return [];
+}
+
+// The rail's `NavSidebar` items. Every id is NAMESPACED: a bare Core id such as `journal` shares a
+// document with Foundry's own chrome, and an IDREF resolves to its first match in document order.
+export function buildPlayerNavItems(tabs, activeTab) {
+  return (tabs ?? []).map((tab) => ({
+    id: tab.routeKey,
+    domId: `player-nav-tab-${tab.routeKey}`,
+    hooks: { 'data-player-nav-tab': tab.routeKey },
+    icon: tab.iconClass,
+    label: tab.text,
+    // A badged tab is NAMED by its label, so the badge's own name stays a description and never
+    // joins the name computed from the button's content.
+    ariaLabel: tab.accessibleName ?? (tab.badge ? tab.text : null),
+    tooltip: tab.tooltip,
+    tooltipId: `player-nav-tooltip-${tab.routeKey}`,
+    markers: navMarkers(tab, `player-nav-badge-${tab.routeKey}`),
+    current: activeTab === tab.routeKey,
+  }));
 }
 
 // The fallback the host consults whenever the offered set narrows or an unoffered key is asked for;

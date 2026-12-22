@@ -59,13 +59,13 @@ export function createActorBarStore({ services } = {}) {
    * `selectableActors` (e.g. a non-PC owned actor) this no-ops so the default
    * seed from {@link loadSelectableActors} stays in place rather than leaving the
    * bar with an unselectable, portrait-less selection.
-   *
-   * @param {string} id Interacting actor id.
+   * @param {string} id Interacting actor id; the answer backs a companion's `selectActor`.
+   * @returns {boolean} Whether `id` is selectable and is now the selection.
    */
   function selectScopedActor(id) {
-    if (!id) return;
-    if (!selectableActors.some((actor) => actor?.id === id)) return;
+    if (!id || !selectableActors.some((actor) => actor?.id === id)) return false;
     selectActor(id);
+    return true;
   }
 
   /**

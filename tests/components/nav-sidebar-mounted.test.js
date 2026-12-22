@@ -38,10 +38,17 @@ function iconItems(current) {
     ariaLabel: id === 'ext:board' ? 'Open the board' : undefined,
     tooltip: id === 'journal' ? 'Runs in flight' : undefined,
     tooltipId: `probe-tooltip-${id}`,
-    markers:
-      id === 'journal' ? [{ kind: 'count', value: 3, hooks: { 'data-probe-count': id } }] : [],
+    markers: probeMarkers(id),
     current: id === current,
   }));
+}
+
+/** The journal's bare count, and a provider tab's named badge that describes its tab. */
+function probeMarkers(id) {
+  if (id === 'journal') return [{ kind: 'count', value: 3, hooks: { 'data-probe-count': id } }];
+  if (id !== 'ext:board') return [];
+  const badge = { name: '2 need you', domId: 'probe-badge-ext:board' };
+  return [{ kind: 'count', value: 2, ...badge, hooks: { 'data-probe-badge': id } }];
 }
 
 /** Mounts the icon variant whose `onSelect` moves `current`, as the player host does. */
@@ -222,6 +229,18 @@ describe('NavSidebar, icon variant', () => {
     const pip = tab(root, 'journal').querySelector('[data-probe-count]');
     assert.equal(pip?.textContent, '3');
     assert.ok(pip.parentElement.classList.contains('fabricate-app-nav-well'), 'on the well');
+  });
+
+  it('draws a named marker as a role=img badge the tab points aria-describedby at', async () => {
+    const { root } = await mountIcon();
+    const badge = tab(root, 'ext:board').querySelector('[data-probe-badge]');
+    assert.ok(badge.classList.contains('fabricate-app-nav-count'), 'the same rail count pip');
+    assert.equal(badge.getAttribute('role'), 'img');
+    assert.equal(badge.getAttribute('aria-label'), '2 need you');
+    assert.equal(badge.id, 'probe-badge-ext:board');
+    assert.equal(tab(root, 'ext:board').getAttribute('aria-describedby'), 'probe-badge-ext:board');
+    const pip = tab(root, 'journal').querySelector('[data-probe-count]');
+    assert.ok(!pip.hasAttribute('role') && !pip.hasAttribute('id'), 'a bare count stays bare');
   });
 
   it('moves selection and focus with Up, Down, Home and End, wrapping at both ends', async () => {

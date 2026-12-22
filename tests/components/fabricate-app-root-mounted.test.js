@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): the localized duration formatter the crafting header now imports joins the module roster, which lives in this one list
+// ratchet-exempt(file-size): the module roster lives in this one list, and the player seam's badge and actor-selection cases mount through it
 /** The player shell's mounted tier. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -112,6 +112,7 @@ const harness = createMountedComponentHarness({
     'src/systems/toolCheckBonus.js',
     'src/ui/extensionRegistry.js',
     'src/ui/playerExtensions.js',
+    'src/ui/navTabBadgeStore.js',
     'src/ui/playerNavModel.js',
     'src/ui/svelte/actions/dragDrop.js',
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
@@ -365,7 +366,7 @@ const TIMED_SUPPLY = Object.freeze(
  * @param {object} [options] Fixture behaviour.
  * @returns {object} `{ provider, calls }`.
  */
-function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
+function makeProvider({ id = 'downtime', throwOnMount = false, ownsActorSelection } = {}) {
   // `cleanups` records `connected` because that is the whole guarantee.
   const calls = { mounts: [], cleanups: [] };
   const provider = {
@@ -380,7 +381,7 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
         tooltip: 'Plan downtime activities',
         count: 12,
       },
-      { id: 'ledger', label: 'Ledger', icon: 'fas fa-scroll' },
+      { id: 'ledger', label: 'Ledger', icon: 'fas fa-scroll', ownsActorSelection },
     ],
     mount({ target, tabId, context }) {
       calls.mounts.push({ tabId, context });
@@ -399,7 +400,7 @@ function makeProvider({ id = 'downtime', throwOnMount = false } = {}) {
 }
 
 /** The shared player services the shell reads; `sessionSupplies` are the Journal listing's. */
-function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
+function fakeServices({ selectedActorId = '', sessionSupplies = [], selectScopedActor } = {}) {
   return {
     actorBar: {
       selectedActorId,
@@ -411,7 +412,7 @@ function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
       selectedActor: null,
       loadSelectableActors: () => {},
       refreshConditions: () => {},
-      selectScopedActor: () => {},
+      selectScopedActor: selectScopedActor ?? (() => false),
       selectActor: () => {},
     },
     journal: {
@@ -429,6 +430,13 @@ function fakeServices({ selectedActorId = '', sessionSupplies = [] } = {}) {
 function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
   let activeTab = initialTab;
   let selectedActorId = '';
+  // The bar's owner-scoped list, as `actorBarStore.selectScopedActor` reads it.
+  const ownedActorIds = ['actor-7'];
+  const selectScopedActor = (actorId) => {
+    if (!ownedActorIds.includes(actorId)) return false;
+    selectedActorId = actorId;
+    return true;
+  };
   return {
     get activeTab() {
       return activeTab;
@@ -444,9 +452,10 @@ function makeHost(registry, initialTab = DEFAULT_TAB, sessionSupplies = []) {
         onSelectTab: (tab) => {
           activeTab = tab;
         },
-        services: fakeServices({ selectedActorId, sessionSupplies }),
+        services: fakeServices({ selectedActorId, sessionSupplies, selectScopedActor }),
         // The gate is stated OPEN in this suite throughout.
         extensionSurfaces: deriveExtensionSurfaces(registry),
+        extensionNavTabBadges: registry.allNavTabBadges(),
         playerExtensions: registry,
       };
     },
@@ -481,9 +490,14 @@ function focusedNavTab(root) {
  * @param {object} [options] Scenario inputs.
  * @returns {Promise<object>} `{ registry, provider, calls, host, root, unregister }`.
  */
-async function mountOnCompanionTab({ id = 'downtime', tabId = 'board', emitHook = () => {} } = {}) {
+async function mountOnCompanionTab({
+  id = 'downtime',
+  tabId = 'board',
+  emitHook = () => {},
+  ownsActorSelection,
+} = {}) {
   const registry = createPlayerExtensionsRegistry({ emitHook });
-  const { provider, calls } = makeProvider({ id });
+  const { provider, calls } = makeProvider({ id, ownsActorSelection });
   const unregister = registry.publicApi.registerPlayerNavProvider(provider);
   const host = makeHost(registry, `ext:${id}:${tabId}`);
   const root = await harness.mount(host.props());
@@ -1529,5 +1543,92 @@ describe('FabricateAppRoot companion context stability (mounted)', () => {
       true,
       'and the companion sees the promotion rather than the context it was first given'
     );
+  });
+});
+
+describe('FabricateAppRoot companion badge and actor selection (mounted)', () => {
+  const BADGE_ID = 'player-nav-badge-ext:downtime:board';
+
+  it('draws a runtime badge as a described role=img count, with no remount', async () => {
+    const { registry, calls, host, root } = await mountOnCompanionTab({ tabId: 'ledger' });
+    assert.equal(
+      registry.publicApi.setPlayerNavTabBadge('downtime', 'board', {
+        count: 3,
+        accessibleName: '3 need you',
+      }),
+      true
+    );
+    await harness.setProps(host.props());
+
+    const badge = root.querySelector('[data-player-nav-badge="ext:downtime:board"]');
+    assert.ok(Boolean(badge), 'the badge is drawn on its rail tab');
+    assert.ok(badge.classList.contains('fabricate-app-nav-count'), 'through the rail count pip');
+    assert.equal(badge.textContent, '3');
+    assert.equal(badge.getAttribute('role'), 'img');
+    assert.equal(badge.getAttribute('aria-label'), '3 need you');
+    assert.equal(badge.id, BADGE_ID);
+    const button = railButton(root, 'ext:downtime:board');
+    assert.equal(
+      button.getAttribute('aria-describedby'),
+      `player-nav-tooltip-ext:downtime:board ${BADGE_ID}`,
+      'the badge describes the tab beside its tooltip'
+    );
+    assert.equal(
+      button.getAttribute('aria-label'),
+      'Open the Downtime board',
+      'and never names it'
+    );
+    assert.equal(calls.mounts.length, 1, 'a badge never remounts the live companion');
+    assert.deepEqual(calls.cleanups, []);
+  });
+
+  it('suppresses a count of 0 and drops the description with it', async () => {
+    const { registry, host, root } = await mountOnCompanionTab();
+    registry.publicApi.setPlayerNavTabBadge('downtime', 'board', { count: 0, accessibleName: 'x' });
+    await harness.setProps(host.props());
+
+    assert.ok(!root.querySelector('[data-player-nav-badge]'), 'a zero draws no badge');
+    assert.equal(
+      railButton(root, 'ext:downtime:board').getAttribute('aria-describedby'),
+      'player-nav-tooltip-ext:downtime:board'
+    );
+  });
+
+  it('names a badged tab with no accessibleName by its visible label', async () => {
+    const { registry, host, root } = await mountOnCompanionTab();
+    registry.publicApi.setPlayerNavTabBadge('downtime', 'ledger', {
+      count: 2,
+      accessibleName: '2 need you',
+    });
+    await harness.setProps(host.props());
+
+    const ledger = railButton(root, 'ext:downtime:ledger');
+    assert.equal(ledger.getAttribute('aria-label'), 'Ledger', 'the badge stays out of the name');
+    assert.equal(ledger.getAttribute('aria-describedby'), 'player-nav-badge-ext:downtime:ledger');
+  });
+
+  it('hides the Actor selection top bar only while a tab that owns the selection is shown', async () => {
+    const { host, root } = await mountOnCompanionTab({ tabId: 'ledger', ownsActorSelection: true });
+    assert.ok(!root.querySelector('.fabricate-app-topbar'), 'one character selector per window');
+
+    host.props().onSelectTab('ext:downtime:board');
+    await harness.setProps(host.props());
+    assert.ok(Boolean(root.querySelector('.fabricate-app-topbar')), 'a sibling tab keeps the bar');
+  });
+
+  it('lets the companion select an owned actor, which reaches it through the remount', async () => {
+    const { calls, host } = await mountOnCompanionTab();
+    const { selectActor } = calls.mounts[0].context;
+
+    assert.equal(selectActor('stranger'), false, 'an actor the user may not select is refused');
+    assert.equal(selectActor(42), false, 'and so is a non-string id');
+    await harness.setProps(host.props());
+    assert.equal(calls.mounts.length, 1, 'a refusal changes nothing');
+
+    assert.equal(selectActor('actor-7'), true);
+    await harness.setProps(host.props());
+    assert.equal(calls.mounts.at(-1).context.actorId, 'actor-7');
+    assert.equal(calls.mounts.length, 2, 'through the existing remount');
+    assert.equal(calls.mounts[1].context.selectActor, selectActor, 'a stable function identity');
   });
 });

@@ -251,7 +251,7 @@ describe('actorBarStore', () => {
     flushSync();
     calls.setSelectedActorId.length = 0;
 
-    store.selectScopedActor('a2');
+    assert.equal(store.selectScopedActor('a2'), true, 'the companion seam is told it took');
     flushSync();
 
     assert.equal(store.selectedActorId, 'a2', 'scoped actor becomes the selection');
@@ -265,7 +265,8 @@ describe('actorBarStore', () => {
     flushSync();
     calls.setSelectedActorId.length = 0;
 
-    store.selectScopedActor('npc-1');
+    assert.equal(store.selectScopedActor('npc-1'), false, 'the refusal is answered');
+    assert.equal(store.selectScopedActor(''), false);
     flushSync();
 
     assert.equal(store.selectedActorId, 'a1', 'unselectable scoped id leaves the seed in place');

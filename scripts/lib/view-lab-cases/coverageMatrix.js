@@ -612,6 +612,46 @@ export const CASES = Object.freeze([
     sourceMatches: PLAYER_EXTENSION_SOURCES,
   }),
   playerCase({
+    id: 'player-test-companion-badge',
+    label: 'Player app — TEST companion tab with a runtime work-count badge',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerProviderBadge: '1' },
+    steps: [],
+    expectSelector: '[data-player-nav-badge="ext:downtime:board"]',
+    expectAttributes: [
+      // The badge is a described image, never part of the tab's name.
+      { selector: '[data-player-nav-badge="ext:downtime:board"]', name: 'role', value: 'img' },
+      {
+        selector: '[data-player-nav-badge="ext:downtime:board"]',
+        name: 'aria-label',
+        value: '3 need you',
+      },
+      {
+        selector: '[data-player-nav-tab="ext:downtime:board"]',
+        name: 'aria-describedby',
+        value: 'player-nav-tooltip-ext:downtime:board player-nav-badge-ext:downtime:board',
+      },
+    ],
+    expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
+    kinds: ['player', 'extension'],
+    sourceMatches: [...PLAYER_EXTENSION_SOURCES, /^src\/ui\/navTabBadgeStore\.js$/],
+  }),
+  playerCase({
+    id: 'player-test-companion-owns-actor',
+    label: 'Player app — TEST companion tab that owns the character selection',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: PLAYER_EXTENSION_ROUTE, playerProvider: '1', playerOwnsActor: '1' },
+    steps: [],
+    // One character selector per window: Core's top bar is gone while this tab is shown.
+    expectSelector:
+      '.fabricate-app-shell:not(:has(.fabricate-app-topbar)) [data-player-extension-mounted="downtime"]',
+    expectNoHorizontalOverflow: ['.fabricate-app-content', '.fabricate-app-nav'],
+    kinds: ['player', 'extension'],
+    sourceMatches: PLAYER_EXTENSION_SOURCES,
+  }),
+  playerCase({
     id: 'player-test-companion-fault',
     label: 'Player app — TEST companion surface fault state',
     smokeLabels: [],

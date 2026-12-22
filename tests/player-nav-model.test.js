@@ -210,9 +210,11 @@ test('a provider tab is projected through an allowlist, so an undeclared field c
   const board = tabs.at(-1);
   assert.deepEqual(Object.keys(board).sort(), [
     'accessibleName',
+    'badge',
     'count',
     'iconClass',
     'isExtension',
+    'ownsActorSelection',
     'routeKey',
     'surfaceId',
     'tabId',
@@ -221,7 +223,9 @@ test('a provider tab is projected through an allowlist, so an undeclared field c
   ]);
   assert.deepEqual(board, {
     accessibleName: 'Board — downtime projects',
+    badge: null,
     count: 0,
+    ownsActorSelection: false,
     iconClass: 'fas fa-b',
     isExtension: true,
     routeKey: 'ext:downtime:board',

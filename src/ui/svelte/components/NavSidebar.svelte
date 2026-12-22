@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `variant` | `'icon'` \| `'labelled'` | `'labelled'` | `icon` is a vertical tablist with one roving stop; `labelled` is a `nav` |
   | `label` | string | `''` | the tablist's or the nav's accessible name, already localized |
-  | `items` | `{id, domId, hooks, icon, label, ariaLabel?, tooltip?, tooltipId?, markers?, current?}[]` | `[]` | the `icon` tabs; `current` is the selected tab |
+  | `items` | `{id, domId, hooks, icon, label, ariaLabel?, tooltip?, tooltipId?, markers?, current?}[]` | `[]` | the `icon` tabs; `current` is the selected tab; a marker `{kind, value, hooks, name?, domId?}` with a `name` is a `role="img"` badge that describes its tab |
   | `panelId` | id | `''` | the panel every `icon` tab controls |
 
   Snippets:
@@ -37,6 +37,13 @@
   // Reactive so `bind:this` on an indexed slot is a reactive write (Svelte's dev build warns
   // `binding_property_non_reactive` on a plain array) and a removed tab's slot is cleared.
   const tabNodes = $state([]);
+
+  // The tooltip and every named marker describe the tab; neither ever names it.
+  function describedBy(item) {
+    const ids = (item.markers ?? []).filter((marker) => marker.name).map((marker) => marker.domId);
+    if (item.tooltip) ids.unshift(item.tooltipId);
+    return ids.length > 0 ? ids.join(' ') : undefined;
+  }
 
   function onTabKeydown(event, index) {
     const last = items.length - 1;
@@ -75,7 +82,7 @@
         aria-selected={Boolean(item.current)}
         aria-controls={panelId}
         aria-label={item.ariaLabel}
-        aria-describedby={item.tooltip ? item.tooltipId : undefined}
+        aria-describedby={describedBy(item)}
         tabindex={item.id === stopId ? 0 : -1}
         data-keyboard-focus="true"
         bind:this={tabNodes[index]}
@@ -85,7 +92,13 @@
         <span class="fabricate-app-nav-well">
           <i class={item.icon} aria-hidden="true"></i>
           {#each item.markers ?? [] as marker (marker.kind)}
-            <span class="fabricate-app-nav-count" {...marker.hooks}>{marker.value}</span>
+            <span
+              class="fabricate-app-nav-count"
+              {...marker.hooks}
+              id={marker.name ? marker.domId : undefined}
+              role={marker.name ? 'img' : undefined}
+              aria-label={marker.name || undefined}>{marker.value}</span
+            >
           {/each}
         </span>
         <span class="fabricate-app-nav-label">{item.label}</span>

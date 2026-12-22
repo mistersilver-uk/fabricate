@@ -36,7 +36,7 @@
   import PlayerExtensionHost from './PlayerExtensionHost.svelte';
   import NavSidebar from '../components/NavSidebar.svelte';
   import Notice from '../components/Notice.svelte';
-  import { buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
+  import { buildPlayerNavItems, buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
   import {
     DOMAIN_CONSUMERS,
     INVALIDATION_DOMAINS,
@@ -56,6 +56,8 @@
     // registry publication, and the registry itself — carried only so the mount host emits
     // its surface hooks through the same injectable edge the registry's own hooks use.
     extensionSurfaces = [],
+    // The registry's runtime badge layer, pushed down by the host; a change re-renders the rail only.
+    extensionNavTabBadges = null,
     playerExtensions = null,
   } = $props();
 
@@ -102,29 +104,14 @@
       showAlchemy,
       journalNavCount,
       extensionSurfaces,
+      extensionNavTabBadges,
       localize,
     })
   );
   const activeNavTab = $derived(tabs.find((tab) => tab.routeKey === activeTab) ?? null);
-  // Every rail id is NAMESPACED: a bare Core id such as `journal` shares a document with Foundry's
-  // own chrome, and an IDREF resolves to its first match in document order.
-  const navItems = $derived(
-    tabs.map((tab) => ({
-      id: tab.routeKey,
-      domId: `player-nav-tab-${tab.routeKey}`,
-      hooks: { 'data-player-nav-tab': tab.routeKey },
-      icon: tab.iconClass,
-      label: tab.text,
-      ariaLabel: tab.accessibleName,
-      tooltip: tab.tooltip,
-      tooltipId: `player-nav-tooltip-${tab.routeKey}`,
-      markers:
-        tab.count > 0
-          ? [{ kind: 'count', value: tab.count, hooks: { 'data-nav-count': tab.routeKey } }]
-          : [],
-      current: activeTab === tab.routeKey,
-    }))
-  );
+  const navItems = $derived(buildPlayerNavItems(tabs, activeTab));
+  // One character selector per window: a tab that owns the selection draws its own.
+  const showActorBar = $derived(activeNavTab?.ownsActorSelection !== true);
 
   // ---------------------------------------------------------------------------------------
   // Companion surfaces
@@ -191,9 +178,17 @@
     contextRevision += 1;
   }
 
+  // Writes the shared Actor selection, which reaches the companion as `actorId` through the
+  // remount above. `false` for an actor this user may not select: the bar's list is owner-scoped.
+  function selectActor(id) {
+    return untrack(
+      () => typeof id === 'string' && services?.actorBar?.selectScopedActor?.(id) === true
+    );
+  }
+
   // The context's VARYING keys, in the order the contract lists them. `schemaVersion` and
-  // `surface` are constants and `requestRemount` is a stable function identity, so none of the
-  // three can differ between two recomputes and comparing them would only add noise. Named
+  // `surface` are constants and `requestRemount` and `selectActor` are stable functions, so none
+  // of the four can differ between two recomputes and comparing them would only add noise. Named
   // once because a key the projection below sets but this list omits would be a value change
   // the memoization silently swallowed.
   const CONTEXT_VALUE_KEYS = ['surfaceId', 'tabId', 'actorId', 'isGM', 'revision'];
@@ -241,6 +236,7 @@
       isGM: isGameMaster(),
       revision,
       requestRemount,
+      selectActor,
     });
     const unchanged =
       publishedContext !== null &&
@@ -498,16 +494,18 @@
          context cluster (next to the gathering weather/time/region info). It is
          passed down so ActorSelectTopBar can render it adjacent to those
          conditions; see ActorSelectTopBar for the chip markup + aria-live. -->
-    <div class="fabricate-app-topbar" class:has-journal-clock={activeTab === 'journal'}>
-      <ActorSelectTopBar
-        store={services?.actorBar}
-        {services}
-        {activeTab}
-        {activeCanvasTool}
-        sharedSurface={activeTab === 'journal'}
-      />
-      {#if activeTab === 'journal'}<JournalTopBarChips {services} />{/if}
-    </div>
+    {#if showActorBar}
+      <div class="fabricate-app-topbar" class:has-journal-clock={activeTab === 'journal'}>
+        <ActorSelectTopBar
+          store={services?.actorBar}
+          {services}
+          {activeTab}
+          {activeCanvasTool}
+          sharedSurface={activeTab === 'journal'}
+        />
+        {#if activeTab === 'journal'}<JournalTopBarChips {services} />{/if}
+      </div>
+    {/if}
 
     <!-- A `div`, not the `section` this used to be. Naming the panel is what makes it a
          labelled `region` landmark by implication, and a landmark cannot also be a tabpanel:
