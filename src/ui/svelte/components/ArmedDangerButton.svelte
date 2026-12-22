@@ -300,11 +300,14 @@
     margin-inline-start: auto;
   }
 
+  /* One line while the row can hold both; under that they stack inside it. */
   .fab-armed-row-pair {
     display: inline-flex;
-    flex: 0 0 auto;
-    flex-wrap: nowrap;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
     gap: var(--fab-space-2);
   }
 

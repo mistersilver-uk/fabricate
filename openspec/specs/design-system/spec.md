@@ -1379,7 +1379,7 @@ Every role's label, edge and tile over the five tinted fills on the four grounds
 `ArmedDangerButton` has two armed faces: one button, and, when it is given a `keepLabel`, an inline confirm row.
 The row holds an optional visible `consequence` sentence, an optional `field` slot, a ghost keep control and the confirm, all at `Button`'s 28 rung (`size` gains `'28'`), and the confirm is `Button` at `role="danger"` or, with `tone="accent"`, at `role="primary"`.
 An accent confirm that names no glyph MUST draw `fa-check`, not the warning triangle, which misreads a confirm that destroys nothing.
-The controls sit `--fab-space-2` apart, the keep control and the confirm stay together on one line, and a narrow row wraps its sentence above them and drops the `field` to its own line before it separates them, with no overflow.
+The controls sit `--fab-space-2` apart, the keep control and the confirm stay together on one line while the row can hold both, and a narrow row wraps its sentence above them, drops the `field` to its own line before it separates them, and stacks them, the keep control first, only where they cannot share a line, with no overflow.
 Without a `consequence`, the group takes `armedAriaLabel` as its name, and with neither it has no `role`.
 The row draws no card or well, and the caller sets it in its own.
 The caller drives `armed`: the row draws while it is armed, and `onDisarm` reports Escape, the keep control and focus leaving the row.
