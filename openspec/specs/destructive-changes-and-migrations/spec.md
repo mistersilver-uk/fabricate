@@ -75,7 +75,7 @@ It has both a single-recipe and a SET form, and the two perform the same cascade
 
 1. Remove recipe from persisted recipes.
 2. Remove run records referencing the recipe.
-3. Remove learned flags for that recipe from the actors the deleting client may write.
+3. Remove learned flags for that recipe from the actors the deleting client may write, and with them the recipe's discovered results (`data-models/spec.md` § Discovered Results Flag), which go through a forced deletion of `discoveredResults.<recipeId>`.
 4. Remove recipe-specific UI preference data.
 5. Remove the deleted recipe's id from every recipe item definition whose `recipeIds[]` contained it, so no membership entry points at a recipe that no longer exists.
    The basis is explicit rather than inferred: on a system whose `membershipResolvesByRecipeIds` marker is unset, membership resolves through the recipe's own legacy scalar and therefore dies with the recipe, so no definition is rewritten and none is left dangling.
@@ -298,6 +298,7 @@ For systems in `alchemy` mode:
 ### Learned Recipes Clean-up
 
 - Remove learned entries for missing recipe IDs, from the actors the running client may write.
+- Remove the discovered results of those recipe IDs in the same pass, through forced deletions and never through the `discoveryProgress` reader, whose marker field they share.
 - Keep valid learned entries even if the visibility mode changes.
 - During a Delete Crafting System operation this clean-up runs as one bulk pass across those actors, not once per deleted recipe; this batches how the clean-up executes without changing its scope.
 

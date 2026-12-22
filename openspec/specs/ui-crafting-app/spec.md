@@ -426,6 +426,9 @@ A refused choice cancels the whole batch with zero mutation, and a resource that
   A count check that bought dice reads its summary `{pool}d{die} ({unbought} + {bought} bought), each {sym} {threshold}`, adds an `Additional dice` row, `{count} bought · spent {count} {resource}` (`{count} bought · spent {count}` without a resource name), and dashes the tiles of the original dice they added, marked `bought`, under the same public, non-secret gate.
   The crafting result box and the salvage roll summary state the same row and tiles, and a refused spend posts no card.
   `data.boughtDice` (`data-models/spec.md` § CraftingRunStepState) is the one part of this evidence the check data keeps, and it names no resource.
+- **A complication line names a stage by its stand-in while its hidden result was not awarded.**
+  Every client reads the card, so a stage of a recipe whose hidden result was not awarded names the stand-in (the GM's name for it, or nothing) in place of the component.
+  An awarded item is named everywhere it is reported, chat included, because it exists; another player who reads that card still sees the stand-in in their own Crafting tab until their character makes it.
 - The card is posted only on resolved success or rolled failure — never on cancelled, misconfigured, or time-gated outcomes.
 - Posting is gated by `features.chatOutput` (default on); `ChatMessage.create` failures are non-fatal (logged only), so a chat error never aborts the craft/salvage.
 - Gathering posts its own result card under the same `features.chatOutput` toggle.
@@ -925,6 +928,13 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   `lastCheckResult.data` shape; a failed stage records none.
   The journal-run reply hands it on only beside a shown roll's evidence, so a secret or blind
   roll, or an initiator the evidence entitlement refuses, receives no tier.
+- **A veiled result projects its stand-in only.**
+  A result is veiled when its disclosure is hidden, the reading character has not made it through this recipe, the viewer is not a GM and the system's mode reads disclosures (`recipe-visibility/spec.md` § Results hidden until crafted).
+  A veiled row carries the stand-in name, no image, a question glyph and its quantity, and never the component's id, name, image, tags, essences, tint, complications, description or uuid in any field of the client model.
+  A veiled progressive stage keeps its difficulty and threshold, which play needs.
+  The masking sits in the one output-row projection (outputs, routes, steps, tiers, choice and All-of members, owed picks) and in the progressive stage builder, and every caller passes the viewer's reader or is masked.
+  Tiers still collapse by what they award, so a player can tell that two veiled tiers give the same thing.
+  A redacted recipe that shows results masks them as a full one does.
 
 #### Recipe List
 
@@ -1062,6 +1072,86 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A chosen All-of option enters the consumption plan as one row per part, each with that part's own quantity, holding and verdict, because the craft spends every part.
 - Legacy set-level essence requirements (`IngredientSet.essences`) are threshold-only and never consumed, so they cannot enter the pool.
   They keep their existing requirement-row presentation.
+- **Item details belong to the detail phase.**
+  `hydrateCraftingRecipe` adds `itemDetails: { [key]: ItemDetails }` to the model, and a row that opens carries a `detailsKey` into it; a row without one does not open.
+  The all-recipes summary carries neither, and neither does a redacted recipe or one in `alchemy` or `iterative` mode.
+  See § Item details.
+
+#### Item details
+
+A row of the Crafting tab that names a component, a Tool or a result opens a modal that says what the item is and what part it plays in this craft.
+The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What players see), and the default is no description and no Item sheet.
+
+- **Which rows open.**
+
+  | Row | Opens |
+  | --- | --- |
+  | Consumption plan: component and All-of part rows | yes |
+  | Consumption plan: tag, currency and essence-carrier rows, the rail tiles and the shopping list | no |
+  | Tools table: a Tool, and each any-one-of alternative | yes |
+  | Outputs: component rows, choice members and All-of parts, in every step card | yes |
+  | Outcome-tier yields and progressive stages naming a component | yes |
+  | Ingredient-route comparison products and the Journal's owed picks | no, masked only, because each already sits in a control |
+  | Currency and recipe-knowledge results | no |
+
+- **The model.**
+  Each entry is `{ kind, veiled, discovered, name, img, tags, owned, description: { mode, paragraphs }, hint, sheetUuid? }`, and a Tool entry also carries `breakable`, a result entry its `resultId`.
+  The key is `result:<resultId>`, `ingredient:<groupId>:<optionIndex>[:<partIndex>]` or `tool:<toolId>`, prefixed `step:<stepId>:` where the recipe has several steps.
+  The `component` text is the stored component description scrubbed to one plain-text paragraph, a Tool reads its component's else its own description, and the `own` text is split into paragraphs at blank lines.
+  Nothing is enriched on the player's client.
+- **The modal.**
+  It is a dialog named "{kind}: {name}" with a subtitle naming the character and the recipe.
+  It shows the item's art and name, what the character owns (or "None owned"), a chip for its kind, a chip for each tag and a "Discovered" chip on a hidden result the character has made.
+  It sets `trapFocus`, and Escape closes it before anything beneath it.
+- **The description.**
+  It is a focusable region named "Description", shown only when there is something to read.
+  Mode `none` draws nothing.
+  Mode `component` over a component with no text says "This item has no description.", and mode `own` shows the GM's paragraphs.
+- **The context section** is computed from the pressed row and the live craftability, so changing a choice cannot leave it stale.
+  An ingredient says "This craft will use" and then "{need} of your {owned}" with "{n} left after" or "None left after", or, when short, "You have {have} of {need}" or "You have none" with "{n} more needed".
+  A Tool says "This craft needs" and then "You have this" with "Not used up", or with "Can break" where its breakage can end its use, or "You don't have this" with "Needed to craft".
+  A result says "You get this from" and then "{tier} outcome", "A successful check" or, for a recipe with no check, "Crafting this recipe", with "If you choose it" on a choice member and its amount.
+- **An undiscovered result** shows its stand-in name, the question glyph, an "Undiscovered" chip and the GM's hint, or "You'll find out what this is once you've made it." where there is none.
+  It carries no owned count, tags, description, context of the real item or Item sheet, and the GM's text is not sent to the client.
+- **The Item sheet button.**
+  `sheetUuid` is the component's or Tool's registered Item, else its origin, and is sent only when the GM allowed it and the entry is not veiled.
+  The player's client resolves it with `fromUuid` inside `try`/`catch` when the modal opens, and a rejection or `null` is absence.
+  "Open item sheet" renders only when the Item resolves, the user holds Observer permission on it (for a compendium Item, the pack's role ownership) and the Item has a sheet.
+  Pressing it closes the modal, returns focus to the row and calls `sheet.render(true)`, which both application generations accept.
+  Foundry still enforces its own permission, and Fabricate never raises anyone's.
+- **Keyboard and names.**
+  An openable row is named by its visible name, its state and "View details".
+  Rows are keyed by `detailsKey`, so focus returns to the same row after a craft re-renders it.
+
+##### Scenario: A player opens a shortfall
+
+- **WHEN** a player presses an ingredient row whose component they hold one of and the plan needs two
+- **THEN** the modal reads "You have 1 of 2" with "1 more needed"
+
+##### Scenario: The sheet is not offered
+
+- **WHEN** the GM did not allow the sheet, the player lacks Observer access, the Item is gone or the result is undiscovered
+- **THEN** the modal draws no "Open item sheet" button
+
+##### Scenario: A recipe with no check
+
+- **WHEN** a player opens a result of a recipe that rolls no check
+- **THEN** the context row reads "Crafting this recipe"
+
+#### Discovery in the run summary
+
+- The Run Summary shows one notice for each hidden result the last craft made for the character: "You discovered {name}", then "You knew it as “{stand-in}”." or "It was the unknown item.", and a "View details" action described "View details for {name}" that opens the item's details.
+- The notice reads only the craft reply's `discoveries`, which both result whitelists carry.
+  A secret check's reply omits them, so a secret craft shows no notice.
+  A discovery that lands otherwise, in a timed run, a pick settled in the Journal or a reply that timed out, shows no notice either.
+  The Journal names the item and the row is unveiled.
+- A notice draws once the reloaded listing has unveiled its entry, and not before.
+- The player stores reload when the selected actor's `discoveredResults` flag changes, through the run-flag subscription, so another client's discovery unveils the row without a craft on this one.
+
+##### Scenario: A craft discovers a result
+
+- **WHEN** a craft's reply carries a discovery and the listing has reloaded
+- **THEN** the Run Summary shows "You discovered {name}" with a "View details" action that opens that item's details
 
 #### Shopping List Panel
 
@@ -1262,6 +1352,9 @@ Brokenness is about **usability, not salvageability**, and MUST NOT gate the sal
   A **Required for** entry is indexed against BOTH the Tool's own id and, when present, its linked component id, so the disclosure survives `componentId: null` on an item-sourced Tool.
   Sources, Contributing, Used by, Required for and Produced by each render through the design-system `XrefList`: dense 22px rows of one line, the role or kind as the row's trailing detail, and Sources and Contributing their `×N` quantity.
   An entry's kind is one of the closed set recipe, salvage and gathering; a recipe entry opens that recipe, and a salvage or gathering entry is not a control.
+- **A veiled result's recipe is not a "Produced by" entry.**
+  The Inventory tab's reverse index omits a recipe for a component whose only result there is veiled for the selected character, so the entry cannot name the secret.
+  It reads the live recipe and the selected character's discoveries.
 - **Used-by reverse index composition.**
   The inspector's **Used by** list MUST include every component reachable through an ingredient's matcher, not only components a recipe names directly.
   Each ingredient option's `match` is expanded through the match-handler registry (`getMatchHandler(match).expandToComponentIds` against that option's own system components), so a direct component reference expands to its own id and a tag matcher expands to every component carrying the tags.

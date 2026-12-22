@@ -745,24 +745,27 @@ When on, each cleared learned entry frees one consumed learn slot against a **st
 The first three are unresolvable/orphan cases and get no budget math at all — in particular a `total` pool key is unreconstructable once the recipe/definition is gone, so it is deliberately left as-is (no decrement, never a wrong-key decrement).
 The fourth is NOT an orphan case and must not be described as one: the source copy is present and the recipe resolves, so the refund arithmetic runs, but it has nothing to give back because the learn counter is only ever incremented for a capped book and the setter clamps at zero.
 Any surface that predicts the outcome per row MUST test all four, not the three early-returns, or it will promise a slot recovery an uncapped source book can never deliver.
-- **Grain composition.** Erase-one clears only the learned entry and leaves `discoveryProgress` untouched by default.
-The off-by-default `clearDiscovery` option also clears the recipe's discovery key, and the Knowledge surface's per-row erase **declines** it — an erase is an un-learn, a reset is an amnesia — while both reset grains pass it.
+- **Grain composition.** Erase-one clears only the learned entry and leaves `discoveryProgress` and `discoveredResults` untouched by default.
+The off-by-default `clearDiscovery` option also clears the recipe's discovery key and its discovered results (§ Results hidden until crafted), each by its own forced deletion of `discoveredResults.<recipeId>`, and the Knowledge surface's per-row erase **declines** it — an erase is an un-learn, a reset is an amnesia — while both reset grains pass it.
 That asymmetry is deliberate and MUST be disclosed to the GM at the point the reset grain is chosen.
-Reset-one-system clears every learned entry whose recipe belongs to the system (via `getRecipe(id).craftingSystemId`) plus its scoped `discoveryProgress`, and **leaves orphan learned keys (unresolvable recipe) in place** — they cannot be attributed to a system.
-Reset-all-systems clears every learned key **including orphans**, plus every `discoveryProgress` entry.
+Reset-one-system clears every learned entry whose recipe belongs to the system (via `getRecipe(id).craftingSystemId`) plus its scoped `discoveryProgress` and `discoveredResults`, and **leaves orphan learned keys (unresolvable recipe) in place** — they cannot be attributed to a system.
+Reset-all-systems clears every learned key **including orphans**, plus every `discoveryProgress` entry and every `discoveredResults` entry.
+  A character whose hidden results were cleared reads them as stand-ins again, and the returned count is the learned recipes cleared, so a reset that clears only discovered results succeeds with a count of zero.
 
 #### Reading a recipe-id-keyed flag map
 
-`learnedRecipes` and `discoveryProgress` are both keyed by recipe id, and NEITHER is persisted as the flat `{ id: entry }` object it is written as.
+`learnedRecipes`, `discoveryProgress` and `discoveredResults` are all keyed by recipe id, and NONE is persisted as the flat `{ id: entry }` object it is written as.
 `Document#update` dot-expands the whole nested **value tree** of an `ObjectField`, so an id containing a `.` is stored as a subtree: `{ 'imported.recipe.id': entry }` persists as `{ imported: { recipe: { id: entry } } }`.
 Both supported builds do this, by different routes — V14 inside the field (`ObjectField#_cleanType` → `SchemaField.expandObject`, recursing into every nested plain object) and V13 one level up (`DataModel#updateSource` replaces `changes` with `expandObject(changes)` whenever any top-level key contains a dot, and V13's `expandObject` re-splits keys at every depth).
 Fabricate always writes the dotted `flags.fabricate.fabricate.<key>` path, so the V13 guard always fires and the persisted shape is the same on both.
 
-Every reader of either map — the recipe-deletion cascade, the deletion primitive's existence check, its budget lookup, its retained-map rebuild, the per-system and reset-all id enumerations, and the GM panel's learner index — MUST derive ids from a shared **entry-boundary** reader rather than from the map's top level.
+Every reader of the learned and discovery maps — the recipe-deletion cascade, the deletion primitive's existence check, its budget lookup, its retained-map rebuild, the per-system and reset-all id enumerations, and the GM panel's learner index — MUST derive ids from a shared **entry-boundary** reader rather than from the map's top level.
 Reading the top level yields a dotted id's FIRST SEGMENT, which names no recipe; the cascade therefore classified it as stale and issued a forced deletion of `imported`, destroying every sibling entry under that segment whose recipe still existed.
 The panel-facing learner index and the cascade MUST agree on the ids they see, or the GM surface reports learners the mutation does not act on.
 
 The reader recognises an entry by its own **marker fields** — `learnedAt` / `sourceItemUuid` for learned entries, `progress` / `fragments` / `discoveredAt` / `manuallySet` for discovery entries — so it is parameterised on the shape rather than hard-coding one map's fields.
+`discoveredResults` is read by its own reader, never through the `discoveryProgress` entry reader, because it shares that reader's marker field `discoveredAt`.
+It needs no entry-boundary walk, because a recipe id or component id that is not a writable flag-key segment is never recorded, so its top level names recipe ids.
 Two alternatives are specifically excluded.
 `foundry.utils.flattenObject` is not the inverse of the expansion: it recurses to non-object leaves, so it yields `plainid.learnedAt` rather than `plainid`, no key reads as a recipe id, and every actor's whole map is deleted on any recipe deletion.
 Longest-prefix matching against the known recipe ids cannot find an **orphan** entry, whose id is by definition absent from that set — and orphans are the cascade's only input.
@@ -784,7 +787,7 @@ The complete fix is at the write boundary (see Recipe And System Id Constraint),
 ### GM-Only Knowledge Reset API
 
 `game.fabricate.resetActorKnowledge({ actorId, systemId, freeLearnBudget })` is the GM API the Knowledge surface's per-character reset routes through — both grains, with and without `systemId` — and it remains available to macros and the console.
-It is explicitly GM-gated (a non-GM returns the `FABRICATE.Knowledge.Reset.GMOnly` outcome and never mutates), takes an `actorId` (never an actor uuid, resolved via `game.actors.get`; a missing actor returns `FABRICATE.Knowledge.Reset.NoActor`), delegates the scoped id set to `forgetLearnedRecipes` with `clearDiscovery: true`, and returns `{ success, message, messageData }` without throwing.
+It is explicitly GM-gated (a non-GM returns the `FABRICATE.Knowledge.Reset.GMOnly` outcome and never mutates), takes an `actorId` (never an actor uuid, resolved via `game.actors.get`; a missing actor returns `FABRICATE.Knowledge.Reset.NoActor`), delegates the scoped id set, drawn from the learned recipes and the discovered results alike, to `forgetLearnedRecipes` with `clearDiscovery: true`, and returns `{ success, message, messageData }` without throwing.
 
 ### GM-Only Knowledge Grant
 
@@ -864,6 +867,72 @@ Whole-document deletion is also what all three existing recipe-item disposal pat
 Erase-then-Delete reclaims the slot; Delete-then-Erase never can, and the world pool is permanently short one learn.
 A surface offering both operations MUST warn that Erase memory precedes Delete for a party-pool book.
 
+## Results hidden until crafted
+
+A GM may keep one result of a recipe secret until a character has made it, while the recipe itself stays visible and craftable.
+This is **Result Discovery**, a different thing from recipe discovery: it is per character, per recipe and per component, it hides one reward and never the recipe, and it has no learned-recipe or discovery-progress entry.
+
+- **The veiled predicate.**
+  A result is **veiled** when its disclosure is hidden (`data-models/spec.md` § Disclosure), the reading character has not made it through this recipe (§ Discovered Results Flag), the viewer is not a GM and the system's `resolutionMode` reads disclosures.
+  It is the only predicate a projection reads.
+  Alchemy and iterative recipes read none, so nothing is veiled there, though recording still happens in every mode.
+- **The reader fails closed.**
+  `resultIdentityReader` in `src/ui/presenters/resultIdentity.js` is bound to the viewer and the character whose discoveries are read, and reads the flag once per build.
+  A hidden result projected with no reader is veiled, so every caller passes one.
+  The GM's iterative preview passes the GM's.
+  On the GM's apply path the reader takes the sender's identity and never `game.user`, because the GM's ambient identity would unveil everything for a player.
+- **The GM is exempt.**
+  A GM viewer reads every result as authored.
+- **What a veiled result carries.**
+  The stand-in name (the GM's `hiddenName`, else "Unknown item"), no image, a question glyph and its quantity, and nothing of the component: no id, name, image, tags, essences, tint, complications, description or uuid in any field of the client model.
+  A veiled progressive stage keeps its difficulty and threshold, which play needs.
+  A veiled choice-group member is offered by its own stand-in, so the player may choose blind, which is the GM's authored intent.
+- **Surfaces.**
+
+  | Surface | Seam |
+  | --- | --- |
+  | Crafting outputs, routes, steps, tiers, choice and All-of members, owed picks | the output-row projection's component branch |
+  | Progressive stages and their complications | the Crafting listing builder's progressive stages |
+  | Journal future yields, routes, tiers and progressive preview | one `describeYield` in the Run Journal builder, for authored results |
+  | Inventory "Produced by" | the reverse index omits a veiled result's recipe |
+  | Complication chat line for a stage that was not awarded | `complicationChatEntries` |
+
+- **Which terms are read.**
+  Recording, and what a run owns (the Journal's future yields and an owed pick), read `hidden` from the terms the run started under.
+  The Crafting and Inventory tabs read the live recipe.
+  The Journal reads the run's crafting actor's discoveries for every viewer, and Crafting and Inventory the selected actor's.
+- **Awarded items.**
+  An awarded item is named everywhere it is reported, chat included, because it exists.
+  Another player who reads that card still sees the stand-in in their own Crafting tab until their character makes it.
+- **A redacted recipe.**
+  A recipe shown by Discovery Mode that lists its results masks them exactly as a full one does, and carries no item details.
+- **The replication limit.**
+  Hiding is a disclosure guarantee in Fabricate's own windows and presenter projections, not confidentiality.
+  The recipe definitions in the world setting and each character's `discoveredResults` flag replicate to every client, and the macro API and hook payloads return definitions as stored.
+  A player who reads those directly can see what Fabricate's windows do not show, and the GM documentation says so.
+
+### Scenario: A hidden result before it is made
+
+- **WHEN** a player's character has not made a hidden result and opens the recipe on the Crafting tab
+- **THEN** the result row reads its stand-in, with the question glyph and its quantity
+- **AND** no field of the client model carries the component's name, image, id, tags or description
+
+### Scenario: Making it unveils it for that character and recipe alone
+
+- **WHEN** a character crafts the recipe and the award creates the hidden result's Item
+- **THEN** that character's `discoveredResults` gains the recipe's component entry
+- **AND** the row reads the real item for that character, and still reads the stand-in for another character and under another recipe that makes the same component
+
+### Scenario: A reader is not supplied
+
+- **WHEN** a projection builds a hidden result without a reader
+- **THEN** the result is veiled
+
+### Scenario: The GM reads the recipe
+
+- **WHEN** a GM opens the same recipe
+- **THEN** every hidden result reads as authored
+
 ## Edge Cases
 
 ### Recipe Item Definition Missing
@@ -884,7 +953,8 @@ If `recipeItemDefinition.originItemUuid` no longer resolves to a template:
 
 ### Recipe Deletion
 
-- Remove corresponding learned entries from the actors the deleting client may write.
+- Remove corresponding learned entries, and the recipe's discovered results, from the actors the deleting client may write.
+The discovered results go by the same primitive and the same entry-boundary ids, and a startup prune of recipe ids absent from the corpus removes theirs as it removes learned entries.
 This is the same scope `destructive-changes-and-migrations/spec.md`'s Delete Recipe cascade states, and the same scope the GM surface counts characters over, so one cascade is never described by two capabilities as reaching two different sets.
 - The removal uses the knowledge-deletion primitive (`forgetLearnedRecipes`) called with `freeLearnBudget: false` — recipe deletion is content management, not an in-fiction un-learn, so it must not refund any consumed learn budget.
 `cleanupLearnedRecipes` is rerouted onto that primitive, fixing the prior filtered-map `setFlag` rebuild that MERGED and therefore never actually deleted the stale keys (they resurrected on reload).

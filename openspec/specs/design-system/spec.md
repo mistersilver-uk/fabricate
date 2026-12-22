@@ -1683,6 +1683,10 @@ A `Button` or `IconButton` given `description` MUST draw it inside the control a
 It names that element after the caller's own `aria-describedby` ids, and the facade's `holdDescribedBy` MUST hold that value after `tooltip` while Foundry's tooltip owns the control and alone once it does not, because Foundry writes `tooltip` alone on open and removes the attribute on close, so the description is read under keyboard focus too.
 `tests/components/button-description-rendered.test.js` reads the name and description in Chromium, and `tests/components/button-description-tooltip-rendered.test.js` reads them at each Tab stop with the tooltip open.
 
+An `IconButton`'s `pressed` is a toggle's state: `true` or `false` writes `aria-pressed` and `true` draws the lit `is-pressed` face, and any other value writes neither.
+A button that opens a dialog and only reads as set passes the `is-pressed` class instead, so it claims no toggle.
+The 26px rung is the one a recipe row's subject controls use.
+
 #### Scenario: A user Tabs to an icon button
 
 - **WHEN** a user Tabs to an icon button
@@ -2772,6 +2776,11 @@ A member of a rolled group MUST NOT carry the All of convert control, because th
 A range cell and an amount are different facts and MUST stay separately controlled.
 The range says WHICH alternative the roll selects; the amount says HOW MANY of it are awarded, and keeps the fixed-or-rolled control every result amount carries.
 
+A result-side choice group MAY forward a `subjectControls` snippet to each of its rows, a member and an All-of part alike, and a progressive stage list forwards it to each stage.
+`PickerRow` draws it right after the name field and the level cell on the row's first line, and the row's `trailing` and `detail` stay their owners'.
+The same row opens a hidden result's body, "Call it" and "Describe it", beneath it when `PickerRow` is given `hiddenResult`, and the body draws for no other kind.
+Both props are unpublished.
+
 THE AWARD STRATEGY states how many alternatives the group hands over, and it is a closed set of two:
 
 - `any one of` awards exactly one.
@@ -3792,6 +3801,26 @@ The Books & Scrolls creation zone, the component library's import zone and the T
 - **WHEN** a caller marks its last drop rejected
 - **THEN** the drop target draws the alert glyph in place of the caller's glyph and the caller's hint in the warning ink
 
+### Requirement: A row whose whole identity opens its details renders through DetailsButton
+
+`DetailsButton` is the unstyled button that makes one row's art, name and amount open that row's details, the library's `<DetailsButton>`.
+It MUST render one native `<button type="button">` holding phrasing content, carrying `data-keyboard-focus="true"` so Foundry's keyboard manager treats focus on it as focus in a field, and it MUST NOT be placed inside another button.
+It draws nothing of its own, with no border, fill, radius or padding, so a row that gains it keeps the geometry it had.
+Its accessible name is the caller's `label`: the row's visible name, its state and the verb that opens it.
+With `stretch`, its press target extends over the nearest positioned ancestor, so a row or chip with no other control opens on a press anywhere in it, and the caller makes that ancestor positioned.
+The caller opens its own modal from `onclick`, and `OutcomeLadder` draws every yield that opens through it.
+
+#### Scenario: A row with no other control opens on a press anywhere in it
+
+- **WHEN** a caller passes `stretch` and the row's ancestor is positioned
+- **THEN** a press anywhere in the row calls `onclick` once
+- **AND** the row's own layout is unchanged
+
+#### Scenario: A keyboard user reaches the row
+
+- **WHEN** a user Tabs to the button
+- **THEN** it holds a focus ring on `:focus-visible` and its name reads the label
+
 ### Requirement: The die tiles of a success-counting roll are one primitive
 
 A success-counting roll's dice MUST be drawn by `DiceTiles`, one implementation whose pure tile model (`src/ui/presenters/countDiceTiles.js`) is shared by the Svelte component and by the escaped-HTML renderer a stored chat card uses, so the Studio simulator, the result boxes and the chat cards cannot mark one roll differently.
@@ -3949,6 +3978,7 @@ Its band is optional, and a tier with no band MUST draw no band.
 Each tier, its band, its pill and each yield MUST pass a caller's per-item `props` through as hooks.
 `OutcomeLadder` MUST draw each tier's status glyph at 10px, its band as a bare mono 10px figure in `--fab-text-secondary` (`--fab-danger-text` on a failing tier) at no less than 4.5:1 on its heading ground, and each yield as a radius-6 wrapping chip at least 24px tall, led by a 14px picture where the yield has art, else its 9px glyph, with its name, `×qty` and detail in `--fab-text-secondary`; a group's members wrap at whitespace and an item's name ellipsizes with its full name as its `title`.
 A caller MAY pass `yieldRow(item)` to draw each yield as its own row in place of the chip; row yields lay out as short cards in a column grid.
+A caller MAY pass `onYield(item, event)`, and a chip yield that also carries `openLabel`, its localized accessible name, then draws its identity as a `DetailsButton` stretched over the chip and calls it on a press, with `openProps` as hooks on the button; any other yield stays plain.
 `OutcomeLadder`'s hint and empty-tier text and `YieldScale`'s hint and cut note MUST ink `--fab-text-muted` and clear 4.5:1 in all seven themes on `--fab-bg-1`, `--fab-bg-2` and `--fab-surface`, and the empty-tier text on its tier.
 Crafting's routed-by-check tiers and salvage's routed body compose `OutcomeLadder`.
 

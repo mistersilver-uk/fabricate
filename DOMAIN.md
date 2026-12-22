@@ -1215,6 +1215,24 @@ A discovery feature layered alongside recipe visibility, not a `listMode` value.
 
 [Notes](docs/domain/terms.md#discovery-mode)
 
+#### Hidden Result
+
+A component **Result** the GM keeps secret until a character has made it, shown meanwhile as a stand-in.
+
+[Notes](docs/domain/terms.md#hidden-result)
+
+#### Result Discovery
+
+The per-character record that a character made a **Hidden Result** through one recipe, kept apart from recipe discovery (**Discovery Mode**, `discoveryProgress`, **Learned Recipe**).
+
+[Notes](docs/domain/terms.md#result-discovery)
+
+#### Veiled
+
+The state of a **Hidden Result** a viewer reads as its stand-in, the one predicate every projection reads.
+
+[Notes](docs/domain/terms.md#veiled)
+
 #### Source UUID
 
 The compendium origin of an owned item, used for recipe-item and component matching.
@@ -1820,6 +1838,7 @@ Actor State (flags on the Actor document)
 |- salvageRuns (each active run carries resultOrder — the Player Result Order captured at START; see Result Order Asymmetry)
 |- gatheringRuns
 |- discoveredGatheringRealms ({ [realmId]: { discoveredAt, source, partyId?, sceneUuid?, sceneRegionUuid? } })
+|- discoveredResults ({ [recipeId]: { [componentId]: { discoveredAt } } }; Result Discovery of a Hidden Result, never recipe knowledge)
 `- discoveryProgress
 
 Owned Copy (flags on an actor-owned Foundry Item that IS one of a system's recipe items)
@@ -1929,6 +1948,7 @@ graph TD
         LR[LearnedRecipe]
         DP[DiscoveryProgress]
         DGR[DiscoveredGatheringRealms]
+        DRS[DiscoveredResults]
         OC[OwnedCopy: an actor-owned Item]
         CR -->|references| R
         SR -->|references| COMP
@@ -1936,6 +1956,7 @@ graph TD
         LR -->|references| R
         DP -->|references| R
         DGR -.->|actor discovery of| GREG
+        DRS -.->|which hidden results were made, per recipe| R
         OC -.->|IS, by system-scoped match tier| RID
         LR -.->|dangling sourceItemUuid, never a coupling| OC
     end

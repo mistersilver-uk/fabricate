@@ -72,10 +72,12 @@ Erasing frees one learning slot on the source book, but only when the character 
 A recipe learned by crafting or grant, one whose source copy is gone, and one whose book has no learning limit all free nothing.
 Such a row says so at the end of its **Learned from** line, so you know before you act.
 Erasing leaves the character's discovery progress on the recipe untouched, unlike the reset below.
+It also leaves the [hidden results]({% link crafting/recipes/what-players-see.md %}#how-a-discovery-works) the character has made in that recipe, so they stay unveiled.
 
 ## Resetting a Character's Knowledge
 
 The reset buttons at the top of the character's pane clear what they have learned, along with their discovery progress on those recipes.
+They also clear the [hidden results]({% link crafting/recipes/what-players-see.md %}#how-a-discovery-works) the character has made in those recipes, so those results read as secret again.
 
 - **Reset this system** clears the recipes learned in the selected crafting system.
 - **Reset all systems** clears every learned recipe across every crafting system, including leftover entries for recipes that no longer exist.
