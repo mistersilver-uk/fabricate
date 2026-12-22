@@ -1658,6 +1658,43 @@
     }
   },
   {
+    "spec": "<DataTable>",
+    "cap": "identity cell — a 28px tile, the name and a muted line; columns that give way below a width",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "Each row header is an identity: Wren and Quill have no art, so their portraits read their initials, and Idrin names an icon, so its tile is a record's. Last seen states the 480 rung, which the library column clears, so it is drawn.",
+    "props": {
+      "heading": "Characters",
+      "rowKey": "id",
+      "selectedKey": "idrin",
+      "columns": [
+        { "key": "who", "label": "Character", "cell": "identity", "rowHeader": true },
+        { "key": "party", "label": "Party" },
+        { "key": "last", "label": "Last seen", "hideBelow": 480 }
+      ],
+      "rows": [
+        {
+          "id": "wren",
+          "who": { "label": "Wren Ashdown", "sub": "Ashfall Company" },
+          "party": "Ashfall Company",
+          "last": "Day 14"
+        },
+        {
+          "id": "idrin",
+          "who": { "label": "Idrin Vale", "sub": "No party", "icon": "fas fa-hat-wizard" },
+          "party": "No party",
+          "last": "Day 12"
+        },
+        {
+          "id": "quill",
+          "who": { "label": "Quill" },
+          "party": "Ashfall Company",
+          "last": "Day 9"
+        }
+      ]
+    }
+  },
+  {
     "spec": "<TreeTable>",
     "draws": ".spec-head + .stage.col > div:nth-of-type(1)",
     "path": "src/ui/svelte/components/TreeTable.svelte",

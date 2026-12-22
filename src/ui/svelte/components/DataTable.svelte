@@ -132,13 +132,9 @@
   );
   const pressEmpty = () => onEmptyAction();
 
-  function keyOf(row, index) {
-    return typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey];
-  }
+  const keyOf = (row, index) => (typeof rowKey === 'function' ? rowKey(row, index) : row?.[rowKey]);
 
-  function direction(column) {
-    return sort?.key === column.key ? sort.dir : '';
-  }
+  const direction = (column) => (sort?.key === column.key ? sort.dir : '');
 
   function ariaSort(column) {
     if (!column.sortable || !onSort) return undefined;
@@ -194,16 +190,14 @@
 
   const act = (key, action) => onCellAction?.(key, action.id);
 
-  // The row header's id, written only beside an actions column, describes each action in its row,
-  // so a user tabbing through the actions hears whose they are. It ends `-_`, which no encoded part
-  // spells, so it never meets an action's id or the table's own.
+  // The row header's id, written only beside an actions column, describes each action in its row, so a user tabbing through the actions hears whose they are.
+  // It ends `-_`, which no encoded part spells, so it never meets an action's id or the table's own.
   const hasRowHeader = $derived(columns.some((column) => column.rowHeader));
   const hasActions = $derived(columns.some((column) => cellKind(column) === 'actions'));
   const rowHeaderId = (key) => `${stem}-${encodeIdPart(key)}-_`;
   const describedByRow = (key) => (hasRowHeader ? rowHeaderId(key) : undefined);
 
-  // An icon action's tooltip is its only visible name, so an unavailable one shows the name and
-  // then the reason; a worded action shows its name, so its tooltip is the reason alone.
+  // An icon action's tooltip is its only visible name, so an unavailable one shows the name and then the reason; a worded action shows its name, so its tooltip is the reason alone.
   function iconTooltip(action) {
     if (!action.disabledReason) return undefined;
     return localizeOr('FABRICATE.Common.DataTable.ActionTooltip', '{name} — {reason}', {
@@ -212,9 +206,11 @@
     });
   }
 
-  // Without a `cell` snippet, a selectable table's row header is a button carrying `aria-current`,
-  // the keyboard path to selection; its press and focus reach the row's own handlers.
+  // Without a `cell` snippet, a selectable table's row header is a button carrying `aria-current`, the keyboard path to selection; its press and focus reach the row's own handlers.
   const selectsByHeader = (c) => !cell && c.rowHeader && ['text', 'identity'].includes(cellKind(c));
+
+  const turnPage = (next) => onPageChange(next);
+  const changePerPage = (size) => onPerPageChange(size);
 </script>
 
 {#snippet actionButton(key, action)}
@@ -393,8 +389,8 @@
       pageSize={perPage}
       pageIndex={page}
       pageSizeOptions={perPageOptions}
-      onPageChange={(next) => onPageChange(next)}
-      onPageSizeChange={(size) => onPerPageChange(size)}
+      onPageChange={turnPage}
+      onPageSizeChange={changePerPage}
       density={pagerDensity === 'compact' ? 'compact' : 'default'}
       edge={pagerDensity === 'compact'}
       ariaLabel={paginationLabels?.ariaLabel ?? ''}
@@ -439,11 +435,15 @@
     background: var(--fab-danger-soft);
   }
 
-  /* A progress cell's percentage, "+N more" and empty lines ink in the secondary on a danger-toned row's fill. */
+  /* A progress cell's percentage, "+N more" and empty lines, and an identity's sub, ink in the secondary on a danger-toned row's fill. */
   :global(
     .fabricate-data-table
       .fabricate-data-table-row.is-tone-danger:not(.is-selected)
-      :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note)
+      :is(
+        .fabricate-data-table-progress-figure,
+        .fabricate-data-table-progress-note,
+        .fabricate-data-table-identity-sub
+      )
   ) {
     color: var(--fab-text-secondary);
   }

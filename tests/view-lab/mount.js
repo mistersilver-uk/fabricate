@@ -893,6 +893,8 @@ const LAB_SPECIMENS = Object.freeze({
   'published-duration-fields': () => import('./fixtures/PublishedDurationFields.svelte'),
   // A table of claims with every declarative cell, and a picker's token run.
   'published-data-tables': () => import('./fixtures/PublishedDataTables.svelte'),
+  // One identity table at five widths, each drawing one hideBelow rung fewer.
+  'published-data-table-identity': () => import('./fixtures/PublishedDataTableIdentity.svelte'),
   // An open list row a companion fills, a missing link, an empty table's action and a signed stepper.
   'published-ordered-fields': () => import('./fixtures/PublishedOrderedFields.svelte'),
   // Two ingredient-side groups, a box and a bare row, and a rolled result-side box.

@@ -258,6 +258,7 @@ const COMPOSED = Object.freeze({
   [`${COMPONENTS}/DataTable.svelte`]: [
     'Button',
     'Chip',
+    'DataTableIdentity',
     'DataTableProgress',
     'EmptyState',
     'IconButton',
@@ -298,11 +299,14 @@ const MUTED_RULES = Object.freeze({
     ),
     '.manager-chip.is-neutral': offFill('a row chip draws its own --fab-bg-2 ground'),
     '.manager-chip-remove': offFill('a cell chip draws no remove control'),
+    '.fabricate-data-table-identity-sub': overriddenBy(
+      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
+    ),
     '.fabricate-data-table-progress-figure': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
     ),
     '.fabricate-data-table-progress-note': overriddenBy(
-      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is(.fabricate-data-table-progress-figure, .fabricate-data-table-progress-note) )'
+      ':global( .fabricate-data-table .fabricate-data-table-row.is-tone-danger:not(.is-selected) :is( .fabricate-data-table-progress-figure, .fabricate-data-table-progress-note, .fabricate-data-table-identity-sub ) )'
     ),
     ...Object.fromEntries(
       [

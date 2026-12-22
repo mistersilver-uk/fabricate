@@ -1002,6 +1002,13 @@ const DATA_TABLE_TARGET = (key) => `${DATA_TABLES_GROUND} > [data-lab-data-table
 /** The 640px ground: the three-row table, the progress table and the picker's token run. */
 const DATA_TABLES_WINDOW = Object.freeze({ width: 780, height: 760 });
 
+/** The identity table fixture's ground and a copy by its column width. */
+const IDENTITY_GROUND = '[data-lab-data-table-identity]';
+const IDENTITY_COPY = (width) =>
+  `${IDENTITY_GROUND} > [data-lab-data-table-identity-width="${width}"]`;
+/** Sized to the fixture's 1060px column and its four rows of copies. */
+const IDENTITY_WINDOW = Object.freeze({ width: 1120, height: 980 });
+
 /** The published ordered fields fixture's ground and a target by its key. */
 const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
 const ORDERED_FIELD = (key) => `${ORDERED_FIELDS_GROUND} > [data-lab-ordered-field="${key}"]`;
@@ -3790,6 +3797,28 @@ export const CASES = Object.freeze([
       { container: '.window-content', target: DATA_TABLES_GROUND },
     ],
     position: DATA_TABLES_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-data-table-identity-specimen',
+    label:
+      "Specimen, mounted through the published seam — one Characters table five times on the window's --fab-bg-1 ground, in columns 1060, 960 and 760px wide, each on a row of its own, then 600 and 440px side by side. Its row header is an identity cell, each a plain selection button: Wren Ashdown, a 28px round portrait of a cave mouth, with Ashfall Company in muted ink under the name at weight 600; Idrin Vale, a 28px square record tile with a wizard's hat glyph over No party, the selected row with its accent bar; and Quill, a round tile reading QU with no line under it. The 1060px copy draws every column: Party, Underway, a mono figure at the column's end, Awaiting, Last seen and the State chip, Needs you on the warning tone, Underway untoned and Idle on the neutral tone. Each narrower copy draws one column fewer: the 960px copy drops Party, the 760px copy Underway too, the 600px copy Awaiting too and the 440px copy Last seen too, so it draws Character and State alone, each remaining column sharing the width and every header over its own cells. The frame cannot show the accessibility tree, which drops each hidden header and its cells together, nor the presses, which the mounted and rendered suites read",
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-data-table-identity' },
+    steps: [],
+    // The narrowest copy's identity row header, after its Last seen column has stopped drawing.
+    expectSelector: `${IDENTITY_COPY(440)} .fabricate-data-table-scroll.has-hide-below th[scope="row"] > button [data-data-table-identity]`,
+    expectContained: [
+      ...[1060, 960, 760, 600, 440].map((width) => ({
+        container: IDENTITY_GROUND,
+        target: IDENTITY_COPY(width),
+      })),
+      { container: '.window-content', target: IDENTITY_GROUND },
+    ],
+    position: IDENTITY_WINDOW,
     kinds: ['manager', 'specimen'],
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
