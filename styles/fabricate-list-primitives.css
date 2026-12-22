@@ -799,69 +799,8 @@
 }
 
 .fabricate-data-table .fabricate-data-table-scroll {
-  display: grid;
-  grid-template-columns: minmax(min-content, 1fr);
   min-width: 0;
   overflow-x: auto;
-}
-
-/* The table and both edge cues share the one grid cell; the track fills the box and is never under the table's min-content, so a table that fits lays out as it would in a block, in a box that shrinks to its content too. */
-.fabricate-data-table .fabricate-data-table-scroll > .fabricate-data-table-table {
-  grid-area: 1 / 1;
-}
-
-/* The sideways scroll cue: a shade held at each edge while content is hidden past it. Each is driven by the wrapper's own scroll, so a table that fits, whose scroll range is empty, runs no animation and draws neither; drawn over the rows, so a selected or toned row never covers it. An engine without scroll-driven animations would hold the last keyframe instead, a shade that never leaves, so it is given no cue. */
-@supports (animation-timeline: scroll()) {
-  .fabricate-data-table .fabricate-data-table-scroll::before,
-  .fabricate-data-table .fabricate-data-table-scroll::after {
-    content: "";
-    position: sticky;
-    z-index: 1;
-    grid-area: 1 / 1;
-    width: var(--fab-space-3);
-    opacity: 0;
-    pointer-events: none;
-    animation-duration: auto;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
-    animation-timeline: scroll(nearest inline);
-  }
-
-  .fabricate-data-table .fabricate-data-table-scroll::before {
-    left: 0;
-    justify-self: start;
-    background: linear-gradient(to right, var(--fab-overlay-dark-24), transparent);
-    animation-name: fabricate-data-table-edge-in;
-    animation-range: 0 var(--fab-space-3);
-  }
-
-  .fabricate-data-table .fabricate-data-table-scroll::after {
-    right: 0;
-    justify-self: end;
-    background: linear-gradient(to left, var(--fab-overlay-dark-24), transparent);
-    animation-name: fabricate-data-table-edge-out;
-    animation-range: calc(100% - var(--fab-space-3)) 100%;
-  }
-}
-
-@keyframes fabricate-data-table-edge-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes fabricate-data-table-edge-out {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
 }
 
 /* The table's own box, its head and its rows clear core's element rules for tables, which stripe rows and band the head; the doubled root out-ranks them wherever they are declared. */
@@ -926,6 +865,8 @@
 }
 
 .fabricate-data-table.fabricate-data-table .fabricate-data-table-head {
+  /* A `minWidth` floor on the `col` and each cell holds the whole column, padding included. */
+  box-sizing: border-box;
   padding: 0 var(--fab-space-3) var(--fab-space-2) 0;
   color: var(--fab-text-subtle);
   text-align: left;
@@ -939,6 +880,7 @@
 }
 
 .fabricate-data-table.fabricate-data-table .fabricate-data-table-cell {
+  box-sizing: border-box;
   padding: var(--fab-space-2) var(--fab-space-3) var(--fab-space-2) 0;
   border-top: 1px solid var(--fab-border);
   color: var(--fab-text-secondary);
@@ -1059,12 +1001,6 @@
   padding: var(--fab-space-2) var(--fab-space-3);
   border-top: 1px solid var(--fab-border);
   background: var(--fab-bg-1);
-}
-
-/* A column's `minWidth` floor, written on its `col` and on each of its cells, holds the whole column, padding included, in every engine. */
-.fabricate-data-table.fabricate-data-table .fabricate-data-table-head,
-.fabricate-data-table.fabricate-data-table .fabricate-data-table-cell {
-  box-sizing: border-box;
 }
 
 /* An identity row header's button wraps the tile and both lines as one box, so its focus ring encloses the 28px tile rather than cutting through it. */

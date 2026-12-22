@@ -55,11 +55,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TABLE, 'DataTable');
 
 describe('the module sheet and every component style against the published DataTable', () => {
-  it('names its root in 54 selectors, 53 of which a published table can match', () => {
+  it('names its root in 47 selectors, 46 of which a published table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 54);
+    assert.equal(shipped.length, 47);
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
-    assert.equal(reachingOf(shipped).length, 53);
+    assert.equal(reachingOf(shipped).length, 46);
     assert.deepEqual(staleAncestors(TABLE, shipped, publishedManagerClasses()), []);
   });
 

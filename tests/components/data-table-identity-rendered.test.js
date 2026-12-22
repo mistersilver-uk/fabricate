@@ -2,8 +2,8 @@
  * The published `DataTable`'s identity cell and the layout it leans on, measured in Chromium on the
  * markup the seam draws: a long name cutting before its column falls below its floor, art that
  * cannot draw falling back, the row-header button's focus ring enclosing the tile, the second line's
- * ink on every row ground, the first column never hidden, a table with a rung in a flex row, and the
- * sideways scroll cue, drawn only while content is hidden past an edge and over every row ground.
+ * ink on every row ground, the first column never hidden, and a table with a rung in a flex
+ * row.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -15,9 +15,9 @@ import { dataTablePage, drawnDataTables } from '../helpers/publishedDataTablePag
 const LONG = 'Wren Ashdown of the Ashfall Company, Keeper of the Herb Garden';
 const LONG_SUB = 'Ashfall Company, on the long road home to Brindle';
 const OTHERS = Object.freeze([
-  { key: 'underway', label: 'Underway', cell: 'figure' },
-  { key: 'awaiting', label: 'Awaiting action' },
-  { key: 'last', label: 'Last seen' },
+  { key: 'underway', label: 'Now', cell: 'figure' },
+  { key: 'awaiting', label: 'Awaits' },
+  { key: 'last', label: 'Seen' },
 ]);
 const row = (id, who, extra = {}) => ({
   id,
@@ -66,9 +66,9 @@ const TABLES = {
   // A first column that is no row header, stating a rung it must ignore.
   first: {
     columns: [
-      { key: 'last', label: 'Last seen', hideBelow: 640 },
+      { key: 'last', label: 'Seen', hideBelow: 640 },
       { key: 'who', label: 'Character', cell: 'identity', hideBelow: 900 },
-      { key: 'awaiting', label: 'Awaiting action' },
+      { key: 'awaiting', label: 'Awaits' },
     ],
     rows: [row('wren', { label: 'Wren' })],
     rowKey: 'id',
@@ -78,7 +78,7 @@ const TABLES = {
   rung: table({}, [row('wren', { label: 'Wren' })], {
     columns: [
       { key: 'who', label: 'Character', cell: 'identity', rowHeader: true },
-      { key: 'last', label: 'Last seen', hideBelow: 480 },
+      { key: 'last', label: 'Seen', hideBelow: 480 },
     ],
   }),
 };
@@ -89,7 +89,6 @@ const SPOTS = [
   ),
   ['art', 900],
   ['grounds', 900],
-  ['grounds', 300],
   ['first', 300],
 ];
 
@@ -104,8 +103,7 @@ before(async () => {
   );
   hosts.push(
     `<div data-spot="flex" style="display:flex;width:900px"><div style="flex:none;width:200px"></div>${drawn.rung}</div>`,
-    `<div data-spot="block" style="width:900px">${drawn.rung}</div>`,
-    `<div data-spot="shrink" style="display:flex;width:900px"><div style="flex:0 1 auto">${drawn.grounds}</div></div>`
+    `<div data-spot="block" style="width:900px">${drawn.rung}</div>`
   );
   browser = await chromium.launch();
   tab = await browser.newPage({ viewport: { width: 1300, height: 900 } });
@@ -265,113 +263,5 @@ describe('a DataTable’s first column and its box, rendered', () => {
       )
     );
     assert.deepEqual(widths, [700, 900]);
-  });
-});
-
-describe('the sideways scroll cue, rendered', () => {
-  /** Each edge cue's opacity in the spot's scroll box, scrolled to `to` ('start', 'middle' or 'end'). */
-  const cuesAt = (spot, to) =>
-    tab.evaluate(
-      async ([at, place]) => {
-        const scroll = document.querySelector(`[data-spot="${at}"] .fabricate-data-table-scroll`);
-        const range = scroll.scrollWidth - scroll.clientWidth;
-        scroll.scrollLeft = { start: 0, middle: range / 2, end: range }[place];
-        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        const opacity = (pseudo) => Number(getComputedStyle(scroll, pseudo).opacity);
-        return { range, before: opacity('::before'), after: opacity('::after') };
-      },
-      [spot, to]
-    );
-
-  it('shades only the edge content is hidden past, at the start, the middle and the end', async () => {
-    assert.deepEqual(await cuesAt('floor-300', 'start'), { range: 112, before: 0, after: 1 });
-    assert.deepEqual(await cuesAt('floor-300', 'middle'), { range: 112, before: 1, after: 1 });
-    assert.deepEqual(await cuesAt('floor-300', 'end'), { range: 112, before: 1, after: 0 });
-    await cuesAt('floor-300', 'start');
-  });
-
-  it('draws no cue on a table that fits', async () => {
-    assert.deepEqual(await cuesAt('floor-1200', 'start'), { range: 0, before: 0, after: 0 });
-  });
-
-  it('starts the cue only where the engine can drive it, or its last keyframe would never leave', async () => {
-    const parents = await tab.evaluate(() => {
-      const found = [];
-      const walk = (rules) => {
-        for (const rule of rules) {
-          if (rule.style?.animationTimeline.startsWith('scroll')) {
-            const parent = rule.parentRule;
-            found.push(parent instanceof CSSSupportsRule ? parent.conditionText : 'unguarded');
-          }
-          if (rule.cssRules) walk(rule.cssRules);
-        }
-      };
-      for (const sheet of document.styleSheets) walk(sheet.cssRules);
-      return [...new Set(found)];
-    });
-    assert.deepEqual(parents, ['(animation-timeline: scroll())']);
-  });
-
-  /**
-   * The spot's scroll box photographed, with the cue as shipped or with its rules taken away. No
-   * element takes the pointer meanwhile, and the pointer the hover check left on a row is moved,
-   * so a hover ground Chromium re-applies on its own timer never differs between the two shots.
-   * The shot stops 12px short of the box's top and bottom, inside the frame's 11px radius, whose
-   * corners Chromium anti-aliases a few levels apart from one composite to the next; both side
-   * edges, where a cue would draw, are photographed down every row.
-   */
-  async function shot(spot, cue) {
-    const still = await tab.addStyleTag({ content: '* { pointer-events: none !important; }' });
-    await tab.mouse.move(0, 0);
-    const off = cue
-      ? null
-      : await tab.addStyleTag({
-          content: `.fabricate-data-table .fabricate-data-table-scroll { display: block !important; }
-            .fabricate-data-table .fabricate-data-table-scroll::before,
-            .fabricate-data-table .fabricate-data-table-scroll::after { display: none !important; }`,
-        });
-    const box = tab.locator(`[data-spot="${spot}"] .fabricate-data-table-scroll`);
-    await box.scrollIntoViewIfNeeded();
-    const { x, y, width, height } = await box.boundingBox();
-    const image = await tab.screenshot({ clip: { x, y: y + 12, width, height: height - 24 } });
-    await off?.evaluate((node) => node.remove());
-    await still.evaluate((node) => node.remove());
-    return image;
-  }
-
-  it('leaves a table that fits pixel for pixel as it was', async () => {
-    for (const spot of ['floor-1200', 'grounds-900', 'plain-420', 'first-300', 'shrink']) {
-      assert.ok((await shot(spot, true)).equals(await shot(spot, false)), spot);
-    }
-  });
-
-  it('draws over a selected or toned row, which never covers it', async () => {
-    assert.equal((await cuesAt('grounds-300', 'start')).after, 1, 'the table scrolls');
-    for (const index of [1, 2, 3]) {
-      const clip = await tab.evaluate((at) => {
-        const scroll = document.querySelector(
-          '[data-spot="grounds-300"] .fabricate-data-table-scroll'
-        );
-        const box = scroll.querySelectorAll(':scope tbody tr')[at].getBoundingClientRect();
-        const edge = scroll.getBoundingClientRect().right;
-        return { x: edge - 12, y: box.top + 2, width: 12, height: box.height - 4 };
-      }, index);
-      const cued = await tab.screenshot({ clip });
-      const off = await tab.addStyleTag({
-        content:
-          '.fabricate-data-table .fabricate-data-table-scroll::after { display: none !important; }',
-      });
-      const bare = await tab.screenshot({ clip });
-      await off.evaluate((node) => node.remove());
-      assert.ok(!cued.equals(bare), `row ${index}: the row's ground covers the cue`);
-    }
-    const edge = await tab.evaluate(() => {
-      const scroll = document.querySelector(
-        '[data-spot="grounds-300"] .fabricate-data-table-scroll'
-      );
-      const style = getComputedStyle(scroll, '::after');
-      return { zIndex: style.zIndex, position: style.position };
-    });
-    assert.deepEqual(edge, { zIndex: '1', position: 'sticky' });
   });
 });

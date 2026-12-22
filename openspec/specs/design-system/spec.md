@@ -3118,7 +3118,6 @@ The `rowHeader` column and the first column MUST NOT hide, whatever rung they st
 Each rung is a static container rule, the column's `col`, `th` and `td`s `display:none`, and only a table with a rung is a size container, filling the box it sits in, a block or its share of a flex row; a caller that passes neither an identity cell, a rung nor a floor renders the HTML it rendered before.
 A column's `width` is the width it prefers, which the table's automatic layout may narrow; its `minWidth` MUST hold the whole column, padding included, in every engine, so it is written on the `col` and on each of the column's cells with `border-box` sizing, and the table scrolls in its own wrapper to keep it.
 A column its rung hides MUST add no floor.
-While content lies past an edge of that wrapper, the edge MUST show a shade drawn over the whole table there, every row ground included; a table that fits MUST draw none and stay pixel for pixel as it was, so the shade is driven by the wrapper's own scroll and is absent where an engine cannot drive it.
 An actions cell holds the row's verbs at the column's end, each `{ id, label, icon, role, disabled, disabledReason }`: one with a glyph is an `IconButton` named by its label, one without a `Button` showing it, both at the 28px rung, so a row of actions keeps a row's height and clears the 24px pointer floor.
 A disabled action is unavailable rather than disabled: it stays in the tab order, writes `aria-disabled`, and its `disabledReason` is its description, so a keyboard user who reaches it is told why; an icon action's tooltip shows its label and then the reason, and a worded one's the reason alone.
 Each action is also described by its row's header cell, so a user tabbing through a column of repeated verbs hears whose row each acts on.
@@ -3143,7 +3142,7 @@ Sorting is the header's alone: a sortable column's header is the sort control, a
 #### Scenario: Floors scroll rather than crush
 
 - **WHEN** the drawn columns' `minWidth` floors add up to more than the box the table scrolls in
-- **THEN** every drawn column keeps its floor and the table scrolls sideways, shaded at the edge content lies past
+- **THEN** every drawn column keeps its floor and the table scrolls sideways
 - **AND** a long identity name cuts with an ellipsis inside its column's floor rather than widen it
 
 ### Requirement: Validation is one screen everywhere

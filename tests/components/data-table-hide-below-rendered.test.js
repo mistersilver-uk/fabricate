@@ -458,16 +458,6 @@ describe('a DataTable column’s minWidth, rendered in Firefox', () => {
             `${width}: the hidden Note adds width`
           );
         }
-        const cue = await sheet.evaluate(() => {
-          const box = document.querySelector(
-            '[data-tracking="floor-800"] .fabricate-data-table-scroll'
-          );
-          return {
-            driven: CSS.supports('animation-timeline', 'scroll()'),
-            drawn: ['::before', '::after'].map((edge) => getComputedStyle(box, edge).content),
-          };
-        });
-        if (!cue.driven) assert.deepEqual(cue.drawn, ['none', 'none'], 'no cue it cannot drive');
       } finally {
         await engine.close();
       }

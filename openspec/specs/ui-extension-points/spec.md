@@ -2948,7 +2948,7 @@ Each group states the accepted values of every key that entry publishes.
     `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
     `sortable` `true` draws the header as a sort button while `onSort` is passed.
     `width` is a CSS length, the width the column prefers, which a narrow table may still narrow.
-    `minWidth` is a CSS length the column never goes below, read as `width` is: where the drawn columns' floors do not fit, the table scrolls sideways in its own box, shaded at an edge that content lies past, rather than crush a column; a column without `minWidth` sizes as it did before it was added.
+    `minWidth` is a CSS length the column never goes below, read as `width` is: where the drawn columns' floors do not fit, the table scrolls sideways in its own box rather than crush a column; a column without `minWidth` sizes as it did before it was added.
     `hideBelow` is `480`, `640`, `900` or `1024`: while the box the table scrolls in is narrower than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so each drawn cell stays under its own header, and the hidden column keeps no floor.
     Any other value, and any value on the `rowHeader` column or the first column, draws the column at every width; a hidden column's sort button and actions are out of reach at that width.
     A table with a `hideBelow` column takes the width of the box it is placed in, not of its content, so the companion places it in a box that has a width, a block or a flex row.

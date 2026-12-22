@@ -5683,7 +5683,7 @@ A list whose rows are not compared column by column is a list of [`ListRow`](#li
 
 `width` is a CSS length, the width the column prefers; when the window is narrow, the table can still make the column narrower than that.
 `minWidth` is a CSS length the column never goes below.
-When the columns' floors don't fit, the table scrolls sideways in its own box, and, in a browser that runs scroll-driven animations, such as Foundry's desktop app, a shade at an edge shows that more of the table lies past it.
+When the columns' floors don't fit, the table scrolls sideways in its own box.
 Leave `minWidth` out and the column sizes as it did before; a value the browser can't read sets nothing, as with `width`.
 `hideBelow` is `480`, `640`, `900` or `1024`.
 While the box the table scrolls in is narrower than that many pixels, the column's header and every one of its cells are not drawn, and they leave the accessibility tree together, so a narrow window keeps the columns you can't spare.
