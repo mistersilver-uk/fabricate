@@ -1194,6 +1194,11 @@
   max-width: 180px;
 }
 
+/* The subject cell shrinks with the name cell around it, so it never draws over the line controls. */
+.fabricate-picker-row:has(> .manager-recipe-subject-controls) > .manager-recipe-option-name-field > .manager-recipe-option-chosen {
+  min-width: min(180px, 100%);
+}
+
 .fabricate-picker-row:has(> .manager-recipe-subject-controls) > .manager-recipe-option-controls {
   margin-inline-start: auto;
 }

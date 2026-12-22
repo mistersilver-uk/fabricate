@@ -364,6 +364,21 @@ describe('the line controls on the real editor at the 1024x640 floor', () => {
   });
 });
 
+/** A routed result set's list at the 1024px floor. */
+const FLOOR_LIST = 734;
+
+/** The gap between each chosen subject cell and the line controls after it, the list `width` wide. */
+function subjectGaps([selector, width]) {
+  const container = document.querySelector(selector);
+  container.style.cssText = `width: ${width}px; max-width: none; min-width: 0; flex: none`;
+  return [...container.querySelectorAll(':scope > .is-result')].flatMap((row) => {
+    const cell = row.querySelector('.manager-recipe-option-chosen');
+    const controls = row.querySelector('.manager-recipe-subject-controls');
+    if (!cell || !controls) return [];
+    return [controls.getBoundingClientRect().left - cell.getBoundingClientRect().right];
+  });
+}
+
 /** The narrowest width at which every row of `list` holds one line, with the wrap rules off. */
 function narrowestOneLine(selector) {
   const container = document.querySelector(selector);
@@ -423,7 +438,7 @@ describe('the result-row wrap rules over the real editor rows', () => {
       // A routed result set's list is 734px wide at the 1024px floor, the narrowest a flat row meets
       // there, so the rule stays under it.
       assert.ok(
-        RULE.flat < 734,
+        RULE.flat < FLOOR_LIST,
         `the flat rule ${RULE.flat}px leaves the floor's rows on one line`
       );
       const name = await page.evaluate(
@@ -438,6 +453,14 @@ describe('the result-row wrap rules over the real editor rows', () => {
         [FLAT, fit.flat]
       );
       assert.ok(name >= 140, `the name keeps ${name}px at the narrowest one-line width`);
+      for (const width of [fit.flat, FLOOR_LIST]) {
+        const gaps = await page.evaluate(subjectGaps, [FLAT, width]);
+        assert.ok(gaps.length > 0, 'a chosen subject is measured');
+        assert.ok(
+          gaps.every((gap) => gap >= 0),
+          `at ${width}px the subject cell clears its line controls: ${gaps}`
+        );
+      }
       // The rules sit 8 to 12 px above Arial's fit, which Signika's wider glyphs eat.
       for (const key of ['flat', 'members']) {
         const margin = RULE[key] - (fit[key] - 1);
