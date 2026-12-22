@@ -1290,6 +1290,7 @@ describe('each entry matches its component declaration', () => {
         'TreeTable.onSelectRow: 1',
         'TreeTable.onCheck: 2',
         'TreeTable.onEmptyAction: 0',
+        'TreeTable.onReorder: 3',
       ],
       'a forwarded argument needs a mounted clause on its type'
     );

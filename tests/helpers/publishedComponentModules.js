@@ -78,11 +78,15 @@ export const PUBLISHED_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/dragPayload.js',
   'src/ui/svelte/util/dropUtils.js',
   'src/ui/svelte/util/treeTableRows.js',
+  'src/ui/svelte/util/treeTableWords.js',
+  'src/ui/svelte/util/treeTableIds.js',
+  'src/ui/svelte/util/treeTableMoves.js',
 ]);
 
 export const PUBLISHED_RUNE_MODULES = Object.freeze([
   'src/ui/publishedComponents.svelte.js',
   'src/ui/svelte/util/typeaheadCombobox.svelte.js',
+  'src/ui/svelte/util/treeTableMover.svelte.js',
 ]);
 
 export const PUBLISHED_COMPILED_MODULES = Object.freeze([

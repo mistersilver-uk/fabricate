@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Published TreeTable — grips, drags and drop zones</title>
+    <!--
+      Served by `tests/components/tree-table-reorder-rendered.test.js` from a Vite dev server, so
+      `mount.js` can mount the real `TreeTable` through the real published seam. The rules below
+      are the fixture's Foundry stand-ins, as `tests/fixtures/popover/index.html` states them.
+    -->
+    <link rel="stylesheet" href="/@tree-table-reorder-styles/fabricate.css" />
+    <style data-fixture-chrome>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #0b0a13;
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+      }
+
+      .application {
+        position: absolute;
+        inset: 20px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #17161f;
+        border: 1px solid #3b3a48;
+      }
+
+      .application > .window-content {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 16px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body class="vtt game theme-dark">
+    <script type="module" src="/tests/fixtures/tree-table-reorder/mount.js"></script>
+  </body>
+</html>

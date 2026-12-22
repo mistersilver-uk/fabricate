@@ -1328,6 +1328,21 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onEmptyAction: { kind: 'callback', required: false },
           idStem: optional,
           density: optional,
+          reorderable: optional,
+          onReorder: { kind: 'callback', required: false },
+          ...Object.fromEntries(
+            [
+              'reparent',
+              'pinLocked',
+              'announcementTemplate',
+              'gripLabel',
+              'topDropHeadLabel',
+              'topDropLabel',
+              'topRefusedLabel',
+              'filtered',
+              'parentTemplate',
+            ].map((key) => [key, optional])
+          ),
           search: slot,
           actions: slot,
         },

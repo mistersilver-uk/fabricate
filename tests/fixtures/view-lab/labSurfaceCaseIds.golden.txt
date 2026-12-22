@@ -118,6 +118,12 @@ manager-published-option-cards-multiple
 manager-published-select-tree-search
 manager-published-select-tree-inline
 manager-published-tree-table-specimen
+manager-published-tree-table-search
+manager-published-tree-table-search-empty
+manager-published-tree-table-drag-into
+manager-published-tree-table-drag-after
+manager-published-tree-table-drag-end
+manager-published-tree-table-drag-refused
 published-standalone
 published-standalone-light
 published-standalone-select-open

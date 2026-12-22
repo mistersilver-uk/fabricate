@@ -204,11 +204,20 @@ const ENTRY_EVENTS = Object.freeze({
         'tests/components/published-tint-swatches-mounted.test.js: the keyboard on the published TintSwatches',
     },
   },
-  // A key on a focused row moves, opens, checks or selects.
+  // A key on a focused row moves, opens, checks or selects; a drop on a row or a zone moves.
   TreeTable: {
     onkeydown: {
       tag: 'div',
       heldBy: 'tests/components/tree-table-mounted.test.js: the keyboard on the TreeTable',
+    },
+    ondrop: {
+      tag: 'div',
+      heldBy: 'tests/components/tree-table-reorder-mounted.test.js: the TreeTable drag',
+    },
+    // A drag begun on a grip selects its row.
+    ondragstart: {
+      tag: 'span',
+      heldBy: 'tests/components/tree-table-reorder-mounted.test.js: the TreeTable drag',
     },
   },
   SelectionCheckbox: {

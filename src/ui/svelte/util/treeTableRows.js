@@ -133,3 +133,37 @@ export function countTemplateFor(template, count) {
   const member = count === 1 ? template.one : template.other;
   return typeof member === 'string' ? member : '';
 }
+
+/** The trimmed, lower-cased words of a search, or `''` when `query` is not a non-blank string. */
+export const queryText = (query) =>
+  typeof query === 'string' ? query.trim().toLocaleLowerCase() : '';
+
+/**
+ * The rows whose `label` holds `query`, and every child of a parent whose label does, in drawn
+ * order, as one flat level: each at level 1 with no children, its `sub` the parent's label put
+ * through `inParent` (a `{parent}` filler) before any note of its own, joined by `·`.
+ */
+export function filteredNodesOf(nodes, query, inParent) {
+  const words = queryText(query);
+  const labelOf = (id) => String(nodes.find((node) => node.id === id)?.row.label ?? '');
+  const hit = (label) => label.toLocaleLowerCase().includes(words);
+  const matches = nodes.filter(
+    (node) => hit(String(node.row.label ?? '')) || (node.parentId && hit(labelOf(node.parentId)))
+  );
+  return matches.map((node, index) => {
+    const note = typeof node.row.sub === 'string' ? node.row.sub.trim() : '';
+    const sub = [node.parentId ? inParent(labelOf(node.parentId)) : '', note]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      ...node,
+      parentId: '',
+      level: 1,
+      row: { ...node.row, sub },
+      childIds: [],
+      posinset: index + 1,
+      setsize: matches.length,
+      last: false,
+    };
+  });
+}
