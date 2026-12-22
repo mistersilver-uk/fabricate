@@ -387,7 +387,8 @@
 
 <div
   bind:this={tablistNode}
-  class={`fabricate-tabs ${containerClass}${fill ? ' is-fill' : ''}`}
+  class={`fabricate-tabs ${containerClass}`}
+  class:is-fill={fill}
   role="tablist"
   aria-label={ariaLabel || undefined}
   {...rest}
