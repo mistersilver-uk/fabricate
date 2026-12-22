@@ -2110,7 +2110,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibi
 
 A **Hidden Result** is veiled for one reader when the reader's character has not made it through this recipe, the reader is not a GM and the system's mode reads disclosures.
 A veiled row carries the stand-in only, with no id, name, image, tags, essences, complications, description or uuid of the component.
-One predicate decides it for every projection, the Crafting tab, the Journal and chat alike.
+One predicate decides it for the Crafting tab, the Journal and the Inventory tab.
+A chat card has no single reader, so it names the stand-in for any hidden result the craft did not award.
 The reader that answers the question fails closed: a projection built without one veils every hidden result.
 
 Canonical mapping: `resultIdentityReader` (`src/ui/presenters/resultIdentity.js`)
