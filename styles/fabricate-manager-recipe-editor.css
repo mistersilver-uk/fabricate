@@ -1302,6 +1302,7 @@
 
   .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > .manager-recipe-option-remove {
     order: 1;
+    margin-inline-start: auto;
   }
 
   .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) > .manager-recipe-option-controls > :is(.manager-recipe-option-divider, .manager-recipe-range-cell) {

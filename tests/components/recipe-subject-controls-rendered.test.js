@@ -215,6 +215,7 @@ function auditRows() {
       const first = buttons[0].getBoundingClientRect().left;
       const gap = first - name.getBoundingClientRect().right;
       const body = row.querySelector('[data-recipe-hidden-body]');
+      const remove = row.querySelector('.manager-recipe-option-remove');
       const rowBox = row.getBoundingClientRect();
       const bodyBox = body?.getBoundingClientRect();
       const style = getComputedStyle(row);
@@ -223,6 +224,7 @@ function auditRows() {
         id: row.closest('[data-recipe-option-id], [data-recipe-group-id]')?.id ?? '',
         line,
         gap,
+        removeInset: remove ? rowBox.right - remove.getBoundingClientRect().right : null,
         hittable,
         overflow: row.scrollWidth > row.clientWidth + 1,
         bodyFull: body ? bodyBox.width >= inner - 2 : null,
@@ -287,6 +289,10 @@ describe('the line controls on the real editor at the 1024x640 floor', () => {
           assert.ok(
             row.gap >= 0 && row.gap <= 12,
             `controls follow the name cell: ${JSON.stringify(row)}`
+          );
+          assert.ok(
+            row.removeInset === null || row.removeInset <= 16,
+            `remove ends the row: ${JSON.stringify(row)}`
           );
           assert.ok(row.right <= 1024, `inside the window: ${JSON.stringify(row)}`);
         }
