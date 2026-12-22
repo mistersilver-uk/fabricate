@@ -526,8 +526,8 @@ A Fabricate that predates the `ink` value `accent` draws the tile as unset and r
   `describe('DataTable')` lists the `columns` key and not its kinds, so a companion checks `describe('EditorTabs').props` for `fill`, which shipped with the cell, before it relies on the column, and draws the share in text where it is absent.
 - `LogList`'s `rowActions`, `idStem` and `onRowAction`, `onRowAction` as a `callback` key, and the `sub`, `chips` (with a chip's `struck` and `struckLabel`), `icon`, `ink`, `hidden`, `tag`, `details` and `actions` members of its `entries`, were added at `version` 1: an added optional key or member is additive, so the entry's `version` did not change.
   A Fabricate that predates them refuses `rowActions` with `"rowActions" is not a data attribute`, and likewise `idStem` and `onRowAction`, but draws an entry's new members as nothing and refuses none of them, so a companion detects all of them through `describe('LogList').props.rowActions`.
-- `DataTable`'s `'identity'` cell kind and a column's `hideBelow` were added at `version` 1: the kind is a value of the existing `columns` key and `hideBelow` a member of its items, so the entry's `version` did not change.
-  A Fabricate that predates them refuses neither, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", and draws a `hideBelow` column at every width; `describe` cannot show either, so a companion that must tell them apart reads Fabricate's module version.
+- `DataTable`'s `'identity'` cell kind and a column's `hideBelow` and `minWidth` were added at `version` 1: the kind is a value of the existing `columns` key and `hideBelow` and `minWidth` members of its items, so the entry's `version` did not change.
+  A Fabricate that predates them refuses none, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and gives a `minWidth` column no floor; `describe` cannot show either, so a companion that must tell them apart reads Fabricate's module version.
 - `Stepper`'s `signed` format draws a negative number with the true minus sign, U+2212, at `version` 1: the drawn character changed and the value reported did not, so the entry's `version` did not change, and a Fabricate that predates it draws a hyphen-minus, which `describe` cannot show.
 - `TierTrack`'s `progress` and the `bar` value of its `layout` were added at `version` 1: an added optional key or accepted value is additive, so the entry's `version` did not change.
   A Fabricate that predates `progress` refuses it with `"progress" is not a data attribute`, which `describe` shows by leaving the key out of `props`, and one that predates `bar` reads the unknown `layout` as `row`.
@@ -2939,7 +2939,7 @@ Each group states the accepted values of every key that entry publishes.
 - **`DataTable`.**
   - It is the design system's table (`<DataTable>` in the library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
     A list whose rows are not compared column by column is a list of `ListRow`s, not a table.
-  - `columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, moreTemplate, hideBelow }`, one for each column in order.
+  - `columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, minWidth, moreTemplate, hideBelow }`, one for each column in order.
     `key` is the row member the column reads, unique among the columns.
     `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
     `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
@@ -2948,6 +2948,8 @@ Each group states the accepted values of every key that entry publishes.
     `sortable` `true` draws the header as a sort button while `onSort` is passed.
     `hideBelow` is `480`, `640`, `900` or `1024`: while the table's own width is less than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so each drawn cell stays under its own header.
     Any other value, and any value on a `rowHeader` column, draws the column at every width; a table with a `hideBelow` column takes its width from the box it is placed in, not from its content, so the companion places it in a box that has a width.
+    `width` is the column's preferred width, which the table's automatic layout may still narrow; `minWidth` is a CSS length the column never shrinks below, passed as `width` is, so the table scrolls in its own overflow box instead of crushing the column.
+    A column hidden by its `hideBelow` adds no floor, and a column without `minWidth` sizes as it did before it was added.
   - `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
     A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
     A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
@@ -2960,6 +2962,7 @@ Each group states the accepted values of every key that entry publishes.
     Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.
     A bar's optional `tag` is `{ label, title, tone }`: `label` and `title` are final display text, and `tone` is a chip cell tone, `'neutral'` unless it is one of `'positive'`, `'warning'`, `'info'`, `'danger'` or `'accent'`.
     It draws a `Chip` at the `list` density before the label, and its `title` is the chip's tooltip; a `tag` with a blank `label` draws nothing, and the chip MUST NOT be drawn over the track at any cell width.
+    A `'progress'` column MUST NOT be narrower than its bars' chips, shortest tracks and percentages, so no percentage leaves its cell; a table too narrow for them scrolls.
     Each bar is a compact 6px `FillBar` with `role="progressbar"`, named by `aria-labelledby` its label's own text, described by its tag's label and title when it has one, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
     The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar the companion lists past the third; with N of 0 there is no line.
     The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so the companion words it in the world's language.

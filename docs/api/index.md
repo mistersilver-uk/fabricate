@@ -5673,7 +5673,7 @@ const surface = fabUi.mount('EditorValidationSurface', {
 
 `DataTable` draws the design system's table (`<DataTable>` in the design-system library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
 A list whose rows are not compared column by column is a list of [`ListRow`](#listrow)s, not a table.
-`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, moreTemplate, hideBelow }`, one for each column in order.
+`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, minWidth, moreTemplate, hideBelow }`, one for each column in order.
 `key` is the row member the column reads, unique among the columns.
 `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
 `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
@@ -5683,6 +5683,9 @@ A list whose rows are not compared column by column is a list of [`ListRow`](#li
 `hideBelow` is `480`, `640`, `900` or `1024`: while the table is narrower than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so a narrow window keeps the columns you can't spare and each drawn cell stays under its own header.
 Any other value, and any value on a `rowHeader` column, draws the column at every width.
 A table with a `hideBelow` column takes its width from the box you place it in, not from its content, so give that box a width.
+`width` is only the width a column prefers: a narrow window can still squeeze it.
+`minWidth` is a CSS length below which the column never shrinks, so the table scrolls sideways in its own box instead, and it is passed as `width` is, a value the browser can't read setting nothing.
+A column that `hideBelow` has hidden adds no floor, so a narrow window keeps only the floors of the columns it draws; leave `minWidth` out and the column sizes as it did before.
 
 `cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
@@ -5696,6 +5699,7 @@ Its `value` is a number from 0 to 1, drawn as that share of the track and as a w
 Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.
 A bar's optional `tag` is `{ label, title, tone }`: `label` and `title` are final display text, and `tone` is a chip cell tone, `'neutral'` unless it is one of `'positive'`, `'warning'`, `'info'`, `'danger'` or `'accent'`.
 It draws a [`Chip`](#chip) at the `list` density before the label, the way a group-held task is marked "Group", and its `title` is the chip's tooltip; a `tag` with a blank `label` draws nothing, and the chip is never drawn over the track, whatever the width.
+A progress column is never narrower than its bars' chips, shortest tracks and percentages, so no percentage leaves its cell: a window too narrow for them scrolls the table.
 Each bar is a compact 6px [`FillBar`](#fillbar) with `role="progressbar"`, named by `aria-labelledby` its label's own text, described by its tag's label and title when it has one, and carrying `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` as the whole-number percentage; the percentage after the track is hidden from assistive technology, so the value is read once.
 The first three bars are drawn, a label wider than its share is cut with an ellipsis and carries its full text as its `title`, and a line after them reads "+N more", where N is `more` plus every bar you list past the third; with N of 0 there is no line.
 The column's `moreTemplate`, final display text with `{count}` standing for N, replaces that English line, as `+{count} more`, so word it in the world's language.
@@ -5709,7 +5713,7 @@ It draws a 28px tile, then `label` at weight 600 over `sub` in the muted ink, ea
 The tile is an [`Avatar`](#avatar) of `art`, else of the label's initials, as a character's portrait is, and, where you give `icon`, a [`Medallion`](#medallion) of `art`, else of the glyph, as a record's tile is.
 The tile is decoration, so `label` and `sub` are the cell's words, and on a `rowHeader` column of a table you pass `onSelectRow` the identity is the selection button's content, named by them.
 Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of `label`.
-A Fabricate that predates the `'identity'` cell and `hideBelow`, added at `version` 1, refuses neither, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", and draws a `hideBelow` column at every width; `describe` cannot show either, so read Fabricate's module version where you must tell them apart.
+A Fabricate that predates the `'identity'` cell, `hideBelow` and `minWidth`, added at `version` 1, refuses none of them, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", draws a `hideBelow` column at every width and a `minWidth` column with no floor; `describe` cannot show either, so read Fabricate's module version where you must tell them apart.
 An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.

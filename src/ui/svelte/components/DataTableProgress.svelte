@@ -21,7 +21,8 @@
     label and title. The label column's floor is the chip, so the track gives way before the chip is
     overlapped at any width.
   - A cell with no bar and an `empty` draws that text as one muted line in the "+N more" line's ink.
-  - Every part may shrink, so the cell holds in a narrow column and wherever its row is laid out.
+  - The cell's min-content is each bar's chip, shortest track and percentage, so a table gives the
+    column at least that, or scrolls, and no percentage leaves its cell; the label and track give way first.
 -->
 <script>
   import Chip from './Chip.svelte';
