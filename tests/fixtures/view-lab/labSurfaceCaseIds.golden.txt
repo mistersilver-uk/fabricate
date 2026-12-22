@@ -146,3 +146,4 @@ player-test-companion-surface
 interactables-browser-tools
 interactables-config-configured
 interactables-manager-list
+manager-recipe-edit-results-hidden-light

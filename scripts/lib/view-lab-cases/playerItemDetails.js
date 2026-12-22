@@ -34,19 +34,34 @@ const openRecipe = (id, name) => [
 const press = (key) => ({ selector: `[data-details-key="${key}"]` });
 const dialog = (key) => `[data-item-details="${key}"]`;
 const DESCRIPTION = '[data-item-details-description]';
+const SHORT = '[data-item-details-context][data-tone="short"]';
 const NARROW = { width: 1024, height: 640 };
 
-/** One `pcd-` case: the recipe opened, the row pressed and the dialog claimed. */
-function detailsCase({ id, label, state, recipe, key, expect = DESCRIPTION, ...rest }) {
+/**
+ * One details case: the recipe opened, the row pressed and the dialog claimed by `expect` inside
+ * it, `on` on the dialog itself and `without` absent from it.
+ */
+function detailsCase({
+  id,
+  label,
+  state,
+  recipe,
+  key,
+  expect = DESCRIPTION,
+  on = '',
+  without = '',
+  query = {},
+  ...rest
+}) {
   return playerCase({
     id,
     label: `Player app — Crafting item details, ${label}`,
     smokeLabels: [],
     reaches: 'beyond',
-    query: { tab: 'crafting', resultRowState: state },
+    query: { tab: 'crafting', resultRowState: state, ...query },
     steps: [...openRecipe(recipe[0], recipe[1]), press(key)],
     expectTab: 'crafting',
-    expectSelector: `${dialog(key)}:has(${expect})`,
+    expectSelector: `${dialog(key)}${on}${without && `:not(:has(${without}))`}:has(${expect})`,
     expectCenterHit: `${dialog(key)} ${expect}`,
     kinds: ['player', 'crafting'],
     sourceMatches: BY_MODE[recipe[2] ?? 'simple'],
@@ -65,6 +80,7 @@ export const CASES = Object.freeze([
     recipe: HORSESHOE,
     key: 'tool:sm-tool-hammer',
     expect: '[data-item-details-owned]',
+    without: DESCRIPTION,
   }),
   detailsCase({
     id: 'player-crafting-item-details-ingredient-short',
@@ -72,7 +88,7 @@ export const CASES = Object.freeze([
     state: 'disclosure-short',
     recipe: RUNEBLADE,
     key: 'ingredient:rw-set-stock-g1:0',
-    expect: '[data-item-details-context]',
+    expect: SHORT,
   }),
   detailsCase({
     id: 'player-crafting-item-details-sheet',
@@ -88,6 +104,7 @@ export const CASES = Object.freeze([
     state: 'disclosure-details',
     recipe: HORSESHOE,
     key: 'result:sm-r-horseshoe-shoe',
+    expect: '[data-item-details-description][data-item-details-empty]',
   }),
   detailsCase({
     id: 'player-crafting-item-details-tool',
@@ -102,7 +119,7 @@ export const CASES = Object.freeze([
     state: 'disclosure-details',
     recipe: HORSESHOE,
     key: 'tool:sm-tool-quench',
-    expect: '[data-item-details-context]',
+    expect: SHORT,
   }),
   detailsCase({
     id: 'player-crafting-item-details-choice',
@@ -110,7 +127,7 @@ export const CASES = Object.freeze([
     state: 'disclosure-details',
     recipe: HORSESHOE,
     key: 'result:nails-iron',
-    expect: '[data-item-details-context]',
+    expect: '[data-item-details-context][data-context="choice"]',
   }),
   detailsCase({
     id: 'player-crafting-item-details-undiscovered',
@@ -118,6 +135,15 @@ export const CASES = Object.freeze([
     state: 'disclosure-hidden',
     recipe: RUNEBLADE,
     key: 'result:rw-res-master',
+    on: '[data-item-details-veiled]',
+  }),
+  detailsCase({
+    id: 'player-crafting-item-details-veiled-fallback',
+    label: 'a veiled result whose author wrote no hint',
+    state: 'disclosure-hidden',
+    recipe: RUNEBLADE,
+    key: 'result:rw-res-slag',
+    on: '[data-item-details-veiled]',
   }),
   detailsCase({
     id: 'player-crafting-item-details-discovered',
@@ -125,7 +151,17 @@ export const CASES = Object.freeze([
     state: 'disclosure-discovered',
     recipe: RUNEBLADE,
     key: 'result:rw-res-master',
+    on: '[data-item-details-discovered]',
     expect: '[data-item-details-sheet]',
+  }),
+  detailsCase({
+    id: 'player-crafting-item-details-light',
+    label: 'a component with the Item sheet permitted, in the light colour scheme',
+    state: 'disclosure-details',
+    recipe: RUNEBLADE,
+    key: 'ingredient:rw-set-stock-g2:0',
+    expect: '[data-item-details-sheet]',
+    query: { colorScheme: 'light' },
   }),
   detailsCase({
     id: 'player-crafting-item-details-long-narrow',
@@ -138,20 +174,48 @@ export const CASES = Object.freeze([
   }),
   playerCase({
     id: 'player-crafting-results-hidden',
-    label: 'Player app — Crafting outputs with veiled results and a veiled choice member',
+    label: 'Player app — Crafting outputs with a veiled choice member',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'disclosure-hidden' },
+    steps: openRecipe(HORSESHOE[0], HORSESHOE[1]),
+    expectTab: 'crafting',
+    expectSelector:
+      '.fabricate-app:has([data-io-output="group"] [data-details-key="result:nails-steel"] i.fa-question)',
+    expectCenterHit: '[data-io-output="group"] [data-details-key="result:nails-steel"]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: BY_MODE.simple,
+  }),
+  playerCase({
+    id: 'player-crafting-tier-results-hidden',
+    label: 'Player app — Crafting outcome tiers with a veiled yield',
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting', resultRowState: 'disclosure-hidden' },
     steps: openRecipe(RUNEBLADE[0], RUNEBLADE[1]),
     expectTab: 'crafting',
     expectSelector:
-      '.fabricate-app' +
-      ':has([data-recipe-section="outcome-tiers"] [data-details-key="result:rw-res-master"] i.fa-question)' +
-      ':has([data-io-output="group"] [data-details-key="result:pick-slag"] i.fa-question)',
+      '.fabricate-app:has([data-recipe-section="outcome-tiers"] [data-details-key="result:rw-res-master"] i.fa-question)',
     expectCenterHit:
       '[data-recipe-section="outcome-tiers"] [data-details-key="result:rw-res-master"]',
     kinds: ['player', 'crafting'],
     sourceMatches: BY_MODE.routedByCheck,
+  }),
+  playerCase({
+    id: 'player-crafting-row-focus',
+    label: 'Player app — Crafting openable row under keyboard focus',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'disclosure-details' },
+    steps: [
+      ...openRecipe(HORSESHOE[0], HORSESHOE[1]),
+      { selector: '[data-details-key="tool:sm-tool-hammer"]', press: 'Tab' },
+    ],
+    expectTab: 'crafting',
+    expectSelector: '[data-details-key]:focus-visible',
+    expectCenterHit: '[data-details-key]:focus-visible',
+    kinds: ['player', 'crafting'],
+    sourceMatches: BY_MODE.simple,
   }),
   playerCase({
     id: 'player-crafting-progressive-hidden',

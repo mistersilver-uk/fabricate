@@ -1,4 +1,5 @@
 manager-recipe-edit-results-hidden
+manager-recipe-edit-results-hidden-light
 manager-recipe-edit-results-hidden-narrow
 manager-recipe-edit-results-group-hidden-narrow
 manager-recipe-edit-results-all-of-hidden-narrow

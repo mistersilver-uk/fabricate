@@ -6,9 +6,13 @@ player-crafting-item-details-tool
 player-crafting-item-details-tool-missing
 player-crafting-item-details-choice
 player-crafting-item-details-undiscovered
+player-crafting-item-details-veiled-fallback
 player-crafting-item-details-discovered
+player-crafting-item-details-light
 player-crafting-item-details-long-narrow
 player-crafting-results-hidden
+player-crafting-tier-results-hidden
+player-crafting-row-focus
 player-crafting-progressive-hidden
 player-crafting-run-discovery
 player-journal-yield-hidden

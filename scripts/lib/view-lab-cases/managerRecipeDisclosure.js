@@ -16,6 +16,7 @@ const SOURCES = Object.freeze([
 
 const NARROW = { width: 1024, height: 640 };
 const HIDE_ON = '[data-recipe-disclosure-hide][aria-pressed="true"]';
+const HIDDEN_BODY = '[data-recipe-hidden-body]';
 const OPEN = '[data-recipe-disclosure-open]';
 const LIT = `${OPEN}.is-pressed`;
 const DIALOG = '[data-recipe-disclosure-dialog]';
@@ -53,15 +54,23 @@ export const CASES = Object.freeze([
       'Manager — Recipe edit results, a lit row, an unlit row and a hidden result with its body',
     query: BLADE,
     steps: edit('rw-r-blade', 'results'),
-    expectSelector: `.fabricate-manager:has([data-recipe-hidden-body]):has(${HIDE_ON}):has(${LIT})`,
+    expectSelector: `.fabricate-manager:has(${HIDDEN_BODY}):has(${HIDE_ON}):has(${LIT})`,
     expectCenterHit: first(HIDE_ON),
+  }),
+  editorCase({
+    id: 'manager-recipe-edit-results-hidden-light',
+    label: 'Manager — Recipe edit results, lit row buttons in the light colour scheme',
+    query: { ...BLADE, colorScheme: 'light' },
+    steps: edit('rw-r-blade', 'results'),
+    expectSelector: `.fabricate-manager:has(${HIDDEN_BODY}):has(${HIDE_ON}):has(${LIT})`,
+    expectCenterHit: first(LIT),
   }),
   editorCase({
     id: 'manager-recipe-edit-results-hidden-narrow',
     label: 'Manager — Recipe edit results with a hidden result at the declared floor',
     query: BLADE,
     steps: edit('rw-r-blade', 'results'),
-    expectSelector: `.fabricate-manager:has([data-recipe-hidden-body]):has(${HIDE_ON})`,
+    expectSelector: `.fabricate-manager:has(${HIDDEN_BODY}):has(${HIDE_ON})`,
     expectCenterHit: first(HIDE_ON),
     ...RESPONSIVE,
   }),
@@ -73,7 +82,7 @@ export const CASES = Object.freeze([
       selector: GROUP('sm-r-horseshoe-nails'),
       scroll: true,
     }),
-    expectSelector: `${GROUP('sm-r-horseshoe-nails')} ${HIDE_ON}`,
+    expectSelector: `${GROUP('sm-r-horseshoe-nails')}:has(${HIDE_ON}):has(${HIDDEN_BODY})`,
     expectCenterHit: `${GROUP('sm-r-horseshoe-nails')} ${HIDE_ON}`,
     ...RESPONSIVE,
   }),
@@ -85,7 +94,7 @@ export const CASES = Object.freeze([
       selector: GROUP('sm-r-horseshoe-kit-draw'),
       scroll: true,
     }),
-    expectSelector: `${GROUP('sm-r-horseshoe-kit-draw')} ${HIDE_ON}`,
+    expectSelector: `${GROUP('sm-r-horseshoe-kit-draw')}:has(${HIDE_ON}):has(${HIDDEN_BODY})`,
     expectCenterHit: `${GROUP('sm-r-horseshoe-kit-draw')} ${HIDE_ON}`,
     ...RESPONSIVE,
   }),
@@ -94,7 +103,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit progressive results with a hidden stage at the declared floor',
     query: { system: 'lab-herbalism', resultRowState: 'disclosure-progressive' },
     steps: edit('hb-r-grind', 'results'),
-    expectSelector: `.fabricate-manager [data-recipe-result-row]:has(${HIDE_ON})`,
+    expectSelector: `.fabricate-manager [data-recipe-result-row]:has(${HIDE_ON}):has(${HIDDEN_BODY})`,
     expectCenterHit: first(HIDE_ON),
     ...RESPONSIVE,
   }),
@@ -128,7 +137,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit what players see, Component text on a hidden result',
     query: BLADE,
     steps: [...edit('rw-r-blade', 'results'), { selector: first(OPEN) }],
-    expectSelector: `${DIALOG}:has([data-recipe-disclosure-source])`,
+    expectSelector: `${DIALOG}[data-description-heading="once-crafted"][data-observer-state="some"]:has([data-recipe-disclosure-source])`,
     expectCenterHit: DONE,
   }),
   editorCase({
@@ -148,7 +157,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit what players see on a Tool nobody holds Observer access to',
     query: DETAILS,
     steps: [...edit('sm-r-horseshoe', 'tools'), { selector: `${OPEN}[aria-label*="Anvil"]` }],
-    expectSelector: `${DIALOG}:has([data-recipe-disclosure-modes])`,
+    expectSelector: `${DIALOG}[data-observer-state="none"]:has([data-recipe-disclosure-modes])`,
     expectCenterHit: DONE,
   }),
 ]);

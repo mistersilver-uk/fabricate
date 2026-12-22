@@ -126,7 +126,9 @@ function seedDetails(barQuantity) {
 
 /** The Runeblade's Masterwork results, hidden: one named, one a bare stand-in. */
 function hideRunebladeResults(content) {
-  const { recipe } = recipeAndSystem(content, 'rw-r-blade', 'disclosure-hidden');
+  const { recipe, system } = recipeAndSystem(content, 'rw-r-blade', 'disclosure-hidden');
+  // Every roll clears the Masterwork margin, so a craft always reaches the hidden tier.
+  system.craftingCheck.routed.rollFormula = '1d20 + 30';
   componentOf(content, 'rw-blade-master').description = BLADE_TEXT;
   const master = recipe.resultGroups.find((group) => group.id === 'rw-grp-master');
   master.results = [
@@ -146,10 +148,7 @@ function hideRunebladeResults(content) {
       id: 'rw-res-slag',
       componentId: 'rw-slag',
       quantity: 2,
-      disclosure: {
-        hidden: true,
-        hiddenHint: 'You’ll find out what this is once you’ve made it.',
-      },
+      disclosure: { hidden: true },
     },
     {
       id: 'rw-res-pick',
