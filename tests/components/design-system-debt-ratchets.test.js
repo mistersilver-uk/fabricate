@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): one STATE_TINTS entry, the selected first cell's ground, joins the one registry of state fills.
 /**
  * The design-system debt gates: each measures its corpus at the base commit and in the working
  * tree, and fails on an offender that appeared or grew, unless a
