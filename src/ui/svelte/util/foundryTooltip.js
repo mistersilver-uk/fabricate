@@ -18,18 +18,21 @@ export const foundryTooltips = Object.freeze({
   /**
    * Holds `element`'s `aria-describedby` at `read()` whenever it changes, after `tooltip` while the
    * open tooltip is `element`'s, because Foundry's tooltip writes `tooltip` alone on open and
-   * removes the attribute on close, and without `tooltip` while `repeats()` says the tooltip's text is
-   * the description's, which a reader would otherwise say twice; returns the stop.
+   * removes the attribute on close, and without `tooltip` when `repeats` says the tooltip's text is
+   * the description's, which a reader would otherwise say twice; returns the stop. Called again with
+   * a new `repeats` it corrects an open tooltip's at once.
    */
-  holdDescribedBy(element, read, repeats = () => false) {
-    const observer = new MutationObserver(() => {
+  holdDescribedBy(element, read, repeats = false) {
+    const hold = () => {
       const ids = read();
       if (!ids) return;
-      const held = foundryTooltips.owns(element) && !repeats() ? `tooltip ${ids}` : ids;
+      const held = foundryTooltips.owns(element) && !repeats ? `tooltip ${ids}` : ids;
       if (element.getAttribute('aria-describedby') !== held) {
         element.setAttribute('aria-describedby', held);
       }
-    });
+    };
+    const observer = new MutationObserver(hold);
+    if (foundryTooltips.owns(element)) hold();
     observer.observe(element, { attributeFilter: ['aria-describedby'] });
     return () => observer.disconnect();
   },

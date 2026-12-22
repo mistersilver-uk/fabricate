@@ -63,7 +63,7 @@ ListRow is shipped; a browse list's loading and error forms are `ListState`'s, n
 ListRow draws every form in one root and its `aside` by one render tag, so the seam's `aside` element is never moved while it is requested; `leading`, `badges` and `meta` move with `onOpen` and `trailing` with the selectable form, as that group states.
 HistoricalRunDetail and StageCard are the initial independent result-row callers.
 
-Pagination's opt-in `density="compact"` presentation MUST keep the range, arrows and page-size control in one row while they fit, and when they do not MUST keep the range whole and wrap the controls under it, while retaining accessible page-position and page-size labels.
+Pagination's opt-in `density="compact"` presentation MUST keep the range, arrows and page-size control in one row while they fit, and when they do not MUST wrap the page-size control, then the arrows, under the range, which stays whole while it fits the bar's own width, while retaining accessible page-position and page-size labels.
 The default presentation and arithmetic MUST remain unchanged for callers that do not opt in.
 Compact controls MUST retain at least 24px hit areas, and both landmarks MUST retain their caller-supplied names.
 The page-size control is a `SegmentedControl` (SegmentedControl `inline` density in a compact pager), named by the visible "Per page" caption through `aria-labelledby` (the caption stays visible in a compact pager, where only the page-position label is visually hidden), and is not rendered when the sorted union of `pageSizeOptions` and `pageSize` holds fewer than two values.

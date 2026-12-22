@@ -194,8 +194,9 @@
   );
 
   // Foundry's tooltip says this text, so a description that is the same text is not said again.
-  const repeatsTooltip = () =>
-    descriptionText.trim() === String(dataTooltipText ?? tooltipText).trim();
+  const repeatsTooltip = $derived(
+    descriptionText.trim() === String(dataTooltipText ?? tooltipText).trim()
+  );
 
   const tip = createFocusTooltip(tooltips, {
     current: () => ({ text: tooltipText, off: disabled }),

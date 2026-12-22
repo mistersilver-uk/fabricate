@@ -3016,8 +3016,8 @@ Credits stay", which a screen reader may read after the name as its own settings
 A `description` that is not a string, or is blank, writes none, and nothing is coerced.
 Fabricate draws it inside the button as an element hidden from every user, so it is never drawn, never joins the name and moves nothing, and names that element in the button's `aria-describedby`, after any ids you pass in `aria-describedby`.
 `description` is the hint a screen reader is given and `tooltip` the one a sighted user is shown, but while a tooltip is open Foundry describes the button by it too, so give the two different words, because a screen reader may then read both.
-When `description` and `tooltip` are the same text, ignoring white space at either end, Fabricate leaves `tooltip` out and names the description alone, so a screen reader says it once.
-While `description` is drawn and a tooltip Foundry opened on the button is open, whichever way it opened, Fabricate writes the button's `aria-describedby` as `tooltip` followed by your ids and the description's, so a screen reader is given the tooltip and then the description under keyboard focus too, and once the tooltip has closed Fabricate writes back your ids and the description's, so you restore nothing then.
+When `description` and `tooltip` are the same text, ignoring white space at either end, Fabricate leaves Foundry's `tooltip` id out of the button's `aria-describedby` and names the description alone, so a screen reader says it once; the tooltip still shows.
+Otherwise, while `description` is drawn and a tooltip Foundry opened on the button is open, whichever way it opened, Fabricate writes the button's `aria-describedby` as `tooltip` followed by your ids and the description's, so a screen reader is given the tooltip and then the description under keyboard focus too, and once the tooltip has closed Fabricate writes back your ids and the description's, so you restore nothing then.
 A `disabled`, `busy` or `unavailable` button keeps its description; a keyboard user never reaches a disabled one, so its description never says why it is disabled, and does reach an `unavailable` one, whose description says why.
 `pressed` is `true`, `false` or absent, and makes the button a toggle: Fabricate writes `aria-pressed` with that value, so a screen reader announces a toggle button that is pressed or not pressed, and absence writes no attribute, so the button is no toggle.
 `true` draws the pressed face whatever the visual role, at rest and under the pointer: a solid accent tile, its label in the ink drawn on the accent.
@@ -4328,7 +4328,7 @@ While focus is inside the pager it stays drawn, and it is removed once focus lea
 Two pagers on one screen take distinct names, because a screen-reader user moves between landmarks by name.
 `landmarks` is `'both'` or `'nav'` and defaults to `'both'`; a value outside the set draws `'both'`, and nothing is coerced.
 `ruled` is `true` or `false`, and `true` when absent: only the literal `false` takes the bar's own top rule off, for a pager you already frame, as inside a `FilterBar` card, at either `density`, and nothing else about the bar changes; Fabricate coerces nothing, so `'false'` or `0` draws the rule.
-A `'compact'` bar given less width than its range, arrows and page-size control need keeps the range whole and wraps the controls under it, rather than shrinking the range away.
+A `'compact'` bar given less width than its range, arrows and page-size control need keeps the range whole while it fits the bar's own width and wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
 `'both'` draws the pager as a region named by `ariaLabel` holding a navigation named by `navLabel`, two landmarks.
 `'nav'` draws the same pager with no region, so its navigation, named by `navLabel`, is its one landmark, for a screen showing several paged lists.
 `ariaLabel` is still required there, and an empty one throws `Pagination requires a non-empty "ariaLabel"`, though it names nothing; pass the list's name, as "Recipes", so the pager still reads sensibly if a later `update` draws `'both'`.
@@ -6591,7 +6591,7 @@ What it gives you and what it leaves to you:
 - In a Foundry 14 detached window the module sheet is present, so a mount made there is drawn in the theme Fabricate reads from its own document element at `mount`.
   A later theme change reaches a standalone style root in Fabricate's own document and none in a detached window.
 - A normal declaration in an unlayered sheet of the host's outranks the module sheet that draws the component, at any specificity.
-  The exception is `transition` under reduced motion, which the module sheet states `!important`.
+  There are two exceptions, which the module sheet states `!important`: `transition` under reduced motion, and the `background` of the selected row's first cell in a `DataTable`, so a pinned first column's own ground cannot hide the selection.
   Your own module sheet, one its manifest gives no `layer`, loads in `layer(modules)` beside Fabricate's, where specificity and then order decide.
 - A document sheet disables every control in its form when the document is not editable, so mount after `super._onRender`.
 - A component is drawn under the standalone style root only where its admission test holds.

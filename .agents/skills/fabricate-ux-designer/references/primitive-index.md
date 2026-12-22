@@ -83,7 +83,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 | A labelled side-panel section | `<Rail>` | `src/ui/svelte/components/Rail.svelte` | `label` in muted ink, `children` | Near-neighbour primitives are routed by a stated rule |
 | An inspector's frame and foot | `<InspectorPanel>` | `src/ui/svelte/apps/manager/InspectorPanel.svelte` | `children`, `foot` snippet, `footClass`, border edge | Screens are composed from published recipes |
 | A browse screen's filter row | `<FilterBar>` | `src/ui/svelte/components/FilterBar.svelte` | `children`, `ariaLabel`, one bordered box the host insets; published through `api.ui` | The filter bar is a bordered box that every host insets |
-| Paging a list | `<Pagination>` | `src/ui/svelte/components/Pagination.svelte` | `totalCount`/`pageSize`/`pageIndex`, `pageSizeOptions`, `density` default/compact, `persistent`, `multiPageOnly` | Dense result rows and compact rail pagination retain their meaning |
+| Paging a list | `<Pagination>` | `src/ui/svelte/components/Pagination.svelte` | `totalCount`/`pageSize`/`pageIndex`, `pageSizeOptions`, `density` default/compact, `ruled` (`false` drops the top rule), `persistent`, `multiPageOnly` | Dense result rows and compact rail pagination retain their meaning |
 
 ## Lists and tables
 

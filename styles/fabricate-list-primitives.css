@@ -443,7 +443,7 @@
   border-radius: 7px;
 }
 
-/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar given less width than its parts need wraps the controls under the range, which keeps its own width, instead of shrinking the range away. */
+/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar given less width than its parts need wraps the page-size control, then the arrows, under the range, instead of shrinking the range away. */
 .fabricate-pagination.fabricate-pagination.is-compact {
   flex-wrap: wrap;
   gap: var(--fab-space-2);
@@ -965,7 +965,7 @@
   background: var(--fab-surface-active);
 }
 
-/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell grounds on --fab-bg-2, important, and draws the wash as a layer behind its content, so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. */
+/* The selected row's accent bar, drawn by its first cell so the table's own geometry never moves. The first cell grounds on --fab-bg-2, important, and draws the wash as a layer behind its content, so a companion's unlayered ground on a pinned first column, which hides the scrolled cells under it, cannot lose the highlight. The cell is a stacking context, so a panel opened from it is portaled, never drawn past it. */
 .fabricate-data-table .fabricate-data-table-row.is-selected > .fabricate-data-table-cell:first-child {
   position: relative;
   isolation: isolate;

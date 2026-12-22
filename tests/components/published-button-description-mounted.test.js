@@ -256,6 +256,18 @@ describe('the published Button, description beside aria-describedby and busy', (
       `tooltip ${recomposed}`,
       'differing texts'
     );
+    const words = (text) =>
+      update({ description: DESCRIPTION, tooltip: text, 'aria-describedby': HINT_ID });
+    words(DESCRIPTION);
+    await settle();
+    assert.equal(updated.getAttribute('aria-describedby'), recomposed, 'made equal while open');
+    words('Rewinds the clock');
+    await settle();
+    assert.equal(
+      updated.getAttribute('aria-describedby'),
+      `tooltip ${recomposed}`,
+      'made to differ while open'
+    );
     handle.destroy();
   });
 

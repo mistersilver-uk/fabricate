@@ -40,11 +40,12 @@ const glyphOf = (id) =>
     const glyph = trigger.querySelector('i.fa-gem');
     if (!glyph) return null;
     const label = trigger.textContent.trim();
+    const words = [...trigger.querySelectorAll('*')].find(
+      (node) => node.children.length === 0 && node.textContent.trim() === label
+    );
     return {
       hidden: glyph.getAttribute('aria-hidden'),
-      before: Boolean(
-        glyph.compareDocumentPosition(trigger.lastChild) & Node.DOCUMENT_POSITION_FOLLOWING
-      ),
+      before: Boolean(glyph.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING),
       label,
     };
   }, id);
