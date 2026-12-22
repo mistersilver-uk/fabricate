@@ -11,7 +11,7 @@
   | `currentIndex` | integer | `-1` | An index into `tiers` as passed; anything not an in-range integer reaches nothing. |
   | `direction` | `'ascending'` \| `'descending'` | `'ascending'` | Reached is `index <= currentIndex`, or `>=` when descending; an unknown value reads ascending. |
   | `layout` | `'row'` \| `'column'` \| `'bar'` | `'row'` | An unknown value reads row. |
-  | `progress` | 0–100 | `0` | Read in `bar` alone: how far the current tier is filled, as `FillBar`'s `value`. It is clamped, and anything that is not a number reads 0. |
+  | `progress` | 0–100 | `0` | Read in `bar` alone: how far the current tier is filled, as `FillBar`'s `value`. It is clamped, and anything that is not a number reads 0; pass 100 for the top tier. |
   | `ariaLabel` / `currentLabel` / `reachedLabel` / `aheadLabel` | string | — | Required: the list's name, and each tier's state text. |
   | `hint` | string | `''` | A sentence beneath the track, the distance remaining in `bar`; nothing draws when empty. |
   | `class` | class string | `''` | Declared for Fabricate's own callers and not published. |
@@ -21,9 +21,11 @@
 
   Invariants:
   - In `bar` a reached tier fills 100, the current one `progress` and an ahead one 0; each bar is a
-    `progressbar` named by its tier whose `aria-valuetext` is that tier's state text, and the
-    caption (`name figure`, the current tier bold) hides the name it repeats; the name ellipsises
-    and the figure stays whole, and a nameless tier is named by its figure.
+    `progressbar` named "name figure" whose `aria-valuetext` is that tier's state text, and the
+    caption (the current tier bold) is `aria-hidden`, because the bar's name already says it; the
+    name ellipsises and the figure stays whole, and a nameless tier is named by its figure.
+  - A reached tier's fill takes its `valence` (success, danger or neutral) and no accent is
+    offered, so a caller colours a faction ladder by each tier's sign: an absent valence is success.
   - `valence` (`positive`, `negative`, `neutral`; absent reads positive, unknown neutral) tones a
     reached tier only, the current one included — pinned by `tests/components/tier-track-mounted.test.js`.
   - `.fab-tier-track-hidden` restates the module's visually hidden set, because a companion's
@@ -97,8 +99,7 @@
       fill: isCurrent ? reading : reached ? 100 : 0,
       tone: BAR_TONES[valence] ?? 'neutral',
       state: isCurrent ? currentLabel : reached ? reachedLabel : aheadLabel,
-      label: tier.name || tier.figure || undefined,
-      title: [tier.name, tier.figure].filter(Boolean).join(' ') || undefined,
+      label: [tier.name, tier.figure].filter(Boolean).join(' ') || undefined,
     };
   }
 </script>
@@ -152,8 +153,8 @@
             >
               <FillBar value={rung.fill} tone={rung.tone} density="compact" />
             </span>
-            <span class="fab-tier-track-caption" title={rung.title}
-              >{#if rung.name}<span class="fab-tier-track-name" aria-hidden="true">{rung.name}</span
+            <span class="fab-tier-track-caption" title={rung.label} aria-hidden="true"
+              >{#if rung.name}<span class="fab-tier-track-name">{rung.name}</span
                 >{/if}{#if rung.figure}<span class="fab-tier-track-figure"
                   >{rung.name ? ' ' : ''}{rung.figure}</span
                 >{/if}</span

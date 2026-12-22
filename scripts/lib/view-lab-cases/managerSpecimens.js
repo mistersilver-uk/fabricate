@@ -1066,7 +1066,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-published-tier-track-bar-specimen',
     label:
-      'Specimen, mounted through the published seam — Tier track, bar layout: four tiers in equal columns, the first full, the second part-filled with a bold caption, the last two empty, and the distance remaining beneath. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
+      'Specimen, mounted through the published seam — Tier track, bar layout: a friendly ladder of four tiers in equal columns, the neutral base tier full, the positive second part-filled with a bold caption, the last two empty, and the distance remaining beneath; then a hostile descending ladder whose current tier is part-filled and whose reached tier below it is full, both in the danger tone. The frame draws inside the manager window, so ancestor independence is proved by the mounted suite’s bare-target clauses, not by this frame',
     // Beyond the smoke: no Fabricate screen renders it; a companion mounts it through `api.ui`.
     reaches: 'beyond',
     smokeLabels: [],

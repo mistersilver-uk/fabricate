@@ -124,12 +124,12 @@ describe('TierTrack, bar layout', () => {
     );
   });
 
-  it('names each bar by its tier and announces the current, reached or ahead label', async () => {
+  it('names each bar "name figure" and announces the current, reached or ahead label', async () => {
     const target = await mount({ progress: 40 });
     const bars = items(target).map(barOf);
     assert.deepEqual(
       bars.map((bar) => bar.getAttribute('aria-label')),
-      ['Stranger', 'Ally', 'Sworn friend', 'Champion']
+      ['Stranger 0', 'Ally +5', 'Sworn friend +12', 'Champion +20']
     );
     assert.deepEqual(
       bars.map((bar) => bar.getAttribute('aria-valuetext')),
@@ -168,11 +168,21 @@ describe('TierTrack, bar layout', () => {
     assert.ok(captions.every((caption) => !caption.querySelector('.fab-tier-track-figure')));
   });
 
-  it('hides the caption name from assistive technology and keeps the figure', async () => {
+  it('hides the whole caption from assistive technology, the bar’s name already saying it', async () => {
     const target = await mount({});
-    const caption = items(target)[1].querySelector('.fab-tier-track-caption');
-    assert.equal(caption.firstElementChild.getAttribute('aria-hidden'), 'true');
-    assert.ok(!caption.querySelector('.fab-tier-track-figure').hasAttribute('aria-hidden'));
+    for (const li of items(target)) {
+      const caption = li.querySelector('.fab-tier-track-caption');
+      assert.equal(caption.getAttribute('aria-hidden'), 'true');
+      assert.ok(textOf(caption).length > 0, 'the caption stays visible text');
+    }
+  });
+
+  it('names the bar by its name alone when a tier has no figure', async () => {
+    const target = await mount({ tiers: [{ name: 'Thorpe' }, { name: 'Hamlet' }] });
+    assert.deepEqual(
+      items(target).map((li) => barOf(li).getAttribute('aria-label')),
+      ['Thorpe', 'Hamlet']
+    );
   });
 
   it('tones a reached tier by valence: absent reads success, unknown neutral, negative danger', async () => {
@@ -223,8 +233,6 @@ describe('TierTrack, bar layout', () => {
     assert.equal(caption.children.length, 2);
     assert.ok(caption.children[0].classList.contains('fab-tier-track-name'));
     assert.ok(caption.children[1].classList.contains('fab-tier-track-figure'));
-    assert.equal(caption.children[0].getAttribute('aria-hidden'), 'true');
-    assert.ok(!caption.children[1].hasAttribute('aria-hidden'), 'the figure stays readable');
   });
 
   it('draws the hint beneath the list as the distance remaining', async () => {

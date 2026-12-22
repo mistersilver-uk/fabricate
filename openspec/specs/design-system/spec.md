@@ -242,11 +242,12 @@ In its row layout its badge leads with a location-dot glyph.
 In `row` and `column`, every other tier carries visually hidden reached or ahead text, so its state is never told by colour alone; in `bar` the state is each bar's value text.
 `row` is the badge track, drawn through the shared `Chip`; `column` is the ladder whose rungs carry a figure and notes.
 `bar` draws each tier as one `FillBar` over a caption reading its name and figure, side by side in equal columns: a reached tier's bar is full, the current tier's is filled to `progress` and an ahead tier's is empty, and the current tier's caption is bold.
-A bar's tone follows the tier's valence, so a reached tier reads success, danger or neutral and an ahead tier neutral.
-Each bar is a `progressbar` named by its tier, whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`, and the caption hides the name the bar already announces; `hint` states the distance remaining.
+A bar's tone follows the tier's valence, so a reached tier reads success, danger or neutral and an ahead tier neutral, and no accent fill is offered: a caller who wants another tone needs a new valence, not an override.
+A caller colours a faction ladder by each tier's sign (`positive` above zero, `neutral` at zero, `negative` below), because an absent valence draws success.
+Each bar is a `progressbar` named "name figure", whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`, and the caption is hidden from assistive technology because the bar's name already says it; `hint` states the distance remaining.
 A name that does not fit takes the ellipsis while the figure stays whole, the caption's `title` reads the full name and figure, and a tier with no name is named by its figure.
 Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn order, `currentIndex`, `direction` (`ascending` or `descending`), `layout` (`row`, `column` or `bar`), `progress`, `hint`, and the required final-text labels `ariaLabel`, `currentLabel`, `reachedLabel` and `aheadLabel`.
-`progress` runs 0 to 100 as `FillBar`'s `value` does, is read in `bar` alone, is clamped, and a value that is not a number reads 0.
+`progress` runs 0 to 100 as `FillBar`'s `value` does, is read in `bar` alone, is clamped, and a value that is not a number reads 0; a caller passes 100 for the top tier, which has no next tier.
 `valence` is `positive` (the default), `negative` or `neutral`.
 An unknown `direction` or `layout` reads as `ascending` or `row`, and a `currentIndex` that is not an in-range integer reaches nothing.
 It is stated, never operated: it has no event.
