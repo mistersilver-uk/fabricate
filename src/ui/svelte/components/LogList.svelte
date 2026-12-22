@@ -23,6 +23,7 @@
   import { APP_LOCALIZER } from '../util/appLocalizer.js';
   import { actionElementId, actionsCell, chipCell, encodeIdPart } from '../util/dataTableCells.js';
   import { localizeOrWith } from '../util/localizeOrWith.js';
+  import { trimString } from '../../../utils/scalars.js';
 
   const OUTCOME_TONES = { success: 'positive', danger: 'danger', warning: 'warning', info: 'info' };
 
@@ -76,15 +77,12 @@
       : null;
   }
 
-  /** A string member trimmed, or `''` for any other value. */
-  const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
-
   /** The entry's detail lines, each a kicker `label` over a `text` sentence or a chip run. */
   const detailsOf = (entry) =>
     (Array.isArray(entry.details) ? entry.details : [])
       .map((detail) => ({
-        label: trimmed(detail?.label),
-        text: trimmed(detail?.text),
+        label: trimString(detail?.label),
+        text: trimString(detail?.text),
         chips: chipRun(detail?.chips),
       }))
       .filter((detail) => detail.text || detail.chips.length > 0);
@@ -370,6 +368,7 @@
      keeps its padding (`log-list-row-actions-mounted.test.js`). */
   .fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) {
     flex: 0 0 auto;
+    /* ratchet-exempt(design-system): a derived alignment, not spacing; it trims the list-density chip's box to the name's own line height */
     margin-block: -3px;
   }
 
