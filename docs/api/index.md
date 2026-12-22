@@ -5673,15 +5673,18 @@ const surface = fabUi.mount('EditorValidationSurface', {
 
 `DataTable` draws the design system's table (`<DataTable>` in the design-system library): records compared down columns under a visible caption, one row a record and one column a value of it, with the shipped pager while `perPage` is set.
 A list whose rows are not compared column by column is a list of [`ListRow`](#listrow)s, not a table.
-`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, moreTemplate }`, one for each column in order.
+`columns` is required and is an array of plain objects `{ key, label, ariaLabel, cell, align, mono, rowHeader, sortable, width, moreTemplate, hideBelow }`, one for each column in order.
 `key` is the row member the column reads, unique among the columns.
 `label` is final display text, the header's visible word, and `ariaLabel` is final display text that names the header in its place.
 `align` is `'center'` or `'end'`, and any other value aligns the column to its start.
 `mono` `true` draws its values in the mono face, and `width` is a CSS length the column takes.
 `rowHeader` `true` draws its cells as row headers, which a screen reader reads as each row's name.
 `sortable` `true` draws the header as a sort button while you pass `onSort`.
+`hideBelow` is `480`, `640`, `900` or `1024`: while the table is narrower than that many pixels, the column's header and every one of its cells are not drawn, and leave the accessibility tree together, so a narrow window keeps the columns you can't spare and each drawn cell stays under its own header.
+Any other value, and any value on a `rowHeader` column, draws the column at every width.
+A table with a `hideBelow` column takes its width from the box you place it in, not from its content, so give that box a width.
 
-`cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
+`cell` is `'text'`, the default, `'chip'`, `'figure'`, `'progress'`, `'identity'` or `'actions'`, and any other value draws `'text'`; each reads the row's member named by the column's `key`.
 A `'text'` cell draws a string or number as written, and nothing for `null` or a missing member.
 A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
@@ -5701,6 +5704,12 @@ A `'progress'` column is not end-aligned, and a value that is not an object draw
 Fabricate sorts nothing, so where the column is `sortable` you compute each row's mean of every bar's clamped `value`, bars past the third included and a row with no bar counting 0, and pass `rows` in that order, and the header's `aria-sort` and `onSort` are as for any column.
 A Fabricate that predates the `'progress'` cell and `moreTemplate`, added at `version` 1, refuses neither and draws a `'progress'` column as a `'text'` cell, which reads "[object Object]" for a bar object.
 `describe('DataTable')` lists only the `columns` key, not the kinds it takes, so check `describe('EditorTabs').props` for `fill`, which shipped with the progress cell, before you rely on the column, and draw the share in text where it is absent.
+An `'identity'` cell draws a record's name from `{ label, sub, art, icon }`: `label` and `sub` are final display text, `art` is an image path and `icon` the Font Awesome classes of a glyph, and a value that is not a plain object with a non-blank `label` draws nothing.
+It draws a 28px tile, then `label` at weight 600 over `sub` in the muted ink, each cut with an ellipsis and carrying its full text as its `title`.
+The tile is an [`Avatar`](#avatar) of `art`, else of the label's initials, as a character's portrait is, and, where you give `icon`, a [`Medallion`](#medallion) of `art`, else of the glyph, as a record's tile is.
+The tile is decoration, so `label` and `sub` are the cell's words, and on a `rowHeader` column of a table you pass `onSelectRow` the identity is the selection button's content, named by them.
+Fabricate sorts nothing, so where the column is `sortable` you pass `rows` in order of `label`.
+A Fabricate that predates the `'identity'` cell and `hideBelow`, added at `version` 1, refuses neither, draws an `'identity'` column as a `'text'` cell, which reads "[object Object]", and draws a `hideBelow` column at every width; `describe` cannot show either, so read Fabricate's module version where you must tell them apart.
 An `'actions'` cell draws an array of row actions, each `{ id, label, icon, role, disabled, disabledReason }`, end-aligned, and drops an item that is not a plain object or whose `id` or `label` is blank.
 
 An action with an `icon` draws as a 28px [`IconButton`](#iconbutton) whose `label` is its name and its tooltip, and one without draws as a 28px [`Button`](#button) showing `label`; `role` takes the values of that button's `role`, and any other draws `neutral`.
