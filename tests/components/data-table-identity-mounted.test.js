@@ -2,8 +2,10 @@
  * The library's `<DataTable>` identity cell and a column's `hideBelow` on Fabricate's real Svelte
  * runtime: the cell's tile (an `Avatar` for a portrait or initials, a `Medallion` for a record's
  * glyph), its label and muted `sub`, an identity row header that stays the selection button, a
- * sortable identity column, each `hideBelow` rung's class on the column's `col`, `th` and `td`s, an
- * unlisted rung and the row header drawing as no rung, and a caller passing neither drawing as before.
+ * sortable identity column, art that cannot draw falling back to the initials or the glyph, each
+ * `hideBelow` rung's class on the column's `col`, `th` and `td`s, an unlisted rung, the row header
+ * and the first column drawing as no rung, a `minWidth` written on the column's `col` and cells,
+ * and a caller passing none of them drawing as before.
  * Limit: happy-dom applies no container query, so what each rung hides is the rendered suite's.
  */
 import assert from 'node:assert/strict';
@@ -72,6 +74,12 @@ const IDENTITY_COLUMNS = Object.freeze([
 ]);
 
 const identities = (target) => [...target.querySelectorAll('[data-data-table-identity]')];
+/** A node's accessible text: its text with every `aria-hidden` part left out. */
+function nameOf(node) {
+  const copy = node.cloneNode(true);
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return copy.textContent.replaceAll(/\s+/gu, ' ').trim();
+}
 
 describe('the identity cell model', () => {
   it('reads a label, a sub, art and an icon, each trimmed, a blank one as empty', () => {
@@ -89,6 +97,15 @@ describe('the identity cell model', () => {
     });
   });
 
+  it('drops a video path, which no image tile can draw, so the tile falls back', () => {
+    for (const art of ['a.webm', 'b.MP4', 'c.m4v', 'd.ogv', 'e.ogg', 'f.mov', 'g.webm?v=2']) {
+      assert.equal(cells.identityCell({ label: 'Wren', art }).art, '', art);
+    }
+    for (const art of ['a.webp', 'b.png', 'webm/c.jpg', 'd.svg']) {
+      assert.equal(cells.identityCell({ label: 'Wren', art }).art, art, art);
+    }
+  });
+
   it('draws nothing for a value with no label, or one that is not an identity', () => {
     for (const value of [undefined, null, 'Wren', 4, [], {}, { label: '  ' }, { sub: 'x' }]) {
       assert.ok(!cells.identityCell(value), JSON.stringify(value) ?? 'undefined');
@@ -100,10 +117,12 @@ describe('the identity cell model', () => {
     assert.equal(cells.cellKind({ cell: 'identity' }), 'identity');
   });
 
-  it('reads hideBelow as one of the four rungs, any other value and the row header as none', () => {
+  it('reads hideBelow as one of the four rungs, any other value, the row header and the first column as none', () => {
     for (const rung of [480, 640, 900, 1024]) {
       assert.equal(cells.hideBelowOf({ hideBelow: rung }), rung);
-      assert.equal(cells.hideBelowOf({ hideBelow: rung, rowHeader: true }), 0);
+      assert.equal(cells.hideBelowOf({ hideBelow: rung }, 1), rung);
+      assert.equal(cells.hideBelowOf({ hideBelow: rung }, 0), 0);
+      assert.equal(cells.hideBelowOf({ hideBelow: rung, rowHeader: true }, 2), 0);
     }
     for (const value of [undefined, null, 0, 700, 1200, '640', -480, 640.5, NaN, {}]) {
       assert.equal(cells.hideBelowOf({ hideBelow: value }), 0, String(value));
@@ -205,8 +224,53 @@ describe('the DataTable identity cell', () => {
       `${WREN.label} ${WREN.sub}`,
       'the button is named by the label and the sub'
     );
+    assert.equal(nameOf(buttons[2]), QUILL.label, 'the initials add nothing to the name');
+    assert.ok(buttons[2].querySelector('.fab-avatar-initials'), 'though the tile draws them');
     buttons[2].click();
     assert.deepEqual(picked, ['quill']);
+  });
+
+  it('draws the initials, or the glyph, for art that fails to load, until art names another path', async () => {
+    // Absolute paths: happy-dom fires `error` at once for a path it cannot parse, and fetches none.
+    const AT = 'https://assets.test/';
+    const WREN = { ...QUILL, label: 'Wren Ashdown', art: `${AT}wren.webp` };
+    const props = (wren, forge) => ({
+      columns: IDENTITY_COLUMNS,
+      rows: [
+        { id: 'wren', who: wren },
+        { id: 'forge', who: forge },
+      ],
+      rowKey: 'id',
+      heading: 'Tracking',
+    });
+    const target = await harness.mount(props(WREN, { ...FORGE, art: `${AT}gone.webp` }));
+    const tiles = () =>
+      identities(target).map((node) => node.querySelector('[data-avatar], [data-medallion]'));
+    const modes = () => tiles().map((tile) => tile.dataset.avatar ?? tile.dataset.medallion);
+    assert.deepEqual(modes(), ['image', 'image']);
+    for (const tile of tiles()) tile.querySelector('img').dispatchEvent(new Event('error'));
+    await harness.setProps({});
+    assert.deepEqual(modes(), ['initials', 'glyph'], 'a failed portrait and record tile fall back');
+    assert.equal(tiles()[0].textContent.trim(), 'WA');
+    await harness.setProps(
+      props({ ...WREN, art: `${AT}wren-2.webp` }, { ...FORGE, art: `${AT}gone.webp` })
+    );
+    assert.deepEqual(modes(), ['image', 'glyph'], 'a new path is tried; the failed one is not');
+    await harness.setProps(props(WREN, { ...FORGE, art: `${AT}gone.webp` }));
+    assert.deepEqual(
+      modes(),
+      ['image', 'glyph'],
+      'a path that failed is tried again once it returns'
+    );
+  });
+
+  it('draws a video art path as the initials, never an image', async () => {
+    const target = await mountTable(IDENTITY_COLUMNS, {
+      rows: [{ id: 'wren', who: { ...WREN, art: 'actors/wren.webm' } }],
+    });
+    const tile = identities(target)[0].querySelector('.fab-avatar');
+    assert.equal(tile.dataset.avatar, 'initials');
+    assert.ok(!target.querySelector('img'));
   });
 
   it('draws an identity row header as a plain header in a table that selects nothing', async () => {
@@ -258,7 +322,7 @@ describe('a DataTable column’s hideBelow', () => {
     target.querySelectorAll(':scope thead th')[index],
     ...[...target.querySelectorAll(':scope tbody > tr')].map((tr) => tr.children[index]),
   ];
-  const scrollOf = (target) => target.querySelector('.fabricate-data-table-scroll');
+  const rootOf = (target) => target.querySelector('.fabricate-data-table');
 
   for (const rung of RUNGS) {
     it(`marks the column's col, header and every cell with the ${rung} rung`, async () => {
@@ -269,17 +333,36 @@ describe('a DataTable column’s hideBelow', () => {
       for (const node of [...columnNodes(target, 0), ...columnNodes(target, 2)]) {
         assert.deepEqual(hideClasses(node), [], node.tagName);
       }
-      assert.ok(
-        scrollOf(target).classList.contains('has-hide-below'),
-        'the wrapper is a container'
-      );
+      assert.ok(rootOf(target).classList.contains('has-hide-below'), 'the table is a container');
     });
   }
 
   it('never marks the row header, whatever rung it states', async () => {
     const target = await mountTable(columnsWith(undefined));
     for (const node of columnNodes(target, 0)) assert.deepEqual(hideClasses(node), []);
-    assert.ok(!scrollOf(target).classList.contains('has-hide-below'), 'no rung, no container');
+    assert.ok(!rootOf(target).classList.contains('has-hide-below'), 'no rung, no container');
+  });
+
+  it('never marks the first column, row header or not, whatever rung it states', async () => {
+    const target = await mountTable([
+      { key: 'work', label: 'Work', hideBelow: 640 },
+      { key: 'who', label: 'Character', cell: 'identity', hideBelow: 900 },
+    ]);
+    for (const node of columnNodes(target, 0))
+      assert.deepEqual(hideClasses(node), [], node.tagName);
+    for (const node of columnNodes(target, 1)) {
+      assert.deepEqual(hideClasses(node), ['is-hide-below-900'], node.tagName);
+    }
+  });
+
+  it('writes a column’s minWidth on its col, its header and every one of its cells', async () => {
+    const target = await mountTable(columnsWith(undefined, { minWidth: '12rem' }));
+    for (const node of columnNodes(target, 1)) {
+      assert.equal(node.style.minWidth, '12rem', node.tagName);
+    }
+    for (const node of [...columnNodes(target, 0), ...columnNodes(target, 2)]) {
+      assert.equal(node.getAttribute('style'), null, node.tagName);
+    }
   });
 
   it('reads an unlisted value as no rung, and draws the HTML a caller passing none draws', async () => {
@@ -307,5 +390,6 @@ describe('a DataTable column’s hideBelow', () => {
     });
     assert.ok(!target.querySelector('[class*="hide-below"]'));
     assert.ok(!target.querySelector('[data-data-table-identity]'));
+    assert.ok(!target.querySelector('col[style], th[style], td[style]'), 'no floor, no style');
   });
 });

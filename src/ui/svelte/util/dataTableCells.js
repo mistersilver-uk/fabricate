@@ -49,25 +49,35 @@ export function cellKind(column) {
   return CELL_KINDS.includes(column?.cell) ? column.cell : 'text';
 }
 
-/** A column's `hideBelow` rung, or 0 for an unlisted value and for the row header, never hidden. */
-export function hideBelowOf(column) {
-  return !column?.rowHeader && HIDE_BELOW_RUNGS.includes(column?.hideBelow) ? column.hideBelow : 0;
+/**
+ * A column's `hideBelow` rung, or 0 for an unlisted value, for the row header and for the first
+ * column at `index` 0, which are never hidden: the first cell draws the row's left padding and its
+ * selected or toned bar, and the table always keeps one column.
+ */
+export function hideBelowOf(column, index) {
+  if (index === 0 || column?.rowHeader) return 0;
+  return HIDE_BELOW_RUNGS.includes(column?.hideBelow) ? column.hideBelow : 0;
 }
 
 /** The class a column's `hideBelow` rung writes on its `col`, header and cells; undefined for none. */
-export const hideBelowClass = (column) =>
-  hideBelowOf(column) ? `is-hide-below-${hideBelowOf(column)}` : undefined;
+export const hideBelowClass = (column, index) =>
+  hideBelowOf(column, index) ? `is-hide-below-${hideBelowOf(column, index)}` : undefined;
+
+/** Foundry's video extensions: an actor's art may be one, which no image tile can draw. */
+const VIDEO_ART = /\.(?:webm|mp4|m4v|ogv|ogg|mov)$/iu;
+const drawableArt = (art) => (VIDEO_ART.test(art.replace(/[?#].*$/u, '')) ? '' : art);
 
 /**
  * An identity cell's value, `{ label, sub, art, icon }`, each a trimmed string, '' when blank or not
- * text; `null` when it is not a plain object with a label, so it draws nothing.
+ * text, and `art` '' for a video, which draws the fallback; `null` when it is not a plain object with
+ * a label, so it draws nothing.
  */
 export function identityCell(value) {
   if (!isPlainObject(value) || !filled(value.label)) return null;
   return {
     label: written(value.label).trim(),
     sub: filled(value.sub) ? written(value.sub).trim() : '',
-    art: trimString(value.art),
+    art: drawableArt(trimString(value.art)),
     icon: trimString(value.icon),
   };
 }

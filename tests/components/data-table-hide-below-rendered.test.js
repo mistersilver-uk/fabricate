@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
-import { chromium } from 'playwright';
+import { existsSync } from 'node:fs';
+
+import { chromium, firefox } from 'playwright';
 import { compile } from 'svelte/compiler';
 
 import {
@@ -72,9 +74,11 @@ const WIDTHS = Object.freeze([
 
 /** A Tracking table whose progress column holds a group-tagged bar, as the premium board draws it. */
 const PROGRESS_FLOOR = '15rem';
+/** The Note column sits mid-table, so a floor it left behind would push the later columns along. */
 const trackingColumns = ({ floor = true, note = true } = {}) => [
   { key: 'who', label: 'Character', cell: 'identity', rowHeader: true },
   { key: 'underway', label: 'Underway', cell: 'figure' },
+  ...(note ? [{ key: 'note', label: 'Note', hideBelow: 640, minWidth: '20rem' }] : []),
   { key: 'awaiting', label: 'Awaiting action' },
   {
     key: 'work',
@@ -83,7 +87,6 @@ const trackingColumns = ({ floor = true, note = true } = {}) => [
     width: PROGRESS_FLOOR,
     ...(floor && { minWidth: PROGRESS_FLOOR }),
   },
-  ...(note ? [{ key: 'note', label: 'Note', hideBelow: 640, minWidth: '20rem' }] : []),
 ];
 const TRACKING_ROWS = Object.freeze([
   {
@@ -115,6 +118,8 @@ const TRACKING_WIDTHS = Object.freeze([800, 480, 300]);
 
 let browser;
 let tab;
+/** The whole page, so a second engine can draw the same tables. */
+let page = '';
 
 function tableCss() {
   const path = resolve(repoRoot, 'src/ui/svelte/components/DataTable.svelte');
@@ -182,10 +187,8 @@ before(async () => {
       )
     ),
   ].join('');
-  await tab.setContent(
-    `${head}<body class="game"><div class="fabricate fabricate-app">${hosts}</div></body></html>`,
-    { waitUntil: 'load' }
-  );
+  page = `${head}<body class="game"><div class="fabricate fabricate-app">${hosts}</div></body></html>`;
+  await tab.setContent(page, { waitUntil: 'load' });
 });
 
 after(async () => {
@@ -345,6 +348,8 @@ describe('a DataTable column’s minWidth, rendered', () => {
         progress: {
           ...box(progress),
           floor: Number.parseFloat(getComputedStyle(cols[heads.indexOf(progress)]).minWidth) || 0,
+          cellFloor: Number.parseFloat(getComputedStyle(cell).minWidth) || 0,
+          sizing: getComputedStyle(cell).boxSizing,
         },
         cell: box(cell),
         figures: [...cell.querySelectorAll('.fabricate-data-table-progress-figure')].map(box),
@@ -352,24 +357,28 @@ describe('a DataTable column’s minWidth, rendered', () => {
       };
     }, `${key}-${width}`);
 
-  for (const width of [800, 480]) {
+  for (const width of [800, 480, 300]) {
     it(`holds a progress column at its floor in a ${width}px frame, scrolling the table instead`, async () => {
       const floored = await trackingAt('floor', width);
-      const loose = await trackingAt('loose', width);
       assert.equal(floored.progress.floor, 240, 'the floor is the column’s 15rem minWidth');
+      assert.equal(floored.progress.cellFloor, 240, 'and each of its cells’ own');
+      assert.equal(floored.progress.sizing, 'border-box', 'padding included');
       assert.ok(
         floored.progress.width >= floored.progress.floor - 0.5,
         `${width}: the column is ${floored.progress.width}px of its ${floored.progress.floor}px floor`
       );
-      assert.ok(
-        loose.progress.width < floored.progress.floor,
-        `${width}: unfloored, it is crushed`
+      assert.equal(
+        floored.scroll.content > floored.scroll.client,
+        width === 300,
+        `${width}: the table scrolls in its box only under its floors`
       );
-      if (width === 480) {
-        assert.ok(floored.scroll.content > floored.scroll.client, 'the table scrolls in its box');
-      }
     });
   }
+
+  it('lets the same column, unfloored, be crushed below its preferred width at 300px', async () => {
+    const loose = await trackingAt('loose', 300);
+    assert.ok(loose.progress.width < 240, `${loose.progress.width}px`);
+  });
 
   for (const width of [480, 300]) {
     it(`adds no floor for the column hidden in a ${width}px frame`, async () => {
@@ -398,4 +407,52 @@ describe('a DataTable column’s minWidth, rendered', () => {
   it('gives a column with no minWidth no floor, as before', async () => {
     assert.equal((await trackingAt('loose', 480)).progress.floor, 0);
   });
+});
+
+/** Whether this machine's Playwright has its Firefox, which CI does not install. */
+const FIREFOX = existsSync(firefox.executablePath());
+
+describe('a DataTable column’s minWidth, rendered in Firefox', () => {
+  it(
+    'holds the floor and adds none for a hidden column, as Chromium does',
+    { skip: FIREFOX ? false : 'this Playwright has no Firefox' },
+    async () => {
+      const engine = await firefox.launch();
+      try {
+        const sheet = await engine.newPage({ viewport: { width: 1300, height: 900 } });
+        await sheet.setContent(page, { waitUntil: 'load' });
+        const measure = (at) =>
+          sheet.evaluate((spot) => {
+            const host = document.querySelector(`[data-tracking="${spot}"]`);
+            const heads = [...host.querySelectorAll(':scope thead th')];
+            const progress = heads.find((th) => th.textContent.trim() === 'Progress');
+            return {
+              column: progress.getBoundingClientRect().width,
+              table: host.querySelector('table').getBoundingClientRect().width,
+            };
+          }, at);
+        for (const width of [800, 480, 300]) {
+          const floored = await measure(`floor-${width}`);
+          assert.ok(floored.column > 239.5, `${width}: ${floored.column}`);
+        }
+        const atFloor = await measure('floor-300');
+        assert.ok(
+          Math.abs(atFloor.column - 240) < 0.5,
+          `the floor is the whole column, padding included: ${atFloor.column}`
+        );
+        const loose = await measure('loose-300');
+        assert.ok(loose.column < 240, `unfloored, ${loose.column}`);
+        for (const width of [480, 300]) {
+          const floored = await measure(`floor-${width}`);
+          const bare = await measure(`bare-${width}`);
+          assert.ok(
+            Math.abs(floored.table - bare.table) < 0.5,
+            `${width}: the hidden Note adds width`
+          );
+        }
+      } finally {
+        await engine.close();
+      }
+    }
+  );
 });

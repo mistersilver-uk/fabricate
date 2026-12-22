@@ -112,9 +112,15 @@
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
 
   const id = $props.id();
+  const hasRungs = $derived(columns.some(hideBelowOf));
   const stem = $derived(typeof idStem === 'string' && idStem ? idStem : id);
   const classes = $derived(
-    ['fabricate-data-table', onSelectRow ? 'is-selectable' : '', extraClass]
+    [
+      'fabricate-data-table',
+      onSelectRow && 'is-selectable',
+      hasRungs && 'has-hide-below',
+      extraClass,
+    ]
       .filter(Boolean)
       .join(' ')
   );
@@ -169,11 +175,15 @@
     return ROW_TONES.has(tone) ? tone : '';
   }
 
-  function cellClass(base, column) {
+  function cellClass(base, column, at) {
     const kind = cellKind(column);
     const align = column.align ?? (END_KINDS.has(kind) ? 'end' : '');
     const mono = column.mono || kind === 'figure';
-    const flags = [mono && 'is-mono', kind === 'actions' && 'is-actions', hideBelowClass(column)];
+    const flags = [
+      mono && 'is-mono',
+      kind === 'actions' && 'is-actions',
+      hideBelowClass(column, at),
+    ];
     return [base, ALIGN_CLASSES[align], ...flags].filter(Boolean).join(' ');
   }
 
@@ -263,7 +273,7 @@
 {/snippet}
 
 <div class={classes} {...rest}>
-  <div class={['fabricate-data-table-scroll', columns.some(hideBelowOf) && 'has-hide-below']}>
+  <div class="fabricate-data-table-scroll">
     <table
       class="fabricate-data-table-table"
       aria-labelledby={`${id}-heading ${id}-count`}
@@ -280,18 +290,19 @@
       </caption>
       {#if phase === 'rows'}
         <colgroup>
-          {#each columns as c (c.key)}<col
-              class={hideBelowClass(c)}
+          {#each columns as c, at (c.key)}<col
+              class={hideBelowClass(c, at)}
               style:width={c.width}
               style:min-width={c.minWidth}
             />{/each}
         </colgroup>
         <thead>
           <tr class="fabricate-data-table-head-row">
-            {#each columns as column (column.key)}
+            {#each columns as column, at (column.key)}
               <th
                 scope="col"
-                class={cellClass('fabricate-data-table-head', column)}
+                class={cellClass('fabricate-data-table-head', column, at)}
+                style:min-width={column.minWidth}
                 aria-label={headName(column)}
                 aria-sort={ariaSort(column)}
               >
@@ -335,12 +346,13 @@
               onclick={(event) => pick(event, row)}
               onfocusin={(event) => selected || pick(event, row)}
             >
-              {#each columns as column (column.key)}
+              {#each columns as column, at (column.key)}
                 {#if column.rowHeader}
                   <th
                     scope="row"
                     id={hasActions ? rowHeaderId(keyOf(row, index)) : undefined}
-                    class={cellClass('fabricate-data-table-cell', column)}
+                    class={cellClass('fabricate-data-table-cell', column, at)}
+                    style:min-width={column.minWidth}
                   >
                     {#if onSelectRow && selectsByHeader(column)}<button
                         type="button"
@@ -352,8 +364,9 @@
                       >{:else}{@render content(row, column, index)}{/if}
                   </th>
                 {:else}
-                  <td class={cellClass('fabricate-data-table-cell', column)}
-                    >{@render content(row, column, index)}</td
+                  <td
+                    class={cellClass('fabricate-data-table-cell', column, at)}
+                    style:min-width={column.minWidth}>{@render content(row, column, index)}</td
                   >
                 {/if}
               {/each}
@@ -434,10 +447,19 @@
     background: var(--fab-danger-soft);
   }
 
-  /* A progress cell's percentage, "+N more" and empty lines, and an identity's sub, ink in the secondary on a danger-toned row's fill. */
+  /* A progress cell's percentage, "+N more" and empty lines, and an identity's sub, ink in the secondary on every row ground but the table's own: selected, hovered, info- or danger-toned, where the muted ink falls under 4.5:1. */
   :global(
     .fabricate-data-table
-      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
+      .fabricate-data-table-row:is(.is-selected, .is-tone-info, .is-tone-danger)
+      :is(
+        .fabricate-data-table-progress-figure,
+        .fabricate-data-table-progress-note,
+        .fabricate-data-table-identity-sub
+      )
+  ),
+  :global(
+    .fabricate-data-table.is-selectable
+      .fabricate-data-table-row:hover
       :is(
         .fabricate-data-table-progress-figure,
         .fabricate-data-table-progress-note,
@@ -475,25 +497,5 @@
   ) {
     /* ratchet-exempt(design-system): a toned row's first-cell bar is drawn in the tone's border colour */
     background: var(--fab-danger-border);
-  }
-
-  /* A row's actions sit together at the cell's end; each is a 28px rung, so the row grows to hold it. */
-  :global(.fabricate-data-table .fabricate-data-table-actions) {
-    display: inline-flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--fab-space-1);
-    vertical-align: middle;
-  }
-
-  /* Inside the frame, below the scroll container and the pager, on the pager's own band. */
-  :global(.fabricate-data-table .fabricate-data-table-footer) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fab-space-2);
-    padding: var(--fab-space-2) var(--fab-space-3);
-    border-top: 1px solid var(--fab-border);
-    background: var(--fab-bg-1);
   }
 </style>
