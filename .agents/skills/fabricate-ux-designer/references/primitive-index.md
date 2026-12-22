@@ -11,7 +11,7 @@ Token roles name `--fab-*` families: ground is the fill, ink the text, edge the 
 |---|---|---|---|---|
 | A labelled verb | `<Button>` | `src/ui/svelte/components/Button.svelte` | `role` neutral/primary/ghost/danger/dashed/warning/info/accent/urgent/confirm, `size` rung 24/26/28/30/38, default 34, `icon`, `busy`, `unavailable`, `pressed`, `aria-haspopup`/`aria-controls` | Every interactive primitive declares its full state set |
 | An icon-only verb | `<IconButton>` | `src/ui/svelte/components/IconButton.svelte` | `role` neutral/primary/ghost/danger/ghost-danger, `size` rung 20/22/24/26/28, default 34, `ariaLabel`, `tooltip`, `unavailable` | An icon button shows its name under pointer and keyboard focus alike |
-| A destructive verb that arms, then confirms | `<ArmedDangerButton>` | `src/ui/svelte/components/ArmedDangerButton.svelte` | `armed`, idle/armed/busy label and icon, `size` default or 38, `onArm`/`onDisarm`/`onConfirm`; published through `api.ui` | Every interactive primitive declares its full state set |
+| A destructive verb that arms, then confirms, or an inline confirm row with a sentence, a keep control and a `field` slot | `<ArmedDangerButton>` | `src/ui/svelte/components/ArmedDangerButton.svelte` | `armed`, idle/armed/busy label and icon, `size` default, 38 or 28, `tone`, `keepLabel`, `consequence`, `field`, `onArm`/`onDisarm`/`onConfirm`; published through `api.ui` | Every interactive primitive declares its full state set |
 | The overflow verbs of a row or card | `<Menu>` | `src/ui/svelte/components/ActionMenu.svelte` | `items`, `align` end/start, `trigger` snippet, `heading`, `onSelect` | The overflow action menu is a primitive of its own, and never a mode of the picker |
 
 ## Inputs and pickers

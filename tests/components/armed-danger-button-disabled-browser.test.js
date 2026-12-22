@@ -30,6 +30,8 @@ const FACES = Object.freeze({
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-armed-disabled-',
+  // The row's overlay-ownership rule.
+  rawModules: ['src/ui/svelte/util/overlayHost.js'],
   compiledModules: ['src/ui/svelte/components/Button.svelte', componentPath],
   componentPath,
 });

@@ -2518,15 +2518,15 @@ describe('CraftingSystemManager source contract', () => {
   defineStructureContract('arms a real button rather than a span', ARMED_DANGER_BUTTON, {
     renders: ['Button'],
     binds: ['element'],
-    passesValues: [['Button', 'role', 'danger']],
-    passesProps: [['Button', 'ariaLabel']],
+    defaults: [['tone', 'danger']],
+    passesProps: [['Button', 'role']],
     passesPropsNo: [
       ['Button', 'aria-busy'],
       ['Button', 'aria-disabled'],
       ['Button', 'aria-label'],
     ],
     writes: ['data-armed', 'data-arm-token'],
-    names: ['armed', 'token', 'consequence', 'handleBlur'],
+    names: ['armed', 'token', 'faceSentence', 'confirmRole', 'handleBlur'],
     reads: ['event.key'],
     compares: ['Escape'],
     spellsExactly: ['fas fa-triangle-exclamation'],

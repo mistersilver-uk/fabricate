@@ -429,6 +429,7 @@ const labHarnessSource = [
   'tests/view-lab/fixtures/PublishedValidationSurface.svelte',
   'tests/view-lab/fixtures/PublishedDataTables.svelte',
   'tests/view-lab/fixtures/PublishedOrderedFields.svelte',
+  'tests/view-lab/fixtures/PublishedArmedDangerRow.svelte',
   'tests/view-lab/fixtures/PublishedDurationFields.svelte',
   'tests/view-lab/fixtures/PublishedControls.svelte',
   'tests/view-lab/fixtures/PublishedValues.svelte',

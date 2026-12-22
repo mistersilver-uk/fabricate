@@ -1024,6 +1024,13 @@ const TYPEAHEAD_ROW = (position) => `${TYPEAHEAD_LIST} [role="option"]:nth-child
 /** Two 320px columns and their gap, padded, and tall enough for an open list below a field. */
 const TYPEAHEAD_WINDOW = Object.freeze({ width: 760, height: 560 });
 
+/** The published armed danger row fixture's ground and a row by its key. */
+const ARMED_ROWS_GROUND = '[data-lab-armed-row-ground]';
+const ARMED_ROW = (key) => `${ARMED_ROWS_GROUND} > [data-lab-armed-row="${key}"]`;
+const ARMED_ROW_KEYS = Object.freeze(['idle', 'fail', 'award', 'busy', 'extend', 'narrow']);
+/** One 520px column of six rows, and room for the duration panel below the last. */
+const ARMED_ROWS_WINDOW = Object.freeze({ width: 640, height: 480 });
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-bulk-edit-panel-shell-specimen',
@@ -3833,6 +3840,26 @@ export const CASES = Object.freeze([
     position: VALIDATION_WINDOW,
     kinds: ['manager', 'specimen'],
     // `EditorValidationSurface.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-armed-danger-row-specimen',
+    label:
+      "Specimen, mounted through the published seam — six states of one published ArmedDangerButton in one 520px column on the window's --fab-bg-2 ground. Idle, first: the single danger button, Fail, with its trash glyph, at rest with a keep label stated, which draws no row until it is armed. Then, each armed with a keep label and so drawn as a confirm row at the 28 rung. Fail: a muted consequence sentence, the ghost Keep it and a danger Confirm failure with its cross glyph. Award: the same, with an accent Confirm award in the primary fill and a trophy glyph. Busy: the fail row mid-write, its confirm reading Failing with a spinner and Keep it dimmed, nothing able to disarm it. Extend: the sentence Give them more time, then a duration chip reading 2 days from a published DurationField in the row's field slot, Keep it, and an accent Extend with a clock glyph. The same Extend sits again in a 240px well, where the duration chip drops to its own line above Keep it and Extend, which stay together and hold the focus ring. The frame cannot show the focus rules, the disarms or the open duration panel, which the mounted suite reads",
+    // Beyond the smoke: a companion mounts it through `api.ui`, in states no one screen draws together.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-armed-danger-row' },
+    steps: [],
+    // Every row the fixture's effect drew, the last holding the field's trigger.
+    expectSelector: `${ARMED_ROWS_GROUND}:has(> [data-lab-armed-row="idle"] button[data-armed="false"]):has(> [data-lab-armed-row="busy"] .fab-armed-row [aria-busy="true"]):has(> [data-lab-armed-row="fail"] .fab-armed-row .is-danger):has(> [data-lab-armed-row="award"] .fab-armed-row .is-primary):has(> [data-lab-armed-row="extend"] .fab-armed-row [data-recipe-duration-trigger]) > [data-lab-armed-row="narrow"] .fab-armed-row [data-recipe-duration-trigger]`,
+    expectContained: [
+      ...ARMED_ROW_KEYS.map((key) => ({ container: ARMED_ROWS_GROUND, target: ARMED_ROW(key) })),
+      { container: '.window-content', target: ARMED_ROWS_GROUND },
+    ],
+    position: ARMED_ROWS_WINDOW,
+    kinds: ['manager', 'specimen'],
+    // `ArmedDangerButton.svelte` is a broad signal, routed here by its `BROAD_SIGNAL_CASE_OVERRIDES` entry.
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),
 ]);

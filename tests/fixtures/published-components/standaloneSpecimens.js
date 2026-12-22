@@ -217,6 +217,13 @@ const armedDanger = (props) => ({
   ...props,
 });
 
+/** The armed face drawn as a confirm row: a keep label states it. */
+const ROW = Object.freeze({
+  armed: true,
+  keepLabel: 'Keep it',
+  consequence: 'The log is cleared and cannot be brought back.',
+});
+
 /** Two log entries, the first with an outcome. */
 const LOG_LIST = Object.freeze({
   ariaLabel: 'Downtime log',
@@ -772,6 +779,9 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       props: armedDanger({ busy: true, busyLabel: 'Clearing…' }),
       reach: reach('button', 'button', { inert: true }),
     },
+    // The armed face as a confirm row, each tone: the sentence, the keep control and the confirm.
+    'armed-danger-row': button(armedDanger({ ...ROW })),
+    'armed-danger-row-accent': button(armedDanger({ ...ROW, tone: 'accent' })),
   }),
   // A selected entry and an outcome among openable entries, and the same entries inert.
   LogList: Object.freeze({

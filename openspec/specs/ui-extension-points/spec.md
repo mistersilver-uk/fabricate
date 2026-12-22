@@ -425,6 +425,7 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `Chip`'s `emphasis`, `icon`, `mono` and `struck` and `Button`'s `size`, `icon`, `busy` and `type` were added to entries at `version` 1: an added optional key is additive, so neither entry's `version` changed, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Kicker`'s `size` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"size" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Kicker`'s `for` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"for" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
+- `ArmedDangerButton`'s `tone`, `keepLabel`, `consequence` and `field`, and `'28'` as a value of its `size`, were added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, a Fabricate that predates a key refuses it with `"<key>" is not a prop of ArmedDangerButton`, which `describe` shows by leaving the key out of `props`, and one that predates the `'28'` rung accepts it and draws the button at the 34px rung, as it draws any other `size`.
 - `Chip`'s `truncate` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates it refuses it with `"truncate" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `StatBox`'s `layout` and `note` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `trapFocus`, `initialFocus` and `footerLayout` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
@@ -786,7 +787,7 @@ Under `prefers-reduced-motion: reduce` Fabricate removes that motion inside a Fa
 - A control opens no tooltip of its own at version 1, Fabricate's or Foundry's: no key names one, and the HTML `title` attribute is not a rest key (M13).
   The one exception is `IconButton`, which shows its name as its tooltip under the pointer and keyboard focus alike, as its group states, and so do the `ActionMenu` trigger and the `Modal` close control, each of which is an `IconButton`.
   A `Button` given `tooltip` and a `Stepper` button given `decrementTooltip` or `incrementTooltip` show that hint the same way, under the pointer and keyboard focus alike, as each group states.
-  The `IconPicker` trigger and its rows are the other exception: each carries a native `title`, as its group states, and so do the name a `ListRow` button holds, each `TintSwatches` swatch, each `ArmedDangerButton` face, whose `title` is its name, and the `DurationField` trigger, whose `title` adds that a right-click clears the value, which a keyboard user does by stepping each unit to zero.
+  The `IconPicker` trigger and its rows are the other exception: each carries a native `title`, as its group states, and so do the name a `ListRow` button holds, each `TintSwatches` swatch, each face of the single `ArmedDangerButton`, whose `title` is its name and which its confirm row's controls do not carry, and the `DurationField` trigger, whose `title` adds that a right-click clears the value, which a keyboard user does by stepping each unit to zero.
   A `SegmentedControl` option's `title` is the last: Fabricate writes it as that segment's `data-tooltip-text`, which Foundry's hover listener shows on the pointer alone, and as the radio's accessible description, as its group states.
 A Foundry tooltip attribute the companion passes through rest lands on the component's root: its tooltip stays open while the pointer is over the control and opens on pointer hover only, so it says nothing the control's name does not.
 Where the entry's rest keys land on the control itself, `data-tooltip` and every name that starts `data-tooltip-` are refused (M13), so the control shows the pointer nothing it does not show keyboard focus.
@@ -3033,7 +3034,7 @@ Each group states the accepted values of every key that entry publishes.
 
 - **`ArmedDangerButton`.**
   - It is the design system's armed danger button (`<ArmedDangerButton>` in the library): an inline two-step destructive control whose first press arms it and whose second confirms, for a removal confirmed in place rather than in a dialog.
-    It is one danger `Button`, a `<button type="button">`, the only element Fabricate draws directly in `target`, inside the standalone style root in a target with no Fabricate root, so a press never submits a form around it.
+    It is one danger `Button`, a `<button type="button">`, the only element Fabricate draws directly in `target` while the control has no `keepLabel`, inside the standalone style root in a target with no Fabricate root, so a press never submits a form around it.
   - `armed` is a boolean: `true` draws the armed face and any other value the idle face.
     The button never arms itself, so the companion passes `true` from `onArm` and `false` from `onDisarm` and once `onConfirm` has run, and keeps at most one button of a list armed.
   - `idleLabel` and `armedLabel` are required final display text, the visible words of the idle and the armed face, as "Delete" and "Confirm delete"; a `mount` without either, or with `''`, is refused with `ArmedDangerButton requires a non-empty "<key>"`.
@@ -3041,16 +3042,32 @@ Each group states the accepted values of every key that entry publishes.
     An empty `idleIcon` draws the idle face with no glyph, and an empty `armedIcon` draws the default, because the armed face always carries a glyph, so it reads without colour.
   - `idleAriaLabel` and `armedAriaLabel` are final display text naming the button in each face by its consequence, as "Delete the Iron ingot", and each must contain its face's visible words (WCAG 2.5.3); one that does not is refused with `"<key>" must contain the text of "<label>"`.
     Absent, or white space alone, the face's visible words are its name, and the name is also the button's `title`.
+    They name the single button only: a confirm row's controls are named by their visible words, and carry no `title`.
   - `ariaDescribedBy` is the `id` of an element of the companion's that describes the button, written as its `aria-describedby`; absent or `''`, none is written.
-  - `disabled` is a boolean: `true` writes the native `disabled`, so the button leaves the tab order and refuses a press.
+  - `disabled` is a boolean: `true` writes the native `disabled` on the single button, so the button leaves the tab order and refuses a press.
     Disabling a focused button drops its focus in Chromium and Firefox, which disarms an armed one, so the companion moves focus first.
+    In the confirm row the confirm is instead `unavailable`: it carries `aria-disabled`, stays focusable and swallows the press, so the row keeps its focus, and the row can still be put away by Escape, the keep control or focus leaving, each calling `onDisarm`.
   - `busy` is a boolean for the companion's own write in flight: `true` draws the busy face, which writes `aria-busy` and `aria-disabled` and never `disabled`, so the button keeps focus and refuses a press, and neither Escape nor a blur disarms it.
   - `busyLabel` is final display text, the busy face's words and its name, as "Deleting"; it is required while `busy` is truthy, and a `mount` without it is refused with `ArmedDangerButton requires a non-empty "busyLabel" when "busy" is truthy`.
-  - `size` is `''` or `'38'`: `'38'` stands the button among a header's 38px actions, and any other value draws the 34px rung.
+  - `size` is `''`, `'38'` or `'28'`: `'38'` stands the button among a header's 38px actions, `'28'` draws the compact rung, and any other value draws the 34px rung.
+  - `tone` is `'danger'` or `'accent'`: `'accent'` draws the confirm row's confirm as a primary `Button`, for an ending that is not destructive, and any other value reads `'danger'`.
+    An `armedIcon` left empty draws the warning triangle on a danger confirm and a check, `fa-check`, on an accent one, because a warning glyph on a confirm that destroys nothing misreads it, and a named `armedIcon` is drawn in either.
+    A control with no `keepLabel` draws the single danger button whatever `tone` says.
+  - `keepLabel` is final display text, the words of the keep control, as "Keep it".
+    Given it, the armed face is an inline confirm row instead of one button: a `role="group"` element named by the `consequence`, holding the `field` slot, a ghost keep control and the confirm, all at the 28 rung.
+    Absent or `''`, the control is the single button above, drawn exactly as before.
+    The row draws no card or well of its own: the caller sets it in its own.
+    In a narrow row the sentence wraps above the controls, and the `field` drops to its own line before the keep control and the confirm, which stay together on one line, so the row overflows nothing.
+  - `consequence` is final display text, the row's visible sentence saying what the confirm does, as "Give them more time, nothing else changes"; it is drawn only in the row, and names its group, so a row without one takes `armedAriaLabel` as the group's `aria-label`, and with neither it carries no `role` and is a plain element.
+  - `field` is a content slot whose element is a `<span>`, drawn in the row before the keep control, for one control the ending needs, such as a published `DurationField` you mount into `handle.slot('field')`.
+    Focus in a panel opened from the slot counts as inside the row, and an Escape that panel consumes does not disarm it.
   - `onArm` is a required callback, called with no argument on a press of the idle face.
   - `onConfirm` is a required callback, called with no argument on a press of the armed face.
   - `onDisarm` is a required callback, called with no argument when Escape is pressed on the armed face, whose `keydown` stops at the button, or when the armed face loses focus; neither calls it while `busy`.
-    No callback is called by `mount`, `update` or `destroy`, or while `disabled`.
+    In the row it is also called by the keep control, and by focus leaving the row, which focus moving into a panel opened from `field` is not and focus moving from that panel to the page is.
+    Armed in place, a row put away with focus inside it returns focus to the idle face.
+    Focus moves to the row's confirm when `armed` becomes `true`, and returning it to the control that armed the row is yours.
+    No callback is called by `mount`, `update` or `destroy`, or while `disabled`, except that a disabled row's `onDisarm` is still called.
   - It takes no rest keys, so a `data-*` key is refused (M8).
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"ArmedDangerButton" is not published` (M3), so the companion confirms in a dialog of its own there.
 - **`LogList`.**

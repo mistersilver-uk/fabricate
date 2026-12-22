@@ -1,6 +1,8 @@
 /** The Svelte and raw modules the world Tool entry's mounted suite compiles beyond the shared closures. */
 
 export const WORLD_TOOL_ENTRY_RAW_MODULES = Object.freeze([
+  // `ArmedDangerButton`'s confirm row asks which overlays a node opened.
+  'src/ui/svelte/util/overlayHost.js',
   'src/ui/svelte/apps/manager/scoped/scopedEntryDraft.js',
   'src/ui/svelte/components/stepperLabels.js',
   'src/ui/svelte/util/chanceColorScale.js',

@@ -415,7 +415,8 @@ describe('destroy and a fault close every open overlay', () => {
       // Svelte binds every event a loaded component delegates to each mount root, as many times
       // as it has roots, the published `Select`'s picker delegates `keydown` and `mousedown`, the
       // published `RadioCardGroup`'s radio delegates `change`, the published `Pagination`'s region
-      // delegates `focusin` and `focusout`, and the published `PickerRow`'s text fields `input`.
+      // delegates `focusin` and `focusout`, the published `PickerRow`'s text fields `input`, and the
+      // published `ArmedDangerButton`'s confirm row group `pointerdown`.
       const bound = [
         'change',
         'click',
@@ -424,6 +425,7 @@ describe('destroy and a fault close every open overlay', () => {
         'input',
         'keydown',
         'mousedown',
+        'pointerdown',
         'resize',
         'scroll',
       ];

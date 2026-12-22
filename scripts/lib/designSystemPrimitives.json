@@ -98,7 +98,7 @@
       "scope": "shared",
       "why": [
         "The two-step arm-then-confirm destructive control, rendered by many importing files.",
-        "It is a caller of `Button` at `role=\"danger\"`: its busy face is `Button`'s `busy`, `aria-disabled` and never `disabled`, so it keeps focus."
+        "It is a caller of `Button` at `role=\"danger\"`, or `role=\"primary\"` in the accent tone, and with a keep label its armed face is an inline confirm row: its busy face is `Button`'s `busy`, `aria-disabled` and never `disabled`, so it keeps focus."
       ]
     },
     {

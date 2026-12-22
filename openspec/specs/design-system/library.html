@@ -1874,7 +1874,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <h4>&lt;ArmedDangerButton&gt;</h4>
       <span class="st st-shipped">shipped</span>
       <p class="why">The inline two-step destructive control for a high-frequency row action, or a bulk action that states its impact in the panel: the first press arms, the second confirms.
-        It is a caller of <code>&lt;Button&gt;</code> at <code>role="danger"</code>, never a seventh role.
+        It is a caller of <code>&lt;Button&gt;</code> at <code>role="danger"</code>, or at <code>role="primary"</code> in the accent tone, never a seventh role.
+        Given a keep label, the armed face is an inline confirm row instead of one button: a sentence saying what the confirm does, an optional field, the keep control and the confirm, all at the 28 rung, for an ending the caller has already chosen.
         It is a member rather than a composition because the arm-then-confirm machine &mdash; the token, the face it holds and the disarms it reports &mdash; is behaviour no other member owns; <code>&lt;RunActionBar&gt;</code>&rsquo;s armed cancel, with its keep button and prompt, is a different control.</p>
     </div>
     <div class="stage col">
@@ -1894,6 +1895,27 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <button class="k-btn danger dis" disabled><svg class="i"><use href="#i-alert"/></svg>Confirm delete</button>
         </div>
         </div>
+      <div class="unit">
+        <span class="cap">as a confirm row, danger &mdash; Fail, Cancel</span>
+          <div data-armed-row style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-1) var(--fab-space-2)">
+            <span class="k-hint" style="flex:1 1 12rem;min-width:0;color:var(--fab-text-muted)">It ends as failed. Nothing is paid and the holder loses 2 standing.</span>
+            <span style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--fab-space-2);margin-inline-start:auto"><span style="display:inline-flex;align-items:center;gap:var(--fab-space-2)"><button class="k-btn ghost r28">Keep it</button><button class="k-btn danger r28"><svg class="i"><use href="#i-alert"/></svg>Confirm failure</button></span></span>
+          </div>
+      </div>
+      <div class="unit">
+        <span class="cap">as a confirm row, accent &mdash; Award</span>
+          <div data-armed-row style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-1) var(--fab-space-2)">
+            <span class="k-hint" style="flex:1 1 12rem;min-width:0;color:var(--fab-text-muted)">The rewards are paid and the work ends as completed.</span>
+            <span style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--fab-space-2);margin-inline-start:auto"><span style="display:inline-flex;align-items:center;gap:var(--fab-space-2)"><button class="k-btn ghost r28">Keep it</button><button class="k-btn primary r28"><svg class="i"><use href="#i-check"/></svg>Confirm award</button></span></span>
+          </div>
+      </div>
+      <div class="unit">
+        <span class="cap">as a confirm row, accent with the field slot &mdash; Extend</span>
+          <div data-armed-row style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--fab-space-1) var(--fab-space-2)">
+            <span class="k-hint" style="flex:1 1 12rem;min-width:0;color:var(--fab-text-muted)">Give them more time. Nothing else changes.</span>
+            <span style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--fab-space-2);margin-inline-start:auto"><button class="k-btn r28"><svg class="i"><use href="#i-clock"/></svg>2 days</button><span style="display:inline-flex;align-items:center;gap:var(--fab-space-2)"><button class="k-btn ghost r28">Keep it</button><button class="k-btn primary r28"><svg class="i"><use href="#i-clock"/></svg>Extend</button></span></span>
+          </div>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -1906,6 +1928,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>disabled</b> native, the button&rsquo;s disabled face whether or not the control is armed: the armed fill paints only an enabled control, so a disabled armed control keeps its armed label and glyph and draws the disabled face</li>
           <li><b>keyboard</b> Escape and blur each disarm only while armed and not busy, and the Escape that disarms does not reach Foundry; <code>Button</code> writes <code>data-keyboard-focus</code></li>
           <li><b>hover and focus</b> armed holds its fill on hover; focus-visible is the family&rsquo;s 2px accent ring</li>
+          <li><b>confirm row</b> a keep label draws the armed face as one wrapping row: the sentence takes the room it needs, in 10.5px <code>--fab-text-muted</code> on a 1.5 line, and the field and the two controls stay together at the row&rsquo;s end; the keep control is <code>Button</code> at <code>role="ghost"</code>, rung 28, first of the two, and the confirm is rung 28 at <code>role="danger"</code>, or <code>role="primary"</code> in the accent tone</li>
+          <li><b>row focus</b> focus moves to the confirm when the row arms, so the sentence is read there, and the row is named by the sentence; Escape, the keep control, or focus leaving the row calls <code>onDisarm</code>, a panel the field opens and an Escape it consumes count as inside the row, and nothing disarms while busy</li>
+          <li><b>row busy and disabled</b> the confirm is <code>Button</code>&rsquo;s busy face and keeps focus; a disabled confirm draws the unavailable face, which keeps focus and swallows the press, so the row is never left on the page</li>
         </ul>
       </div>
       <div>
@@ -1916,19 +1941,23 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>armed</b> = false &mdash; whether this control holds the owner&rsquo;s single armed token</li>
           <li><b>idleLabel · armedLabel · busyLabel</b></li>
           <li><b>idleIcon · armedIcon · busyIcon</b> = trash · triangle-exclamation · spinner &mdash; <code>idleIcon=""</code> drops the idle glyph only, and an empty <code>armedIcon</code> draws the triangle, so the armed face keeps its warning glyph</li>
-          <li><b>idleAriaLabel · armedAriaLabel</b> &mdash; each contains its face&rsquo;s visible label, and the busy face&rsquo;s name is <code>busyLabel</code></li>
+          <li><b>idleAriaLabel · armedAriaLabel</b> &mdash; each contains its face&rsquo;s visible label, and the busy face&rsquo;s name is <code>busyLabel</code>; the single button only, since the confirm row&rsquo;s controls are named by their visible words</li>
           <li><b>ariaDescribedBy</b> &mdash; omitted rather than emitted empty</li>
           <li><b>disabled · busy</b> &mdash; <code>busy</code> is the caller&rsquo;s own in-flight flag, never derived from <code>armed</code></li>
           <li><b>showTitle</b> = true</li>
-          <li><b>size</b> &lsquo;&rsquo; | 38 = &lsquo;&rsquo; &mdash; any other value draws 34</li>
-          <li><b>onArm · onDisarm · onConfirm</b> &mdash; each called with <code>token</code></li>
+          <li><b>size</b> &lsquo;&rsquo; | 38 | 28 = &lsquo;&rsquo; &mdash; any other value draws 34; the confirm row always draws 28</li>
+          <li><b>tone</b> danger | accent = danger &mdash; read by the confirm row alone: <code>accent</code> draws its confirm at <code>role="primary"</code>, any other value reads danger, and the single button is always danger</li>
+          <li><b>keepLabel</b> = &lsquo;&rsquo; &mdash; the keep control&rsquo;s words; stating it draws the armed face as the confirm row</li>
+          <li><b>consequence</b> = &lsquo;&rsquo; &mdash; the row&rsquo;s visible sentence, already final; it names the group, so a row without one is an unnamed group</li>
+          <li><b>field</b> &mdash; a snippet drawn before the keep control, for one control such as a duration field</li>
+          <li><b>onArm · onDisarm · onConfirm</b> &mdash; each called with <code>token</code>; in the row <code>onDisarm</code> also reports the keep control, and returning focus to the control that armed it is the caller&rsquo;s</li>
           <li class="k-hint"><code>focus()</code> puts the keyboard back on the control when the caller&rsquo;s native <code>disabled</code> dropped it to the document body.</li>
           <li class="k-hint"><b>TARGET</b> &mdash; none.</li>
         </ul>
       </div>
     </div>
     <div class="delta ok"><b>Shipped:</b> it renders <code>Button</code>, so its busy face is <code>aria-disabled</code> and keeps focus, and the family is written by the primitive alone.</div>
-    <div class="delta ok"><code>ArmedDangerButton</code> is published through <code>game.fabricate.api.ui</code>, its three callbacks required and each called with no argument; <code>token</code>, <code>showTitle</code> and <code>busyIcon</code> stay Fabricate&rsquo;s own.</div>
+    <div class="delta ok"><code>ArmedDangerButton</code> is published through <code>game.fabricate.api.ui</code>, its three callbacks required and each called with no argument; <code>token</code>, <code>showTitle</code> and <code>busyIcon</code> stay Fabricate&rsquo;s own; the <code>tone</code>, <code>keepLabel</code>, <code>consequence</code> and <code>field</code> keys are published with the 28 rung.</div>
   </div>
 
   <div class="spec" data-status="shipped" data-status-Toggle="shipped">

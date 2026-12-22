@@ -14,6 +14,8 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 
 const SCOPED_RAW_MODULES = [
   ...FOUNDRY_BRIDGE_RAW_MODULES,
+  // `MembershipActions` draws an `ArmedDangerButton`, whose confirm row asks which overlays a node opened.
+  'src/ui/svelte/util/overlayHost.js',
   'src/ui/svelte/apps/manager/scoped/scopedStudio.js',
   'src/ui/svelte/stores/worldScopeProjection.js',
   // `worldScopeProjection.js` counts the World Vocabulary's per-entry references, so its own

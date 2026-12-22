@@ -13,7 +13,7 @@ const card = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-bulk-delete-focus-',
   // The card's one shared leaf.
-  rawModules: ['src/ui/svelte/util/announceAfterFocus.js'],
+  rawModules: ['src/ui/svelte/util/announceAfterFocus.js', 'src/ui/svelte/util/overlayHost.js'],
   compiledModules: [
     'src/ui/svelte/components/Button.svelte',
     'src/ui/svelte/components/ArmedDangerButton.svelte',
@@ -134,7 +134,10 @@ describe('disabling the focused delete control fires blur in a real browser', ()
       measured.rendered,
       `${CARD_PATH} rendered no .fab-bulk-delete-card .fabricate-button — the control this gate measures is not in the markup`
     );
-    assert.ok(measured.focusedBefore, 'the control did not take focus, so the disable below cannot blur it');
+    assert.ok(
+      measured.focusedBefore,
+      'the control did not take focus, so the disable below cannot blur it'
+    );
   });
 
   // The guard: `BulkDeleteCard` restores focus after a write only when it is still on
@@ -145,8 +148,8 @@ describe('disabling the focused delete control fires blur in a real browser', ()
     assert.equal(
       measured.activeAfter,
       'BODY',
-      'Chromium no longer parks focus on <body> when the focused control is disabled — re-derive '
-        + "BulkDeleteCard's outcome focus guard, which only restores from that exact state"
+      'Chromium no longer parks focus on <body> when the focused control is disabled — re-derive ' +
+        "BulkDeleteCard's outcome focus guard, which only restores from that exact state"
     );
   });
 
@@ -156,9 +159,9 @@ describe('disabling the focused delete control fires blur in a real browser', ()
     assert.equal(
       measured.blurCount,
       1,
-      'Chromium did not blur the focused control when it was disabled — the browser fact behind '
-        + "ArmedDangerButton's focus() export, BulkDeleteCard's restore and the blur guard no "
-        + 'longer holds, so re-derive them before deleting any'
+      'Chromium did not blur the focused control when it was disabled — the browser fact behind ' +
+        "ArmedDangerButton's focus() export, BulkDeleteCard's restore and the blur guard no " +
+        'longer holds, so re-derive them before deleting any'
     );
     assert.equal(measured.focusedAfter, false, 'and focus really left the control');
   });
@@ -166,10 +169,22 @@ describe('disabling the focused delete control fires blur in a real browser', ()
 
 describe('the busy face keeps focus across the real busy transition in a real browser', () => {
   it('takes focus before the transition, and the transition is to the busy render', () => {
-    assert.ok(transition.rendered, `${CARD_PATH} rendered no .fab-bulk-delete-card .fabricate-button`);
-    assert.ok(transition.focusedBefore, 'the control did not take focus, so nothing below is measured');
-    assert.ok(transition.busyMatch, 'the busy render carried no aria-busy, so this is not the busy transition');
-    assert.ok(sameNode, 'setting busy replaced the control element, so a real browser drops its focus');
+    assert.ok(
+      transition.rendered,
+      `${CARD_PATH} rendered no .fab-bulk-delete-card .fabricate-button`
+    );
+    assert.ok(
+      transition.focusedBefore,
+      'the control did not take focus, so nothing below is measured'
+    );
+    assert.ok(
+      transition.busyMatch,
+      'the busy render carried no aria-busy, so this is not the busy transition'
+    );
+    assert.ok(
+      sameNode,
+      'setting busy replaced the control element, so a real browser drops its focus'
+    );
   });
 
   it('fires no blur, keeps the keyboard on the control, and is not :disabled', () => {

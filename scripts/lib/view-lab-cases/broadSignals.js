@@ -959,8 +959,10 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   ]),
   // The arm-then-confirm control: the three bulk-delete cards and a knowledge row,
   // armed, then the world component entry and bulk panel beside a refused delete note; then the
-  // three frames that mount it at rest through the published seam.
+  // three frames that mount it at rest through the published seam, and the one that arms it as an
+  // inline confirm row.
   'src/ui/svelte/components/ArmedDangerButton.svelte': Object.freeze([
+    'manager-published-armed-danger-row-specimen',
     'manager-recipes-bulk-delete-armed',
     'manager-components-bulk-delete-armed',
     'manager-essences-bulk-delete-armed',
