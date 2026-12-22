@@ -79,6 +79,9 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/Notice.svelte: button[data-notice-action]': {
     byEntry: { Notice: 'action', ListState: 'retryLabel' },
   },
+  'src/ui/svelte/components/Notice.svelte: button[data-notice-second-action]': {
+    byEntry: { Notice: 'secondAction', ListState: null },
+  },
   'src/ui/svelte/components/Notice.svelte: button[data-notice-dismiss]': {
     byEntry: { Notice: 'dismissable', ListState: null },
   },

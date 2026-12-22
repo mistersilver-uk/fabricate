@@ -235,6 +235,8 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       dismissLabel: Object.freeze({ kind: 'data', requiredWhen: 'dismissable' }),
       onDismiss: Object.freeze({ kind: 'callback', requiredWhen: 'dismissable' }),
       assertive: Object.freeze({ kind: 'data' }),
+      secondAction: Object.freeze({ kind: 'data' }),
+      onSecondAction: Object.freeze({ kind: 'callback' }),
     }),
     rest: true,
     root: 'any',

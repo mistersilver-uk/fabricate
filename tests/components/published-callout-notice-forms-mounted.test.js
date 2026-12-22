@@ -1,8 +1,11 @@
 /**
- * The published `Callout`'s `actionsPlacement` and the published `Notice`'s `assertive`:
+ * The published `Callout`'s `actionsPlacement` and the published `Notice`'s `assertive` and
+ * `secondAction`:
  * `'below'` writes its one class and keeps the actions after the body, any other value draws
  * `'inline'`; `assertive` draws `role="alert"` at the `danger` tone for the boolean `true` alone,
- * inserted already holding its text, and the role an update finds is the one the mount drew.
+ * inserted already holding its text, and the role an update finds is the one the mount drew;
+ * `secondAction` with `onSecondAction` draws a second button before the action, each press calling
+ * its own callback with no argument.
  * Limit: happy-dom lays nothing out, so the stacked actions' geometry is
  * `callout-actions-below-rendered.test.js`'s, and no screen reader is run, so what is announced
  * is the documented expectation, not a measurement.
@@ -88,11 +91,20 @@ async function recordInsertion(target, run) {
 const announcing = (root) => [root.getAttribute('role'), root.getAttribute('aria-live')];
 
 describe('the published Callout and Notice describe their new keys', () => {
-  it('lists actionsPlacement after actions, and assertive after onDismiss, as optional data keys', () => {
+  it('lists actionsPlacement after actions, and assertive, secondAction and onSecondAction after onDismiss, as optional keys', () => {
     const callout = Object.keys(ui().describe('Callout').props);
     assert.deepEqual(callout.slice(-2), ['actions', 'actionsPlacement']);
     const notice = Object.keys(ui().describe('Notice').props);
-    assert.deepEqual(notice.slice(-2), ['onDismiss', 'assertive']);
+    assert.deepEqual(notice.slice(-4), [
+      'onDismiss',
+      'assertive',
+      'secondAction',
+      'onSecondAction',
+    ]);
+    assert.deepEqual(ui().describe('Notice').props.onSecondAction, {
+      kind: 'callback',
+      required: false,
+    });
     assert.deepEqual(ui().describe('Notice').props.assertive, { kind: 'data', required: false });
     assert.deepEqual(ui().describe('Callout').props.actionsPlacement, {
       kind: 'data',
@@ -219,5 +231,66 @@ describe('the published Notice assertive', () => {
       { name: 'TypeError', message: `${REFUSAL}"assertive" must not hold a function` }
     );
     assert.equal(target.childNodes.length, 0);
+  });
+});
+
+describe('the published Notice secondAction', () => {
+  const REVIEW = Object.freeze({ title: 'Wren asks to complete Charcoal for the Forge.' });
+
+  it('draws the second before the action, each press calling its own callback with no argument', async () => {
+    const calls = [];
+    const record =
+      (name) =>
+      (...args) => {
+        calls.push([name, args.length]);
+      };
+    const { target, handle } = mountEntry('Notice', {
+      ...REVIEW,
+      action: { label: 'Approve' },
+      onAction: record('approve'),
+      secondAction: { label: 'Return it' },
+      onSecondAction: record('return'),
+    });
+    await settle();
+    const buttons = [...target.querySelectorAll('button')];
+    assert.deepEqual(
+      buttons.map((button) => button.textContent),
+      ['Return it', 'Approve']
+    );
+    for (const button of buttons) button.click();
+    assert.deepEqual(calls, [
+      ['return', 0],
+      ['approve', 0],
+    ]);
+    handle.destroy();
+  });
+
+  it('draws one action as before when no second is passed', async () => {
+    const { target, handle } = mountEntry('Notice', {
+      ...REVIEW,
+      action: { label: 'Approve' },
+      onAction() {},
+    });
+    await settle();
+    assert.equal(target.querySelectorAll('button').length, 1);
+    assert.ok(!target.querySelector('.fab-notice-actions'));
+    handle.destroy();
+  });
+
+  it('refuses a function inside secondAction (M10), and a value that is no function for onSecondAction (M17)', () => {
+    for (const [props, message] of [
+      [
+        { secondAction: { label: 'Return it', onClick() {} } },
+        '"secondAction" must not hold a function',
+      ],
+      [{ onSecondAction: 'return' }, '"onSecondAction" must be a function'],
+    ]) {
+      const target = freshTarget();
+      assert.throws(() => ui().mount('Notice', { target, props: { ...REVIEW, ...props } }), {
+        name: 'TypeError',
+        message: `${REFUSAL}${message}`,
+      });
+      assert.equal(target.childNodes.length, 0);
+    }
   });
 });

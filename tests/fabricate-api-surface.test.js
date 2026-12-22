@@ -553,6 +553,8 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           dismissLabel: { kind: 'data', required: false, requiredWhen: 'dismissable' },
           onDismiss: { kind: 'callback', required: false, requiredWhen: 'dismissable' },
           assertive: optional,
+          secondAction: optional,
+          onSecondAction: { kind: 'callback', required: false },
         },
         rest: true,
         root: 'any',

@@ -1162,6 +1162,11 @@ Each group states the accepted values of every key that entry publishes.
     An `action` with no non-blank string `label`, or with no function to call (`onAction`, or its own `onClick` in a Fabricate caller), draws no button.
     The companion passes no other member: one this line does not state is private, and a function in it is M10.
   - `onAction` is an optional callback, called with no argument each time the action button is pressed.
+  - `secondAction` is optional and is `{ label }`, as `action` is, drawing a second button of the same face before the action, so the action keeps the trailing edge; it is drawn under the same rule, a non-blank string `label` and a function to call.
+    As with `action`, the companion passes no other member, and a function in it is M10.
+  - `onSecondAction` is an optional callback, called with no argument each time the second button is pressed.
+  - With both drawn the two buttons are held together, and where the notice is too narrow they drop beneath the text as one.
+    The companion passes the main act of a decision as `action` and the other way out as `secondAction`: both are drawn alike, so each `label` says what it does.
   - The label is one line, never wrapped or clipped: where the notice is too narrow to hold it beside the text the button drops beneath, and a label wider than `target` overflows the notice, so the companion keeps it short.
   - The button is drawn the same at every tone and takes no tone of its own, so a destructive action says so in `label`.
     `danger` reports what is wrong and stops the reader's work; a notice that offers a retry or a resume passes `warning`.
@@ -1183,11 +1188,12 @@ Each group states the accepted values of every key that entry publishes.
     While it stays mounted, an `update` that changes its text is expected to be announced as an alert too, and an alert is read whole, so most screen readers are expected to read the whole notice again, its action's label included, on any change to its text: the companion changes its text only when the fault itself changes.
     The companion never shows two `assertive` notices at once: Fabricate arbitrates nothing between them, and a second alert interrupts the first, so where a second fault arrives the companion updates the one it has or destroys it before it mounts the next.
   - A Fabricate that predates `assertive` refuses it with `"assertive" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - A Fabricate that predates `secondAction` refuses it with `"secondAction" is not a data attribute` and `onSecondAction` with `"onSecondAction" is not a data attribute`, and `describe('Notice').props` shows whether the running one publishes them; adding them is additive, and the entry stays at `version` 1.
   - Fabricate removes no notice on a timer, and a companion that does gives a notice that carries an action no time limit.
   - The button's label is part of the live region: an `update` that changes it is announced, by some screen readers together with the whole notice, so the companion changes it only to report a change of state.
   - An `update` that keeps `action` and `onAction` keeps the same button, so focus stays on it.
     An `update` that omits `action` or `onAction`, and `destroy`, remove a button that may hold focus, so where it does the companion moves focus first, as `### Interactive components` states.
-    The action button is the first `button` inside `target` and the dismiss control the last, so `target.querySelector('button')` reaches the action and the last of `target.querySelectorAll('button')` the dismissal.
+    The action button is the first `button` inside `target`, after the second action's where that is drawn, and the dismiss control the last, so `target.querySelector('button')` reaches the first button drawn and the last of `target.querySelectorAll('button')` the dismissal.
     In a host that replaces its content on render (DialogV2, a Handlebars part) the action button is a new element after every render: the companion notes in `_preRender` whether focus was inside `target` and, after mounting again in `_onRender`, focuses the action button.
     The keyboard ring is the accent, 2px outside each button and inside the notice's own padding, and clears 3:1 against the notice's fill on the four grounds the label clears.
   - `dismissable` is optional, `true` or `false`, and draws a dismiss control after the action.

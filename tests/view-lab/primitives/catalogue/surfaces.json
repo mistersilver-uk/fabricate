@@ -55,6 +55,23 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "notice — reports something that just happened, or is wrong right now",
+    "draws": ".k-notice",
+    "path": "src/ui/svelte/components/Notice.svelte",
+    "props": {
+      "tone": "info",
+      "title": "Wren asks to complete Charcoal for the Forge",
+      "action": {
+        "label": "Approve"
+      },
+      "secondAction": {
+        "label": "Return it"
+      }
+    },
+    "fixture": "NoticeAction"
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
     "cap": "info strip — states current values, read-only, mono numerals",
     "draws": ".k-strip",
     "path": "src/ui/svelte/components/InfoStrip.svelte",

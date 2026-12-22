@@ -5311,8 +5311,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </div>
             <button class="k-btn" style="height:28px;min-height:28px;border-radius:7px">Undo</button>
           </div>
+          <div class="k-notice info">
+            <svg class="i"><use href="#i-info"/></svg>
+            <div class="grow">
+              <div class="ttl">Wren asks to complete Charcoal for the Forge</div>
+            </div>
+            <span style="display:inline-flex;gap:8px"><button class="k-btn" style="height:28px;min-height:28px;border-radius:7px">Return it</button><button class="k-btn" style="height:28px;min-height:28px;border-radius:7px">Approve</button></span>
+          </div>
         </div>
         <span class="k-hint"><b>One blocking bar</b> at a time &mdash; danger owns the page.
+          A decision takes a <b>secondAction</b> before its action: both are drawn alike and wrap as one.
           Non-blocking notices <b>stack</b> beneath it.</span>
         </div>
       <div class="unit">
@@ -5512,6 +5520,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             &middot; <b>recorded deviation:</b> the body takes a 12rem basis capped at its own text, so in a narrow host the action wraps beneath the body, at the trailing edge, instead of crushing it, while a wide notice and a short shrink-wrapped one keep one row &middot; <b>dismissable</b> &middot; <b>onDismiss</b> &mdash; called once, with no argument, when the dismiss control is pressed, before the notice leaves the DOM, so the caller can move focus first &middot; <b>dismissLabel</b> &mdash; every button it emits carries <code>data-keyboard-focus="true"</code>, and no label defaults to English text.
             <b><code>dismissLabel</code> is REQUIRED whenever <code>dismissable</code> is true</b>: the dismiss control&rsquo;s only visible content is a glyph, and <b>spec.md requirement "Naming, announcement and hit targets are component obligations"</b> and its scenario <b>A primitive renders an icon-only control</b> make an icon-only control&rsquo;s accessible name a required prop rather than an optional one.
             It is written with an empty-string default and bound <code>aria-label={dismissLabel || undefined}</code> only so that an unset label OMITS the attribute, because an EMPTY <code>aria-label</code> suppresses the name instead of falling back to the content.</li>
+          <li><b>secondAction</b> {label, onClick, description?} &middot; <b>onSecondAction</b> &mdash; <b>recorded deviation:</b> a second button of the action&rsquo;s shape and face, drawn under the same rule <em>before</em> the action, so the action keeps the trailing edge; with both drawn they sit in one <code>fab-notice-actions</code> group 8px apart, which wraps beneath the body as one.
+            Both buttons are drawn alike, so a decision passes its main act as <code>action</code> and the other way out, such as Return it, as <code>secondAction</code>, each <code>label</code> saying what it does.</li>
           <li><b>evidence</b> snippet &mdash; a band drawn on its own line under the body and the action, for the rows a failure quotes</li>
           <li><b>single-line alignment</b> &mdash; <b>recorded deviation:</b> a notice with no <code>detail</code> and no <code>evidence</code> that names an action label or is dismissable takes <code>is-single-line</code>, which centres the glyph and the title against those controls (<code>align-items: center</code>, the glyph&rsquo;s top margin dropped), because a 28px control would otherwise set the row&rsquo;s height and leave a one-line title riding its top edge.
             A notice with a detail or evidence, or a title-only notice with no control, keeps the top alignment the geometry above draws, so a wrapped title keeps its glyph on its first line.</li>
