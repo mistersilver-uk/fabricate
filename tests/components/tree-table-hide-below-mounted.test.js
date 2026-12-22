@@ -33,7 +33,7 @@ async function mountTree(columns, props = {}) {
 /** Each header's rung classes, then the row's, as one list of strings per column. */
 const drawnRungs = (root) => {
   const headers = [...root.querySelectorAll('[role="columnheader"]')].map(classesOf);
-  const cells = [...root.querySelectorAll('[data-tree-table-row] > span')].map(classesOf);
+  const cells = [...root.querySelectorAll(':scope [data-tree-table-row] > span')].map(classesOf);
   return { headers, cells };
 };
 

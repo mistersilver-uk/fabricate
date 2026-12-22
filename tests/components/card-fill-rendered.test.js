@@ -185,7 +185,7 @@ describe('InspectorCard fill and footer, rendered', () => {
           name: active?.getAttribute('aria-labelledby') ?? '',
         };
       });
-      await tab.evaluate(() => document.getElementById('tab-start')?.remove());
+      await tab.evaluate(() => document.querySelector('#tab-start')?.remove());
       return found;
     };
     const scrolling = await tabbed('filled-plain');

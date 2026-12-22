@@ -75,7 +75,7 @@ describe('the published InspectorCard footer', () => {
   it('draws the footer once, after the body, whether or not the card is filled', async () => {
     for (const fill of [true, false]) {
       const { handle, card } = await mountCard({ fill, footer: true, children: true });
-      assert.deepEqual(childNames(card()), ['fab-card-body', 'fab-card-footer'], `${fill}`);
+      assert.deepEqual(childNames(card()), ['fab-card-body', 'fab-card-footer'], String(fill));
       assert.ok(card().lastElementChild.contains(handle.slot('footer')));
       assert.ok(card().firstElementChild.contains(handle.slot('children')));
       handle.destroy();

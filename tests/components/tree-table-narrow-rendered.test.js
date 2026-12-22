@@ -108,7 +108,7 @@ describe('a TreeTable column’s hideBelow, rendered', () => {
   it('never hides the tree column, whose header and names read in every width', async () => {
     for (const width of NARROW_WIDTHS) {
       const { heads, rows } = await gridAt(width);
-      assert.equal(heads[1].drawn && heads[1].text, 'Category', `${width}`);
+      assert.equal(heads[1].drawn && heads[1].text, 'Category', String(width));
       for (const cells of rows) assert.ok(cells[1].drawn && cells[1].text.length > 0);
     }
   });
@@ -147,7 +147,7 @@ describe('the TreeTable’s tree column, rendered', () => {
 });
 
 /** The search field's, the count's and the actions' boxes in the table `width` wide, with the slot's. */
-const headLineAt = (width) =>
+const headRowAt = (width) =>
   tab.evaluate((at) => {
     const host = document.querySelector(`#t${at}`);
     const box = (selector) => {
@@ -181,7 +181,7 @@ const meet = (one, other) =>
 describe('the TreeTable’s search slot, rendered', () => {
   for (const width of NARROW_WIDTHS) {
     it(`keeps the field inside its box and clear of the count and actions at ${width}px`, async () => {
-      const { slot, field, input, count, actions, line } = await headLineAt(width);
+      const { slot, field, input, count, actions, line } = await headRowAt(width);
       assert.ok(field.left >= slot.left - 0.5 && field.right <= slot.right + 0.5, 'in the slot');
       assert.ok(slot.right <= line.right + 0.5, 'the slot is inside the head line');
       assert.ok(input.right <= field.right + 0.5, 'the input is inside the field');
@@ -193,9 +193,9 @@ describe('the TreeTable’s search slot, rendered', () => {
   }
 
   it('wraps the count and actions below the field once they cannot sit beside its 180px', async () => {
-    const narrow = await headLineAt(366);
+    const narrow = await headRowAt(366);
     assert.ok(narrow.count.top >= narrow.field.bottom - 0.5, 'the count is below the field');
-    const wide = await headLineAt(1026);
+    const wide = await headRowAt(1026);
     assert.ok(wide.count.left >= wide.field.right - 0.5, 'the count is beside the field');
   });
 });
