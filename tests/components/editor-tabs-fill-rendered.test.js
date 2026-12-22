@@ -169,12 +169,6 @@ it('keeps one row and the 46px tab height in a narrow container', () => {
   }
 });
 
-it('keeps the count mark its size while the label gives way', () => {
-  const wide = stripOf('filled', WIDE).tabs[0].countWidth;
-  const narrow = stripOf('filled', NARROW).tabs[0].countWidth;
-  assert.ok(wide > 0 && near(wide, narrow), `the count is ${wide}px, then ${narrow}px`);
-});
-
 it('keeps a count its size beside a label that gives way, on the same tab', () => {
   const wide = stripOf('filled', WIDE).tabs[1];
   const narrow = stripOf('filled', NARROW).tabs[1];

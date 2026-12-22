@@ -19,9 +19,9 @@
   action id, joined by `-` (`util/dataTableCells.js`). Any other column draws the `cell` snippet
   when passed, else the text.
 
-  A progress cell is `{ bars: [{ label, value, tone, tag }], more, empty }`, drawn by `DataTableProgress`: up to
-  three compact `FillBar`s, then "+N more". The column's `moreTemplate` words that line (`{count}`
-  is N), else the localized English. A sortable progress column's order is the caller's: the mean of every bar's `value`.
+  A progress cell `{ bars: [{ label, value, tone, tag }], more, empty }` draws up to three bars,
+  then "+N more", worded by the column's `moreTemplate` (`{count}` is N), else localized English.
+  A sortable progress column's order is the caller's: the mean of every bar's `value`.
 
   `empty` is `{ icon, title, hint, action }` for the Empty panel; `action` is a snippet, or a
   `{ label }` drawn as a `Button` inside the panel, as Fabricate's filtered lists draw Clear search,

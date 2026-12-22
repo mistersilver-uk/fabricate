@@ -5654,7 +5654,7 @@ A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string 
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
-A `'progress'` cell draws a task's bars from `{ bars, more }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and `more` is a whole number of further bars you do not list.
+A `'progress'` cell draws a task's bars from `{ bars, more, empty }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and no further bars, and `more` is a whole number of further bars you do not list.
 Each bar's `label` is final display text, its visible name and its accessible name, and an item that is not a plain object or whose `label` is blank is dropped.
 Its `value` is a number from 0 to 1, drawn as that share of the track and as a whole-number percentage after it, and a value outside that range is clamped and one that is not a number reads 0.
 Its `tone` is `'success'`, `'warning'`, `'danger'`, `'info'`, `'accent'` or `'neutral'`, and any other draws the success tone.

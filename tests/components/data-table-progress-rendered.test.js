@@ -66,7 +66,7 @@ const PLACES = Object.freeze([
   ['grid', '720px'],
 ]);
 
-/** A cell so narrow that its bar row cannot fit: the track gives way, never the chip. */
+/** A cell so narrow that its bar row cannot fit: the label empties first, never the chip. */
 const TINY = Object.freeze(['tiny', '160px']);
 
 let browser;

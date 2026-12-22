@@ -299,12 +299,13 @@ describe('the DataTable progress cell', () => {
     assert.equal(plain.hasAttribute('aria-describedby'), false);
   });
 
-  it('draws the empty text as one muted line when the cell draws no bar, and only then', async () => {
+  it('draws the empty text as one muted line when the cell draws and counts no bar, and only then', async () => {
     const target = await mountTable([
       row('idle', { bars: [], empty: 'Nothing underway' }),
       row('blank', { bars: [bar(' ', 0.5)], empty: 'Nothing underway' }),
       row('busy', { bars: [bar('Rest', 0.5)], empty: 'Nothing underway' }),
       row('none', { bars: [] }),
+      row('counted', { bars: [], more: 2, empty: 'Nothing underway' }),
     ]);
     const lines = [...target.querySelectorAll(':scope tbody > tr')].map((tr) => ({
       empty: tr.querySelectorAll('[data-data-table-progress-empty]').length,
@@ -315,6 +316,7 @@ describe('the DataTable progress cell', () => {
     assert.deepEqual(lines, [
       { empty: 1, note: true },
       { empty: 1, note: true },
+      { empty: 0, note: undefined },
       { empty: 0, note: undefined },
       { empty: 0, note: undefined },
     ]);

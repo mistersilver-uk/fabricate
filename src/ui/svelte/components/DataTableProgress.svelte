@@ -75,7 +75,7 @@
       <span class="fabricate-data-table-progress-figure" aria-hidden="true">{bar.percent}%</span>
     </span>
   {/each}
-  {#if progress.bars.length === 0 && progress.empty}
+  {#if progress.bars.length === 0 && progress.more === 0 && progress.empty}
     <span
       class="fabricate-data-table-progress-empty fabricate-data-table-progress-note"
       data-data-table-progress-empty="">{progress.empty}</span
