@@ -1012,6 +1012,12 @@ const IDENTITY_WINDOW = Object.freeze({ width: 1820, height: 1000 });
 const IDENTITY_BUTTON = (width, row) =>
   `${IDENTITY_COPY(width)} tbody tr:nth-child(${row}) th[scope="row"] > button`;
 
+/** The filled table fixture's ground and a box by its key. */
+const FILL_GROUND = '[data-lab-data-table-fill]';
+const FILL_BOX = (key) => `${FILL_GROUND} > [data-lab-data-table-fill-box="${key}"]`;
+/** Sized to the fixture's 1236px grid of two rows of 380px boxes. */
+const FILL_WINDOW = Object.freeze({ width: 1300, height: 900 });
+
 /** The published ordered fields fixture's ground and a target by its key. */
 const ORDERED_FIELDS_GROUND = '[data-lab-ordered-fields-ground]';
 const ORDERED_FIELD = (key) => `${ORDERED_FIELDS_GROUND} > [data-lab-ordered-field="${key}"]`;
@@ -3837,6 +3843,34 @@ export const CASES = Object.freeze([
       minInlineSize: { selector: `${IDENTITY_COPY(360)} thead th:first-child`, pixels: 240 },
     },
     position: IDENTITY_WINDOW,
+    kinds: ['manager', 'specimen'],
+    sourceMatches: PUBLISHED_SEAM_SOURCES,
+  }),
+  managerCase({
+    id: 'manager-published-data-table-fill-specimen',
+    label:
+      "Specimen, mounted through the published seam — four Characters tables on the window's --fab-bg-1 ground, each in a box 600px wide and 380px tall, two by two. The three filled tables draw no caption, their heading and count hidden, and open on a header row, Character, Underway and Awaiting action, with 12px of room above its labels and 12px below; the unfilled one draws its Characters 4 heading over a header row set close beneath it. Top left, three rows fill the box: Akra 1, Brannoc 2 and Sela 3, each a 28px initials portrait over The Ashen Company or No party, with Reported done on the info tone in Brannoc's Awaiting cell, then empty frame down to the pager pinned at the box's foot, reading Showing 1–3 of 3 and Page 1 of 1, its arrows disabled, with the 10, 25 and 50 page sizes and 50 chosen. Top right, forty rows scrolled halfway: the header row stays at the top on the frame's own opaque ground with rows passing beneath it, Idrin 20 the selected row with its accent bar, and some rows on the info or danger soft ground with their bars; every fourth row's Underway reads 3 with an At limit chip on the warning tone beside it; the pager stays at the box's foot reading Showing 1–40 of 40. The scrolling region carries the keyboard's accent ring inside the frame. Bottom left, an unfilled table of four rows at its own height, Tomas 4's Underway reading 3 with the At limit chip after it on the same line. Bottom right, a filled table with no row: the empty panel, No character matches with its hint, and a Clear search button led by an xmark glyph, the pager still at the foot reading Showing 0–0 of 0. The frame cannot show the region's name, the tab stop the scrolling region gives up when its rows fit, or the scroll itself, which the mounted and rendered suites read",
+    // Beyond the smoke: a companion mounts it through `api.ui`.
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { specimen: 'published-data-table-fill' },
+    // Keys move focus into the long table's scrolling region, so it draws the keyboard's ring.
+    steps: [
+      {
+        selector: `${FILL_BOX('many')} .fabricate-data-table-scroll[tabindex]`,
+        press: 'ArrowRight',
+      },
+    ],
+    // The long table, scrolled halfway, holding its Tab stop.
+    expectSelector: `${FILL_BOX('many')} .fabricate-data-table.is-fill > .fabricate-data-table-scroll[tabindex="0"][data-lab-scrolled]`,
+    expectContained: [
+      ...['few', 'many', 'chip', 'empty'].map((key) => ({
+        container: FILL_GROUND,
+        target: FILL_BOX(key),
+      })),
+      { container: '.window-content', target: FILL_GROUND },
+    ],
+    position: FILL_WINDOW,
     kinds: ['manager', 'specimen'],
     sourceMatches: PUBLISHED_SEAM_SOURCES,
   }),

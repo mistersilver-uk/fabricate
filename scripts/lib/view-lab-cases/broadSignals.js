@@ -124,13 +124,14 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   // The data table: the drop rules with a row selected, ranked at the intermediate width,
   // and the crafting detail's tool and output groups, one holding a choice group; then an iterative
   // recipe's Counters table, with its hint and footer; then the Workpiece view's paged
-  // Sessions, whose pager takes the compact density.
+  // Sessions, whose pager takes the compact density; then the published tables that fill their boxes.
   'src/ui/svelte/components/DataTable.svelte': Object.freeze([
     'manager-gathering-task-drop-modifiers-normal',
     'manager-gathering-task-drops-ranked-narrow',
     'player-crafting-results-choice-group',
     'manager-recipe-edit-iterative',
     'player-journal-iterative-sessions',
+    'manager-published-data-table-fill-specimen',
   ]),
   // The progress cell of the table above, on the published specimen's Tracking table.
   'src/ui/svelte/components/DataTableProgress.svelte': Object.freeze([
@@ -139,6 +140,14 @@ export const BROAD_SIGNAL_CASE_OVERRIDES = Object.freeze({
   // The identity cell of the same table, on the identity specimen's five widths.
   'src/ui/svelte/components/DataTableIdentity.svelte': Object.freeze([
     'manager-published-data-table-identity-specimen',
+  ]),
+  // The actions cell of the same table, on the published specimen's Claims table.
+  'src/ui/svelte/components/DataTableActions.svelte': Object.freeze([
+    'manager-published-data-table-specimen',
+  ]),
+  // The status cell of the same table, on the filled specimen's empty table and its glyphed action.
+  'src/ui/svelte/components/DataTableStatus.svelte': Object.freeze([
+    'manager-published-data-table-fill-specimen',
   ]),
   // The typeahead: the limits tab's two 38px fields, and each site's open list; then
   // the specimens that mount it through the published seam.

@@ -1695,6 +1695,34 @@
     }
   },
   {
+    "spec": "<DataTable>",
+    "cap": "fill — the box’s height, the header and the pager held while the rows scroll; a chip beside a count",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "note": "The heading and count name the table and are not drawn, so the frame opens on its header row; the pager persists over three rows. The specimen's slot takes its height from its content, so the filled frame draws at its rows' height here; the View Lab's filled specimen draws it in a 380px box.",
+    "props": {
+      "heading": "Characters",
+      "headingHidden": true,
+      "fill": true,
+      "rowKey": "id",
+      "perPage": 10,
+      "pagerPersistent": true,
+      "columns": [
+        { "key": "who", "label": "Character", "rowHeader": true },
+        { "key": "underway", "label": "Underway" }
+      ],
+      "rows": [
+        { "id": "akra", "who": "Akra", "underway": "6" },
+        {
+          "id": "brannoc",
+          "who": "Brannoc",
+          "underway": { "text": "3", "chip": { "text": "At limit", "tone": "warning" } }
+        },
+        { "id": "wren", "who": "Wren", "underway": "0" }
+      ]
+    }
+  },
+  {
     "spec": "<TreeTable>",
     "draws": ".spec-head + .stage.col > div:nth-of-type(1)",
     "path": "src/ui/svelte/components/TreeTable.svelte",

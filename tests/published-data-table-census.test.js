@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `DataTable`: the 48 selectors
+ * The module sheet and every component style against the published `DataTable`: the 56 selectors
  * that name its root class, which of them a published table can match, that each one it can match
  * draws alike under any ancestor and reads no data hook, and the classes its file spells on the
  * root. The one selector kept off a published table needs a class the published keys cannot write.
@@ -25,12 +25,12 @@ import { SHIPPED, byName, gatedRoot } from './helpers/publishedComponentGate.js'
 const COMPONENT = 'src/ui/svelte/components/DataTable.svelte';
 
 /**
- * The published table's root: the classes `onSelectRow` and a column's `hideBelow` write beside it,
- * and no ancestor above it.
+ * The published table's root: the classes `onSelectRow`, a column's `hideBelow` and `fill` write
+ * beside it, and no ancestor above it.
  */
 const TABLE = Object.freeze({
   root: 'fabricate-data-table',
-  writable: new Set(['is-selectable', 'has-hide-below']),
+  writable: new Set(['is-selectable', 'has-hide-below', 'is-fill']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
@@ -55,11 +55,11 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TABLE, 'DataTable');
 
 describe('the module sheet and every component style against the published DataTable', () => {
-  it('names its root in 48 selectors, 47 of which a published table can match', () => {
+  it('names its root in 56 selectors, 55 of which a published table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 48);
+    assert.equal(shipped.length, 56);
     assert.deepEqual(writtenOf(shipped.filter(({ safe }) => safe)), [KEPT_OFF]);
-    assert.equal(reachingOf(shipped).length, 47);
+    assert.equal(reachingOf(shipped).length, 55);
     assert.deepEqual(staleAncestors(TABLE, shipped, publishedManagerClasses()), []);
   });
 
@@ -107,6 +107,7 @@ describe('the module sheet and every component style against the published DataT
     assert.deepEqual([...tokens].filter((token) => onRoot.has(token)).sort(byName), [
       'fabricate-data-table',
       'has-hide-below',
+      'is-fill',
       'is-selectable',
     ]);
   });

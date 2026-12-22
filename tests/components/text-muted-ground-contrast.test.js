@@ -284,18 +284,26 @@ const byText = (a, b) => a.localeCompare(b);
 const overriddenBy = (selector) => ({ overriddenBy: selector });
 const offFill = (reason) => ({ offFill: reason });
 
-/** The components each ledgered file composes by import, whose muted rules it answers for. */
+/**
+ * The components each ledgered file composes by import, whose muted rules it answers for; a part
+ * with one caller, as `DataTable`'s actions and status cells are, answers through its caller.
+ */
 const COMPOSED = Object.freeze({
   [`${COMPONENTS}/StatBox.svelte`]: [`${COMPONENTS}/Kicker.svelte`],
   [`${COMPONENTS}/DataTable.svelte`]: [
-    'Button',
     'Chip',
+    'DataTableActions',
     'DataTableIdentity',
     'DataTableProgress',
-    'EmptyState',
-    'IconButton',
+    'DataTableStatus',
     'Pagination',
   ].map((name) => `${COMPONENTS}/${name}.svelte`),
+  [`${COMPONENTS}/DataTableActions.svelte`]: ['Button', 'IconButton'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
+  [`${COMPONENTS}/DataTableStatus.svelte`]: ['Button', 'EmptyState'].map(
+    (name) => `${COMPONENTS}/${name}.svelte`
+  ),
   [`${COMPONENTS}/LogList.svelte`]: ['Button', 'Chip', 'IconButton', 'Kicker', 'Medallion'].map(
     (name) => `${COMPONENTS}/${name}.svelte`
   ),
@@ -377,8 +385,13 @@ const mutedSelectorsOf = (file) =>
       : []
   );
 
+/** Every component `file` composes, through the parts it composes, each once. */
+const composedOf = (file) => [
+  ...new Set((COMPOSED[file] ?? []).flatMap((part) => [part, ...composedOf(part)])),
+];
+
 test('each ledgered file composes exactly the components the ledger answers for', () => {
-  for (const file of Object.keys(DANGER_FILLS)) {
+  for (const file of new Set([...Object.keys(DANGER_FILLS), ...Object.keys(COMPOSED)])) {
     const source = readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8');
     // A style part is its owner's styles, read through `styleTextOf`, not a separate composition.
     const imported = [...source.matchAll(/import \w+ from '\.\/(\w+)\.svelte'/gu)]
@@ -390,7 +403,7 @@ test('each ledgered file composes exactly the components the ledger answers for'
 
 for (const [file, classified] of Object.entries(MUTED_RULES)) {
   test(`every muted rule of ${file} and what it composes is overridden on the fill or off it`, () => {
-    const found = [file, ...(COMPOSED[file] ?? [])].flatMap(mutedSelectorsOf);
+    const found = [file, ...composedOf(file)].flatMap(mutedSelectorsOf);
     assert.deepEqual(
       found.toSorted(byText),
       Object.keys(classified).toSorted(byText),

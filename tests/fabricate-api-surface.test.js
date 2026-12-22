@@ -1121,7 +1121,10 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           rows: required,
           rowKey: required,
           heading: required,
-          ...Object.fromEntries(['count', 'total', 'hint', 'sort'].map((key) => [key, optional])),
+          headingHidden: optional,
+          ...Object.fromEntries(
+            ['count', 'total', 'hint', 'fill', 'sort'].map((key) => [key, optional])
+          ),
           onSort: { kind: 'callback', required: false },
           sortLabels: optional,
           page: optional,
@@ -1130,10 +1133,14 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onPageChange: { kind: 'callback', required: false },
           onPerPageChange: { kind: 'callback', required: false },
           ...Object.fromEntries(
-            ['paginationLabels', 'pagerDensity', 'loading', 'error', 'empty'].map((key) => [
-              key,
-              optional,
-            ])
+            [
+              'paginationLabels',
+              'pagerDensity',
+              'pagerPersistent',
+              'loading',
+              'error',
+              'empty',
+            ].map((key) => [key, optional])
           ),
           onEmptyAction: { kind: 'callback', required: false },
           selectedKey: optional,

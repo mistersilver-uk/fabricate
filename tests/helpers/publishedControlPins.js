@@ -55,6 +55,9 @@ export const FOCUSABLE_REACH = Object.freeze({
   'src/ui/svelte/components/DataTable.svelte: button': 'onSort',
   // A selectable table's row-header button, drawn only beside `onSelectRow`.
   'src/ui/svelte/components/DataTable.svelte: button[data-data-table-select]': 'onSelectRow',
+  // The scroll box, which no guard hides; it takes a tabindex only beside `fill`, while its rows
+  // overflow.
+  'src/ui/svelte/components/DataTable.svelte: div': 'always',
   // One focusable row for each drawn item of `rows`.
   'src/ui/svelte/components/TreeTable.svelte: div': 'rows',
   // The head, which no guard hides.
@@ -427,6 +430,12 @@ export const OWN_NAMES = Object.freeze({
     entry: 'DataTable',
     keys: ['columns'],
     heldBy: 'tests/components/published-data-table-mounted.test.js: the published DataTable names',
+  },
+  // The filled scroll box's region, named by `heading` and `count` as the table is.
+  'src/ui/svelte/components/DataTable.svelte: div': {
+    entry: 'DataTable',
+    keys: ['heading'],
+    heldBy: 'tests/components/data-table-fill-mounted.test.js: a DataTable that fills its box',
   },
   // A row-header column's member of each row in `rows`, which the entry's group states is
   // required, as the selectable row header button's text.
@@ -1001,7 +1010,7 @@ export const FORWARDED_CALLBACKS = Object.freeze({
     },
   },
   // The pager's turns and sizes, handed to `Pagination`, and an action's press, handed to the
-  // action's button.
+  // actions cell.
   DataTable: {
     onPageChange: {
       by: 'turnPage',
@@ -1017,14 +1026,14 @@ export const FORWARDED_CALLBACKS = Object.freeze({
     },
     onCellAction: {
       by: 'act',
-      as: 'onclick',
+      as: 'onAction',
       heldBy:
         'tests/components/published-data-table-mounted.test.js: the published DataTable callbacks',
     },
-    // The empty state's action, handed to its `Button`.
+    // The empty state's action, handed to the status cell.
     onEmptyAction: {
       by: 'pressEmpty',
-      as: 'onclick',
+      as: 'onAction',
       heldBy:
         'tests/components/published-data-table-mounted.test.js: the published DataTable rows and states',
     },

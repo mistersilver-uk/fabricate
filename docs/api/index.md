@@ -2452,7 +2452,7 @@ The published components, in publication order:
 | `ChoiceGroup` | 1 | `fabricate` | `group` (required), `offer` (required), `side`, `anyOneOfHint`, `orHint`, `addAlternativeLabel`, `kindLabels`, `onChange` (callback, required), `onRemove` (callback) | no |
 | `DurationField` | 1 | `any` | `value`, `units`, `layout`, `showLabel`, `emptyLabel`, `summary`, `disabled`, `ariaLabel` (required), `unitLabels`, `onChange` (callback, required) | no |
 | `EditorValidationSurface` | 1 | `fabricate` | `title`, `intro`, `summary`, `counts`, `countLabels`, `groups`, `statusLabels`, `verbLabels`, `issuesFirst`, `onSelectIssue` (callback) | no |
-| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `count`, `total`, `hint`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
+| `DataTable` | 1 | `fabricate` | `columns` (required), `rows` (required), `rowKey` (required), `heading` (required), `headingHidden`, `count`, `total`, `hint`, `fill`, `sort`, `onSort` (callback), `sortLabels`, `page`, `perPage`, `perPageOptions`, `onPageChange` (callback), `onPerPageChange` (callback), `paginationLabels`, `pagerDensity`, `pagerPersistent`, `loading`, `error`, `empty`, `onEmptyAction` (callback), `selectedKey`, `onSelectRow` (callback), `idStem`, `onCellAction` (callback), `actionsLabel`, `search` (slot), `footer` (slot) | yes |
 | `SetPicker` | 1 | `fabricate` | `value`, `options` (required), `commit`, `maxTokens`, `removableTokens`, `label` (required), `ariaLabel`, `searchLabel`, `emptyLabel`, `addLabel`, `moreTemplate`, `removeTemplate`, `loading`, `error`, `onChange` (callback, required) | yes |
 | `ArmedDangerButton` | 1 | `any` | `armed`, `idleLabel` (required), `armedLabel` (required), `idleIcon`, `armedIcon`, `idleAriaLabel`, `armedAriaLabel`, `ariaDescribedBy`, `disabled`, `busy`, `busyLabel` (required when `busy`), `size`, `tone`, `keepLabel`, `consequence`, `field` (slot), `onArm` (callback, required), `onDisarm` (callback, required), `onConfirm` (callback, required) | no |
 | `LogList` | 1 | `any` | `ariaLabel` (required), `entries` (required), `selectedKey`, `onOpen` (callback), `rowActions`, `idStem`, `onRowAction` (callback) | yes |
@@ -5702,6 +5702,8 @@ A `'text'` cell draws a string or number as written, and nothing for `null` or a
 A `'chip'` cell draws a chip from `{ text, tone, icon }`, or from a bare string or number as its text.
 Its `tone` is `'positive'`, `'warning'`, `'info'`, `'danger'`, `'neutral'` or `'accent'`, and any other draws the untoned chip.
 Its `icon` is the Font Awesome classes of a glyph drawn before the text, and a blank `text` draws no chip, a glyph alone included.
+A `'text'` cell also takes `{ text, chip }`, a count with a state beside it, such as "3" and an "At limit" chip: `text` is a string or number drawn as written, and `chip` is what a `'chip'` cell takes, drawn after the words on their line; a `text` of any other kind draws no words, and a blank or malformed `chip` draws the words alone.
+A blank `chip` draws the words alone, and a `rowHeader` cell's selection button and the column's sorting are as for any `'text'` cell.
 A `'figure'` cell draws a string or number as written, end-aligned in the mono face, so you format the figure yourself; any other value draws nothing.
 A `'progress'` cell draws a task's bars from `{ bars, more, empty }`, where `bars` is an array of `{ label, value, tone, tag }`, `empty` is the text of a cell with no bar and no further bars, and `more` is a whole number of further bars you do not list.
 Each bar's `label` is final display text, its visible name and its accessible name, and an item that is not a plain object or whose `label` is blank is dropped.
@@ -5751,6 +5753,8 @@ A function is refused with `"rowKey" must not hold a function`.
 `heading` is required final display text, the caption's heading.
 `count` is the figure drawn after the heading, a number or final display text, as "4 of 36 claims", defaulting to the number of rows, and with `heading` it is the table's accessible name.
 `hint` is final display text drawn as a second caption line, which describes the table and is not part of its name.
+`headingHidden` `true` draws neither the heading nor the count, which stay the table's accessible name, for a table whose screen already titles it; a `search` slot or a `hint` is still drawn in the caption, and with neither the caption takes no room.
+The header row then takes its own room, equal above and below its labels, so the frame opens on it without crowding its top edge.
 
 `sort` is `{ key, dir }`, the column the rows are sorted by and `'asc'` or `'desc'`; Fabricate sorts nothing, so pass `rows` in that order.
 `onSort` is a callback, called with one argument, `{ key, dir }`, the column a sort button's press chooses and the order it applies, `'desc'` on the sorted column while it is `'asc'` and `'asc'` otherwise.
@@ -5766,11 +5770,21 @@ The table draws the `rows` you pass, so pass one page's rows.
 `onPerPageChange` is a callback, called with one argument, the size a page-size radio chooses, as [`Pagination`](#pagination) states for its own.
 `paginationLabels` is `{ ariaLabel, navLabel, perPageAriaLabel, previousLabel, nextLabel, perPageLabel, rangeTemplate, pageTemplate }`, the pager's copy, each member as `Pagination` states for its prop of that name; a blank or missing member draws Fabricate's English.
 `pagerDensity` is `'default'` or `'compact'`, the pager's `density`, and any other value draws `'default'`; a compact pager closes the table's frame.
+`pagerPersistent` `true` draws the pager while `perPage` is set however few rows there are, its arrows disabled on a single page, as `Pagination`'s `persistent` does, so a table whose pager is part of its frame never gains or loses it as rows come and go.
+
+`fill` `true` makes the table take the height of the box you place it in, so give that box a height: a block with a set height, a flex column or a grid row with one, where the table takes all of it.
+In a box with no height of its own, the table draws at its rows' height, as without `fill`.
+The rows scroll inside the frame between a header row that stays at the top, on the frame's own opaque ground over every row scrolled beneath it, and the pager and `footer`, which stay at the bottom; few rows leave the frame full height with the pager at its foot.
+The caption, when drawn, scrolls with the rows, so pair `fill` with `headingHidden` where the screen already titles the table.
+While the rows overflow the box, the scrolling region is a Tab stop named by the heading and count, as a region landmark, drawing Fabricate's focus ring inside the frame, and the arrow keys, Page Up, Page Down, Home and End scroll it; while they fit it adds no Tab stop.
+Where the rows come to fit while the region holds focus, it stays a Tab stop until focus leaves it.
+Do not wrap a filled table in a scrolling box of your own: it scrolls its own rows.
+Fabricate coerces nothing to `fill`, `pagerPersistent` or `headingHidden`: any value but `true`, `'true'` and `1` included, reads as off.
 
 `loading` `true` draws a status line in place of the rows.
 `error` is final display text drawn as an alert in their place, and with neither, a table with no row draws `empty`.
-`empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search.
-Any other member of `empty`, or an `action` that is not a plain object, is refused (M24), as `"empty.action" must be a plain object`, and any member of `action` but `label` is dropped from the copy.
+`empty` is `{ icon, title, hint, action }`, the empty state's glyph, its final display title, its final display hint and its action, `{ label, icon }`, whose final display `label` is drawn as a `Button` inside the empty state, as Fabricate's filtered lists draw their Clear search, with the Font Awesome classes `icon` names as its glyph before the label.
+Any other member of `empty`, or an `action` that is not a plain object, is refused (M24), as `"empty.action" must be a plain object`, and any member of `action` but `label` and `icon` is dropped from the copy; an `icon` that is blank or not a string draws no glyph.
 `onEmptyAction` is a callback, called with no argument on each press of the empty state's action; the action is drawn only while `empty.action.label` is non-blank and `onEmptyAction` is passed.
 `selectedKey` is the key of the row drawn as selected, compared with `===`.
 `onSelectRow` is a callback, called with one argument, the row as the seam passed it, when a pointer presses a row outside its actions cell, or focus enters a control outside its actions cell in a row that is not selected.
@@ -5787,6 +5801,8 @@ A published mount has no localizer, so the words Fabricate draws itself, the loa
 Its frame, rows and cells come from Fabricate's module sheet, rooted at `.fabricate-data-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused with `DataTable needs a Fabricate window ancestor`.
 A `data-*` prop lands on the table's root.
 A Fabricate that predates it does not list `DataTable` in `components`, `describe('DataTable')` answers `null`, and `mount` refuses it with `"DataTable" is not published`.
+A Fabricate that predates `fill`, `pagerPersistent` and `headingHidden`, added at `version` 1, refuses each with `"fill" is not a data attribute`, and `describe('DataTable').props` leaves them out, so check for `fill` there before you pass any of them.
+It also draws a `'text'` cell's `{ text, chip }` as "[object Object]" and drops an empty action's `icon`, which `describe` cannot show, so draw the chip in its own `'chip'` column where `fill` is absent.
 
 ### SetPicker
 

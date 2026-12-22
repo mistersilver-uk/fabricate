@@ -1062,6 +1062,60 @@
   }
 }
 
+/* A text cell's words with a chip after them, kept together on the cell's line. */
+.fabricate-data-table .fabricate-data-table-text-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fab-space-2);
+  vertical-align: middle;
+}
+
+/* With no caption drawn above it, the header row holds its own room, equal above and below its labels, as the caption's padding gives a drawn one above. */
+.fabricate-data-table.fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ thead .fabricate-data-table-head {
+  padding-block: var(--fab-space-3);
+}
+
+/* Nor does a status drawn in place of the rows touch the frame's top. */
+.fabricate-data-table .fabricate-data-table-caption.visually-hidden ~ tbody .fabricate-data-table-status {
+  padding-top: var(--fab-space-3);
+}
+
+/* `fill`: the table takes the height of the box it is placed in, which must have one, and its rows scroll between a header that stays at the top and the pager and footer, which stay at the bottom; few rows leave the frame full height. */
+.fabricate-data-table.is-fill {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+
+/* The scroll box takes the room the pager and footer leave; its rows keep their own height. */
+.fabricate-data-table.is-fill > .fabricate-data-table-scroll {
+  grid-area: 1 / 1;
+  overflow-y: auto;
+}
+
+/* The header row holds the frame's own opaque ground over the rows scrolled beneath it, selected and toned ones included. */
+.fabricate-data-table.fabricate-data-table.is-fill .fabricate-data-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--fab-bg-2);
+}
+
+/* An overflowing filled table's scroll box is a Tab stop; its ring is drawn inside, since the frame clips what lies outside it, and as a layer of its own, since the held header row would cover the box's outline. */
+.fabricate-data-table.is-fill > .fabricate-data-table-scroll[tabindex]:focus-visible {
+  outline: none;
+}
+
+.fabricate-data-table.is-fill:has(> .fabricate-data-table-scroll[tabindex]:focus-visible)::after {
+  z-index: 2;
+  grid-area: 1 / 1;
+  border-radius: 11px 11px 0 0;
+  outline: 2px solid var(--fab-accent);
+  outline-offset: -2px;
+  content: '';
+  pointer-events: none;
+}
+
 /* The tree table: parent and child rows compared down columns, on the data table's frame, heading and count, which are written with the data table's rules above. Rooted at the class `TreeTable.svelte` writes. */
 .fabricate-tree-table .fabricate-tree-table-head-line {
   display: flex;

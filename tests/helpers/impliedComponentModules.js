@@ -232,13 +232,17 @@ export const IMPLIED_MODULES = Object.freeze(
       `${COMPONENTS}/SearchablePopoverPanel.svelte`,
       [`${COMPONENTS}/SearchablePopoverFooterOffer.svelte`],
     ],
-    // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar and both action buttons.
+    // The table's declarative cells: their model, the chip, the identity cell with its tiles, the progress cell with its bar, the actions cell with both buttons, the status cell and the overflow watch.
     [
       `${COMPONENTS}/DataTable.svelte`,
       [
         ...CONTEXT_LOCALIZER_MODULES,
         'src/ui/svelte/util/dataTableCells.js',
         'src/utils/scalars.js',
+        'src/ui/svelte/actions/watchOverflow.js',
+        `${COMPONENTS}/DataTableActions.svelte`,
+        `${COMPONENTS}/DataTableStatus.svelte`,
+        `${COMPONENTS}/EmptyState.svelte`,
         `${COMPONENTS}/Button.svelte`,
         `${COMPONENTS}/Chip.svelte`,
         `${COMPONENTS}/DataTableIdentity.svelte`,
