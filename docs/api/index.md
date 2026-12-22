@@ -5777,6 +5777,7 @@ In a box with no height of its own, the table draws at its rows' height, as with
 The rows scroll inside the frame between a header row that stays at the top, on the frame's own opaque ground over every row scrolled beneath it, and the pager and `footer`, which stay at the bottom; few rows leave the frame full height with the pager at its foot.
 The caption, when drawn, scrolls with the rows, so pair `fill` with `headingHidden` where the screen already titles the table.
 While the rows overflow the box, the scrolling region is a Tab stop named by the heading and count, as a region landmark, drawing Fabricate's focus ring inside the frame, and the arrow keys, Page Up, Page Down, Home and End scroll it; while they fit it adds no Tab stop.
+Where the rows come to fit while the region holds focus, it stays a Tab stop until focus leaves it.
 Do not wrap a filled table in a scrolling box of your own: it scrolls its own rows.
 Fabricate coerces nothing to `fill`, `pagerPersistent` or `headingHidden`: any value but `true`, `'true'` and `1` included, reads as off.
 
