@@ -3,7 +3,7 @@
  * reads from a row, and the ids it writes on a row's action buttons. Plain data in, plain data out.
  */
 
-import { isPlainObject } from '../../../utils/scalars.js';
+import { isPlainObject, trimString } from '../../../utils/scalars.js';
 
 export const CELL_KINDS = Object.freeze([
   'text',
@@ -64,12 +64,11 @@ export const hideBelowClass = (column) =>
  */
 export function identityCell(value) {
   if (!isPlainObject(value) || !filled(value.label)) return null;
-  const trimmed = (member) => (typeof member === 'string' ? member.trim() : '');
   return {
     label: written(value.label).trim(),
     sub: filled(value.sub) ? written(value.sub).trim() : '',
-    art: trimmed(value.art),
-    icon: trimmed(value.icon),
+    art: trimString(value.art),
+    icon: trimString(value.icon),
   };
 }
 
