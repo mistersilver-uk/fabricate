@@ -247,6 +247,7 @@ describe('TreeTable', () => {
       assert.equal(reads(pair, 'travel'), '4 activities');
       assert.equal(reads(pair, 'bounty'), '1 activity');
       assert.equal(drawn(pair, 'travel'), '4', 'only the figure is drawn');
+      assert.equal(reads(pair, 'escort'), '', 'a row with no figure reads no unit');
       const around = await mountWith('used {count} times');
       assert.equal(reads(around, 'travel'), 'used 4 times');
       assert.equal(drawn(around, 'travel'), '4');

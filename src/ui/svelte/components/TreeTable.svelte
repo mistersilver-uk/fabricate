@@ -150,6 +150,8 @@
       .join(' ') || undefined;
   // A figure's reading: `cellLabel` by the figure's count, `{count}` the drawn figure and the words around it hidden, or a bare template read after it.
   function figureWords(column, value) {
+    if (value === undefined || value === null || String(value).trim() === '')
+      return { before: '', after: '' };
     const template = own(countTemplateFor(column.cellLabel, Number(value)));
     if (!template) return { before: '', after: '' };
     const at = template.indexOf('{count}');
