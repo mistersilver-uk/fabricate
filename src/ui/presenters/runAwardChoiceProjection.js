@@ -16,6 +16,7 @@ import { isAllOfAlternative } from '../../utils/choiceGroupShape.js';
 import { arrayOrEmpty as list } from '../../utils/scalars.js';
 
 import { ALL_OF_GLYPH, allOfName } from './allOfLabel.js';
+import { failClosedVeil } from './resultIdentity.js';
 import { resultOutputRows } from './resultOutputRows.js';
 
 const IN_FLIGHT = Object.freeze(['planned', 'recoveryRequired']);
@@ -163,9 +164,25 @@ export function awardChoiceFields({
   };
 }
 
+/** A pending member as the viewer may read it: a veiled one keeps its id, kind and amount. */
+function readableMember(member, veiled) {
+  if (isAllOfAlternative(member)) {
+    return { ...member, allOf: member.allOf.map((row) => readableMember(row, veiled)) };
+  }
+  if (!veiled(member)) return member;
+  const { id, kind, quantity, quantityFormula } = member;
+  return { id, kind, quantity, quantityFormula, veiled: true };
+}
+
 /** A crafting step's reward and group evidence as persisted: credits, grants, group awards and
- *  pending choices, each absent on a step that recorded none. */
-export const stepAwardEvidence = (step) => ({
-  ...historyEvidenceFields(step),
-  ...groupEvidenceFields(step),
-});
+ *  pending choices, each absent on a step that recorded none, a pending member `veiled` answers
+ *  true for read through `readableMember`. */
+export function stepAwardEvidence(step, veiled = failClosedVeil) {
+  const evidence = { ...historyEvidenceFields(step), ...groupEvidenceFields(step) };
+  if (!evidence.pendingAwardChoices) return evidence;
+  const pendingAwardChoices = evidence.pendingAwardChoices.map((choice) => ({
+    ...choice,
+    alternatives: choice.alternatives.map((member) => readableMember(member, veiled)),
+  }));
+  return { ...evidence, pendingAwardChoices };
+}

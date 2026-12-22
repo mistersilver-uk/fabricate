@@ -1,12 +1,15 @@
 /** The plain chat rows the crafting and salvage result cards are built from. */
+import { normalizeDisclosure } from '../models/disclosure.js';
 import {
   TOOL_IMAGE_SENTINEL,
   resolveToolDisplayImage,
   resolveToolDisplayName,
 } from '../models/toolDisplay.js';
+import { resultLeaves } from '../utils/choiceGroupShape.js';
 import { publicComplications } from '../utils/complicationPlan.js';
 import { findById, getDefinitionIndex } from '../utils/definitionIndex.js';
 
+import { isHiddenResult } from './discoveredResults.js';
 import { rewardChatParts } from './resultKindAward.js';
 import { resolvedComponentsFor, resolvedToolsFor } from './scopedEntityReads.js';
 
@@ -27,18 +30,35 @@ export function rolledAwardChatParts(awarded) {
   };
 }
 
+/** `recipe`'s authored result rows by id, every step's and choice group's included. */
+function resultsById(recipe) {
+  const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
+  const groups = [recipe, ...steps].flatMap((scope) => scope?.resultGroups ?? []);
+  const rows = groups.flatMap((group) => group?.results ?? []).flatMap(resultLeaves);
+  return new Map(rows.filter((row) => row?.id).map((row) => [row.id, row]));
+}
+
 /**
  * The player-safe chat rows for fired complications. `publicComplications`
  * filters on the way in, so a `gmOnly` complication has no row on any client, a GM's included.
- * One row per firing, never collapsed, told apart by `position`.
+ * One row per firing, never collapsed, told apart by `position`. A stage of `recipe` whose hidden
+ * result was not awarded is named by its stand-in alone, since every client reads the card.
  */
-export function complicationChatEntries(fired, system) {
+export function complicationChatEntries(fired, system, recipe = null) {
   const componentIndex = getDefinitionIndex(resolvedComponentsFor(system));
+  const results = resultsById(recipe);
+  const stageName = (entry) => {
+    const result = results.get(entry.resultId);
+    if (isHiddenResult(result) && !entry.buckets.includes('full')) {
+      return normalizeDisclosure(result.disclosure, { hideable: true })?.hiddenName || '';
+    }
+    return findById(componentIndex, entry.componentId)?.name || '';
+  };
   return publicComplications(fired).map((entry) => ({
     name: entry.name,
     description: entry.description,
     severity: entry.severity,
-    componentName: findById(componentIndex, entry.componentId)?.name || '',
+    componentName: stageName(entry),
     position: entry.position,
   }));
 }

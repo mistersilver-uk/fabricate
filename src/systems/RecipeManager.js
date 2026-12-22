@@ -1075,6 +1075,7 @@ export class RecipeManager {
           : this._resolveToolItemActor(entry?.item, sourceActors);
       const gate = this._evaluateToolPrerequisiteGate(tool, actor, prerequisiteDefinitions);
       const state = {
+        toolId: tool?.id ?? null,
         name:
           toolDisplayName ||
           (componentId ? this.resolveComponentName(recipe, componentId) : String(tool?.id || '')),
@@ -1726,9 +1727,8 @@ export class RecipeManager {
     return validateTagPlaceholders(recipe, validationSeams(this));
   }
 
-  /** Reconcile the actor flags a recipe mutation orphaned, through the shared gate
-   * (`data-models/spec.md` § Valid Id Basis). What replaces an omitted corpus-derived sweep is a
-   * SUBJECT-TARGETED prune of exactly the ids this mutation removed. */
+  /** Reconcile the actor flags a recipe mutation orphaned, through the shared gate (`data-models`
+   * § Valid Id Basis); an omitted sweep's replacement prunes exactly the ids this mutation removed. */
   async _cleanupFlagsAfterRecipeMutation({ removedRecipeIds = [] } = {}) {
     const runManager = game.fabricate?.getCraftingRunManager?.();
     const visibilityService = game.fabricate?.getRecipeVisibilityService?.();
