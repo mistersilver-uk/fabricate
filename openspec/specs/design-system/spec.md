@@ -3756,7 +3756,7 @@ The gathering environment browser reads a synchronous setting, so it declares on
 
 A one-line sentence documenting the control directly above it, what a player sees or why a press is refused, MUST be drawn by `<Caption>` (`src/ui/svelte/components/Caption.svelte`) wherever it is published to a companion, and MUST NOT be routed through `<Callout>`, whose standing statement is about the world.
 `Caption` MUST draw one `<p>` with no margin in the library's `.k-hint` geometry, 10.5px at weight 400 on a 1.5 line, in `--fab-text-muted`, because the hint specimen's `--fab-text-subtle` falls under 4.5:1 for small text in six of the seven palettes.
-It MUST draw its `text` as text and never as markup, MUST write its `id` only when it is a non-blank string, so the control can name it in `aria-describedby`, and MUST take no tone, because a caption that warns is a `Callout` or a `Notice`.
+It MUST draw its `text` as text and never as markup, MUST write its `id` only when it is a non-blank string, so the control can name it in `aria-describedby`, and MUST take one tone alone, `danger`, which inks a message about its own control in `--fab-danger-text`, never the plain `--fab-danger`, clearing 4.5:1 on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette (`caption-tone-contrast.test.js`); a caption that warns of the world is a `Callout` or a `Notice`.
 The shape was named when a second independent caller drew it: the premium companion's Rewards tab, through `game.fabricate.api.ui`; Fabricate's own captions MAY stay bare lines in the same face until they adopt it.
 
 #### Scenario: A companion captions a control

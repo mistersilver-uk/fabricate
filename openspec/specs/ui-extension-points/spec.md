@@ -3227,7 +3227,9 @@ Each group states the accepted values of every key that entry publishes.
   - `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
   - `id` is the caption's own `id`, a non-blank string, so the companion's control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
     The `id` is the companion's, so it keeps it unique in the document.
-  - It takes no tone: a caption that warns is a `Callout` or a `Notice`.
+  - `tone` is optional and `'danger'` alone inks the caption `--fab-danger-text`, for a message under a control that says what is wrong with it, as a name already in use; any other value, `'Danger'` and `true` among them, draws the muted caption, and nothing is coerced.
+    That ink clears 4.5:1 for the caption's 10.5px text on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, where the plain `--fab-danger` does not; a caption that warns of something about the world, rather than its control, is still a `Callout` or a `Notice`.
+  - A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Its rest keys land on the `<p>`, so the companion hooks the caption with a `data-*` key.
   - A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so the companion draws its own line there.
 - **Private:** `ArmedDangerButton`'s busy glyph, its `is-armed` class, its `data-armed`, `data-busy` and `data-arm-token` hooks, and its `token`, `busyIcon` and `showTitle`, which a mount refuses (M8).

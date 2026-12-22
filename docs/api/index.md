@@ -2459,7 +2459,7 @@ The published components, in publication order:
 | `WorldClockChip` | 1 | `any` | `label` (required), `value`, `icon`, `tone` | no |
 | `FilterBar` | 1 | `any` | `ariaLabel` (required), `children` (slot) | yes |
 | `ListState` | 1 | `any` | `loading`, `loadingLabel` (required when `loading`), `skeletonRows`, `density`, `error`, `errorDetail`, `retryLabel`, `onRetry` (callback, required when `retryLabel`), `children` (slot) | no |
-| `Caption` | 1 | `any` | `text` (required), `id` | yes |
+| `Caption` | 1 | `any` | `text` (required), `id`, `tone` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback) | no |
 | `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
@@ -6027,7 +6027,9 @@ It is the only element Fabricate draws in `target`, it draws alike under any anc
 `text` is required final display text, drawn as text and never parsed as markup; a `mount` without it, or with `''`, is refused with `Caption requires a non-empty "text"`, and one with white space alone with `Caption requires a non-blank string "text"`.
 `id` is the caption's own `id`, a non-blank string, so your control names it in `aria-describedby` and is described by the text; any other value writes no `id`.
 The `id` is yours, so keep it unique in the document.
-It takes no tone: a caption that warns is a `Callout` or a `Notice`.
+`tone` is optional and `'danger'` alone inks the caption `--fab-danger-text`, for a message under a control that says what is wrong with it, as a name already in use; any other value, `'Danger'` and `true` among them, draws the muted caption, and nothing is coerced.
+That ink clears 4.5:1 for the caption's 10.5px text on `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, where the plain `--fab-danger` does not; a caption that warns of something about the world, rather than its control, is still a `Callout` or a `Notice`.
+A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Caption').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 Its rest keys land on the `<p>`, so hook the caption with a `data-*` key.
 A Fabricate that predates the entry does not list it in `components`, `describe` answers `null` for it, and `mount` refuses it with `"Caption" is not published` (M3), so draw your own line there.
 `Caption`'s class is private.

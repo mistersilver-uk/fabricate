@@ -1102,6 +1102,17 @@
     }
   },
   {
+    "spec": "<Caption>",
+    "cap": "the caption saying what is wrong with its control",
+    "draws": ".k-caption",
+    "path": "src/ui/svelte/components/Caption.svelte",
+    "props": {
+      "text": "Another category is already named Smithing.",
+      "id": "lab-caption-rename",
+      "tone": "danger"
+    }
+  },
+  {
     "spec": "<DetailsButton>",
     "cap": "an openable row identity",
     "draws": ".k-details",

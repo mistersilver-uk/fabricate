@@ -102,6 +102,7 @@ export const LIST_ENTRIES = Object.freeze([
     props: Object.freeze({
       text: Object.freeze({ kind: 'data', required: true }),
       id: Object.freeze({ kind: 'data' }),
+      tone: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

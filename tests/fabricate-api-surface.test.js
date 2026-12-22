@@ -1268,7 +1268,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       Caption: {
         version: 1,
-        props: { text: required, id: optional },
+        props: { text: required, id: optional, tone: optional },
         rest: true,
         root: 'any',
         overlays: false,
