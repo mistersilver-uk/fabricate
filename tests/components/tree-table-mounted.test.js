@@ -181,7 +181,7 @@ describe('TreeTable', () => {
       assert.deepEqual(shownIds(target), ['work', 'bounty', 'escort', 'learn', 'guild', 'travel']);
     });
 
-    it('names a row by its label, lock and count, never by its chevron’s verb', async () => {
+    it('names a row by its label, lock, count and note, never by its chevron’s verb', async () => {
       const target = await mount({ idStem: 'cats' });
       const names = (id) =>
         rowOf(target, id)
@@ -194,6 +194,11 @@ describe('TreeTable', () => {
         rendered('FABRICATE.Common.TreeTable.ChildCount', { count: 2 }),
       ]);
       assert.deepEqual(names('guild'), [ROWS[4].label]);
+      assert.deepEqual(
+        names('escort'),
+        [ROWS[2].label, rendered('FABRICATE.Common.TreeTable.Locked'), ROWS[2].sub],
+        'an off row says so'
+      );
     });
 
     it('swaps a parent’s glyph for its iconOpen while it is open', async () => {

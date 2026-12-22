@@ -133,6 +133,7 @@
       labelId(node.id),
       node.row.locked === true && lockId(node.id),
       isParent(node) && countId(node.id),
+      own(node.row.sub) && subId(node.id),
     ]
       .filter(Boolean)
       .join(' ');
