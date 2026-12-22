@@ -2034,7 +2034,7 @@ A companion that intends to own its layout should own its scroller explicitly ra
 `height: 100%` on your own root resolves against a real height at every window size, because this route opts out of the shared narrow-width stack that turns the Manager body content-sized.
 The inline size makes no such promise: Fabricate enforces no minimum Manager window size and makes no no-horizontal-overflow guarantee for this panel — explicitly unlike the player seam, which is guaranteed at the player window's enforced 1024x640 floor.
 Measured across an ordinary width ladder the target's inline size runs from about 1178px down to about 478px at a 700px Manager, beside the rail.
-At a Manager 680px wide or narrower the rail stacks above the panel as a strip capped at 320px, so the target is the Manager's whole width there, and its block size stays definite.
+At a Manager 680px wide or narrower the rail stacks above the panel as a strip of at most 40% of the body's height and 320px, scrolling within itself, so the target is the Manager's whole width and the larger share of its height there, and its block size stays definite.
 Responsive behaviour inside the target is yours; if you want container queries, declare `container-type` on your own root.
 
 **`position: fixed` positions against the viewport unless your own root contains it.**
