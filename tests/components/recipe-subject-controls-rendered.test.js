@@ -1,92 +1,339 @@
+/**
+ * The "what players see" line controls on the real recipe editor, mounted and drawn in Chromium
+ * with the shipped stylesheets at the manager's 1024x640 floor: they share the name's line, never
+ * overflow, stay hittable, and the hidden body spans its row. The result-row wrap rules sit just
+ * over the width one line needs.
+ */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { after, before, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { createRawSnippet } from 'svelte';
-
-import { recipeResultKinds } from '../../src/ui/svelte/components/resultRows.js';
+import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
+import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
 import { openLayoutContext } from '../helpers/layout-harness.js';
-import { scopedComponentCss } from '../helpers/scoped-component-css.js';
+import { collectScopedCss, managerShellPage } from '../helpers/renderedManagerShell.js';
 import {
   createMountedComponentHarness,
-  RESULT_ROW_COMPILED_MODULES,
-  RESULT_ROW_RAW_MODULES,
-  SEARCHABLE_POPOVER_RAW_MODULES,
-  SELECT_COMPILED_MODULES,
   TYPEAHEAD_RUNE_MODULES,
 } from '../helpers/svelte-component-harness.js';
 
-import { css } from './manager-layout-shared.js';
+import { RECIPE_COMPILED } from './recipe-edit-compiled-modules.js';
+import { RECIPE_RAW } from './recipe-edit-raw-modules.js';
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const TREE = [...new Set([...SELECT_COMPILED_MODULES, ...RESULT_ROW_COMPILED_MODULES])];
-
-/** The two 26px buttons a line's controls draw, as the caller's snippet. */
-const controls = createRawSnippet(() => ({
-  render: () =>
-    '<span class="manager-recipe-subject-controls"><button class="probe-26" type="button"></button><button class="probe-26" type="button"></button></span>',
-}));
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const SHOT_DIR = process.env.FABRICATE_SHOT_DIR;
+const sheet = readStylesheet();
+const scoped = collectScopedCss({ repoRoot, compiledModules: RECIPE_COMPILED }).css;
+const CORE = `@layer reset{*,*::before,*::after{box-sizing:border-box}}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .fas::before,.fa-solid::before{content:"x"}`;
 
 const harness = createMountedComponentHarness({
-  repoRoot: REPO_ROOT,
-  tmpPrefix: 'fabricate-subject-controls-',
-  rawModules: [...SEARCHABLE_POPOVER_RAW_MODULES, ...RESULT_ROW_RAW_MODULES],
-  runeModules: TYPEAHEAD_RUNE_MODULES,
-  compiledModules: TREE,
-  componentPath: 'src/ui/svelte/components/ChoiceGroup.svelte',
+  repoRoot,
+  tmpPrefix: 'fabricate-subject-geometry-',
+  rawModules: RECIPE_RAW,
+  runeModules: [
+    ...TYPEAHEAD_RUNE_MODULES,
+    'src/ui/svelte/apps/manager/recipe/iterative/preview/previewController.svelte.js',
+  ],
+  compiledModules: RECIPE_COMPILED,
+  componentPath: 'src/ui/svelte/apps/manager/RecipeEditView.svelte',
 });
 let context;
+let restoreI18n;
 before(async () => {
   await harness.setup();
-  context = await openLayoutContext({ viewport: { width: 1200, height: 900 } });
+  if (!globalThis.game) Reflect.set(globalThis, 'game', { i18n: {} });
+  restoreI18n = installLangBackedI18n(repoRoot);
+  context = await openLayoutContext({ viewport: { width: 1024, height: 640 } });
 });
 after(async () => {
+  restoreI18n?.();
   harness.teardown();
   await context?.close();
 });
 
-/** The result-row wrap rules the sheet declares, read from it. */
-const RULE = {
-  flat: Number(/fabricate-result-rows \(max-width: (\d+)px\)/.exec(css)[1]),
-  members: Number(/fabricate-result-members \(max-width: (\d+)px\)/.exec(css)[1]),
+const tick = () => new Promise((done) => setTimeout(done, 0));
+const COMPONENTS = [
+  { id: 'cmp-herb', name: 'Mountain Herb', description: 'Green.', img: 'icons/herb.webp' },
+  { id: 'cmp-water', name: 'Pure Water', description: 'Clear.', img: 'icons/water.webp' },
+  { id: 'cmp-hammer', name: 'Smith Hammer', description: 'Heavy.' },
+];
+const TOOLS = [
+  { id: 'tool-hammer', label: 'Smith Hammer', componentId: 'cmp-hammer' },
+  { id: 'tool-tongs', label: 'Tongs', componentId: 'cmp-water' },
+];
+const HIDDEN = { hidden: true, hiddenName: 'Murky vial', hiddenHint: 'Smells of rain' };
+const result = (id, componentId, extra = {}) => ({ id, componentId, quantity: 1, ...extra });
+const named = (componentId, extra = {}) => ({
+  quantity: 2,
+  match: { type: 'component', componentId },
+  ...extra,
+});
+const SEE = { description: 'component', openSheet: true };
+const BASE = {
+  id: 'r1',
+  name: 'Healing Draught',
+  description: '',
+  img: '',
+  enabled: true,
+  recipeItemId: '',
+  complex: true,
+  ingredientSets: [
+    {
+      id: 'set-1',
+      ingredientGroups: [
+        { id: 'g1', options: [named('cmp-herb', { disclosure: SEE })] },
+        { id: 'g2', options: [named('cmp-herb', { disclosure: SEE }), named('cmp-water')] },
+      ],
+    },
+  ],
+  toolIds: ['tool-hammer'],
+  toolAlternatives: [{ id: 'tg1', toolIds: ['tool-hammer', 'tool-tongs'] }],
+  toolDisclosures: { 'tool-hammer': SEE },
+  resultGroups: [
+    {
+      id: 'rg1',
+      name: 'Spoils',
+      results: [
+        result('flat', 'cmp-herb', { disclosure: HIDDEN }),
+        {
+          id: 'loot',
+          chooser: 'rolled',
+          selectionFormula: '1d20',
+          alternatives: [
+            result('m1', 'cmp-herb', {
+              selectionRange: { from: 1, to: 10 },
+              quantity: 3,
+              disclosure: HIDDEN,
+            }),
+            result('m2', 'cmp-water', { selectionRange: { from: 11, to: 20 } }),
+          ],
+        },
+        {
+          id: 'kitgroup',
+          alternatives: [
+            {
+              id: 'kit',
+              allOf: [
+                result('k1', 'cmp-herb', { disclosure: HIDDEN }),
+                result('k2', 'cmp-water', { disclosure: SEE }),
+              ],
+            },
+            result('kb', 'cmp-water'),
+          ],
+        },
+      ],
+    },
+  ],
 };
 
-const offer = recipeResultKinds({
-  componentOptions: [{ id: 'cmp-ingot', name: 'Iron Ingot' }],
-  currencyUnits: [
-    { id: 'gold', label: 'Gold', abbreviation: 'gp' },
-    { id: 'mark', label: 'Guild mark', abbreviation: 'gold' },
-  ],
-  currencyEnabled: true,
-});
-async function markup(props) {
-  const html = (await harness.mount(props)).innerHTML;
+async function markupOf(tab, { recipe = {}, props = {}, after: act } = {}) {
+  const target = await harness.mount({
+    recipe: { ...BASE, ...recipe },
+    saving: false,
+    onPickImagePath: null,
+    onToggleEnabled: () => {},
+    onUpdateRecipe: () => {},
+    componentOptions: COMPONENTS,
+    toolsLibrary: TOOLS,
+    ...props,
+  });
+  target.querySelector(`[data-recipe-tab-button="${tab}"]`).click();
+  await tick();
+  if (act) await act(target);
+  const body = act ? target.ownerDocument.body.innerHTML : target.innerHTML;
   harness.remount();
-  return html;
+  return body;
 }
 
-function page(body) {
-  const scoped = TREE.filter((path) =>
-    readFileSync(resolve(REPO_ROOT, path), 'utf8').includes('\n<style>')
-  ).map((path) => scopedComponentCss(resolve(REPO_ROOT, path)).css);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <style>${readFileSync(resolve(REPO_ROOT, 'tests/fixtures/foundry-core-min.css'), 'utf8')}</style>
-    <style>@layer modules { ${css} }</style><style>${scoped.join('\n')}</style>
-    <style>:root { --font-primary: Arial, sans-serif; } body { margin: 0; }
-      .probe-26 { width: 26px; height: 26px; padding: 0; flex: none; }
-      .fas::before, .fa-solid::before { content: "x"; }</style>
-    </head><body>${body}</body></html>`;
+async function open(markup, { fabricate = sheet } = {}) {
+  const page = await context.newPage();
+  await page.setContent(
+    managerShellPage({
+      fabricateCss: `@layer modules{${fabricate}}`,
+      view: 'recipe-edit',
+      productMarkup: markup,
+      scopedCss: scoped,
+      chrome: CORE,
+      hostWidth: 1024,
+      hostHeight: 640,
+    })
+  );
+  return page;
 }
 
-/** Each row's lines at `width`, counting a row's visible parts by their vertical centres. */
-const layoutAt = (target, list, width) =>
-  target.evaluate(
-    ([selector, inline]) => {
-      const container = document.querySelector(selector);
-      container.style.cssText = `width: ${inline}px; max-width: none; min-width: 0; flex: none`;
-      return [...container.querySelectorAll(':scope > .is-result')].map((row) => {
+async function shoot(page, name) {
+  if (!SHOT_DIR) return;
+  mkdirSync(SHOT_DIR, { recursive: true });
+  await page.addStyleTag({ content: '.probe-host{height:auto!important}' });
+  await page.setViewportSize({ width: 1024, height: 1500 });
+  await page.screenshot({ path: resolve(SHOT_DIR, `${name}.png`), fullPage: true });
+  await page.setViewportSize({ width: 1024, height: 640 });
+}
+
+/** What each requirement row on the page reports, in the page. */
+function auditRows() {
+  const centre = (node) => {
+    const box = node.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2];
+  };
+  return [...document.querySelectorAll('.fabricate-picker-row')]
+    .filter((row) => row.querySelector('[data-recipe-disclosure-open]'))
+    .map((row) => {
+      const name = row.querySelector('.manager-recipe-option-name-field');
+      const buttons = [
+        ...row.querySelectorAll('[data-recipe-disclosure-open], [data-recipe-disclosure-hide]'),
+      ];
+      const line = buttons.every((button) => {
+        const [, y] = centre(button);
+        const box = name.getBoundingClientRect();
+        return y > box.top && y < box.bottom;
+      });
+      const blocked = [...row.querySelectorAll('button, input')]
+        .filter(
+          (node) =>
+            node.getBoundingClientRect().width > 0 &&
+            getComputedStyle(node).opacity !== '0' &&
+            !node.matches('.manager-segment-input')
+        )
+
+        .filter((node) => {
+          node.scrollIntoView({ block: 'center', inline: 'nearest' });
+          const [x, y] = centre(node);
+          const hit = document.elementFromPoint(x, y);
+          return !hit || !(node.contains(hit) || hit.contains(node));
+        })
+        .map(
+          (node) =>
+            `${node.tagName}.${node.className}[${node.getAttribute('type') ?? ''}]->${document.elementFromPoint(centre(node)[0], centre(node)[1])?.className}`
+        );
+      const hittable = blocked.length === 0 ? true : blocked;
+      const body = row.querySelector('[data-recipe-hidden-body]');
+      const rowBox = row.getBoundingClientRect();
+      const bodyBox = body?.getBoundingClientRect();
+      const style = getComputedStyle(row);
+      const inner = rowBox.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return {
+        id: row.closest('[data-recipe-option-id], [data-recipe-group-id]')?.id ?? '',
+        line,
+        hittable,
+        overflow: row.scrollWidth > row.clientWidth + 1,
+        bodyFull: body ? bodyBox.width >= inner - 2 : null,
+        right: Math.round(rowBox.right),
+      };
+    });
+}
+
+const pageOverflow = (page) =>
+  page.evaluate(() => {
+    const scroller = [...document.querySelectorAll('*')].filter(
+      (node) =>
+        node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX === 'visible'
+    );
+    return scroller
+      .filter(
+        (node) =>
+          node.classList.contains('fabricate-picker-row') ||
+          node.matches('.manager-recipe-result-group-members, .manager-progressive-stage-row')
+      )
+      .map((node) => node.className);
+  });
+
+const SCENES = {
+  ingredients: ['ingredients', {}],
+  results: ['results', {}],
+  tools: ['tools', {}],
+  progressive: [
+    'results',
+    {
+      recipe: {
+        complex: false,
+        resultGroups: [
+          {
+            id: 'rg1',
+            name: '',
+            results: [
+              result('s1', 'cmp-herb', { disclosure: HIDDEN, difficulty: 10 }),
+              result('s2', 'cmp-water', { disclosure: SEE, difficulty: 14 }),
+            ],
+          },
+        ],
+      },
+      props: { progressive: true, resolutionMode: 'progressive' },
+    },
+  ],
+};
+
+describe('the line controls on the real editor at the 1024x640 floor', () => {
+  for (const [name, [tab, options]] of Object.entries(SCENES)) {
+    it(`share the name’s line, overflow nothing and stay hittable on ${name}`, async () => {
+      const page = await open(await markupOf(tab, options));
+      try {
+        const rows = await page.evaluate(auditRows);
+        assert.ok(rows.length >= 2, `${name} draws rows with controls`);
+        for (const row of rows) {
+          assert.deepEqual(
+            [row.line, row.hittable, row.overflow, row.bodyFull],
+            [true, true, false, row.bodyFull === null ? null : true],
+            JSON.stringify(row)
+          );
+          assert.ok(row.right <= 1024, `inside the window: ${JSON.stringify(row)}`);
+        }
+        assert.deepEqual(await pageOverflow(page), []);
+        await shoot(page, `rows-${name}`);
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
+  it('draws the dialog over the editor', async () => {
+    const markup = await markupOf('ingredients', {
+      after: async (target) => {
+        target.querySelector('[data-recipe-disclosure-open]').click();
+        await tick();
+        await tick();
+      },
+    });
+    const page = await open(markup);
+    try {
+      const box = await page.evaluate(() => {
+        const dialog = document.querySelector('[data-recipe-disclosure-dialog]');
+        const rect = dialog.getBoundingClientRect();
+        const done = dialog.querySelector('[data-recipe-disclosure-done]').getBoundingClientRect();
+        return {
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          done: done.bottom,
+        };
+      });
+      assert.ok(
+        box.top >= 0 && box.bottom <= 640 && box.left >= 0 && box.right <= 1024,
+        JSON.stringify(box)
+      );
+      assert.ok(box.done <= box.bottom, 'Done sits inside the dialog');
+      await shoot(page, 'dialog');
+    } finally {
+      await page.close();
+    }
+  });
+});
+
+/** The narrowest width at which every row of `list` holds one line, with the wrap rules off. */
+function narrowestOneLine(selector) {
+  const container = document.querySelector(selector);
+  const lines = () =>
+    Math.max(
+      ...[
+        ...container.querySelectorAll(
+          ':scope > .is-result, :scope [data-recipe-all-of-part] > .is-result'
+        ),
+      ].map((row) => {
         const box = row.querySelector(':scope > .manager-recipe-option-controls');
         const parts = [
           ...row.querySelectorAll(':scope > :not(.manager-recipe-option-controls)'),
@@ -101,93 +348,76 @@ const layoutAt = (target, list, width) =>
             const rect = part.getBoundingClientRect();
             return Math.round(rect.top + rect.height / 2);
           })
-          .toSorted((x, y) => x - y);
-        const lines = centres.filter((c, i) => i === 0 || c - centres[i - 1] > 8).length;
-        const lead = row.querySelector('.probe-26');
-        const name = row.querySelector('.manager-recipe-option-name-field');
-        const middle = (node) => {
-          const rect = node.getBoundingClientRect();
-          return Math.round(rect.top + rect.height / 2);
-        };
-        return {
-          byRule: getComputedStyle(box).display === 'contents',
-          lines,
-          withName: Math.abs(middle(lead) - middle(name)) <= 14,
-        };
-      });
-    },
-    [list, width]
-  );
-
-it('keeps the line controls on the name’s line just over the flat wrap rule, and wraps by rule at it', async () => {
-  const flat = await markup({
-    side: 'result',
-    reward: true,
-    offer,
-    subjectControls: controls,
-    group: { id: 'f', kind: 'component', componentId: 'cmp-ingot', quantity: 1 },
-  });
-  const target = await context.newPage();
-  try {
-    await target.setContent(
-      page(`<main class="fabricate-manager" style="width: 1100px">
-        <div class="manager-recipe-ingredient-set-groups">${flat}</div></main>`)
+          .toSorted((a, b) => a - b);
+        return centres.filter((c, i) => i === 0 || c - centres[i - 1] > 8).length;
+      })
     );
-    const FLAT = '.manager-recipe-ingredient-set-groups';
-    const over = await layoutAt(target, FLAT, RULE.flat + 1);
-    assert.deepEqual(
-      over.map(({ byRule, lines, withName }) => [byRule, lines, withName]),
-      [[false, 1, true]],
-      'one line, the controls on the name’s line'
-    );
-    const at = await layoutAt(target, FLAT, RULE.flat);
-    assert.deepEqual(
-      at.map(({ byRule, lines }) => [byRule, lines]),
-      [[true, 2]],
-      'two lines by rule at the width'
-    );
-    for (let width = RULE.flat + 1; width >= RULE.flat - 24; width -= 1) {
-      const [row] = await layoutAt(target, FLAT, width);
-      assert.equal(row.withName, true, `the controls stay with the name at ${width}`);
-    }
-  } finally {
-    await target.close();
+  let fit = null;
+  for (let width = 1100; width >= 500; width -= 1) {
+    container.style.cssText = `width: ${width}px; max-width: none; min-width: 0; flex: none`;
+    if (lines() > 1) break;
+    fit = width;
   }
-});
+  return fit;
+}
 
-it('keeps an ingredient row’s line controls beside its name at the narrowest editor column', async () => {
-  const html = await markup({
-    group: {
-      id: 'g-ing',
-      options: [{ quantity: 2, match: { type: 'component', componentId: 'cmp-ingot' } }],
-    },
-    componentOptions: [{ id: 'cmp-ingot', name: 'Iron Ingot' }],
-    itemTags: [],
-    subjectControls: controls,
-  });
-  const target = await context.newPage();
-  await target.setViewportSize({ width: 1024, height: 640 });
-  try {
-    await target.setContent(
-      page(`<main class="fabricate-manager" style="width: 560px">${html}</main>`)
-    );
-    const report = await target.evaluate(() => {
-      const row = document.querySelector('.manager-recipe-ingredient-option-row');
-      const rect = (node) => node.getBoundingClientRect();
-      const lead = rect(row.querySelector('.probe-26'));
-      const name = rect(row.querySelector('.manager-recipe-option-name-field'));
-      const controlsBox = rect(row.querySelector('.manager-recipe-option-controls'));
-      const box = rect(row);
-      return {
-        beside:
-          lead.left >= name.left &&
-          Math.abs(lead.top + lead.height / 2 - (name.top + name.height / 2)) <= 14,
-        inside: lead.right <= box.right && controlsBox.right <= box.right + 0.5,
-        overflow: row.scrollWidth > row.clientWidth,
+describe('the result-row wrap rules over the real editor rows', () => {
+  const RULE = {
+    flat: Number(/fabricate-result-rows \(max-width: (\d+)px\)/.exec(sheet)[1]),
+    members: Number(/fabricate-result-members \(max-width: (\d+)px\)/.exec(sheet)[1]),
+  };
+  const off = sheet
+    .replace(/(fabricate-result-rows \(max-width: )\d+px/, '$10px')
+    .replace(/(fabricate-result-members \(max-width: )\d+px/, '$10px');
+  const FLAT = '.manager-recipe-ingredient-set-groups:has(> .is-result)';
+  const MEMBERS = '.manager-recipe-result-group-members';
+
+  it('hold one line from the natural fit and sit within a real font’s margin above it', async () => {
+    const page = await open(await markupOf('results'), { fabricate: off });
+    try {
+      const fit = {
+        flat: await page.evaluate(narrowestOneLine, FLAT),
+        members: await page.evaluate(narrowestOneLine, MEMBERS),
       };
-    });
-    assert.deepEqual(report, { beside: true, inside: true, overflow: false });
-  } finally {
-    await target.close();
-  }
+      assert.ok(fit.flat !== null && fit.members !== null, JSON.stringify(fit));
+      // The rules sit 8 to 12 px above Arial's fit, which Signika's wider glyphs eat.
+      for (const key of ['flat', 'members']) {
+        const margin = RULE[key] - (fit[key] - 1);
+        assert.ok(margin >= 8 && margin <= 12, `${key}: rule ${RULE[key]} over fit ${fit[key]}`);
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('wrap by rule at each width and hold one line just over it', async () => {
+    const page = await open(await markupOf('results'));
+    try {
+      for (const [selector, rule] of [
+        [FLAT, RULE.flat],
+        [MEMBERS, RULE.members],
+      ]) {
+        const at = (width) =>
+          page.evaluate(
+            ([sel, inline]) => {
+              const container = document.querySelector(sel);
+              container.style.cssText = `width: ${inline}px; max-width: none; min-width: 0; flex: none`;
+              return [...container.querySelectorAll(':scope > .is-result')].map(
+                (row) =>
+                  getComputedStyle(row.querySelector(':scope > .manager-recipe-option-controls'))
+                    .display === 'contents'
+              );
+            },
+            [selector, width]
+          );
+        assert.ok(
+          (await at(rule + 1)).every((byRule) => !byRule),
+          `${selector} over ${rule}`
+        );
+        assert.ok((await at(rule)).every(Boolean), `${selector} at ${rule}`);
+      }
+    } finally {
+      await page.close();
+    }
+  });
 });

@@ -1417,8 +1417,8 @@ test('the widest result rows hold one line just over each wrap rule, and wrap by
     const FLAT = '.manager-recipe-ingredient-set-groups';
     const MEMBERS = '.manager-recipe-result-group-members';
     for (const [list, rule, removeLine] of [
-      [FLAT, 783, 2],
-      [MEMBERS, 873, 1],
+      [FLAT, 764, 2],
+      [MEMBERS, 856, 1],
     ]) {
       const over = await layoutAt(list, rule + 1);
       assert.equal(over.length, 2, `${list}: two rows measured`);

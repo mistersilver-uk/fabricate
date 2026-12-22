@@ -1219,7 +1219,7 @@
 }
 
 /* Under the width one line needs, the row takes two: the lead plate, kind and name, then the toggle, the amount and the remove at the end, with any error across the row below. The controls box steps aside so `order` places its children, and `::after` is the line break. */
-@container fabricate-result-rows (max-width: 783px) {
+@container fabricate-result-rows (max-width: 764px) {
   .fabricate-manager .manager-recipe-ingredient-set-groups > .manager-recipe-ingredient-option-row.is-result {
     align-items: center;
     row-gap: var(--fab-space-1);
@@ -1271,7 +1271,7 @@
 }
 
 /* An All-of box's rows wrap the same way as the members around it, against the same list. */
-@container fabricate-result-members (max-width: 873px) {
+@container fabricate-result-members (max-width: 856px) {
   .fabricate-choice-group :is(.manager-recipe-result-group-members > .is-result, .manager-recipe-result-group-members [data-recipe-all-of-part] > .is-result) {
     row-gap: var(--fab-space-1);
   }
