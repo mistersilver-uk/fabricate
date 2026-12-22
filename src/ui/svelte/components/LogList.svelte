@@ -242,7 +242,9 @@
             {#each details as detail, index (index)}
               <div class="fab-log-list-detail">
                 {#if detail.label}<Kicker as="span">{detail.label}</Kicker>{/if}
-                {#if detail.text}<span class="fab-log-list-detail-text">{detail.text}</span>{/if}
+                {#if detail.text}<span class="fab-log-list-detail-text" title={detail.text}
+                    >{detail.text}</span
+                  >{/if}
                 {@render chipsIn(detail.chips)}
               </div>
             {/each}
@@ -320,9 +322,13 @@
   }
 
   .fab-log-list-detail-text {
+    flex: 0 1 auto;
     min-width: 0;
+    overflow: hidden;
     color: var(--fab-text-secondary);
     font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .fab-log-list-open {
@@ -359,9 +365,12 @@
     color: var(--fab-text-secondary);
   }
 
-  /* The shared chip declares no flex, so the name row keeps its chips whole beside the name. */
+  /* The shared chip declares no flex, so the name row keeps its chips whole beside the name; a
+     negative block margin gives each no more height than the name's own line, so the 44px row
+     keeps its padding (`log-list-row-actions-mounted.test.js`). */
   .fab-log-list-name :global(:is(.fab-log-list-outcome, .fab-log-list-tag)) {
     flex: 0 0 auto;
+    margin-block: -3px;
   }
 
   .fab-log-list-entry.is-selected {

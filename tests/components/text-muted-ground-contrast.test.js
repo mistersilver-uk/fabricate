@@ -154,12 +154,14 @@ const DANGER_FILLS = Object.freeze({
     '.fab-log-list-entry.is-danger': [
       textPart('.fab-log-list-entry'),
       textPart('.fab-log-list-entry.is-danger .fab-log-list-when'),
+      textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
     ],
     '.fab-log-list-entry.is-danger.is-open:not(.is-selected):has(> .fab-log-list-open:hover)': [
       textPart('.fab-log-list-entry'),
       textPart(
         '.fab-log-list-entry.is-open:not(.is-selected):has(> .fab-log-list-open:hover) .fab-log-list-when'
       ),
+      textPart('.fab-log-list-entry.is-danger :global(.fab-kicker)'),
     ],
   },
   [`${COMPONENTS}/SegmentedControl.svelte`]: {

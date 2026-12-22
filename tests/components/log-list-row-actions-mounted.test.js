@@ -87,7 +87,7 @@ describe('LogList row actions and entry detail', () => {
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
-  it('renders the markup it rendered before for a caller that passes none of the new props', async () => {
+  it('pins the markup a caller that passes none of the new props renders', async () => {
     for (const [name, props] of Object.entries(legacyCases(createRawSnippet))) {
       const root = await harness.mount(props);
       assert.equal(legacyMarkup(root), LEGACY[name], `the ${name} mount is unchanged`);
@@ -275,6 +275,37 @@ describe('LogList row actions and entry detail', () => {
     assert.deepEqual(read.cursors, ['pointer', 'auto'], 'only the open control looks clickable');
   });
 
+  it('keeps the copy inside the entry’s content box beside an outcome and a tag, with a sub and a time', async () => {
+    const entries = [
+      {
+        ...ENTRIES[0],
+        sub: 'Aldric Vane',
+        outcome: { icon: 'fa-check', label: 'Success', tone: 'success' },
+        tag: { label: 'Group' },
+      },
+      ENTRIES[1],
+    ];
+    const target = await mountActions({ entries });
+    const read = await inChromium(target.root, 360, () => {
+      const entry = document.querySelector('.fab-log-list-entry');
+      const style = getComputedStyle(entry);
+      const outer = entry.getBoundingClientRect();
+      const copy = document.querySelector('.fab-log-list-copy').getBoundingClientRect();
+      const top =
+        outer.top + Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.paddingTop);
+      const bottom =
+        outer.bottom -
+        Number.parseFloat(style.borderBottomWidth) -
+        Number.parseFloat(style.paddingBottom);
+      return { height: outer.height, over: [top - copy.top, copy.bottom - bottom] };
+    });
+    assert.equal(read.height, 44, 'the entry keeps its 44px row');
+    assert.ok(
+      read.over.every((spill) => spill <= 0.5),
+      `the copy spills ${read.over.map((spill) => spill.toFixed(2)).join('px above, ')}px below its content box`
+    );
+  });
+
   it('keeps the actions on the line beside a long name at 300px, with chips and details under it', async () => {
     const entries = [
       {
@@ -283,7 +314,12 @@ describe('LogList row actions and entry detail', () => {
         outcome: { icon: 'fa-xmark', label: 'Failed', tone: 'danger' },
         tag: { label: 'Group' },
         chips: [{ label: '50 gp' }],
-        details: [{ label: 'Cost', chips: [{ label: '2 days' }] }],
+        details: [
+          { label: 'Cost', chips: [{ label: '2 days' }] },
+          {
+            text: 'They chose the silver ring the Lantern Company held back for the winter feast.',
+          },
+        ],
       },
     ];
     const target = await mountActions({ entries });
@@ -295,15 +331,15 @@ describe('LogList row actions and entry detail', () => {
         sameLine: actions.top < open.bottom && actions.bottom > open.top,
         above: actions.bottom <= box('.fab-log-list-chips').top,
         inside: actions.right <= box('.fab-log-list-entry').right,
-        cut: (() => {
-          const text = document.querySelector('.fab-log-list-text');
-          return text.scrollWidth > text.clientWidth;
-        })(),
+        cut: ['.fab-log-list-text', '.fab-log-list-detail-text'].map((selector) => {
+          const text = document.querySelector(selector);
+          return text.scrollWidth > text.clientWidth && text.getClientRects().length === 1;
+        }),
       };
     });
     assert.ok(read.sameLine, 'the actions share the open control’s line');
     assert.ok(read.above && read.inside, 'and sit above the chip run, inside the entry');
-    assert.ok(read.cut, 'the long name is ellipsized instead');
+    assert.deepEqual(read.cut, [true, true], 'the long name and detail sentence are ellipsized');
   });
 
   it('draws a hidden entry recessive, its open control and actions still operable', async () => {
@@ -371,6 +407,11 @@ describe('LogList row actions and entry detail', () => {
       ]
     );
     assert.ok(lines[1].querySelector('.manager-chip.is-struck'), 'a detail chip may be struck');
+    assert.equal(
+      lines[0].querySelector('.fab-log-list-detail-text').getAttribute('title'),
+      'They chose the silver ring.',
+      'a detail sentence carries its whole text as its title'
+    );
     assert.ok(!entryOf(root, 'a').contains(block), 'outside the open control');
     assert.ok(
       block.parentElement.classList.contains('has-details'),

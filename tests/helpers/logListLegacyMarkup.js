@@ -1,6 +1,7 @@
 /**
- * The mounts a `LogList` caller made before row actions and entry detail, and the markup reading
- * `tests/fixtures/log-list/legacy-markup.json` pins for them: the list's own elements, with each
+ * Mounts that pass none of `LogList`'s row-action or entry-detail props, and the markup
+ * `tests/fixtures/log-list/legacy-markup.json` pins for them: each entry's line, its outcome chip
+ * beside the name, and the `action` snippet. The reading keeps the list's own elements, with each
  * `Chip` and `Medallion` drawn as a placeholder keeping its classes and `data-*` hooks, and
  * Svelte's scoping classes, comments and the blanks between tags dropped, so only a change to
  * the list's own markup moves it.
