@@ -350,6 +350,8 @@ describe('a DataTable column’s minWidth, rendered', () => {
           floor: Number.parseFloat(getComputedStyle(cols[heads.indexOf(progress)]).minWidth) || 0,
           cellFloor: Number.parseFloat(getComputedStyle(cell).minWidth) || 0,
           sizing: getComputedStyle(cell).boxSizing,
+          headFloor: Number.parseFloat(getComputedStyle(progress).minWidth) || 0,
+          headSizing: getComputedStyle(progress).boxSizing,
         },
         cell: box(cell),
         figures: [...cell.querySelectorAll('.fabricate-data-table-progress-figure')].map(box),
@@ -363,6 +365,14 @@ describe('a DataTable column’s minWidth, rendered', () => {
       assert.equal(floored.progress.floor, 240, 'the floor is the column’s 15rem minWidth');
       assert.equal(floored.progress.cellFloor, 240, 'and each of its cells’ own');
       assert.equal(floored.progress.sizing, 'border-box', 'padding included');
+      assert.equal(floored.progress.headFloor, 240, 'and its header’s');
+      assert.equal(floored.progress.headSizing, 'border-box', 'its header’s padding included');
+      if (width === 300) {
+        assert.ok(
+          Math.abs(floored.progress.width - 240) < 0.5,
+          `a scrolled table gives the column its floor, padding inside it: ${floored.progress.width}`
+        );
+      }
       assert.ok(
         floored.progress.width >= floored.progress.floor - 0.5,
         `${width}: the column is ${floored.progress.width}px of its ${floored.progress.floor}px floor`
