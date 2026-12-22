@@ -241,7 +241,11 @@ The current tier carries `aria-current="step"` and a caller-supplied marker, vis
 In its row layout its badge leads with a location-dot glyph.
 Every other tier carries visually hidden reached or ahead text, so its state is never told by colour alone.
 `row` is the badge track, drawn through the shared `Chip`; `column` is the ladder whose rungs carry a figure and notes.
-Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn order, `currentIndex`, `direction` (`ascending` or `descending`), `layout` (`row` or `column`), `hint`, and the required final-text labels `ariaLabel`, `currentLabel`, `reachedLabel` and `aheadLabel`.
+`bar` draws each tier as one `FillBar` over a caption reading its name and figure, side by side in equal columns: a reached tier's bar is full, the current tier's is filled to `progress` and an ahead tier's is empty, and the current tier's caption is bold.
+A bar's tone follows the tier's valence, so a reached tier reads success, danger or neutral and an ahead tier neutral.
+Each bar is a `progressbar` named by its tier, whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`, and the caption hides the name the bar already announces; `hint` states the distance remaining.
+Its props are `tiers`, each `{ id?, name, figure?, notes?, valence? }` in drawn order, `currentIndex`, `direction` (`ascending` or `descending`), `layout` (`row`, `column` or `bar`), `progress`, `hint`, and the required final-text labels `ariaLabel`, `currentLabel`, `reachedLabel` and `aheadLabel`.
+`progress` runs 0 to 100 as `FillBar`'s `value` does, is read in `bar` alone, is clamped, and a value that is not a number reads 0.
 `valence` is `positive` (the default), `negative` or `neutral`.
 An unknown `direction` or `layout` reads as `ascending` or `row`, and a `currentIndex` that is not an in-range integer reaches nothing.
 It is stated, never operated: it has no event.
@@ -258,6 +262,17 @@ A tier's valence restates what its name already says and is never the only carri
 
 - **WHEN** `currentIndex` is `-1`, in either direction
 - **THEN** no tier reads reached and none is current
+
+#### Scenario: A faction's standing is drawn as bars
+
+- **WHEN** `TierTrack` is given four tiers, `layout: 'bar'`, `currentIndex: 1` and `progress: 40`
+- **THEN** the first bar is full, the second is filled to 40, and the third and fourth are empty
+- **AND** each bar is named by its tier and announces `reachedLabel`, `currentLabel` or `aheadLabel`, and the second caption is bold
+
+#### Scenario: A progress that is not a reading
+
+- **WHEN** `progress` is `150`, `-30` or a string
+- **THEN** the current tier's bar is full, empty and empty
 
 ### Requirement: A card whose whole head opens its body renders through Disclosure
 

@@ -835,6 +835,10 @@ test('(a) a TierTrack change publishes its specimen mounted through the seam', (
     selected.includes('manager-published-tier-track-specimen'),
     'a TierTrack change does not select its specimen'
   );
+  assert.ok(
+    selected.includes('manager-published-tier-track-bar-specimen'),
+    'a TierTrack change does not select its bar specimen'
+  );
 });
 
 test('(a) a change to a published leaf, or a primitive it draws, selects the leaves specimen', () => {

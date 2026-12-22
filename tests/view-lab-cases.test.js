@@ -7472,6 +7472,7 @@ test('every published component seam module, and the host, selects the specimens
     const selected = selectedIds([file], {});
     for (const id of [
       'manager-published-tier-track-specimen',
+      'manager-published-tier-track-bar-specimen',
       'manager-published-leaves-specimen',
       'manager-published-controls-specimen',
       'manager-published-buttons-specimen',

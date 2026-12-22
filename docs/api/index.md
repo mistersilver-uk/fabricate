@@ -2384,7 +2384,7 @@ The published components, in publication order:
 
 | Component | Version | Root | Props | Rest |
 | --- | --- | --- | --- | --- |
-| `TierTrack` | 1 | `any` | `tiers` (required), `currentIndex`, `direction`, `layout`, `ariaLabel` (required), `currentLabel` (required), `reachedLabel` (required), `aheadLabel` (required), `hint` | yes |
+| `TierTrack` | 1 | `any` | `tiers` (required), `currentIndex`, `direction`, `layout`, `ariaLabel` (required), `currentLabel` (required), `reachedLabel` (required), `aheadLabel` (required), `hint`, `progress` | yes |
 | `Avatar` | 1 | `any` | `art`, `name` (required), `alt`, `size`, `shape`, `tint`, `icon` | no |
 | `Medallion` | 1 | `any` | `art`, `icon`, `size` (required), `alt`, `tint`, `glyph`, `variant`, `tone`, `ink`, `text` | no |
 | `FillBar` | 1 | `any` | `value`, `tone`, `color`, `shares`, `origin`, `neutralBand`, `density` | yes |
@@ -2461,13 +2461,17 @@ A collection of the wrong type, such as `rows: null`, is a contained fault repor
 `tiers` lists each tier as `{ id?, name, figure?, notes?, valence? }` in drawn order: `name` and `figure` are final display text, `notes` is a list of strings drawn in the `column` layout only, and `valence` is `positive` (the default), `negative` or `neutral` and colours only a reached tier.
 `currentIndex` is the tier the record sits at, and `-1` reaches nothing.
 `direction` is `ascending` or `descending` (highest first).
-`layout` is `row` (badges) or `column` (a ladder).
+`layout` is `row` (badges), `column` (a ladder) or `bar` (one bar per tier).
+`progress` runs 0 to 100 and is read in `bar` alone: it fills the current tier that far, clamped, and anything that is not a number reads 0.
 `ariaLabel` names the list.
 `currentLabel` marks the current tier.
 `reachedLabel` and `aheadLabel` are the hidden state text on every other tier.
 All four labels are required and already localized.
-`hint` is an optional sentence beneath the track.
-The current tier keeps its valence colour and is marked by a location-dot glyph in `row` and by the visible `currentLabel` in `column`.
+`hint` is an optional sentence beneath the track; in `bar` it is the place to state the distance remaining.
+The current tier keeps its valence colour and is marked by a location-dot glyph in `row`, by the visible `currentLabel` in `column`, and by a bold caption in `bar`.
+In `bar` each tier is one bar over a caption reading its `name` and `figure`: a reached tier is full, the current tier is filled to `progress` and an ahead tier is empty.
+Each bar is a `progressbar` named by its tier whose value text is `currentLabel`, `reachedLabel` or `aheadLabel`.
+A Fabricate that predates `bar` draws it as `row` and one that predates `progress` refuses it with `"progress" is not a data attribute`; `describe('TierTrack').props.progress` shows which.
 
 ### Avatar
 

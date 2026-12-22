@@ -14,7 +14,7 @@ const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-tier-track-',
-  compiledModules: ['Chip', 'TierTrack'].map(component),
+  compiledModules: ['Chip', 'FillBar', 'TierTrack'].map(component),
   componentPath: component('TierTrack'),
   rootClass: 'companion-sheet',
 });

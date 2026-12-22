@@ -747,6 +747,7 @@ const LAB_SPECIMENS = Object.freeze({
   'bulk-edit-panel-shell': () => import('./fixtures/BulkEditPanelShellStates.svelte'),
   // The published tier track, mounted through the seam a companion calls.
   'published-tier-track': () => import('./fixtures/PublishedTierTrack.svelte'),
+  'published-tier-track-bar': () => import('./fixtures/PublishedTierTrackBar.svelte'),
   // The seven data-only leaves, then `Kicker` and `Chip`, by the same seam.
   // `Rail` is lazy, so the frame is measured only once its chunk has loaded.
   'published-leaves': () => import('./fixtures/PublishedLeaves.svelte').then(afterLoaded),

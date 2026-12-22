@@ -623,7 +623,7 @@
       "scope": "shared",
       "why": [
         "The product's one horizontal fill bar: a leaf that renders the track and a value-width fill and no `role`, because the accessible semantics differ per site.",
-        "`Meter`, `BandedBar` and `StageBars` draw over it, as does `DataTable`'s `progress` cell, so it names no library entry of its own and stays `target`."
+        "`Meter`, `BandedBar`, `StageBars` and `TierTrack`'s `bar` layout draw over it, as does `DataTable`'s `progress` cell, so it names no library entry of its own and stays `target`."
       ]
     },
     {
@@ -1470,7 +1470,7 @@
       "evidence": "broad",
       "callers": ["src/ui/publishedComponents.svelte.js"],
       "why": [
-        "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip` or as a `column` ladder, with the current tier marked by `aria-current`.",
+        "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip`, as a `column` ladder, or as a `bar` of one `FillBar` per tier filled to `progress`, with the current tier marked by `aria-current`.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
       ]
     },

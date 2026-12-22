@@ -2136,6 +2136,33 @@
   },
   {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
+    "cap": "tier bars",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TierTrack.svelte",
+    "props": {
+      "tiers": [
+        { "name": "Stranger", "figure": "0" },
+        { "name": "Ally", "figure": "+5" },
+        { "name": "Sworn friend", "figure": "+12", "valence": "neutral" },
+        { "name": "Champion", "figure": "+20" }
+      ],
+      "currentIndex": 1,
+      "layout": "bar",
+      "progress": 40,
+      "ariaLabel": "Standing with the Wardens",
+      "currentLabel": "You are here",
+      "reachedLabel": "Reached",
+      "aheadLabel": "Ahead",
+      "hint": "7 more to Sworn friend"
+    },
+    "undrawn": {
+      "You are here": "the current bar's value text; the drawing draws the bars alone",
+      "Reached": "a reached bar's value text, announced and never drawn",
+      "Ahead": "an ahead bar's value text, announced and never drawn"
+    }
+  },
+  {
+    "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "avatar, stack, member row",
     "draws": ":scope > div > div:nth-child(1)",
     "path": "src/ui/svelte/components/Avatar.svelte",
