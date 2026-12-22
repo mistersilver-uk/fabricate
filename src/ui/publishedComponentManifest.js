@@ -283,6 +283,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
         required: true,
         waivedBy: Object.freeze(['ariaLabel']),
       }),
+      unavailable: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

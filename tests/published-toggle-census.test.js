@@ -120,7 +120,16 @@ describe('the module sheet and every component style against the published Statu
     assert.deepEqual(
       [Object.keys(entryNamed('StatusToggle').props), gatedRoot(entryNamed('StatusToggle'))],
       [
-        ['on', 'ariaLabel', 'semantics', 'onclick', 'aria-labelledby', 'aria-describedby', 'label'],
+        [
+          'on',
+          'ariaLabel',
+          'semantics',
+          'onclick',
+          'aria-labelledby',
+          'aria-describedby',
+          'label',
+          'unavailable',
+        ],
         'fabricate',
       ],
       'a published host, disabled state, class or wider root reopens the census'

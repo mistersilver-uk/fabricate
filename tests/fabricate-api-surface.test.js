@@ -593,6 +593,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           'aria-labelledby': { kind: 'aria', required: false },
           'aria-describedby': { kind: 'aria', required: false },
           label: { kind: 'text', required: true },
+          unavailable: optional,
         },
         rest: true,
         root: 'any',

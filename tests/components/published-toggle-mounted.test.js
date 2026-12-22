@@ -405,7 +405,6 @@ describe('what the published StatusToggle refuses', () => {
   for (const key of [
     'as',
     'disabled',
-    'unavailable',
     'trailing',
     'onChange',
     'class',

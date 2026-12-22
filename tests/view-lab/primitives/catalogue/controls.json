@@ -573,6 +573,21 @@
   },
   {
     "spec": "<Toggle>",
+    "cap": "unavailable — keeps its tab stop and says why",
+    "draws": ".k-tog",
+    "path": "src/ui/svelte/components/StatusToggle.svelte",
+    "note": "The switch alone replaces its drawing; the reason beside it stays drawn, as the companion's own text its aria-describedby names.",
+    "undrawn": {
+      "Offered": "the switch’s accessible name; the drawing draws the track alone"
+    },
+    "props": {
+      "on": true,
+      "unavailable": true,
+      "ariaLabel": "Offered"
+    }
+  },
+  {
+    "spec": "<Toggle>",
     "cap": "on · with its reading — most shipped sites",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/StatusToggle.svelte",

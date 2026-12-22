@@ -2423,7 +2423,7 @@ The published components, in publication order:
 | `EmptyState` | 1 | `any` | `icon`, `title`, `hint`, `compact`, `inline`, `note`, `filtered`, `children` (slot) | yes |
 | `Notice` | 1 | `any` | `tone`, `title` (required), `detail`, `icon`, `action`, `onAction` (callback), `dismissable`, `dismissLabel` (required when `dismissable`), `onDismiss` (callback, required when `dismissable`), `assertive` | yes |
 | `Button` | 1 | `any` | `role`, `fullWidth`, `disabled`, `size`, `icon`, `busy`, `type`, `children` (text, required), `onclick` (callback, required), `aria-expanded` (aria), `aria-describedby` (aria), `aria-haspopup` (aria), `aria-controls` (aria), `ariaLabel`, `tooltip`, `pressed`, `description`, `unavailable` | yes |
-| `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required) | yes |
+| `StatusToggle` | 1 | `any` | `on` (required), `ariaLabel`, `semantics`, `onclick` (callback, required), `aria-labelledby` (aria), `aria-describedby` (aria), `label` (text, required), `unavailable` | yes |
 | `Stepper` | 1 | `any` | `value` (required), `min`, `max`, `step`, `disabled`, `allowUnset`, `fill`, `density`, `placeholder`, `format`, `stops`, `nullLabel`, `ariaLabel` (required), `decrementLabel` (required), `incrementLabel` (required), `onChange` (callback, required), `decrementTooltip`, `incrementTooltip`, `size` | no |
 | `SearchField` | 1 | `any` | `value` (value), `onValueChange` (callback), `placeholder`, `ariaLabel` (required), `density`, `countLabel` (text) | yes |
 | `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill`, `icon`, `showSearch`, `searchLabel` (required when `showSearch`), `searchPlaceholder`, `noMatchesHint` (required when `showSearch`), `filteredCountTemplate`, `matchHint`, `createTemplate`, `onCreate` (callback) | no |
@@ -3259,10 +3259,10 @@ When none does, the switch is named by `ariaLabel`, so a mistyped id never leave
 `aria-describedby` is an `aria` prop: Fabricate writes it on the button.
 It is the id of one element of your own, or several ids separated by spaces, holding a sentence that is visible text beside the switch and that says what the setting does without repeating its name.
 Each id must exist in the tree that holds `target` while the switch is shown, and the element it names, which may sit beside `target` and need not be inside it, must not be `hidden`; an id that does not exist is skipped and the others are still read.
-The switch has no unavailable state at version 1.
-Keep the switch of a setting the user cannot change right now enabled.
-Answer its press with the reason, in a `Notice` or a notification of your own, and pass `on` unchanged; do not draw a setting that can never change here as a switch.
-Say that a setting is unavailable in the visible text `aria-describedby` points at too, so it is heard when the switch takes focus, not only after a press.
+`unavailable` is optional, and only `true` draws the switch that cannot be pressed right now, as a contract that has closed: the button carries `aria-disabled="true"` and the disabled face, never `disabled`, so it keeps its tab stop, its name and its description, and a press, by pointer, Enter or Space, calls nothing; any other value, `'true'` and `1` among them, draws the pressable switch, and nothing is coerced.
+Say why in the visible text `aria-describedby` points at, so the reason is heard when the switch takes focus; an `update` that passes `true` to a focused switch leaves focus on it, and one that clears it makes the next press call `onclick` again.
+A setting that can never change here is still not drawn as a switch.
+A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('StatusToggle').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 The switch's track is drawn the same in the Manager, the player window and, under the [standalone style root](#standalone-style-root), a companion's own window or dialog.
 Foundry gives a button a minimum height of 2em of its own font size, so in a Foundry window the switch's button is 24px tall at an inherited font size of 12px or less and 2em tall above that.
 Where Foundry resizes buttons by container it follows that rule instead (2rem inside a `.standard-form` or a dialog's button row, 2.5rem for a direct child of a form footer), and the 22px track is centred in the button.

@@ -447,7 +447,8 @@ The names an entry reserves through `restOn` and `tooltip` are fixed for its `ve
 - `Modal`'s `icon` and `size` were added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates a key refuses it with `"<key>" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `scrim` was added to the entry at `version` 1 in the same way, so its `version` did not change, and a Fabricate that predates the key refuses it with `"scrim" is not a prop of Modal`, which `describe` shows by leaving the key out of `props`.
 - `Modal`'s `width`, a free CSS length, is not published at version 1; publishing one later is additive.
-- `StatusToggle`'s `as`, `disabled`, `unavailable`, `trailing` and `onChange`, and so its indicator and checkbox hosts, are not published at version 1, and nor is `ToggleCard`'s `unavailable`; publishing one later is additive.
+- `StatusToggle`'s `as`, `disabled`, `trailing` and `onChange`, and so its indicator and checkbox hosts, are not published at version 1, and nor is `ToggleCard`'s `unavailable`; publishing one later is additive.
+- `StatusToggle`'s `unavailable` was added to the entry at `version` 1 as a `data` key: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates it refuses it with `"unavailable" is not a data attribute`, which `describe` shows by leaving it out of `props`.
 - `StatusToggle`'s `semantics` was added to the entry at `version` 1: an added optional key is additive, so the entry's `version` did not change, and a Fabricate that predates the key refuses it with `"<key>" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `StatusToggle`'s `label` was added to the entry at `version` 1, `ariaLabel` waiving it: every mount the entry admitted before, which passed a non-blank `ariaLabel`, is still admitted and draws the same, so the entry's `version` did not change, and a Fabricate that predates the key refuses it with `"label" is not a data attribute`, which `describe` shows by leaving the key out of `props`.
 - `SelectionCheckbox`'s `wrapper`, and so its bare form, is not published at version 1, and nor is a native `name`, `value` or `title` on its input.
@@ -1396,10 +1397,10 @@ Each group states the accepted values of every key that entry publishes.
   - `aria-describedby` is an `aria` key: Fabricate writes it on the button.
     It is the id of one element of the companion's, or several ids separated by spaces, holding a sentence that is visible text beside the switch and that says what the setting does without repeating its name.
     Each id exists in the tree that holds `target` while the switch is shown, and the element it names, which may be beside `target` and need not be inside it, is not `hidden`; an id that does not exist is skipped and the others are still read.
-  - The switch has no unavailable state at version 1.
-    A setting the user cannot change right now keeps its switch enabled.
-    Its press answers with the reason, in a `Notice` or a notification of the companion's, and `on` is passed unchanged; a setting that can never change here is not drawn as a switch.
-    A setting that is unavailable also says so in the visible text `aria-describedby` points at, so it is heard when the switch takes focus, not only after a press.
+  - `unavailable` is optional, and only `true` draws the switch that cannot be pressed right now, as a contract that has closed: the button carries `aria-disabled="true"` and the disabled face, never `disabled`, so it keeps its tab stop, its name and its description, and a press, by pointer, Enter or Space, calls nothing; any other value, `'true'` and `1` among them, draws the pressable switch, and nothing is coerced.
+    The companion says why in the visible text `aria-describedby` points at, so the reason is heard when the switch takes focus; an `update` that passes `true` to a focused switch leaves focus on it, and one that clears it makes the next press call `onclick` again.
+    A setting that can never change here is still not drawn as a switch.
+  - A Fabricate that predates `unavailable` refuses it with `"unavailable" is not a data attribute`, and `describe('StatusToggle').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - Its track is drawn the same in the Manager, the player window and, under the standalone style root, a companion's own window or dialog.
     Foundry gives a button a minimum height of 2em of its own font size, so in a Foundry window the switch's button is 24px tall at an inherited font size of 12px or less and 2em tall above that.
     Where Foundry resizes buttons by container it follows that rule instead (2rem inside a `.standard-form` or a dialog's button row, 2.5rem for a direct child of a form footer), and the 22px track is centred in the button.

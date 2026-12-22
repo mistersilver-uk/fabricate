@@ -298,6 +298,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
       onclick: press,
     }),
     'toggle-label': button({ on: false, label: 'Required', onclick: press }),
+    'toggle-unavailable': button({ on: true, label: 'Offered', unavailable: true, onclick: press }),
   }),
   Stepper: Object.freeze({
     'stepper-mid': { props: stepper({}), reach: reach('[data-stepper-decrement]') },
@@ -784,13 +785,13 @@ export const STANDALONE_SPECIMENS = Object.freeze({
     'armed-danger-row': button(armedDanger({ ...ROW })),
     'armed-danger-row-accent': button(armedDanger({ ...ROW, tone: 'accent' })),
   }),
-  // A selected entry and an outcome among openable entries, and the same entries inert.
+  // A selected entry and an outcome among openable entries, and the same entries inert and divided.
   LogList: Object.freeze({
     'log-list-open': {
       props: { ...LOG_LIST, selectedKey: 'brew', onOpen: press },
       reach: reach('.fab-log-list-open', '.fab-log-list-open[aria-pressed="false"]'),
     },
-    'log-list-inert': { props: LOG_LIST, reach: UNREACHABLE },
+    'log-list-inert': { props: { ...LOG_LIST, layout: 'divided' }, reach: UNREACHABLE },
   }),
   // Each tone the clock reads, the second with no value.
   WorldClockChip: Object.freeze({

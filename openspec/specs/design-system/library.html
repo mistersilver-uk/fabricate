@@ -1998,6 +1998,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </div>
       </div>
       <div class="unit">
+        <span class="cap">unavailable &mdash; keeps its tab stop and says why</span>
+        <div style="display:grid;gap:4px;justify-items:start">
+          <div class="k-tog on dis" aria-describedby="k-tog-closed">
+            <i></i>
+          </div>
+          <span class="k-hint" id="k-tog-closed" style="margin:0;color:var(--fab-text-muted)">This contract has closed.</span>
+        </div>
+      </div>
+      <div class="unit">
         <span class="cap">on · with its reading &mdash; most shipped sites</span>
         <div style="display:inline-flex;align-items:center;gap:8px">
           <div class="k-tog on">
@@ -2084,7 +2093,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>Two player switches render the button host.</b>
       The gathering column&rsquo;s hide-unavailable switch and the journal&rsquo;s four kind filters are <code>StatusToggle as="button"</code>, each keeping <code>aria-pressed</code>.
       Both draw their visible label as a sibling the button is named by, because the button host caps its own label at 78px; the labelled-row host that would carry it is recorded in section 16.</div>
-    <div class="delta ok"><code>StatusToggle</code> publishes <code>semantics</code>, and <code>ToggleCard</code> is published, through <code>game.fabricate.api.ui</code>; <code>trailing</code> stays unpublished.</div>
+    <div class="delta ok"><code>StatusToggle</code> publishes <code>semantics</code> and <code>unavailable</code>, the button host&rsquo;s <code>aria-disabled</code> switch that keeps its tab stop and says why through the companion&rsquo;s own text <code>aria-describedby</code> names, and <code>ToggleCard</code> is published, through <code>game.fabricate.api.ui</code>; <code>trailing</code> stays unpublished.</div>
     <div class="delta ok"><b>The published toggle card publishes a closed <code>tone</code>.</b>
       <code>neutral</code>, the default, <code>enabled</code>, <code>locked</code> and <code>info</code> tint a card only while it is on, in the success, accent and info families&rsquo; <code>-border</code> edge on <code>-soft</code> fill, and a toned, on card draws its sub line in <code>--fab-text-secondary</code> because the muted ink falls short of 4.5:1 on some tones and grounds in some palettes.
       The title in <code>--fab-text</code> clears 4.5:1 on every tone&rsquo;s fill over the four grounds in all seven palettes, and the switch&rsquo;s accent track clears 3:1 against every tone&rsquo;s fill.
