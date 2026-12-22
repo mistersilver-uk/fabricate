@@ -4328,7 +4328,7 @@ While focus is inside the pager it stays drawn, and it is removed once focus lea
 Two pagers on one screen take distinct names, because a screen-reader user moves between landmarks by name.
 `landmarks` is `'both'` or `'nav'` and defaults to `'both'`; a value outside the set draws `'both'`, and nothing is coerced.
 `ruled` is `true` or `false`, and `true` when absent: only the literal `false` takes the bar's own top rule off, for a pager you already frame, as inside a `FilterBar` card, at either `density`, and nothing else about the bar changes; Fabricate coerces nothing, so `'false'` or `0` draws the rule.
-A `'compact'` bar given less width than its range, arrows and page-size control need keeps the range whole while it fits the bar's own width and wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
+A `'compact'` bar given less width than its range, arrows and page-size control need shortens the range with an ellipsis, to no less than 60px, and then wraps the page-size control, then the arrows, onto the next row, rather than shrinking the range away.
 `'both'` draws the pager as a region named by `ariaLabel` holding a navigation named by `navLabel`, two landmarks.
 `'nav'` draws the same pager with no region, so its navigation, named by `navLabel`, is its one landmark, for a screen showing several paged lists.
 `ariaLabel` is still required there, and an empty one throws `Pagination requires a non-empty "ariaLabel"`, though it names nothing; pass the list's name, as "Recipes", so the pager still reads sensibly if a later `update` draws `'both'`.

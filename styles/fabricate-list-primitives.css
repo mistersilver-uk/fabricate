@@ -443,7 +443,7 @@
   border-radius: 7px;
 }
 
-/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar given less width than its parts need wraps the page-size control, then the arrows, under the range, instead of shrinking the range away. */
+/* Compact rails opt in; the default browse pager keeps its full three-part layout. A bar short of room shortens its range to 60px, still a readable count, and only then wraps the page-size control, then the arrows, under it. */
 .fabricate-pagination.fabricate-pagination.is-compact {
   flex-wrap: wrap;
   gap: var(--fab-space-2);
@@ -464,8 +464,8 @@
 }
 
 .fabricate-pagination.is-compact .manager-pagination-summary {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 60px;
+  min-width: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
 }

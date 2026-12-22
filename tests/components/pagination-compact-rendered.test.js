@@ -1,8 +1,8 @@
 /**
  * The published `Pagination`'s `ruled` and a compact pager's range, measured in Chromium on the
  * markup the seam draws, under the module sheet: `ruled: false` takes the top rule off at either
- * density and nothing else, and a compact pager given less width than its three parts need keeps its
- * range whole, wrapping the controls under it, while a roomy one stays on one row.
+ * density and nothing else, and a compact pager short of room shortens its
+ * range to 60px on one row, and only below that wraps the controls under it.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -33,6 +33,7 @@ const CASES = Object.freeze([
   ['text-false', 'Pagination', { ...COMPACT, ruled: 'false' }],
   ['zero', 'Pagination', { ...COMPACT, ruled: 0 }],
   ['wide', 'Pagination', COMPACT],
+  ['snug', 'Pagination', COMPACT],
   ['narrow', 'Pagination', COMPACT],
   ['tight', 'Pagination', COMPACT],
 ]);
@@ -43,7 +44,7 @@ before(async () => {
   page = await publishedAxPage({
     tmpPrefix: 'fabricate-pagination-compact-rendered-',
     cases: CASES,
-    css: '[data-case="wide"]{width:700px}[data-case="narrow"]{width:240px}[data-case="tight"]{width:150px}',
+    css: '[data-case="wide"]{width:700px}[data-case="snug"]{width:320px}[data-case="narrow"]{width:240px}[data-case="tight"]{width:150px}',
   });
 });
 
@@ -93,6 +94,13 @@ describe('a compact published Pagination’s range in Chromium', () => {
     const wide = await measure('wide');
     assert.ok(wide.sameRow, 'one row');
     assert.ok(!wide.summaryClipped, 'range whole');
+  });
+
+  it('stays on one row, its range shortened, while the range keeps 60px', async () => {
+    const snug = await measure('snug');
+    assert.ok(snug.sameRow, 'one row');
+    assert.ok(snug.summaryClipped, 'range shortened');
+    assert.ok(snug.summaryWidth >= 60, `the range keeps ${snug.summaryWidth}px`);
   });
 
   it('keeps its range whole and wraps the controls under it when narrow', async () => {
