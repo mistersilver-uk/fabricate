@@ -36,18 +36,26 @@ function splitTopLevelCommas(prelude) {
 }
 
 /**
- * Collect every selector prelude in the stylesheet. We track brace depth and read the text
- * preceding each `{`.
+ * Collect every selector prelude in the stylesheet, and every `@keyframes` name. We track brace
+ * depth and read the text preceding each `{`. A keyframes block's `from`, `to` and percentage stops
+ * select nothing, so they are skipped; its name is global, so it is collected instead.
  */
-function collectSelectors(css) {
+function collectPreludes(css) {
   const selectors = [];
+  const keyframes = [];
   let buffer = '';
+  let depth = 0;
+  let keyframesDepth = -1;
   for (let i = 0; i < css.length; i++) {
     const ch = css[i];
     if (ch === '{') {
       const prelude = buffer.trim();
       buffer = '';
-      if (prelude && !prelude.startsWith('@')) {
+      depth++;
+      if (prelude.startsWith('@keyframes')) {
+        keyframes.push(prelude.slice('@keyframes'.length).trim());
+        keyframesDepth = depth;
+      } else if (keyframesDepth < 0 && prelude && !prelude.startsWith('@')) {
         for (const part of splitTopLevelCommas(prelude)) {
           const selector = part.trim();
           if (selector) selectors.push(selector);
@@ -57,14 +65,16 @@ function collectSelectors(css) {
       // because we never skip ahead, the loop keeps reading and validates them.
     } else if (ch === '}') {
       buffer = '';
+      if (depth === keyframesDepth) keyframesDepth = -1;
+      depth = Math.max(0, depth - 1);
     } else {
       buffer += ch;
     }
   }
-  return selectors;
+  return { selectors, keyframes };
 }
 
-const selectors = collectSelectors(stripComments(readStylesheet()));
+const { selectors, keyframes } = collectPreludes(stripComments(readStylesheet()));
 
 describe('fabricate.css namespacing', () => {
   it('parses a non-trivial number of selectors', () => {
@@ -80,5 +90,11 @@ describe('fabricate.css namespacing', () => {
       `Unscoped selectors will bleed into other modules' sheets. Namespace them ` +
         `under a .fabricate* root class:\n  ${offenders.join('\n  ')}`
     );
+  });
+
+  it('names every keyframes block under fabricate-, since an animation name is global', () => {
+    assert.ok(keyframes.length > 0, 'the module sheet declares the data table edge cues');
+    const offenders = keyframes.filter((name) => !name.startsWith('fabricate-'));
+    assert.deepEqual(offenders, [], `Unprefixed keyframes: ${offenders.join(', ')}`);
   });
 });

@@ -844,6 +844,9 @@ const ROW_GEOMETRY_LAYOUT_CASE_IDS = [
   'manager-recipe-edit-overview-routing-multistep',
   // The published stage bars: each group's bars on one line, each caption whole.
   'manager-published-stage-bars-specimen',
+  // The published identity table: each copy's drawn headers on one line, and the 360px copy's
+  // Character column at its floor.
+  'manager-published-data-table-identity-specimen',
   // The iterative Counters table: each Fixed Start on one line, the removes aligned.
   'manager-recipe-edit-iterative',
   'manager-recipe-edit-iterative-counters-bounds',

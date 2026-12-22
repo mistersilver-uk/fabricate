@@ -3824,9 +3824,11 @@ export const CASES = Object.freeze([
       })),
       { container: '.window-content', target: IDENTITY_GROUND },
     ],
-    // The 360px copy keeps its Character column's 240px floor, so it scrolls sideways.
+    // Every copy's drawn headers share one line, and the 360px copy keeps its Character column's
+    // 240px floor, so it scrolls sideways.
     expectLayout: {
-      containerSelector: IDENTITY_COPY(360),
+      containerSelector: IDENTITY_GROUND,
+      oneLineRows: `${IDENTITY_GROUND} thead tr`,
       minInlineSize: { selector: `${IDENTITY_COPY(360)} thead th:first-child`, pixels: 240 },
     },
     position: IDENTITY_WINDOW,
